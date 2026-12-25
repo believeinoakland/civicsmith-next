@@ -345,9 +345,9 @@ function withdrawnBy(state: ObligationsState): (obligation: string) => boolean {
   };
 }
 
-/** Whether a person named obligor is, on the day the read is made, under a law the norms core answers is a benchmark
- *  for them, memoised for one read: such an obligation could not be declared now, and the binding reader leaves it
- *  out, so its recorded changes reach no "Noticed" and no live deadline while that stands. */
+/** Whether a person named obligor is, on the day the read is made, under a law `substrate/norm-binding` answers is a
+ *  benchmark for them, memoised for one read: such an obligation could not be declared now, and the binding reader
+ *  leaves it out, so its recorded changes reach no "Noticed" and no live deadline while that stands. */
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 // canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
 function benchmarkedFor(state: ObligationsState, ctx: CallContext): (obligation: string) => boolean {

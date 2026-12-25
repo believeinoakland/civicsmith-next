@@ -1,6 +1,6 @@
 # `w4-norms`: the code of `substrate/norms` and `substrate/norm-binding`
 
-Both packages stand by their papers, which have left their folder. As contracts bound to their code: `substrate/norms` 89,975 bytes, 25 under the 90,000 past which a contract is cut again, so whatever is added to it next takes something out first; `substrate/norm-binding` 35,827.
+Both packages stand by their papers, which have left their folder. As contracts bound to their code: `substrate/norms` 89,929 bytes, 71 under the 90,000 past which a contract is cut again, so whatever is added to it next takes something out first; `substrate/norm-binding` 36,018.
 
 ## Met
 
@@ -14,6 +14,12 @@ Met on the way, and mended here:
 - `substrate/norm-binding`, `proposeToNorms`: a proposal that named an event nobody holds, or one its proposer couldn't see, was held and then answered to nobody, them included. It is refused `event_unknown`.
 - `slice/basis`: an adoption, an imposition or a benchmark declaration has a prefix of its own now, `NBF`, which `src/targets.ts` lists with the other kinds that are no document.
 - `app/plane`: `NBF` stands beside `NRF` in how things stand once a document is limited; without it, a limit on a document would have been refused wherever something named such a fact.
+- `substrate/norms`, `substrate/norm-binding`: a proposal's id is answered, on a norm, a force, a relation or an adoption taken up from it, only to a viewer who may see the proposal. Norms asks that through the slot (`BesideNorms.proposalSeen`), so its table keeps no project, and `NormTaking` has none. An edit can't make of a proposal an act of another shape, and a proposed citation on two lines is refused.
+- `substrate/norms`, in force: an override's end at a band of days, or at a later version of its own key (a correction or another key's norm is none), and the bounds of the overriding portion; every override of a portion read before one that can't be told answers; versions after a codifier's date that start at an event or between two captures; a portion that another version in force doesn't hold; a cited entry whose text was found under another key; a known day whose source lies in a text kept from the caller; two captures given the wrong way round, or twice the same document; and no day of UTC's where the profiles state no zone.
+- `substrate/norms`: a relation's validator is shown no passage of an end's text that the caller may not see; and `TextMalformed` no longer says that a refusal names the text, which no answer has a place for.
+- `substrate/norm-binding`: an adoption whose event is dated only as by a day binds from that day (`AdoptionHeld.start` has a `null` at an open end, which `substrate/standards` reads).
+- `normsResting`, `bindingResting`: a fact that nobody outside the projects sees, for a document or an event it names, no longer stands in the way of a limit.
+- `substrate/obligations`, `analysis`, `time`: comments that named the norms core for what `substrate/norm-binding` now answers.
 
 ## Owed by others
 
@@ -23,5 +29,8 @@ Met on the way, and mended here:
 
 ## Must act
 
-- `substrate/norms` * -> none: what is gone from it is in `substrate/norm-binding`, whence every user takes it already; `NormsStart` lost `work`, which `app/plane` and `tools/world-norms` no longer give; what is new nobody has to use; the other items' words are what the paper says, and promise the same.
-- `substrate/norm-binding` * -> none: the items are the same, held here now. `NormBindings` and `BindingFactId` are types of their own, with which everything type-checks; `NormBindingStart` has `work`, given by `app/plane` and `tools/world-norms`; `BindingBasis` has `restsOn`, and no other package reads into a basis yet; `proposeToNorms` refuses `event_unknown`, which has its words; `withdrawBinding` is asked by `ui/subjects`, the one user that withdraws such a fact.
+- `substrate/norms` * -> none: what is gone from it is in `substrate/norm-binding`, whence every user takes it already; `NormTaking` lost `project` and `BesideNorms` gained `proposalSeen`, both for `substrate/norm-binding` alone; `NormsStart` lost `work`, which `app/plane` and `tools/world-norms` no longer give; what is new nobody has to use; the other items' words are what the paper says, and promise the same.
+- `substrate/norm-binding` * -> none: the items are the same, held here now. `NormBindings` and `BindingFactId` are types of their own, with which everything type-checks; `NormBindingStart` has `work`, given by `app/plane` and `tools/world-norms`; `BindingBasis` has `restsOn`, and no other package reads into a basis yet; `proposeToNorms` refuses `event_unknown`, which has its words; `withdrawBinding` is asked by `ui/subjects`, the one user that withdraws such a fact; `AdoptionHeld.start` may be `null` at one end, which `substrate/standards`, its one reader, takes in here.
+- `substrate/obligations` * -> none: comments alone, which name the package that answers whom a norm binds.
+- `substrate/analysis` * -> none: a comment alone, the same.
+- `substrate/time` * -> none: a comment alone, the same.

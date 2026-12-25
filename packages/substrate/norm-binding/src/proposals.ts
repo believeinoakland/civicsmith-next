@@ -1,7 +1,7 @@
 // Proposals: what a machine or a member proposes about norms, held apart under its own id, labeled with its
 // proposer and whether it is machine work, and never read as what it proposes; the member's act that takes one up as
 // their own, at most once, with their own reason; and the reads of proposals, each answered only to a viewer who may
-// fully see its project and see every passage and norm it names.
+// see it (`proposal-sight.ts`).
 import { parsePortionPath } from "@civicsmith/found-passages";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
@@ -21,7 +21,6 @@ import {
   type CitationRefused,
   type CitingAct,
   type DetailNotTaken,
-  type DetailPart,
   type DetailRefused,
   type EventUnknown,
   type Force,
@@ -47,12 +46,14 @@ import type * as C from "../contract.ts";
 import { FORCES, NORMS_WORK_KIND, parseAcceptance, parseProposals, parseReadProposal } from "./declare.ts";
 import { recordAdoptionRun, recordImpositionRun } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
+import { named, proposalRow, proposalSeen } from "./proposal-sight.ts";
 import {
   CITATION_MAX,
   canonical,
   isObject,
   json,
   keysAre,
+  LINE_BREAK,
   memberText,
   NAME_MAX,
   passage,
@@ -91,7 +92,7 @@ function judged(state: BindingState, ctx: CallContext, value: unknown): C.NormsP
     if (!keysAre(p, ["citation", "kind", "issuer", "text", "why", "project"])) return "arguments_malformed";
     const citation = memberText(p.citation, CITATION_MAX);
     const reason = why(p);
-    if (citation === null || reason === null) return "text_malformed";
+    if (citation === null || LINE_BREAK.test(citation) || reason === null) return "text_malformed";
     if (p.kind !== null && (typeof p.kind !== "string" || kindHeld(state.given.norms, p.kind) === null))
       return "kind_unregistered";
     const issuer = p.issuer;
@@ -202,54 +203,6 @@ function judged(state: BindingState, ctx: CallContext, value: unknown): C.NormsP
   return "arguments_malformed";
 }
 
-/** The norms, passages and events a proposal names, those its detail's parts name included. */
-function named(
-  proposal: C.NormsProposal,
-  parts: readonly DetailPart[],
-): {
-  readonly norms: string[];
-  readonly passages: CitedPassage[];
-  readonly events: string[];
-} {
-  if ("norm" in proposal) return { norms: [], passages: [...proposal.norm.text], events: [] };
-  if ("force" in proposal) return { norms: [proposal.force.norm], passages: [proposal.force.cites], events: [] };
-  if ("relation" in proposal) {
-    const w = proposal.relation.write;
-    const events = w.effective !== null && "event" in w.effective ? [w.effective.event] : [];
-    return {
-      norms: [w.from.norm, w.to.norm],
-      passages: [w.cites, ...parts.flatMap((one) => one.rests)],
-      events: [...events, ...parts.flatMap((one) => one.events ?? [])],
-    };
-  }
-  if ("adoption" in proposal) {
-    const a = proposal.adoption;
-    return {
-      norms: [a.norm, ...("norm" in a.act ? [a.act.norm] : [])],
-      passages: [a.cites],
-      events: "event" in a.act ? [a.act.event] : [],
-    };
-  }
-  const i = proposal.imposition;
-  return { norms: [i.norm, i.by.norm], passages: [i.cites], events: [] };
-}
-
-/** Whether the viewer may see the proposal's row: its project fully, and every passage, norm and event it names, its
- *  detail's included. */
-// canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
-// canon:p80hn5 — A fact from a public document follows that document's visibility
-function proposalSeen(state: BindingState, ctx: CallContext, row: Row): boolean {
-  const project = textOrNull(row.project);
-  if (project !== null && !fullySees(ctx, project)) return false;
-  const parts = row.names === null ? [] : json<readonly DetailPart[]>(row.names);
-  const names = named(json<C.NormsProposal>(row.proposal), parts);
-  return (
-    names.norms.every((norm) => state.sees(ctx, norm)) &&
-    names.passages.every((one) => state.sees(ctx, one.document)) &&
-    names.events.every((one) => state.seesEvent(ctx, one))
-  );
-}
-
 /** A proposal as held, with who set it aside where one did, its adoption named only where the viewer may see what it
  *  made. */
 function proposalFrom(state: BindingState, ctx: CallContext, row: Row): C.HeldProposal {
@@ -339,27 +292,23 @@ export async function acceptNormsProposalRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   if (memberText(args.value.reason, REASON_MAX) === null) return refuse("text_malformed");
-  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
-  if (row === undefined || !proposalSeen(state, ctx, row)) return refuse("proposal_unknown");
+  const row = proposalRow(state, ctx, args.value.proposal);
+  if (row === null) return refuse("proposal_unknown");
   const already = decidedBy(row);
   if (already !== null) return refuse(already);
   const uptake = judgeUptake(NORMS_WORK_KIND, args.value.taken);
   if (!uptake.ok) return refuse(uptake.code);
-  const content =
-    uptake.value.uptake === "as_proposed"
-      ? json<C.NormsProposal>(row.proposal)
-      : judged(state, ctx, uptake.value.content);
+  const held = json<C.NormsProposal>(row.proposal);
+  const content = uptake.value.uptake === "as_proposed" ? held : judged(state, ctx, uptake.value.content);
   if (typeof content === "string") return refuse(content);
+  // An edit is of what was proposed: a norm stays a norm, and an adoption an adoption.
+  if (Object.keys(content)[0] !== Object.keys(held)[0]) return refuse("arguments_malformed");
   const taking: Taking = { id: text(row.id) as ProposalId, uptake: uptake.value as unknown as JsonValue };
   const reason = args.value.reason;
   const d = fieldsOf(args.value.declaration);
-  // The project it was made for is the one it is held with, whatever an edit of it names.
-  // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
-  const project = textOrNull(row.project) as Id<string> | null;
   const inNorms = (makes: NormTaking<ProposalDecided>["makes"]) =>
     takeUpInNorms<ProposalDecided>(state.hold, ctx, {
       proposal: taking.id,
-      project,
       makes,
       open: () => decidedNow(state, taking),
       mark: (tx, made) => takeUp(state, joinTransaction(tx, state.given.store), ctx, taking, made),
@@ -435,8 +384,8 @@ export async function setAsideNormsProposalRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const { proposal, reason } = args.value;
-  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${proposal}`);
-  if (row === undefined || !proposalSeen(state, ctx, row)) return refuse("proposal_unknown");
+  const row = proposalRow(state, ctx, proposal);
+  if (row === null) return refuse("proposal_unknown");
   const already = decidedBy(row);
   if (already !== null) return refuse(already);
   const at = state.now();
@@ -457,8 +406,8 @@ export async function readProposalRun(
 ): Answer<C.HeldProposal, ArgumentsMalformed | C.ProposalUnknown> {
   const args = parseReadProposal(given);
   if (!args.ok) return args;
-  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
-  if (row === undefined || !proposalSeen(state, ctx, row)) return refuse("proposal_unknown");
+  const row = proposalRow(state, ctx, args.value.proposal);
+  if (row === null) return refuse("proposal_unknown");
   return accept(proposalFrom(state, ctx, row));
 }
 
@@ -484,8 +433,8 @@ export async function proposalsRun(
   if (limit < 1 || limit > PROPOSALS_PAGE_MAX) return refuse("arguments_malformed");
   let position = 0;
   if (after !== null) {
-    const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${after}`);
-    if (row === undefined || !proposalSeen(state, ctx, row)) return refuse("position_malformed");
+    const row = proposalRow(state, ctx, after);
+    if (row === null) return refuse("position_malformed");
     position = Number(row.seq);
   }
   const rows = (

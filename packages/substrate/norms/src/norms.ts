@@ -15,7 +15,7 @@ import { undeterminedOf } from "./cited.ts";
 import type { FactKind } from "./facts.ts";
 import { normDetailSeen } from "./named.ts";
 import { json, text, textOrNull, within } from "./shapes.ts";
-import { fullySees, isMember, type NormsState } from "./state.ts";
+import { isMember, type NormsState } from "./state.ts";
 import { FACT, NORM, PORTION, WITHDRAWAL } from "./tables.ts";
 
 /** Whether the caller may read a text the norm's kind keeps inside the team: only a member may, in their own session or
@@ -61,11 +61,13 @@ export function basisSeen(state: NormsState, ctx: CallContext, basis: C.VersionB
   return ("event" in on ? state.seesEvent(ctx, on.event) : state.sees(ctx, on.document)) ? basis : null;
 }
 
-/** The proposal the norm of the row was adopted from, where the call may fully see the project it was made for. */
+/** The proposal that a norm, a force or a relation takes up, where the package beside norms says that the call may see
+ *  it. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
-export function proposalSeen(ctx: CallContext, row: Row): C.ProposalId | null {
-  const project = textOrNull(row.proposal_project);
-  return project === null || fullySees(ctx, project) ? (textOrNull(row.proposal) as C.ProposalId | null) : null;
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function proposalSeen(state: NormsState, ctx: CallContext, row: Row): C.ProposalId | null {
+  const id = textOrNull(row.proposal) as C.ProposalId | null;
+  return id !== null && state.beside?.proposalSeen(ctx, id) === true ? id : null;
 }
 
 /** The norm's held state as the call may read it: text passages in documents it may not see left out, all of them
@@ -171,7 +173,7 @@ export function normFrom(state: NormsState, ctx: CallContext, row: Row): C.Norm 
     declaredBy: text(row.declared_by) as C.Norm["declaredBy"],
     at: text(row.declared_at) as C.Norm["at"],
     reason: text(row.reason),
-    proposal: proposalSeen(ctx, row),
+    proposal: proposalSeen(state, ctx, row),
     inquiry:
       inquiry !== null && heldAndVisible(state.record, ctx, inquiry as Id<string>).ok ? (inquiry as Id<string>) : null,
     notPublic: notPublicOf(state, ctx, row),
@@ -263,6 +265,16 @@ export function forceSeen(state: NormsState, ctx: CallContext, norm: Row, force:
     textReadable(state, ctx, text(norm.kind), json(norm.detail)) &&
     state.sees(ctx, json<CitedPassage>(force.cites).document)
   );
+}
+
+/** Whether the call may see a known-through record of the norm: its source lies in a document the call may see, and not
+ *  in the norm's own text where that is kept from the caller. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function knownSeen(state: NormsState, ctx: CallContext, norm: Row, known: Row): boolean {
+  const source = json<CitedPassage>(known.source);
+  if (!state.sees(ctx, source.document)) return false;
+  return textReadable(state, ctx, text(norm.kind), json(norm.detail)) || !within(source, heldText(norm) ?? []);
 }
 
 /** The fact's index row: its kind and the norm it is about. */

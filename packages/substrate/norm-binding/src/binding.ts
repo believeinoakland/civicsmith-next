@@ -25,6 +25,7 @@ import { parseBindsAt, parseNormArgs } from "./declare.ts";
 import { adoptionFrom, benchmarkFrom, impositionFrom, rowSeen, TABLE_OF } from "./facts.ts";
 import type { FactKind } from "./feed.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { proposalRow } from "./proposal-sight.ts";
 import { calendarDate, dayBand, json, text } from "./shapes.ts";
 import { BindingState } from "./state.ts";
 import { CHANGE, WITHDRAWAL } from "./tables.ts";
@@ -48,16 +49,16 @@ function standing(
     .filter((row) => rowSeen(state, ctx, kind, row));
 }
 
-/** The local days an adoption may have started, each `null` where it cannot be told: both where it starts at an event
- *  with no date the call may read, and the last where a start is stated but the event that adopts has none, as while it
- *  is put off, since what was to be adopted there is not known to have been. */
+/** The local days an adoption may have started, each `null` where that end cannot be told: both where it starts at an
+ *  event with no date the call may read. And whether the event that adopts has no such date, as while it is put off,
+ *  since what was to be adopted there is not known to have been. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
 function adoptionStart(
   state: BindingState,
   ctx: CallContext,
   row: Row,
-): { readonly earliest: string | null; readonly latest: string | null } {
+): { readonly earliest: string | null; readonly latest: string | null; readonly unadopted: boolean } {
   const start = json<{ date?: string; event?: EventId }>(row.start);
   const when = start.date === undefined ? state.whenOf(ctx, start.event) : null;
   const stated =
@@ -67,7 +68,7 @@ function adoptionStart(
         ? { earliest: null, latest: null }
         : dayBand(when);
   const act = json<{ event?: EventId }>(row.act);
-  return act.event !== undefined && state.whenOf(ctx, act.event) === null ? { ...stated, latest: null } : stated;
+  return { ...stated, unadopted: act.event !== undefined && state.whenOf(ctx, act.event) === null };
 }
 
 /** One ground on which a norm may bind the body by itself: what the answer names, and whether it holds on the date, or
@@ -107,8 +108,8 @@ function* groundsOf(
   if ("entity" in norm.issuer && norm.issuer.entity === body)
     yield { basis: { issued: true }, holds: true, unsure: null };
   for (const row of standing(state, ctx, "adoption", norm.id, body)) {
-    const { earliest, latest } = adoptionStart(state, ctx, row);
-    const started = latest !== null && earliest !== null && date >= latest;
+    const { earliest, latest, unadopted } = adoptionStart(state, ctx, row);
+    const started = !unadopted && latest !== null && date >= latest;
     const before = earliest !== null && date < earliest;
     yield {
       basis: { adoption: text(row.id) as C.BindingFactId },
@@ -323,11 +324,9 @@ export function adoptionsOf(
   if (state.norm(ctx, norm) === null) return refuse("norm_unknown");
   return accept(
     standing(state, ctx, "adoption", norm, null).map((one) => {
-      const start = adoptionStart(state, ctx, one);
-      return {
-        adoption: adoptionFrom(state, ctx, one),
-        start: start.earliest === null || start.latest === null ? null : { first: start.earliest, last: start.latest },
-      };
+      const { earliest, latest, unadopted } = adoptionStart(state, ctx, one);
+      const undated = unadopted || (earliest === null && latest === null);
+      return { adoption: adoptionFrom(state, ctx, one), start: undated ? null : { first: earliest, last: latest } };
     }),
   );
 }
@@ -362,4 +361,5 @@ export const besideNorms = (state: BindingState): BesideNorms => ({
         passages: [json(row.cites)],
       }));
   },
+  proposalSeen: (ctx, proposal) => proposalRow(state.serve(), ctx, proposal) !== null,
 });

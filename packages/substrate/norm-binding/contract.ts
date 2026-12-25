@@ -214,7 +214,7 @@ export const registerCommitmentsReader: (
 /** A body's adoption of a norm: its id, the body (the adopting act's issuer when the act is a norm), the adopting act
  *  (a held norm or a dated event), the passage of the act that states it, when it starts (a date or an event), its
  *  kind's detail (a standard's edition, local amendments and mode), the member, the instant, the reason, the proposal
- *  it takes up, and its withdrawal or `null`. */
+ *  it takes up (`null` too to a viewer who may not see that proposal), and its withdrawal or `null`. */
 // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
 // canon:nxfm3b — An adoption cites the passage of the adopting act that states it, and the adopting body is that act's issuer
 export type Adoption = {
@@ -426,12 +426,13 @@ export type WhomItBinds = {
 };
 
 /** A standing adoption as the layers read it: the adoption, and the local days it may have started (one day for a date,
- *  an event's band of days, each bound inclusive), or `null` where the event it starts at, or the event that adopts,
- *  has no date the call may read, or is put off and its new day not known, or canceled. */
+ *  an event's band of days, each bound inclusive, one `null` where the band is open there), or `null` where the event
+ *  it starts at, or the event that adopts, has no date the call may read, or is put off and its new day not known, or
+ *  canceled. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export type AdoptionHeld = {
   readonly adoption: Adoption;
-  readonly start: { readonly first: string; readonly last: string } | null;
+  readonly start: { readonly first: string | null; readonly last: string | null } | null;
 };
 
 /** Takes the handle, the call's context and a norm, and answers its standing adoptions as `whomItBinds` lists them (the
@@ -573,11 +574,11 @@ export type TextUnnamed = "text_unnamed";
 
 /** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words; a norm's acceptance carries
  *  the declaration's fields that the proposal leaves open, and always the member's own reason) and performs the act it
- *  proposes as the member's own, at most once, the uptake kept, after `kernel/work`'s `judgeUptake`: `declareNorm`,
- *  `recordForce` or `writeRelation` of `substrate/norms`, the last with the claiming layer's validator, and
- *  `recordAdoption` or `recordImposition`, each refusing as that act does, with the documents and the figures it names.
- *  One that another member decided meanwhile is refused as decided, before anything their act changed. A proposer's
- *  stated reason never serves as the member's.
+ *  proposes, never another (an edit of one shape into another is `arguments_malformed`), as the member's own, at most
+ *  once, the uptake kept, after `kernel/work`'s `judgeUptake`: `declareNorm`, `recordForce` or `writeRelation` of
+ *  `substrate/norms`, the last with the claiming layer's validator, and `recordAdoption` or `recordImposition`, each
+ *  refusing as that act does, with the documents and the figures it names. One that another member decided meanwhile is
+ *  refused as decided, before anything their act changed. A proposer's stated reason never serves as the member's.
  *
  *  * What `declaration` carries, by what is proposed. A norm: the fields of `declareNorm` that the proposal leaves
  *  open, among them `held` where it names no text. An adoption: `from`, when it began, always, and refused

@@ -27,23 +27,13 @@ import {
   portionPassages,
   portionRow,
   portionSeen,
+  proposalSeen,
   textReadable,
   withdrawalOf,
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
-import { retrievalDays } from "./retrieval.ts";
-import {
-  calendarDate,
-  canonical,
-  json,
-  memberText,
-  passage,
-  passages,
-  REASON_MAX,
-  text,
-  textOrNull,
-  within,
-} from "./shapes.ts";
+import { lastRetrievalDay } from "./retrieval.ts";
+import { calendarDate, canonical, json, memberText, passage, passages, REASON_MAX, text, within } from "./shapes.ts";
 import { isMember, type NormsState } from "./state.ts";
 import { FACT, FORCE, KNOWN, OVERRIDE, PORTION, RELATION, WITHDRAWAL } from "./tables.ts";
 
@@ -187,7 +177,7 @@ export function forceFrom(state: NormsState, ctx: CallContext, row: Row): C.Prov
     force: text(row.force) as C.Force,
     cites: json(row.cites),
     detail: forceDetailSeen(state, ctx, id, json(row.detail)),
-    proposal: textOrNull(row.proposal) as C.ProposalId | null,
+    proposal: proposalSeen(state, ctx, row),
     by: text(row.by) as C.ProvisionForce["by"],
     at: text(row.at) as C.ProvisionForce["at"],
     reason: text(row.reason),
@@ -374,8 +364,8 @@ function knownThroughJudged(
   if (!restrictionCovers(state, ctx, [source], normRestriction(state, ctx, args.value.norm)))
     return refuse("restriction_refused");
   if (heldText(row) === null) return refuse("text_not_held");
-  const retrieved = retrievalDays(state, ctx, source.document);
-  if (retrieved !== null && through > retrieved.latest) return refuse("through_past_retrieval");
+  const retrieved = lastRetrievalDay(state, ctx, source.document);
+  if (retrieved !== null && through > retrieved) return refuse("through_past_retrieval");
   const norm = text(row.id);
   return accept({
     cites: [source],
@@ -408,8 +398,8 @@ const TABLE_OF: Readonly<Record<FactKind, Parameters<typeof append>[1]>> = {
 /** The norms a fact names, the one it is about first, and the passages and the events. */
 type Named = {
   readonly norms: readonly [string, ...string[]];
-  readonly passages: CitedPassage[];
-  readonly events?: string[];
+  readonly passages: readonly CitedPassage[];
+  readonly events: readonly string[];
 };
 
 /** The norms, the passages and the events a fact's row names. */
@@ -421,9 +411,9 @@ function namedBy(kind: FactKind, row: Row): Named {
   };
   switch (kind) {
     case "portion":
-      return { norms: [text(row.norm)], passages: [...portionPassages(row)] };
+      return { norms: [text(row.norm)], passages: portionPassages(row), events: [] };
     case "force":
-      return { norms: [text(row.norm)], passages: [p(row.cites)] };
+      return { norms: [text(row.norm)], passages: [p(row.cites)], events: [] };
     case "relation":
       return {
         norms: [text(row.from_norm), text(row.to_norm)],
@@ -433,24 +423,24 @@ function namedBy(kind: FactKind, row: Row): Named {
     case "override":
       return { norms: [text(row.by_norm), text(row.target_norm)], passages: [p(row.cites)], events: event(row.until) };
     case "known_through":
-      return { norms: [text(row.norm)], passages: [p(row.source)] };
+      return { norms: [text(row.norm)], passages: [p(row.source)], events: [] };
   }
 }
 
-/** Every standing fact's norm, with the norms, the passages and the events its row and its detail name. Internal: it
- *  applies no sight. */
-export function* standingFacts(state: NormsState): Iterable<{ readonly norm: string } & Required<Named>> {
+/** Every standing fact's norm, with what its row names, by all of which it is seen, and what its detail names, each
+ *  part of which is withheld alone. Internal: it applies no sight. */
+export function* standingFacts(
+  state: NormsState,
+): Iterable<{ readonly norm: string; readonly row: Named; readonly detail: Omit<Named, "norms"> }> {
   for (const [kind, table] of Object.entries(TABLE_OF) as [FactKind, typeof FACT][])
     for (const row of state.rows(
       sql`SELECT f.norm AS about, r.* FROM ${table} r JOIN ${FACT} f ON f.id = r.id WHERE r.id NOT IN (SELECT fact FROM ${WITHDRAWAL})`,
     )) {
-      const named = namedBy(kind, row);
       const inDetail = namesOf(state, text(row.id));
       yield {
         norm: text(row.about),
-        norms: named.norms,
-        passages: [...named.passages, ...namedPassages(inDetail)],
-        events: [...(named.events ?? []), ...namedEvents(inDetail)],
+        row: namedBy(kind, row),
+        detail: { passages: namedPassages(inDetail), events: namedEvents(inDetail) },
       };
     }
 }
@@ -472,7 +462,7 @@ export function factSeen(
   const named = namedBy(index.kind, row);
   if (!named.norms.every((norm) => state.normRow(ctx, norm) !== null)) return null;
   if (!named.passages.every((one) => state.sees(ctx, one.document))) return null;
-  if (!(named.events ?? []).every((one) => state.seesEvent(ctx, one))) return null;
+  if (!named.events.every((one) => state.seesEvent(ctx, one))) return null;
   if (index.kind === "portion" || index.kind === "force") {
     const norm = state.normRow(ctx, row.norm);
     if (norm === null || !textReadable(state, ctx, text(norm.kind), json(norm.detail))) return null;

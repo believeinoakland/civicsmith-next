@@ -360,6 +360,7 @@ export const Cases = casesObject({
       [{ issuer: "the board" }, "arguments_malformed"],
       [{ copy: { declared: "rumour", saysOfItself: [], currentThrough: null } }, "arguments_malformed"],
       [{ basis: { captures: [whole(doc)] } }, "arguments_malformed"],
+      [{ basis: { captures: [whole(doc), page(doc, 1)] } }, "arguments_malformed"],
       [{ citation: "  " }, "text_malformed"],
       ...["\n", "\r", "\u2028", "\u2029"].map((mark): [Record<string, unknown>, string] => [
         { citation: `Harbor Code${mark}5` },

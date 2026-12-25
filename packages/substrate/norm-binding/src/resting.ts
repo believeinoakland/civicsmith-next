@@ -21,9 +21,11 @@ export function bindingResting(bindings: NormBindings): RestingReader {
       const goes =
         passages.some((one) => document(one.document as Id<string>) === "goes") ||
         events.some((one) => event(one as Id<string>) === "goes");
-      // A fact is seen only with every norm it names.
-      if (goes && norms[0] !== undefined && norms.every((norm) => document(norm as Id<string>) !== "hidden"))
-        resting.add(norms[0]);
+      // A fact is seen only with everything it names.
+      const seen =
+        [...norms, ...passages.map((one) => one.document)].every((one) => document(one as Id<string>) !== "hidden") &&
+        events.every((one) => event(one as Id<string>) !== "hidden");
+      if (goes && seen && norms[0] !== undefined) resting.add(norms[0]);
     }
     const kept: KeptOnDocuments[] = [...resting].map((id) => ({ id: id as Id<string>, on: ["apart", "goes"] }));
     return restingOutside(state.given.record, asked, kept);

@@ -6,7 +6,7 @@ import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { CitedPassage, PositionMalformed } from "@civicsmith/substrate-entities";
+import type { PositionMalformed } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { NAMES_MAX, parseNamesOfNorms, parseNormsIn, parseVersionsOf } from "./declare.ts";
 import { forceFrom, knownFrom } from "./facts.ts";
@@ -15,6 +15,7 @@ import {
   forceSeen,
   heldText,
   kindOf,
+  knownSeen,
   normFrom,
   portionFrom,
   portionRow,
@@ -24,7 +25,7 @@ import {
   withNewer,
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
-import { calendarDate, json, text, within } from "./shapes.ts";
+import { calendarDate, json, text } from "./shapes.ts";
 import { NormsState } from "./state.ts";
 import { FORCE, KNOWN, PORTION } from "./tables.ts";
 
@@ -81,26 +82,20 @@ export const forcesOf = (
       .map((one) => forceFrom(state, ctx, one)),
   );
 
-/** The days through which the norm was recorded as known in force, the latest first, withdrawn ones marked. One whose
- *  source the call may not see is left out, as `inForceAt` rests on none of them; so is one whose source lies in the
- *  norm's own text, where that is kept from the caller. */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+/** The days through which the norm was recorded as known in force that the call may see, by `knownSeen`, the latest
+ *  first, withdrawn ones marked. */
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
 export const knownThroughOf = (
   norms: C.Norms,
   ctx: CallContext,
   norm: C.NormId,
 ): Outcome<readonly C.KnownThrough[], C.NormUnknown> =>
-  ofNorm(norms, ctx, norm, (state, held) => {
-    const kept = textReadable(state, ctx, text(held.kind), json(held.detail)) ? null : heldText(held);
-    return state
+  ofNorm(norms, ctx, norm, (state, held) =>
+    state
       .rows(sql`SELECT * FROM ${KNOWN} WHERE norm = ${norm} ORDER BY through DESC, write_order DESC`)
-      .filter((one) => {
-        const source = json<CitedPassage>(one.source);
-        return state.sees(ctx, source.document) && (kept === null || !within(source, kept));
-      })
-      .map((one) => knownFrom(state, ctx, one));
-  });
+      .filter((one) => knownSeen(state, ctx, held, one))
+      .map((one) => knownFrom(state, ctx, one)),
+  );
 
 export function portionOf(
   norms: C.Norms,

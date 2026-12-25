@@ -211,11 +211,13 @@ export const Cases = casesObject({
   },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-  "a relation's validator is shown each norm's detail as the caller may read it": async (s) => {
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a relation's validator is shown each norm's detail and text as the caller may read them": async (s) => {
     const w = await world(s);
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
     const doc = captured(w);
-    const n = await released(w, whole(doc), { detail: { lone: whole(hidden), words: "kept" } });
+    const text = [whole(doc), whole(hidden)];
+    const n = await released(w, text, { detail: { lone: whole(hidden), words: "kept" } });
     const law = await norm(w, { kind: "ordinance", citation: "P.E.B.L. § 12" });
     const kinds = roleKinds(w.norms) as Record<string, string>;
     const relation = async (ctx = w.ctx.bo) =>
@@ -231,7 +233,12 @@ export const Cases = casesObject({
           proposal: null,
         }),
       );
-    assert.deepEqual((await relation()).detail, { from: { lone: null, words: "kept" }, to: law.detail });
+    assert.deepEqual((await relation()).detail, {
+      from: { lone: null, words: "kept" },
+      to: law.detail,
+      text: [whole(doc)],
+    });
+    assert.deepEqual(((await relation(w.ctx.ann)).detail as { readonly text: unknown }).text, text);
   },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

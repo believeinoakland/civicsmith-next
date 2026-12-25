@@ -19,6 +19,8 @@ export function keysAre(value: Loose, required: readonly string[], optional: rea
 
 /** The most characters a citation holds. */
 export const CITATION_MAX = 200;
+/** What ends a line; a citation holds none. */
+export const LINE_BREAK = /[\r\n\u2028\u2029]/;
 /** The most characters a member's reason holds. */
 export const REASON_MAX = 2000;
 /** The most characters a name holds. */

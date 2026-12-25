@@ -245,6 +245,29 @@ export const Cases = casesObject({
       await accept(w, p1, { taken: { uptake: "edited", content: proposedNorm(doc, { citation: "P.E.B.L. § 13" }) } }),
     ).written;
     assert.equal(value(await act(w, readNorm, { norm: made.made })).norm.citation, "P.E.B.L. § 13");
+    const p2 = value(await propose(w, 2, proposedNorm(doc)));
+    const adoption = { norm: made.made, act: { norm: made.made }, cites: whole(doc), why: "It says so." };
+    const other = { taken: { uptake: "edited", content: { adoption } }, declaration: { from: { date: "2025-01-01" } } };
+    refusedWith(await accept(w, p2, other), "arguments_malformed", "the act made is the one proposed");
+  },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "an adoption names the proposal it was taken up from only to a viewer who may see that proposal": async (s) => {
+    const w = await world(s);
+    const board = await entity(w);
+    const [open, hidden] = [captured(w), captured(w, { restrictedTo: [PROJECT_A] })];
+    const code = await norm(w, { kind: "standard", citation: "MHS 101", detail: {} });
+    const law = await norm(w, { issuer: { entity: board } }, open);
+    const adoption = { norm: code.id, act: { norm: law.id }, cites: whole(hidden), why: "The draft says so." };
+    const held = value(await propose(w, 1, { adoption }, w.ctx.ann));
+    const content = { adoption: { ...adoption, cites: whole(open) } };
+    value(
+      await accept(w, held, { taken: { uptake: "edited", content }, declaration: { from: { date: "2025-01-01" } } }),
+    );
+    const named = async (ctx = w.ctx.ann) =>
+      value(await act(w, readNorm, { norm: code.id }, ctx)).whom.adoptions.map((one) => one.proposal);
+    refusedWith(await act(w, readProposal, { proposal: held.proposal }, w.ctx.bo), "proposal_unknown");
+    assert.deepEqual([await named(), await named(w.ctx.bo)], [[held.proposal], [null]]);
   },
 
   "a force, a relation, an adoption and an imposition proposed are each taken up through the act they propose": async (
@@ -312,6 +335,7 @@ export const Cases = casesObject({
       "arguments_malformed",
     );
     refusedWith(await propose(w, 1, proposedNorm(doc, { citation: " " })), "text_malformed");
+    refusedWith(await propose(w, 1, proposedNorm(doc, { citation: "Harbor Code\n5" })), "text_malformed");
     refusedWith(await propose(w, 1, proposedNorm(doc, { why: "" })), "text_malformed");
     refusedWith(await propose(w, 1, proposedNorm(doc, { kind: "contract" })), "kind_unregistered");
     refusedWith(await propose(w, 1, proposedNorm(doc, { text: [whole(hidden)] })), "passage_unknown");

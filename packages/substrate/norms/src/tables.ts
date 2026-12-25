@@ -21,7 +21,7 @@ const table = (
 
 /** One row per norm, written with its bundle and never changed: the shared shape in named columns, structured values
  *  (issuer, source, held state, copy, period, version basis, detail) as canonical JSON, and the version of each text
- *  passage's document it was declared from; and, for one taken up from a proposal, the project that was made for. */
+ *  passage's document it was declared from. */
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 export const NORM = table(
   "norm",
@@ -34,7 +34,7 @@ export const NORM = table(
     sql`CREATE UNIQUE INDEX ${t}_by_supersedes ON ${t} (supersedes)`,
     sql`CREATE INDEX ${t}_by_instrument ON ${t} (instrument)`,
     sql`CREATE INDEX ${t}_by_kind ON ${t} (kind, id)`,
-  ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN proposal_project TEXT`] }),
+  ]),
 );
 
 /** Every fact's id, its kind (`portion`, `force`, `relation`, `override`, `known_through`) and the norm it is about, so a fact is found by its id alone. */

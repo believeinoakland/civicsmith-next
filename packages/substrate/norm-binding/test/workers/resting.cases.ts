@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bindingResting, declareBenchmark, recordAdoption, recordImposition, withdrawBinding } from "../../contract.ts";
-import { attestedEvent, captured, entity, norm, PROJECT_A, page, world, wrote } from "./support.ts";
+import { attestedEvent, captured, entity, hiddenEvent, norm, PROJECT_A, page, world, wrote } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -48,4 +48,24 @@ export const Cases = casesObject({
         await wrote(w, withdrawBinding, { fact: id, reason: "Read wrongly." });
       assert.deepEqual(resting(), []);
     },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "an adoption nobody outside the projects sees, for the event it starts at, leaves nothing behind": async (s) => {
+    const w = await world(s);
+    const board = await entity(w);
+    const doc = captured(w);
+    const law = await norm(w, { kind: "statute", issuer: { entity: board } }, doc);
+    const code = await norm(w, { kind: "standard", citation: "MHS 1", detail: {} });
+    const begins = await hiddenEvent(w);
+    await wrote(w, recordAdoption, {
+      norm: code.id,
+      body: null,
+      act: { norm: law.id },
+      cites: page(doc, 0),
+      from: { event: begins.id },
+      detail: null,
+      reason: "Adopted.",
+    });
+    assert.deepEqual(bindingResting(w.bindings)([doc], [PROJECT_A], [PROJECT_A]), []);
+  },
 });

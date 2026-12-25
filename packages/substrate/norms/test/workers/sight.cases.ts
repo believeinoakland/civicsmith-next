@@ -20,6 +20,7 @@ import {
   recordKnownThrough,
   relationsOf,
   roleKinds,
+  versionInForce,
   withdrawFact,
   writeOverride,
   writeRelation,
@@ -289,7 +290,9 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const doc = captured(w);
-      const room = await norm(w, { kind: "standard", citation: "MHS 101", detail: { access: "reading_room" } }, doc);
+      const detail = { access: "reading_room" };
+      const period = { start: on("2020-01-01", page(doc, 0)), end: UNSTATED };
+      const room = await norm(w, { kind: "standard", citation: "MHS 101", detail, period }, doc);
       await portion(w, room, "1");
       const force = await wrote(w, recordForce, {
         norm: room.id,
@@ -306,6 +309,8 @@ export const Cases = casesObject({
         const read = await readOf(w, room.id, ctx);
         assert.deepEqual([read.norm.held, read.portions, read.forces], [{ state: "text", text: [] }, [], []]);
         assert.deepEqual(read.knownThrough, [elsewhere]);
+        const inForceThen = value(versionInForce(w.norms, ctx, { norm: room.id, date: "2026-06-10" }));
+        assert.deepEqual([inForceThen.answer.answer, inForceThen.knownThrough], ["in_force", [elsewhere]]);
         refusedWith(portionOf(w.norms, ctx, room.id, "1" as never), "portion_unknown");
         refusedWith(
           await act(w, inForceAt, { norm: room.id, instrument: null, path: "1", date: "2025-01-01" }, ctx),

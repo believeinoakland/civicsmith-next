@@ -465,8 +465,7 @@ export const roleKinds: (norms: Norms) => Readonly<Partial<Record<RelationRole, 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
 
-/** A citation, reason, statement or search place is blank or past its limit, or a citation is not on one line; the
- *  detail names it. */
+/** A citation, reason, statement or search place is blank or past its limit, or a citation is not on one line. */
 export type TextMalformed = "text_malformed";
 
 /** A date is not a real calendar date, or a period's bound is not a date at its precision. */
@@ -696,13 +695,13 @@ export type NotPublic = { readonly releaseBy: readonly Id<string>[] } | null;
  *  citation matched; its held state; its instrument; its copy; its period with what it rests on; the norm it supersedes
  *  and the norm superseding it (each `null` to a caller who may not see that norm); the version's basis; who declared
  *  it, when, and why the team holds its government to it, in their words; the proposal it was adopted from (`null` to a
- *  viewer who may not fully see the project it was made for); the inquiry it was declared from (`null`, and withheld as
- *  absent from a viewer who may not see that inquiry); whether it is not public; its kind's detail as its layer
- *  validated it, each part naming a passage the call may not see withheld (`NamedDetail`); its text's passages as read
- *  now; and those it was declared on whose place could not be told, its detail's included. What rests on a passage or
- *  an event the call may not see is answered as if not held: such a passage of the copy is left out, a current-through
- *  date or a basis resting on one is `null`, and a period's bound resting on one is not stated; the in-force read reads
- *  the period, copy and basis so. */
+ *  viewer who may not see that proposal, as wherever a fact here names one); the inquiry it was declared from (`null`,
+ *  and withheld as absent from a viewer who may not see that inquiry); whether it is not public; its kind's detail as
+ *  its layer validated it, each part naming a passage the call may not see withheld (`NamedDetail`); its text's
+ *  passages as read now; and those it was declared on whose place could not be told, its detail's included. What rests
+ *  on a passage or an event the call may not see is answered as if not held: such a passage of the copy is left out, a
+ *  current-through date or a basis resting on one is `null`, and a period's bound resting on one is not stated; the
+ *  in-force read reads the period, copy and basis so. */
 // canon:mbtpr6 — A norm is held as content in the record, with its own words, citation, kind, issuer, origin and period
 // canon:rf0twj — Every read of a norm carries who declared it and when
 // canon:yqgj9c — The declaring or adopting member states in their own words why the team holds its government to the norm
@@ -1474,7 +1473,7 @@ export const normsChangedAfter: (
 /** What stands beside norms in `substrate/norm-binding`, as a search asks it: the bodies that a norm's standing
  *  adoptions, impositions and benchmark declarations name; and each standing adoption or imposition that cites a
  *  document, oldest first, with the norm it is of, who recorded it, when, and its passages. Either leaves out one that
- *  names a norm, a passage or an event the call may not see. */
+ *  names a norm, a passage or an event the call may not see. And whether the call may see a proposal. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export type BesideNorms = {
   readonly bodiesOf: (ctx: CallContext, norm: NormId) => readonly EntityId[];
@@ -1487,6 +1486,7 @@ export type BesideNorms = {
     readonly at: Instant;
     readonly passages: readonly CitedPassage[];
   }[];
+  readonly proposalSeen: (ctx: CallContext, proposal: ProposalId) => boolean;
 };
 
 /** The hold of the package beside norms, by which alone a proposal is taken up here. Held by that package alone. */
@@ -1501,14 +1501,12 @@ export type SlotClosed = "slot_closed";
 export const registerBesideNorms: (norms: Norms, beside: BesideNorms) => Outcome<BesideHold, SlotClosed> =
   registerBesideNormsImpl;
 
-/** A proposal being taken up here: its id, which the row made keeps; the project it was made for, or `null`, which a
- *  norm made keeps too, so that the id is withheld as `Norm` says; the arguments of the act that makes what it proposes
- *  (`declareNorm`, `recordForce`, or `writeRelation` as the layer that claimed the kind), the member's own reason among
- *  them; `open`, which answers why the proposal can no longer be decided, or `null`; and `mark`, which marks it as
- *  taken up, given the transaction and the id made. */
+/** A proposal being taken up here: its id, which the row made keeps; the arguments of the act that makes what it
+ *  proposes (`declareNorm`, `recordForce`, or `writeRelation` as the layer that claimed the kind), the member's own
+ *  reason among them; `open`, which answers why the proposal can no longer be decided, or `null`; and `mark`, which
+ *  marks it as taken up, given the transaction and the id made. */
 export type NormTaking<C extends string> = {
   readonly proposal: ProposalId;
-  readonly project: Id<string> | null;
   readonly makes:
     | { readonly norm: unknown }
     | { readonly force: unknown }

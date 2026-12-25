@@ -159,6 +159,21 @@ export const Cases = casesObject({
   },
 
   // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
+  "an adoption known only to have started by a day decides from that day": async (s) => {
+    const w = await world(s);
+    const board = await entity(w);
+    const code = await standard(w);
+    const by = await event(w, { value: "../2020-06-01", precision: "edtf", zone: "America/Halifax" }, "vote");
+    const adopted = await adopt(w, code, await ordinance(w, board), { event: by.id });
+    const at = (date: string) =>
+      value(editionAt(w.standards, w.ctx.ann, { designation: "MHS 101", body: board, date }));
+    assert.deepEqual(at("2020-05-31"), { answer: "undetermined", why: "start_undetermined", adoptions: [adopted.id] });
+    const { id: standardId } = code;
+    const decided = { answer: "edition", standard: standardId, edition: "2020", adoption: adopted.id, lagDays: null };
+    assert.deepEqual(at("2020-06-01"), decided);
+  },
+
+  // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
   "the lag is counted from a start at an event dated as one day, and is null for a start banded as several": async (
     s,
   ) => {

@@ -42,6 +42,7 @@ import {
 } from "./declare.ts";
 import { type FactKind, factKind, tell } from "./feed.ts";
 import { accept, refuse } from "./outcome.ts";
+import { proposalRow } from "./proposal-sight.ts";
 import {
   calendarDate,
   canonical,
@@ -95,9 +96,11 @@ const reasonOf = (value: unknown) => memberText(value, REASON_MAX);
 
 // ---- adoptions, impositions and benchmarks ----
 
-/** An adoption as held, with its withdrawal. */
+/** An adoption as held, with its withdrawal, and the proposal it takes up where the call may see it. */
+// canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 export function adoptionFrom(state: BindingState, ctx: CallContext, row: Row): C.Adoption {
   const id = text(row.id);
+  const proposal = textOrNull(row.proposal);
   return {
     id: id as C.BindingFactId,
     norm: text(row.norm) as NormId,
@@ -106,7 +109,7 @@ export function adoptionFrom(state: BindingState, ctx: CallContext, row: Row): C
     cites: json(row.cites),
     from: json(row.start),
     detail: json(row.detail),
-    proposal: textOrNull(row.proposal) as ProposalId | null,
+    proposal: proposal !== null && proposalRow(state, ctx, proposal) !== null ? (proposal as ProposalId) : null,
     by: text(row.by) as C.Adoption["by"],
     at: text(row.at) as C.Adoption["at"],
     reason: text(row.reason),

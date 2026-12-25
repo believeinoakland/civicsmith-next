@@ -251,6 +251,29 @@ export const Cases = casesObject({
     assert.deepEqual(answers(), before);
   },
 
+  // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+  "an adoption whose event is dated only as by a day binds from that day": async (s) => {
+    const w = await world(s);
+    const { board, bylaw, code: standard } = await chain(w);
+    const code = await standard("MHS 100");
+    const by = await event(w, { value: "../2020-06-01", precision: "edtf", zone: "America/Halifax" } as never, "vote");
+    await wrote(w, recordAdoption, {
+      norm: code.id,
+      body: null,
+      act: { norm: bylaw.id },
+      cites: bylaw.held.state === "text" ? bylaw.held.text[0] : null,
+      from: { event: by.id },
+      detail: null,
+      reason: "Adopted some time before June 2020.",
+    });
+    assert.deepEqual(
+      ["2020-05-31", "2020-06-01", "2025-01-01"].map((day) => bound(w, code, board, day).answer),
+      ["undetermined", "binds", "binds"],
+    );
+    const [held] = value(adoptionsOf(w.bindings, w.ctx.ann, code.id));
+    assert.deepEqual(held?.start, { first: null, last: "2020-06-01" });
+  },
+
   // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
   "an imposition binds while both the imposing law and the norm are in force": async (s) => {
     const w = await world(s);

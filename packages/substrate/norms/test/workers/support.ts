@@ -255,7 +255,8 @@ export function named(detail: JsonValue): JsonValue | NamedDetail {
  *  any, each naming the passages and the event as `named` does; a detail `{ echo: true }` is held as what the validator
  *  is shown of the norm held cited, or of the provision, and a policy's `{ parts: [...] }` is answered naming the parts
  *  given as they are. Claims `implements`, from a policy to a law; a relation's detail any, named as `named` does, and
- *  an adoption's any; for both, `{ echo: true }` held as the norms' details the validator is shown. */
+ *  an adoption's any; for both, `{ echo: true }` held as the norms' details the validator is shown, a relation's with
+ *  the "from" norm's text. */
 export const POLICIES: LayerRegistration = {
   layer: pkg("substrate-policies"),
   kinds: [
@@ -283,7 +284,7 @@ export const POLICIES: LayerRegistration = {
     },
     relation: (_ctx, judged) =>
       echoes(judged.detail)
-        ? { ok: true, value: { from: judged.from.detail, to: judged.to.detail } }
+        ? { ok: true, value: { from: judged.from.detail, to: judged.to.detail, text: judged.from.text as never } }
         : { ok: true, value: named(judged.detail) },
     adoption: (_ctx, judged) =>
       echoes(judged.detail)

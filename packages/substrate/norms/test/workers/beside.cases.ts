@@ -10,6 +10,7 @@ import {
   actCiting,
   type BesideHold,
   type BesideNorms,
+  forcesOf,
   judgeAdoptionDetail,
   kindHeld,
   NORMS_PACKAGE,
@@ -19,6 +20,7 @@ import {
   type ProposalId,
   recordKnownThrough,
   registerBesideNorms,
+  relationsAt,
   relationToPropose,
   roleKinds,
   takeUpInNorms,
@@ -49,7 +51,7 @@ const reason = "We hold them to it.";
 /** The world with the slot filled, and the hold it answers. */
 async function besideWorld(s: DurableObjectState, beside: Partial<BesideNorms> = {}) {
   const w = await world(s);
-  const none: BesideNorms = { bodiesOf: () => [], recordedOf: () => [] };
+  const none: BesideNorms = { bodiesOf: () => [], recordedOf: () => [], proposalSeen: () => true };
   return { w, hold: value(registerBesideNorms(w.norms, { ...none, ...beside })) };
 }
 
@@ -62,7 +64,6 @@ const take = (
 ) =>
   takeUpInNorms<"decided">(hold, ctx, {
     proposal: PROPOSAL,
-    project: null,
     makes,
     open: () => null,
     mark: () => ({ ok: true, value: true }),
@@ -167,20 +168,31 @@ export const Cases = casesObject({
   },
 
   // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
-  "a norm keeps the proposal it was taken up from, withheld with its file from whoever may not see its project": async (
-    s,
-  ) => {
-    const { w, hold } = await besideWorld(s);
-    const makes = await proposed(w, captured(w));
-    const { made } = value(await take(w, hold, makes.norm, { project: PROJECT_A }));
-    const of = (ctx = w.ctx.ann) => value(normOf(w.norms, ctx, made as never)).proposal;
-    assert.deepEqual([of(), of(w.ctx.bo)], [PROPOSAL, null]);
-    const file = (ctx = w.ctx.ann) => readFile(w.intake.hold, ctx, made as Id<string>, "norm.json");
-    assert.ok(value(file()));
-    refusedWith(file(w.ctx.bo), "file_withheld");
-    const open = value(await take(w, hold, makes.norm));
-    assert.equal(value(normOf(w.norms, w.ctx.bo, open.made as never)).proposal, PROPOSAL);
-  },
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a norm, a force and a relation keep the proposal they were taken up from, withheld from whoever may not see it, with the norm's file":
+    async (s) => {
+      const open = `proposal-${"1".repeat(32)}` as ProposalId;
+      const { w, hold } = await besideWorld(s, {
+        proposalSeen: (ctx, id) => id === open || (ctx.sight.projects as readonly string[]).includes(PROJECT_A),
+      });
+      const makes = await proposed(w, captured(w));
+      const { made } = value(await take(w, hold, makes.norm));
+      value(await take(w, hold, makes.force));
+      value(await take(w, hold, makes.relation));
+      const policy = makes.force.force.norm;
+      const named = (ctx = w.ctx.ann) => [
+        value(normOf(w.norms, ctx, made as never)).proposal,
+        value(forcesOf(w.norms, ctx, policy))[0]?.proposal,
+        value(relationsAt(w.norms, ctx, policy, "referential"))[0]?.proposal,
+      ];
+      assert.deepEqual(named(), [PROPOSAL, PROPOSAL, PROPOSAL]);
+      assert.deepEqual(named(w.ctx.bo), [null, null, null]);
+      const file = (ctx = w.ctx.ann) => readFile(w.intake.hold, ctx, made as Id<string>, "norm.json");
+      assert.ok(value(file()));
+      refusedWith(file(w.ctx.bo), "file_withheld");
+      const seen = value(await take(w, hold, makes.norm, { proposal: open }));
+      assert.equal(value(normOf(w.norms, w.ctx.bo, seen.made as never)).proposal, open);
+    },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape

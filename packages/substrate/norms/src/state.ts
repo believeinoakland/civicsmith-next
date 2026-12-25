@@ -153,12 +153,6 @@ export class NormsState {
 // canon:4dtcrr — Only a member declares a norm, and nothing a machine writes is a norm
 export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
 
-/** Whether the call may fully see the project: it participates in it, or sees every project. */
-export function fullySees(ctx: CallContext, project: string): boolean {
-  const projects = ctx.sight.projects;
-  return projects === "all" || projects.includes(project as Id<string>);
-}
-
 /** Rows a statement run in a transaction answers; a statement the store refuses is a defect here. */
 export function runIn(tx: Transaction, statement: Statement): readonly Row[] {
   return rowsOf(run(tx, statement));

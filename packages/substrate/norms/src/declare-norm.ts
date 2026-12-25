@@ -202,7 +202,7 @@ function inverted(period: C.Period): boolean {
   return start !== null && end !== null && end < start;
 }
 
-/** The version's basis: an enactment, or two captures. */
+/** The version's basis: an enactment, or two captures, each a document of its own. */
 // canon:qtcrnm — Every version seen is kept, resting on an enactment or on two differing captures of one address
 function basisOf(value: unknown): Judged<C.VersionBasis | null> {
   if (value === null) return accept(null);
@@ -217,7 +217,8 @@ function basisOf(value: unknown): Judged<C.VersionBasis | null> {
   }
   if (isObject(value) && keysAre(value, ["captures"]) && Array.isArray(value.captures) && value.captures.length === 2) {
     const [a, b] = [passage(value.captures[0]), passage(value.captures[1])];
-    return a === null || b === null ? refuse("arguments_malformed") : accept({ captures: [a, b] });
+    if (a === null || b === null || a.document === b.document) return refuse("arguments_malformed");
+    return accept({ captures: [a, b] });
   }
   return refuse("arguments_malformed");
 }
@@ -593,7 +594,6 @@ export function writeNorm<K extends string>(
       declared_at: at,
       reason: d.reason,
       proposal,
-      proposal_project: taking?.project ?? null,
       inquiry: d.inquiry,
       restricted: d.restrictedTo === null ? 0 : 1,
       detail: canonical(d.detail),

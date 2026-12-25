@@ -27,7 +27,16 @@ import { appendRow, judgedDetail, newFact } from "./facts.ts";
 import { tell } from "./feed.ts";
 import { findDeclared } from "./find.ts";
 import { answered, holdNames, namedEvents, namedPassages, relationDetailSeen } from "./named.ts";
-import { heldText, kindOf, normDetail, portionRow, portionSeen, textReadable, withdrawalOf } from "./norms.ts";
+import {
+  heldText,
+  kindOf,
+  normDetail,
+  portionRow,
+  portionSeen,
+  proposalSeen,
+  textReadable,
+  withdrawalOf,
+} from "./norms.ts";
 import { accept, POSITION_MALFORMED, refuse } from "./outcome.ts";
 import {
   calendarDate,
@@ -215,7 +224,7 @@ export function relationFrom(state: NormsState, ctx: CallContext, row: Row): C.R
     effective: row.effective === null ? null : json(row.effective),
     detail: relationDetailSeen(state, ctx, id, json(row.detail)),
     grade: { scale: "connection", letter: "B" },
-    proposal: textOrNull(row.proposal) as C.ProposalId | null,
+    proposal: proposalSeen(state, ctx, row),
     by: text(row.by) as C.Relation["by"],
     at: text(row.at) as C.Relation["at"],
     reason: text(row.reason),
@@ -270,11 +279,15 @@ function endOf(value: unknown): { readonly norm: string; readonly path: PortionP
   return path.ok ? { norm: value.norm, path: path.path } : null;
 }
 
-/** An end as a relation's validator is shown it: its kind, its detail and its held text, as the call may read them. */
+/** An end as a relation's validator is shown it: its kind, its detail and its held text, as the call may read them, a
+ *  passage in a document the call may not see left out. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function endJudged(state: NormsState, ctx: CallContext, row: Row): C.RelationEndJudged {
   const detail = normDetail(state, ctx, row);
   const readable = textReadable(state, ctx, kindOf(row), json(row.detail));
-  return { kind: kindOf(row), detail, text: readable ? heldText(row) : null };
+  const seen = readable ? (heldText(row) ?? []).filter((one) => state.sees(ctx, one.document)) : [];
+  return { kind: kindOf(row), detail, text: seen.length > 0 ? seen : null };
 }
 
 /** A relation's detail as the layer's validator judges it, with the ends' kinds, details and held texts as the call may

@@ -202,7 +202,7 @@ export const Cases = casesObject({
 
   "the slot for what stands beside norms takes one filler, and closes at the first call served": async (s) => {
     const w = await world(s);
-    const beside = { bodiesOf: () => [], recordedOf: () => [] };
+    const beside = { bodiesOf: () => [], recordedOf: () => [], proposalSeen: () => true };
     value(registerBesideNorms(w.norms, beside));
     refusedWith(registerBesideNorms(w.norms, beside), "slot_closed");
   },
