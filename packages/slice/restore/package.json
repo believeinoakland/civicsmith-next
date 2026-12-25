@@ -22,6 +22,7 @@
     "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-part-locks": "workspace:*",
+    "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",

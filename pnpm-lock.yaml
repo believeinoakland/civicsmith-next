@@ -6911,6 +6911,9 @@ importers:
       '@civicsmith/found-part-locks':
         specifier: workspace:*
         version: link:../../found/part-locks
+      '@civicsmith/found-signatures':
+        specifier: workspace:*
+        version: link:../../found/signatures
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations

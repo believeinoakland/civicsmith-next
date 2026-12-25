@@ -2,14 +2,18 @@
 // kind of row an export follows, and export and restore started as the composition root would; an export taken from it
 // through export's ops, kept as plain texts and bytes a case may change; and whoever gives one back.
 import assert from "node:assert/strict";
-import { partLocks } from "@civicsmith/found-part-locks";
+import { lockFrom, partLocks } from "@civicsmith/found-part-locks";
+import { copyStatement, NS_COPY } from "@civicsmith/found-signatures";
 import {
+  lockMyPart,
+  registerLockedOwner,
   SOURCE_PARTS_ITEMS,
   SOURCE_PARTS_PACKAGE,
   SOURCE_PARTS_READINGS,
+  type SourceParts,
   startSourceParts,
 } from "@civicsmith/intake-source-parts";
-import type { FirstEntry } from "@civicsmith/kernel-credentials";
+import { CREDENTIALS_PACKAGE, type FirstEntry, keyStanding } from "@civicsmith/kernel-credentials";
 import {
   canonicalJson,
   declareIdKind,
@@ -36,12 +40,20 @@ import {
   createOps,
   type Op,
   type PackageOps,
+  provideOp,
   registerClassResolver,
   registerSightProducer,
   type SessionId,
 } from "@civicsmith/kernel-ops";
-import { bindSchedulerPackage, createScheduler, SCHEDULER_PACKAGE } from "@civicsmith/kernel-scheduler";
 import {
+  bindSchedulerPackage,
+  createScheduler,
+  fire,
+  SCHEDULER_PACKAGE,
+  type Scheduler,
+} from "@civicsmith/kernel-scheduler";
+import {
+  type Actor,
   bindPackage,
   type Clock,
   declareTable,
@@ -49,6 +61,7 @@ import {
   type Migration,
   nameExporter,
   nameRestorer,
+  type OwnerLocked,
   type OwnerReadings,
   type OwnerRebuild,
   openFiles,
@@ -74,6 +87,7 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import {
+  askForCompleteCopy,
   beginExport,
   EXPORT_ITEMS,
   EXPORT_PACKAGE,
@@ -83,6 +97,7 @@ import {
   type ExportManifest,
   type ExportVerdict,
   exportFiles,
+  exportProgress,
   fromBase64,
   type MarkersEntry,
   makeManifest,
@@ -91,15 +106,19 @@ import {
   type PageEntry,
   registerLeftOut,
   registerOwnerReadings,
+  type SourcePageEntry,
   startExport,
   takeFile,
   takeMarkers,
   takePage,
+  takeSourcePage,
   toBase64,
 } from "@civicsmith/slice-export";
+import { type Key, newKey, sign } from "@civicsmith/world-published/publishers";
 import {
   beginRestoration,
   checkPage,
+  checkSourcePage,
   completeRestoration,
   filesWanted,
   giveFile,
@@ -115,6 +134,7 @@ import {
   restorationProgress,
   startRestore,
   writePage,
+  writeSourcePage,
 } from "../../contract.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
@@ -197,6 +217,10 @@ export const SECRET = table("secret", "never", ["id"], {}, (t) => [
 export const CACHE = table("cache", "exported", ["item"], { derivedFrom: ["version"] }, (t) => [
   sql`CREATE TABLE ${t} (item TEXT PRIMARY KEY, latest INTEGER)`,
 ]);
+/** Who gave what, and the one member who may see it: rows that leave only locked. */
+export const GIVER = table("giver", "leaves_locked", ["id"], {}, (t) => [
+  sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, name TEXT, seen_by TEXT)`,
+]);
 export const TABLES = [BODY, LISTING, VERSION, HEAD, BULK, AUDIT, SECRET, CACHE];
 
 const reading = (says: TableReading["says"], names: (row: Row) => Partial<RowNames> | null): TableReading => ({
@@ -243,6 +267,7 @@ export const PROBE_READINGS: OwnerReadings = {
 // ---- a copy of Civicsmith ----
 
 const CLASSES: Readonly<Record<string, CallerClass>> = {
+  scheduler: "scheduler",
   operator: "operator",
   admin: "interface",
   member: "interface",
@@ -255,6 +280,8 @@ export type World = {
   readonly probe: PackageStore;
   readonly catalog: ItemCatalog;
   readonly restoring: Restoring;
+  readonly scheduler: Scheduler;
+  readonly parts: SourceParts;
   readonly files: Readonly<Record<ExportedFiles, ReturnType<typeof filesOf>>>;
   readonly caller: PackageOps;
   readonly ctx: Readonly<Record<Who, CallContext>>;
@@ -278,6 +305,22 @@ export type Options = {
   readonly files?: unknown;
   readonly firstEntry?: FirstEntry;
 };
+
+/** What a member who is away is looked for by. */
+class Away {
+  readonly member: Actor;
+  constructor(member: Actor) {
+    this.member = member;
+  }
+}
+
+/** The one key of these cases, the administrator's. */
+let KEY: Key | null = null;
+const signingKey = async (): Promise<Key> => {
+  KEY ??= await newKey();
+  return KEY;
+};
+const [ADMIN, MEMBER] = [value(parseActor("admin")), value(parseActor("member"))];
 
 /** A team none of whose administrators is told of. */
 const NOBODY: FirstEntry = {
@@ -304,6 +347,33 @@ export const rebuildsCache = (probe: PackageStore): OwnerRebuild => ({
   },
 });
 
+/** What leaves of the giver's rows, each for the member who may see it, and comes back as it was. */
+const lockedOf = (probe: PackageStore): OwnerLocked<CallContext> => ({
+  owner: PROBE,
+  seen: ({ caller }) =>
+    value(read(probe, sql`SELECT * FROM ${GIVER} WHERE seen_by = ${caller} ORDER BY id`)).map((row) => ({
+      table: GIVER.name,
+      key: String(row.id),
+      row,
+    })),
+  expungings: () => 0,
+  putBack: (rows) => {
+    value(
+      transact(probe, WRITER, (tx) => {
+        for (const { row } of rows)
+          value(
+            run(
+              tx,
+              sql`INSERT OR IGNORE INTO ${GIVER} (id, name, seen_by) VALUES (${row.id ?? null}, ${row.name ?? null}, ${row.seen_by ?? null})`,
+            ),
+          );
+        return { ok: true as const, value: true };
+      }),
+    );
+    return 0;
+  },
+});
+
 /** The copy as its composition root starts it: again over the same object, it is the copy restarted. */
 export async function world(
   state: DurableObjectState,
@@ -321,6 +391,13 @@ export async function world(
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {
+      if (presented instanceof Away) {
+        const { member } = presented;
+        return {
+          ok: true as const,
+          value: { caller: member, class: "interface", actsFor: member, session: null, away: true },
+        };
+      }
       const known = CLASSES[String(presented)];
       if (known === undefined) return { ok: false as const, code: "credential_unknown" as const };
       const actor = value(parseActor(String(presented)));
@@ -343,7 +420,7 @@ export async function world(
   };
   const unread = {} as never;
   const catalog = createItemCatalog();
-  // Its alarm is never set: no complete copy is asked for, which alone gives the parts work.
+  // Its alarm is never kept: a case that asks for a complete copy fires it itself.
   const scheduler = value(
     createScheduler(
       value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
@@ -360,13 +437,26 @@ export async function world(
       ops: value(bindOpsPackage(ops, SOURCE_PARTS_PACKAGE)),
       scheduler: value(bindSchedulerPackage(scheduler, SOURCE_PARTS_PACKAGE)),
       items: value(bindItemPackage(catalog, SOURCE_PARTS_PACKAGE.name, SOURCE_PARTS_ITEMS)),
-      away: unread,
+      away: (member) => new Away(member) as never,
       activeMember: () => true,
-      activeMembers: () => [],
+      activeMembers: () => [ADMIN, MEMBER],
       locks: partLocks(randomness),
       clock,
       randomness,
     }),
+  );
+  if (tables.includes(GIVER)) value(registerLockedOwner(parts, lockedOf(probe)));
+  value(
+    provideOp(
+      value(bindOpsPackage(ops, CREDENTIALS_PACKAGE)),
+      keyStanding,
+      async (_ctx, { member, key }) => {
+        const accepted = member === ADMIN && (key as string) === (await signingKey()).key;
+        return { ok: true, value: { accepted, why: accepted ? null : "key_absent" } };
+      },
+      null,
+      null,
+    ),
   );
   const exporting = value(
     startExport({
@@ -383,8 +473,8 @@ export async function world(
       people: unread,
       clock,
       sourceParts: parts,
-      custody: () => ({ administrators: [], founder: null }),
-      keys: { revoked: () => null },
+      custody: () => ({ administrators: [ADMIN], founder: null }),
+      keys: { revoked: () => false },
       zone: () => "UTC",
     }),
   );
@@ -422,7 +512,7 @@ export async function world(
     admin: value(await admitCaller(ops, "admin")),
     member: value(await admitCaller(ops, "member")),
   };
-  return { clock, database, probe, catalog, restoring, files, caller, ctx };
+  return { clock, database, probe, catalog, restoring, scheduler, parts, files, caller, ctx };
 }
 
 /** What the queue is given for a caller, every producer having answered to its end. */
@@ -550,17 +640,65 @@ export type Copy = {
   manifest: ExportManifest;
   parts: string[];
   readonly pages: { entry: Entry; body: string }[];
+  /** The pages of a complete copy's parts, in base64. */
+  readonly sources: { readonly entry: SourcePageEntry; body: string }[];
   readonly files: Map<string, Uint8Array>;
 };
 export const textOf = (copy: Copy): string => canonicalJson(copy.manifest as unknown as JsonValue);
 export const fingerprintOf = (copy: Copy): Sha256Hex => sha256(textOf(copy));
 
+/** The day by which passphrases are chosen in these cases. */
+const DAY = "2026-12-25";
+export const PASSPHRASES = { admin: "a passphrase of admin's", member: "a passphrase of member's" } as const;
+
+/** Signs for a complete copy as the administrator, begins it, and has each member choose a passphrase; answers the
+ *  export once its parts are made, and the pages of them. */
+async function sourcesTaken(w: World): Promise<Pick<Copy, "sources"> & { readonly id: string }> {
+  const reason = "The team is moving, sources and all.";
+  const said = { team: "harbor-team", asking: 1, signer: ADMIN, day: DAY, reason };
+  const text = copyStatement(said);
+  if (!text.ok) assert.fail(text.code);
+  const signature = await sign(await signingKey(), NS_COPY, bytesOf(text.text));
+  value(await act(w, askForCompleteCopy, { asking: 1, day: DAY, reason, signature }, "admin"));
+  const { export: id, signed } = await wrote(w, beginExport, { reason: "The team is moving.", kind: "complete" });
+  assert.ok(signed !== null);
+  for (const [member, passphrase] of Object.entries(PASSPHRASES)) {
+    const made = await lockFrom(passphrase, id, member);
+    if (!made.ok) assert.fail(made.code);
+    value(await act(w, lockMyPart, { copy: id, lock: made.value }, member as Who));
+  }
+  w.clock.advance(Date.parse(signed.until) - w.clock.now());
+  const { sources: parts } = await (async () => {
+    for (;;) {
+      const progress = await looked(w, exportProgress, { export: id });
+      if (progress.sources?.stands === "made") return { sources: progress.sources };
+      await fire(w.scheduler);
+    }
+  })();
+  const sources: Copy["sources"] = [];
+  for (let part = 0; part < parts.parts; part += 1)
+    for (let page = 0; page < parts.pages; page += 1) {
+      const { page: entry, body: sealed } = await wrote(w, takeSourcePage, {
+        export: id,
+        making: parts.making,
+        part,
+        page,
+      });
+      sources.push({ entry, body: sealed });
+    }
+  return { id, sources };
+}
+
 /** Takes an export whole through export's own ops. */
-export async function taken(w: World): Promise<Copy> {
-  const { export: id, tables } = await wrote(w, beginExport, { reason: "The team is moving." });
+export async function taken(w: World, kind: "reduced" | "complete" = "reduced"): Promise<Copy> {
+  const { id, sources } =
+    kind === "complete"
+      ? await sourcesTaken(w)
+      : { id: (await wrote(w, beginExport, { reason: "The team is moving." })).export, sources: [] };
+  const { tables } = await looked(w, exportProgress, { export: id });
   const pages: Copy["pages"] = [];
-  for (const { carried, scope, owner, table: name } of tables)
-    for (let index = 0, last = carried !== "rows"; !last; index += 1) {
+  for (const { scope, owner, table: name } of tables)
+    for (let index = 0, last = false; !last; index += 1) {
       const page = await wrote(w, takePage, { export: id, scope, owner, table: name, index });
       pages.push({ entry: page.page, body: page.body });
       last = page.last;
@@ -600,6 +738,7 @@ export async function taken(w: World): Promise<Copy> {
     manifest: JSON.parse(canonicalJson(manifest as unknown as JsonValue)) as ExportManifest,
     parts,
     pages,
+    sources,
     files,
   };
 }
@@ -628,18 +767,21 @@ export function rewritten(
     const listed = { ...entry, [list]: items.length, size: bytesOf(made).length, fingerprint: sha256(made) };
     return { entry: listed as Entry, body: made };
   });
-  const files = from.parts.flatMap((part) => JSON.parse(part) as Loose[]).filter((one) => one.entry === "file");
-  const all = [...pages.map(({ entry }) => entry as unknown as Loose), ...files];
+  const others = from.parts
+    .flatMap((part) => JSON.parse(part) as Loose[])
+    .filter((one) => one.entry === "file" || one.entry === "source_page");
+  const all = [...pages.map(({ entry }) => entry as unknown as Loose), ...others];
   const entries = change.entries?.(all) ?? all;
   const parts: string[] = [];
   for (let at = 0; at < entries.length; at += 1000) parts.push(canonicalJson(entries.slice(at, at + 1000)));
   const sum = (field: string) => entries.reduce((n, one) => n + (typeof one[field] === "number" ? one[field] : 0), 0);
   const ofFiles = entries.filter((one) => one.entry === "file");
+  const ofParts = entries.filter((one) => one.entry === "source_page");
   const manifest: Loose = {
     ...(from.manifest as unknown as Loose),
     counts: {
       tables: from.manifest.tables.length,
-      pages: entries.length - ofFiles.length,
+      pages: entries.length - ofFiles.length - ofParts.length,
       rows: sum("rows"),
       rowsUnread: sum("unread"),
       markers: sum("markers"),
@@ -649,7 +791,13 @@ export function rewritten(
     parts: parts.map((text) => ({ entries: (JSON.parse(text) as unknown[]).length, fingerprint: sha256(text) })),
   };
   const made = change.manifest?.(manifest) ?? manifest;
-  return { manifest: made as unknown as ExportManifest, parts, pages, files: new Map(from.files) };
+  return {
+    manifest: made as unknown as ExportManifest,
+    parts,
+    pages,
+    sources: [...from.sources],
+    files: new Map(from.files),
+  };
 }
 
 /** The copy as `verifyExport` is given one. */
@@ -663,7 +811,10 @@ export function copyOf(from: Copy): ExportCopy {
     manifest: () => answer<unknown>(from.manifest),
     part: (index) => answer(from.parts[index]),
     page: (entry) => answer(pages.get(keyOf(entry))),
-    sourcePage: () => Promise.resolve({ ok: false, code: "copy_lacks" }),
+    sourcePage: (_making, { part, page }) => {
+      const held = from.sources.find(({ entry }) => entry.part === part && entry.page === page);
+      return answer(held === undefined ? undefined : (fromBase64(held.body) ?? undefined));
+    },
     file: (kind, digest, offset) => answer(from.files.get(`${kind} ${digest}`)?.subarray(offset, offset + 1_000_000)),
   };
 }
@@ -705,6 +856,12 @@ export class Giver {
     for (const page of this.copy.pages) await wrote(await this.next(), op, given(page));
   }
 
+  /** Gives the pages of the parts, from the one said. */
+  async sources(op: typeof checkSourcePage | typeof writeSourcePage = checkSourcePage, from = 0): Promise<void> {
+    for (const { entry, body: sealed } of this.copy.sources.slice(from))
+      await wrote(await this.next(), op, { part: entry.part, page: entry.page, body: sealed });
+  }
+
   async files(): Promise<void> {
     const wanted = (await looked(await this.next(), filesWanted)).files;
     for (const { files, sha256: digest, next } of wanted) {
@@ -731,6 +888,7 @@ export class Giver {
     const { step, verdict } = await looked(await this.next(), restorationProgress);
     if (step === "refused" && verdict !== null) return verdict;
     await this.pages();
+    await this.sources();
     await this.files();
     return this.judge();
   }
@@ -747,6 +905,7 @@ export class Giver {
     const verdict = await this.checked();
     assert.notEqual(verdict.verdict, "not_verified", JSON.stringify(verdict));
     await this.pages(writePage);
+    await this.sources(writeSourcePage);
     await this.complete();
     return verdict;
   }
