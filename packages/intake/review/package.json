@@ -10,11 +10,16 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
+    "@civicsmith/found-html-capture": "workspace:*",
+    "@civicsmith/found-recognisers": "workspace:*",
+    "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
+    "@civicsmith/intake-captured-files": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/intake-gathering": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
+    "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/kernel-provenance": "workspace:*",
@@ -24,6 +29,9 @@
     "@civicsmith/slice-looks": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/workers-test": "workspace:*",
+    "@cloudflare/workers-types": "5.20261216.1",
+    "@types/node": "^22",
     "typescript": "7.1.2"
   }
 }

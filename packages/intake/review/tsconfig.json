@@ -7,10 +7,22 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/html-capture"
+    },
+    {
+      "path": "../../found/recognisers"
+    },
+    {
+      "path": "../../found/signatures"
+    },
+    {
       "path": "../attestations"
     },
     {
       "path": "../capture"
+    },
+    {
+      "path": "../captured-files"
     },
     {
       "path": "../fetch"
@@ -20,6 +32,9 @@
     },
     {
       "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/credentials"
     },
     {
       "path": "../../kernel/grammar"

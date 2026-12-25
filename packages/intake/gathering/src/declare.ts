@@ -1,33 +1,41 @@
-// What this package declares: its name, the corpus and what it depends on.
-import {
-  type CorpusScope,
-  type PackageDeclaration,
-  type PackageName,
-  parsePackageName,
-} from "@civicsmith/kernel-store";
+// What the package declares of itself, and the values its contract states in full.
+import { declareIdKind, type IdKind } from "@civicsmith/kernel-grammar";
+import { type CorpusScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
+import { TABLES } from "./tables.ts";
+import { must } from "./values.ts";
 
-function named(name: string): PackageName {
-  const parsed = parsePackageName(name);
-  if (!parsed.ok) throw new TypeError(`gathering: ${name} is not a package's name`);
-  return parsed.value;
-}
+const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
+export const PACKAGE_NAME = nameOf("intake-gathering");
+/** What every write names as its producer. */
+export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
+
+export const CAPTURE_REQUEST_ID: IdKind<"CREQ"> = must(
+  declareIdKind("CREQ", "opaque", null, false),
+  "the id kind of a request",
+);
 
 export const GATHERING_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
-  name: named("@civicsmith/intake-gathering"),
+  name: PACKAGE_NAME,
   scope: "corpus",
-  tables: Object.freeze([]),
-  idKinds: Object.freeze([]),
-  dependsOn: Object.freeze([
-    named("@civicsmith/kernel-authority"),
-    named("@civicsmith/kernel-grammar"),
-    named("@civicsmith/kernel-ops"),
-    named("@civicsmith/kernel-provenance"),
-    named("@civicsmith/kernel-record"),
-    named("@civicsmith/kernel-scheduler"),
-    named("@civicsmith/kernel-store"),
-    named("@civicsmith/intake-capture"),
-    named("@civicsmith/intake-fetch"),
-    named("@civicsmith/intake-member-sign-ins"),
-    named("@civicsmith/slice-looks"),
-  ]),
-});
+  tables: TABLES,
+  idKinds: Object.freeze([CAPTURE_REQUEST_ID]),
+  dependsOn: Object.freeze(
+    [
+      "kernel-authority",
+      "kernel-dimension",
+      "kernel-notice",
+      "kernel-ops",
+      "kernel-provenance",
+      "kernel-record",
+      "kernel-scheduler",
+      "kernel-store",
+      "intake-captured-files",
+      "intake-capture",
+      "intake-fetch",
+      "intake-member-sign-ins",
+      "slice-looks",
+    ].map(nameOf),
+  ),
+}) as PackageDeclaration<CorpusScope>;
+
+export const UPLOAD_PART_BYTES = 8_388_608;

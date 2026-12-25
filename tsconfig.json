@@ -176,7 +176,7 @@
       "path": "packages/intake/captured-files/test"
     },
     {
-      "path": "packages/intake/capture/test"
+      "path": "packages/intake/capture"
     },
     {
       "path": "packages/intake/gathering"

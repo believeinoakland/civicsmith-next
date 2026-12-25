@@ -1,34 +1,33 @@
-// What this package declares: its name, the corpus and what it depends on.
-import {
-  type CorpusScope,
-  type PackageDeclaration,
-  type PackageName,
-  parsePackageName,
-} from "@civicsmith/kernel-store";
+// What the package declares of itself, and the values its contract states in full.
+import { type CorpusScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
+import { TABLES } from "./tables.ts";
+import { must } from "./values.ts";
 
-function named(name: string): PackageName {
-  const parsed = parsePackageName(name);
-  if (!parsed.ok) throw new TypeError(`review: ${name} is not a package's name`);
-  return parsed.value;
-}
+const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
+export const PACKAGE_NAME = nameOf("intake-review");
+/** What every write names as its producer. */
+export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 
 export const REVIEW_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
-  name: named("@civicsmith/intake-review"),
+  name: PACKAGE_NAME,
   scope: "corpus",
-  tables: Object.freeze([]),
+  tables: TABLES,
   idKinds: Object.freeze([]),
-  dependsOn: Object.freeze([
-    named("@civicsmith/kernel-authority"),
-    named("@civicsmith/kernel-grammar"),
-    named("@civicsmith/kernel-ops"),
-    named("@civicsmith/kernel-provenance"),
-    named("@civicsmith/kernel-record"),
-    named("@civicsmith/kernel-scheduler"),
-    named("@civicsmith/kernel-store"),
-    named("@civicsmith/intake-attestations"),
-    named("@civicsmith/intake-capture"),
-    named("@civicsmith/intake-fetch"),
-    named("@civicsmith/intake-gathering"),
-    named("@civicsmith/slice-looks"),
-  ]),
-});
+  dependsOn: Object.freeze(
+    [
+      "kernel-authority",
+      "kernel-credentials",
+      "kernel-ops",
+      "kernel-provenance",
+      "kernel-record",
+      "kernel-scheduler",
+      "kernel-store",
+      "intake-captured-files",
+      "intake-capture",
+      "intake-gathering",
+      "intake-fetch",
+      "intake-attestations",
+      "slice-looks",
+    ].map(nameOf),
+  ),
+}) as PackageDeclaration<CorpusScope>;
