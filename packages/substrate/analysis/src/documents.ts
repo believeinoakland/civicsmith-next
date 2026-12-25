@@ -18,7 +18,7 @@ import {
 } from "@civicsmith/substrate-datasets";
 import type { DocumentId } from "@civicsmith/substrate-entities";
 import { factOf, MONEY_FACT_ID } from "@civicsmith/substrate-money";
-import { NORM_ID, type NormId, normOf } from "@civicsmith/substrate-norms";
+import { NORM_ID, type NormId, normDocuments } from "@civicsmith/substrate-norms";
 import { OBLIGATION_ID, obligationRests } from "@civicsmith/substrate-obligations";
 import { EVENT_ID, eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type { GradeFacts, InputDocuments, InputRef, Threshold } from "../contract.ts";
@@ -166,17 +166,13 @@ class Behind {
   }
 
   /** The documents a norm's text is in, or the one whose passage cites a norm that is only cited, as the call is shown
-   *  them: where it is shown none, they are untold. A standard's text kept inside the team is shown to a member's call
-   *  alone, so of that the scheduler's is told that there is more, and not what. */
+   *  them: where it is shown none, they are untold. */
   // canon:m3nb22 — A count is a disclosure
   #norm(id: NormId): Told {
     return this.#once(id, () => {
-      const norm = normOf(this.#state.norms, this.#ctx, id);
-      if (!norm.ok) return UNSEEN;
-      if (norm.value.held.state === "not_found") return UNTOLD;
-      const { held } = norm.value;
-      const passages = held.state === "text" ? held.text : held.citedBy === null ? [] : [held.citedBy];
-      return passages.length === 0 ? UNTOLD : together(passages.map((one) => only(one.document)));
+      const documents = normDocuments(this.#state.norms, this.#ctx, id);
+      if (!documents.ok) return UNSEEN;
+      return documents.value.length === 0 ? UNTOLD : { documents: documents.value, whole: true };
     });
   }
 
