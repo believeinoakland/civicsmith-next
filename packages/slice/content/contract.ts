@@ -731,9 +731,10 @@ export type AttestationUnknown = "attestation_unknown";
 export type AttestationWithdrawn = "attestation_withdrawn";
 
 /** Takes an attestation of the caller's own and a reason, and withdraws it. It stays readable, marked, and raises
- *  nothing from then on; what rested on it reads lower at once. Admitted to a member's session, at the reasoned
- *  rung. */
+ *  nothing from then on; what rested on it reads lower at once. The reason can't be cut later, so one that begins with
+ *  a web address is refused (`words_malformed`). Admitted to a member's session, at the reasoned rung. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const withdrawAttestation: Op<
   { readonly attestation: string; readonly reason: string },
   AttestationShown,
@@ -1019,10 +1020,12 @@ export const openObservation: Op<
  *  every answer that gives them or the piece says that it was withdrawn; it earns no letter from then on; and nothing
  *  cites it anew (`cite`). The same transaction sets off the record's `cascade` with the cause `source_status`, which
  *  flags what cites it already to be looked at again, in this scope and, through `cascadesSetOff`, in every other. One
- *  that was wrong is told again in a new one. Admitted to a member's session, at the reasoned rung. */
+ *  that was wrong is told again in a new one. The reason can't be cut later, so one that begins with a web address is
+ *  refused (`words_malformed`). Admitted to a member's session, at the reasoned rung. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:aef3q8 — What sets off a cascade
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const withdrawObservation: Op<
   { readonly observation: string; readonly reason: string },
   ObservationShown,

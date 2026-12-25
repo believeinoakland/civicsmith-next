@@ -483,8 +483,8 @@ export type RefusedPart =
   | "portion_passage";
 
 /** A citation, reason, statement or search place is blank or past its limit, or a citation, or a release's reason, is
- *  not on one line. An act here or of `substrate/norm-binding` tells which (`facts`: `field`), and of one past its
- *  limit its size and the limit (`size`, `bound`). */
+ *  not on one line, or a release's reason begins with a web address. An act here or of `substrate/norm-binding` tells
+ *  which (`facts`: `field`), and of one past its limit its size and the limit (`size`, `bound`). */
 export type TextMalformed = "text_malformed";
 
 /** A date is not a real calendar date, or a period's bound is not a date at its precision. */
