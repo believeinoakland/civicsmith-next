@@ -114,6 +114,7 @@ import {
   dueDate as dueDateImpl,
   lateStage as lateStageImpl,
   overdueRaised as overdueRaisedImpl,
+  progressionsHolding as progressionsHoldingImpl,
   registerGoverningLines as registerGoverningLinesImpl,
   registerInForceResolver as registerInForceResolverImpl,
   registerLiveDeadlines as registerLiveDeadlinesImpl,
@@ -627,7 +628,7 @@ export const decideQuestion: Op<
 > = decideQuestionImpl;
 
 /** Takes a progression and an entity, and answers the instance, read against the current version at the moment
- *  asked. */
+ *  asked. Admitted to the scheduler's class too, for the housekeeping of a package whose work an instance bears on. */
 export const readInstance: Op<
   { readonly progression: string; readonly entity: string },
   Instance,
@@ -635,13 +636,22 @@ export const readInstance: Op<
   "look"
 > = readInstanceImpl;
 
-/** Takes a set of entities (at most 500), a position and a limit, and answers a page of their instances. */
+/** Takes a set of entities (at most 500), a position and a limit, and answers a page of their instances. Admitted to
+ *  the scheduler's class too, for the housekeeping of a package whose work an instance bears on. */
 export const instancesFor: Op<
   { readonly over: readonly string[]; readonly after: string | null; readonly limit: number },
   Page<Instance>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = instancesForImpl;
+
+/** Takes the handle and a document's or an event's id, and returns the keys of the progressions in a stage of which it
+ *  stands. Internal: it applies no sight, waits for nothing, and serves the order of work alone. An event is looked for
+ *  by the id it was placed by: one placed as another that was since merged into it is found by that one's id
+ *  (`Event.aliases` of `substrate/time`). */
+// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+export const progressionsHolding: (calendar: Calendar, item: Id<string>) => readonly ProgressionKey[] =
+  progressionsHoldingImpl;
 
 /** Takes the handle, and answers the name `kernel/dimension` gave calendar's one relationship kind, `placed_in_stage`:
  *  from an item standing in a stage (the head's rule "an item in a stage") to the entity its instance follows, graded

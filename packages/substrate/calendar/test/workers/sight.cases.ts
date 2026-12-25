@@ -16,6 +16,7 @@ import {
   placeInStage,
   placingsIn,
   placingsOf,
+  progressionsHolding,
   readInstance,
   takeOutOfStage,
   withdrawRecurrence,
@@ -172,6 +173,41 @@ export const Cases = casesObject({
       value(await act(w, instancesFor, { over: [council], after: null, limit: 10 }, ctx));
     assert.equal((await page()).items.length, 1);
     assert.deepEqual(await page(w.ctx.bo), { items: [], next: null });
+  },
+
+  "the scheduler reads an instance and the instances of an entity, with no member behind it, as whoever sees all does":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "City Council");
+      await wrote(w, declareProgression, MEETINGS);
+      const { id: item } = await hiddenEvent(w);
+      const at = { progression: "meetings", entity: council };
+      const placed = await wrote(w, placeInStage, { ...at, stage: "meeting", item, reason: "It is so." });
+      assert.deepEqual(value(await act(w, readInstance, at, w.ctx.scheduler)), placed);
+      const over = { over: [council], after: null, limit: 10 };
+      assert.deepEqual(value(await act(w, instancesFor, over, w.ctx.scheduler)), { items: [placed], next: null });
+    },
+
+  // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+  "the progressions that hold a document or an event are told by its id, each once, until it is taken out": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [council, board] = [await entity(w, "body", "City Council"), await entity(w, "body", "Harbor Board")];
+    for (const key of ["meetings", "audits", "budgets"]) await wrote(w, declareProgression, { ...MEETINGS, key });
+    const [doc, meeting] = [document(w, true), await event(w, "meeting", "2026-11-02")];
+    const reason = "It is so.";
+    const place = (progression: string, over: string, item: string) =>
+      wrote(w, placeInStage, { progression, entity: over, stage: "minutes", item, reason });
+    await place("meetings", council, doc);
+    await place("meetings", board, doc);
+    await place("audits", council, doc);
+    await place("budgets", council, meeting.id);
+    assert.deepEqual(progressionsHolding(w.calendar, doc as Id<string>), ["audits", "meetings"]);
+    assert.deepEqual(progressionsHolding(w.calendar, meeting.id), ["budgets"]);
+    const out = { progression: "audits", entity: council, stage: "minutes", item: doc, reason };
+    await wrote(w, takeOutOfStage, out);
+    assert.deepEqual(progressionsHolding(w.calendar, doc as Id<string>), ["meetings"]);
   },
 
   // canon:rypd6q — Every relationship the record holds is presented in one shape, each owner registering its kinds

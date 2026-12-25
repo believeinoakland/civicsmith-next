@@ -100,7 +100,7 @@ export const Cases = casesObject({
           .exec(`SELECT name FROM sqlite_master WHERE type = '${type}' AND name LIKE '%money%\\_${end}' ESCAPE '\\'`)
           .toArray()
           .map((one) => String(one.name));
-      const added = ["fact_by_made", "fact_by_position", "fact_by_withdrawn_position"];
+      const added = ["fact_by_made", "fact_by_position", "fact_by_withdrawn_position", "detector_result_by_found"];
       const held = ["fact"].map((end) => named("table", end)[0] ?? assert.fail(`no table ${end}`));
       for (const table of held) {
         const columns = db

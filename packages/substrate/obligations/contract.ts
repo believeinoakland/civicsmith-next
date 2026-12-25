@@ -93,6 +93,7 @@ import {
   usesOfPower as usesOfPowerImpl,
   withdrawObligation as withdrawObligationImpl,
 } from "./src/declare.ts";
+import { obligationsChangedAfter as obligationsChangedAfterImpl } from "./src/feed.ts";
 import {
   bindingReader as bindingReaderImpl,
   commitmentsReader as commitmentsReaderImpl,
@@ -103,6 +104,7 @@ import {
   obligationOf as obligationOfImpl,
   occurrenceAt as occurrenceAtImpl,
   overdueNoticed as overdueNoticedImpl,
+  overdueNow as overdueNowImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
   registerOccurrenceEvidence as registerOccurrenceEvidenceImpl,
   registerProceedingReader as registerProceedingReaderImpl,
@@ -147,7 +149,7 @@ export const OBLIGATIONS_PACKAGE: PackageDeclaration<MeaningScope> = OBLIGATIONS
 export const OBLIGATIONS_READINGS: OwnerReadings = OBLIGATIONS_READINGSImpl;
 
 /** Obligations' handle: given by the composition root to the packages that depend on obligations
- *  (`substrate/analysis`, the slices), and through which the slots below are filled. */
+ *  (`substrate/analysis`, `substrate/datasets`, `substrate/patterns`, the slices), and through which the slots below are filled. */
 export type Obligations = Branded<object, "Obligations">;
 
 /** What obligations is given at startup: its store handle; its holds on ops, the dimension registry, the record, the
@@ -1225,6 +1227,68 @@ export const overdueNoticed: (
   ArgumentsMalformed | PositionMalformed
 > = overdueNoticedImpl;
 
+/** An occurrence that stands overdue: its obligation and the version read, the occurrence as `occurrenceAt` derives it,
+ *  and since when: the end of its due date, or of the latest day that may be. */
+// canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
+export type OverdueOccurrence = {
+  readonly obligation: ObligationId;
+  readonly version: number;
+  readonly occurrence: Occurrence;
+  readonly since: Instant;
+};
+/** A page of the occurrences that stand overdue, the instant it is as of, and what could not be read as they were looked
+ *  for, by which one may be missing. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type OverdueNow = Page<OverdueOccurrence> & {
+  readonly asOf: Instant;
+  readonly unread: readonly SourceUnread[];
+};
+
+/** Takes the handle, the call's context, an obligation or `null` for every one, a position (or `null`) and a limit (at
+ *  most 500), and answers the occurrences of adopted obligations, or of the one named, that stand overdue as of the call
+ *  and that it may see, the latest to become so first (`OverdueOccurrence.since`). Each is worked out at the read, and
+ *  none is taken from what `overdueNoticed` once told, so one met since is gone and one not recorded yet is there. They
+ *  are looked for in the days `occurrencesOf` reads by default, and up to two years ahead where the due date is counted
+ *  back from its trigger. An obligation withdrawn, and a person's under a law that is a benchmark for them, are left out
+ *  as `overdueNoticed` leaves them. The position is what the last occurrence answered says of itself: it holds though that
+ *  one was met since, and is refused where it is not of this form or its obligation is not the call's to see. Read by
+ *  `slice/understanding`, for what it shows as "Noticed". */
+// canon:4ahvgz — Every read of occurrences names the date it is read as of
+// canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const overdueNow: (
+  obligations: Obligations,
+  ctx: CallContext,
+  ask: { readonly obligation: ObligationId | null; readonly after: string | null; readonly limit: number },
+) => Promise<Outcome<OverdueNow, ArgumentsMalformed | ObligationUnknown | PositionMalformed>> = overdueNowImpl;
+
+/** A position in the feed of what was done to obligations. Positions only increase, and those given to what is done
+ *  follow the clock, so that a team's copy put back goes on past every position read before. */
+export type ObligationPosition = Branded<number, "ObligationPosition">;
+
+/** What was done to an obligation, and when: it was revised or withdrawn, or a change of an occurrence's state was
+ *  recorded, `occurrence` being that occurrence's key and else `null`. */
+export type ObligationChanged = {
+  readonly position: ObligationPosition;
+  readonly obligation: ObligationId;
+  readonly occurrence: OccurrenceKey | null;
+  readonly did: "revised" | "withdrawn" | "state_recorded";
+  readonly at: Instant;
+};
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 500 count, and returns
+ *  in order what was done to obligations: revised, or withdrawn; and each change recorded of an occurrence's state, by
+ *  the obligation and the occurrence's key; and `next`, the position to read after: the one given where nothing
+ *  followed. What was done before the feed was kept comes first in it, once the consumer's next pass begins or the next
+ *  act is told. Internal: it applies no sight. Read by `slice/reevaluation`. */
+// canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+export const obligationsChangedAfter: (
+  obligations: Obligations,
+  after: ObligationPosition | null,
+  limit: number,
+) => { readonly changes: readonly ObligationChanged[]; readonly next: ObligationPosition | null } =
+  obligationsChangedAfterImpl;
+
 /** One obligation arising in a matter, with each occurrence's key, trigger, due date and state as of the instant, and
  *  what could not be read while they were derived, as `Occurrences` states it. */
 export type Arising = {
@@ -1386,7 +1450,7 @@ export const linkUse: Op<
   "authored"
 > = linkUseImpl;
 
-/** One held use of a power, as `substrate/analysis` freezes it into a table: the power, its office, the event, and
+/** One held use of a power, as `substrate/datasets` freezes it into a table: the power, its office, the event, and
  *  the event's kind. */
 // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
 export type HeldUse = {
@@ -1398,8 +1462,9 @@ export type HeldUse = {
 
 /** Takes the handle, the call's context, an office (or `null` for every one), the inclusive local days (each `null` for
  *  open) and a limit (at most 5,000), and answers the held uses of powers the call may see, oldest first, those placed
- *  nowhere last and answered whatever the days, as `usesOfPower` does, with whether more were held. Read by
- *  `substrate/analysis` when a member freezes them into a table. */
+ *  nowhere last and answered whatever the days, as `usesOfPower` does, with whether more were held. A use is answered
+ *  once for its power and its act, though events linked apart were since merged. Read by `substrate/datasets` when a
+ *  member freezes them into a table, and by `substrate/patterns`. */
 // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
 export const heldUses: (
   obligations: Obligations,

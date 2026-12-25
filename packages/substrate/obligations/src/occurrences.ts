@@ -189,7 +189,7 @@ const expansion = (
 /** The instances of the obligation's trigger in the window, with the sources that could not answer. An event trigger's
  *  events are read as `events` says; either way only an event the call sees naming the trigger's entity starts an
  *  occurrence. Those that give no date (none held, put off or canceled) lie in no window, so they are read apart, at
- *  most `EVENTS_CONCERNING_MAX`, and answered with a `null` when. */
+ *  most `EVENTS_CONCERNING_MAX`, and answered with a `null` when; or not at all where `withUndated` is not set. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 export async function triggersOf(
@@ -200,6 +200,7 @@ export async function triggersOf(
   from: string,
   to: string,
   events: EventsRead = "paged",
+  withUndated = true,
 ): Promise<{
   readonly items: readonly OccurrenceTrigger[];
   readonly unread: readonly SourceUnread[];
@@ -273,7 +274,7 @@ export async function triggersOf(
             items.push({ kind: "source", ref: one.ref, when: one.when, label: one.label });
     }
   }
-  if (t.kind === "event" && !unread.some((one) => one.why === "refused")) {
+  if (withUndated && t.kind === "event" && !unread.some((one) => one.why === "refused")) {
     const ids = entityIds(state, ctx, t.entity);
     const read = eventsConcerning(state.time, ctx, t.entity, [t.eventKind], EVENTS_CONCERNING_MAX, { undated: true });
     if (!read.ok) unread.push({ source: "events", why: "refused", code: read.code as ForeignCode });
@@ -349,7 +350,7 @@ const postponed = (due: DueBasis): DueAnswer =>
   }) as DueAnswer;
 
 /** Whether the due date is counted from the trigger's own date, or before it, and not stated by itself. */
-const timedFromTrigger = (due: DueBasis): boolean => !("date" in due) || due.date === null;
+export const timedFromTrigger = (due: DueBasis): boolean => !("date" in due) || due.date === null;
 
 /** A due date undetermined because calendar could not count it. */
 const uncounted = (due: DueBasis): DueAnswer =>
@@ -437,7 +438,7 @@ export function dueOf(
 }
 
 /** The due of a counted answer, or `null` where it is undetermined or nothing is owed. */
-const dueValue = (answer: DueDate) =>
+export const dueValue = (answer: DueDate) =>
   "nothingOwed" in answer || "undetermined" in answer || "refused" in answer ? null : answer.due;
 
 /** A state that a dated act settles against the due date: met, met late, or undetermined with why. */

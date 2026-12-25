@@ -1,7 +1,8 @@
 // The slots higher packages fill at startup, and the reads calendar offers through its handle to the packages above.
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { sql } from "@civicsmith/kernel-store";
 import type { SourceNameTaken } from "@civicsmith/substrate-time";
 import type {
   Calendar,
@@ -11,13 +12,16 @@ import type {
   LiveDeadlineSource,
   OverduePosition,
   OverdueRaised,
+  ProgressionKey,
   SlotClosed,
 } from "../contract.ts";
 import { dueDateRun } from "./due.ts";
 import { lateStageOf } from "./lateness.ts";
 import { accept, refuse } from "./outcome.ts";
 import { overdueRaisedRun } from "./scan.ts";
+import { text } from "./shapes.ts";
 import { CalendarState } from "./state.ts";
+import { PLACEMENT } from "./tables.ts";
 
 const NAME = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 
@@ -67,6 +71,13 @@ export function lateStage(calendar: Calendar): LateStageMeasure {
   const state = CalendarState.of(calendar);
   return lateStageOf(() => state.serve());
 }
+
+/** The progressions in a stage of which the item stands, by the id it was placed by, from the index on it alone. */
+export const progressionsHolding = (calendar: Calendar, item: Id<string>): readonly ProgressionKey[] =>
+  CalendarState.of(calendar)
+    .serve()
+    .rows(sql`SELECT DISTINCT progression FROM ${PLACEMENT} WHERE item = ${item} ORDER BY progression`)
+    .map((row) => text(row.progression) as ProgressionKey);
 
 export function dueDate(calendar: Calendar, ctx: CallContext, ask: DueAsk) {
   return dueDateRun(CalendarState.of(calendar).serve(), ctx, ask);
