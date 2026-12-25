@@ -66,7 +66,8 @@ export const Cases = casesObject({
     assert.equal(C.partsMade(parts, COPY), null);
     const gone = C.partPage(parts, COPY, 1, 0, 0);
     assert.equal(gone.ok || gone.code, "part_page_unknown");
-    await w.settle();
+    await C.armParts(parts);
+    await w.pass(0);
     const again = C.partsMade(parts, COPY) ?? assert.fail("the parts are made anew");
     assert.equal(again.making, 2);
     value(C.partPage(parts, COPY, 2, 0, 0));
@@ -101,6 +102,33 @@ export const Cases = casesObject({
     assert.deepEqual(w.keeps(C.SOURCE_PARTS_PACKAGE, ann.lock), []);
     C.askForParts(parts, COPY, at(START + 9 * HOUR));
     assert.deepEqual(await w.done("ann", C.partsAsked, {}), [], "a copy that is done with isn't asked for again");
+
+    // Done with by a purge of the whole store, without a call: asked for, and made. What is asked for after it in the
+    // same millisecond isn't touched.
+    const [second, third] = [id("COPY-2"), id("COPY-3")];
+    w.clock.advance(1);
+    const until = at(w.clock.now() + HOUR);
+    C.askForParts(parts, second, until);
+    assert.deepEqual(await told(w, "ann"), ["choose_passphrase"]);
+    await w.purge(null);
+    assert.deepEqual(await w.done("ann", C.partsAsked, {}), []);
+    assert.deepEqual(await told(w, "ann"), []);
+    assert.equal(await lock("ann", ann.lock, second), "copy_not_asked");
+    C.askForParts(parts, third, until);
+    await C.armParts(parts);
+    await w.done("cy", C.lockMyPart, { copy: third, lock: other.lock });
+    await w.pass(HOUR);
+    assert.equal(C.partsMade(parts, second), null);
+    const { making } = take(parts, third).made;
+    assert.deepEqual(await told(w, "ann"), ["stayed_out_of_copy"]);
+    await w.purge(null);
+    assert.equal(C.partsMade(parts, third), null);
+    const purged = C.partPage(parts, third, making, 0, 0);
+    assert.equal(purged.ok || purged.code, "part_page_unknown");
+    assert.notDeepEqual(w.keeps(C.SOURCE_PARTS_PACKAGE, other.lock), []);
+    C.endParts(parts, third);
+    assert.deepEqual(w.keeps(C.SOURCE_PARTS_PACKAGE, other.lock), []);
+    assert.deepEqual(await told(w, "ann"), []);
   },
 
   // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them

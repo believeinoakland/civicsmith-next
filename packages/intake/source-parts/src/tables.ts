@@ -24,10 +24,10 @@ const table = (
     `the table ${name}`,
   );
 
-/** Each copy whose parts were asked for, and where they stand (`states.ts`). Of the making that stands: its number;
- *  how many pages each part has; the locks, in the order of the parts; how many rows each owner had ever expunged as it
- *  was made; which pages were given out, a byte for each; and whether it is made anew, `NULL` until that is
- *  settled. */
+/** Each copy whose parts were asked for, and where they stand, but for a purge that ended it, which only `states.ts`
+ *  tells. Of the making that stands: its number; how many pages each part has; the locks, in the order of the parts; how
+ *  many rows each owner had ever expunged as it was made; which pages were given out, a byte for each; and whether it is
+ *  made anew, `NULL` until that is settled. */
 export const COPY = table("copy", "never", ["copy"], (t) => [
   sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, copy TEXT NOT NULL UNIQUE, state TEXT NOT NULL, asked_at TEXT NOT NULL, until TEXT NOT NULL, making INTEGER NOT NULL DEFAULT 0, pages INTEGER, locks TEXT, expunged TEXT, given BLOB, anew INTEGER)`,
 ]);

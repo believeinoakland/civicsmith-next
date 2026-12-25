@@ -32,7 +32,7 @@
 // checkable.
 
 import type { ScreenWordKey } from "@civicsmith/edge-words";
-import type { NS_DOCKET, NS_NOTICE, NS_RATIFY } from "@civicsmith/found-signatures";
+import type { NS_COPY, NS_DOCKET, NS_NOTICE, NS_RATIFY } from "@civicsmith/found-signatures";
 import type { KeyKindOffered, SigningKey } from "@civicsmith/kernel-credentials";
 import type { Branded, Outcome } from "@civicsmith/kernel-grammar";
 import type { Actor } from "@civicsmith/kernel-store";
@@ -180,10 +180,10 @@ export const readKeyFile: (file: File) => Promise<Outcome<PersonalKey, KeyFileUn
 
 // ---- signing ----
 
-/** What a member's key signs for: ratifying, a "working on" notice, or a docket entry. No other namespace of
- *  `found/signatures` is a member's, a release's least of all. */
+/** What a member's key signs for: ratifying, a "working on" notice, a docket entry, or, for an administrator, a complete
+ *  copy of the team's record. No other namespace of `found/signatures` is a member's, a release's least of all. */
 // canon:6va04r — Namespaces keep the meanings of signatures apart: a member's signature ratifying a case can never install software
-export type MemberNamespace = typeof NS_RATIFY | typeof NS_NOTICE | typeof NS_DOCKET;
+export type MemberNamespace = typeof NS_RATIFY | typeof NS_NOTICE | typeof NS_DOCKET | typeof NS_COPY;
 
 /** The passphrase doesn't open this key. Nothing was signed. */
 export type PassphraseWrong = "passphrase_wrong";

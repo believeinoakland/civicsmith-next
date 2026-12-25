@@ -7,7 +7,7 @@ import type * as C from "../contract.ts";
 import { seesSomething } from "./owners.ts";
 import type { RunOf } from "./runs.ts";
 import { State } from "./state.ts";
-import { askedFor, type Copy, chosen, copiesTaken, copyHeld } from "./states.ts";
+import { askedFor, askedNow, type Copy, chosen, copiesTaken, copyHeld } from "./states.ts";
 import { CHOICE } from "./tables.ts";
 import { accept, defect, refuse } from "./values.ts";
 
@@ -16,7 +16,11 @@ export const askForParts: typeof C.askForParts = (handle, copy, until) => {
   if (copyHeld(state, copy) !== null) return;
   const at = state.instant();
   if (compareInstants(until, at) <= 0) throw defect("the instant by which passphrases are chosen has passed");
-  state.write((tx) => askedFor(tx, copy, until, at));
+  state.write((tx) => askedFor(tx, copy, until, askedNow(state, at)));
+};
+
+export const armParts: typeof C.armParts = async (handle) => {
+  await arm(State.of(handle).given.scheduler);
 };
 
 /** Whether passphrases for it are still chosen. */
