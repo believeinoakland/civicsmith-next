@@ -397,7 +397,7 @@ export type VersionServed = {
  *  since it first served that document, in order, that document first: one entry each time it served another than just
  *  before. `null` where the address's history can't be read, as `newerDocuments` says; none for a document of no address,
  *  or one the call may not see. An archive's copy counts once, by when the document entered, and only where such a copy
- *  brought it in, since nothing tells when one of a document held already came. What a member only says was
+ *  at this address is known to have brought it in, since nothing tells when one of a document held already came. What a member only says was
  *  published there, an archive's copy of an unknown day and an address cut back give none; but that document
  *  begins the list however it came. Documents the call may not see are left out first. */
 // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
