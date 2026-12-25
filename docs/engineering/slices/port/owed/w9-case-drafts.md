@@ -8,6 +8,10 @@
 - `n4wt9zenx`: `reviewCopiesRebuild` ends each link whose digest stayed behind (`copy_put_back`). One made since has its digest, and stays however often the rebuild is asked.
 - `nk27zmq85`: recording an acknowledgment of an earlier statement is work on the draft.
 - The inbox asks who sees a reader's item for a member who is away too, and is answered as in a session of theirs; a case holds it.
+- `app/plane`: both packages started, `slice/review-copies` right after `slice/case-drafts` and before any call is served; both in the lists of packages, readings and `RESTING`; `copiesResting`, and `reviewCopiesRebuild` among the rebuilds. To `slice/network` it gives `draftsWorkedAfter` as it did.
+- `edge/words`: the codes of `slice/review-copies` stand under its own vocabularies, `review-copies` and those beginning so. In `case-drafts` every part of a draft has its word, with the texts and faults that a refusal tells; what the last change was has a vocabulary of its own (`case-drafts.last-change.what`), since `acknowledgment` is a part too. `not_publishable` is told by `publication.edition-refusal`, for whoever prepares or signs a case as well. The facts `place` and `cite` are told from 0 and said from 1. `part` is called "Part", since it is a file's, a sheet's or a draft's.
+- `ui/published`, `review.ts`: which parts have something covered, and why; and that nobody can say from outside that they read a statement of which a sentence or an entry is covered whole. A copy with something covered never says that nothing is missing.
+- `slice/case-drafts`, a detail of a refusal: the text said of a thing disclosed is told as `explanation`, since `says` is a part of the draft.
 
 ## Must act
 
