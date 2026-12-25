@@ -274,3 +274,7 @@ Written after 670 merged. It replaces every older line above on what waits for w
 - fc-match-reasons: mend of n0bhe129h (build-fc-match-reasons.js), then lands after 680.
 - 681 (fd-time) merging.
 - 680, 681 merged; 406 closed unmerged. wave5-pieces-3c-source-parts started 14:35. Held left: 405, 407, 410.
+- w6-text (fd5294103) and w6-interpretation (853006532) finished. Beneath: flaws-d-2 (found/formats, found/reading) runs, then flaws-d-3-text. kernel/work: flaw to raise/raised on the id before the hand-over: needs a small unit. Wave 6 lands by wave6-pieces-6-family once acquisition is written.
+- kernel/work askForWork: flaw raised (id before the hand-over), no job yet. nv9g3254f was the same notice under a wrong name, closed.
+- w5-document-deletion landing; w5-removed-shown: check failed (verify), check-w5-removed-shown.js again.
+- w10-docket-users finished; asked Arch for the first docket fold; then land-w10-docket-users.js.
