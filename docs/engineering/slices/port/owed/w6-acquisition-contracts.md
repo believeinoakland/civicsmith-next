@@ -5,12 +5,12 @@ The papers are [`intake-text.ts`](../../splits/contracts/intake-text.ts), [`inta
 | Paper | Formatted | Bound | Checkers |
 |---|---|---|---|
 | `intake-text.ts` | 87,741 | 89,819 | two |
-| `intake-interpretation.ts` | 77,986 | 80,087 | two |
-| `intake-acquisition.ts` | 66,088 | 67,529 | one |
+| `intake-interpretation.ts` | 78,384 | 80,485 | two |
+| `intake-acquisition.ts` | 66,248 | 67,689 | one |
 
 A fourth, [`intake-file-safety.ts`](../../splits/contracts/intake-file-safety.ts), holds only what the contract of `intake/file-safety` gains first.
 
-Each of the 206 items of the source stands in exactly one paper, 170 with their words unchanged but for the handle and the package an item is said to be of. Two moved down from where the drawing has them (`NothingReads`, `TextLookStands`, now `intake/text`'s, which both pieces above use), and `TextLookDetail` is divided (`KindLookDetail` is interpretation's). 53 items are new. The landing takes 20,300 bytes and not the drawing's 9,000, so `intake/text` stands under 200 bytes below the 90,000 past which a contract is cut again: whatever is added to it later is measured first.
+Each of the 206 items of the source stands in exactly one paper, 167 with their words unchanged but for the handle and the package an item is said to be of. Two moved down from where the drawing has them (`NothingReads`, `TextLookStands`, now `intake/text`'s, which both pieces above use), and `TextLookDetail` is divided (`KindLookDetail` is interpretation's). 53 items are new. The landing takes 20,300 bytes and not the drawing's 9,000, so `intake/text` stands under 200 bytes below the 90,000 past which a contract is cut again: whatever is added to it later is measured first.
 
 What stands under "Met" holds on `main` once the code has landed.
 
@@ -28,6 +28,7 @@ On paper, for the units that write the code to make true:
 - `intake/acquisition`, the flaw notice `nr3kac6vw`, and item 596: `Named` of `intake/interpretation`.
 - [`rulings-596-598.md`](rulings-596-598.md), its lines on `intake/interpretation`: met, all four.
 - Item 606: no comment here says that an edition goes with a document. A document destroyed goes here as one expunged.
+- The flaw notice `nnht6tt7j`, that a refusal's details don't reach an op's caller: `CellsUnreadable` tells its reader's code, `table_malformed` of `ContentRefused` the cell, `MeasurementMalformed` the field, each as a fact (`RefusalFact`); `PlaceOutside` tells its bound as `outside`. `PlaceMalformed` tells nothing, since `found/passages` says no more of such a place than that it can't be read, and `PassageOver` is no op's refusal: a function answers it, with its detail.
 - Item 556, the notice `ndm92jdry` (`j69h1r`): nothing here is a source's, and each package's declaration says so and what never leaves, in either kind of copy: what waits, what a machine proposed, and what a part was interpreted for.
 
 ## Owed by others
@@ -45,6 +46,7 @@ On paper, for the units that write the code to make true:
 - `found/runtime-limits`: a figure for the floor on an engine's confidence, once the canon has one.
 - `slice/looks`: the words of a name looked up stay after their document is expunged: `njkw330j4` stands, and wave 4's landing of 403 mends it.
 - `found/recognisers`, `found/readers-civic`, `found/jurisdictions`, `substrate/entities` (`nb0khfxcs`, `nkbysawzf`, `nkm9b30wj`, `nxztk9rnq`): this family rests on none of them, since a number that a reader of a kind hands over is left out in `intake/interpretation`.
+- `kernel/ops`: `RefusalFact`, and `facts` of `RefusedWhy`, stand on the branch `claude/p16-refusal-facts`. They must be on `main` before the code of this family.
 
 **Who takes the handles.** The field `acquiring` stays only where `textStatesOf`, `textOf` or an act of reading is called; `text: TextKeeping` and `interpreting: Interpreting` are the fields each start gets. Every import but that of the handle names the right package already.
 
@@ -55,7 +57,7 @@ On paper, for the units that write the code to make true:
 - `slice/case-preparation`, a contract alone: its start names `Acquiring`; which handle it needs is seen when it is written.
 - `slice/registers`, `slice/projects`, `slice/assistant`, `ui/document`, `ui/find`, `ui/subjects`: no handle, and no import changes. `slice/assistant`'s transcriber answers `TranscriptionQuote`; it has a contract alone.
 - `app/plane`: `startText`, `startInterpretation`, `startAcquisition`, in this order, after file safety and the log of looks; `landing` and `kinds` go to `startAcquisition` and to nobody else. `ocr` of `startText` is whether the copy has that worker. `work`, bound with `READING_WORK`, and `view` go to interpretation; `items` stays. The three packages in `forgetters`, `INTERPRETATION_PACKAGE`, `ACQUISITION_PACKAGE`, `TEXT_PACKAGE` in this order; three declarations and three readings; the rebuilds of text, interpretation and acquisition, in this order. `registerTextReader`, `registerRegisterFiles` and `captureAsked` take `text`; `registerPurposeWords` takes `interpreting`.
-- `edge/words`: the acts and refusals of the first two under their own packages; the code `under_way` of `Stalled`; the words of `TranscriptionQuote`. No act is new. The words of `phone_in_text` and `street_address_in_text` must hold for any thing, a cell and a cleaned text, not for a person's name alone.
+- `edge/words`: the acts and refusals of the first two under their own packages; the code `under_way` of `Stalled`; the words of `TranscriptionQuote`; and `refusal.fact.row` and `refusal.fact.column`, what the two new facts of a refusal are called. No act is new. The words of `phone_in_text` and `street_address_in_text` must hold for any thing, a cell and a cleaned text, not for a person's name alone.
 - `ui/document`: what a transcription costs, from `quote`.
 - `slice/restore`: its test's list of what is kept gets the new packages' declarations and readings.
 - `tools/template`: its README names `acquiringOf`'s new home.
@@ -116,7 +118,7 @@ By the architecture role, once this has merged and before a piece lands.
 - `ptkff5`, title: "`intake/acquisition`: the reading of captured documents". Body: "Reads a captured document once it is released for use: it runs the reading ladder of `found/reading` over this program's readers and the workers, and lands what was read in `intake/text` and what the reader of the document's kind found in `intake/interpretation`, together. It keeps what waits, how far a reading has come and what members asked to have read again or transcribed, and tells them how it ended. It records how faithful each engine was measured to be, so that a conversion or transcription step carries a letter only with a calibration behind it, and which readings rest on a measurement since found worse."
 - `1cfzcf`, body: "What was read of a document: its current reading and its past ones; its units, pages, lines and pictures; what was not read, which is judged here alone; and whether a reading is still coming in or has ended. The reading is done by `intake/acquisition`, which alone lands it, by a hold given to no other package. The text index is `slice/find`'s: this package hands it each batch of units inside the batch's own transaction, and tells `slice/content` in the same way that a reading changed." Its last sentence goes.
 - `ecaq8q`, body: "What the reader of a document's kind found in its text, and the words by which names are found; which parts were interpreted, and for whom; what is proposed from them; the readings that members state; and the comparison of two captures. That not all content is interpreted is stated in its contract as a choice. The text itself is held by `intake/text`. What only `intake/acquisition` knows, it asks through one slot." Its last sentence goes.
-- `ybn987`: holds as it is; the notices `nkjmwtz1a` and `nf9yehsb4` ask only for its words, which each piece's `CLAUDE.md` takes with the code. `cn8n77`: holds; its `see` link goes to `intake/text`, which fills the index.
+- `ybn987`: holds as it is; the notices `nkjmwtz1a`, `nf9yehsb4` and `nes5dysmw` ask only for its words, which each piece's `CLAUDE.md` takes with the code. `cn8n77`: holds; its `see` link goes to `intake/text`, which fills the index.
 - `r90enf`, after its last sentence, and `vvz646` likewise: "Until a floor is measured there is none: what an engine read above the legibility limit is kept, shown and labeled." (item 392 (b)). What is below a floor, once there is one, is dropped by `found/reading` before anything lands.
 - The keys that the three implement alike, divided by which paper cites an entry under each:
   - `intake/text`: `1cfzcf`, `ybn987`, `0r6ytc`, `c25vbg`, `e4cfh9`, `da01nk`, `mt8r1v`, `pgnakq`, `qer7m9`, `6y61z2`, `5mwm51`; and for the profile it keeps `edrfst` and `cjsybp`.

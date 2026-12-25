@@ -700,7 +700,9 @@ export type PartNotInterpreted = "part_not_interpreted";
 // canon:ka4v3v — Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's
 export type NotCells = "not_cells";
 
-/** The file could not be read for its cells. */
+/** The file could not be read for its cells. The refusal tells its reader's code, as the fact `reason` (`RefusalFact` of
+ *  `kernel/ops`), with the reader as its owner. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export type CellsUnreadable = "cells_unreadable";
 
 /** One cell: its row and column as the sheet numbers them; its text, a formula's being the value the file last kept,
@@ -887,7 +889,9 @@ export type NamesRefused =
 export type ContentRefused =
   | NamesRefused
   /** Its place is no rectangle of a page; or it has no cell or more than `TABLE_CELLS_MAX`, or two of its cells
-   *  overlap or one stands outside the table. */
+   *  overlap or one stands outside the table; of a cell, the refusal tells which, as the facts `row` and `column`
+   *  (`RefusalFact` of `kernel/ops`). */
+  // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
   | "table_malformed"
   /** The program that proposes a table has no live calibration of its version, so it may claim no structure. */
   // canon:ka4v3v — Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's

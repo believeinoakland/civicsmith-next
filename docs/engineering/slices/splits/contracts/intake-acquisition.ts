@@ -866,7 +866,8 @@ export declare const calibrations: Op<
 export declare const liveCalibration: (acquiring: Acquiring, engine: string, version: string) => Calibration | null;
 
 /** The engine, version, probe, decision or source is blank or longer than 200 characters, or the inputs or scores are
- *  empty. */
+ *  empty; the refusal tells which, as the fact `field` (`RefusalFact` of `kernel/ops`). */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 // canon:hgaf6r — A calibration names the engine and version, is dated, records who measured it, and carries its probe inputs and scores
 export type MeasurementMalformed = "measurement_malformed";
 
