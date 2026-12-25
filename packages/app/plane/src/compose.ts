@@ -323,7 +323,12 @@ import {
   restorationUnderway,
   startRestore,
 } from "@civicsmith/slice-restore";
-import { CASE_DRAFTS_ITEMS } from "@civicsmith/slice-review-copies";
+import {
+  CASE_DRAFTS_ITEMS,
+  copiesResting,
+  REVIEW_COPIES_PACKAGE,
+  startReviewCopies,
+} from "@civicsmith/slice-review-copies";
 import { STANDING_ITEMS, STANDING_PACKAGE, standingWatches, startStanding } from "@civicsmith/slice-standing";
 import {
   OPERATIONS_BUNDLES,
@@ -1463,18 +1468,29 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(CASE_DRAFTS_PACKAGE),
       ...common,
       work: workOf(CASE_DRAFTS_PACKAGE, [DRAFTING_WORK]),
-      items: itemsOf(CASE_DRAFTS_PACKAGE, CASE_DRAFTS_ITEMS),
+      inquiries,
+      bias,
+      publication,
+      projects: everyProject,
+    }),
+  );
+  draftsMade = drafts;
+  const reviewCopies = kept(
+    startReviewCopies({
+      ...holds(REVIEW_COPIES_PACKAGE),
+      ...common,
+      drafts,
+      items: itemsOf(REVIEW_COPIES_PACKAGE, CASE_DRAFTS_ITEMS),
       withholding,
       inbox,
       sources,
       inquiries,
-      bias,
+      docket: publicDocket,
       publication,
       publicRead,
       projects: everyProject,
     }),
   );
-  draftsMade = drafts;
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),
@@ -1558,6 +1574,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [IMPORT_PACKAGE.name]: importsResting(importing),
     [DOCKET_PACKAGE.name]: docketResting(docket),
     [CASE_DRAFTS_PACKAGE.name]: draftsResting(drafts),
+    [REVIEW_COPIES_PACKAGE.name]: copiesResting(reviewCopies),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -1695,6 +1712,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     publicDocket,
     publication,
     publicRead,
+    reviewCopies,
     guides,
     operating,
     following,

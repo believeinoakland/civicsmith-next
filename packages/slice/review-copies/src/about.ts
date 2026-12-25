@@ -3,7 +3,8 @@
 // words are the item's, never here.
 import type { InboxItem } from "@civicsmith/intake-inbox";
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { CaseDraftId, DraftPart, GrantId } from "../contract.ts";
+import type { CaseDraftId, DraftPart } from "@civicsmith/slice-case-drafts";
+import type { GrantId } from "../contract.ts";
 import { isObject, keyOf } from "./values.ts";
 
 /** The name of the kind. */
@@ -24,7 +25,7 @@ export const written = (about: About): string => keyOf(about);
 export function readAbout(text: string): About {
   const about: unknown = JSON.parse(text);
   if (!isObject(about) || typeof about.project !== "string")
-    throw new TypeError("case-drafts: an item is about nothing");
+    throw new TypeError("review-copies: an item is about nothing");
   return about as unknown as About;
 }
 /** What an item is about, or `null` for one of another package's kind. */
