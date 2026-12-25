@@ -1507,6 +1507,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **641** [Whom a norm binds, and what is proposed of norms, have their code in `substrate/norm-binding`](rulings/641.md). 25 December, a session, under Bob's delegation
 - **642** [A clock that a package's test cases keep ends a timer only once nothing is left to do](rulings/642.md). 25 December, a session, under Bob's delegation
 - **643** [The other tests' worlds start wave 5's families by their starters, and an imported docket's new kind of entry is refused as a format not read here](rulings/643.md). 25 December, a session, under Bob's delegation
+- **644** [`slice/case-drafts` is divided into `slice/case-drafts` and `slice/review-copies`](rulings/644.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

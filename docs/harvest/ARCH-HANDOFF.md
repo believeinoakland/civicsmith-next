@@ -13,7 +13,7 @@ As of 25 December 2026, 08:52 UTC, kept by Arch #12. One page, replaced whole ea
   - `2r71bh` and `dd3db8` weren't reworded: `qkfafhpsp`.
   - What an owner says of the numbers in a copy put back: `qpbfggyy6`.
   - `j3d8gp`: `q945n7yqb`. And the sentence for `j69h1r`, that words that may name who gave something travel unlocked in a complete copy, is at odds with item [556](rulings/556.md) (3); until `qs50tj6m6` is answered, the class `complete_copy_only` isn't built.
-  - The sentence for `5d3t3q`, that the addresses in the log of looks go where all of a standing act is expunged: it narrows item [558](rulings/558.md) (c), and waits for `qdh5wvf52` and `qny0exanm`.
+  - The sentence for `5d3t3q`, that the addresses in the log of looks go where all of a standing act is expunged: it narrows item [558](rulings/558.md) (c), and waits for `qm0f8pp6d` and `qny0exanm`.
 - **Wave 8,** both families' contracts on `main` and folded; none of the code. `slice/following`'s (586, item [634](rulings/634.md); `cg4hb0qk8`) is four pieces, with the new foundation `found/row-changes` (`k4j3ry`). `slice/inquiry`'s (591, item [640](rulings/640.md); `cmxddat6x`, 593) is four too: `slice/inquiry`, `slice/question-reading`, `slice/citing` and beneath them the new `slice/question-keeping` (`hsvq7f`). Neither new package has a folder yet. What the code waits for is in `port/owed/w8-following-contracts.md` and `w8-inquiry-contracts.md`.
 - **Waves 9 to 14:** no contracts on `main` yet.
 - **Known flaws:** [`port/faults-now.md`](../engineering/slices/port/faults-now.md), each with its notice (531 to 533).
@@ -47,7 +47,7 @@ As of 25 December 2026, 08:52 UTC, kept by Arch #12. One page, replaced whole ea
   - `qs50tj6m6`: in a complete copy, are words that may name who gave something locked too (item [618](rulings/618.md))
   - `q5n1hj04j`: may a member confirm a passage of which only a part was read (item [623](rulings/623.md) (6))
   - `q1fxfsd33`: may a page's history name who limited a document that its members can't see (item [631](rulings/631.md))
-  - `qdh5wvf52`: may one member remove all of a watch, a request or a sweep, and who is told (item [624](rulings/624.md) (3))
+  - `qm0f8pp6d`: may one member remove all of a watch, a request or a sweep, and who is told (item [624](rulings/624.md) (3))
   - `qe65e259h`: is somebody told that a project they can't see relies on a watch (item [634](rulings/634.md) (4))
   - `q0pxqcr2b`: may a question that another question rests on be set aside for now (item [640](rulings/640.md) (2))
   - `qx8tc345z`: may a private question be opened to the team while a rejected account rests on a question the team can't see (item [640](rulings/640.md) (3))
