@@ -41,7 +41,8 @@ export const BUNDLES = table({
 
 /** Every version a bundle has had, live or kept as a diverged branch, in the order written: its base, how and by whom
  *  it was written, its instant and stamp, its files (path, how held, digest and size, as JSON), the path of the one
- *  stated to be the captured original, the branches it resolved, and a re-evaluation's note. */
+ *  stated to be the captured original, the branches it resolved, and a re-evaluation's note. Its place is `seq`, never
+ *  `write_order`: a version of which a note was cut stands again as a row added later. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const VERSIONS = table({
   name: "versions",

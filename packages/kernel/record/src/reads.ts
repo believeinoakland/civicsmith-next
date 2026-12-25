@@ -20,10 +20,11 @@ import type {
   Revision,
   StateEntry,
   StateName,
+  VersionCut,
   VersionKey,
 } from "../contract.ts";
 import { edgesTo } from "./edges.ts";
-import { expungedOf } from "./expunge.ts";
+import { tombstonesTold } from "./expunge.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { feedKey, hidePosition, readPosition } from "./positions.ts";
@@ -117,6 +118,7 @@ export function bundleHistory(
     readonly releases: readonly ReleaseEntry[];
     readonly restrictions: readonly RestrictionEntry[];
     readonly expunged: readonly ExpungedEntry[];
+    readonly cut: readonly VersionCut[];
     readonly next: number;
   },
   BundleUnknown
@@ -173,7 +175,7 @@ export function bundleHistory(
     deletion,
     releases: releasesOf(reach, bundle, ctx.sight),
     restrictions: restrictionsOf(reach, bundle, ctx.sight),
-    expunged: expungedOf(reach, bundle),
+    ...tombstonesTold(reach, bundle, versions),
     next: from + page.length,
   });
 }

@@ -136,11 +136,12 @@ function versionOf(row: Row, writerOf: WriterReader): VersionRow {
   };
 }
 
-/** Every version of the bundle, oldest first. */
+/** Every version of the bundle, oldest first: by the number each was given when it was written, since a version cut
+ *  (`cutEdgeNotes`) is a row added later. */
 export function versionRows(reach: Reach, bundle: string, writerOf: WriterReader): readonly VersionRow[] {
   return query(
     reach,
-    sql`SELECT * FROM ${VERSIONS} WHERE bundle = ${bundle} AND project IS ${reach.project} ORDER BY write_order`,
+    sql`SELECT * FROM ${VERSIONS} WHERE bundle = ${bundle} AND project IS ${reach.project} ORDER BY seq`,
   ).map((row) => versionOf(row, writerOf));
 }
 

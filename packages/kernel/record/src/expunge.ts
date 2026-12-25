@@ -26,6 +26,7 @@ import type {
   HistoryExpunging,
   RecordHold,
   TypeNotOwned,
+  VersionCut,
   VersionKey,
   VersionLive,
   VersionUnknown,
@@ -55,6 +56,27 @@ const holdsRows = (reach: Reach, table: TableDeclaration, bundle: string): boole
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 const DELETES_EDITIONS: readonly ExpungeGround["ground"][] = ["court_order", "unlawful_to_hold"];
 
+/** Whether the caller may expunge on that ground of a bundle of the hold's package, live or deleted, before any hold is
+ *  weighed. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+export function expungeable(
+  hold: Hold,
+  reach: Reach,
+  ctx: CallContext,
+  bundle: Id<string>,
+  { ground }: ExpungeGround,
+): Outcome<true, BundleUnknown | TypeNotOwned | ExpungingUnauthored | EditionsStand> {
+  const type = bundleRow(reach, bundle)?.type ?? deletedType(reach, bundle);
+  if (type === null || !visible(ctx.sight, reach.project, restrictionOf(reach, bundle))) {
+    return refuse("bundle_unknown");
+  }
+  if (hold.typeOf(type) === null) return refuse("type_not_owned");
+  if (ctx.class !== "interface") return refuse("expunging_unauthored");
+  if (reach.scope === "published" && !DELETES_EDITIONS.includes(ground)) return refuse("editions_stand");
+  return accept(true);
+}
+
 /** One removal: a table of the record's and the key of the rows to go. */
 type Removal = readonly [TableDeclaration, Row];
 
@@ -83,14 +105,9 @@ export function expungeHistory(
 > {
   const hold = Hold.of(given);
   const reach = writeReach(hold, tx, ctx);
+  const admitted = expungeable(hold, reach, ctx, bundle, ground);
+  if (!admitted.ok) return admitted;
   const live = bundleRow(reach, bundle);
-  const type = live?.type ?? deletedType(reach, bundle);
-  if (type === null || !visible(ctx.sight, reach.project, restrictionOf(reach, bundle))) {
-    return refuse("bundle_unknown");
-  }
-  if (hold.typeOf(type) === null) return refuse("type_not_owned");
-  if (ctx.class !== "interface") return refuse("expunging_unauthored");
-  if (reach.scope === "published" && !DELETES_EDITIONS.includes(ground.ground)) return refuse("editions_stand");
   const held = versionRows(reach, bundle, writerReader(hold.kernel));
   if (asked !== "every") {
     const unknown = asked.find((version) => !held.some((one) => one.version === version));
@@ -104,11 +121,18 @@ export function expungeHistory(
   }
   const staying = held.filter((one) => !going.includes(one));
   const texts = digestsOf(staying, "inline");
+  // A version once cut goes by its own name, so that the last tombstone naming it is always its removal (`tombstonesTold`).
+  const { cut } = tombstonesTold(reach, bundle, held);
+  const cutBefore = held.filter((one) => cut.some(({ version }) => version === one.version));
   const removals: readonly Removal[] =
     asked === "every"
-      ? [VERSIONS, TEXTS, ANNOTATIONS, ADDRESSINGS]
-          .filter((table) => holdsRows(reach, table, bundle))
-          .map((table): Removal => [table, { bundle }])
+      ? [
+          ...cutBefore.map((one): Removal => [VERSIONS, { bundle, version: one.version }]),
+          ...[
+            ...(cutBefore.length < held.length ? [VERSIONS] : []),
+            ...[TEXTS, ANNOTATIONS, ADDRESSINGS].filter((table) => holdsRows(reach, table, bundle)),
+          ].map((table): Removal => [table, { bundle }]),
+        ]
       : [
           ...going.map((one): Removal => [VERSIONS, { bundle, version: one.version }]),
           ...[...digestsOf(going, "inline")]
@@ -126,7 +150,7 @@ export function expungeHistory(
   return accept(Object.freeze({ landed: "history_expunged", bundle, largeFiles: Object.freeze(largeFiles) }));
 }
 
-function expungeRows(
+export function expungeRows(
   reach: Reach,
   table: TableDeclaration,
   key: Row,
@@ -145,16 +169,37 @@ function expungeRows(
 
 const TOMBSTONES_PAGE = 1000;
 
-/** What expunging removed of the bundle's history where the reach is, oldest first. */
+/** What the tombstones of the bundle's versions tell where the reach is, oldest first: what was removed, and which
+ *  versions had words cut and stood on. One that names a version still held is a cut, and so is each but the last that
+ *  names one gone, since a version is removed once. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export function expungedOf(reach: Reach, bundle: Id<string>): readonly ExpungedEntry[] {
-  const found: ExpungedEntry[] = [];
+export function tombstonesTold(
+  reach: Reach,
+  bundle: Id<string>,
+  held: readonly VersionRow[],
+): { readonly expunged: readonly ExpungedEntry[]; readonly cut: readonly VersionCut[] } {
+  const last = new Map<VersionKey, ExpungedEntry>();
+  const all = tombstonesOf(reach, bundle).map(entryOf);
+  for (const entry of all) if (entry.version !== null) last.set(entry.version, entry);
+  for (const { version } of held) last.delete(version);
+  const expunged: ExpungedEntry[] = [];
+  const cut: VersionCut[] = [];
+  for (const entry of all) {
+    const { version, by, at } = entry;
+    if (version === null || last.get(version) === entry) expunged.push(entry);
+    else cut.push(Object.freeze({ version, by, at }));
+  }
+  return { expunged: Object.freeze(expunged), cut: Object.freeze(cut) };
+}
+
+function tombstonesOf(reach: Reach, bundle: Id<string>): readonly Tombstone[] {
+  const found: Tombstone[] = [];
   let after = 0;
   for (;;) {
     const page = tombstonesFor(reach.store, VERSIONS, { bundle }, after, TOMBSTONES_PAGE);
     if (!page.ok) throw new Error(`record: its own tombstones are refused (${page.code})`);
-    if (page.value.tombstones.length === 0) return Object.freeze(found);
-    found.push(...page.value.tombstones.map(entryOf));
+    if (page.value.tombstones.length === 0) return found;
+    found.push(...page.value.tombstones);
     after = page.value.next;
   }
 }

@@ -12,6 +12,7 @@ import { CITES } from "@civicsmith/kernel-record-declared";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type { BundleUnknown, Edge, EdgesWithdrawn, RecordHold, TypeNotOwned } from "../contract.ts";
 import { edgesToAny } from "./edges.ts";
+import { tombstonesTold } from "./expunge.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type BundleRow, DOCUMENT, edgesIn, type Reach, textOf, type VersionRow, versionRows } from "./rows.ts";
@@ -34,10 +35,18 @@ const standing = (fields: Readonly<Record<string, unknown>>, named: Named): read
 /** An edge that stands, and whether mechanical writes alone made it what it is. */
 type Made = { readonly told: string; readonly machine: boolean };
 
+const hasNote = (told: string): boolean => (JSON.parse(told) as Edge).note !== "";
+
 /** The edges after a write that left those told. One it left as it was keeps its maker, a member's being the one kept
  *  of two alike. One it wrote is a machine's where the write was, and took no member's edge out, which it may have
- *  altered. */
-function madeAfter(before: readonly Made[], told: readonly string[], mechanical: boolean): readonly Made[] {
+ *  altered. After a version whose notes were cut, one with a note that a member's write left counts as the member's:
+ *  they may have shortened it to what the cut then made of the longer one, which nothing tells any more. */
+function madeAfter(
+  before: readonly Made[],
+  told: readonly string[],
+  mechanical: boolean,
+  afterCut: boolean,
+): readonly Made[] {
   const gone = [...before];
   const kept: Made[] = [];
   const written: string[] = [];
@@ -45,7 +54,11 @@ function madeAfter(before: readonly Made[], told: readonly string[], mechanical:
     const own = gone.findIndex((edge) => edge.told === one && !edge.machine);
     const at = own === -1 ? gone.findIndex((edge) => edge.told === one) : own;
     if (at === -1) written.push(one);
-    else kept.push(...gone.splice(at, 1));
+    else {
+      const [left] = gone.splice(at, 1);
+      const mayBeAltered = afterCut && !mechanical && hasNote(one);
+      kept.push({ told: one, machine: left?.machine === true && !mayBeAltered });
+    }
   }
   const machine = mechanical && gone.every((edge) => edge.machine);
   return [...kept, ...written.map((one) => ({ told: one, machine }))];
@@ -56,7 +69,8 @@ function madeAfter(before: readonly Made[], told: readonly string[], mechanical:
  *  a version on the way there, nobody can say who made what the next one held, so none of that counts. */
 // canon:wy73wr — A wrong sentence already written stays as written; the read corrects it
 function madeByMachine(reach: Reach, row: BundleRow, versions: readonly VersionRow[], named: Named): readonly string[] {
-  const since: { readonly told: readonly string[]; readonly mechanical: boolean }[] = [];
+  const since: { readonly told: readonly string[]; readonly mechanical: boolean; readonly wasCut: boolean }[] = [];
+  const cut = new Set(tombstonesTold(reach, row.id, versions).cut.map(({ version }) => version));
   let next = row.versions + 1;
   // A branch never became live, so it made nothing the bundle holds; it is counted, or its number would seem expunged.
   for (const version of versions.toReversed()) {
@@ -66,14 +80,14 @@ function madeByMachine(reach: Reach, row: BundleRow, versions: readonly VersionR
       const text = document === undefined ? null : textOf(reach, row.id, document.sha256);
       if (text === null) break;
       const told = standing(readDocument(text).fields ?? {}, named);
-      since.unshift({ told, mechanical: version.writer.writer === "mechanical" });
+      since.unshift({ told, mechanical: version.writer.writer === "mechanical", wasCut: cut.has(version.version) });
       if (told.length === 0) break;
     }
     next = version.seq;
   }
   let made: readonly Made[] = [];
   for (const [at, { told, mechanical }] of since.entries()) {
-    made = madeAfter(made, told, mechanical && (at > 0 || next === 1));
+    made = madeAfter(made, told, mechanical && (at > 0 || next === 1), since[at - 1]?.wasCut === true);
   }
   return made.filter((edge) => edge.machine).map((edge) => edge.told);
 }
