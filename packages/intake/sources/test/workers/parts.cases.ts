@@ -428,6 +428,27 @@ export const Cases = casesObject({
     assert.equal(value(withdrawnOf(back.sources, await back.as("cy"), of, "public")).withdrawn, "stands");
   },
 
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  "who gave a document that a purge took since is left out of a part, and not counted as unread": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const letter = await w.bring("ann", "a letter");
+    await w.given("ann", letter, "someone_new");
+    const part = await w.part("cy");
+    assert.equal(part.sources.filter(({ table }) => table === "giver").length, 1);
+    const copy = w.copy();
+    const back = await moved(w, copy);
+    value(await back.purge());
+    assert.equal(back.opens(part), 0);
+    assert.equal(kept(back).includes(letter), false);
+    const again = await moved(back, copy);
+    assert.equal(again.opens(part), 0);
+    value(await again.purge());
+    assert.equal(again.opens(part), 0, "nor where it was opened before the purge");
+  },
+
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   "an address that one part has cut is cut whichever part is opened first": async (state, env) => {
     const w = await world(state, env);

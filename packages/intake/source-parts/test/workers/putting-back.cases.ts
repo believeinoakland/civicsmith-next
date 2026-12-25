@@ -83,7 +83,8 @@ export const Cases = casesObject({
     assert.deepEqual(partly, { copy: COPY, opened: null, unread: 1 });
     await w.settle();
     assert.deepEqual([[...first.back.keys()], [...second.back.keys()]], [["k1", "k2"], []]);
-    assert.deepEqual(await standing("bo"), [closed]);
+    assert.deepEqual(await standing("bo"), [{ ...closed, unread: 1 }]);
+    assert.deepEqual(await standing("ann"), [closed], "what is unread of another's part is told to nobody else");
     assert.deepEqual(kept(state), before);
     second.isUpdated = true;
     w.clock.advance(5000);
@@ -122,6 +123,34 @@ export const Cases = casesObject({
     C.askForParts(parts, "COPY-4" as never, at(w.clock.now() + 1000));
     assert.deepEqual(await w.done("dee", C.partsAsked, {}), [], "no part is here that could be dee's");
     assert.equal((await w.done("ann", C.partsAsked, {})).length, 1);
+  },
+
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  "a part of a later form is told to its own member as unread, and stays closed": async (state, env) => {
+    const begun = world(state, env);
+    const { w, parts, first, around } = begun;
+    const [ann, bo] = [await passphrase(), await passphrase()];
+    // Each part's first line says a form that no release here knows; the rest is as it was.
+    around.sealing = (held) => {
+      const start = new TextEncoder().encode('{"form":1,');
+      if (start.every((byte, i) => held[i] === byte)) held[start.length - 2] = "2".charCodeAt(0);
+    };
+    await make(begun, async () => {
+      for (const [who, { lock }] of Object.entries({ ann, bo })) await w.done(who, C.lockMyPart, { copy: COPY, lock });
+    });
+    const taken = take(parts);
+    C.endParts(parts, COPY);
+    give(parts, taken);
+    C.copyPutBack(parts, COPY, "complete", at(START));
+    const before = kept(state);
+    assert.equal(await w.refused("ann", C.openMyPart, { copy: COPY, opener: bo.opener }), "part_not_opened");
+    const answer = await w.done("bo", C.openMyPart, { copy: COPY, opener: bo.opener });
+    assert.deepEqual(answer, { copy: COPY, opened: null, unread: 2 });
+    await w.settle();
+    assert.equal(first.back.size, 0);
+    assert.deepEqual(kept(state), before);
+    const [standing] = (await w.done("bo", C.sourcePartStanding, {})).copies;
+    assert.deepEqual([standing?.opened, standing?.unread], [null, 2]);
   },
 
   // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing

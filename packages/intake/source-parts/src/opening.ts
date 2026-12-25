@@ -8,7 +8,7 @@ import { boundTo, drawInto, heldIn, type Opened, PartReader } from "./form.ts";
 import { isPutBack, openedBy } from "./put-back.ts";
 import type { RunOf } from "./runs.ts";
 import type { State } from "./state.ts";
-import { pageForgotten, partForgotten, partOpened } from "./states.ts";
+import { pageForgotten, partForgotten, partOpened, partUnread } from "./states.ts";
 import { PART_PAGE } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -63,7 +63,9 @@ export const openMyPartRun: RunOf<typeof C.openMyPart> = async (state, ctx, { co
     const known = new Set<string>(state.owners.map(({ owner }) => owner));
     for (const [owner, rows] of held.rows) if (!known.has(owner)) unread += rows.length;
     // What nobody here can read is only in the part, so it is let go once a later release has read it all.
-    if (unread === 0) state.write((tx) => partOpened(tx, copy, part, ctx.caller, opened));
+    state.write((tx) =>
+      unread === 0 ? partOpened(tx, copy, part, ctx.caller, opened) : partUnread(tx, copy, ctx.caller, unread),
+    );
     // It wakes what puts chance in an opened part's place, and with it whatever follows from the rows put back.
     await arm(state.given.scheduler);
     return accept({ copy: of, opened: unread === 0 ? opened : null, unread });

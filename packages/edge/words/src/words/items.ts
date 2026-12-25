@@ -65,7 +65,7 @@ export const ITEMS = {
     name: "Choose a passphrase for a copy",
     says: {
       choose_passphrase:
-        "A complete copy of your team's record was asked for. What you may see of its sources goes along only under a passphrase that you choose before this is due. Nobody can replace a lost one. A file still waiting in the inbox stays behind unless it is pulled first, and so does your part of an earlier copy if you haven't opened it here.",
+        "A complete copy of your team's record was asked for. What you may see of its sources goes along only under a passphrase that you choose before this is due. Nobody can replace a lost one. A file still waiting in the inbox stays behind unless it is pulled first, and so does your part of an earlier copy if you haven't opened all of it here.",
     },
   },
   stayed_out_of_copy: {

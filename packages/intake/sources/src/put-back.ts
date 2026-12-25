@@ -244,12 +244,16 @@ const putLearnedFrom: Put = ({ tx, refused, touched }, row) => {
   return true;
 };
 
-/** Puts back who gave an arrival: what governs goes by when each statement was made. */
+/** Puts back who gave an arrival: what governs goes by when each statement was made. An arrival that names nothing here
+ *  went with a purge since, so a statement about it is read and left out, as a detail that was expunged is: no update
+ *  would bring it back, and counted as unread it would keep the part closed for good. */
 // canon:d5fzkw — Source and disclosure
 const putGiver: Put = (putting, row) => {
   const { state, tx, opened, touched } = putting;
   if (row.source !== null && !isHeldSource(putting, row.source)) return false;
-  if (arrivalNamed(state.given.capturing, String(row.arrival) as Id<string>)?.document !== row.document) return false;
+  const arrival = arrivalNamed(state.given.capturing, String(row.arrival) as Id<string>);
+  if (arrival === null) return true;
+  if (arrival.document !== row.document) return false;
   const here = one(tx, sql`SELECT * FROM ${GIVER} WHERE statement = ${row.statement ?? null}`);
   if (here !== undefined) {
     if (!isSame(here, row, ["document", "arrival", "arrived", "pulled", "source", "at"])) return false;

@@ -30,8 +30,8 @@ export const UNTIL = at(START + HOUR);
 export type Around = {
   /** What chance answers when it is asked whether the parts are made again: the one draw of a single byte. */
   coin: 0 | 1;
-  /** Called before each page is sealed. */
-  sealing: () => void;
+  /** Called before each page is sealed, with what it holds, which it may change. */
+  sealing: (held: Uint8Array) => void;
 };
 const around = new WeakMap<World, Around>();
 export const aroundOf = (w: World): Around => around.get(w) ?? assert.fail("the world has no surroundings");
@@ -60,7 +60,7 @@ export const partsOf = starter("intake-source-parts", (w) => {
       locks: {
         ...cryptography,
         seal: async (...sealed) => {
-          its.sealing();
+          its.sealing(sealed[2]);
           return cryptography.seal(...sealed);
         },
       },

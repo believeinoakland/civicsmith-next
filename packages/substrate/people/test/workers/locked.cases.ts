@@ -102,6 +102,12 @@ export const Cases = casesObject({
     const altered = { ...first, row: { ...first.row, source: "SRC-9" } };
     assert.equal(there.putBack([altered], OPENED), 1, "another link under an id held here is left out");
 
+    // Bo is dropped here, and a part of theirs opened again brings them nothing back.
+    w.sources.set("SRC-2", ["ann", "bo"]);
+    await wrote(w, linkSourceToPerson, { source: "SRC-2", person: pat, evidence: "Ann's alone.", sight: ["ann"] });
+    assert.equal(there.putBack(bo, OPENED), 0);
+    assert.deepEqual(await linksOf(w, pat, w.ctx.bo), []);
+
     await wrote(w, expungeOfPerson, { item: { source: "SRC-2", person: pat }, ground: UNLAWFUL });
     assert.ok(there.expungings() > counted);
     assert.equal(there.putBack([...bo, { ...first, row: { version: "no id" } }], OPENED), 1);
