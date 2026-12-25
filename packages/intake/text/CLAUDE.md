@@ -43,13 +43,24 @@ Rules a change must keep:
 
 ## How it is built
 
-An item whose code isn't there is bound to `later` (`src/later.ts`), which throws once it is called. Whoever writes it takes the place of that word in `contract.ts`, and `src/later.ts` goes with the last. `src/declare.ts` has the declaration and the fixed values, `src/tables.ts` the tables, and `src/readings.ts` a reading for each table that travels, made from the list of them.
+An item whose code isn't there is bound to `later` (`src/later.ts`), which throws once it is called. Whoever writes it takes the place of that word in `contract.ts`, and `src/later.ts` goes with the last.
+
+`src/state.ts` begins with what goes through states here, the rows that say which it is in, and which one place answers each fact. Read it first.
+
+- `declare.ts`, `tables.ts`, `readings.ts`: the declaration, the tables, and a reading for each table that travels.
+- `state.ts`: the handle, the hold and the slots; which text of a document is told; the writing of one call.
+- `held.ts`: the rows of one text, read back and written. `missing.ts`: what of it was not read.
+- `landing.ts`: a reading begun and landed. `ending.ts`: how it ends. `clearing.ts`: what goes. `start.ts`: the start and the registrations.
+
+What was read stands in two tables of one shape, since a table travels in a copy whole or not at all: `…_waiting` for a text still landing, and the other for the one its document holds. A text that ends well is moved. A change to one of a pair is made to both, with the columns in one order.
+
+A text that a new landing takes the place of is not taken away as that begins, since the index may not be told then. The next call that lands or ends does it (`clearLeftOver`).
 
 ## Dependencies
 
 - `intake/capture`: a document's arrivals and facts. `intake/file-safety`: whether it is in use, and since when its bytes are sound. `intake/withholding`: what must be forgotten.
 - `kernel/authority`, `grammar`, `ops`, `record`, `store`: the ops, sight and storage.
-- `found/formats`, `passages`, `reading`, `recognisers`, `text-chain`: the types of what is read, places and chains.
+- `found/formats`, `passages`, `reading`, `recognisers`, `text-chain`: the types of what is read, places and chains. `found/runtime-limits`: how many units one batch lands.
 - `slice/looks`, `substrate/ties`: the types of what each asks here.
 
 No third-party dependency.

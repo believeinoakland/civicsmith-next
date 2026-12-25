@@ -94,8 +94,11 @@ import {
   ASSISTANT_READS as ASSISTANT_READSImpl,
   TEXT_PACKAGE as TEXT_PACKAGEImpl,
 } from "./src/declare.ts";
+import * as end from "./src/ending.ts";
+import * as land from "./src/landing.ts";
 import { later } from "./src/later.ts";
 import { TEXT_READINGS as TEXT_READINGSImpl } from "./src/readings.ts";
+import * as start from "./src/start.ts";
 
 // ---- binding ----
 
@@ -152,7 +155,7 @@ export const startText: (
   { readonly text: TextKeeping; readonly landing: TextLanding },
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startText");
+> = start.startText;
 
 /** How a document's text stands, as the look at it says: text over the whole, over part, or a document that holds no
  *  text, as `TextComplete` says of one read to its end; or no text possible. */
@@ -953,7 +956,7 @@ export type TextIndexRegistered = "text_index_registered";
 /** Takes the handle and the text index, and registers it; there is one. */
 // canon:88715r — The index is maintained in the same write that changes what it indexes
 export const registerTextIndex: (text: TextKeeping, index: TextIndex) => Outcome<true, TextIndexRegistered> =
-  later("registerTextIndex");
+  start.registerTextIndex;
 
 /** The document's current reading is no longer the one the position given is in: its units are asked for from the
  *  start. */
@@ -1044,7 +1047,7 @@ export type ReadingListenerRegistered = "reading_listener_registered";
 export const registerReadingListener: (
   text: TextKeeping,
   listener: ReadingListener,
-) => Outcome<true, ReadingListenerRegistered> = later("registerReadingListener");
+) => Outcome<true, ReadingListenerRegistered> = start.registerReadingListener;
 
 /** A position in a feed of this package's, read back only by the feed that gave it. Positions only increase. */
 export type AcquisitionFeedPosition = Branded<number, "AcquisitionFeedPosition">;
@@ -1163,7 +1166,7 @@ export type TextLanding = Branded<object, "TextLanding">;
 export type NothingReads = "text_index_absent" | "reading_listener_absent";
 /** Takes the hold, and returns whether a text can be landed in this copy; while it cannot, whatever here would call
  *  either throws, which `beginBody` never does: what is begun waits. */
-export const landingReady: (landing: TextLanding) => true | NothingReads = later("landingReady");
+export const landingReady: (landing: TextLanding) => true | NothingReads = land.landingReady;
 
 /** The reading is landing here no more: it ended, was given up or cleared, another began in its place, its document is
  *  held no longer or is a register's file, or its bytes were altered since it began. Whoever lands it stops, and begins
@@ -1194,7 +1197,7 @@ export const beginBody: (
   ctx: CallContext,
   document: Id<string>,
   begun: BodyBegun,
-) => Outcome<ReadingId, DocumentUnknown | DocumentNotInUse | NoText | ReadingUnderWay> = later("beginBody");
+) => Outcome<ReadingId, DocumentUnknown | DocumentNotInUse | NoText | ReadingUnderWay> = land.beginBody;
 
 /** Takes the hold, the call's context, a document and a reading begun, and returns whether it may still land, or why
  *  not. It is asked before each step that costs something, and what lands asks it again in its own transaction. One
@@ -1205,7 +1208,7 @@ export const mayLand: (
   ctx: CallContext,
   document: Id<string>,
   reading: ReadingId,
-) => Outcome<true, LandingOver | DocumentUnknown | DocumentNotInUse> = later("mayLand");
+) => Outcome<true, LandingOver | DocumentUnknown | DocumentNotInUse> = land.mayLand;
 
 /** One piece of a reading as the ladder gives it to be stored; what the document was judged to be by it, whole, `null`
  *  where the piece changes nothing of that, which the first always does; and whether the file its pages were cut from
@@ -1242,7 +1245,7 @@ export const landPiece: (
   document: Id<string>,
   reading: ReadingId,
   given: PieceGiven,
-) => Outcome<{ readonly whole: boolean }, LandingOver | DocumentUnknown | DocumentNotInUse> = later("landPiece");
+) => Outcome<{ readonly whole: boolean }, LandingOver | DocumentUnknown | DocumentNotInUse> = land.landPiece;
 
 /** The text that would be the one read once a landing ended, all of whose pieces have landed: what the document is; its
  *  title and pages; its units, in the document's order, the envelope's and pictures' words among them; whether none of
@@ -1266,7 +1269,7 @@ export const bodyText: (
   document: Id<string>,
   reading: ReadingId,
   finished: FinishedReading | null,
-) => Outcome<BodyText | null, LandingOver> = later("bodyText");
+) => Outcome<BodyText | null, LandingOver> = end.bodyText;
 
 /** How a landing ended: whether the text read now is newly so; the pages whose words are then others, `null` for all;
  *  and the reading held, `null` where it was refused whole. */
@@ -1295,7 +1298,7 @@ export const endBody: (
   reading: ReadingId,
   finished: FinishedReading,
   profile: DocumentProfile | null,
-) => Outcome<BodyEnded, LandingOver | DocumentUnknown | DocumentNotInUse> = later("endBody");
+) => Outcome<BodyEnded, LandingOver | DocumentUnknown | DocumentNotInUse> = end.endBody;
 
 /** Takes the hold, the open transaction, a document, a reading begun, why nobody goes on with it and a profile as
  *  `endBody` takes one, and gives it up as the table says; or refuses where it is landing no more. A first reading of
@@ -1308,13 +1311,13 @@ export const giveUpBody: (
   reading: ReadingId,
   why: NonNullable<FinishedReading["cut"]>,
   profile: DocumentProfile | null,
-) => Outcome<BodyEnded, LandingOver> = later("giveUpBody");
+) => Outcome<BodyEnded, LandingOver> = end.giveUpBody;
 
 /** Takes the hold, and returns the landings of `pages` that a team's copy put back left open, for `acquisitionRebuild` of
  *  `intake/acquisition`, which gives each up, its kind read anew, once its document is in use. */
 export const openLandings: (
   landing: TextLanding,
-) => Iterable<{ readonly document: Id<string>; readonly reading: ReadingId }> = later("openLandings");
+) => Iterable<{ readonly document: Id<string>; readonly reading: ReadingId }> = land.openLandings;
 
 /** What a request for one picture beside a document's text gave: the picture, by its place; the reading it stood beside
  *  as the engine was asked; the request, by who asked; what the engine read, or why nothing was; and whether the file
@@ -1354,7 +1357,7 @@ export const heldForReading: (
   landing: TextLanding,
   document: Id<string>,
   pages: readonly number[],
-) => HeldReading | null = later("heldForReading");
+) => HeldReading | null = land.heldForReading;
 
 /** How a page of the reading held stands, for whoever judges what can be read again: what words of it are held; whether
  *  a later reading may read what it lacks, and how: `picture`, by the OCR worker or a model, from its picture; `whole`,
