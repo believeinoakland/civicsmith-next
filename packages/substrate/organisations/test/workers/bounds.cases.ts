@@ -8,8 +8,6 @@ import {
   holderAt,
   importSourceLines,
   type Line,
-  type PersonAt,
-  personAt,
   type Staffing,
   type Structure,
   staffingAt,
@@ -49,7 +47,7 @@ export const Cases = casesObject({
   },
 
   // canon:vdchws — Where the documents shown as concerning an office are capped, the truncation is stated
-  "a read past the fan-out bound says it was cut: holder, structure, staffing and a person as of a date": async (s) => {
+  "a read past the fan-out bound says it was cut: holder, structure and staffing": async (s) => {
     const w = await world(s);
     const pat = await entity(w, "person", "Pat Lee");
     const office = await entity(w, "office", "Seat 1");
@@ -87,9 +85,6 @@ export const Cases = casesObject({
     const staffing = await looked<unknown, Staffing, string>(w, staffingAt, { organisation: town, at });
     assert.equal(staffing.truncated, true);
     assert.ok(staffing.staff.length < 1000, "every line read counts against the bound");
-    const person = await looked<unknown, PersonAt, string>(w, personAt, { person: pat, at });
-    assert.equal(person.truncated, true);
-    assert.equal(person.lines.length, 1000);
   },
 
   // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so

@@ -426,7 +426,7 @@ export const ACTS = {
   say_no_difference: ["Say that nothing explains it", "Both projects have to settle it from now on."],
   say_one_is_wrong: ["Say which one is wrong", "It is marked as out of date wherever it is shown, with your reason."],
   take_up_candidate: ["Take up as a question", "A question is opened that cites both sides."],
-  complete_export: ["Finish the copy", "The copy is complete as of today."],
+  complete_export: ["Finish the copy", "It is closed as it stands today, and nothing is added to it."],
   make_export_manifest: [
     "Make the list of contents",
     "It lists everything in the copy, so anybody can check that nothing is missing or changed.",
@@ -788,7 +788,6 @@ export const ACTS = {
   withdraw_obligation: ["Withdraw this duty", "It stays readable, marked as withdrawn, and falls due no more."],
   accept_organisations_proposal: ["Accept", "What was proposed is entered as your own act."],
   attest_ties: ["Say that you have no other ties", "Your word is recorded, under your name."],
-  claim_identity: ["Say whether these are one person", "Your word is recorded, under your name."],
   declare_tie: [
     "Declare a tie of your own",
     "It is recorded as your own word. You choose how you are named when a project is told about it.",
@@ -798,20 +797,21 @@ export const ACTS = {
     "It runs in every project, and what it finds is shown once its reliability is recorded.",
   ],
   import_source_lines: ["Enter positions from this source", "They are entered as machine work, each with its row."],
-  link_source_to_person: ["Say that this source is this person", "It is recorded, under your name."],
   propose_to_organisations: ["Propose", "It waits until a member decides."],
   record_check_gate: ["Record how reliable this check is", "It decides whether the check may be used."],
   record_line: [
     "Enter a position, membership or tie",
     "It is part of your team's record from now on, with where it comes from.",
   ],
-  record_person_fact: ["Enter a fact about this person", "Of an address, only the town and the area are kept."],
   seed_offices: ["Enter the offices of your places", "The offices your places are known to have are entered."],
   set_aside_organisations_proposal: ["Set aside", "The proposal is kept and never taken up."],
   set_sector: ["Say what kind of organization this is", "It holds from now on."],
   switch_check: ["Switch this check on or off", "It holds for this project."],
-  withdraw_identity_claim: ["Take back this statement", "It stays readable, marked as taken back."],
   withdraw_line: ["Withdraw this", "It stays readable, marked as withdrawn."],
+  claim_identity: ["Say whether these are one person", "Your word is recorded, under your name."],
+  link_source_to_person: ["Say that this source is this person", "It is recorded, under your name."],
+  record_person_fact: ["Enter a fact about this person", "Of an address, only the town and the area are kept."],
+  withdraw_identity_claim: ["Take back this statement", "It stays readable, marked as taken back."],
   withdraw_person_fact: ["Withdraw this fact", "It stays readable, marked as withdrawn."],
   record_policy_implements: ["Record that this policy carries out a law", "It is shown with both."],
   record_policy_override: ["Record that this overrides a policy", "It may change which of them holds."],
@@ -911,6 +911,10 @@ export const WARNED_ACTS = {
   ],
   open_observation: ["Open to the whole team", "Every member can read this account from now on. This can't be undone."],
   expunge_organisations_item: [
+    "Remove this for good",
+    "What was said is destroyed. That something was removed stays. This can never be undone.",
+  ],
+  expunge_people_item: [
     "Remove this for good",
     "What was said is destroyed. That something was removed stays. This can never be undone.",
   ],
@@ -1040,7 +1044,7 @@ export const WARNED_ACTS = {
   set_aside_recommendation: ["Set aside", "The recommendation is never taken up. This can never be undone."],
   begin_export: [
     "Take a copy of the record",
-    "Everything your team holds leaves its Civicsmith with whoever takes the copy. Every administrator is told.",
+    "Your team's record leaves its Civicsmith with whoever takes the copy, without who your sources are and what is held of them. Every administrator is told.",
   ],
   delete_for_cause: [
     "Delete for cause",

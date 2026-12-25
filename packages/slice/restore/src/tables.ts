@@ -23,16 +23,26 @@ type Kept = {
 };
 const WORKING: Kept = { mode: "mutable", key: [], purge: "clear", exportClass: "never" };
 
-const table = (name: string, kept: Kept, statements: Migration["statements"]): TableDeclaration =>
-  must(declareTable({ name, ...kept, bundleColumn: null, migrations: [{ step: 1, statements }] }), `the table ${name}`);
+const table = (
+  name: string,
+  kept: Kept,
+  statements: Migration["statements"],
+  later: readonly Migration[] = [],
+): TableDeclaration =>
+  must(
+    declareTable({ name, ...kept, bundleColumn: null, migrations: [{ step: 1, statements }, ...later] }),
+    `the table ${name}`,
+  );
 
-/** Each restoration completed; `counts` and `empty` are JSON. */
+/** Each restoration completed, with the kind of the copy; `counts` and `empty` are JSON. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export const LOG = table(
   "log",
   { mode: "append-only", key: ["export", "at"], purge: "exempt", exportClass: "administrators_only" },
   (t) => [
     sql`CREATE TABLE ${t} (export TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, reason TEXT NOT NULL, fingerprint TEXT NOT NULL, known INTEGER NOT NULL, counts TEXT NOT NULL, remarks INTEGER NOT NULL, empty TEXT NOT NULL)`,
   ],
+  [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN kind TEXT NOT NULL DEFAULT 'reduced'`] }],
 );
 
 /** Each naming of the administrator who gets in first, `n` counting those of one export put back, with whoever named them

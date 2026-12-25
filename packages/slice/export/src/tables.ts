@@ -41,11 +41,18 @@ const table = (
     `the table ${name}`,
   );
 
-/** Every export as it began. */
+/** Every export as it began, with its kind. */
 // canon:pg8wrt — Every full export is recorded and every administrator is told
-export const LOG = table("log", LOGGED, ["export"], (t) => [
-  sql`CREATE TABLE ${t} (export TEXT NOT NULL, began TEXT NOT NULL, ends TEXT NOT NULL, by_actor TEXT NOT NULL, reason TEXT NOT NULL)`,
-]);
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export const LOG = table(
+  "log",
+  LOGGED,
+  ["export"],
+  (t) => [
+    sql`CREATE TABLE ${t} (export TEXT NOT NULL, began TEXT NOT NULL, ends TEXT NOT NULL, by_actor TEXT NOT NULL, reason TEXT NOT NULL)`,
+  ],
+  [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN kind TEXT NOT NULL DEFAULT 'reduced'`] }],
+);
 
 /** Every export completed: when, with its manifest's fingerprint and counts (as JSON). */
 // canon:pg8wrt — Every full export is recorded and every administrator is told

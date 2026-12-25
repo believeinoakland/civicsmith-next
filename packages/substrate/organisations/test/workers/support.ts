@@ -109,7 +109,6 @@ import {
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import {
-  type Binding,
   lineReader,
   ORGANISATIONS_PACKAGE,
   ORGANISATIONS_WORK_KINDS,
@@ -118,12 +117,10 @@ import {
   type ProjectConcerns,
   type RosterAnswer,
   recordLine,
-  registerBindingReader,
   registerHypothesisTest,
   registerPositionReader,
   registerProjectConcerns,
   registerRosterSource,
-  registerSourceReader,
   startOrganisations,
 } from "../../contract.ts";
 
@@ -163,6 +160,8 @@ function testClock(start = Date.UTC(2026, 11, 21, 17, 30, 0, 250)): TestClock {
 const T = "TEST";
 export const PROJECT_A = "PRJ-2026-0001" as Id<string>;
 export const PROJECT_B = "PRJ-2026-0002" as Id<string>;
+/** The name the team's store goes by. */
+export const TEAM = value(parseStoreName("harbor-team"));
 export const ZONE = "America/Los_Angeles";
 
 /** A made-up town: its zone, two offices its profile names, and a space for its legislative system's ids. */
@@ -280,12 +279,8 @@ export type World = {
   readonly ctx: Contexts;
   /** Ids the hypothesis test calls a hypothesis. */
   readonly hypotheses: Set<string>;
-  /** Sources the source reader holds, each with the actors who may see it. */
-  readonly sources: Map<string, readonly string[]>;
   /** Projects the project reader holds: what each concerns, and the actors whose calls see it (all where absent). */
   readonly projects: Map<string, ProjectConcerns & { readonly seenBy?: readonly string[] }>;
-  /** What binds people, as the obligations fake answers. */
-  readonly bindings: Map<string, readonly Binding[]>;
   /** Actors the contribute reader says hold contribute. */
   readonly contributors: Set<string>;
   /** Covers given to members. */
@@ -303,8 +298,6 @@ export type World = {
 export type Options = {
   /** Registers the slots organisations declares (each `true` unless said otherwise). */
   readonly hypothesisTest?: boolean;
-  readonly bindingReader?: boolean;
-  readonly sourceReader?: boolean;
   readonly projectReader?: boolean;
   readonly positionReader?: boolean;
   /** Registers the record's reader of passages (`true` unless said otherwise). */
@@ -331,7 +324,7 @@ const boundsOf = (holds: boolean | null): ReturnType<PassageReader> => {
 export async function world(state: DurableObjectState, options: Options = {}): Promise<World> {
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
-  const store = value(openStore(state.storage, value(parseStoreName("harbor-team")), clock, randomness));
+  const store = value(openStore(state.storage, TEAM, clock, randomness));
   value(registerHoldCheck(store, options.holds ?? (async () => false)));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
@@ -455,19 +448,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const organisations = value(startOrganisations(start));
   value(registerLineReader(money, lineReader(organisations)));
   const hypotheses = new Set<string>();
-  const sources = new Map<string, readonly string[]>();
   const projects: World["projects"] = new Map();
-  const bindings = new Map<string, readonly Binding[]>();
   const hooks: World["hooks"] = { concerns: null };
   if (options.hypothesisTest !== false) value(registerHypothesisTest(organisations, (id) => hypotheses.has(id)));
-  if (options.bindingReader !== false)
-    value(
-      registerBindingReader(organisations, (_ctx, person) =>
-        person === "refused" ? { ok: false, code: "x" as never } : { ok: true, value: bindings.get(person) ?? [] },
-      ),
-    );
-  if (options.sourceReader !== false)
-    value(registerSourceReader(organisations, (ctx, source) => sources.get(source)?.includes(ctx.caller) ?? false));
   if (options.projectReader !== false)
     value(
       registerProjectConcerns(organisations, {
@@ -535,9 +518,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     docs: { store: docsStore, hold: docsHold },
     ctx,
     hypotheses,
-    sources,
     projects,
-    bindings,
     contributors,
     covers,
     hooks,

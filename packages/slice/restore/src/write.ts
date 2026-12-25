@@ -24,7 +24,9 @@ import type {
   PageAltered,
   PageMalformed,
   PageMisplaced,
+  TeamCopyKind,
 } from "@civicsmith/slice-export";
+import { kindOf } from "@civicsmith/slice-export";
 import type {
   CopyIncomplete,
   PageGiven,
@@ -175,6 +177,7 @@ function complete(
     const [begun] = query(sql`SELECT reason, by_actor FROM ${RUN}`);
     const row = {
       export: manifest.export,
+      kind: kindOf(manifest),
       at: completed,
       by_actor: String(begun?.by_actor),
       reason: String(begun?.reason),
@@ -249,6 +252,7 @@ export function restorationLogRun(
   return accept({
     entries: rows.map((row) => ({
       export: row.export as ExportId,
+      kind: row.kind as TeamCopyKind,
       completed: row.at as Instant,
       by: row.by_actor as RestorationEntry["by"],
       reason: String(row.reason),

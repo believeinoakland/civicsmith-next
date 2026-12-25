@@ -15,7 +15,6 @@ const passage = (description: string) =>
 
 const entity = text("The entity's id.");
 const person = text("The person's entity id.");
-const onePerson = record("The person.", { person });
 const at = either("The date read on.", [
   text("A day, as YYYY-MM-DD, or an instant, as YYYY-MM-DDTHH:MM:SSZ."),
   json("A date-time: `value`, `precision` (day, minute, second or edtf) and `zone`."),
@@ -66,19 +65,6 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     purpose: "Read a person's posts, memberships, education and credentials, in order.",
     args: record("The person.", { person, after, limit: limit(500) }),
   },
-  person_at: {
-    purpose: "Read a person as of a date: the posts and facts that held then.",
-    args: record("The person and the date.", { person, at }),
-  },
-  person_facts_of: { purpose: "Read the facts documents state of a person.", args: onePerson },
-  identity_of: {
-    purpose: "Read which other records members judged to be the same person as this one, or not.",
-    args: onePerson,
-  },
-  same_person_candidates: {
-    purpose: "Find records that may be the same person, each explained field by field. A member decides.",
-    args: record("The person.", { person, limit: limit(50) }),
-  },
   parties_of: {
     purpose: "Read the parties to a legal proceeding.",
     args: record("The proceeding and the date.", {
@@ -110,13 +96,6 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   disclosed_ties: {
     purpose: "Read the ties disclosed to a project. The assistant is always answered none.",
     args: record("The project.", { project: text("The project's id.") }),
-  },
-  source_links_of: {
-    purpose: "Read the links between a source and a person. The assistant is always answered none.",
-    args: record("The source or the person, never both.", {
-      source: orNull(text("The source's id; null where a person is given.")),
-      person: orNull(text("The person's entity id; null where a source is given.")),
-    }),
   },
   open_organisations_proposals: {
     purpose:

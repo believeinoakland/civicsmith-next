@@ -6,19 +6,17 @@ import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, type Row, sql } from "@civicsmith/kernel-store";
 import { type AsJson, type EntityId, entitiesByAlias, entityByIdentifier } from "@civicsmith/substrate-entities";
+import {
+  type Candidate,
+  type CitationRefused,
+  type Line,
+  type LineId,
+  type LineKind,
+  linesConcerning,
+  readLine,
+} from "@civicsmith/substrate-organisations";
 import { datedFactsFor } from "@civicsmith/substrate-time";
-import type {
-  Candidate,
-  CitationRefused,
-  ClaimBasis,
-  ClaimKind,
-  IdentityClaim,
-  IdentityClaimId,
-  IdentityCluster,
-  Line,
-  LineId,
-  LineKind,
-} from "../contract.ts";
+import type { ClaimBasis, ClaimKind, IdentityClaim, IdentityClaimId, IdentityCluster } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import {
@@ -30,15 +28,20 @@ import {
   parsePersonArgs,
   parseWithdrawClaim,
 } from "./declare.ts";
-import { connection, entityAt, isTie, lineRow, linesAt, lineView, testimony } from "./lines.ts";
-import { accept, must, refuse } from "./outcome.ts";
+import { aboutField, accept, must, refuse } from "./outcome.ts";
 import { factsOfPerson } from "./people.ts";
 import { isObject, json, keysAre, memberText, passage, text } from "./shapes.ts";
-import { type OrgState, runIn } from "./state.ts";
+import { entityAt, lineSeen, personOf } from "./sight.ts";
+import { type PeopleState, runIn } from "./state.ts";
 import { IDENTITY_CLAIM } from "./tables.ts";
 import { standsAt } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+/** A grade on the connection scale. */
+const connection = (letter: "A" | "B" | "C" | "D"): Grade => ({ scale: "connection", letter });
+/** A member's testimony. */
+const testimony = (author: Actor): Grade => ({ scale: "testimony", letter: "D", author });
 
 /** A claim's basis from outside, or `null` where it is none of the four forms. Never a relation. */
 // canon:a345cf — Identity resolution never passes through a relation
@@ -71,7 +74,7 @@ function readClaimBasis(value: unknown): ClaimBasis | null {
 
 /** A basis with each passage it cites as it is held, or the refusal of the first that may not be cited. */
 async function citedBasis(
-  state: OrgState,
+  state: PeopleState,
   ctx: CallContext,
   basis: ClaimBasis,
 ): Promise<Outcome<ClaimBasis, CitationRefused, OffendingItems>> {
@@ -100,23 +103,36 @@ const documentsOf = (basis: ClaimBasis): readonly string[] =>
 /** The kinds of line a corroborating fact is: a post, or a license or filer number held as a credential. */
 const CORROBORATING: readonly LineKind[] = ["holds", "credentialed_by"];
 
-/** Whether two lines corroborate a name: each standing and seen, one from each record, of one corroborating kind to
- *  one entity, and each holding at its own passage's document's date. What civil time does not settle does not. */
+/** The lines a basis names that the call may see. One it may not see is as one not held: the claim never rests on it, so
+ *  neither its grade nor who sees it later tells the member that the line is there. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const linesSeen = (state: PeopleState, ctx: CallContext, basis: ClaimBasis): readonly string[] =>
+  "corroborated" in basis
+    ? [basis.corroborated.fact.a, basis.corroborated.fact.b].filter((line) => lineSeen(state, ctx, line))
+    : [];
+
+/** Whether two lines corroborate a name: each standing and among those the claim rests on, one from each record, of one
+ *  corroborating kind to one entity, and each holding at its own passage's document's date. What civil time does not
+ *  settle does not. */
 // canon:ff5qgg — What earns an identity claim's grade
 async function corroborates(
-  state: OrgState,
+  state: PeopleState,
   ctx: CallContext,
   basis: Extract<ClaimBasis, { corroborated: unknown }>["corroborated"],
+  lines: readonly string[],
   a: EntityId,
   b: EntityId,
 ): Promise<boolean> {
-  const seen = (id: string, from: EntityId): Line | null => {
-    const row = lineRow(state, id);
-    const line = row === null || isTie(row) ? null : lineView(state, ctx, row, "no ties");
-    return line !== null && line.withdrawn === null && "entity" in line.from && line.from.entity === from ? line : null;
+  // A member's declared tie leads from the member, and so from neither record.
+  const seen = async (id: string, from: EntityId): Promise<Line | null> => {
+    if (!lines.includes(id)) return null;
+    const read = await call(state.ops, ctx, readLine, { line: id });
+    if (!read.ok) return null;
+    const line = read.value;
+    return line.withdrawn === null && "entity" in line.from && line.from.entity === from ? line : null;
   };
-  const one = seen(basis.fact.a, a);
-  const two = seen(basis.fact.b, b);
+  const one = await seen(basis.fact.a, a);
+  const two = await seen(basis.fact.b, b);
   if (one === null || two === null || one.kind !== two.kind || one.to.entity !== two.to.entity) return false;
   if (!CORROBORATING.includes(one.kind)) return false;
   const first = await documentDate(state, ctx, basis.a.document);
@@ -133,9 +149,10 @@ async function corroborates(
 // canon:ry51qt — A name from a staff directory matches a person only at grade C
 // canon:dsw1m7 — A grade is earned from its basis and never set above what the basis earns
 async function earned(
-  state: OrgState,
+  state: PeopleState,
   ctx: CallContext,
   basis: ClaimBasis,
+  lines: readonly string[],
   a: EntityId,
   b: EntityId,
 ): Promise<"A" | "B" | "C" | "D"> {
@@ -145,7 +162,7 @@ async function earned(
       entityAt(state, ctx, id)?.identifiers.some((one) => one.space === space && one.value === value.trim()) ?? false;
     return holds(a) && holds(b) ? "A" : "D";
   }
-  if ("corroborated" in basis) return (await corroborates(state, ctx, basis.corroborated, a, b)) ? "B" : "C";
+  if ("corroborated" in basis) return (await corroborates(state, ctx, basis.corroborated, lines, a, b)) ? "B" : "C";
   if ("name" in basis) return "C";
   return "D";
 }
@@ -154,7 +171,7 @@ async function earned(
 const DOCUMENT_DATES = ["issued", "published", "signed", "adopted", "entered", "received", "effective", "meeting"];
 
 /** A document's own date as time holds it, or `null` where it holds none. */
-async function documentDate(state: OrgState, ctx: CallContext, document: string): Promise<AsJson<DateTime> | null> {
+async function documentDate(state: PeopleState, ctx: CallContext, document: string): Promise<AsJson<DateTime> | null> {
   const read = await call(state.ops, ctx, datedFactsFor, { document });
   if (!read.ok) return null;
   for (const kind of DOCUMENT_DATES) {
@@ -188,28 +205,27 @@ export function claimOf(row: Row): IdentityClaim {
   };
 }
 
-/** What a claim rests on: the documents its basis cites, and the lines it names as corroborating it, which earned its
- *  grade. */
+/** What a claim rests on: the documents its basis cites, and the lines it names that its maker could see. */
 export function claimRests(row: Row): { readonly documents: readonly string[]; readonly lines: readonly string[] } {
-  const basis = json<ClaimBasis>(row.basis);
-  const lines = "corroborated" in basis ? [basis.corroborated.fact.a, basis.corroborated.fact.b] : [];
-  return { documents: json<string[]>(row.documents), lines };
+  return { documents: json<string[]>(row.documents), lines: json<string[]>(row.lines) };
 }
 
-/** Whether the call may see a claim: everything it rests on. A line no longer held (expunged) hides nothing. */
+/** Whether the call may see a claim: everything it rests on, a line since expunged by what it was seen by. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function claimSeen(state: OrgState, ctx: CallContext, row: Row): boolean {
+export function claimSeen(state: PeopleState, ctx: CallContext, row: Row): boolean {
   const { documents, lines } = claimRests(row);
-  if (!documents.every((document) => state.sees(ctx, document))) return false;
-  return lines.every((id) => {
-    const line = lineRow(state, id);
-    return line === null || lineView(state, ctx, line, "no ties") !== null;
-  });
+  return documents.every((one) => state.sees(ctx, one)) && lines.every((one) => lineSeen(state, ctx, one));
+}
+
+/** A claim's row by its id from outside, whoever may see it, or `null`. */
+export function claimRow(state: PeopleState, id: unknown): Row | null {
+  if (typeof id !== "string") return null;
+  return state.rows(sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE id = ${id}`)[0] ?? null;
 }
 
 /** The standing claims naming a record, as the call sees them. */
-export function claimsOn(state: OrgState, ctx: CallContext, person: string): readonly IdentityClaim[] {
+export function claimsOn(state: PeopleState, ctx: CallContext, person: string): readonly IdentityClaim[] {
   return state
     .rows(
       sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE (a = ${person} OR b = ${person}) AND withdrawn_at IS NULL ORDER BY seq`,
@@ -224,7 +240,7 @@ export function claimsOn(state: OrgState, ctx: CallContext, person: string): rea
 // canon:b2hfhj — There is one entity per person across every role and every source
 // canon:dk21v7 — Identity claims link records and never merge them
 export async function claimIdentityRun(
-  state: OrgState,
+  state: PeopleState,
   ctx: CallContext,
   given: unknown,
 ): Answer<
@@ -244,24 +260,25 @@ export async function claimIdentityRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const stated = readClaimBasis(args.value.basis);
   if (stated === null) return refuse("arguments_malformed");
-  const a = entityAt(state, ctx, args.value.a);
-  const b = entityAt(state, ctx, args.value.b);
-  if (a === null || b === null || a.kind !== "person" || b.kind !== "person" || a.id === b.id)
-    return refuse("claim_ends_refused");
-  if (!oneOf(CLAIM_KINDS, args.value.kind)) return refuse("vocabulary_unknown", { detail: "kind" });
+  const a = personOf(state, ctx, args.value.a);
+  const b = personOf(state, ctx, args.value.b);
+  if (a === null || b === null || a.id === b.id) return refuse("claim_ends_refused");
+  if (!oneOf(CLAIM_KINDS, args.value.kind)) return refuse("vocabulary_unknown", aboutField("kind"));
   const letter = args.value.grade;
   if (letter !== "A" && letter !== "B" && letter !== "C" && letter !== "D")
-    return refuse("vocabulary_unknown", { detail: "grade" });
+    return refuse("vocabulary_unknown", aboutField("grade"));
   const cited = await citedBasis(state, ctx, stated);
   if (!cited.ok) return cited;
   const basis = cited.value;
   const documents = documentsOf(basis);
-  const earns = await earned(state, ctx, basis, a.id, b.id);
+  const lines = linesSeen(state, ctx, basis);
+  const earns = await earned(state, ctx, basis, lines, a.id, b.id);
   // The letter asked is the member's, and is refused where it is above what the basis earns, never lowered to it.
   const grade: Grade = letter === "D" ? testimony(ctx.caller) : connection(letter);
-  if (gradeRank(grade) > gradeRank(connection(earns))) return refuse("grade_above_basis", { earns });
+  if (gradeRank(grade) > gradeRank(connection(earns)))
+    return refuse("grade_above_basis", { facts: [{ name: "earns", value: earns }] });
   const note = memberText(args.value.note);
-  if (note === null) return refuse("text_malformed", { detail: "note" });
+  if (note === null) return refuse("text_malformed", aboutField("note"));
   const hypothesis = hypothesisIn(state, args.value);
   if (!hypothesis.ok) return hypothesis;
   const dates: AsJson<DateTime>[] = [];
@@ -290,7 +307,7 @@ export async function claimIdentityRun(
     const id = must(allocateId(tx, IDENTITY_CLAIM_ID, state.year(), null), "a claim's id") as IdentityClaimId;
     runIn(
       tx,
-      sql`INSERT INTO ${IDENTITY_CLAIM} (id, a, b, kind, basis, grade, note, valid, documents, author, made_at) VALUES (${id}, ${a.id}, ${b.id}, ${kind}, ${JSON.stringify(basis)}, ${JSON.stringify(grade)}, ${note}, ${JSON.stringify(valid)}, ${JSON.stringify(documents)}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${IDENTITY_CLAIM} (id, a, b, kind, basis, grade, note, valid, documents, lines, author, made_at) VALUES (${id}, ${a.id}, ${b.id}, ${kind}, ${JSON.stringify(basis)}, ${JSON.stringify(grade)}, ${note}, ${JSON.stringify(valid)}, ${JSON.stringify(documents)}, ${JSON.stringify(lines)}, ${ctx.caller}, ${state.now()})`,
     );
     return accept(claimOf(runIn(tx, sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE id = ${id}`)[0] as Row));
   });
@@ -298,7 +315,7 @@ export async function claimIdentityRun(
 
 /** Withdraws a standing claim the call may see, the withdrawal kept; the cluster, derived at each read, follows. */
 export async function withdrawIdentityClaimRun(
-  state: OrgState,
+  state: PeopleState,
   ctx: CallContext,
   given: unknown,
 ): Answer<
@@ -308,10 +325,10 @@ export async function withdrawIdentityClaimRun(
   const args = parseWithdrawClaim(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const [row] = state.rows(sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE id = ${args.value.claim}`);
-  if (row === undefined || row.withdrawn_at !== null || !claimSeen(state, ctx, row)) return refuse("claim_unknown");
+  const row = claimRow(state, args.value.claim);
+  if (row === null || row.withdrawn_at !== null || !claimSeen(state, ctx, row)) return refuse("claim_unknown");
   const reason = memberText(args.value.reason);
-  if (reason === null) return refuse("text_malformed", { detail: "reason" });
+  if (reason === null) return refuse("text_malformed", aboutField("reason"));
   const id = text(row.id) as IdentityClaimId;
   return inTransaction(state, ctx, (tx) => {
     runIn(
@@ -322,26 +339,23 @@ export async function withdrawIdentityClaimRun(
   });
 }
 
-/** The most records a cluster gathers. */
-const CLUSTER_MAX = 500;
-
 /** A person's cluster, derived from the standing "same as" claims the call sees, transitively within the component;
  *  undetermined where a standing "not the same as" claim joins two records inside it. */
 // canon:yg3g45 — The identity cluster is derived, rebuilt whenever a claim changes
 // canon:gjfcpz — Identity cluster
-export function clusterOf(state: OrgState, ctx: CallContext, person: EntityId): IdentityCluster {
-  const records: EntityId[] = [person];
+export function clusterOf(state: PeopleState, ctx: CallContext, person: EntityId): IdentityCluster {
+  const records = new Set<EntityId>([person]);
   const claims = new Map<string, IdentityClaim>();
-  for (let i = 0; i < records.length && records.length < CLUSTER_MAX; i += 1)
-    for (const claim of claimsOn(state, ctx, records[i] as string)) {
+  const against: IdentityClaim[] = [];
+  // A record added while the set is walked is walked in its turn.
+  for (const record of records)
+    for (const claim of claimsOn(state, ctx, record)) {
+      if (claim.kind === "not_same_as") against.push(claim);
       if (claim.kind !== "same_as") continue;
       claims.set(claim.id, claim);
-      for (const end of [claim.a, claim.b]) if (!records.includes(end)) records.push(end);
+      records.add(claim.a).add(claim.b);
     }
-  const inside = new Set<string>(records);
-  const apart = records
-    .flatMap((record) => claimsOn(state, ctx, record))
-    .filter((claim) => claim.kind === "not_same_as" && inside.has(claim.a) && inside.has(claim.b));
+  const apart = against.filter((claim) => records.has(claim.a) && records.has(claim.b));
   if (apart.length > 0) {
     for (const claim of apart) claims.set(claim.id, claim);
     return { person, undetermined: true, claims: [...claims.values()] };
@@ -350,15 +364,27 @@ export function clusterOf(state: OrgState, ctx: CallContext, person: EntityId): 
 }
 
 export async function identityOfRun(
-  state: OrgState,
+  state: PeopleState,
   ctx: CallContext,
   given: unknown,
 ): Answer<IdentityCluster, "arguments_malformed" | "entity_refused"> {
   const args = parsePersonArgs(given);
   if (!args.ok) return args;
-  const person = entityAt(state, ctx, args.value.person);
-  if (person === null || person.kind !== "person") return refuse("entity_refused");
+  const person = personOf(state, ctx, args.value.person);
+  if (person === null) return refuse("entity_refused");
   return accept(clusterOf(state, ctx, person.id));
+}
+
+/** The offices and bodies a person's standing posts lead to, by every one the call may see. */
+function postsOf(state: PeopleState, ctx: CallContext, person: EntityId): readonly string[] {
+  const posts: string[] = [];
+  for (let after: string | null = null; ; ) {
+    const read = linesConcerning(state.organisations, ctx, person, ["holds"], "from", after, 1000);
+    const { lines, more } = must(read, "a person's posts");
+    posts.push(...lines.map((line) => line.to.entity));
+    after = lines.at(-1)?.id ?? null;
+    if (!more || after === null) return posts;
+  }
 }
 
 /** The records that may be the same person: those sharing a name (the label or an alias) or an identifier with this
@@ -367,7 +393,7 @@ export async function identityOfRun(
 // canon:96be7r — A possible match is explained field by field, never with a probability
 // canon:a345cf — Identity resolution never passes through a relation
 export async function samePersonCandidatesRun(
-  state: OrgState,
+  state: PeopleState,
   ctx: CallContext,
   given: unknown,
 ): Answer<readonly Candidate[], "arguments_malformed" | "entity_refused"> {
@@ -375,8 +401,8 @@ export async function samePersonCandidatesRun(
   if (!args.ok) return args;
   const limit = args.value.limit;
   if (!Number.isInteger(limit) || limit < 1 || limit > 50) return refuse("arguments_malformed");
-  const person = entityAt(state, ctx, args.value.person);
-  if (person === null || person.kind !== "person") return refuse("entity_refused");
+  const person = personOf(state, ctx, args.value.person);
+  if (person === null) return refuse("entity_refused");
   const found = new Set<EntityId>();
   for (const name of [person.label, ...person.aliases]) {
     const same = await call(state.ops, ctx, entitiesByAlias, { alias: name });
@@ -391,29 +417,30 @@ export async function samePersonCandidatesRun(
     });
     if (held.ok && held.value.found === "entity" && held.value.entity !== person.id) found.add(held.value.entity);
   }
-  const posts = (id: EntityId) =>
-    linesAt(state, ctx, id, ["holds"], "from", false, 500).lines.map((line) => line.to.entity as string);
   const dated = (id: EntityId) =>
     factsOfPerson(state, ctx, id)
       .filter((fact) => fact.withdrawn === null && (fact.kind === "birth" || fact.kind === "death"))
       .map((fact) => `${fact.kind} ${fact.value}`);
   const out: Candidate[] = [];
+  const posts = postsOf(state, ctx, person.id);
+  const held = new Set(posts);
   for (const id of [...found].sort()) {
     if (out.length === limit) break;
-    const other = entityAt(state, ctx, id);
-    if (other === null || other.kind !== "person") continue;
+    const other = personOf(state, ctx, id);
+    if (other === null) continue;
     const ids = (one: typeof person) => one.identifiers.map((x) => `${x.space}:${x.value}`);
     const names = (one: typeof person) => [one.label, ...one.aliases];
     const sharedIds = ids(person).filter((x) => ids(other).includes(x));
     const sharedNames = names(person).some((x) => names(other).includes(x));
-    const sharedPosts = posts(person.id).filter((x) => posts(other.id).includes(x));
+    const theirs = postsOf(state, ctx, other.id);
+    const sharedPost = theirs.some((x) => held.has(x));
     const fields = [
       { field: "identifiers", here: ids(person).join(", "), there: ids(other).join(", ") },
       { field: "names", here: names(person).join(", "), there: names(other).join(", ") },
-      { field: "posts", here: posts(person.id).join(", "), there: posts(other.id).join(", ") },
+      { field: "posts", here: posts.join(", "), there: theirs.join(", ") },
       { field: "dates", here: dated(person.id).join(", "), there: dated(other.id).join(", ") },
     ];
-    const earns = sharedIds.length > 0 ? "A" : sharedNames && sharedPosts.length > 0 ? "B" : sharedNames ? "C" : "D";
+    const earns = sharedIds.length > 0 ? "A" : sharedNames && sharedPost ? "B" : sharedNames ? "C" : "D";
     out.push({ person: other.id, fields, earns: connection(earns) });
   }
   return accept(out);

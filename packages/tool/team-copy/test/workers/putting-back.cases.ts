@@ -1,13 +1,15 @@
 // Giving a copy in a folder to a new Civicsmith: whole, broken off, and refused by either side.
 import assert from "node:assert/strict";
 import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
-import type { Actor } from "@civicsmith/kernel-store";
+import { type Actor, sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type { Civicsmith } from "../../contract.ts";
 import {
+  ADMINISTRATOR,
   BODY,
   emptied,
   fill,
+  GIVEN_BY,
   MemoryFolder,
   PUT_BACK,
   program,
@@ -59,6 +61,8 @@ export const Cases = casesObject({
         [
           "program.taken",
           "empty.never_leaves",
+          "kind.reduced",
+          "lacks.reduced",
           "left_out.private_leads",
           "program.checking_there",
           "verdict.verified",
@@ -80,6 +84,50 @@ export const Cases = casesObject({
     );
     assert.equal(rowsOf(w, SECRET).length, 0);
     assert.equal((await putBack(w, folder)).status, 0, "put back already, it is so");
+  },
+
+  // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+  // canon:pg8wrt — Every full export is recorded and every administrator is told
+  "a copy is said to be a reduced one wherever it is told of, from its beginning until it is put back": async (
+    s,
+    env,
+  ) => {
+    const tables = [...TABLES, GIVEN_BY];
+    const old = await world(s, env, "tool-kind", tables);
+    await fill(old);
+    write(old, sql`INSERT INTO ${GIVEN_BY} (id) VALUES ('Dana gave it')`);
+    const folder = new MemoryFolder();
+    const kinds: JsonValue[] = [];
+    const kindOf = async (w: World, op: string, args: JsonValue, list: string | null) => {
+      const answered = await w.at(list === null ? "operator" : ADMINISTRATOR)(op, args);
+      assert.ok(answered.ok, op);
+      const told = answered.value as { readonly [field: string]: JsonValue };
+      return ((list === null ? told : (told[list] as JsonValue[])[0]) as { readonly kind: JsonValue }).kind;
+    };
+    const taking: Civicsmith = async (op, args) => {
+      const answered = await old.at("operator")(op, args);
+      if (op === "begin_export" && answered.ok)
+        kinds.push((answered.value as { readonly written: { readonly kind: JsonValue } }).written.kind);
+      return answered;
+    };
+    const took = await program(TAKE, folder, taking, old.own);
+    assert.deepEqual([took.status, took.keys.slice(0, 3)], [0, ["program.begun", "kind.reduced", "lacks.reduced"]]);
+    kinds.push(await kindOf(old, "export_log", { after: null }, "entries"));
+    kinds.push(await kindOf(old, "export_notices", {}, "notices"));
+    const manifest = folder.text("manifest.json");
+    kinds.push(JSON.parse(manifest).kind);
+    const checked = await program(["check", "copy"], folder, null, old.own);
+    assert.deepEqual([checked.status, checked.keys.includes("kind.reduced")], [0, true]);
+    await emptied(s);
+    const w = await world(s, env, "tool-kind-new", tables);
+    kinds.push(await kindOf(w, "read_copy", { manifest }, null));
+    const back = await putBack(w, folder);
+    assert.equal(back.status, 0);
+    assert.ok(back.lines.some((line) => line.startsWith("empty.only_locked corpus @civicsmith/slice-probe given_by")));
+    const after = back.lines.findIndex((line) => line.startsWith("program.put_back"));
+    assert.ok(back.lines[after + 1]?.startsWith("kind.reduced"));
+    kinds.push(await kindOf(w, "restoration_log", {}, "entries"));
+    assert.deepEqual(kinds, Array(6).fill("reduced"));
   },
 
   // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
@@ -223,6 +271,7 @@ export const Cases = casesObject({
     folder.put(file, kept.toUpperCase());
     const here = await putBack(w, folder, async () => assert.fail("nothing is asked of it"));
     assert.deepEqual([here.status, here.keys[0]], [1, "verdict.not_verified"]);
+    assert.ok(here.keys.includes("kind.reduced"));
     folder.put(file, kept);
     const wrong = await putBack(w, folder, undefined, ["--fingerprint", "0".repeat(64)]);
     assert.deepEqual([wrong.status, wrong.keys[1]], [1, "found.manifest_altered"]);
@@ -248,7 +297,10 @@ export const Cases = casesObject({
         return answered;
       };
       const ran = await putBack(lacking, folder, answer);
-      assert.deepEqual([ran.status, ran.keys], [1, ["misfit.table_unknown"]]);
+      assert.deepEqual(
+        [ran.status, ran.keys],
+        [1, ["kind.reduced", "lacks.reduced", "left_out.private_leads", "misfit.table_unknown"]],
+      );
       await emptied(s);
       const w = await world(s, env, "tool-back-refused-new");
       write(w, version("ITEM-0", 1));

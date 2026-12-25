@@ -58,6 +58,7 @@
     "@civicsmith/substrate-obligations": "workspace:*",
     "@civicsmith/substrate-organisations": "workspace:*",
     "@civicsmith/substrate-patterns": "workspace:*",
+    "@civicsmith/substrate-people": "workspace:*",
     "@civicsmith/substrate-ties": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

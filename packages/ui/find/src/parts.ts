@@ -239,6 +239,7 @@ const LANES: Readonly<Record<string, readonly [name: Phrase, looks: Phrase]>> = 
   money: ["screen.find.lane-money", "screen.find.lane-records-looks"],
   time: ["screen.find.lane-time", "screen.find.lane-records-looks"],
   organisations: ["screen.find.lane-organisations", "screen.find.lane-records-looks"],
+  people: ["screen.find.lane-people", "screen.find.lane-records-looks"],
   norms: ["screen.find.lane-norms", "screen.find.lane-records-looks"],
   contracts: ["screen.find.lane-contracts", "screen.find.lane-records-looks"],
   obligations: ["screen.find.lane-obligations", "screen.find.lane-records-looks"],

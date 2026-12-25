@@ -153,7 +153,6 @@ function drawnAs({ owner, kind, presented }: Hop): Drawn {
   const drawn = ((): Drawn => {
     switch (owner.slice(OWNER.length)) {
       case "substrate-organisations":
-        if (kind.startsWith("identity_")) return { kind: "same", word: word("organisations", name) };
         if (name.startsWith("holds_"))
           return {
             kind: "position",
@@ -161,6 +160,8 @@ function drawnAs({ owner, kind, presented }: Hop): Drawn {
             more: codeWord("organisations", name.slice("holds_".length) as Capacity),
           };
         return { kind: POSITIONS.has(name) ? "position" : "other", word: word("organisations", name) };
+      case "substrate-people":
+        return { kind: "same", word: word("people", name) };
       case "substrate-entities":
         // The one kind of these that isn't declared: a document names somebody.
         return kind === "resolves_to"

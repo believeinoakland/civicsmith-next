@@ -100,6 +100,15 @@ test("a manifest missing, not one, of another form, or not the one fingerprinted
   assert.deepEqual(codes(await check(copy, { fingerprint: sha256("another") })), ["manifest_altered"]);
 });
 
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+test("a copy that calls itself complete is found so, whatever else its manifest says", async () => {
+  const complete = changed((from) => {
+    from.manifest = (manifest) => ({ ...manifest, kind: "complete", signed: "by whom" });
+  });
+  const verdict = await check(complete);
+  assert.deepEqual([codes(verdict), verdict.fingerprint], [["kind_unread"], complete.fingerprint]);
+});
+
 test("a part of the manifest missing, altered or holding what is no entry is found by its number", async () => {
   const copy = written(draft());
   const missing = await check(copy, { copy: { part: (i) => (i === 1 ? lacks() : copy.copy.part(i)) } });
@@ -205,7 +214,8 @@ test("a table left out, stated otherwise than expected, or carrying rows it says
 });
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-test("a copy may say that a table leaves only locked, and a row of it is then found", async () => {
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+test("a copy may say that a table leaves only locked, and a row of it is found, whatever the copy says", async () => {
   const table = { scope: "corpus", owner: OWNER, table: "links", carried: "none", class: "leaves_locked" };
   const given = { expects: [...draft().tables, table] as never };
   const without = changed((from) => {
@@ -217,6 +227,14 @@ test("a copy may say that a table leaves only locked, and a row of it is then fo
     from.rows.links = [[{ id: 1 }]];
   });
   assert.deepEqual(found(await check(leaked, given)), [{ code: "withheld_carried", at: at("links", { index: 0 }) }]);
+  const opened = changed((from) => {
+    from.tables.push({ ...table, carried: "rows", class: "exported", step: 1, key: ["id"] });
+    from.rows.links = [[{ id: 1 }]];
+  });
+  assert.deepEqual(found(await check(opened, given)), [
+    { code: "table_misstated", at: at("links") },
+    { code: "withheld_carried", at: at("links", { index: 0 }) },
+  ]);
 });
 
 test("a table the checker cannot read, a row its owner cannot, and one that says more than its owner states are found", async () => {
