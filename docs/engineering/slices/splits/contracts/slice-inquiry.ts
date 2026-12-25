@@ -69,6 +69,7 @@ import type {
   QuestionId,
   QuestionMoved,
   QuestionOrigin,
+  QuestionOver,
   QuestionPosition,
   QuestionState,
   QuestionUnknown,
@@ -108,6 +109,7 @@ export type {
   QuestionId,
   QuestionMoved,
   QuestionOrigin,
+  QuestionOver,
   QuestionPosition,
   QuestionState,
   QuestionUnknown,
@@ -144,9 +146,10 @@ export type Inquiries = Branded<object, "Inquiries">;
 
 /** Takes the handle, and returns what inquiry does over its own tables once a team's copy is put back. What projects
  *  make of questions never leaves: its feed starts past the last position it gave, which leaves with the copy, so
- *  that no reader's position is ever above it (`drawingsMovedAfter`), and until every drawing was told anew
- *  (`drawingsAllTold`) no question is set aside. A reminder never leaves either, and is asked for again. The
- *  composition root registers it with the package that puts a copy back. */
+ *  that no reader's position is ever above it (`drawingsMovedAfter`), and where a package tells drawings
+ *  (`drawingsWillBeTold`), no question is set aside until every one was told anew (`drawingsAllTold`). A reminder
+ *  never leaves either, and is asked for again. The composition root registers it with the package that puts a copy
+ *  back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
 export declare const inquiryRebuild: (inquiries: Inquiries) => OwnerRebuild;
@@ -227,8 +230,9 @@ export type QuestionWritten = { readonly question: QuestionId };
 // canon:343836 — A write over a stale base is never silently applied
 export type QuestionJudged = QuestionWritten & { readonly seen: Seen };
 
-/** What a refusal of a member's own act on a question begins with. */
-type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing | QuestionUnknown;
+/** What a refusal of a member's own act on a question begins with; the last where it would make the question longer
+ *  than the record holds. */
+type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing | QuestionUnknown | QuestionOver;
 
 /** The question has no version of that name, it was expunged, or the call may not see it. A version is named by its
  *  name; a suggestion no member has taken up only by its proposal's id, since its name is only proposed: another
@@ -477,8 +481,7 @@ export declare const reopenQuestion: Op<
 // canon:37c2ek — A question can serve several projects, each with its own relationship to it
 export type DrawnOn = "drawn_on";
 /** The team's copy was put back, and the projects haven't all told again what they make of questions, so that nobody
- *  can be told whether one they may learn of draws on this. It is answered of every question alike, and passes by
- *  itself. */
+ *  can be told whether one they may learn of draws on this. It is answered of every question alike, until they have. */
 // canon:37c2ek — A question can serve several projects, each with its own relationship to it
 export type DrawingsUntold = "drawings_untold";
 
@@ -639,6 +642,10 @@ export declare const receiveDrawings: (
   ctx: CallContext,
   changes: readonly DrawingChanged[],
 ) => Outcome<true, NotTheScheduler>;
+/** Takes the handle, and takes note that a package tells what projects make of questions and will say, after a copy was
+ *  put back, when it has told all (`drawingsAllTold`). `slice/projects` calls it, at startup. While nobody has, no
+ *  project draws on anything, none is waited for, and nothing is refused as `drawings_untold`. */
+export declare const drawingsWillBeTold: (inquiries: Inquiries) => void;
 /** Takes the handle and the context of the scheduler's own call, and takes note that `receiveDrawings` has been
  *  given every drawing there is since a copy was put back, which ends `drawings_untold`. It is for `slice/projects`
  *  alone. */

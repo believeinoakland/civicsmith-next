@@ -181,8 +181,9 @@ export type RegistrationRefused = "registration_refused";
  *  The last two are severed from the start: they hear of changes and hold nothing back.
  *
  *  **Checks**, at every write whoever makes it: the document's basis is read whole (`readQuestionBasis`); no version
- *  it held has changed, save one emptied by an expunging; and no question comes to rest on itself through any chain
- *  of live legs and of versions not rejected.
+ *  it held has changed, save one emptied by an expunging, and a project's statements that came off as the question
+ *  was opened to the team; and no question comes to rest on itself through any chain of live legs and of versions
+ *  not rejected.
  *
  *  **`inquiry-cascades`,** its consumer, replays into the meaning scope every cascade set off in the corpus,
  *  whichever package's record it reaches there, so that no other package of the scope does; and sets off there one
@@ -262,7 +263,9 @@ export type NotTheAsker = "not_the_asker";
 /** A text is blank, longer than its bound, on more than one line, or not one a document can carry. It is never cut.
  *  The refusal tells as facts which text (`field`) and, of one too long, its `size` and the `bound`. */
 export type TextMalformed = "text_malformed";
-/** The question's document would outgrow what the record holds of one: `legs_over` or `versions_over` to the member. */
+/** The question's document would outgrow what the record holds of one: `legs_over` or `versions_over` to a member
+ *  who adds a leg or a version, and this code to a member whose act makes it longer otherwise, by a note, a
+ *  statement, a reason or other words. */
 export type QuestionOver = "question_over";
 
 /** The longest texts, in characters: a question's words; a note on a leg; what makes a set of reasons enough; an
@@ -411,11 +414,12 @@ export type AppliedHere = {
 export type TargetLimit = readonly Id<string>[] | "purged" | null;
 
 /** How what a leg names stood when the leg was written, as `citableStill` of `slice/question-reading` gives it, kept
- *  beside the leg, in a version too, and written anew whenever the leg is: to whom it was limited; for an
- *  occurrence, the event that started it, else `null`; for a question, how it read, else `null`; the rows its grade
- *  was read through, each to have its edge; and what a later reading is compared with. That last is the other
- *  package's own, and nothing here reads it: codes, numbers and digests alone, never an id and never words, so that
- *  an export can say what each row names.
+ *  beside the leg, in a version too, and written anew whenever the leg is cited, put back, carried on or moved to
+ *  another place. A leg changed where it stands, or cleared as `evidenced`, keeps it, so that what became of the
+ *  thing since is still told. It says: to whom it was limited; for an occurrence, the event that started it, else
+ *  `null`; for a question, how it read, else `null`; the rows its grade was read through, each to have its edge; and
+ *  what a later reading is compared with. That last is the other package's own, and nothing here reads it: codes,
+ *  numbers and digests alone, never an id and never words, so that an export can say what each row names.
  *
  *  `limited` alone changes later, and to `purged` alone: once a day `purgedBundle` of `kernel/record` is asked of
  *  each target held no longer, and the word is kept, since it leaves with a copy and the record's own answer
@@ -500,10 +504,11 @@ export type VersionState = "suggested" | "considering" | "accepted" | "rejected"
 export type VersionConcludedOn = "version_concluded_on";
 
 /** A version as it is held: what `slice/basis` holds of one, `derivedFrom` being `null` too once that one was
- *  expunged; its digest; its state, with who moved it there, when and why, or `null` where nobody has; whether it is
- *  hidden; the mark of a machine's draft; whether a leg was left behind (`VersionListed` of `slice/citing`); and for
- *  one the assistant suggested, its proposal, its run, the project that run was over, or `null`, and how a member
- *  took it up. A suggestion nobody has taken up is no version yet, and is `slice/citing`'s. */
+ *  expunged; its digest; its state, with who moved it there, when and why, or `null` where nobody has, the reason
+ *  being `null` where none was given or it was expunged since; whether it is hidden; the mark of a machine's draft;
+ *  whether a leg was left behind (`VersionListed` of `slice/citing`); and for one the assistant suggested, its
+ *  proposal, its run, the project that run was over, or `null`, and how a member took it up. A suggestion nobody has
+ *  taken up is no version yet, and is `slice/citing`'s. */
 // canon:p99pbn — Basis version
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type HeldVersion = HeldBasis &
@@ -534,8 +539,9 @@ export declare const versionRole: (version: Pick<HeldVersion, "state" | "hidden"
 // ---- the question itself, as it is held ----
 
 /** How a hunch is cleared. `evidenced`: what the leg names now shows the connection, so the mark comes off and the
- *  leg has whatever the record earns it, or no letter. `holds_without`: the claim holds with the hunch taken out of
- *  the basis; it stays on the question, listed among the hunches cleared (`QuestionShown` of
+ *  leg has whatever the record earns it, or no letter. It is the thing that is cleared: where the basis holds a
+ *  hunch on it in both roles, both are cleared by the one act, either way. `holds_without`: the claim holds with the
+ *  hunch taken out of the basis; it stays on the question, listed among the hunches cleared (`QuestionShown` of
  *  `slice/question-reading`). */
 // canon:crekvg — Clearing a hunch means the case still holds without it
 // canon:z69r1c — Once cleared, a leg that leaned on a hunch has a real grade or none
@@ -547,6 +553,7 @@ export type HunchCleared = "evidenced" | "holds_without";
  *  concluded it and when; and whether the version still states that claim, `null` for a conclusion older than
  *  versions. It says nothing of any project's, nor of what has become of its legs since, which can be answered only
  *  by waiting: `readQuestion` and `chainOf` of `slice/question-reading` say that. */
+// canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
 // canon:ys7v6q — A question's own conclusion outside any project is made under the team's adopted statements alone
 // canon:sda1e6 — A project's conclusion is written on the project; a question outside any project carries its own
 // canon:cg8p4y — A question concluded on its own and by a project that later withdraws keeps its own conclusion
@@ -589,17 +596,18 @@ export type HeldWait = {
  *  - `limitedTo`: every project it is limited to, or `null`; `ownMatter`: whether that was a member's own private
  *    matter as the question was made, asked once and never again; `askedIn`: the project it was asked in, or `null`,
  *    which is told to no caller who may not learn of it;
- *  - `askedBy`: its asker, `null` while nobody has asked it;
+ *  - `askedBy`: its asker, `null` while nobody has asked it. Whoever first asks it becomes that; but one surfaced in
+ *    a member's own private matter has that member for its asker, whoever asks it;
  *  - `live`: its live basis; `structure`: who last said how its legs belong together, `null` while nobody has;
  *  - `withdrawn`: each leg withdrawn and not put back since, as it stood, with who withdrew it and when. One
- *    withdrawn as a hunch keeps that mark, never having been cleared (`hunchOwed`);
+ *    withdrawn as a hunch keeps that mark until what it names is cleared (`hunchOwed`);
  *  - `cleared`: each hunch cleared, as it stood, with how, by whom, when and why, `null` once that was expunged. One
  *    cleared as `holds_without` is no leg withdrawn;
  *  - its versions in the order written, less any expunged, and in `namesGone` the names of those, which are not
  *    given again;
  *  - its own conclusion that stands, or `null`; and `concludedBy`: the package that alone concludes it, or `null`;
- *  - why it was set aside, by whom, `null` for the system, and when; the questions it was divided into, with the
- *    legs each took; and its waits, oldest first;
+ *  - why it was set aside, `null` once that was expunged, by whom, `null` for the system, and when; the questions it
+ *    was divided into, with the legs each took; and its waits, oldest first;
  *  - `published`: whether it is a finding of a published case: `never`; `locked`; or `reopened` since the last
  *    edition that has it. Editions withdrawn or deleted count. It is told by which editions there were as it was
  *    reopened, and no two instants are compared;
@@ -641,7 +649,7 @@ export type HeldQuestion = {
   readonly namesGone: readonly string[];
   readonly conclusion: ConclusionMade | null;
   readonly concludedBy: PackageName | null;
-  readonly aside: { readonly by: Actor | null; readonly at: Instant; readonly reason: string } | null;
+  readonly aside: { readonly by: Actor | null; readonly at: Instant; readonly reason: string | null } | null;
   readonly dividedInto: readonly { readonly question: QuestionId; readonly legs: readonly LegKey[] }[];
   readonly waits: readonly HeldWait[];
   readonly published: "never" | "locked" | "reopened";
@@ -657,9 +665,11 @@ export declare const heldQuestion: (
   id: unknown,
 ) => Outcome<HeldQuestion, QuestionUnknown>;
 
-/** Takes a question and a target, and returns whether the question holds that thing as a hunch, in either role, in
- *  its live basis, or withdrew it as one never cleared. Whatever is written on it is then a hunch, but by the act
- *  that clears it. Pure. */
+/** Takes a question and a target, and returns whether the question holds that thing as a hunch: whether a leg on it,
+ *  in either role, in its live basis or withdrawn from it, has the mark. A thing is a hunch in both roles or in
+ *  neither. So whatever is written on one that is owed is a hunch, with no letter; none becomes a hunch beside a
+ *  live leg on it that is none (`HeldUnmarked` of `slice/citing`); and to clear it takes the mark off every leg on
+ *  it, those withdrawn too, after which it is cited as anything else is. Pure. */
 // canon:crekvg — Clearing a hunch means the case still holds without it
 export declare const hunchOwed: (question: HeldQuestion, target: LegTarget) => boolean;
 
@@ -788,7 +798,7 @@ export type ActDone =
 
 /** What a line of a question's history says of an act, each `null` where the act has none: why; the leg it concerns,
  *  with its target and how that stood, by which `targetsSeen` judges the line; the version; the earlier words; the
- *  wait; and `over`, the project of the run whose suggestion was set aside, which alone sees the line. */
+ *  wait; and `over`, the project of the run whose suggestion was set aside or expunged, which alone sees the line. */
 export type ActSaid = {
   readonly reason: string | null;
   readonly on: { readonly leg: LegKey; readonly target: LegTarget; readonly stood: LegStood | null } | null;
@@ -828,10 +838,12 @@ export declare const actsHeld: (
 //
 //   the act                                    what it changes                        told                     flags
 //   asked, surfaced                            all of it, being new                   state                    no
-//   taken_up                                   asker, state, words, limit             state; words, if new     if words are new
+//   taken_up                                   asker, state, words, limit;            state; words, if new;    if words are new,
+//                                                statements, as beneath                 basis, as beneath        or as beneath
 //   reworded                                   words                                  words                    yes
 //   subjects_tied                              subjects                               subjects                 yes
-//   made_team_question                         limit; a project's statements go       nothing                  no
+//   made_team_question                         limit; a project's statements go       basis, if one went       if one went
+//                                                off every leg
 //   leg_cited, leg_changed, leg_withdrawn,     `live`, and of `withdrawn`,            basis                    unless it has a
 //     leg_restored, leg_narrowed,                `cleared`, `structure` what goes                              conclusion of
 //     newer_copy_adopted, hunch_cleared,         with it                                                       its own
@@ -846,7 +858,7 @@ export declare const actsHeld: (
 //   reopened                                   state, asker, `published`;             state, conclusion if     yes
 //                                                `conclusion` goes                      one stood
 //   set_aside                                  state, `aside`; waits end              state                    yes
-//   divided                                    state, asker, `dividedInto`;           state, conclusion if     none rests on it
+//   divided                                    state, asker, `dividedInto`;           state, conclusion if     yes
 //                                                `conclusion` goes; waits end           one stood
 //   handed_back                                `concludedBy`                          nothing                  no
 //   wait_set, wait_answered                    `waits`                                waits                    no
@@ -857,8 +869,10 @@ export declare const actsHeld: (
 // `slice/question-reading`), and what is told of the basis makes the letters a search reads stale.
 
 /** What a question is to be otherwise: only what the act may change, by its row above, a field not given staying as
- *  it is. The asker, the state of the version concluded on, waits that end, the instant and author of an act, and
- *  `published` follow from the act, and are not given. */
+ *  it is. The asker, the state of the version concluded on, waits that end, the instant and author of an act,
+ *  `published`, and, once a question is limited to nobody any more, the statements of a project's lens, which come
+ *  off every leg it holds, those withdrawn, cleared or in a version among them, follow from the act, and are not
+ *  given. */
 export type HeldNext = Partial<
   Pick<
     HeldQuestion,
@@ -904,8 +918,10 @@ export type HeldAct = {
  *  Whether the caller may act at all, and whether a leg may rest on what it names, is judged before by whoever
  *  calls: `judgeLeg` and `citableStill` of `slice/question-reading`. What no act comes to is a defect and throws: a
  *  field that isn't the act's; a version that is otherwise in more than its state and `hidden`; two legs of one key
- *  in a basis, or one under another's key; a leg without its mark on what is owed as a hunch (`hunchOwed`), but by
- *  `hunch_cleared`; a circle; a machine's version that no member took up. */
+ *  in a basis, or one under another's key; a leg of the live basis, or of a version that the act writes, without its
+ *  mark on what is owed as a hunch once the act is done (`hunchOwed`); a circle; a machine's version that no member
+ *  took up. A version written before is never judged for a hunch here: whoever accepts it or concludes on it judges
+ *  that. */
 // canon:343836 — A write over a stale base is never silently applied
 // canon:c9dcdt — State and its transitions are legal for the type
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
@@ -968,11 +984,13 @@ export type HeldOpening = {
  *  written nothing. It is the one way to make a question, and is undone with the caller's transaction.
  *
  *  Whom it is limited to, and whether that was a private matter, is settled here, as `openQuestion` and
- *  `surfaceQuestion` of `slice/inquiry` say. Of one the machine raised in the same words, or opened for the same
- *  `of`, that the call may see and that is held as this one would be, it answers that one, with the instances added
- *  and nothing else changed. A part of a division has the sight and the asker of the question divided, or this
- *  member where that one had none; the parts are made first, and `writeHeld` then divides the question in the same
- *  transaction, naming them all, by which each names its parent and the others. */
+ *  `surfaceQuestion` of `slice/inquiry` say. Of one the same package opened for the same `of` that the call may see,
+ *  it answers that one, whomever it is limited to; and of one the machine raised in the same words that the call may
+ *  see, that one, where it is held as this one would be. The instances are added to it and nothing else changes; one
+ *  that was divided is given none. A part of a division has the sight of the question divided and its asker, or,
+ *  where nobody had asked that one, whom the division makes its asker (`HeldQuestion.askedBy`); the parts are made
+ *  first, and `writeHeld` then divides the question in the same transaction, naming them all, by which each names
+ *  its parent and the others. */
 // canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
@@ -1008,12 +1026,17 @@ export type NothingThere = "nothing_there";
  *  this act then removes what they were. Facts name each, as `NothingThere` does. */
 export type ChangedFirst = "changed_first";
 /** Takes the writing handle, the open transaction of the act, which it joins, the act's context, the question as it
- *  was read, the places to empty, the ground, why, and what the litigation hold's check answered; and removes what
- *  stands there, with every earlier state of the question and the reasons, words and names of its past acts, leaving
- *  who acted and when and a tombstone for each table; or refuses, having written nothing. A version goes from every
- *  place that names it, `CitedReading` of other questions among them, since each holds its number and looks its name
- *  up. A suggestion no member has taken up is `slice/citing`'s own, and is not given here. It is undone with the
- *  caller's transaction. */
+ *  was read, the places to empty, the ground, why, what the litigation hold's check answered, and `over`, or `null`;
+ *  and removes what stands there, with every earlier state of the question and the reasons, words and names of its
+ *  past acts, leaving who acted and when and a tombstone for each table; or refuses, having written nothing. A
+ *  version goes from every place that names it, `CitedReading` of other questions among them, since each holds its
+ *  number and looks its name up. It is undone with the caller's transaction.
+ *
+ *  A suggestion no member has taken up is `slice/citing`'s own, and is not among the places. For the removal of one
+ *  made in a run over a project that not everybody who sees the question may see, `over` names that project: the
+ *  call then has no places, writes a line that this project alone sees, and empties nothing but the reasons of past
+ *  acts on suggestions of that project. An act that removes other things too makes a second call for them, with what
+ *  the first answered and `over` as `null`, so that neither line tells of the other. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -1027,6 +1050,7 @@ export declare const expungeHeld: (
     readonly ground: ExpungeGround;
     readonly reason: string;
     readonly hold: HoldAnswer;
+    readonly over: Id<string> | null;
   },
 ) => Outcome<
   HeldQuestion,

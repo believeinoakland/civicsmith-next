@@ -26,6 +26,7 @@ import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
+  ContributeReader,
   NotASession,
   PositionReader,
   ProjectFence,
@@ -141,11 +142,12 @@ export type QuestionReading = Branded<object, "QuestionReading">;
 /** What it is given at startup: its store handle; its holds on ops, the scheduler and the registry of dimensions,
  *  with that registry's reader, by which a cited connection is derived again; its hold on the record, for reading;
  *  the question as it is held, and inquiry's handle; the handles of the packages whose records a leg rests on or is
- *  judged by; authority's readers of what may be told of a project; the team's jurisdiction, in whose zone a day is
- *  read; the clock and the randomness; and the scheduler's own context, admitted by the composition root once the
- *  whole Durable Object is started. That context sees the whole record, so that the letters of one question are the
- *  same whoever reads it; nothing is written under it but those kept for a search, and what is read under it is
- *  shown to nobody who may not see it. Ties and organisations are reached through ops alone. */
+ *  judged by; authority's readers of what may be told of a project and of who may contribute; the team's
+ *  jurisdiction, in whose zone a day is read; the clock and the randomness; and the scheduler's own context,
+ *  admitted by the composition root once the whole Durable Object is started. That context sees the whole record, so
+ *  that the letters of one question are the same whoever reads it; nothing is written under it but those kept for a
+ *  search, and what is read under it is shown to nobody who may not see it. Ties and organisations are reached
+ *  through ops alone. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type QuestionReadingStart = {
   readonly store: PackageStore;
@@ -167,6 +169,7 @@ export type QuestionReadingStart = {
   readonly analysis: Analysis;
   readonly fence: ProjectFence;
   readonly position: PositionReader;
+  readonly contribute: ContributeReader;
   readonly jurisdiction: () => Jurisdiction;
   readonly clock: Clock;
   readonly randomness: Randomness;
@@ -188,11 +191,11 @@ export type RegistrationRefused = "registration_refused";
  *  the question to what the hunch leg names, and is walked only in that question. No other leg is walked.
  *
  *  **`question-letters`,** its consumer, works out anew the letters a search asks for of each question that changed
- *  or was flagged, and of each that rests on it, learning of both from the feed (`heldChangesAfter`). So a search
- *  may for a moment show the letters that stood before, with the instant they stood; no strength is read from them.
- *  It takes a bounded batch a firing, keeps its own position, does its work before it marks it done, and wants no
- *  wake with nothing to do. What has waited longer than a whole cadence goes first; the rest in the order of what
- *  each question serves (`servesNow`), and of those alike the longest waiting. */
+ *  or was flagged, and of each that comes to rest on it as deep as a reading goes, learning of both from the feed
+ *  (`heldChangesAfter`). So a search may for a moment show the letters that stood before, with the instant they
+ *  stood; no strength is read from them. It takes a bounded batch a firing, keeps its own position, does its work
+ *  before it marks it done, and wants no wake with nothing to do. What has waited longer than a whole cadence goes
+ *  first; the rest in the order of what each question serves (`servesNow`), and of those alike the longest waiting. */
 // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
 // canon:3ms3r3 — While open, a hunch links the evidence it joins
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -320,11 +323,13 @@ export type LettersRefused = LetterWithoutReferent | HunchGraded | LetterNotOnAx
  *  were given. */
 export type LegUnknown = "leg_unknown";
 
-/** A leg to be judged, by `judgeLeg`: `cited`, one a member or a proposal cites now, by what it is to rest on; or
- *  `carried`, one cited before, which is to be written again as it stands. */
+/** A leg to be judged, by `judgeLeg`: `cited`, one a member or a proposal cites now, by what it is to rest on;
+ *  `carried`, one cited before, which is to be written again as it stands; or `standing`, one of the live basis
+ *  whose role, letters, mark or note alone change. */
 export type LegToJudge =
   | { readonly as: "cited"; readonly rests: RestsAsked; readonly role: LegRole }
-  | { readonly as: "carried"; readonly leg: HeldLeg };
+  | { readonly as: "carried"; readonly leg: HeldLeg }
+  | { readonly as: "standing"; readonly leg: HeldLeg };
 /** A leg judged fit, opaque: what it rests on, what that has earned, and how it stands. It serves in the call it was
  *  made in, and in no other. */
 export type LegJudged = Branded<object, "LegJudged">;
@@ -332,13 +337,13 @@ export type LegJudged = Branded<object, "LegJudged">;
  *  limited and what it will be about, a leg, and whether something limited is cited knowingly; and judges whether
  *  the leg may rest there now, or refuses, the facts naming the `leg` where it is carried and the call may see it.
  *  It is the one judge of that, for a leg cited now and for one carried on: the first is refused by any code of
- *  `TargetRefused`, the second by those of `LegUncitable` alone. A `limited` that no words of the member's own said
- *  is never taken as said.
+ *  `TargetRefused`, the second by those of `LegUncitable` alone. One `standing` cites nothing new and is never
+ *  refused: what it earns now is judged. A `limited` that no words of the member's own said is never taken as said.
  *
- *  It is asked before the act opens its transaction, since three things can be read only by waiting: the cells of a
- *  register's kept file (`cite` of `slice/content`), an occurrence (`occurrenceAt` of `substrate/obligations`), and
- *  what a connection earns a passage (`portionEarns` of `slice/content`). All else answers at once and is read again
- *  by `citableStill`. A passage is made content here, before the leg is written. */
+ *  It is asked before the act opens its transaction, by every act that may wait, since three things can be read only
+ *  by waiting: the cells of a register's kept file (`cite` of `slice/content`), an occurrence (`occurrenceAt` of
+ *  `substrate/obligations`), and what a connection earns a passage (`portionEarns` of `slice/content`). All else
+ *  answers at once and is read again by `citableStill`. A passage is made content here, before the leg is written. */
 // canon:1zq178 — A retired object is not citable by any path
 // canon:qcd0r4 — Nothing the team has retired may be cited
 // canon:sxt8qr — What a leg may rest on, and nothing else
@@ -349,13 +354,21 @@ export declare const judgeLeg: <L extends LegToJudge>(
   on: HeldQuestion | { readonly limitedTo: readonly Id<string>[] | null; readonly about: readonly Subject[] },
   leg: L,
   limited: boolean,
-) => Promise<Outcome<LegJudged, L extends { readonly as: "carried" } ? LegUncitable : TargetRefused, OffendingItems>>;
+) => Promise<
+  Outcome<
+    LegJudged,
+    L["as"] extends "standing" ? never : L["as"] extends "carried" ? LegUncitable : TargetRefused,
+    OffendingItems
+  >
+>;
 /** Takes the handle, the open transaction of the act, the call's context, the question as that transaction holds it,
- *  or `null` for one it is about to make, and a leg judged, and answers whether it may still rest there, with its
- *  target, its key and how it stands (`LegStood`), ready to be written; or refuses. It reads again all that can move
+ *  or `null` for one it is about to make, and a leg judged, or one carried on by an act that can wait for nothing,
+ *  with whether something limited is cited knowingly; and answers whether it may rest there now, with its target,
+ *  its key and how it stands (`LegStood`), ready to be written; or refuses. It reads again all that can move
  *  meanwhile: whether the thing is held, retired, withdrawn, out of use or accepted; whom it is limited to, which
  *  refuses `target_limited` where it was limited since with nobody having said so knowingly; and the circle. It
- *  waits for nothing. An occurrence is judged by its obligation alone. */
+ *  waits for nothing. A leg carried on is refused by `LegUncitable` alone, out of use or not; one `standing` isn't
+ *  given here, and keeps how it stood. */
 // canon:1zq178 — A retired object is not citable by any path
 // canon:hhkkv6 — The basis is a directed acyclic graph, enforced at every write
 // canon:zj8j2j — The obligation is derived on read from facts about the target
@@ -364,7 +377,7 @@ export declare const citableStill: (
   tx: Transaction,
   ctx: CallContext,
   question: HeldQuestion | null,
-  judged: LegJudged,
+  judged: LegJudged | { readonly carried: HeldLeg; readonly limited: boolean },
 ) => Outcome<
   Pick<HeldLeg, "leg" | "target" | "role"> & { readonly stood: LegStood },
   LegUncitable | NotCitableNow,
@@ -801,12 +814,12 @@ export declare const conclusionRead: (
   question: HeldQuestion,
 ) => Promise<OwnConclusion>;
 
-/** An account the assistant suggested and nobody has taken up, as `slice/citing` holds it: its proposal's id; its
- *  claim, or `null`; and its legs, all needed, in no set of reasons. */
+/** An account the assistant suggested and nobody has taken up, set aside or not, as `slice/citing` holds it: its
+ *  proposal's id; its claim, or `null`; and its legs, all needed, in no set of reasons. */
 // canon:bce683 — A machine may only add a suggested version
 export type SuggestedAccount = HeldBasis & { readonly proposal: WorkProposalId; readonly claim: string | null };
-/** Answers the account suggested for a question under a proposal's id, or `null`, alike, for one not held, decided
- *  on already, or that the call may not see: made in a run over a project whose thinking it may not read, or naming
+/** Answers the account suggested for a question under a proposal's id, or `null`, alike, for one not held, taken up
+ *  already, or that the call may not see: made in a run over a project whose thinking it may not read, or naming
  *  something it may not see. */
 export type SuggestedVersionReader = (
   ctx: CallContext,
@@ -875,12 +888,13 @@ export type QuestionListed = {
 };
 
 /** A question as its page reads it: what a list shows; how it stands (`seen`); the project it was asked in, `null`
- *  where there is none or the caller may not learn of it; the requirement it asks about, `null` likewise; the mark of a
- *  machine's draft on its words; its live basis; whether anyone has said how its legs belong together, and who did
- *  last; its own conclusion; why it was set aside, by whom and when, `by` being `null` where the system deferred it;
- *  the questions it was divided into; its waits; the documents captured for it that somebody set aside, whose asker may
- *  restore them; the editions it is published in, each with whether it was since deleted; the hunches it holds; and
- *  those that were cleared, newest first. A hunch on what the caller may not see is in neither list. */
+ *  where there is none or the caller may not learn of it; the requirement it asks about, `null` likewise; the mark
+ *  of a machine's draft on its words; its live basis; whether anyone has said how its legs belong together, and who
+ *  did last; its own conclusion; why it was set aside, `null` once expunged, by whom and when, `by` being `null`
+ *  where the system deferred it; the questions it was divided into; its waits; the documents captured for it that
+ *  somebody set aside, whose asker may restore them; the editions it is published in, each with whether it was since
+ *  deleted; the hunches it holds; and those that were cleared, newest first. A hunch on what the caller may not see
+ *  is in neither list. */
 // canon:vcecev — Question
 // canon:b2jv60 — Inquiry
 // canon:46dfe4 — A capture for one member's question set aside by another is never silent
@@ -894,7 +908,7 @@ export type QuestionShown = QuestionListed & {
   readonly basis: BasisShown;
   readonly structure: { readonly by: Actor; readonly at: Instant } | null;
   readonly conclusion: OwnConclusion | null;
-  readonly aside: { readonly by: Actor | null; readonly at: Instant; readonly reason: string } | null;
+  readonly aside: { readonly by: Actor | null; readonly at: Instant; readonly reason: string | null } | null;
   readonly dividedInto: readonly QuestionId[];
   readonly waits: readonly WaitShown[];
   readonly documentsAside: readonly AsideAct[];

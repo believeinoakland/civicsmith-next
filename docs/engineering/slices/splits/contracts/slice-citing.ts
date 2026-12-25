@@ -114,6 +114,7 @@ import type {
   QuestionDivided,
   QuestionId,
   QuestionMoved,
+  QuestionOver,
   QuestionPosition,
   QuestionUnknown,
   RestedOn,
@@ -247,22 +248,23 @@ export declare const startCiting: (
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export declare const citingRebuild: (citing: Citing) => OwnerRebuild;
 
-/** What a refusal of a member's own act on a question begins with. */
-type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing | QuestionUnknown;
+/** What a refusal of a member's own act on a question begins with; the last where it would make the question longer
+ *  than the record holds. */
+type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing | QuestionUnknown | QuestionOver;
 
 // ---- citing, and changing a leg ----
 
 // What a leg carries when it is written again. One test walks each act over a leg that carries everything. "By F" is as
-// a hunch, where the question owes one there (`hunchOwed` of `slice/question-keeping`). The statements recorded with a
-// leg stay through a narrowing or an adoption, since a leg must not read stronger for being moved; a member takes one
-// off by `applyStatement`.
+// a hunch, where the question owes one there (`hunchOwed` of `slice/question-keeping`), and a letter stated on a leg
+// that becomes one so comes off. The statements recorded with a leg stay through a narrowing or an adoption, since a
+// leg must not read stronger for being moved; a member takes one off by `applyStatement`.
 //
 //   the act                   set of reasons               letters          hunch           note, its mark   whose it is     statements
-//   `restoreLeg`              none                         as withdrawn     as withdrawn    kept             this member's   if in force
+//   `restoreLeg`              none                         as withdrawn     by F            kept             this member's   if in force
 //   `changeLeg`               kept; none if it now cuts    as given         as given        as given         this member's   kept
 //                               against the claim
 //   `clearHunch`, evidenced   kept                         none             off             kept             this member's   kept
-//   `narrowLeg`,              kept                         off              kept            kept             this member's   kept
+//   `narrowLeg`,              kept                         off              kept, or by F   kept             this member's   kept
 //     `adoptNewerCopy`
 //   into a version            as asked                     kept             kept, or by F   kept             its author's    kept
 //   taken up as proposed      none                         none             by F            a draft's        the machine's   none
@@ -275,6 +277,12 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing | Questio
 
 /** The live basis holds a leg on the same thing in the same role. */
 export type LegHeld = "leg_held";
+/** The basis written to has a leg on the same thing in its other role, and of the two one would be a hunch and the other
+ *  none. A thing is a hunch in both roles or in neither: that leg is changed or withdrawn first. A fact names the `leg`,
+ *  where the call may see it. */
+// canon:nemf46 — A hunch is declared, never tacit, and carries its author and date
+// canon:trfjmv — A hunch carries no grade and counts for nothing in any strength reading
+export type HeldUnmarked = "held_unmarked";
 /** The basis has as many legs as it may (`LEGS_MAX`), or the question's document would outgrow what the record holds
  *  of one, which a question of many long notes and versions does sooner. A fact gives the `bound` where it is the
  *  first. */
@@ -315,7 +323,15 @@ export declare const citeLeg: Op<
     readonly limited: boolean;
   },
   QuestionWritten & { readonly leg: LegShown },
-  ActRefused | QuestionDivided | TargetRefused | LettersRefused | HunchUncleared | LegHeld | LegsOver | TextMalformed,
+  | ActRefused
+  | QuestionDivided
+  | TargetRefused
+  | LettersRefused
+  | HunchUncleared
+  | HeldUnmarked
+  | LegHeld
+  | LegsOver
+  | TextMalformed,
   "authored"
 >;
 
@@ -334,9 +350,10 @@ export declare const withdrawLeg: Op<
   "authored"
 >;
 
-/** Takes a question, a leg withdrawn from it, the role it is to have, whether something limited is cited knowingly, and
- *  why, and puts it back as a leg this member cites now, judged as a new one is, in no set of reasons. One withdrawn as
- *  a hunch comes back as one. Rung: reasoned. */
+/** Takes a question, a leg withdrawn from it, the role it is to have, whether something limited is cited knowingly,
+ *  and why, and puts it back as a leg this member cites now, judged as a new one is, in no set of reasons. One
+ *  withdrawn as a hunch comes back as one until what it names was cleared, and so does any on what the question has
+ *  come to hold as a hunch, a letter stated on it coming off. Rung: reasoned. */
 // canon:nemf46 — A hunch is declared, never tacit, and carries its author and date
 // canon:1zq178 — A retired object is not citable by any path
 export declare const restoreLeg: Op<
@@ -360,8 +377,10 @@ export type LegMoved = "leg_moved";
  *  `slice/question-reading`), its role, letters, mark as a hunch and note as they are to be, with the mark of a
  *  machine's draft of the note, and why, and writes it so: how a member moves a leg to the other side, states or
  *  takes back a letter, holds an ordinary leg as a hunch, or rewords a hunch. A mark as a hunch comes off only by
- *  `clearHunch`. A leg moved to cut against the claim leaves its set of reasons. The leg is this member's from then
- *  on, and what it was stays in the history. Rung: reasoned. */
+ *  `clearHunch`. A leg moved to cut against the claim leaves its set of reasons. It cites nothing new, so a leg on
+ *  what was since dismissed, removed or limited is changed as any is: its letters are judged by what the record
+ *  earns there now, and what became of the thing is still told. The leg is this member's from then on, and what it
+ *  was stays in the history. Rung: reasoned. */
 // canon:x1cjnm — A member's letter, where a rule allows one, is bounded by a ceiling the record computes
 // canon:nemf46 — A hunch is declared, never tacit, and carries its author and date
 // canon:1vfvys — A leg that cuts against travels every path a supporting leg does, and is never part of a ground
@@ -387,11 +406,14 @@ export declare const changeLeg: Op<
   | LegHeld
   | GroundLeftEmpty
   | HunchUncleared
+  | HeldUnmarked
   | TextMalformed,
   "authored"
 >;
 /** The question holds what the leg names as a hunch, or withdrew it as one never cleared, and it is to be one no
- *  longer: it is held as a hunch, and `clearHunch` says how it is cleared. */
+ *  longer: it is held as a hunch, and `clearHunch` says how it is cleared. Or a version to be accepted or concluded
+ *  on has such a leg as none, being older than the hunch: another is written from it (`writeVersion`), in which it
+ *  is one. A fact names the `leg`, where the call may see it. */
 // canon:crekvg — Clearing a hunch means the case still holds without it
 export type HunchUncleared = "hunch_uncleared";
 
@@ -410,10 +432,10 @@ export type NeedsTheHunch = "needs_the_hunch";
 // canon:wg4kft — A hunch or bias is graded as true only when the evidence supports it through solid reasoning
 export type HunchUnevidenced = "hunch_unevidenced";
 
-/** Takes a question, how the member saw it, a hunch of its live basis, how it is cleared and why, and clears it there.
- *  A version is frozen and keeps a hunch it was written with, and what stands on that version still owes it: a member
- *  writes a version from the live basis and stands on that. A leg whose mark came off is this member's from then on.
- *  Rung: reasoned. */
+/** Takes a question, how the member saw it, a hunch of its live basis, how it is cleared and why, and clears it
+ *  there: with it goes the mark of every leg on the same thing, in its other role or withdrawn. A version is frozen
+ *  and keeps a hunch it was written with, and what stands on that version still owes it: a member writes a version
+ *  from the live basis and stands on that. A leg whose mark came off is this member's from then on. Rung: reasoned. */
 // canon:crekvg — Clearing a hunch means the case still holds without it
 // canon:z69r1c — Once cleared, a leg that leaned on a hunch has a real grade or none
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
@@ -484,13 +506,14 @@ export type VersionsOver = "versions_over";
 export declare const VERSIONS_MAX: 200;
 
 /** A version as it is listed: its name; what this account is; its claim, or `null`; the version it was derived from,
- *  `null` where there is none or that one was expunged; who wrote it and when; its state, with who moved it there, when
- *  and why, `null` where nobody has; whether it is hidden, which is a matter of display alone; that its legs were
- *  grouped otherwise than its origin's, by whom, when and why; the mark of a machine's draft; for one the assistant
- *  suggested, its proposal, the run that made it, `null` where there is none or the caller may not learn of its
- *  project, and how a member took it up, `null` while none has; whether a leg was left behind, here or in a version it
- *  comes from, because its author might not see it, which is said to everybody alike, since the account may read
- *  stronger for it; and the digest by which a project pins it. */
+ *  `null` where there is none or that one was expunged; who wrote it and when; its state, with who moved it there,
+ *  when and why, `null` where nobody has, the reason being `null` where none was given or it was expunged since;
+ *  whether it is hidden, which is a matter of display alone; that its legs were grouped otherwise than its origin's,
+ *  by whom, when and why; the mark of a machine's draft; for one the assistant suggested, its proposal, the run that
+ *  made it, `null` where there is none or the caller may not learn of its project, and how a member took it up,
+ *  `null` while none has; whether a leg was left behind, here or in a version it comes from, because its author
+ *  might not see it, which is said to everybody alike, since the account may read stronger for it; and the digest by
+ *  which a project pins it. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
@@ -567,9 +590,9 @@ export type VersionLegless = "version_legless";
  *  and whether something limited is cited knowingly, not said where it is left out; and writes the version, at
  *  `considering`. It is frozen from then on, and a member who would change it writes another. Each leg comes as it
  *  stands there, a hunch as a hunch, and is judged again as cited now. One on what the question holds as a hunch, or
- *  withdrew as one never cleared, is written as a hunch. One taken from the machine's version becomes this member's,
- *  its role with it. A leg they may not see is not taken, and `legLeftBehind` says so. Rung: reversible, since it
- *  can be rejected and hidden. */
+ *  withdrew as one never cleared, is written as a hunch, a letter stated on it coming off. One taken from the
+ *  machine's version becomes this member's, its role with it. A leg they may not see is not taken, and
+ *  `legLeftBehind` says so. Rung: reversible, since it can be rejected and hidden. */
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
 // canon:crekvg — Clearing a hunch means the case still holds without it
 // canon:trfjmv — A hunch carries no grade and counts for nothing in any strength reading
@@ -621,8 +644,8 @@ export type SuggestionSetAside = "suggestion_set_aside";
 /** Takes a question, a version, the state it is to be in, why, or `null` where it is to be considered or accepted,
  *  and whether something limited is cited knowingly, not said where it is left out, and moves it, back and forth as
  *  often as members judge. A project that stands on it stays where it stands. One that comes back from `rejected`,
- *  or is accepted, has its legs judged again as cited now. A suggestion is decided on by its own acts first. Rung:
- *  reversible. */
+ *  or is accepted, has its legs judged again as cited now. None that has as evidence what the question holds as a
+ *  hunch is accepted (`hunch_uncleared`). A suggestion is decided on by its own acts first. Rung: reversible. */
 // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
 export declare const moveVersion: Op<
@@ -642,6 +665,7 @@ export declare const moveVersion: Op<
   | SuggestionSetAside
   | VersionConcludedOn
   | LegUncitable
+  | HunchUncleared
   | TextMalformed,
   "authored"
 >;
@@ -728,7 +752,8 @@ export declare const openSuggestedVersions: Op<
   "look"
 >;
 
-/** The suggestion is not held, was decided on already, or names something the call may not see; all alike. */
+/** The suggestion is not held, was decided on already, was made in a run over a project whose thinking the call may
+ *  not read, or names something the call may not see; all alike. */
 export type SuggestionUnknown = "suggestion_unknown";
 
 /** Takes a suggested version and how it is taken up, and writes it to the question at `accepted`: as proposed, the
@@ -813,7 +838,7 @@ export type NotNarrower = "not_narrower";
  *  history. A version is frozen, so another is written beside it, derived from it and alike in all but that leg, by
  *  the name and description given here, at `considering`, its other legs judged again as cited now, each written as
  *  a hunch where the question owes one there, as `writeVersion` does; and `limited` says whether something limited
- *  is cited knowingly by them, not said where it is left out. */
+ *  is cited knowingly by those others, not said where it is left out. */
 // canon:rc826r — Narrowing is a member's act that writes a new version of the basis, one leg narrower
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
 export type LegIn =
@@ -853,14 +878,21 @@ export declare const narrowerParts: Op<
   "look"
 >;
 
-/** Takes a question, a leg, where it is, and a place strictly inside its passage, and narrows the leg to it. The
- *  narrower leg states no letter and has only what its own words earn; it stays in its set of reasons, and a hunch
- *  stays a hunch. Rung: reversible; no machine narrows. */
+/** Takes a question, a leg, where it is, a place strictly inside its passage, and whether something limited is cited
+ *  knowingly by the leg, not said where it is left out; and narrows the leg to it. The narrower leg states no letter
+ *  and has only what its own words earn; it stays in its set of reasons, and a hunch stays a hunch, as does any on
+ *  what the question holds as one. Rung: reversible; no machine narrows. */
 // canon:rc826r — Narrowing is a member's act that writes a new version of the basis, one leg narrower
 // canon:k73qpv — Narrow
 // canon:1v4qxp — A citation of a portion refers only to that portion, and earns only from what is in it
 export declare const narrowLeg: Op<
-  { readonly question: string; readonly leg: string; readonly where: LegIn; readonly place: JsonValue },
+  {
+    readonly question: string;
+    readonly leg: string;
+    readonly where: LegIn;
+    readonly place: JsonValue;
+    readonly limited?: boolean;
+  },
   QuestionWritten & { readonly leg: LegShown; readonly version: string | null },
   | ActRefused
   | QuestionDivided
@@ -869,6 +901,7 @@ export declare const narrowLeg: Op<
   | NotNarrower
   | LegInRefused
   | LegHeld
+  | HeldUnmarked
   | NotCitableNow
   | PlaceRefused
   | TextMalformed,
@@ -894,9 +927,10 @@ export type NotANewerCopy = "not_a_newer_copy";
 export type NothingToKeep = "nothing_to_keep";
 
 /** Takes a question, a leg, where it is, a newer copy of its document (or its own document, read again since), the
- *  place there, and whether something limited is cited knowingly, and moves the leg to it: the earlier citation stays
- *  readable, any letter stated comes off, the leg stays in its set of reasons, and a hunch stays a hunch. It closes the
- *  notice of that pairing. Rung: reversible; no machine adopts. */
+ *  place there, and whether something limited is cited knowingly, and moves the leg to it: the earlier citation
+ *  stays readable, any letter stated comes off, the leg stays in its set of reasons, and a hunch stays a hunch, as
+ *  does any on what the question holds as one. It closes the notice of that pairing. Rung: reversible; no machine
+ *  adopts. */
 // canon:x3v5c1 — The member adopts or keeps; either act closes the notice, and a machine may do neither
 // canon:ge2m5x — The record never moves an authored edge's target without a member's act, even when the passage is byte-identical
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
@@ -917,6 +951,7 @@ export declare const adoptNewerCopy: Op<
   | NotANewerCopy
   | LegInRefused
   | LegHeld
+  | HeldUnmarked
   | TargetLimited
   | NotCitableNow
   | PlaceRefused
@@ -1006,10 +1041,11 @@ export type ConcludedElsewhere = "concluded_elsewhere";
  *  cited knowingly, neither said where it is left out; and concludes the question outside any project, adopting that
  *  version's claim word for word. A version the member wrote themselves is accepted by the same act, its legs judged
  *  again as cited now. No strength, bar, hunch or project stands in the way: what is enough depends on what is to be
- *  done with it. It moves no project's stance, and no project's conclusion moves it. It never reverts by itself. A
- *  question nobody had asked is asked by the member who concludes it, who is warned of the persons it names as
- *  `takeUpQuestion` of `slice/inquiry` does; of any other question it warns of nobody. Rung: reasoned; no machine
- *  concludes. */
+ *  done with it. Only a version that has as evidence what the question holds as a hunch is refused
+ *  (`hunch_uncleared`), accepted before or not. It moves no project's stance, and no project's conclusion moves it.
+ *  It never reverts by itself. A question nobody had asked is asked by the member who concludes it, who is warned of
+ *  the persons it names as `takeUpQuestion` of `slice/inquiry` does; of any other question it warns of nobody. Rung:
+ *  reasoned; no machine concludes. */
 // canon:pz65rc — Concluding
 // canon:sda1e6 — A project's conclusion is written on the project; a question outside any project carries its own
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
@@ -1041,6 +1077,7 @@ export declare const concludeQuestion: Op<
   | ClaimMissing
   | VersionLegless
   | LegUncitable
+  | HunchUncleared
   | PersonUnacknowledged
   | FalsifierUnaccounted
   | FalsifierMalformed
@@ -1074,11 +1111,11 @@ export type LegUnplaced = "leg_unplaced";
 /** Takes a question, how the member saw it, why, the persons they mean to name, the questions it is really made of
  *  with the legs each takes, and whether something limited is cited knowingly, not said where it is left out, and
  *  divides it: the questions and the divided one land together or not at all. Each is open, seen by whom the divided
- *  one was, with its asker, who is this member where nobody had asked it, and names it and the others; its legs come
- *  as they were cited, a hunch as a hunch, judged again as cited now, and as all needed, for how they belong
- *  together is another matter in another question. A leg may go to more than one. The divided question keeps its
- *  versions, records where every leg went, and is closed for good; a conclusion of its own stands no longer. A
- *  machine divides nothing. Rung: terminal. */
+ *  one was, with its asker, who is whoever the division makes so where nobody had asked it (`QuestionListed` of
+ *  `slice/question-reading`), and names it and the others; its legs come as they were cited, a hunch as a hunch,
+ *  judged again as cited now, and as all needed, for how they belong together is another matter in another question.
+ *  A leg may go to more than one. The divided question keeps its versions, records where every leg went, and is
+ *  closed for good; a conclusion of its own stands no longer. A machine divides nothing. Rung: terminal. */
 // canon:nk4zry — An inquiry can be divided into two or more
 // canon:qrbnq1 — Dividing needs an authored reason, and the parent records where every leg went
 // canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
@@ -1118,15 +1155,17 @@ export declare const divideQuestion: Op<
 export type DemandKindUnlisted = "demand_kind_unlisted";
 
 /** Takes a question in any state, how the member saw it, what is to go of what it shows now, the ground and why, and
- *  removes that for good, with all that the question holds and shows no longer: every earlier state of its words, notes
- *  and reasons, a divided one's among them. It leaves a tombstone that says which act, on what ground, by whom and
- *  when.
+ *  removes that for good, with all that the question holds and shows no longer: every earlier state of its words,
+ *  notes and reasons, a divided one's among them. It leaves a tombstone that says which act, on what ground, by whom
+ *  and when.
  *
- *  A version goes whole: no read answers it, its name is not given again, and those derived from it stand unchanged and
- *  are answered as derived from none. To that end its name stays held; where the name itself may not be held, the
- *  versions derived from it are named with it, and it goes too. A project that stood on one stands on nothing it can
- *  read, and is told. Under a litigation hold the confidential ground waits, and the other three go on. No published
- *  edition changes. Rung: terminal; it can never be undone. */
+ *  A version goes whole: no read answers it, its name is not given again, and those derived from it stand unchanged
+ *  and are answered as derived from none. To that end its name stays held; where the name itself may not be held,
+ *  the versions derived from it are named with it, and it goes too. A project that stood on one stands on nothing it
+ *  can read, and is told. Under a litigation hold the confidential ground waits, and the other three go on. No
+ *  published edition changes. The removal of a suggestion held to a hidden project is told in a line of the history
+ *  that this project alone sees, and where nothing else is named, nothing else of the question goes. Rung: terminal;
+ *  it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1212,9 +1251,10 @@ export declare const newerCopiesNoticed: Op<
 
 // ---- accounts, for the packages above ----
 
-/** A version as a project that would stand on it is given it: its state; who wrote it; its claim; how many legs it has
- *  that the call may see, and whether any is withheld from it; whether a leg was left behind (`VersionListed`); and the
- *  digest that pins it, by which a project knows that what it stands on is what it read. */
+/** A version as a project that would stand on it is given it: its state; who wrote it; its claim; how many legs it
+ *  has that the call may see, and whether any is withheld from it; whether a leg was left behind (`VersionListed`);
+ *  whether it has as evidence what the question now holds as a hunch (`unmarkedHunch`), when nothing is concluded on
+ *  it; and the digest that pins it, by which a project knows that what it stands on is what it read. */
 // canon:m3nb22 — A count is a disclosure
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
@@ -1225,6 +1265,7 @@ export type VersionStanding = {
   readonly legs: number;
   readonly withheld: boolean;
   readonly legLeftBehind: boolean;
+  readonly unmarkedHunch: boolean;
   readonly digest: Sha256Hex;
 };
 /** Takes the handle, the call's context, a question and the name of a version, and returns it, or refuses. A suggestion
@@ -1239,7 +1280,8 @@ export declare const versionStanding: (
 /** Takes the handle, the open transaction of the package that acts, in the meaning scope, or `null` where the act is
  *  in another, the context of a member's own act, a question, one of its versions the member wrote, and whether
  *  something limited is cited knowingly, and accepts the version as that member's act, its legs judged again as
- *  cited now, so that one act of theirs both accepts and concludes; or refuses. One already accepted stays so. */
+ *  cited now, so that one act of theirs both accepts and concludes; or refuses. One already accepted stays so, and
+ *  is judged by `unmarkedHunch` of `VersionStanding`. */
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
 export declare const acceptOwnVersion: (
   citing: Citing,
@@ -1255,6 +1297,8 @@ export declare const acceptOwnVersion: (
   | VersionUnknown
   | VersionNotAccepted
   | LegUncitable
+  | HunchUncleared
+  | QuestionOver
   | NotASession
   | CapabilityMissing,
   OffendingItems
@@ -1321,12 +1365,12 @@ export type OpenedFor = {
   readonly concludesItself: boolean;
 };
 /** Takes a package's hold, its open transaction in the meaning scope, its call's context and the question, and opens
- *  it, or returns the one already opened for the same `of` that the call may see, adding its instances; or refuses.
- *  A question a member's act opens is opened as `openQuestion` of `slice/inquiry` opens one, and warns as it does,
- *  its legs landing with it, cited by that member in no set of reasons, or refused where what one names moved since
- *  it was made ready, was taken out of use or was limited to projects with nobody having said so knowingly; one the
- *  machine raises is surfaced as `surfaceQuestion` of `slice/inquiry` does. One already opened keeps the legs it has
- *  and is given none. */
+ *  it, or returns the one already opened for the same `of` that the call may see, adding its instances as
+ *  `surfaceQuestion` of `slice/inquiry` does; or refuses. A question a member's act opens is opened as
+ *  `openQuestion` of `slice/inquiry` opens one, and warns as it does, its legs landing with it, cited by that member
+ *  in no set of reasons, or refused where what one names moved since it was made ready, was taken out of use or was
+ *  limited to projects with nobody having said so knowingly; one the machine raises is surfaced as that act surfaces
+ *  one. One already opened keeps the legs it has and is given none. */
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
 // canon:3k3wbp — A requirement can become a question, one question per requirement
@@ -1381,9 +1425,11 @@ export declare const concludeFor: (
   | ClaimMissing
   | VersionLegless
   | LegUncitable
+  | HunchUncleared
   | PersonUnacknowledged
   | FalsifierUnaccounted
   | FalsifierMalformed
+  | QuestionOver
   | TextMalformed
   | NotASession
   | CapabilityMissing,
