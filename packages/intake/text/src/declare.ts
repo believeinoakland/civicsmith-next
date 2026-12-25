@@ -1,30 +1,30 @@
-// What this package declares to the store and to ops: its name, the corpus and what it depends on.
-import {
-  type CorpusScope,
-  type PackageDeclaration,
-  type PackageName,
-  parsePackageName,
-} from "@civicsmith/kernel-store";
+// What the package declares: itself, and the fixed values of its contract.
+import { type CorpusScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import { TABLES } from "./tables.ts";
+import { must } from "./values.ts";
 
-function named(name: string): PackageName {
-  const parsed = parsePackageName(name);
-  if (!parsed.ok) throw new TypeError(`text: ${name} is not a package's name`);
-  return parsed.value;
-}
+const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
+export const PACKAGE_NAME = nameOf("intake-text");
 
 export const TEXT_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
-  name: named("@civicsmith/intake-text"),
+  name: PACKAGE_NAME,
   scope: "corpus",
-  tables: Object.freeze([]),
+  tables: TABLES,
   idKinds: Object.freeze([]),
-  dependsOn: Object.freeze([
-    named("@civicsmith/kernel-grammar"),
-    named("@civicsmith/kernel-ops"),
-    named("@civicsmith/kernel-record"),
-    named("@civicsmith/kernel-store"),
-    named("@civicsmith/intake-capture"),
-    named("@civicsmith/intake-withholding"),
-    named("@civicsmith/intake-file-safety"),
-    named("@civicsmith/intake-acquisition"),
-  ]),
+  // Every package of `dependencies` whose handle, ops or rows it reaches; a call to any other's op is refused.
+  dependsOn: Object.freeze(
+    ["kernel-store", "kernel-ops", "kernel-record", "intake-capture", "intake-file-safety", "intake-withholding"].map(
+      nameOf,
+    ),
+  ),
+}) as PackageDeclaration<CorpusScope>;
+
+export const ACQUISITION_PAGE_MAX: typeof C.ACQUISITION_PAGE_MAX = 200;
+export const ASSISTANT_READS: typeof C.ASSISTANT_READS = Object.freeze({
+  pages: 5,
+  units: 200,
+  cells: 2_000,
+  items: 50,
+  characters: 30_000,
 });

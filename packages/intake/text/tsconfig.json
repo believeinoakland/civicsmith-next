@@ -7,9 +7,6 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../acquisition"
-    },
-    {
       "path": "../capture"
     },
     {
@@ -17,6 +14,24 @@
     },
     {
       "path": "../withholding"
+    },
+    {
+      "path": "../../found/formats"
+    },
+    {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/reading"
+    },
+    {
+      "path": "../../found/recognisers"
+    },
+    {
+      "path": "../../found/text-chain"
+    },
+    {
+      "path": "../../kernel/authority"
     },
     {
       "path": "../../kernel/grammar"
@@ -29,6 +44,12 @@
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../../slice/looks"
+    },
+    {
+      "path": "../../substrate/ties"
     }
   ]
 }

@@ -7,6 +7,24 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../capture"
+    },
+    {
+      "path": "../file-safety"
+    },
+    {
+      "path": "../interpretation"
+    },
+    {
+      "path": "../review"
+    },
+    {
+      "path": "../text"
+    },
+    {
+      "path": "../withholding"
+    },
+    {
       "path": "../../fleet/ocr-worker"
     },
     {
@@ -25,31 +43,16 @@
       "path": "../../found/images"
     },
     {
-      "path": "../../found/jurisdictions"
-    },
-    {
       "path": "../../found/passages"
     },
     {
-      "path": "../../found/readers-civic"
-    },
-    {
       "path": "../../found/reading"
-    },
-    {
-      "path": "../../found/recognisers"
     },
     {
       "path": "../../found/runtime-limits"
     },
     {
       "path": "../../found/text-chain"
-    },
-    {
-      "path": "../../intake/capture"
-    },
-    {
-      "path": "../../intake/file-safety"
     },
     {
       "path": "../../kernel/authority"
@@ -73,25 +76,10 @@
       "path": "../../kernel/store"
     },
     {
-      "path": "../../kernel/work"
+      "path": "../../slice/ai-catalog"
     },
     {
       "path": "../../slice/looks"
-    },
-    {
-      "path": "../../substrate/entities"
-    },
-    {
-      "path": "../../substrate/ties"
-    },
-    {
-      "path": "../../substrate/time"
-    },
-    {
-      "path": "../review"
-    },
-    {
-      "path": "../withholding"
     }
   ]
 }

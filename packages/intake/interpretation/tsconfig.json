@@ -7,9 +7,6 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../acquisition"
-    },
-    {
       "path": "../capture"
     },
     {
@@ -23,6 +20,30 @@
     },
     {
       "path": "../withholding"
+    },
+    {
+      "path": "../../found/formats"
+    },
+    {
+      "path": "../../found/jurisdictions"
+    },
+    {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/readers-civic"
+    },
+    {
+      "path": "../../found/reading"
+    },
+    {
+      "path": "../../found/recognisers"
+    },
+    {
+      "path": "../../found/runtime-limits"
+    },
+    {
+      "path": "../../found/text-chain"
     },
     {
       "path": "../../kernel/authority"
@@ -43,7 +64,19 @@
       "path": "../../kernel/store"
     },
     {
+      "path": "../../kernel/work"
+    },
+    {
       "path": "../../slice/looks"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/ties"
+    },
+    {
+      "path": "../../substrate/time"
     }
   ]
 }
