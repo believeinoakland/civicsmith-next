@@ -1,0 +1,491 @@
+## intake/file-safety
+(node:28495) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+negpjgnty  flaw  56px7a  (open)
+  from: report by vm:20581 2026-12-25T00:33:57.191Z
+      What goes wrong: a case of this package's tests fails when the machine is loaded, and passes alone. `test/workers/grade.cases.ts`, "a mail message is low only where it carries nothing but its words, whatever its boundary is said to be", answered other reasons for `Content-Type: message/external-body; access-type=URL` than it states (line 351).
+      
+      What it breaks: 56px7a. A red there says nothing of the code, and costs a run.
+      
+      How sure: seen once, on 25 December 2026, on the branch claude/w2-members, which changes of this package only which starts its test world makes. The whole check ran 95 tasks side by side, and the case took 9.1 seconds. Run alone at once afterward on the same code, the file passed whole, the case in 3.7 seconds. The cause is not proven. A likely one: `test/workers/time.ts` ends every timer after 20 milliseconds of real time (`WORK`) in which no wait it counts is open, so that work it doesn't count, slowed by load, loses to a wait of seconds that takes no time there.
+      
+      What mends it: a test world whose timers end only once nothing is left to do, whatever the machine's load.
+
+n58cx2a6h  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/intake/file-safety/contract.ts ((file)), packages/intake/file-safety/src/readings.ts ((file)), packages/intake/file-safety/test/declared.test.ts (notes and holds are exported, and nothing else is)
+## intake/sources
+(node:28523) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+n4hm1vaqs  requirement  xvmk0h  A source's records are exempt from purge and never leak  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The tables holding a source's disclosures, stored details, read log and paid-service marks are exempt from purge. A detail's value is never written to a log, an error or a notice to another part of the system. The link from a source to a person is never exported.
+    body now:
+      The tables holding a source's disclosures, stored details, read log and paid-service marks are exempt from purge. A detail's value is never written to a log, an error or a notice to another part of the system. The link from a source to a person leaves the team only locked, in a complete copy.
+  cited at: packages/intake/sources/contract.ts ((file)), packages/intake/sources/contract.ts (ArrivalBounds), packages/intake/sources/contract.ts ((file)), packages/intake/sources/contract.ts ((file)), packages/intake/sources/src/declare.ts ((file)), packages/intake/sources/src/state.ts (rowsOf), packages/intake/sources/src/tables.ts ((file)), packages/intake/sources/test/declared.test.ts (no table is cleared by a purge, and none is ever exported), packages/intake/sources/test/workers/door.cases.ts (Cases.neither an address nor a sender's mark stands beside an item, and the mark goes once no bound reaches it), packages/intake/sources/test/workers/history.cases.ts (Cases.a purge of the whole store leaves the inbox and what is known of sources)
+
+nrpr2h3xh  requirement  m99y27  A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    title before:
+      A source's disclosures, details, read log and marks are never exported
+    title now:
+      A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+    standing before:
+      provisional
+    standing now:
+      settled
+    why before:
+      A copy that leaves the team is out of the reach of every rule that protects a source.
+    why now:
+      A copy that leaves the team is out of the reach of every rule that protects a source, so what is in it stays closed to whoever makes, signs, steals or receives it.
+    body before:
+      A source's disclosures, stored details, read log and paid-service marks are, like the link from a source to a person, never exported.
+    body now:
+      A source's disclosures, stored details, consents, withdrawals and read log, and the link from a source to a person, leave the team only in a complete copy, and there only locked. Each member who may see any of it chooses a passphrase for the copy, in their own session, and it opens what that member may see and nothing more. Neither whoever makes the copy nor the administrator who signs it holds one. What nobody who may see it has locked by the day the administrator named stays out: its members are told so themselves, and everybody else only that this can happen. A lost passphrase can't be replaced. The marks of a paid service travel in every copy.
+  cited at: packages/intake/sources/contract.ts ((file)), packages/intake/sources/src/tables.ts ((file)), packages/intake/sources/test/declared.test.ts (no table is cleared by a purge, and none is ever exported)
+
+nttfhpd3y  requirement  jgdprv  Consent and the protection of a source  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      What may be shown about a source, how a source consents or withdraws, and what is never exported or logged.
+    body now:
+      What may be shown about a source, how a source consents or withdraws, how what is held of a source is locked in a team's copy, and what is never logged.
+  cited at: (nowhere in this package)
+
+n26n7j3pj  requirement  qfhazf  The doorbell: knocks and pulling  (open)
+  change c9np3wkax: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 618 (a session, under Bob's delegation). The family of sources, by its contracts on paper (pull request #552): the entries say what intake/inbox and intake/sources each hold, and which entries each implements; intake/source-parts and found/part-locks, which lock and open the source part of a team's copy (item 556, Bob, 25 December 2026), have entries of their own. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+n3zybwmx0  requirement  zrp515  `intake/sources`: who a source is, and what may be told of them  (open)
+  change c9np3wkax: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 618 (a session, under Bob's delegation). The family of sources, by its contracts on paper (pull request #552): the entries say what intake/inbox and intake/sources each hold, and which entries each implements; intake/source-parts and found/part-locks, which lock and open the source part of a team's copy (item 556, Bob, 25 December 2026), have entries of their own. Technical (items 208 and 243): nothing a member meets changes.
+    title before:
+      `intake/sources`: who a source is, and the inbox for people who are not members
+    title now:
+      `intake/sources`: who a source is, and what may be told of them
+    body before:
+      Who a source is and what of them may be published, with their consent and its withdrawal; and the inbox where what a person who is not a member sends waits until a member acts on it, the doorbell's knocks among them.
+    body now:
+      Who a source is and what of them may be published, with their consent and its withdrawal: what became known of them, who may read it, who gave each arrival of a document, what shows a document genuine, and which results a paid service gave. What a source hands in or answers waits in `intake/inbox`.
+  cited at: packages/intake/sources/CLAUDE.md (package)
+
+nr7txvtgv  requirement  md6c9b  The doorbell's limits  (open)
+  change c9np3wkax: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 618 (a session, under Bob's delegation). The family of sources, by its contracts on paper (pull request #552): the entries say what intake/inbox and intake/sources each hold, and which entries each implements; intake/source-parts and found/part-locks, which lock and open the source part of a team's copy (item 556, Bob, 25 December 2026), have entries of their own. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+## intake/acquisition
+(node:28564) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ndm92jdry  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/src/readings.ts ((file)), packages/intake/acquisition/test/declared.test.ts (what waits, what a machine proposed and what a part was interpreted for never leave; all else does)
+
+nr3kac6vw  flaw  contentOf  (open)
+  from: report by Arch #12 2026-12-25T05:11:02.621Z
+      What goes wrong: a person's telephone number that an agenda, minutes or a staff report prints beside a name is kept in the label or facts of what the document names (`Named`, which `contentOf`, `contentRead` and `documentsNaming` answer), and goes into the team's exports. Nothing here or in the readers of those three kinds looks for a number (`found/recognisers`' meeting-agenda, meeting-minutes and staff-report); only a staff directory's entries are looked through. This contract says nothing of numbers.
+      
+      What it breaks: vkn739: "No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people." Streets in these lists are no fault: Bob keeps them (harvest map §6 item 596).
+      
+      How sure: seen in the code; not run.
+      
+      Who mends it, and when: wave 6 of splits/ORDER.md, by the contract job of acquisition and the job that writes `intake/interpretation` anew (items 530 and 531). See docs/engineering/slices/port/owed/rulings-596-598.md.
+
+nes5dysmw  requirement  ybn987  Capture and acquisition are two halves of one intake family of packages  (open)
+  change c9np3wkax: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 618 (a session, under Bob's delegation). The family of sources, by its contracts on paper (pull request #552): the entries say what intake/inbox and intake/sources each hold, and which entries each implements; intake/source-parts and found/part-locks, which lock and open the source part of a team's copy (item 556, Bob, 25 December 2026), have entries of their own. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox` and `intake/sources`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.
+    body now:
+      Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox`, `intake/sources` and `intake/source-parts`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.
+  cited at: packages/intake/acquisition/CLAUDE.md (package)
+
+nnht6tt7j  flaw  PlaceOutside  (open)
+  from: report by vm:20890 2026-12-25T06:44:13.652Z
+      What goes wrong: the contract promises that a refusal names or carries a detail (which text, which field, what limit), and an op's caller doesn't get it: the code gives it under a name that `kernel/ops` drops, or doesn't give it. The refusals: `PlaceMalformed`, `CellsUnreadable`, `MeasurementMalformed`, `PassageOver`, and `table_malformed` of `ContentRefused` (the cell). `PlaceOutside` gives its finding as `bounds`, and is to give it as `outside`.
+      
+      What it breaks: ktanx7: "A refusal names what is wrong and why, in the member's own terms." The member reads that something is malformed, and not what.
+      
+      How sure: seen in the code, not run.
+      
+      Who mends it and when: this package's own next job. A refusal has a place for such details once the pull request of claude/p16-refusal-facts is in (it closes nhn74j751 on `kernel/ops`): `facts` of `RefusedWhy` (`RefusalFact`), and `outside` for what a passage lies outside. The names that have words and how to choose between a code and a value: docs/engineering/slices/port/owed/p16-refusal-facts.md, "Owed by others". One notice for the package: it stands on PlaceOutside and covers every refusal named above.
+
+n0zwtcdgs  requirement  xjdx5a  A format the system cannot read is still captured, and the record says its content could not be inspected  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/intake/acquisition/CLAUDE.md (package), packages/intake/acquisition/contract.ts (TextState), packages/intake/acquisition/test/workers/standing.cases.ts (Cases.a kind with no reader and an archive are refused whole, each told why, and the first alone to who brought it)
+
+n16wwxr31  requirement  dr9exe  From capture to reading  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/intake/acquisition/CLAUDE.md (package), packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/src/drive.ts (finishPages), packages/intake/acquisition/test/workers/faults.cases.ts (Cases.a scan read only once a member asked is known for its kind, and names whom it names)
+
+n1kzajw40  requirement  vvz646  Text below the OCR floor is never indexed  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Text below the OCR floor is never indexed.
+    body now:
+      Text below the OCR floor is never indexed. Until a floor is measured there is none: what an engine read above the legibility limit is kept, shown and labeled.
+  cited at: packages/intake/acquisition/contract.ts ((file))
+
+n1n934d00  requirement  cjsybp  The contracts are substance, membership and unmonitorable  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/intake/acquisition/contract.ts (DocumentProfile), packages/intake/acquisition/contract.ts (KindTold), packages/intake/acquisition/src/recognise.ts (kindOf)
+
+n1vx0023r  requirement  63h1kb  Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/intake/acquisition/CLAUDE.md (package), packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/test/workers/edges.cases.ts (Cases.a document of more pages than are read is refused whole, and the log says by which limit)
+
+n3cx6qkb4  requirement  rvqh7x  A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/intake/acquisition/CLAUDE.md (package), packages/intake/acquisition/contract.ts (TextState)
+
+n3fb9sseh  requirement  da01nk  What a reading records, and how it is persisted  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+n3rkpvz5n  requirement  r90enf  A region read below the floor is undetermined, and its text is discarded  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      A region read below the floor is undetermined. Its text is discarded: not kept beside a flag, and not indexed.
+    body now:
+      A region read below the floor is undetermined. Its text is discarded: not kept beside a flag, and not indexed. Until a floor is measured there is none: what an engine read above the legibility limit is kept, shown and labeled.
+  cited at: packages/intake/acquisition/contract.ts (UnreadItem), packages/intake/acquisition/contract.ts (PictureUnread), packages/intake/acquisition/src/drive.ts ((file))
+
+n5k92fahz  requirement  syd3dk  A reading, its state and its first batch land together, and until the last batch its state says how far it has got  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/intake/acquisition/CLAUDE.md (package), packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/src/drive.ts (land), packages/intake/acquisition/src/finish.ts (writeContent), packages/intake/acquisition/src/finish.ts (endWhole), packages/intake/acquisition/src/landing.ts (landPiece), packages/intake/acquisition/test/workers/faults.cases.ts (Cases.a scan read only once a member asked is known for its kind, and names whom it names), packages/intake/acquisition/test/workers/pages.cases.ts (Cases.a whole reading made again keeps what the engine read, and is not shown until it is complete)
+
+n736zarn5  requirement  6y61z2  Invariants  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+n7zyr13hm  requirement  edrfst  A content type declares its monitoring contract, and the stack does not decide it  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/intake/acquisition/contract.ts (DocumentProfile), packages/intake/acquisition/contract.ts (KindTold), packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/src/recognise.ts ((file))
+
+n9k6705yy  requirement  vxxwb2  A recognizer's version changes whenever its judgment could change  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/intake/acquisition/CLAUDE.md (package), packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/contract.ts ((file))
+
+na52qc09t  requirement  hptb16  A machine-proposed reading is labeled as machine work and never counted as extraction coverage  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/intake/acquisition/contract.ts (DocumentNaming), packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/contract.ts (ReadingProposed), packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/contract.ts (StatedReading), packages/intake/acquisition/src/proposing.ts (proposed), packages/intake/acquisition/src/tables.ts ((file)), packages/intake/acquisition/test/workers/stating.cases.ts (Cases.what a machine proposes is held apart, graded by what the words hold, and found once a member takes it up)
+
+ngg835nez  requirement  mt8r1v  The profile and the path to a reading  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nh24jx2ad  requirement  dwprqp  Change between captures  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nh6w8rn87  requirement  c25vbg  Formats  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+njvvn30w9  requirement  a6w5vr  Text read off an image cited as itself is separate content with its own chain  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/intake/acquisition/CLAUDE.md (package), packages/intake/acquisition/contract.ts (PictureShown), packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/contract.ts (CitedFacts), packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/src/cited.ts (partsAt), packages/intake/acquisition/src/finish.ts (carryPictures), packages/intake/acquisition/src/pictures.ts (land), packages/intake/acquisition/src/places.ts ((file)), packages/intake/acquisition/src/tables.ts ((file)), packages/intake/acquisition/test/workers/pictures.cases.ts (Cases.a picture beside a page's text is read when asked for, as a unit of its own that moves nothing else)
+
+nkcfmkmbt  requirement  1q6wfe  That not all content is interpreted is stated in the intake contract as a choice, not an optimization  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/src/choice.ts ((file))
+
+nnhw9c918  requirement  ex1kd2  A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/intake/acquisition/contract.ts (NamesRefused), packages/intake/acquisition/contract.ts (NamesRefused), packages/intake/acquisition/contract.ts (NameGrade), packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/contract.ts (Stands), packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/src/declare.ts ((file)), packages/intake/acquisition/src/proposing.ts ((file)), packages/intake/acquisition/test/workers/stating.cases.ts (Cases.what a machine proposes is held apart, graded by what the words hold, and found once a member takes it up)
+
+nqekvn6rt  requirement  m1s26h  Content types and readings  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nt0sv4cvt  requirement  xycnc7  The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/intake/acquisition/CLAUDE.md (package), packages/intake/acquisition/contract.ts (TextRepair), packages/intake/acquisition/contract.ts (TextState), packages/intake/acquisition/src/better.ts ((file))
+
+nt7g2rpeq  requirement  6x5p7p  A unit or capture indexed only up to a bound says it was cut, and by which bound  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/intake/acquisition/CLAUDE.md (package), packages/intake/acquisition/contract.ts (TextLookBound), packages/intake/acquisition/contract.ts (TextState.overLimit), packages/intake/acquisition/contract.ts (KindTold), packages/intake/acquisition/contract.ts (ReadingHeld), packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/src/log.ts (boundOf), packages/intake/acquisition/test/workers/edges.cases.ts (Cases.a page that ends the program each time it is read is given up after three tries, and the rest is read), packages/intake/acquisition/test/workers/edges.cases.ts (Cases.a document of more pages than are read is refused whole, and the log says by which limit), packages/intake/acquisition/test/workers/faults.cases.ts (Cases.a sheet too long for its reader is said to be given in part, and one too large gives no cells)
+
+nvye54je8  requirement  ptkff5  `intake/acquisition`: the reading of captured documents  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+    title before:
+      `intake/acquisition`: parsing what a captured document contains
+    title now:
+      `intake/acquisition`: the reading of captured documents
+    body before:
+      Parsing what a captured document contains, once it is released for use: it runs the reading ladder of `found/reading`, stores the readings and their addressed units, and records how faithful each engine was measured to be, so that a conversion or transcription step carries a letter only with a calibration behind it. That not all content is interpreted is stated in its contract as a choice. The text index is `slice/find`'s: acquisition hands it each batch of units inside the batch's own transaction.
+    body now:
+      Reads a captured document once it is released for use: it runs the reading ladder of `found/reading` over this program's readers and the workers, and lands what was read in `intake/text` and what the reader of the document's kind found in `intake/interpretation`, together. It keeps what waits, how far a reading has come and what members asked to have read again or transcribed, and tells them how it ended. It records how faithful each engine was measured to be, so that a conversion or transcription step carries a letter only with a calibration behind it, and which readings rest on a measurement since found worse.
+  cited at: packages/intake/acquisition/CLAUDE.md (package)
+
+nw7cv1jk9  requirement  0r6ytc  Indexed units  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nyt1p95n2  requirement  npj4vz  Recognizers and registries  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nz97qgqbb  requirement  ve4433  A container with no indexed unit says so on the capture  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/intake/acquisition/CLAUDE.md (package), packages/intake/acquisition/contract.ts (TextState)
+
+nzg5cefm2  requirement  602wa6  A list whose entries cannot be read falls back to a substance check and says it is degraded  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/intake/acquisition/contract.ts (KindTold), packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/contract.ts (ChangeShown), packages/intake/acquisition/src/compare.ts ((file)), packages/intake/acquisition/src/compare.ts (compareCaptures), packages/intake/acquisition/src/reads.ts (entriesOf), packages/intake/acquisition/test/workers/comparing.cases.ts (Cases.a list read in part is compared by its substance, and no entry of it is told as gone)
+## slice/content
+(node:28659) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+n0fy78zga  requirement  v0y95w  A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The operator may put a team's full export back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.
+    body now:
+      The operator may put a team's copy, complete or reduced, back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.
+  cited at: packages/slice/content/contract.ts ((file)), packages/slice/content/test/workers/leaving.cases.ts (Cases.in a copy put back the feed goes on past the last position given, and the copies are made again)
+
+nz4zhhww6  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/content/contract.ts ((file)), packages/slice/content/src/readings.ts ((file)), packages/slice/content/test/declared.test.ts (what waits to be made and the record of copies never leave, and every table that travels has a reading)
+
+nef1zrp7e  requirement  vkn739  No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases  (open)
+  change chh8ns34c: Harvest map §6 item 596 (Bob, 25 December 2026, "Option 2" on q7d14h1n7): the streets stay in the lists of what agendas, minutes and staff reports name.
+    body before:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not. The street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A member may keep a home address or phone number in their own private notes. Home addresses and phone numbers are never published, with two exceptions. A home address printed in a document that a published case carries may be left visible there by a member who gives a reason. Otherwise it is covered in the copy the case carries. A person's phone number printed in such a document is covered in that copy too, and is not left visible. In a response to a published case, the sender's own home address is published as they sent it, once they were told so; a response with anyone else's is listed as received, and the sender is asked to send it again without the address. A town or a neighborhood is not an address in this sense.
+      
+      A captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.
+    body now:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A member may keep a home address or phone number in their own private notes. Home addresses and phone numbers are never published, with two exceptions. A home address printed in a document that a published case carries may be left visible there by a member who gives a reason. Otherwise it is covered in the copy the case carries. A person's phone number printed in such a document is covered in that copy too, and is not left visible. In a response to a published case, the sender's own home address is published as they sent it, once they were told so; a response with anyone else's is listed as received, and the sender is asked to send it again without the address. A town or a neighborhood is not an address in this sense.
+      
+      A captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.
+  cited at: packages/slice/content/contract.ts ((file)), packages/slice/content/src/covering.ts ((file)), packages/slice/content/src/covering.ts ((file))
+
+nc9mbjwqb  flaw  PlaceOutside  (open)
+  from: report by vm:20947 2026-12-25T06:44:14.291Z
+      What goes wrong: the contract promises that a refusal names or carries a detail (which text, which field, what limit), and an op's caller doesn't get it: the code gives it under a name that `kernel/ops` drops, or doesn't give it. The refusals: `PlaceMalformed`. `PlaceOutside` gives its finding as `bounds`, and is to give it as `outside`.
+      
+      What it breaks: ktanx7: "A refusal names what is wrong and why, in the member's own terms." The member reads that something is malformed, and not what.
+      
+      How sure: seen in the code, not run.
+      
+      Who mends it and when: this package's own next job. A refusal has a place for such details once the pull request of claude/p16-refusal-facts is in (it closes nhn74j751 on `kernel/ops`): `facts` of `RefusedWhy` (`RefusalFact`), and `outside` for what a passage lies outside. The names that have words and how to choose between a code and a value: docs/engineering/slices/port/owed/p16-refusal-facts.md, "Owed by others". One notice for the package: it stands on PlaceOutside and covers every refusal named above.
+
+nnvqx8dy3  flaw  coverDocument  (open)
+  from: report by vm:2139 2026-12-25T07:30:21.464Z
+      What goes wrong: a covered copy is made while the call waits (the file is read, redacted, cleaned and put), and then its row is written without asking again whether the document is still held. Where the document is expunged meanwhile, a row for it is written after its rows were removed: the copy's digest, and the letters of the address or number that was covered. It names a document that nothing will ever expunge again, so its file is never cleared either. In the same way `markPhoto` writes a mark, with its reasons, and asks for a copy, after waiting for the photo; and what an archive holds is written after its list was waited for (`carry`, `howItTravels`). And two calls that cover the same places at once each write the row, so that the copy the first answered is no longer one of the document's, and a case that states it counts as lapsed.
+      
+      What it breaks: 2tmbhk ("An expunging removes the expunged rows from live state"), and what a copy answered promises: "or finds the one made of the same places".
+      
+      How sure: seen in the code (src/covering.ts, src/marks.ts, src/copies.ts claimCopy, src/carrying.ts insideOf), not run. It takes an expunging in the seconds a copy is being made.
+      
+      Who mends it and when: the unit that moves these items into slice/renditions (wave 7), whose contract on paper promises it: each write after a wait asks in the same turn whether the document is held, seen and in use, as `cite` and `markCitable` do (`asRead` of src/making.ts), and a copy made meanwhile is the one answered.
+
+n1jxr3j7h  requirement  k8jkfx  A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/content/CLAUDE.md (package), packages/slice/content/contract.ts (PhotoShown), packages/slice/content/contract.ts (PhotoCopy), packages/slice/content/contract.ts ((file)), packages/slice/content/contract.ts (ContainerCarried), packages/slice/content/contract.ts (Carried), packages/slice/content/contract.ts ((file)), packages/slice/content/contract.ts ((file)), packages/slice/content/contract.ts ((file)), packages/slice/content/contract.ts ((file)), packages/slice/content/src/carrying.ts (filesRefused), packages/slice/content/src/copies.ts (madeOf), packages/slice/content/src/copies.ts ((file)), packages/slice/content/src/covering.ts (makeCover), packages/slice/content/src/kinds.ts ((file)), packages/slice/content/src/kinds.ts (isSupplied), packages/slice/content/src/sealing.ts (originalSeal), packages/slice/content/src/tables.ts ((file)), packages/slice/content/test/workers/covering.cases.ts (Cases.a member's document is cleaned as well as covered, and a file no copy is made of is refused, saying why), packages/slice/content/test/workers/covering.cases.ts (Cases.an original is sealed by one secret for good, which a member who sees it may show, and goes with it), packages/slice/content/test/workers/travelling.cases.ts (Cases.a photo's copy covers the areas of every mark that stands, carries no camera details, and follows the marks), packages/slice/content/test/workers/travelling.cases.ts (Cases.what a member supplied is cleaned as it comes into use, and what this copy fetched travels as it came), packages/slice/content/test/workers/travelling.cases.ts (Cases.the archive a file was cut from travels with it only where this copy fetched it and no file of it is a picture), packages/slice/content/test/workers/travelling.cases.ts (Cases.an archive that holds a picture in an archive in it never travels, though that one was out of use when it was asked), packages/slice/content/test/workers/travelling.cases.ts (Cases.a file cut from a fetched archive is cleaned once the archive, by which alone it was fetched, is expunged)
+
+n4e454wrt  requirement  660qhs  Narrowing  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/content/CLAUDE.md (package)
+
+n6hvpf8t4  requirement  wzpvt6  Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/content/CLAUDE.md (package), packages/slice/content/contract.ts (CopyUnmade), packages/slice/content/contract.ts (StaffReasonMissing), packages/slice/content/src/marks.ts (areasRefused), packages/slice/content/test/workers/travelling.cases.ts (Cases.a mark is refused by name, and a photo no cover is made of keeps its mark and says why), packages/slice/content/test/workers/travelling.cases.ts (Cases.a phone's photo, larger than can be held and stored on its side, is covered where it was marked)
+
+nd6nyqjsr  requirement  razm7v  A cited register row travels as a labeled extract, with the register file's fingerprint and date  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/content/CLAUDE.md (package), packages/slice/content/contract.ts (Carried), packages/slice/content/src/carrying.ts (carriedOf), packages/slice/content/test/workers/searching.cases.ts (Cases.a register's row is cited by its cells, carries the law's notice and travels as an extract; a document of such rows travels whole)
+
+nn2qw49e3  requirement  2kkwjm  `slice/content`: the unit everything cites  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Content, the unit everything cites. Its contract is small and sharp: the content address, the check, registered with `kernel/passages`, that an extent resolves, and the renditions of a passage, among them the covered photo and the cleaned document a published case carries. The extent's type and canonical form are `found/passages`'.
+    body now:
+      Content, the unit everything cites: the pieces, each at its content address, with the words kept of them, typings, attestations and what a new reading made stale; the check, registered with `kernel/passages`, that an extent resolves; what a leg on a piece may earn; whether a passage survives into another copy; and members' firsthand observations. The extent's type and canonical form are `found/passages`'. What is made from a document and is no evidence is `slice/renditions`'.
+  cited at: packages/slice/content/CLAUDE.md (package)
+
+nxtgz9jy1  requirement  v61dms  A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/content/CLAUDE.md (package), packages/slice/content/contract.ts ((file)), packages/slice/content/src/marks.ts (whyNotUnmarked), packages/slice/content/src/tables.ts ((file)), packages/slice/content/test/workers/travelling.cases.ts (Cases.a mark is refused by name, and a photo no cover is made of keeps its mark and says why)
+## slice/registers
+(node:28715) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+n5xgxk5p4  flaw  expungeRegisterWords  (open)
+  from: report by a11-notices 2026-12-24T23:15:53.864Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, rows 7 and 15).
+      
+      What goes wrong: 1. After an import is expunged the log of looks keeps the address that was asked of the register, which may hold the number of a person or a committee. This act tells the log nothing.
+      2. An expunging of words while a litigation hold stands is told to nobody: `rowsRemovedUnderHold` gives the acts of `removeRow` alone.
+      
+      What it breaks: The promise here that no answer then tells of the import's filter; 5qbxm3: whoever placed the hold and the administrators are told.
+      
+      How sure: Seen in the code of main. The second is stated in the contract.
+      
+      Who mends it, and when: Wave 9 of splits/ORDER.md: the contract job of the registers changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend of the second; pull request 403 (wave 4) mends the first for the code there is. The design is in registers-build.md, A1 and A2.
+
+neef2n7at  flaw  planImport  (open)
+  from: report by a11-notices 2026-12-24T23:15:54.199Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 8).
+      
+      What goes wrong: Files asked of a register's source leave no row in the log of looks where they were read to their end to count, or where the reading was cut because the headings had changed. The log is written only as an import's file ends, is unchanged, or breaks off (`logLook`, src/reading.ts).
+      
+      What it breaks: sygewt: every look is recorded.
+      
+      How sure: Seen in the code of main.
+      
+      Who mends it, and when: Wave 9 of splits/ORDER.md, by the jobs that write the registers anew (531). Pull request 403 has a mend for the code there is.
+
+new10q472  flaw  importRegister  (open)
+  from: report by a11-notices 2026-12-24T23:15:54.551Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, rows 9 and 10).
+      
+      What goes wrong: 1. A line with one comma too many whose last cell is blank is taken as good, its cells recorded one column off (src/arriving.ts: one cell over is let pass where it is blank).
+      2. Bringing in an older file makes old amounts the latest and marks newer rows gone: the latest is whatever was read last, and `ImportRefused` has no refusal for an older file.
+      
+      What it breaks: The contract's own word that a row is what a register says; and that what a register says now is its latest row.
+      
+      How sure: Seen in the code of main.
+      
+      Who mends it, and when: Wave 9 of splits/ORDER.md: the contract job of the registers changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend. The design of the second is in registers-build.md, A3.
+
+nrn5g6s3d  flaw  Searched  (open)
+  from: report by a11-notices 2026-12-24T23:15:54.882Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 12).
+      
+      What goes wrong: A search answers "none" without saying that rows held out of use, waiting for a safety check or not yet indexed weren't searched.
+      
+      What it breaks: wwwc20: a "no" always says which kind it is.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 9 of splits/ORDER.md: the contract job of the registers changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in registers-build.md, A5.
+
+n2363re3q  flaw  readingRows  (open)
+  from: report by a11-notices 2026-12-24T23:15:55.247Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 13).
+      
+      What goes wrong: A row is told as changed by the register where only Civicsmith's reading of its address changed: the town and the postal code it worked out are part of what is compared (`asServed`, src/keeping.ts). The neighborhood and the district, which the list of faults named, are left out of it and make no such change.
+      
+      What it breaks: The promise here: "A difference is what the register did".
+      
+      How sure: Seen in the code of main.
+      
+      Who mends it, and when: Wave 9 of splits/ORDER.md: the contract job of the registers changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in registers-build.md, A6.
+
+nz270fskv  flaw  FileOrigin  (open)
+  from: report by a11-notices 2026-12-24T23:15:55.595Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 14).
+      
+      What goes wrong: The address of a source document stays on its rows after that document is expunged, or its address cut back: `address` can't be empty.
+      
+      What it breaks: 2tmbhk; pv4be6.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 9 of splits/ORDER.md: the contract job of the registers changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in registers-build.md, A8.
+
+n1h7danhm  flaw  RowRemovedAlready  (open)
+  from: report by a11-notices 2026-12-24T23:15:55.978Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 3).
+      
+      What goes wrong: The mark of a removed row keeps what it was known by as a plain digest of its cells (`digestOf`, src/matching.ts), and leaves with an export. A row is a name, an amount and a day, so whoever has the digest can find the row by trying.
+      
+      What it breaks: d5kpaf: a tombstone never holds the content; razm7v takes the same care of a digest that can be found by trying.
+      
+      How sure: Seen in the code of main.
+      
+      Who mends it, and when: Wave 9 of splits/ORDER.md: the contract job of the registers changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend. As registers-build.md, A7, has it: a digest keyed by a random number that no answer, item or log gives.
+
+nxtynbw0y  flaw  ImportReading  (open)
+  from: report by a11-notices 2026-12-24T23:15:56.319Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 3).
+      
+      What goes wrong: It says that a kept file's name and receipt tell "never the filter". Yet the answer for one number is served at an address that holds it, and the file's origin gives that address to every member, after the import is expunged too.
+      
+      What it breaks: Its own promise.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 9 of splits/ORDER.md: the contract job of the registers changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the words to put there are in registers-build.md, A9.
+
+nbaka9n47  requirement  v0y95w  A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The operator may put a team's full export back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.
+    body now:
+      The operator may put a team's copy, complete or reduced, back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.
+  cited at: packages/slice/registers/contract.ts ((file)), packages/slice/registers/test/workers/standing.cases.ts (Cases.a copy put back makes its indexes again, tells of nothing twice, and begins a reading's file anew)
+
+nwjcac1yq  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/registers/contract.ts ((file)), packages/slice/registers/src/readings.ts ((file)), packages/slice/registers/test/declared.test.ts (plans, proposals, keys and what is made from files never leave, and every table that travels has a reading)
+
+nnzb0y2g2  requirement  vkn739  No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases  (open)
+  change chh8ns34c: Harvest map §6 item 596 (Bob, 25 December 2026, "Option 2" on q7d14h1n7): the streets stay in the lists of what agendas, minutes and staff reports name.
+    body before:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not. The street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A member may keep a home address or phone number in their own private notes. Home addresses and phone numbers are never published, with two exceptions. A home address printed in a document that a published case carries may be left visible there by a member who gives a reason. Otherwise it is covered in the copy the case carries. A person's phone number printed in such a document is covered in that copy too, and is not left visible. In a response to a published case, the sender's own home address is published as they sent it, once they were told so; a response with anyone else's is listed as received, and the sender is asked to send it again without the address. A town or a neighborhood is not an address in this sense.
+      
+      A captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.
+    body now:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A member may keep a home address or phone number in their own private notes. Home addresses and phone numbers are never published, with two exceptions. A home address printed in a document that a published case carries may be left visible there by a member who gives a reason. Otherwise it is covered in the copy the case carries. A person's phone number printed in such a document is covered in that copy too, and is not left visible. In a response to a published case, the sender's own home address is published as they sent it, once they were told so; a response with anyone else's is listed as received, and the sender is asked to send it again without the address. A town or a neighborhood is not an address in this sense.
+      
+      A captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.
+  cited at: packages/slice/registers/contract.ts (ColumnLeftOut), packages/slice/registers/contract.ts (RegisterFound), packages/slice/registers/contract.ts (RegisterFound.readsStreets), packages/slice/registers/contract.ts (ColumnIsContact), packages/slice/registers/contract.ts ((file)), packages/slice/registers/contract.ts ((file)), packages/slice/registers/contract.ts (ImportReading), packages/slice/registers/src/cells.ts (headingReads), packages/slice/registers/src/keeping.ts (Cleaner), packages/slice/registers/src/naming.ts (statementFault), packages/slice/registers/test/index.test.ts (a contact is left out of a column of postal codes too, and no code tells a house wherever it stands), packages/slice/registers/test/reading.test.ts (a heading says when its cells are telephone numbers or streets), packages/slice/registers/test/workers/contacts.cases.ts (Cases.a telephone number and a street are left out wherever they stand, and an address keeps where it is)
+
+ndq3mkvfv  flaw  StatementMalformed  (open)
+  from: report by vm:20999 2026-12-25T06:44:14.855Z
+      What goes wrong: the contract promises that a refusal names or carries a detail (which text, which field, what limit), and an op's caller doesn't get it: the code gives it under a name that `kernel/ops` drops, or doesn't give it. The refusals: `SourceUnread`, `StatementMalformed`, `ColumnIsContact`, `RegisterListed`, `FilterMalformed`, `FilterUnanswerable`, `PartUnknown`, `Unwatchable`, `RowRemovedAlready`.
+      
+      What it breaks: ktanx7: "A refusal names what is wrong and why, in the member's own terms." The member reads that something is malformed, and not what.
+      
+      How sure: seen in the code, not run.
+      
+      Who mends it and when: this package's own next job. A refusal has a place for such details once the pull request of claude/p16-refusal-facts is in (it closes nhn74j751 on `kernel/ops`): `facts` of `RefusedWhy` (`RefusalFact`), and `outside` for what a passage lies outside. The names that have words and how to choose between a code and a value: docs/engineering/slices/port/owed/p16-refusal-facts.md, "Owed by others". One notice for the package: it stands on StatementMalformed and covers every refusal named above.
+## app/plane
+(node:28749) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(no open notices)

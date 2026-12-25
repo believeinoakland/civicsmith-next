@@ -1,0 +1,444 @@
+(node:28117) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+02hqt0  convention · settled   Withdrawal
+  in: The work › Publication and import › After publication › Withdrawal (9q422r): A signed, final notice that the team no longer stands behind an edition: who gives it, what stays readable, what it raises, and how a court order is complied with.
+  | A signed, final notice that the team no longer stands behind an edition.
+
+07z04q  rule · settled   One notice goes to each holder for each pairing of a reference and a newer capture
+  in: The work › Content and extraction › Content: the unit the record points at › When the document changes › Notices (hm1wv9): Who is told when a cited part is affected or undetermined, and how often.
+  | When a newer capture is admitted, the system computes, for each pinned reference, whether it is affected, and sends the notice where it is affected or undetermined. One notice goes to each holder for each pairing of a reference and a newer capture. It can be muted. Only the notice is stored (which reference, which newer capture, that it was sent), never the grade.
+
+0dzqr5  rule · settled   A court order addressed to the team is complied with, never silently
+  in: Withdrawal
+  | A court order addressed to the team is complied with, never silently: it is captured, a signed docket entry names it, and the edition is stamped. A sealing order is complied with the same way. An unsealing order is captured and named before the material is used.
+
+0rc6yv  rule · settled   A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+  in: Experience › Frames and navigation › The queue › Who resolves, and what a member sees resolved (7sm5st): Who may resolve or decide each kind of item, how resolution is shown, what a member can ask about their own answers, and why nothing is silently dropped.
+  | A To-do is addressed to somebody or is honestly unassigned, never to a phantom. Its refusal reads: this is not yours to resolve, and here is who it is with.
+
+0tm14p  rule · settled   A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
+  in: Notices
+  | A and B are unaffected, and raise no notice. C and not found are affected. Undetermined is notified as undetermined, never passed over in silence.
+
+0xnnfv  rule · settled   Machine work is labeled as machine work wherever it is shown
+  in: Common ground › The parties › The assistant › How the assistant's work reaches the record (k45v2e): Its work reaches the record, so its boundaries protect the one thing the product is: the trustworthiness of the record. How a proposal is held, taken up and labeled; what grade machine work may carry; and how much of it members actually cite.
+  why: A reader must always tell what the machine proposed from what a member stands behind.
+  | Machine work is labeled as machine work wherever it is shown. Machine-read text is never presented as the publisher's. This is structural, not a convention.
+
+13rwhh  rule · settled   After publication the world responds without changing the case, on a docket that grows beside it
+  in: The work › Publication and import › After publication › The docket (2enhfn): Each case has a docket of dated entries kept beside it, which grows while the signed editions never change: its shelves, who has standing, and what may be submitted.
+  | "A case is a waypoint, not an end product." After publication the world responds without changing the case. Each case has a docket, which grows while the signed editions never change.
+
+16eptb  rule · settled   The signature is in a standard form a stranger verifies with ordinary tools
+  in: The work › Publication and import › Signing, and what a case carries › Signing, and when an edition publishes (wmxcpj): The ceremony from a concluded finding to a published edition, the two kinds of signature and their order, how an owner signs, and an edition scheduled to publish later.
+  | The signature is in a standard form that a stranger verifies with ordinary tools, without Civicsmith.
+
+17htym  principle · settled   Publication is one-way
+  in: Foundation › Principles › The design doctrine › Publication (27kx6c): Publication is where trustworthiness becomes public and irreversible. What holds for every published case.
+  | Publishing is irreversible. A correction is a new edition. A withdrawal is not a correction, and is never lifted.
+
+18rb1g  rule · settled   The marker that says a piece of work is complete is written last
+  in: The work › Operations and scheduling › Recovery from interruption, and overlapping runs (5mwm51): Every platform worth using stops a routine mid-flight; a system that needs its cleanup code to run will lose or duplicate work. How every part that runs unattended survives being stopped at any instant, and how overlapping runs avoid creating anything twice. The common ground states the base rule, that every off-kernel component may be stopped at any instant and recovers by the ordinary path; this holds how it is met.
+  | The marker that says a piece of work is complete is written last. Work without it is inert, invisible to whatever acts on completed work, and visible to a check as unfinished.
+
+1952m5  rule · settled   An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
+  in: Experience › Frames and navigation › Acts and their weight › Friction matches weight (6vq8cc): If dismissing a focus and publishing a document are the same shape with different labels, the member's hand learns one motion and the difference stops being felt. How an act is performed at each rung, the weight mark on its button, and how every button answers a press.
+  | An act whose effect cannot be taken back outside the record opens the full dialog stating that effect, whatever its rung: a disclosure once read, a person named, a team-wide gate, a step toward something leaving the team. The rung's name stays honest.
+
+1a89rd  rule · settled   A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  in: The work › Understanding › Contradiction: finding, presenting and resolving › Contradiction at publication (dzt7vn): Publication discloses an unresolved contradiction and never blocks on it; what the disclosure says, and what happens to a tension found after publication.
+  | A finding whose basis holds an unresolved record contradiction may be published. Publication discloses and never blocks: an undisclosed one refuses the case, a disclosed one does not.
+
+25dvvb  rule · settled   Material unlawful to possess is met by discovery and action, never by pre-screening
+  in: The work › Intake and capture › Admission (rzm1jd): What the store may hold, and the one exception, law. Admission is by honest provenance; relevance is never a criterion.
+  | The one exception to admission is law: material unlawful to possess. It is met by discovery and then action, never by pre-screening. Good-faith receipt and examination are not the offense; knowing retention after discovery is.
+
+2ch1t7  principle · settled   Pressure is evidence
+  in: Foundation › Principles › Operational principles (ay75c0): Each derives from one or more of the values. Each derives from one or more of the values. How Civicsmith works, in principle. The operational principles tell members what to do in specific situations. They speak in the "we" voice, describing how the community acts. In order, they cover: scope; method; the discipline of time; intellectual honesty; standing and authority; persistence and when the work ends; identity and representation; resilience under opposition; and research and its tools.
+  why: Even people who simply share a finding or attend a public meeting can be targeted.
+  | Pressure against supporters is evidence, not a distraction. Document everything.
+
+2dg6xp  rule · settled   The record states both the signer and the session that delivered an attested act
+  in: Common ground › The parties › Members and their roles › Who delivers an act › Attested acts (d49agd): The signature proves who authorized; the credential that delivers it decides when the record changes. Who may deliver an attested act, such as ratifying a finding or a case, what the record states about it, and who commits and delivers a case.
+  | The record states both the signer and the session that delivered the act.
+
+2tmbhk  rule · settled   Expunging reaches history and its manifest, leaving a tombstone
+  in: Common ground › The record › Expunging (hh252g): How a record is removed, and what remains of it.
+  | An expunging removes the expunged rows from live state and from history and its manifest, and leaves the tombstone in their place. Past published editions still stand.
+
+343836  rule · settled   A write over a stale base is never silently applied
+  in: Common ground › The record › One write path and its checks › The one write path (ppw3we): The record cannot claim more than it supports only if one path enforces that at every write. Every change goes through one path that lands whole or not at all, computes what it can rather than trusting the caller, records the real instant, and never silently applies a write over a stale base.
+  why: Two writers' work must never be lost or blended without a person seeing it.
+  | A substantive write carries the base it started from. A write over a base that no longer matches is never silently applied; overlapping divergence is never merged automatically, and a diverged branch is preserved, never discarded.
+
+3b8zze  rule · settled   A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+  in: The work › Understanding › The discovery loop (cgw0sz): How a finding nobody asked for reaches a member as a proposal, and how machine-surfaced questions are kept and shown. The machine may point; members decide what to pursue.
+  why: No member has asked it yet, and its words would tell what the project is about.
+  | What a run over a hidden project surfaces is that project's thinking until a member acts. A question surfaced there, and an account of support suggested there, are seen only by those who see the project. A member opens the question to the team by one act, which says that it is for good and asks for a reason. A question a member asks is the team's from the moment it is asked, save one asked in their own private matter.
+
+3d7khy  rule · settled   When bytes are removed from one home, what another home's readers are told depends on the ground
+  in: The work › Intake and capture › Release, set-aside and redaction › Redaction and expunging (veadnc): How a redaction is made and the original kept, and who acts when material that may not be held is discovered.
+  why: Material that may not be held must not stay in silence in another home; a confidence must not be told by the notice of its removal.
+  | The same bytes may be held in more than one home. When they are removed from one on the confidential ground, only those who could see the removed document are told that it was removed. On the other three grounds, whoever may act on a document that still holds the bytes is told the ground and the date, and nothing else of the removed document: not that it was limited, to which projects, or who brought it in or removed it.
+
+3f6drk  rule · settled   A docket entry never makes anything evidence
+  in: The docket
+  | A docket entry never makes anything evidence. To affect a finding, material is captured, read and made to support it, and a new edition follows.
+
+3r4djs  design · settled   How responses are found and placed after publication
+  in: The work › Publication and import › After publication › What the docket must list, and how it travels (r23y9v): The first shelf's required core, who files and who places an entry in public, how an outside response is captured and shown, and how the docket reaches readers and citing teams.
+  | Responses are found by a member pasting a link, by standing watches over known sources, or by the assistant's labeled suggestion. In the team's record a contesting response prompts a re-evaluation notice and may become a checkpoint in a plan; a threat is marked as pressure. On the public docket it is listed, if an owner chooses, on the shelf its kind belongs to.
+
+3w96wr  rule · settled   A would-be knocker is told whenever a limit is in effect
+  in: The work › Intake and capture › Received material: uploads and the doorbell › The doorbell's limits (md6c9b): The bounds a team publishes on knocks, how a would-be knocker is told of them, and what is kept of what is turned away.
+  | A would-be knocker is told whenever a limit is in effect. A store that does not answer is reported as silence, never as a rate refusal and never as an empty success.
+
+41fn5w  rule · settled   A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
+  in: What the docket must list, and how it travels
+  | A public "Reactions elsewhere" entry shows the date, the source, links to the original and to the archive copy, and a short summary marked as the team's words. It never carries the article whole.
+
+47afa3  rule · settled   A withdrawal is not a correction
+  in: Withdrawal
+  | A withdrawal is not a correction. "A correction says 'here is what we now conclude'; a withdrawal says 'we no longer stand behind this'."
+
+4b2epr  rule · settled   A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
+  in: Withdrawal
+  | A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason.
+
+4wkpe7  package · settled   `slice/docket`: a published case's life afterwards
+  in: Architecture › Packages and their contracts › Slice packages › Cases: publication, public reading and import (z5e3v3): A case from its form to its life after publication: its document, drafts, preparation and signing, the published record, reading it without an account, checking it as a stranger, the docket, importing another team's case, and the notices a team publishes about its work.
+  why: What members file is the team's record and never public, so it cannot share a package with the published record.
+  | A published case's life afterwards: what others submit and members file, what an owner places in public, standing granted to others, withdrawals, court orders obeyed openly, and, for cause, destroying one document of an edition, or the copy a docket entry carries, and deleting an edition that a court order names whole.
+  properties: tier=slices (from hdn4pz)
+
+56sarz  group · settled   After publication
+  in: The work › Publication and import (6jnfrx): Everything below publication is the team's own; publication is where it meets readers who owe the team no trust. Publication is the act by which a team stands behind a case and lets a stranger, with no account and without the team's cooperation, verify that the team said what it claims and rested it on what it says it did. It is the point where the record's trustworthiness becomes public and irreversible.  The construct also covers what surrounds that act: preparing and signing a case, the forms a published case takes, review before publication, what happens beside a case afterwards, another team importing and accepting it, the notices and directories by which teams find each other, and a team leaving with a verifiable copy of its record. What a case is, and the bar, are in The work › Inquiry and investigation › A case.
+  why: "A case is a waypoint, not an end product."
+  | What happens beside a published case: its docket, what the team lists and how it travels, and withdrawal. The world responds without changing the case.
+    2enhfn  group       settled     The docket  (11)
+    r23y9v  group       settled     What the docket must list, and how it travels  (14)
+    9q422r  group       settled     Withdrawal  (15)
+
+5mwm51  group · settled   Recovery from interruption, and overlapping runs
+  in: The work › Operations and scheduling (yzp8kg): Each team runs its own copy in its own account, most on a free tier where every invocation is budgeted, and every platform worth using stops a routine mid-flight; the instance must keep its record current unattended at no cost when idle, and recover without its cleanup code running. The scheduler is the one clock by which a team's copy of Civicsmith does its own periodic work. Operations is what goes with it: recovering from being stopped at any instant, pacing the instance's requests to other parties' servers, the inbox of work the system routes to members, and audit.  Its purpose: the instance keeps its own record current unattended, and recovers from any signal loss by state, never by signal. Capture, file safety, monitoring, following, AI runs, publication at a set time and the feed all hang their clocks on this one. The doorbell belongs to intake, and what the instance does on its clocks belongs to standing intent and monitoring.
+  why: Every platform worth using stops a routine mid-flight; a system that needs its cleanup code to run will lose or duplicate work.
+  | How every part that runs unattended survives being stopped at any instant, and how overlapping runs avoid creating anything twice. The common ground states the base rule, that every off-kernel component may be stopped at any instant and recovers by the ordinary path; this holds how it is met.
+    jcha8j  convention  settled     Claim, on a piece of work
+    rmtktn  rule        settled     The consequences of a change are written before the record of the change
+    amzw46  rule        settled     A claim carries its time and expires by itself
+    t6kyg6  rule        settled     Outstanding conditions are re-derived from durable state at the next run
+    f354y7  rule        settled     An edition whose publishing time passed while no alarm fired is taken at the next firing, never early
+    3n1hvc  rule        settled     An assistant run waiting on an expiring request is woken once, on the alarm that expires it
+    c4p7nt  rule        settled     Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+    mbqj1b  design      settled     The interruption model
+
+5qbxm3  rule · settled   A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  in: Expunging
+  why: Destroying material under a hold can itself harm the team in court; keeping what may not be held, or what a court orders removed, can harm it more.
+  | While a litigation hold covers the material, an expunging on the ground that it is confidential is refused until the hold is released. An expunging because the material is unlawful to hold, or under a recorded court order or a listed lawful demand, proceeds without the hold's release, and the act records the hold. When the ground is that the material is unlawful to hold, which is a member's own judgment, whoever placed the hold and the administrators are told. What belongs to no document, project, action or case, such as a line, a fact about a person, a link to a source, a lead, the words kept with a look, or an item in the inbox, counts as covered while any hold stands in the team, since the hold cannot be told not to cover it.
+
+5sn82d  rule · settled   The assistant never writes a member's reason, and never hides why it thought there was one
+  in: Common ground › The parties › The assistant › What the assistant may never do (z0zmbm): Each of these is an act only a member can stand behind, or a reach the machine must not have. The acts reserved to members and the reaches denied to the machine: concluding, accepting, writing a reason, choosing the question, capturing, traveling on a member's token, inferring cause, looking beyond the member's question, reading kept-away material.
+  why: A reason is what a member stands behind; a generated one would put words in their mouth.
+  | The assistant never writes a member's reason, and never hides why it thought there was one. Show the reasoning; never the sentence. No templates, no suggested reason, no drafted default.
+
+5x14zt  rule · settled   The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
+  in: The work › Action › Responses and records requests › Responses (p61azm): A response is recorded wherever it is found, is evidence, and sets off a deterministic re-examination; only a member changes what the team chose.
+  | The case changes only through evidence. A member's act puts a relevant reply on the published case's docket at once.
+
+5zc3q9  rule · settled   A docket entry is taken back by a later entry with a reason, never deleted
+  in: What the docket must list, and how it travels
+  | An entry is taken back by a later entry with a reason. It is never deleted.
+
+66req8  rule · settled   The withdrawn edition stays readable under a stamp linked to the notice
+  in: Withdrawal
+  | The withdrawn edition stays readable, under a stamp linked to the notice. Withdrawal never erases.
+
+6vd4ys  rule · settled   The instance recovers from the loss of any signal by state, never by signal
+  in: Recovery from interruption, and overlapping runs
+  | The instance recovers from the loss of any signal by state, never by signal.
+
+711200  rule · settled   A published case says, from the record, which of its parts the assistant drafted
+  in: Common ground › The parties › The assistant › The intake interview, answers and drafts (5rg9ka): The assistant may write, but the member authors: every draft is a labeled proposal, checked against the evidence before anything is published. How the assistant conducts the intake interview, how Civicsmith's own answers are worded, what it may draft beside a source or for a case's account, and the points about drafts still open.
+  why: A reader may need to know that a text began as a machine draft.
+  | Where text in a published case began as a machine draft, the case says so in a plain line that names the parts and says a member revised or adopted them and signed the case. The line is computed from the record, which keeps that a text began as a machine draft and whether it was edited; it is never a fixed sentence. A case in which nothing began as a machine draft carries no such line.
+
+72kdx3  rule · settled   A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  in: Common ground › The record › Sight, confidentiality and the fence › The shared evidence and a project's thinking (cn14h7): Compartmenting the evidence would fracture the thing the record exists to be. The record is global and a project is a focus on it: the evidence stays shared, and what a project fences is its thinking.
+  | A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may open it to the team later; nobody else can. Material fetched from a public source is never limited this way.
+
+72p2gr  rule · settled   Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  in: How the assistant's work reaches the record
+  why: The member stays in front of every piece of work, and nothing is spent on the machine unless a member's act starts it.
+  | Every piece of work a package asks for goes to the member route, which is always present. A member who wants the assistant's help hands it over by starting a run, and the assistant's route takes work only from a run a member started. Recording a reply to an action starts one too, for options on a plan, where the owner of the account that pays has enabled that.
+
+756rbf  rule · settled   Pressure against the team or its supporters is recorded as evidence wherever it arrives
+  in: The work › Action › Opposition, holds and what stays inside › Opposition and pressure (xs80e7): Bad actors are identified by evidence, pressure is recorded as evidence, and the team's work survives disruption.
+  | Pressure against the team or its supporters is recorded as evidence wherever it arrives, on a received entry or outside any action, and can open an inquiry of its own.
+
+7jqj2r  rule · settled   An expunging reaches live state and what comes after, not past editions
+  in: Expunging
+  why: A published edition pins what it published; a correction is stated by a later edition.
+  | An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There are two exceptions, each for cause. A document that a court orders destroyed, or that is unlawful to possess, is destroyed in the published edition, and the edition stays. An edition is deleted where a court order names the whole edition and requires that it be deleted.
+
+81qzj2  rule · settled   Nothing captured is read, searched, cited or published until it has a file safety verdict
+  in: The work › Intake and capture › File safety › The capture gate (rz2dje): Capture is unconditional; use waits for a file safety verdict.
+  | Nothing captured is read, searched, cited or published until it has a file safety verdict.
+
+877fx6  rule · settled   Consent is obtained for any source identity a case would reveal
+  in: The work › Publication and import › Signing, and what a case carries › Off-the-record sources and attribution (5fgybq): How a member's contribution to a published case is credited and how that weighs it, and how an off-the-record source's material travels, is withheld and is graded. A source's consent, and what waits in the inbox, are in Common ground › The parties › People who are not members, and the inbox.
+  | Consent is obtained for any source identity a case would reveal.
+
+8ghvb1  principle · settled   Undetermined is a first-class answer
+  in: Foundation › Principles › The design doctrine › Evidence and the record (wyat7e): The product is the trustworthiness of the record. What the record admits, keeps and says.
+  why: Forcing an answer the record cannot support is a false claim.
+  | Undetermined is a first-class answer, and is stated with its reason.
+
+8ja28f  rule · settled   An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
+  in: What the docket must list, and how it travels
+  | An outside response is captured with its grade and an independent archive copy and linked to the edition it responds to. Where no public archive can hold a copy, as of a letter or an email, it is listed all the same and says that there is none. A member then chooses, with a reason: record only, public, or both.
+
+8p0q9n  rule · settled   The first shelf has a required core, each item a task for the project's owner until done
+  in: What the docket must list, and how it travels
+  | The first shelf has a required core, each item a task for the project's owner until done: every response the subject sends; any public statement by the subject that the team has captured and linked to the case; a newer edition, quoting its statement of what changed; a withdrawal; anything the case would have had to disclose at signing; and responses from those granted standing.
+
+8z96g9  rule · settled   Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+  in: The docket
+  | Every docket entry is dated, attributed, names its edition, and has a captured copy with its origin. Checks on entries are on form, never on merit.
+
+9e8382  rule · settled   What a non-member sends to the docket waits in the inbox until a member acts on it
+  in: The docket
+  | What a caller who is not an authenticated member sends to the docket, a subject's response or a submission, is material held in the team's inbox, never an act, until a member acts on it. The member's act is held to the record's own checks.
+
+9vk4q9  rule · settled   Expunging is a named member's act on one of four grounds
+  in: Expunging
+  why: Expunging is the one exception to the accretive store, so it is narrow, authored and stated.
+  | Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+
+a7ncz0  design · settled   The id grammar
+  in: Common ground › The record › One write path and its checks › Identity (9d70sm): Everything that points at an object points at its id, so an id that changed or was reused would break every reference. Every bundle's canonical id: how it is assigned, what it is, what its parts promise, and what may never be done with it.
+  why: Ids must be checkable mechanically, so their grammar is fixed in one place.
+  | An id is a type prefix, the creation year, a zero-padded sequence and a frozen slug, for the first record types (inquiry, action); later record types (action plans, standards, conformance findings, consequences, escalations) have prefixes of their own, and the ids of information, projects, cases, drafts, standing intent (watches, named requests, sweeps, follows) and some others are opaque and "minted only by the act that creates them". A new slug is two to six lower-case words. An id already written is read as valid whatever its slug's length: its slug is one or more lower-case words of letters and digits joined by hyphens, as the grammar it was written under allowed, and it is never refused or rewritten for its length. The grammar in force is the grammar package's own vocabulary, which is wider than this outline. `focus` and `problem` are legacy spellings of `inquiry`: a legacy `focus` document is read as an inquiry and validated against the grammar it was written under, and no new document is written as `focus`.
+
+ar00xf  rule · settled   A tension found after publication leaves the signed edition as it is
+  in: Contradiction at publication
+  | A tension found after publication leaves the signed edition as it is. The owning project is notified, and a later edition discloses or resolves it.
+
+b386fv  rule · settled   One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  in: How the assistant's work reaches the record
+  why: A member's act decides, and the record must show whether the machine's words survived it.
+  | One accepting act covers every kind of proposal. The member takes it up as proposed, takes it up edited, or writes their own, and the record keeps which. A member may instead set a proposal aside, with a reason if they wish. That is final: the proposal is kept, is no longer open, and is not taken up later.
+
+brye5m  rule · settled   A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
+  in: The dimensions › Time and events › Timelines (t1fv0s): Members see events as a timeline: it is where sequence is shown and where cause is most easily, and wrongly, read in. Events in order over a stated scope, as members see them: its two lanes, how bands and undated items are shown, and how lateness is raised.
+  | A timeline is read over a stated set of entities or events. Bands are shown as bands. An undated item is shown as "placed nowhere".
+
+cdnz03  rule · settled   Anyone without standing may submit; listing it publicly is the team's decision
+  in: The docket
+  | Anyone without standing may submit. Listing it publicly is the team's decision.
+
+cn9keg  rule · settled   The docket has three shelves
+  in: The docket
+  | The docket has three shelves: what the team stands behind as accurately listed (vouching that each is what it says, not agreeing with it); "Reactions elsewhere", labeled "Listed by the team. Not evidence. Not endorsed."; and "In our record only", seen by members and never published.
+
+d5kpaf  rule · settled   An expunging leaves a tombstone, never the content
+  in: Expunging
+  why: The fact and authority of a removal must stay visible even though the material is gone.
+  | An expunging leaves a tombstone carrying what was affected (table and key), the ground, the order or demand kind where the ground needs one, the member, and the instant, and never the content. Tombstones are append-only and are never removed by purge or by another expunging. A gap in history with no tombstone remains a violation.
+  open questions: 1
+
+d9hd76  group · settled   A consumer's work: its order, its cost and what it shows
+  in: The work › Operations and scheduling › The one alarm (qwqfex): Most teams run their copy on a free tier where every invocation is budgeted, so an idle copy must cost nothing. How the instance's periodic work is timed: one reconciling alarm and the consumers registered with it, how the alarm is set and armed, what happens at a firing, and how a consumer orders its own work.
+  | How a consumer orders work that exceeds its batch, what a consumer may never pretend, what its running shows and to whom, which clocks hang on the alarm, and what a consumer costs a team.
+    pnt2q9  rule        settled     Work beyond a consumer's batch is ordered by what it serves
+    n8zqgv  rule        settled     Work that has waited longer than one whole cadence of its own goes first
+    153d8a  rule        settled     The recalibration consumer never manufactures a measurement
+    153tbg  rule        settled     A closed gate never stops a consumer from running; it only keeps the results from being shown
+    hkxjfr  rule        settled     Whether the scheduler is healthy is a signal for operating the instance, never shown to anyone; a stall recovers with no person acting
+    m7q03v  design      settled     What hangs on the alarm
+    aqe6nw  design      settled     What a consumer costs a team
+    1engdy  rule        open        The cadence of recalibration is chosen, not measured
+
+dcw5xt  rule · settled   An id carries no count and is never issued again
+  in: Common ground › The record › Sight, confidentiality and the fence › What a count, an id or a link may disclose (804c3j): A number or a gap can disclose a hidden project as surely as its name. Counts, ids and reverse links are taken through the caller's own sight.
+  why: A sequential id would let a caller count what they cannot see.
+  | An id for anything some caller may be refused sight of (a project, a case, a draft, a review copy, a task) carries no count. It is drawn at random, and once drawn is never issued again, whatever is later purged.
+
+dfk3b4  rule · settled   Whether a draft is a justification is decided by the field it is for, not by the kind of draft
+  in: The intake interview, answers and drafts
+  why: A justification is never generated, so the line between it and an allowed draft must be drawn.
+  | A field that states a member's reason for an act is marked as one, and the assistant never drafts into it. Every other draft is allowed as a labeled proposal.
+
+etn4a5  rule · settled   Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  in: Redaction and expunging
+  | Expunge is a named member's act, under the same authority as release and redaction. On discovery, the authorized member takes prompt recorded action, including any legally required reporting. Silent retention is never the answer.
+
+evhzgm  rule · settled   A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
+  in: Withdrawal
+  | A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition.
+
+fz5105  rule · settled   Nothing the assistant sends becomes record state until a member acts
+  in: What the assistant may never do
+  why: The assistant is a caller who is not an authenticated member, so it is treated like any outside caller.
+  | The assistant is a caller who is not an authenticated member. Nothing it sends becomes record state: its proposals are material held apart, as an inbox holds an outside caller's material, until a member acts. The member's act may carry the content and is held to the record's own checks. A capture it requests acts only on a public address that appears verbatim in a search result or a page the system fetched during the run, or in a document of the record that it read in the run and that isn't confidential, or on one that differs from such an address only by a date or a short number; never on any other it composed.
+
+h8z6wy  rule · settled   A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
+  in: Withdrawal
+  why: An order set aside on appeal must be complied with as openly as the first.
+  | A court order's hold on a published case stands until a later order ends it. An owner places that order as a signed docket entry, which names the order it ends and the parts it ends it for. It works alike for a removal, a redaction and a sealing. No court order's entry is taken back in any other way.
+
+j69h1r  rule · settled   An export carries every declared table by its export class, naming what travels without rows
+  in: Common ground › The parties › Teams › Export and leaving › What an export carries, and how it is checked (k3t5xz): What a full export of the working record takes and leaves out, how it travels in pages with its own manifest, how each side checks it, and how it can be rendered in open standards.
+  | The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  open questions: 1
+
+jg1cyx  rule · settled   An irreconcilable conclusion is disclosed, stated as held irreconcilable
+  in: Contradiction at publication
+  | An irreconcilable conclusion is disclosed too, stated as held irreconcilable.
+
+jp8djv  rule · settled   A withdrawal waiting in the inbox holds publication
+  in: Common ground › The parties › People who are not members, and the inbox › Consent and the protection of a source (jgdprv): The team is never the first to make a detail about a source more public. What may be shown about a source, how a source consents or withdraws, how what is held of a source is locked in a team's copy, and what is never logged.
+  why: A source's withdrawal must not be outrun by a publication.
+  | A withdrawal waiting in the inbox holds any publication that names the source, a scheduled one included, until a member records it: withdrawal is never lost to a queue.
+
+k8qf1p  rule · settled   A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+  in: The work › Action › Opposition, holds and what stays inside › What stays inside (env0xc): The scopes of confidentiality, the counsel matter, a member's own role as a source, and what a published record of actions may hold.
+  | A counsel matter is a project of its own. Only its members see counsel's correspondence and dates. It is never published or used as evidence. Its packets are marked privileged, with a warning on sharing outside.
+
+kjh8hf  rule · settled   A newer version in a project the caller cannot see is not in the history that caller reads
+  in: The work › Content and extraction › Content: the unit the record points at › When the document changes › Pinning and the member's choice (qae2fd): Every reference stays pinned to the capture it was made against until a member moves it.
+  | A newer version inside a project the caller cannot see is not in the history that caller reads, and the answer says its history is the one visible to the caller.
+
+km2fmf  rule · settled   The team's slug is public, written once, and its identity in everything signed
+  in: The work › Publication and import › The published case and its readers › The team's public identity (nb52nx): How the team is named and shown in public: its slug, its display name, a verified domain, its logo, what kind of team it is, and its owners' public signing keys. An administrator sets the display name, domain and logo.
+  | The team's short name (its slug) is public and written once. It is the team's identity in everything signed. A document the copy creates carries the store's recorded producing team, whatever a caller wrote.
+
+kmjrr7  rule · settled   For a published case, only its owners are told, once, and the case is never altered
+  in: Notices
+  | For a published case, the case's owners (the members who can publish a new edition) are told once, when a cited part is affected or undetermined. Other members and the public are not told. The published case is never marked or altered.
+
+kr2j97  rule · settled   Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  in: Engineering › The coding standard (8d8r8x): The coding standard.
+  why: Workers reuse an isolate across requests and drop unawaited work when a response ends; a clock and randomness passed in make tests deterministic, which keeps tests free of load; foundations built without Workers types stay pure by construction.
+  | No mutable module-level state outlives a request. Every promise is awaited or handed to `waitUntil`. Code reads the clock and draws randomness only through interfaces it is given. Foundations compile without the Workers types.
+
+mb132s  rule · settled   An item carries its basis, and one about a public body shows how it was derived or says it cannot
+  in: The work › Standing intent and monitoring › Handling an item (p8qng3): Where an item's options and words come from, what it carries, what handling it does for each class, muting, acting on a selection, and how items reach members.
+  | An item carries its basis. An item asserting something about a public body shows how it was derived, or says that it cannot.
+
+mtb4xp  rule · settled   A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  in: Withdrawal
+  why: A court may order a publication deleted for cause.
+  | An owner of the project may delete a whole published edition from the team's copy only where a court order names the whole edition and requires that it be deleted. An order that names one document in it is no ground for that, nor is material in it that is unlawful to possess: the document alone is destroyed, and the edition stays. An order that only seals, redacts or removes something from view is no ground for deleting anything. A signed docket entry gives the ground, and the edition's number and fingerprint stay with a stamp saying that it was deleted and why. Each edition is deleted by an entry of its own. A later edition without what the order names can be published, and it can refer to the deleted one and discuss the reason. Before the owner acts, Civicsmith tells them that the whole edition goes and what a later edition could restore. It tells them too that deleting reaches the team's own copy alone, since a published case may already have been copied, imported by other teams, or referred to in other publications and filings; and that the hosting provider may be able, for a time, to restore what was deleted.
+
+ngdkqw  rule · settled   What has already crossed stays crossed
+  in: The work › Publication and import › Publication is one-way, and what crosses › Who publishes, and what crosses (kabevt): What crosses to the public with a signed case, what never crosses by itself, what opens of a hidden project's thinking, and what a case says about a finding it shares with others. Who publishes is in the common ground: the publisher is the owner whose signature commits the case.
+  | What has already crossed stays crossed.
+
+p4f8rw  design · settled   A package asks for looking; a member or the assistant does it; a member's act decides
+  in: How the assistant's work reaches the record
+  why: The asking package must always be able to tell a proposal from an act, whoever did the work.
+  | A package that needs looking done asks for it. The looking is done by a member through the interface, or by the assistant in a run a member started. The assistant's result is a proposal. A member's act decides. The asking package receives a member's authored act either way, and can always tell a proposal from an act. Work that is routed is work that produces proposals; a member's authored act is never routed.
+
+p5p0rd  rule · settled   Every part of the system that runs unattended assumes it can be stopped at any instant
+  in: Recovery from interruption, and overlapping runs
+  why: Every platform worth using stops a routine mid-flight. A system that needs its cleanup code to run will lose or duplicate work.
+  | Every part of the system that runs unattended assumes it can be stopped at any instant, with no cleanup code running.
+
+q7x94s  rule · settled   When an objective or question names a person in no public role, the member is warned at the act, and decides
+  in: The work › Inquiry and investigation › The project as an investigation › People, and a member's own matter (hf783n): Whom an investigation may concern, what the system may gather about a person, whom a case may name, and how a member's own matter with a public body is helped without exposing the private person concerned.
+  | No investigation has as its subject a private person's private life. When an objective or question names a person in no public role, the member is warned at the act, and decides.
+
+q97db6  design · settled   Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
+  in: The work › Action › Plans, infractions and recognition › Scenarios, keeping the plan, and closing it (2thfsk): How the chosen options are laid out in scenarios, how a plan is kept as it goes, paused and closed, and what a closed plan keeps.
+  | Harm is addressed by a member's statement for each part. A member's act puts a dated outcome entry on the published case's docket at once, and the determination goes with the case's next edition. Members may draw on a closed plan's summary for the case's next edition. At close, the plan asks what the team would do differently, and the planning run reads the answer when the team plans again.
+
+sdgnch  rule · settled   Each consumer's wake and due are asked afresh at every firing, every arming and every start
+  in: Recovery from interruption, and overlapping runs
+  | Each consumer's wake and due are asked afresh at every firing, every arming and every start, from its owner's durable state.
+
+sqnf2v  principle · settled   No jurisdiction in the product's code
+  in: Foundation › Principles › The design doctrine › The product's boundaries (p1bnwx): These hold whatever is built. What the product always does, and never does, whatever the feature.
+  why: The framework is location-neutral.
+  | No jurisdiction is written into the product's code. What is particular to a place is data.
+
+t3mrhk  convention · settled   Standing
+  in: The docket
+  | The right to have one's responses listed on a case's public docket.
+
+t5w5rx  rule · settled   What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  in: Withdrawal
+  why: An order is not complied with while the words it names can still be read.
+  | What a court order removes, redacts, seals or requires deleted is no longer shown to readers: in the edition it names, in every other published edition that carries the same document or the same words, and in the docket. A document is the same in whichever form it is carried, sealed or plain, so an order that names one form reaches the other. An order that names a whole edition and nothing more particular reaches that edition, and what a later edition repeats of it; other cases and docket entries that use the same documents or words stay readable, unless the owner names a document, a sentence or an entry in the order's docket entry. Each edition reached keeps its number, its fingerprint and its stamps, is stamped with the order, and carries a note of what was done and why, which says which order it was. The edition's conclusions aren't changed, even where what was removed supported them. Copies that others made of the case aren't the team's to reclaim or adjust. The bytes are withheld from readers, not destroyed. Where the order requires that something be deleted, it is withheld everywhere at once all the same. An owner may then destroy a document it names in each edition that carries it, and the edition stays; an edition is deleted whole only where the order names the whole edition.
+
+ta9082  rule · settled   The subject named in a case has standing, and a team may grant it to others
+  in: The docket
+  | The subject named in a case has standing. A team may grant standing to others by a signed entry with a reason. A grant gives exactly the subject's rights, is permanent for what the holder has already submitted, and a later withdrawal of standing covers only future submissions.
+
+vkn739  rule · settled   No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  in: Admission
+  | No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A member may keep a home address or phone number in their own private notes. Home addresses and phone numbers are never published, with two exceptions. A home address printed in a document that a published case carries may be left visible there by a member who gives a reason. Otherwise it is covered in the copy the case carries. A person's phone number printed in such a document is covered in that copy too, and is not left visible. In a response to a published case, the sender's own home address is published as they sent it, once they were told so; a response with anyone else's is listed as received, and the sender is asked to send it again without the address. A town or a neighborhood is not an address in this sense.
+  | 
+  | A captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.
+
+vvqztt  rule · settled   Whether a cited passage survives into a newer capture is computed, never stored
+  in: The work › Content and extraction › Content: the unit the record points at › When the document changes › Whether a cited passage survives (x3p2vf): How the record answers whether a cited passage survives into a newer capture: when it is asked, how the relation is graded, and what an undetermined answer must say.
+  why: A proposal that cannot be stored cannot be mistaken for a move.
+  | Whether a cited passage survives into a newer capture is computed and stored nowhere. It is computed when a newer capture is admitted, to decide the notices, and afresh when a member asks at the citation.
+
+w6sevv  rule · settled   A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  in: The work › Understanding › Contradiction: finding, presenting and resolving › Genuine conflicts, and conflicts across projects (nyt6ht): What follows when a conflict is genuine, and how the conclusions of different projects meet, including projects that cannot see each other.
+  | If a conflict with a side in a project the member may not see remains at publication, the publishing act says so and tells the publishing member that it will be highlighted. The publication states that the finding rests on a side in conflict with a record not shown, never naming the hidden project or its content.
+
+wphg6m  rule · settled   A limit the team publishes is a bound it holds, counted in the same transaction as the write
+  in: The doorbell's limits
+  | A limit the team publishes is a bound it holds. It is published with its method, and counted in the same transaction as the write.
+
+x05w58  rule · settled   Any member files to the team's record; only an owner places an entry in public, with their registered key
+  in: What the docket must list, and how it travels
+  | Any member files to the team's record. Only an owner of the project places an entry in public, signing with their registered key.
+
+x5344y  design · provisional   Every package declares its scope, and the store hands out handles by scope
+  in: Architecture › Storage and scale › What the split asks of the kernel contracts (azre2v): The store, the record and authority each promise something about scope; if those promises are written for one database, every package built on them is reopened when level 2 arrives. What the kernel's contracts promise so that the record can be split without any package noticing. The package entries implement these.
+  | Every package declares its scope in its contract (head, corpus, meaning, project or published) and lives in exactly one, except `kernel/record`, which keeps bundle tables in every scope. `kernel/store` hands out handles by scope: a package cannot name another scope's tables, and cannot tell whether two scopes share an object.
+
+xcmqr9  rule · settled   The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
+  in: Timelines
+  | The team's own acts and the record's own acts are not events. They keep their own histories and are read beside world events in the "what we did" lane.
+
+xx89t3  principle · settled   Every authored act is attributed
+  in: Foundation › Principles › The design doctrine › The four parties (6avppr): Both machine and member are fenced, by different things. The four parties: the machine, the member, evidence and reasoning, and what each may never do.
+  why: Standing behind an act means being named with it.
+  | Every authored act is attributed to the person who performed it.
+
+y34vs4  rule · settled   Only an authenticated member's act writes record state
+  in: Common ground › The record › One write path and its checks › Writers, callers and leases (5kcpsb): A write is trusted only as far as what made it is named and confined. Every write names what produced it; mechanical writers and callers who are not authenticated members are confined; the store enforces its own guarantees; components are built to be stopped at any instant; and a hold on a bundle expires by itself.
+  why: Record state must come from an act someone answers for; anything else is material for a member to act on.
+  | An operation reachable by a caller who is not an authenticated member takes no caller-supplied value that becomes record state. What such a caller sends is material held in an inbox, never an act, until a member acts on it. An authenticated member's act may carry content, and is held to the record's own checks (content addressing, compare-and-swap on its base, append-only history, the gate).
+
+yq38zd  rule · settled   A withdrawal is never lifted; standing behind the case again needs a new edition
+  in: Withdrawal
+  | A withdrawal is never lifted. Standing behind the case again needs a new edition.
+
+yq4kcs  rule · settled   Only the submitter redacts its own material
+  in: The docket
+  | Only the submitter redacts its own material. The team never redacts what others submit, and may decline any submission that contains redactions. A home address in a response is no exception. The sender's own is published as they sent it, and they are told so before they send; a sender who wasn't told is asked first. A response with anyone else's home address in it is listed as received, without its text, and the sender is asked to send it again without the address. A response with a person's telephone number in it, the sender's own too, is listed as received in the same way.
+
+ytjbfz  rule · settled   A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+  in: What the docket must list, and how it travels
+  | A subject's reply that names a private person is listed as received, by date, without its text and with the reason. The subject is asked to resend it without the name. The team trims nothing.
+
+yw3b6b  rule · settled   A hidden project answers as an id that names nothing
+  in: Common ground › The parties › Projects as a focus on the record › What a caller who cannot see a project is told (1kk40s): A hidden project is protected only if every answer is the answer for nothing. How acts, reads and refusals answer a caller who may not see a project.
+  why: Any difference in the answer would disclose the project.
+  | Every act and every read that names a hidden project answers a caller who cannot see it exactly as it answers an id that names nothing.
+
+yz1ber  rule · settled   There are no confidential docket entries
+  in: The docket
+  | There are no confidential entries. An entry is public whole, or it is not on the public docket.
+
+zefg95  rule · settled   Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
+  in: The work › Intake and capture › Received material: uploads and the doorbell › The doorbell: knocks and pulling (qfhazf): The one route in that needs no account, what a knock may change, and how a member pulls one into the record.
+  | A knock is not a capture. Nothing leaves the inbox except by a signed-in member, who pulls it, discards it or returns it to new, recorded with when and by whom. Where the team has turned the gatekeeper on, it may discard, and only discard; what it discards is kept and may be returned as any other.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record; p3t6zb Shared rules

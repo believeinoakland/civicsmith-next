@@ -1,0 +1,547 @@
+[
+  {
+    "id": "n2f3eaxjk",
+    "package": "77db6r",
+    "kind": "requirement",
+    "subject": "zk136v",
+    "since": "c2zjx0jrk",
+    "sources": [
+      "c2zjx0jrk"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:52:08.586Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2zjx0jrk",
+    "diff": {
+      "before": {
+        "key": "zk136v",
+        "parent": "2aqnzs",
+        "pos": 2,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Extent",
+        "why": "",
+        "body": "Which part of a document a piece of content is: one grammar for every kind of extent, the form a person reads, what is refused, and how a bound is checked.",
+        "status": "current"
+      },
+      "after": {
+        "key": "zk136v",
+        "parent": "2aqnzs",
+        "pos": 2,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Extent",
+        "why": "",
+        "body": "Which part of a document a piece of content is: one grammar for every kind of extent, the form a person reads, what is refused, and how a bound is checked.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2zjx0jrk",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "n96btrkz8",
+    "package": "77db6r",
+    "kind": "requirement",
+    "subject": "edp59j",
+    "since": "c2zjx0jrk",
+    "sources": [
+      "c2zjx0jrk"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:52:08.586Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2zjx0jrk",
+    "diff": {
+      "before": {
+        "key": "edp59j",
+        "parent": "2aqnzs",
+        "pos": 3,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Identity and lifetime",
+        "why": "",
+        "body": "How a piece of content gets its identity, when it comes into being, and what happens to it when its capture is read again or captured anew.",
+        "status": "current"
+      },
+      "after": {
+        "key": "edp59j",
+        "parent": "2aqnzs",
+        "pos": 3,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Identity and lifetime",
+        "why": "",
+        "body": "How a piece of content gets its identity, when it comes into being, and what happens to it when its capture is read again or captured anew.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2zjx0jrk",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nad84j5ae",
+    "package": "77db6r",
+    "kind": "requirement",
+    "subject": "9z1tka",
+    "since": "c2zjx0jrk",
+    "sources": [
+      "c2zjx0jrk"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:52:08.586Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2zjx0jrk",
+    "diff": {
+      "before": {
+        "key": "9z1tka",
+        "parent": "2aqnzs",
+        "pos": 7,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A member's transcription",
+        "why": "",
+        "body": "A member may type what a part of a document says. The typing is authored text: how its fidelity is stated, how it is raised, and where reading ends and meaning begins.",
+        "status": "current"
+      },
+      "after": {
+        "key": "9z1tka",
+        "parent": "2aqnzs",
+        "pos": 7,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A member's transcription",
+        "why": "",
+        "body": "A member may type what a part of a document says. The typing is authored text: how its fidelity is stated, how it is raised, and where reading ends and meaning begins.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2zjx0jrk",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "ncxb8e1dp",
+    "package": "77db6r",
+    "kind": "requirement",
+    "subject": "jg5gxb",
+    "since": "c2zjx0jrk",
+    "sources": [
+      "c2zjx0jrk"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:52:08.586Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2zjx0jrk",
+    "diff": {
+      "before": {
+        "key": "jg5gxb",
+        "parent": "2aqnzs",
+        "pos": 6,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Grades on the content axis",
+        "why": "",
+        "body": "The two graded facts that bound what a leg citing content may claim, how OCR and an unmeasured step bear on them, and attestation, which verifies text without entering the cap arithmetic.",
+        "status": "current"
+      },
+      "after": {
+        "key": "jg5gxb",
+        "parent": "2aqnzs",
+        "pos": 6,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Grades on the content axis",
+        "why": "",
+        "body": "The two graded facts that bound what a leg citing content may claim, how OCR and an unmeasured step bear on them, and attestation, which verifies text without entering the cap arithmetic.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2zjx0jrk",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nd8k721aw",
+    "package": "77db6r",
+    "kind": "requirement",
+    "subject": "thpndn",
+    "since": "c2zjx0jrk",
+    "sources": [
+      "c2zjx0jrk"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:52:08.586Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2zjx0jrk",
+    "diff": {
+      "before": {
+        "key": "thpndn",
+        "parent": "2aqnzs",
+        "pos": 10,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A member's own knowledge",
+        "why": "",
+        "body": "A member's firsthand observation as evidence: its grade, how it is attributed in a published case, and what it counts for at each level of attribution.",
+        "status": "current"
+      },
+      "after": {
+        "key": "thpndn",
+        "parent": "2aqnzs",
+        "pos": 10,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A member's own knowledge",
+        "why": "",
+        "body": "A member's firsthand observation as evidence: its grade, how it is attributed in a published case, and what it counts for at each level of attribution.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2zjx0jrk",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nfafq4zzx",
+    "package": "77db6r",
+    "kind": "requirement",
+    "subject": "77db6r",
+    "since": "c2zjx0jrk",
+    "sources": [
+      "c2zjx0jrk"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:52:08.586Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2zjx0jrk",
+    "diff": {
+      "before": {
+        "key": "77db6r",
+        "parent": "ywmjnp",
+        "pos": 6,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/renditions`: what is made from a document and is never evidence",
+        "why": "Together with `slice/content` it passes the size that a contract is held to.",
+        "body": "What is made from a document and is never evidence itself: the picture of a part, a translation, a covered photo, and the copies that travel in a published case, with what a covered copy covers and the secret that seals its original. The pieces that everything cites are `slice/content`'s. Until `slice/content` is split, this package only passes on items of that one, and implements the same entries.",
+        "status": "current"
+      },
+      "after": {
+        "key": "77db6r",
+        "parent": "ywmjnp",
+        "pos": 6,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/renditions`: what is made from a document and is never evidence",
+        "why": "Together with `slice/content` it passes the size that a contract is held to.",
+        "body": "What is made from a document and is never evidence itself: the picture of a part, a translation, a covered photo, and the copies that travel in a published case, with what a covered copy covers and the secret that seals its original. The pieces that everything cites are `slice/content`'s, which this package asks and which asks it nothing.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2zjx0jrk",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/renditions/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nfardqpwj",
+    "package": "77db6r",
+    "kind": "requirement",
+    "subject": "t8dwf6",
+    "since": "c2zjx0jrk",
+    "sources": [
+      "c2zjx0jrk"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:52:08.586Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2zjx0jrk",
+    "diff": {
+      "before": {
+        "key": "t8dwf6",
+        "parent": "2aqnzs",
+        "pos": 8,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A portion means only that portion",
+        "why": "",
+        "body": "A citation of a portion earns only from what is in it. A connection points at the mention in each document that established it, and a member may choose which mention is on point.",
+        "status": "current"
+      },
+      "after": {
+        "key": "t8dwf6",
+        "parent": "2aqnzs",
+        "pos": 8,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A portion means only that portion",
+        "why": "",
+        "body": "A citation of a portion earns only from what is in it. A connection points at the mention in each document that established it, and a member may choose which mention is on point.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2zjx0jrk",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "ng8nan3r8",
+    "package": "77db6r",
+    "kind": "requirement",
+    "subject": "660qhs",
+    "since": "c2zjx0jrk",
+    "sources": [
+      "c2zjx0jrk"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:52:08.586Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2zjx0jrk",
+    "diff": {
+      "before": {
+        "key": "660qhs",
+        "parent": "2aqnzs",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Narrowing",
+        "why": "",
+        "body": "How a reference that starts at the whole document becomes more specific: the machine proposes candidate passages, labeled as machine work, and a member narrows.",
+        "status": "current"
+      },
+      "after": {
+        "key": "660qhs",
+        "parent": "2aqnzs",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Narrowing",
+        "why": "",
+        "body": "How a reference that starts at the whole document becomes more specific: the machine proposes candidate passages, labeled as machine work, and a member narrows.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2zjx0jrk",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nnqaqqxfy",
+    "package": "77db6r",
+    "kind": "requirement",
+    "subject": "r1a66b",
+    "since": "c2zjx0jrk",
+    "sources": [
+      "c2zjx0jrk"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:52:08.586Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2zjx0jrk",
+    "diff": {
+      "before": {
+        "key": "r1a66b",
+        "parent": "2aqnzs",
+        "pos": 11,
+        "kind": "group",
+        "standing": "settled",
+        "title": "When the document changes",
+        "why": "",
+        "body": "A reference stays with the version of the document it was made against. When a newer version is found, the member is notified where the update affects the referenced content, and chooses whether the reference moves to the newer version or stays on the earlier one. How the record decides whether a cited passage survives, who is told, and what the member's choice records.",
+        "status": "current"
+      },
+      "after": {
+        "key": "r1a66b",
+        "parent": "2aqnzs",
+        "pos": 11,
+        "kind": "group",
+        "standing": "settled",
+        "title": "When the document changes",
+        "why": "",
+        "body": "A reference stays with the version of the document it was made against. When a newer version is found, the member is notified where the update affects the referenced content, and chooses whether the reference moves to the newer version or stays on the earlier one. How the record decides whether a cited passage survives, who is told, and what the member's choice records.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2zjx0jrk",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "ntey0m35a",
+    "package": "77db6r",
+    "kind": "requirement",
+    "subject": "r1czn0",
+    "since": "c2zjx0jrk",
+    "sources": [
+      "c2zjx0jrk"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:52:08.586Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2zjx0jrk",
+    "diff": {
+      "before": {
+        "key": "r1czn0",
+        "parent": "2aqnzs",
+        "pos": 9,
+        "kind": "group",
+        "standing": "settled",
+        "title": "The machine's part",
+        "why": "",
+        "body": "What the machine may do with content, and when what it made counts. How the machine's proposed connections are graded, how it labels its work, and what it may never do are common to all the assistant's work: see The parties › The assistant.",
+        "status": "current"
+      },
+      "after": {
+        "key": "r1czn0",
+        "parent": "2aqnzs",
+        "pos": 9,
+        "kind": "group",
+        "standing": "settled",
+        "title": "The machine's part",
+        "why": "",
+        "body": "What the machine may do with content, and when what it made counts. How the machine's proposed connections are graded, how it labels its work, and what it may never do are common to all the assistant's work: see The parties › The assistant.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2zjx0jrk",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nw843f4dd",
+    "package": "77db6r",
+    "kind": "requirement",
+    "subject": "x6yftd",
+    "since": "c2zjx0jrk",
+    "sources": [
+      "c2zjx0jrk"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:52:08.586Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2zjx0jrk",
+    "diff": {
+      "before": {
+        "key": "x6yftd",
+        "parent": "2aqnzs",
+        "pos": 1,
+        "kind": "group",
+        "standing": "settled",
+        "title": "What content is",
+        "why": "",
+        "body": "What content is, what it belongs to, what points at it, and the forms it does not take.",
+        "status": "current"
+      },
+      "after": {
+        "key": "x6yftd",
+        "parent": "2aqnzs",
+        "pos": 1,
+        "kind": "group",
+        "standing": "settled",
+        "title": "What content is",
+        "why": "",
+        "body": "What content is, what it belongs to, what points at it, and the forms it does not take.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2zjx0jrk",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  }
+]

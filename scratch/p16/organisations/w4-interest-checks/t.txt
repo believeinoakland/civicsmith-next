@@ -1,0 +1,149 @@
+(node:15356) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:15363) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:15363) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: checks.cases.ts
+    # Subtest: a check is data, versioned by each definition, and its condition is refused off its lists or past two hops
+    ok 1 - a check is data, versioned by each definition, and its condition is refused off its lists or past two hops
+      ---
+      duration_ms: 479.717857
+      type: 'test'
+      ...
+    # Subtest: until the hypothesis test is registered a check is refused hypotheses_unreadable; outside a session not_a_member
+    ok 2 - until the hypothesis test is registered a check is refused hypotheses_unreadable; outside a session not_a_member
+      ---
+      duration_ms: 329.617205
+      type: 'test'
+      ...
+    # Subtest: an administrator who sees a project they never joined does not switch its checks, and does once they have joined
+    ok 3 - an administrator who sees a project they never joined does not switch its checks, and does once they have joined
+      ---
+      duration_ms: 257.780994
+      type: 'test'
+      ...
+    # Subtest: only a joined participant holding contribute switches a check; only an administrator records a gate
+    ok 4 - only a joined participant holding contribute switches a check; only an administrator records a gate
+      ---
+      duration_ms: 235.437953
+      type: 'test'
+      ...
+    # Subtest: the machine runs a check over the record, its results shown only past a gate, switched on, to whoever sees every input
+    ok 5 - the machine runs a check over the record, its results shown only past a gate, switched on, to whoever sees every input
+      ---
+      duration_ms: 286.272548
+      type: 'test'
+      ...
+    # Subtest: how many people a check counted is told as the reader may see them
+    ok 6 - how many people a check counted is told as the reader may see them
+      ---
+      duration_ms: 245.779333
+      type: 'test'
+      ...
+    # Subtest: a check says of whom it did not read every fact, to whoever may see that there are more
+    ok 7 - a check says of whom it did not read every fact, to whoever may see that there are more
+      ---
+      duration_ms: 722.105789
+      type: 'test'
+      ...
+    # Subtest: a cut read that only what a reader may not see led to is not told to them, and one a second way led to is
+    ok 8 - a cut read that only what a reader may not see led to is not told to them, and one a second way led to is
+      ---
+      duration_ms: 941.456608
+      type: 'test'
+      ...
+    # Subtest: what a pass did not read is told once it ends, and until then as the last one left it
+    ok 9 - what a pass did not read is told once it ends, and until then as the last one left it
+      ---
+      duration_ms: 1326.961294
+      type: 'test'
+      ...
+    # Subtest: a result that holds only by a sector read from a document the reader may not see is withheld from them
+    ok 10 - a result that holds only by a sector read from a document the reader may not see is withheld from them
+      ---
+      duration_ms: 232.208451
+      type: 'test'
+      ...
+    # Subtest: a check with an event at an end matches by whom the event names, and one put off comes after nothing
+    ok 11 - a check with an event at an end matches by whom the event names, and one put off comes after nothing
+      ---
+      duration_ms: 388.840961
+      type: 'test'
+      ...
+    # Subtest: two events are one result however many they both name, and two that name different entities match by a line between them
+    ok 12 - two events are one result however many they both name, and two that name different entities match by a line between them
+      ---
+      duration_ms: 319.302082
+      type: 'test'
+      ...
+    # Subtest: a result resting on who took part in an event is withheld from a reader who may see the event and not that
+    ok 13 - a result resting on who took part in an event is withheld from a reader who may see the event and not that
+      ---
+      duration_ms: 336.861089
+      type: 'test'
+      ...
+    # Subtest: the checks work within their budget at each firing, resuming where they stopped, and count once the pass ends
+    ok 14 - the checks work within their budget at each firing, resuming where they stopped, and count once the pass ends
+      ---
+      duration_ms: 263.560366
+      type: 'test'
+      ...
+    # Subtest: a position and when a result was found tell a reader only of what they may see, and so does the order by it
+    ok 15 - a position and when a result was found tell a reader only of what they may see, and so does the order by it
+      ---
+      duration_ms: 389.754371
+      type: 'test'
+      ...
+    # Subtest: an order judged by the day of an event that bounds a line is shown to whoever reads that day, and to no one else
+    ok 16 - an order judged by the day of an event that bounds a line is shown to whoever reads that day, and to no one else
+      ---
+      duration_ms: 284.839583
+      type: 'test'
+      ...
+    # Subtest: a match that several lines lead to is told once, by the first a reader sees, whatever is held that they may not see
+    ok 17 - a match that several lines lead to is told once, by the first a reader sees, whatever is held that they may not see
+      ---
+      duration_ms: 447.448636
+      type: 'test'
+      ...
+    # Subtest: after a merge of events, when a result was found is the same whether or not an attestation is hidden from the reader
+    ok 18 - after a merge of events, when a result was found is the same whether or not an attestation is hidden from the reader
+      ---
+      duration_ms: 392.720361
+      type: 'test'
+      ...
+    # Subtest: within so many days is counted on local days
+    ok 19 - within so many days is counted on local days
+      ---
+      duration_ms: 268.138411
+      type: 'test'
+      ...
+    # Subtest: a version that another follows while a pass is under way is evaluated whole by that pass
+    ok 20 - a version that another follows while a pass is under way is evaluated whole by that pass
+      ---
+      duration_ms: 235.727609
+      type: 'test'
+      ...
+    # Subtest: a second start over the same holds is refused, the position reader is filled once, and what the checks hold is for administrators
+    ok 21 - a second start over the same holds is refused, the position reader is filled once, and what the checks hold is for administrators
+      ---
+      duration_ms: 263.771523
+      type: 'test'
+      ...
+    1..21
+ok 1 - checks.cases.ts
+  ---
+  duration_ms: 10713.662395
+  type: 'test'
+  ...
+1..1
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11821.107396

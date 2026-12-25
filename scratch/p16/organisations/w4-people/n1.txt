@@ -1,0 +1,9 @@
+13 open notices stand in the way of a merge:
+  4c80v3  substrate/organisations, which the unit changes: n210vpge2 (expunge), n6tqctckp (identityOf), n3vszsy56 (EXPORT_CLASSES), nqqnswfyb (4c80v3), nwdcwq305 (vkn739), nv3n4x2k5 (TextMalformed)
+  b1cjnn  kernel/ops: nhn74j751 (RefusedWhy)
+  3va2xz  kernel/record: ngswt7a4y (promote)
+  gas6th  kernel/store: n7amrn1aa (xvmk0h), nth26ce81 (j69h1r), nr81awws3 (7jqj2r)
+  ngy87k  substrate/entities: nxztk9rnq (vkn739)
+  bb0wwv  substrate/money: nppthsxwd (TextMalformed)
+Read each with `canon notices <package>`. Take those on a package the unit changes in the unit itself. Have the
+others settled first, and close each with `canon notices-done <id> --by <pr>`; then ask again.

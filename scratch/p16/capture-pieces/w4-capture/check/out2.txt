@@ -1,0 +1,105 @@
+(node:10921) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:10927) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:10927) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: two.cases.ts
+    # Subtest: depth none
+    not ok 1 - depth none
+      ---
+      duration_ms: 1407.152895
+      type: 'test'
+      location: '/home/user/w4-capture/tools/workers-test/suite.ts:120:17'
+      failureType: 'testCodeFailure'
+      error: 'none limit 3 | 1: ok | 2: ok | 3: ok | 4: container_too_deep'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        two.cases.ts:16:9
+        ../../../../../../../../home/user/w4-capture/tools/workers-test/cases.ts:36:9
+      ...
+    # Subtest: depth purge
+    not ok 2 - depth purge
+      ---
+      duration_ms: 242.781713
+      type: 'test'
+      location: '/home/user/w4-capture/tools/workers-test/suite.ts:120:17'
+      failureType: 'testCodeFailure'
+      error: 'purge limit 3 | 1: ok | 2: ok | 3: ok | 4: container_too_deep'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        two.cases.ts:16:9
+        ../../../../../../../../home/user/w4-capture/tools/workers-test/cases.ts:36:9
+      ...
+    # Subtest: depth expunge
+    not ok 3 - depth expunge
+      ---
+      duration_ms: 256.458863
+      type: 'test'
+      location: '/home/user/w4-capture/tools/workers-test/suite.ts:120:17'
+      failureType: 'testCodeFailure'
+      error: 'expunge limit 3 | 1: ok | 2: ok | 3: ok | 4: container_too_deep'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        two.cases.ts:16:9
+        ../../../../../../../../home/user/w4-capture/tools/workers-test/cases.ts:36:9
+      ...
+    # Subtest: lowered after open
+    not ok 4 - lowered after open
+      ---
+      duration_ms: 216.896555
+      type: 'test'
+      location: '/home/user/w4-capture/tools/workers-test/suite.ts:120:17'
+      failureType: 'testCodeFailure'
+      error: 'before C lowered=true unprotected=true by=ann | after C lowered=false unprotected=true by=ann'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        two.cases.ts:27:11
+        ../../../../../../../../home/user/w4-capture/tools/workers-test/cases.ts:36:9
+      ...
+    # Subtest: null from the reader for one gone
+    not ok 5 - null from the reader for one gone
+      ---
+      duration_ms: 283.697873
+      type: 'test'
+      location: '/home/user/w4-capture/tools/workers-test/suite.ts:120:17'
+      failureType: 'testCodeFailure'
+      error: 'given: B lowered=false unprotected=false by=ann -> B lowered=false unprotected=false by=ann | browser: B lowered=false unprotected=false by=ann -> B lowered=false unprotected=false by=ann | signed: B lowered=false unprotected=false by=ann -> C lowered=true unprotected=false by=ann'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        two.cases.ts:38:11
+        ../../../../../../../../home/user/w4-capture/tools/workers-test/cases.ts:36:9
+      ...
+    # Subtest: same archive at many places
+    not ok 6 - same archive at many places
+      ---
+      duration_ms: 25743.595115
+      type: 'test'
+      location: '/home/user/w4-capture/tools/workers-test/suite.ts:120:17'
+      failureType: 'testCodeFailure'
+      error: '50: kept 8773 | 100: kept 17373 | 150: kept 25973 | 200: kept 34573'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        two.cases.ts:46:11
+        ../../../../../../../../home/user/w4-capture/tools/workers-test/cases.ts:36:9
+      ...
+    1..6
+not ok 1 - two.cases.ts
+  ---
+  duration_ms: 29571.91271
+  type: 'test'
+  location: '/home/user/w4-capture/tools/workers-test/suite.ts:100:3'
+  failureType: 'subtestsFailed'
+  error: '6 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 7
+# suites 0
+# pass 0
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 30235.389242

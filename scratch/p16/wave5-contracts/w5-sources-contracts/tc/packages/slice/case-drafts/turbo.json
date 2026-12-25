@@ -1,0 +1,41 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": ["$TURBO_EXTENDS$", "!test/**/{copies,moving,readers,writing}.{test,cases}.ts"]
+    },
+    "test:writing": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{case-drafts,copies,declared,keeping,moving,proposals,readers,removing,shapes}.{test,cases}.ts"
+      ]
+    },
+    "test:copies": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{case-drafts,declared,keeping,moving,proposals,readers,removing,shapes,writing}.{test,cases}.ts"
+      ]
+    },
+    "test:readers": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{case-drafts,copies,declared,keeping,moving,proposals,removing,shapes,writing}.{test,cases}.ts"
+      ]
+    },
+    "test:moving": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{case-drafts,copies,declared,keeping,proposals,readers,removing,shapes,writing}.{test,cases}.ts"
+      ]
+    }
+  }
+}

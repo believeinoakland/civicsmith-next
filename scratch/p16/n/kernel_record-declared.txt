@@ -1,0 +1,7 @@
+n2jkf3f68  requirement  zvg7vw  Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way  (open)
+  change cfc11wdxt: Harvest map §6 item 598 (a) (Bob, 25 December 2026, "As recommended." on qnyhe57s7): a litigation hold also covers what prompted it, and the notices about it.
+    body before:
+      Any member who can see an action, an entry, a case or a project may place a litigation hold on it with a reason, and a member may release it the same way. A hold on a project covers the records that name it as their focus. It also covers a policy captured from that project's confidential material.
+    body now:
+      Any member who can see an action, an entry, a case or a project may place a litigation hold on it with a reason, and a member may release it the same way. A hold on a project covers the records that name it as their focus. It also covers a policy captured from that project's confidential material. Every hold covers what prompted it as well, with its document, such as a lawyer's letter that nobody had filed under the action, or a filing on a case's public docket; and the notices recorded as sent about the hold.
+  cited at: packages/kernel/record-declared/contract.ts (FocusReader), packages/kernel/record-declared/contract.ts ((file)), packages/kernel/record-declared/src/readers.ts (registerFocusReader), packages/kernel/record-declared/test/declared.test.ts (a type's owner alone says, once and at startup, what its files name, its focus and who limits and releases it)

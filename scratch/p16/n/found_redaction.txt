@@ -1,0 +1,7 @@
+nt7d13ah1  requirement  n86pp6  `found/redaction`: redacted copies of files, each proved by reading it back  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Makes a copy of a PDF, an office or OpenDocument file, a text, a web page or a picture from which marked places are gone, from its text, its hidden parts and its earlier saved states. It opens and reads its own copy before it answers, and refuses any file it cannot prove clean. It says what else the copy leaves out. Who may redact, the log and the original are `intake/capture`'s.
+    body now:
+      Makes a copy of a PDF, an office or OpenDocument file, a text, a web page or a picture from which marked places are gone, from its text, its hidden parts and its earlier saved states. It opens and reads its own copy before it answers, and refuses any file it cannot prove clean. It says what else the copy leaves out. Who may redact and the log are `intake/withholding`'s; the original is `intake/capture`'s.
+  cited at: packages/found/redaction/CLAUDE.md (package)

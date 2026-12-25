@@ -1,0 +1,82 @@
+(node:29208) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:29214) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# cgroup working set is at least 90% of the memory limit (12828 of 13673 MiB) (CgroupV1("/sys/fs/cgroup/memory/process_api/01a2ab89-85a3-759e-8ec8-960fb70dea2e/claude-code-bash"))
+# (node:29214) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: program.cases.ts
+    # Subtest: every package starts, every table that travels is read and every one made from others is made again
+    ok 1 - every package starts, every table that travels is read and every one made from others is made again
+      ---
+      duration_ms: 3045.657501
+      type: 'test'
+      ...
+# {"event":"started","build":"cases","milliseconds":2222}
+    # Subtest: a request is held to its form, its size and its own site before any package is asked
+    ok 2 - a request is held to its form, its size and its own site before any package is asked
+      ---
+      duration_ms: 2922.088417
+      type: 'test'
+      ...
+    # Subtest: each request with no credential, or one that is none, is counted once at every address of the program's own
+    ok 3 - each request with no credential, or one that is none, is counted once at every address of the program's own
+      ---
+      duration_ms: 2838.703284
+      type: 'test'
+      ...
+# {"event":"started","build":"cases","milliseconds":2941}
+    # Subtest: a document's task reaches a member's feed under the questions that rest on it, by their own words
+    ok 4 - a document's task reaches a member's feed under the questions that rest on it, by their own words
+      ---
+      duration_ms: 4441.546604
+      type: 'test'
+      ...
+# {"event":"not_started","build":"cases","code":"app/plane: refused at start: source_key_malformed","error":"Error","at":["    at kept6 (file:///home/user/w4-people/packages/app/plane/script.js:266119:9)","    at compose3 (file:///home/user/w4-people/packages/app/plane/script.js:267573:3)","    at async file:///home/user/w4-people/packages/app/plane/script.js:268942:26","    at async started (file:///home/user/w4-people/packages/app/plane/script.js:269153:3)","    at async a program missing what it needs to start says so to every request, and changes nothing (file:///home/user/w4-people/packages/app/plane/script.js:269486:41)","    at async Cases.run (file:///home/user/w4-people/packages/app/plane/script.js:47626:9)"]}
+# {"event":"not_started","build":"cases","code":"app/plane: refused at start: seal_key_missing","error":"Error","at":["    at kept6 (file:///home/user/w4-people/packages/app/plane/script.js:266119:9)","    at compose3 (file:///home/user/w4-people/packages/app/plane/script.js:267545:75)","    at file:///home/user/w4-people/packages/app/plane/script.js:268942:32","    at Object.blockConcurrencyWhile (file:///home/user/w4-people/packages/app/plane/script.js:269148:18)","    at \#start (file:///home/user/w4-people/packages/app/plane/script.js:268939:36)","    at new Store (file:///home/user/w4-people/packages/app/plane/script.js:268935:21)","    at started (file:///home/user/w4-people/packages/app/plane/script.js:269152:17)","    at a program missing what it needs to start says so to every request, and changes nothing (file:///home/user/w4-people/packages/app/plane/script.js:269494:27)"]}
+# {"event":"not_started","build":"cases","code":"app/plane: refused at start: seal_key_missing","error":"Error","at":["    at kept6 (file:///home/user/w4-people/packages/app/plane/script.js:266119:9)","    at compose3 (file:///home/user/w4-people/packages/app/plane/script.js:267545:75)","    at file:///home/user/w4-people/packages/app/plane/script.js:268942:32","    at Object.blockConcurrencyWhile (file:///home/user/w4-people/packages/app/plane/script.js:269148:18)","    at \#start (file:///home/user/w4-people/packages/app/plane/script.js:268939:36)","    at new Store (file:///home/user/w4-people/packages/app/plane/script.js:268935:21)","    at started (file:///home/user/w4-people/packages/app/plane/script.js:269152:17)","    at a program missing what it needs to start says so to every request, and changes nothing (file:///home/user/w4-people/packages/app/plane/script.js:269494:27)"]}
+# {"event":"not_started","build":"cases","code":"app/plane: refused at start: seal_key_missing","error":"Error","at":["    at kept6 (file:///home/user/w4-people/packages/app/plane/script.js:266119:9)","    at compose3 (file:///home/user/w4-people/packages/app/plane/script.js:267545:75)","    at file:///home/user/w4-people/packages/app/plane/script.js:268942:32","    at Object.blockConcurrencyWhile (file:///home/user/w4-people/packages/app/plane/script.js:269148:18)","    at \#start (file:///home/user/w4-people/packages/app/plane/script.js:268939:36)","    at new Store (file:///home/user/w4-people/packages/app/plane/script.js:268935:21)","    at started (file:///home/user/w4-people/packages/app/plane/script.js:269152:17)","    at a program missing what it needs to start says so to every request, and changes nothing (file:///home/user/w4-people/packages/app/plane/script.js:269494:27)"]}
+    # Subtest: a program missing what it needs to start says so to every request, and changes nothing
+    ok 5 - a program missing what it needs to start says so to every request, and changes nothing
+      ---
+      duration_ms: 2813.736444
+      type: 'test'
+      ...
+# {"event":"not_started","build":"cases","code":null,"error":"Error","at":["    at Proxy.<anonymous> (file:///home/user/w4-people/packages/app/plane/script.js:269504:76)","    at bindKernel (file:///home/user/w4-people/packages/app/plane/script.js:266135:19)","    at compose3 (file:///home/user/w4-people/packages/app/plane/script.js:267548:24)","    at file:///home/user/w4-people/packages/app/plane/script.js:268942:32","    at Object.blockConcurrencyWhile (file:///home/user/w4-people/packages/app/plane/script.js:269148:18)","    at \#start (file:///home/user/w4-people/packages/app/plane/script.js:268939:36)","    at new Store (file:///home/user/w4-people/packages/app/plane/script.js:268935:21)","    at started (file:///home/user/w4-people/packages/app/plane/script.js:269152:17)"]}
+# {"event":"started","build":"cases","milliseconds":2620}
+    # Subtest: a start that failed for a reason that passed is tried again, and an alarm that comes meanwhile is not taken as run
+    ok 6 - a start that failed for a reason that passed is tried again, and an alarm that comes meanwhile is not taken as run
+      ---
+      duration_ms: 13339.899897
+      type: 'test'
+      ...
+# {"event":"started","build":"cases","milliseconds":2893}
+# {"event":"request_failed","path":"/api/ask","error":"Error","at":["    at Object.pull (file:///home/user/w4-people/packages/app/plane/script.js:269542:64)","    at the alarm is healed after every request, one that failed and one that came just before the last healing among them (file:///home/user/w4-people/packages/app/plane/script.js:269542:18)","    at async Cases.run (file:///home/user/w4-people/packages/app/plane/script.js:47626:9)"]}
+    # Subtest: the alarm is healed after every request, one that failed and one that came just before the last healing among them
+    ok 7 - the alarm is healed after every request, one that failed and one that came just before the last healing among them
+      ---
+      duration_ms: 19694.446159
+      type: 'test'
+      ...
+    # Subtest: the entry gives the object what the platform says of a caller and never what the caller says, and pages to the interface
+    ok 8 - the entry gives the object what the platform says of a caller and never what the caller says, and pages to the interface
+      ---
+      duration_ms: 33.97752
+      type: 'test'
+      ...
+    1..8
+ok 1 - program.cases.ts
+  ---
+  duration_ms: 57569.919828
+  type: 'test'
+  ...
+1..1
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 59002.622561

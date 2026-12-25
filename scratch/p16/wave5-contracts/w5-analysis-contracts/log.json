@@ -1,0 +1,195 @@
+{
+ "log": [
+  [
+   "substrate-datasets",
+   "DrawKey",
+   "a table's rows are drawn from too"
+  ],
+  [
+   "substrate-datasets",
+   "CaptureRead",
+   "both take the reader"
+  ],
+  [
+   "substrate-datasets",
+   "CaptureReader",
+   "both take the reader"
+  ],
+  [
+   "substrate-datasets",
+   "SlotClosed",
+   "both packages refuse by it"
+  ],
+  [
+   "substrate-datasets",
+   "HypothesisTest",
+   "both take the test"
+  ],
+  [
+   "substrate-datasets",
+   "bindingResolver",
+   "the handle; the holder's name"
+  ],
+  [
+   "substrate-datasets",
+   "rosterSource",
+   "the handle; a source goes by its holder's name"
+  ],
+  [
+   "substrate-datasets",
+   "writeMoneyFromTable",
+   "a consumer goes by its package's name"
+  ],
+  [
+   "substrate-datasets",
+   "SetUnknown",
+   "a table's rows are drawn from; what a call sees of a draw is said once"
+  ],
+  [
+   "substrate-datasets",
+   "RecordedDraw",
+   "`h1g4tx`, `n72b7t8zg`: a row is named by its table and its row; the same"
+  ],
+  [
+   "substrate-datasets",
+   "DrawRefused",
+   "a table's rows are drawn from too"
+  ],
+  [
+   "substrate-datasets",
+   "recordDraw",
+   "`h1g4tx`, `n72b7t8zg`; what the act does, and its new reads rest on"
+  ],
+  [
+   "substrate-datasets",
+   "Visit",
+   "`p14-subjects-3`: an observation is held as a document of its author's; a row is an item too"
+  ],
+  [
+   "substrate-datasets",
+   "Estimate",
+   "a table's rows are drawn from too; a row is an item too"
+  ],
+  [
+   "substrate-analysis",
+   "ANALYSIS_READINGS",
+   "tables' captures are named by datasets' readings; item 556 and `ncn421v2n`"
+  ],
+  [
+   "substrate-analysis",
+   "Analysis",
+   "there are two"
+  ],
+  [
+   "substrate-analysis",
+   "AnalysisStart",
+   "datasets and `NormBindings` are read; entities and organisations are read by nothing here; the same; `w4-norms-contracts`: `binds` takes it; a pattern's switch alone asks it"
+  ],
+  [
+   "substrate-analysis",
+   "startAnalysis",
+   "tables and the ingest are datasets', patterns another package's; the order of starting; the same"
+  ],
+  [
+   "substrate-analysis",
+   "registerHypothesisTest",
+   "sets and money bindings are datasets'"
+  ],
+  [
+   "substrate-analysis",
+   "RecomputeDiffers",
+   "`n89fb96g0`"
+  ],
+  [
+   "substrate-analysis",
+   "acceptCalculation",
+   "`n89fb96g0`, `dd3db8`, `jcjy2y`; the same"
+  ],
+  [
+   "substrate-analysis",
+   "Recompute",
+   "`dd3db8` has the differing result named, and an acceptance refused names it here; the same"
+  ],
+  [
+   "substrate-analysis",
+   "LintKind",
+   "`nsj5sx3s1`, `w44jb0`; the same"
+  ],
+  [
+   "substrate-analysis",
+   "Workbook",
+   "every kind is looked for now; the same; `n89fb96g0`: the comment would else deny what acceptance does; the code's own name"
+  ],
+  [
+   "substrate-analysis",
+   "acceptAnalysisProposal",
+   "the act is another package's"
+  ],
+  [
+   "substrate-analysis",
+   "analysesResting",
+   "datasets tells of its own (\"What a limited document leaves behind\" of the drawing); the same; patterns are another package's"
+  ],
+  [
+   "substrate-patterns",
+   "PatternResult",
+   "`understanding.md`, \"Smaller\"; item 551; the same; the holder's name"
+  ],
+  [
+   "substrate-patterns",
+   "PatternUnknown",
+   "`patternNoticedBy` takes a version"
+  ]
+ ],
+ "new": {
+  "substrate-datasets": [
+   "DATASETS_PACKAGE",
+   "DATASETS_READINGS",
+   "Datasets",
+   "DatasetsStart",
+   "RegistrationRefused",
+   "startDatasets",
+   "registerHypothesisTest",
+   "TableGiven",
+   "tablesHeld",
+   "MoneyRolesGiven",
+   "ObservedGiven",
+   "DrawMade",
+   "DrawnThing",
+   "readDraw",
+   "drawsFrom",
+   "TableWhole",
+   "tableWhole",
+   "setWhole",
+   "DrawStanding",
+   "DrawWhole",
+   "drawWhole",
+   "CountedRef",
+   "CountedGradeWhy",
+   "CountedFacts",
+   "countedOf",
+   "SupersessionId",
+   "supersessionsOf",
+   "supersessionSeen",
+   "TableTaking",
+   "takeUpTable",
+   "CountedOutside",
+   "datasetsResting",
+   "datasetsOutside"
+  ],
+  "substrate-analysis": [
+   "CalculationGiven",
+   "WorkbookUnchecked",
+   "WorkbookGiven"
+  ],
+  "substrate-patterns": [
+   "patternNoticedBy",
+   "PATTERNS_PACKAGE",
+   "PATTERNS_READINGS",
+   "Patterns",
+   "PatternsStart",
+   "RegistrationRefused",
+   "startPatterns"
+  ]
+ }
+}

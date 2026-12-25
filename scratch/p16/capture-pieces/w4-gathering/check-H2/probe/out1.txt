@@ -1,0 +1,403 @@
+(node:9877) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9883) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9883) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+▶ p1.cases.ts
+  ✖ P1 page asked twice (2941.946295ms)
+  ✖ P2 undo lets files go (1675.681801ms)
+  ✖ P3 take-over of one cut off (1145.123706ms)
+cgroup working set is at least 90% of the memory limit (12562 of 13673 MiB) (CgroupV1("/sys/fs/cgroup/memory/process_api/01a2ab89-85a3-759e-8ec8-960fb70dea2e/claude-code-bash"))
+  ✖ P4 cut off while its parts come signed in (1477.526336ms)
+  ✖ P5 cut back while the part is asked (1898.152437ms)
+  ✖ P6 what the plan keeps of an address cut back (296.242062ms)
+  ✖ P7 the requests of a run and of an act, cut back (3972.336997ms)
+  ✖ P9 two at one part (1109.2852ms)
+  ✖ P10 one refused of a member who left (250.113982ms)
+  ✖ P13 withdrawn while the browser is down (234.310085ms)
+  ✖ P8 what an archive is asked (4273.992271ms)
+✖ p1.cases.ts (21499.635357ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 0
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22458.256147
+
+✖ failing tests:
+
+test at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/suite.ts:120:17
+✖ P1 page asked twice (2941.946295ms)
+  Error: PROBE [
+   [
+    "https://city.example.org/minutes",
+    "http://timestamp.digicert.com",
+    "http://timestamp.sectigo.com",
+    "http://rfc3161.ai.moda",
+    "https://city.example.org/minutes",
+    "https://city.example.org/seal.png"
+   ]
+  ]
+      at p1.cases.ts:9:31
+      at p1.cases.ts:26:5
+      at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/suite.ts:120:17
+✖ P2 undo lets files go (1675.681801ms)
+  Error: PROBE [
+   {
+    "one": {
+     "st": "waiting",
+     "ref": null,
+     "doc": null,
+     "out": 0,
+     "br": "browser_full",
+     "a": "https://city.example.org/minutes"
+    },
+    "named": [],
+    "code": "opening_over",
+    "after": {
+     "st": "waiting",
+     "ref": null,
+     "doc": null,
+     "out": 0,
+     "br": "browser_full",
+     "a": "https://city.example.org/minutes"
+    },
+    "named2": [],
+    "held": [
+     "null",
+     "{\"held\":\"page\",\"source\":{\"through\":{\"route\":\"publisher\"},\"ob"
+    ],
+    "err": null,
+    "end": {
+     "st": "captured",
+     "ref": null,
+     "doc": "INFO-2026-15a5vhaq328jnyvn",
+     "out": 0,
+     "br": null,
+     "a": "https://city.example.org/minutes"
+    },
+    "sent": 3
+   }
+  ]
+      at p1.cases.ts:9:31
+      at p1.cases.ts:43:5
+      at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/suite.ts:120:17
+✖ P3 take-over of one cut off (1145.123706ms)
+  Error: PROBE [
+   {
+    "t": {
+     "st": "waiting",
+     "ref": null,
+     "doc": null,
+     "out": 0,
+     "br": null,
+     "a": "https://city.example.org/plan.pdf"
+    },
+    "sent": 2,
+    "look": null,
+    "req": [
+     {
+      "looks": null,
+      "attempted": null,
+      "state": "working",
+      "member": "bo"
+     }
+    ]
+   }
+  ]
+      at p1.cases.ts:9:31
+      at p1.cases.ts:54:5
+      at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/suite.ts:120:17
+✖ P4 cut off while its parts come signed in (1477.526336ms)
+  Error: PROBE [
+   {
+    "b": {
+     "st": "needs_login",
+     "ref": null,
+     "doc": "INFO-2026-4c97unj6whv7fcy7",
+     "out": 1,
+     "br": "browser_full",
+     "a": "https://city.example.org/minutes"
+    },
+    "err": "Error: the call was cut off",
+    "mid": {
+     "st": "working",
+     "ref": null,
+     "doc": "INFO-2026-4c97unj6whv7fcy7",
+     "out": 1,
+     "br": null,
+     "a": "https://city.example.org/minutes"
+    },
+    "end": {
+     "st": "refused",
+     "ref": null,
+     "doc": "INFO-2026-4c97unj6whv7fcy7",
+     "out": 0,
+     "br": null,
+     "a": "https://city.example.org/minutes"
+    },
+    "whole": [
+     {
+      "rendered": null,
+      "partsHeld": 0,
+      "partsNotHeld": [
+       {
+        "why": "deferred",
+        "count": 1
+       }
+      ],
+      "outstanding": 0,
+      "shell": false
+     }
+    ],
+    "items": [
+     "stopped_here"
+    ]
+   }
+  ]
+      at p1.cases.ts:9:31
+      at p1.cases.ts:68:5
+      at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/suite.ts:120:17
+✖ P5 cut back while the part is asked (1898.152437ms)
+  Error: PROBE [
+   {
+    "err": "AssertionError [ERR_ASSERTION]: a consumer threw\n    at new AssertionError (node-internal:internal_assertionerror:427:15)\n    at strict.deepStrictEqual (node-internal:internal_assert:276:11)\n    at Object.settle3 [as settle] (file:///tmp/claude-0/s/952222146101/scratchpad/capture-pieces/w4-gathering/check-H2/probe/script.js:67415:14)\n    at async P5 cut back while the part is asked (file:///tmp/claude-0/s/952222146101/scratchpad/capture-pieces/w4-gathering/check-H2/probe/script.js:67834:7)\n    at async Cases.run (file:///tmp/claude-0/s/952222146101/scratchpad/capture-pieces/w4-gathering/check-H2/probe/script.js:20:9)[\"capture-continue\"]",
+    "done": true,
+    "parts": [
+     {
+      "address": "https://city.example.org/search/seal",
+      "kind": "image",
+      "held": null,
+      "why": "address_cut_back",
+      "reused": false,
+      "document": null,
+      "heldFrom": null
+     },
+     {
+      "address": "https://city.example.org/seal.png",
+      "kind": "image",
+      "held": null,
+      "why": null,
+      "reused": false,
+      "document": null,
+      "heldFrom": null
+     }
+    ]
+   }
+  ]
+      at p1.cases.ts:9:31
+      at p1.cases.ts:79:5
+      at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/suite.ts:120:17
+✖ P6 what the plan keeps of an address cut back (296.242062ms)
+  Error: PROBE [
+   {
+    "plan": [
+     "{\"version\":\"found/html-capture plan 1\",\"base\":\"https://city.example.org/minutes\",\"docBase\":\"https://city.example.org/minutes\",\"limits\":{\"count\":400,\"partBytes\":8388608,\"budgetBytes\":67108864,\"cssDepth\":2},\"platform\":{\"ceiling\":0,\"margin\":0,\"spent\":0},\"queue\":[{\"ref\":\"https://city.example.org/search/seal?q=words\",\"kind\":\"image\",\"where\":\"img[src]\",\"depth\":1,\"from\":null,\"against\":\"https://city.example.org/minutes\",\"region\":\"body\",\"regionBasis\":\"default\",\"owner\":null},{\"ref\":\"https://city.example.org/seal.png\",\"kind\":\"image\",\"where\":\"img[src]\",\"depth\":1,\"from\":null,\"against\":\"https://city.example.org/minutes\",\"region\":\"body\",\"regionBasis\":\"default\",\"owner\":null}],\"records\":[],\"refToUrl\":[],\"chrome\":[],\"pending\":null,\"outstanding\":[],\"links\":[],\"asOf\":null,\"attempted\":0,\"discovered\":0,\"spent\":0,\"platformHit\":false,\"observedCeiling\":null,\"overBound\":0,\"references\":2}"
+    ],
+    "parts": [
+     {
+      "address": "https://city.example.org/search/seal",
+      "kind": "image",
+      "held": null,
+      "why": "address_cut_back",
+      "reused": false,
+      "document": null,
+      "heldFrom": null
+     },
+     {
+      "address": "https://city.example.org/seal.png",
+      "kind": "image",
+      "held": null,
+      "why": null,
+      "reused": false,
+      "document": null,
+      "heldFrom": null
+     }
+    ]
+   }
+  ]
+      at p1.cases.ts:9:31
+      at p1.cases.ts:88:5
+      at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/suite.ts:120:17
+✖ P7 the requests of a run and of an act, cut back (3972.336997ms)
+  Error: PROBE [
+   [
+    [
+     "member",
+     "https://city.example.org/plan.pdf",
+     "waiting",
+     0
+    ],
+    [
+     "run",
+     "https://city.example.org/search?q=words",
+     "captured",
+     0
+    ],
+    [
+     "act",
+     "https://city.example.org/search?q=words&n=2",
+     "waiting",
+     0
+    ]
+   ]
+  ]
+      at p1.cases.ts:9:31
+      at p1.cases.ts:100:5
+      at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/suite.ts:120:17
+✖ P9 two at one part (1109.2852ms)
+  Error: PROBE [
+   [
+    [
+     "captured",
+     "INFO-2026-0jpzzd9g3he8hi3o",
+     "ARRV-2026-mf9xzc2gjk118xda"
+    ],
+    [
+     "already_held",
+     "INFO-2026-0jpzzd9g3he8hi3o",
+     "ARRV-2026-poe10lnuot9sc0z3"
+    ]
+   ],
+   {
+    "ok": true,
+    "value": {
+     "outcome": "already_held",
+     "document": "INFO-2026-0jpzzd9g3he8hi3o",
+     "arrival": null,
+     "capture": "caf98df6d64f00dfe74b19b85f2d03fd76616c17ec56edb3238409c02df11c03",
+     "confirmed": "same_bytes",
+     "served": null,
+     "grade": {
+      "letter": "B",
+      "by": null,
+      "lowered": false,
+      "unprotected": false,
+      "rests": "page",
+      "coAttested": false,
+      "owed": [
+       "timestamp"
+      ],
+      "gap": "no_replayable_archive"
+     }
+    }
+   }
+  ]
+      at p1.cases.ts:9:31
+      at p1.cases.ts:110:5
+      at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/suite.ts:120:17
+✖ P10 one refused of a member who left (250.113982ms)
+  Error: PROBE [
+   {
+    "b0": "request_unknown",
+    "b1": "request_standing",
+    "b2": "request_unknown"
+   }
+  ]
+      at p1.cases.ts:9:31
+      at p1.cases.ts:122:5
+      at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/suite.ts:120:17
+✖ P13 withdrawn while the browser is down (234.310085ms)
+  Error: PROBE [
+   {
+    "st": "withdrawn",
+    "ref": null,
+    "doc": null,
+    "out": 0,
+    "br": "browser_down",
+    "a": "https://city.example.org/plan.pdf"
+   }
+  ]
+      at p1.cases.ts:9:31
+      at p1.cases.ts:129:5
+      at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/suite.ts:120:17
+✖ P8 what an archive is asked (4273.992271ms)
+  Error: PROBE [
+   {
+    "ok": true,
+    "value": {
+     "outcome": "going_on",
+     "request": "CREQ-2026-6bd5ba0afc3af495",
+     "doing": "waiting",
+     "until": "2026-12-22T10:30:00.000Z",
+     "browser": null
+    }
+   },
+   [
+    "https://city.example.org/plan.pdf",
+    "https://city.example.org/minutes",
+    "http://city.example.org/minutes",
+    "https://web.archive.org/cdx/search/cdx?url=city.example.org%2Fminutes&output=json&fl=timestamp%2Coriginal%2Cmimetype%2Cstatuscode%2Cdigest&to=20261222093000&limit=-1000&matchType=exact",
+    "https://web.archive.org/web/https://city.example.org/minutes"
+   ]
+  ]
+      at p1.cases.ts:9:31
+      at p1.cases.ts:136:5
+      at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }

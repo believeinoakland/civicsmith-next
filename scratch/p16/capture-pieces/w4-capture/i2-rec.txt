@@ -1,0 +1,78 @@
+/** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
+ *  call's context and an event, and sets the re-evaluation flag, with its instant and the event, on every bundle held
+ *  where the hold is with a live or severed edge to the source, one hop and no further, a restricted bundle the caller
+ *  may not see included; returns what it reached (`Cascaded`), or refuses. The source is a bundle that the caller may
+ *  see, held where the hold is or in a team-wide scope, as a published edition withdrawn is to a question that cites
+ *  it; a row of a row kind another package registered that its owner's resolver answers held and seen under the call's
+ *  context; or any row of a kind the hold's own package registered, which its owner names whether or not the call sees
+ *  it, since an act on what the caller sees, or a purge, can leave a moved row seen through nothing the caller sees.
+ *  Otherwise it refuses and nothing is flagged; so it does, whatever the source, through a hold opened on a project the
+ *  caller does not see. Set off in a team-wide scope, it is kept in that scope's feed of cascades in the same commit,
+ *  wherever its source is held and whether or not anything was flagged. Which cause fits which source is the caller's to
+ *  say: the record judges none.
+ *
+ *  Each call is a new event, which the record cannot tell from one set off before: a bundle re-evaluated since is
+ *  flagged again, one still flagged keeps its flag, gains the event (`ReevaluationFlag`'s `later`) and is answered as
+ *  flagged, and the feed holds both. So an event is set off once, in one scope. One that some scope's feed holds already
+ *  is replayed elsewhere (`replayCascade`), never set off there again; one no feed holds, as when the source's owner
+ *  sets off none, is set off by the package that learns of it, in the transaction that marks it done, so that a run
+ *  repeated does not set it off twice. */
+// canon: cqpe2q, byg757, 75741y, tnxf4b, b6n2zv, evhzgm, 39qx6c, yw3b6b, jhfs3f
+export const cascade: (
+  hold: RecordHold,
+  tx: Transaction,
+  ctx: CallContext,
+  event: CascadeEvent,
+) => Outcome<Cascaded, BundleUnknown>;
+
+/** Takes a package's hold and a row's order in one of that package's own lists (a whole number from 0; any other is a
+ *  defect and throws), and returns the position a reader is shown for it, which tells neither the order nor how many
+ *  rows lie between it and another; `null` until the hold's scope has recorded its first change, before which the
+ *  package has no bundle for a row to be about. Made under a key the scope keeps, and each package's own: the same
+ *  order gives the same position at every call, and another in another package. It is for a list whose rows some reader
+ *  may not see. */
+// canon: dcw5xt, m3nb22
+export const positionShown: (hold: RecordHold, order: number) => number | null;
+
+/** Takes a package's hold and a position `positionShown` gave that package in the hold's scope, and returns the row's
+ *  order, or `null` for a number that is no position. A number made up reads as an order no row need have. */
+// canon: dcw5xt
+export const positionRead: (hold: RecordHold, position: number) => number | null;
+
+/** A bundle held and seen: its type, the project it is recorded under (or `null`), whether its live version is released
+ *  for use (`UseReader`; always, where it holds no large file), and, while it is not, why. Both are judged each time
+ *  they are read from the value, not when it was made, so a caller that asks only whether the bundle is seen pays
+ *  nothing for them. A new citation of a bundle not in use is refused by the package that takes it; reading a fact
+ *  already held on it is not. The answer can be withdrawn, so nobody stores it. A document in use may still be one
+ *  nothing can be cited from now (`NotCitable`), which `readPassage` alone tells. */
+// canon: 81qzj2, b1pq6n
+export type HeldBundle = {
+  readonly held: "bundle";
+  readonly type: ObjectTypeName;
+  readonly project: Id<string> | null;
+  readonly inUse: boolean;
+  readonly heldFor: ForeignCode | UsesUnreadable | null;
+};
+
+/** What a cascade answers: the bundles it flagged that the caller may see; the dependents it saw held in another
+ *  team-wide scope, which its commit cannot flag and which it names so that the event is not silent for them, only
+ *  those the caller may see; and the project scopes whose dependents it read, which are the hold's own project when the
+ *  hold is opened on one and none otherwise: a dependent held in any other project's scope is neither flagged nor
+ *  named. A cascade set off in a team-wide scope reaches the dependents held in every other scope through the feed that
+ *  keeps it (`cascadesSetOff`). */
+// canon: tnxf4b
+export type Cascaded = {
+  readonly flagged: readonly Id<string>[];
+  readonly unreached: readonly Id<string>[];
+  readonly projectsRead: readonly Id<string>[];
+};
+
+---- what they refer to
+
+/** No bundle of that id is held where the hold reaches, or the caller may not see it (its project's, or, for a
+ *  team-wide bundle restricted to named projects and not released, none of them, is in the caller's sight), or it was
+ *  removed by a gated deletion; the three are not told apart. A deleted bundle's history stays readable through
+ *  `bundleHistory`. */
+export type BundleUnknown = "bundle_unknown";
+
+of other contracts: kernel/record-declared RecordHold CascadeEvent UsesUnreadable, kernel/store Transaction, kernel/ops CallContext ForeignCode, kernel/grammar Outcome ObjectTypeName Id

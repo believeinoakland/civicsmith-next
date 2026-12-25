@@ -1,0 +1,90 @@
+qer7m9  group · settled   Readings, and reading every document whole
+  in: The work › Content and extraction › Content: the unit the record points at (2aqnzs): It is where a grade becomes specific, and what makes a published case checkable: a stranger is shown the passage, not told which file to read. Content is a reference to a part of a captured document, up to and including the whole. It is the unit everything else in the record points at: a leg, a citation and a connection each point at content, never at "a document" as such. What a finding may claim depends on which passage it rests on and how that passage's text was produced. Both of the product's measures of success pass through it: raising the grade of connections, and removing the work of chasing references between documents by hand.  Here: what content is, how an extent is named, content's identity and lifetime, narrowing, the chain that produced its text, the grades on the content axis and attestation, a member's transcription, what a portion may earn, the machine's part, a member's own knowledge, and what happens when a document changes.
+  | Every document is read whole and searchable, while interpretation is selective. A reading is one of the forms content takes; how the forms are reached, and how readings are kept and attributed.
+
+wwq7da  convention · settled   Reading
+  in: Readings, and reading every document whole
+  | What the machine believes a whole capture contains: entities with stable keys, and facts. One of the forms content takes.
+
+x48v7a  rule · settled   Every document is held whole and its text read whole, every part searchable and citable
+  in: Readings, and reading every document whole
+  | Every document a member supplies or captures is held whole and its text read whole, every part of it searchable and citable, each result marked with its kind. The rows of a public register brought in are held as tables: each can be searched for where the registers are searched, and cited, and enters no other search unless asked. A reading that is not yet whole says how far it was searched, and its passages can be cited once the first reading has ended. A limit that keeps a document from being read whole is stated to members with the file's size and the limit, and the document is never shown as read. A document that shows a picture whose words were not read, a picture beside text on a PDF page included, is said to be read in part, and says where. A picture served beside a web page is a document of its own: the page lists it, and its own reading says whether its words were read.
+
+2qbz34  rule · settled   Interpretation of structured data is selective, and what is interpreted is stated on the document page
+  in: Readings, and reading every document whole
+  | Interpretation of structured data (a sheet's typed cells, figures, entities) is selective, never all at intake, and what is interpreted, and for which investigation, is stated on the document page. An uninterpreted document is an intended state, not a backlog. The investigation is named only to a caller who may see it; to any other the part is shown as interpreted, with no reason.
+
+ekk9ac  rule · settled   What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
+  in: Readings, and reading every document whole
+  why: Interpretation follows the team's work, and a member decides what is interpreted.
+  | What is interpreted in a document, for every kind of file, is what a member opens or cites, and the parts a member deliberately asks to have interpreted for an investigation. The objective is that Civicsmith also proposes parts to interpret from the investigation's own words, without AI, each labeled a proposal and interpreted only once a member accepts it. These proposals are built in the beta if they test well on real documents, and otherwise right after it. The assistant's proposals wait for the multi-AI assistant. Nothing is interpreted merely because it is under a size.
+
+2dec2a  rule · settled   A reading is a form content takes, not what content is
+  in: Readings, and reading every document whole
+  | A reading is a form content takes. It is not what content is.
+
+ksyp4z  rule · settled   A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  in: Readings, and reading every document whole
+  | A reader that is absent, cannot run, or finds nothing yields a failed reading, recorded as such with its reason. It claims no change. A document is never emptied, and a failed reading is never backfilled with invented entities.
+
+1tgwkr  rule · settled   Derived values about a capture are dated opinions, never authoritative over the bytes
+  in: Readings, and reading every document whole
+  | Derived values about a capture are dated opinions, revisable, and never authoritative over the bytes. Raw bytes are never rewritten.
+
+8k2bkb  design · settled   The forms content takes
+  in: Readings, and reading every document whole
+  | Part of what the record holds is content-shaped, at different grains.
+  | 
+  | | Form | What it is | Grain | Can a reference point at it |
+  | |---|---|---|---|
+  | | Reading | What a capture contains. A failed or empty reader is recorded as failed, never filled in | Whole document | No |
+  | | Mention | A name or identifier as it appears, not yet resolved, with where it was read where the container itemizes its own text | Document; a position for PDF pages and office paragraphs; none for web pages | Through a connection's pair |
+  | | Term index | Every normalized term of a mention, so a name is never matched by a mix of two strings | Whole document | No; it returns documents as candidates |
+  | | Chain | How the text was produced | Per capture; per page for a mixed document | No |
+  | | Attestation | A member says the text matches the page | Region, page or document | It verifies text; it is not citable content |
+  | | Calibration | A dated measurement of an engine | None | Not content; content's staleness rule |
+  | | Structured dataset | A data file, hashed whole | Whole file | At the file only |
+  | | Structure | What a container yields when read: pages, paragraphs, cells, shapes, links, and the evidentiary envelope (tracked changes, comments, formulas beside values, hidden rows, sheets and slides) | Page, paragraph, cell, shape | Partly stored; the rest is produced again on demand |
+  | | Table | A table as content | A range of a workbook, a sheet, or a word-processing table and optionally one cell | Yes. Office containers only; a table on a PDF page is a page region |
+  | | Image | A figure, map, signature or photograph cited as itself | The embedded part's hash, or a page and region | Yes, cited as its bytes |
+  | | Indexed text unit | One searchable unit of a capture's text | Page, paragraph or slide | It is an address; content is made when someone cites it |
+  | | Content | The piece itself | Any extent | Yes |
+  | 
+  | A captured web page's own stylesheets and images are separate captures, and the rendered view is a rendition that says it is derived. Neither is content. A captured page runs no script when viewed.
+
+7kjcr1  design · settled   Reading provenance
+  in: Readings, and reading every document whole
+  | A reading says who read what: for each page, which method and which reader produced the text, and a digest of the exact text that was classified. Every distinct reading of a capture is kept, in order; none overwrites another. When a second reading disagrees with the first, the difference is attributed, for example that the OCR reader returned different text for page 1. A reading from before this was recorded reads "provenance undetermined" and is never inferred.
+
+3gm1nk  design · settled   How content is organized and reached
+  in: Readings, and reading every document whole
+  | Five things are done to content, at three grains.
+  | 
+  | | | At document grain | At the grain of mentions and meaning | At content grain |
+  | |---|---|---|---|
+  | | Add | Capture, receipt, then admission | Readings and chains once a document is released for use, with its references as they appear; mentions when a member opens, cites or asks; connections by their own acts | Made on first reference, by transcription, or by the machine's marking |
+  | | Search | The query language over record items | Legs and resolved mentions by query; the rest by fixed key | Passages by their text; content by kind, staleness, who made it, cap, last step and whether cited |
+  | | Refer | Item to item | A connection keeps the pair of mentions that set its grade | A leg points at content; a portion answers a connection grade where the mention is inside it |
+  | | Consume | The item's page; the rendered view | Fixed-key reads; a document's chain and attestations | A passage shown as content, with its human form; attested extents shown |
+  | | Observe | The observation log | The observation log | The content-axis state of each capture |
+  | 
+  | Search, the content-axis states and the observation log are retrieval's.
+
+trjac3  rule · settled   A workbook's sheet and a deck's speaker notes each have an indexed unit
+  in: Readings, and reading every document whole
+  | A sheet whose used range is known is an indexed unit, addressed by that range; a large one is carried in consecutive pieces and never cut. A deck's speaker notes are units of their own kind, beside the slide's.
+
+02qtem  rule · open   Text is stored twice, against the reason the search design was chosen
+  in: Readings, and reading every document whole
+  | The content-search design chose its mechanism partly because "text is stored once". As built, the text is stored twice. No entry decides it.
+
+0qey3p  rule · settled   A document awaiting its safety check reads "held for its safety check", never "not yet extracted"
+  in: Readings, and reading every document whole
+  | Reading and indexing wait for a clear file safety verdict. Until then a document's text state is "held for its safety check", with the reason, and it is shown to those who may see the document, without any text.
+
+gfggbf  rule · settled   A reading promises no finishing time: it shows its progress, an estimate marked "about", and a notice when it finishes or stops
+  in: Readings, and reading every document whole
+  why: A promised time the reading cannot keep misleads the member; progress and a final notice keep them informed.
+  | A document being read is given no promised finishing time. The member sees the reading's progress, an estimate marked "about" once one can be measured, and a notice when the reading finishes or stops.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record

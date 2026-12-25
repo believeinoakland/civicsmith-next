@@ -1,0 +1,239 @@
+##### 1-H1
+# capture, reading 1, part H1
+
+As the checker returned it.
+
+## H1-1
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/filing.ts:454-469 (the `same` test and `receipted`), 485-499; routes: src/uploads.ts:96-120 and 310-332, src/received.ts:136, 252, 300
+- Source: contract.ts:1161-1165 (`from` is "kept as their statement") and 1175-1179 (`copy` "is kept as stated, on the arrival's receipt"); canon 170x29 (the statement is kept as the member's words), 5ybmez (a pulled knock's source is identified by the knock's receipt), y8kt8x (custody and attestation), 3gq50j (the file's fingerprint and the headings dropped are kept), d69vjg
+
+SERIOUS: what a member states of a second bringing of the same bytes is lost for good. A second sighting gets no provenance receipt when an earlier receipt has the same route, source document, signed-in flag, protection, letter, member and address. The comparison ignores what was stated, and this package's `arrival` row has no column for any of it (tables.ts:97-147), so the statement is held nowhere once `spendUpload` removes the upload. Case 1: ann uploads a file `given` by "Alice, in hand" at letter B, then uploads the same bytes `given` by "Bob, in hand" at letter B. finishUpload answers `already_held`; "Bob" and his custody words are in no row and no receipt, and nothing tells ann. By the same rule these are lost too: for `in_person`, a second madeAt, device or setting, custody and attestation; for `own_browser`, a second began, means and CopyStated (as_sent or as_shown, takenAt, what was left out); for a pulled knock, the second knock's receipt id, where one member pulls two knocks of the same bytes; for a file in two teams' editions at one address, the second publisher and edition; for a register's part brought in again with the same rows, the new file's digest, its instant and the headings dropped. The arrival row then shows only that another arrival came. Found by reading; no probe was run. test/workers/filing.cases.ts:263 asserts that a like second bringing has `receipt: false`, and no case varies the giver.
+
+## H1-2
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/filing.ts:485-499 (`oweAttestations` is called only where `receipted`) and 645-681 (`secondSighting` never calls it); src/steps.ts:311 and 404-415
+- Source: contract.ts:803-807 (`captureAddress` takes "whether a public archive is asked to save the address too (`ArchiveSaveChoice`: the member's choice either way for this capture)"); canon 2vvmf0 ("the capturing member may choose either way for one capture"); `intake/fetch` `ArchiveSaveChoice` ("the capturing member's own choice for this one capture, either way")
+
+SERIOUS: a member's explicit choice to have a public archive save the address is silently dropped when the capture turns out to be a second sighting. Example: ann captures an address with `archiveSave: "declined"`, or with `team_setting` while that is off. Later she captures it again with `archiveSave: "ask"`. If the page is unchanged there are two paths. Same bytes: `same` finds her earlier receipt, so `receipted` is false and `oweAttestations` is not called. Source says unchanged: `fileUnchanged` goes to `secondSighting`, which has no archiveSave parameter at all. Either way no save is owed or asked, `grade.owed` doesn't list `archive_save`, and she is answered `already_held` with no sign that her act did nothing. The same holds for `askForCapture`, and for a StandingOrder whose member chose "ask". A stable public page is the ordinary case, so the choice works only where the bytes changed or the capturer has no earlier receipt there.
+
+## H1-3
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/advance.ts:150-156 (`giveUpOn`), 118-123 and 206-211 (`died`, `stumbled`); src/outcomes.ts:155-160
+- Source: canon 9vj5qy (a fact about the team's copy is never one about the source), cx8aw6, e7qaa1; contract.ts:710-725 (`NotCaptured`: "why, as `intake/fetch` says it") and 699-703
+
+SERIOUS, though rare: a failure of the team's own copy is recorded and told as the source's failure. When a request's calls were cut off, or threw, three times in a row, `giveUpOn` ends it with `notCaptured("source_failed")` (reason null) and records a look with the condition `source_unreachable`. The function's own comment says why it happens: "what it asks for may be what ends them". The source may have answered each time: `row.served` may already hold its whole body, with the calls dying while the file is judged, rendered or filed, or a defect here throwing. The member reads that the source failed, and the log of looks says for good that it was unreachable at that instant (`at` is then taken from `served.observed.at`, the instant it did answer). `BrowserStopped` exists so that the like fault of the browser "says nothing of the source"; here there is no such code, and the source is blamed. A sweep or watch that counts its own failures would count this as one.
+
+## H1-4
+
+- Marked serious by the checker: no (severity given: gap)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/rebuild.ts:98-107 (`name: null` for a part) against src/plan.ts:310-320 (`writePart`) and `insertOther`
+- Source: contract.ts:282-284 (`captureRebuild`: "Every file a document holds is told of again (`filesArrived`), as it was before"); contract.ts `FileArrived` ("the name and media type it came with")
+
+In a team's copy put back, a page's parts are not told of as they were before. When a part is taken up, the feed gives it the name read from the end of its address (`nameFrom`), and only a `served_page` has none. The rebuild gives every part `name: null`, though the part's address is in its row and gives the name again. So `intake/file-safety` receives the same file without its name in the copy put back.
+##### 1-H2
+# capture, reading 1, part H2
+
+As the checker returned it.
+
+## H2-1
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: packages/intake/capture/src/redact.ts:426-463; src/filing.ts:259-270 and 629-638; src/grade.ts:171-172
+- Source: contract.ts:2947-2950 (approveRedaction: the copy "tells nothing else of an original its reader may not see"); contract.ts:531-532 (GradeNote.by is null for a letter the record computed); canon 72kdx3 (limit the material itself, "not only the identity of who gave it"), canon ebkgzt
+
+SERIOUS. A redacted copy opened to the team tells everyone who received the confidential original. Three places carry it: (a) `grade.by`, because `grade_kept` keeps `letter_by` and noteOfArrival returns `{...grade_kept, rests: "original"}` whole; (b) `HeldCapture.askedFor`, because `askedFor: "as_its_source"` copies the original's PURPOSE rows with their asker onto the copy; (c) `weighing.by`, because the original's weigher is written on the copy. Probed: ann brings a file limited to TIPS for a team question and hands it to bo. bo redacts it and approves the copy with `copyTo: "team"`. dee, for whom the original answers `document_unknown`, is told of the copy `grade.by: "ann"`, `weighing.by: "ann"` and `askedFor: [{question, asker: "ann"}]`, though bo made and approved it. When the original itself is opened, "who brought it in" is announced first (`OpeningTells` "receiver"); approving a copy gives no such warning. The grade and the purposes are clear breaches. For the weighing, the contract does pass on the original's weighing, so only its `by` is in question, and test/workers/removing.cases.ts:444 asserts `by: "ann"`.
+
+## H2-2
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: packages/intake/capture/src/expunge.ts:229-237 and 340-346; src/archives.ts:267-277 (used by src/held.ts:256-270, src/filing.ts:329, src/limited.ts:424-430)
+- Source: contract.ts:2981-2985 (DocumentExpunged.stillHeld), 3115-3124 (holdersOf returns the documents that hold those bytes now, an archive included), 3398-3405 (CAPTURE_ITEMS), 1295-1299 (HeldOpenly); canon 3d7khy, 25dvvb, etn4a5
+
+SERIOUS, though it takes an unusual sequence. An archive stops counting as a holder of a file's bytes once the document cut from it is expunged. `entriesHolding` finds archives only through documents that still have the digest, and the fallback in `notHomes` needs a surviving shared home or a waiting file. Probed: cy brings an open zip with x.txt, filed as F, and F is expunged as confidential. The zip still holds the bytes, yet `holdersOf(digest)` goes from [F, archive] to []. Then: (1) ann uploads the same bytes limited to TIPS and is answered `captured`, not `held_openly`, though the team can still read them in the open archive. (2) bo uploads the same bytes openly and expunges that document as `unlawful_to_hold`. His `stillHeld` is empty and the archive's holder gets no To-do on that ground; cy has only the earlier `confidential` item. So unlawful bytes stay in the archive, and both the member and `intake/sources` are told nothing holds them.
+
+## H2-3
+
+- Marked serious by the checker: no (severity given: gap)
+- File: packages/intake/capture/src/links.ts:294-327 and 346-377
+- Source: contract.ts:2192-2200 (LinkVerdict, VerdictBasis); canon 216a0t, c3bj1m, nqys0w
+
+Two promised answers about a link are never given. No code writes the verdict `superseded`: `pointedAt` returns `contemporaneous` or null, and `writeVerdicts` otherwise writes `undetermined`. A watch that answers `false` (a change was found between the page's retrieval and the only held copy) is treated the same as `null`, so a copy known to be a different version reads as `undetermined`. No code writes the basis `archive` either; the comment at links.ts:295-296 says that route is not asked. So the third of the canon's four routes is missing, and `nqys0w` (offer the held capture labeled as a different version) can never apply.
+
+## H2-4
+
+- Marked serious by the checker: no (severity given: gap)
+- File: packages/intake/capture/src/rebuild.ts:90-103
+- Source: contract.ts:223-225 (captureRebuild: every file a document holds is told of again "as it was before"), 3225-3229 (FileArrived: the name it came with, and when)
+
+In a team's copy put back, a page's parts are not told of again as they were. `giveAgain` gives each part to the feed with `name: null`. When the part first landed it was given the name from its address (`writePart`, src/plan.ts:310-320, and `insertOther`, plan.ts:398-401, both by `nameFrom`). So `filesArrived` answers another `FileArrived.name` for every part after a restore, although the address is still in the row. The part's `at` (`fetched_at`) also differs from the instant first given (`state.instant()`).
+
+## H2-5
+
+- Marked serious by the checker: no (severity given: standard)
+- File: packages/intake/capture/src/filing.ts:92
+- Source: canon 253mer (a comment never carries process), canon t0er24
+
+The comment on `Filing.observed` says "as each route has it (R1's table, section 3)". That points to a working paper of the build which is not in the repository. It is process text, and a reader cannot follow it.
+##### 2-H1
+# capture, reading 2, part H1
+
+As the checker returned it.
+
+## H1-1
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: packages/intake/capture/src/settle.ts:203 (finishParts, its closePlan at :205); reached from settle.ts:171 (withdrawn, expired), src/refusals.ts:335 (an act no longer in force), src/advance.ts:457 (cutRequests); src/plan.ts:421 (closePlan)
+- Source: contract.ts:1058-1059 (withdrawCaptureRequest "stops what it has not done. What it captured stays as it is"); contract.ts:926 and :583-586 (the parts "may still be coming", and why a part is not held); canon mqs8ht (a failed supporting file is recorded as failed); canon pv4be6 (another member's public capture of the same address keeps it)
+
+SERIOUS. Stopping one member's request ends the parts of a page that another member's request is still bringing in, and the record then says those parts failed though nobody asked for them.
+
+Cause: a page has one plan, shared by every request that met it while it was open (steps.ts:382 gives each such request `parts`). finishParts closes that plan for the whole document and never looks for another request that still works it.
+
+Shown by a probe in workerd (scratchpad check-H1/test/h1.cases.ts, S1 and S1b). Ann captures a page whose image waits because the browser is full. A minute later Bo captures the same address and is told `already_held`. Bo withdraws his own request. At once Ann's request reads `captured`, `outstanding: 0`, `until: null`. The image is never asked for, even after the source serves it, and `partsOf` says `fetch_failed` for good. In the control, where Bo doesn't withdraw, the image is held.
+
+By reading, the same happens in three more cases:
+- a sweep or watch that met the same page is no longer in force (orderRefused);
+- a run's `needs_login` request on the page expires (endRequest);
+- a member marks their own signed-in capture of a page as paid: cutRequests closes the plan with `address_cut_back`, although cut.ts:128-130 takes care to spare a document that also came publicly.
+
+So what one member asked for is lost by another's act, and Ann is told something false. The mend should let go of one request's own work, and close the plan only where no other live request (waiting, captured with parts to come, or needs_login) is on that document.
+
+## H1-2
+
+- Marked serious by the checker: no (severity given: gap)
+- File: packages/intake/capture/src/settle.ts:166-198 (endRequest records no look for `withdrawn` or `expired`); src/refusals.ts:414-418 (failedOnce rests without a look); src/advance.ts:432 and :459
+- Source: contract.ts:812-813 ("whatever the source answered is recorded") and :820-824; contract.ts:714 ("the attempt is recorded"); canon c486z7 (an attempt made outside any project, where nothing comes in, is shown to the whole team); canon cx8aw6 (a capture failure is recorded as attempted and unavailable)
+
+An attempt that the source failed leaves no trace if its request then ends by withdrawal, expiry or a cut.
+
+failedOnce puts the request to rest for an hour, then a day, and writes no look. A look is written only by endWith or giveUpOn, at the third failure about 25 hours later. endRequest for `withdrawn` and `expired` writes none.
+
+Shown by a probe (S3). Ann, working in no project, captures an address that can't be reached and is told `going_on`, `waiting`. She withdraws it. After two days `looksUnder` answers nothing under `{kind: capture, document: null, project: null}` or under the request's id. So the team is never shown that the address was tried, when, or by whom, though the source was asked and failed. A request paused because its member left, or a run's that expired after real failures, leaves the same silence.
+
+Not marked serious: nothing false is said, and the request itself still stands for its owner.
+
+## H1-3
+
+- Marked serious by the checker: no (severity given: gap)
+- File: packages/intake/capture/src/tables.ts:508-511 (SPOOL and PIECE are not purge-exempt, while FILE, WAITING and WAITING_PAGE are); src/keep.ts:121-122 (putWhole takes a file held in `pieces` as held); src/keep.ts:394-409 (readBytes)
+- Source: contract.ts:1369-1372 (WaitingFiles: "A purge leaves them, as it leaves the inbox"); the task's mend (3); canon e7qaa1 (what cannot be established about held bytes is undetermined with its reason, never repaired by guess)
+
+A file waiting in the inbox can still be lost to a purge of the whole store, in one narrow case. The builder's account owns up to the case but understates its effect.
+
+If the same bytes were just uploaded in several parts (over 8 MiB) and the alarm has not yet made them one, `waitingFiles.put` keeps nothing of its own and relies on the upload's pieces. The purge removes SPOOL and PIECE, but leaves FILE (`pieces`, naming that spool) and WAITING.
+
+Shown by a probe (S4). After the purge the file is `unsound`, and three days later it still is, so its bytes can't be had again.
+
+It also reads falsely: with its piece rows gone, readBytes returns a buffer of zeros as an accepted read. `rawFiles.read` answered [0,0,0,0] for a file that is all 0x41, both right after the purge and later. The package that judges files, or a pull, so meets zeros in place of a refusal. readBytes should refuse when the pieces don't cover the range asked for.
+
+Not marked serious, because it needs the same large file to arrive by both ways within moments of a whole-store purge, and the account states the loss.
+##### 2-H2
+# capture, reading 2, part H2
+
+As the checker returned it.
+
+## H2-1
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: packages/intake/capture/src/links.ts:483 (mayBeNamed: `if (!arrivalRows(state, target).some((one) => one.public)) return false;`)
+- Source: contract.ts:2317-2320 (linkFrontier: between two held documents a link is also an edge of the record, `links_to`, written when both are in use, whichever came first; the only exceptions are a document that fewer members see and one whose address was cut back); canon xaka4d (the references of every document are held as edges between documents); canon x02zsb (a resolved link is an edge between two captures)
+
+SERIOUS: a promised record is not made, for whole classes of documents. A page's link gets no `links_to` edge when its target came signed in (fetch), was brought by a member who stated its address, or came by a member's own signed-in browser, because such an arrival has `public = false`. linksOf still shows the target as held, so the page says it leads to the document while the record's edges and backlinks lack it, for good. Probed in workerd: an open page linking to /given.pdf (uploaded, address stated), /signed.pdf (fetched signed in) and /public.pdf. linksOf answered all three targets, and the page's bundle had one edge, to the public one. The comment's reason (`it came publicly, so that it can't be limited later`) doesn't hold: every arrival with an address is written `published` (filing.ts:750-753), and limitToProjects refused both other documents with `public_not_limited` in the same probe. The contract also foresees edges to documents that came signed in, since it says that an edge written before a cut stays.
+
+## H2-2
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: packages/intake/capture/src/tables.ts:515 and :517 (SPOOL and PIECE are cleared by a purge); packages/intake/capture/src/keep.ts:149 (putWhole answers held for state `pieces` or `assembling`, keeping no whole)
+- Source: contract.ts:1369-1372 (WaitingFiles: `put` holds bytes under their digest; `A purge leaves them, as it leaves the inbox`); the task's third point, and its like; canon xvmk0h
+
+SERIOUS: a file that waits in the inbox can still be lost by a whole purge. The mend exempted waiting_file and waiting_page, and the `file` ledger was exempt already, but the pieces a file may still be read from are not. If the same bytes were just brought by a member in parts (over 8 MiB) and the alarm has not yet made them one, waitingFiles.put finds the ledger row in state `pieces` and answers ok, without putting the bytes it was handed. The purge then clears spool and piece, the next run finds no pieces and marks the file `unsound`, and capture-clear removes the pieces' files, which nothing names any more. The inbox item stands and can be pulled, but its bytes are gone. Probed in workerd: upload of 8 MiB + 10 bytes finished, waitingFiles.put of the same bytes answered ok, purge {form: whole}, settle. The waiting_file row was still there and the file's state was `unsound`. The window is narrow (a purge before the file is made whole), but the loss is final. waitingFiles belongs to the other half; it is named here because it is a like of this change's third mend.
+
+## H2-3
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: packages/intake/capture/src/cut.ts:124-133 (receipts are named to cutReceiptAddress by document and `receipt_at` alone)
+- Source: contract.ts:3336-3339 (cutPaidAddress: only an arrival that is not the member's, was not signed in and is not marked keeps the address whole, being public; `wholeElsewhere` says so); canon pv4be6 (another member's public capture of the same address keeps it)
+
+SERIOUS, though rare: another member's public receipt has its address destroyed for good while the caller is told it stands whole. This follows from the change's first mend: two arrivals of one document in one millisecond now both land, with receipts of one instant. When one is the caller's paid arrival and the other is another member's public capture of the same address, the pair {document, receipt_at} names both receipts, and provenance cuts both. Probed in workerd: Ann's signed-in arrival and Bo's public one of https://records.example.gov/r?q=word-in in the same millisecond, then Ann cuts. The answer was `wholeElsewhere: true` and capture's own arrival row for Bo kept the long address, but Bo's receipt had addressCut true, with the hop's locator and `retrievedFrom` at the shorter address. It can't be told apart through provenance's present item (ReceiptCut names an arrival by document and instant only, where a page's part names its page's arrival by member and instant), so the coordinator must decide where it is mended: provenance's item, or receipts of distinct instants.
+
+## H2-4
+
+- Marked serious by the checker: no (severity given: gap)
+- File: packages/intake/capture/src/filing.ts:542 and 552-553 (transport is taken only where `given.fetched` has one); packages/intake/capture/src/parts.ts:195 (`fetched: { unprotected: part.unprotected }`); read at packages/intake/capture/src/held.ts:173
+- Source: contract.ts:1968-1975 (transportOf returns what was observed at each fetch of the document that has a receipt; none for what was not fetched); contract.ts:2010-2012 (fileOnItsOwn: it keeps the page's sight, its fetch and its letter); canon tkead5
+
+By reading, not probed: transportOf answers an empty list, which the contract gives the meaning `not fetched`, for a page's part that was made a document of its own, though the system fetched it and it has a receipt (filesArrived says `fetched: true` of it). What was observed of that fetch is held, in the page's PART row (`fetched_by`: through, observed, made), but it is never copied to the new document's arrival nor read by transportOf. Once the page is expunged that row goes too, and nothing of how the remaining document was fetched is left here.
+
+## H2-5
+
+- Marked serious by the checker: no (severity given: gap)
+- File: packages/intake/capture/src/companion.ts:60-64 (withheld: a `links` row given up answers page_over_bound) with :157-159; packages/intake/capture/src/pages.ts:61 (text === null gives `unread`, code page_too_large)
+- Source: contract.ts:2026-2029 (PageOverBound: the page names more parts, or carries more links, than a page is read for); canon e7qaa1 (what cannot be established about held bytes is undetermined with its reason)
+
+By reading, not probed: two states that are not over a bound are told as one. A page in an encoding nothing here decodes, or whose bytes could not be read, and a page whose making was cut off three times (derive.ts:234-237 gives it up), answer linksOf and companionOf with `page_over_bound`; a page that can't be decoded also says `page_too_large` in its completeness, whatever its size. The member is told a reason that is not the page's. The contract has no code for either state, so this needs a word there or a statement in PageOverBound's comment.
+##### 3-H1
+# capture, reading 3, part H1
+
+As the checker returned it.
+
+## H1-1
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/asking.ts:83 (address: read.value.raw), and the same in asking.ts:116, src/requests.ts:343 and 405; it fails at src/steps.ts:350 (landed -> must(done, "a fetched file"))
+- Source: contract.ts captureAddress: "A refusal is given before anything is sent; whatever the source answered is recorded, and is no refusal"; CaptureStopped; canon vpss8v (capture is unconditional), cx8aw6, 19f91f (an expected refusal is a code, never an exception)
+
+SERIOUS. An address that is accepted, asked and answered with 200 is never filed where provenance will not take its spelling. The op then throws, and the member is told in the end that the team's copy stopped.
+
+Cause: `addressOf` judges by fetch's `readPublicAddress`, which accepts an address with a line break at its end, or one that holds a login inside it (`https://records.example.gov/go?u=https://user:pw@other.example.org/x`, `...?from=ssh://git@github.com/x`). The request keeps the address raw, and `observationOf` (steps.ts:265, 271) gives that raw text to `recordReceipt`. Provenance refuses it as `observation_malformed`: a control character, or a login within the address. `landed` treats that as a defect and throws. The upload route checks both cases beforehand (uploads.ts:88-90, trim, \p{Cc}, holdsLogin), and `recordUncaptured` trims. The address routes do neither.
+
+Shown by my probe in workerd (scratchpad check-H1/r3, p.cases.ts and q.cases.ts):
+- `captureAddress("https://records.example.gov/minutes/12.txt\n")` was asked, answered 200, and threw `capture: a fetched file was refused (observation_malformed)`.
+- The alarm's consumer then threw on the next firings, and the request ended `refused` with `why: capture_stopped`.
+- The nested https login gave the same result, and the nested ssh login threw the same error.
+- `askForCapture` with the line break made the consumer throw at five firings in a row, and the request still read `waiting`.
+- A redirect to such an address is filed, so only the asked address is affected.
+
+By the lines, `requestCapture` and `captureUnder` keep the address raw in the same way. A pasted address with a line break at its end is an ordinary input.
+
+The like, by the lines and not probed: `fileOnItsOwn` gives a part's address to provenance unchecked (src/parts.ts:106-124), and a refusal throws at parts.ts:192.
+
+## H1-2
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/uploads.ts:95-96 (arrivalOf, own_browser); it fails at src/uploads.ts:352 -> src/taken.ts:76
+- Source: contract.ts ArrivalMalformed, beginUpload (what is stated is judged as the upload begins) and finishUpload (its listed refusals); canon qpt20g, 19f91f
+
+SERIOUS. A file fetched in the member's own browser from an address that holds a login within it can be uploaded whole and never filed.
+
+`arrivalOf` checks an `own_browser` arrival for its `copy` alone. The address of the hand-over (`handed.address`) is never held to what the `given` route is held to (`holdsLogin`, uploads.ts:89). `beginUpload` therefore accepts it and spends the ticket, and all the parts are taken. `finishUpload` then throws, because provenance answers `observation_malformed` and `answered` takes that for a defect.
+
+Shown by my probe in workerd (check-H1/r3/workers/q.cases.ts, case `own`), with address `https://records.example.gov/go?u=https://user:pw@h.org/x`:
+- The ticket was given, `beginUpload` and `putUploadPart` were accepted.
+- `finishUpload` threw `capture: a file that was judged was refused (observation_malformed)`, and threw the same when called again.
+- The upload stays in `openUploads`, and by uploads.ts:419-433 it is dropped after seven days with its bytes. The ticket is spent and the member was told no reason.
+
+`beginUpload` lists the refusal `ArrivalMalformed`, which should have come before anything was sent.
+
+## H1-3
+
+- Marked serious by the checker: no (severity given: gap)
+- File: /home/user/wt/p10-capture/packages/intake/capture/contract.ts:264-269; /home/user/wt/p10-capture/packages/intake/capture/src/tables.ts:729 (UNWANTED) and 773 (COPY_REFUSED)
+- Source: contract.ts CAPTURE_PACKAGE; canon j69h1r (an export carries every declared table by its export class, naming what travels without rows)
+
+`CAPTURE_PACKAGE` lists what is never exported: purposes, suggestions, requests, and what this copy alone needs to know of its files. It then promises "Every other table is exported, or is stated as derived". Two tables outside that list are declared `never` and are not derived.
+- `unwanted`: which members want no suggestions (`wantSuggestions`).
+- `copy_refused`: why a member's last redacted copy was refused.
+
+In a team's copy put back, a member's choice to have no suggestions is therefore gone, while the contract says such a table travels. Either the contract must name them or the class is wrong. `unwanted` is the one with an effect.
+
+## H1-4
+
+- Marked serious by the checker: no (severity given: standard)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/received.ts:100 and 129
+- Source: canon 19f91f (packages return codes; words are bound only at the edge), group emxdxn
+
+`AT_THE_DOORBELL = "handed in at the team's doorbell"` is an English sentence written by the package into the receipt of every pulled file, as its `in_hand` custody. Custody is where a member's own words stand (`InHandLocator`), and provenance's hops carry it to readers. It is bound to no code, so the edge cannot word or translate it, and a reader cannot tell it from what a member stated. The locator needs some text there, so the mend may belong to `kernel/provenance`, whose doorbell route could do without a custody note.

@@ -1,0 +1,90 @@
+(node:25237) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:25269) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:25269) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: moved.cases.ts
+    # Subtest: a document walks through each state that it and what is kept of it can have
+    ok 1 - a document walks through each state that it and what is kept of it can have
+      ---
+      duration_ms: 1419.136321
+      type: 'test'
+      ...
+# cgroup working set is at least 90% of the memory limit (12336 of 13673 MiB) (CgroupV1("/sys/fs/cgroup/memory/process_api/01a2ab89-85a3-759e-8ec8-960fb70dea2e/claude-code-bash"))
+    # Subtest: a document that something cites is not retired, and what cites it is named
+    ok 2 - a document that something cites is not retired, and what cites it is named
+      ---
+      duration_ms: 588.583708
+      type: 'test'
+      ...
+    # Subtest: an edge is written and withdrawn once, by the system or in a member's own words
+    ok 3 - an edge is written and withdrawn once, by the system or in a member's own words
+      ---
+      duration_ms: 718.015642
+      type: 'test'
+      ...
+    # Subtest: documents are limited all or none, and never what was public or what others rest on
+    ok 4 - documents are limited all or none, and never what was public or what others rest on
+      ---
+      duration_ms: 745.097932
+      type: 'test'
+      ...
+    # Subtest: a file cut from a public archive can't be limited once that archive is gone either
+    ok 5 - a file cut from a public archive can't be limited once that archive is gone either
+      ---
+      duration_ms: 1504.112743
+      type: 'test'
+      ...
+    # Subtest: the limited documents are listed to whoever sees them, newest first, and by who holds them
+    ok 6 - the limited documents are listed to whoever sees them, newest first, and by who holds them
+      ---
+      duration_ms: 611.451659
+      type: 'test'
+      ...
+    # Subtest: whoever may act on a document that holds the bytes is told of them, or who stands in for them
+    not ok 7 - whoever may act on a document that holds the bytes is told of them, or who stands in for them
+      ---
+      duration_ms: 2567.25528
+      type: 'test'
+      location: '/home/user/w4-capture/tools/workers-test/suite.ts:120:17'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly deep-equal:
+        + actual - expected
+        
+        + [ { member: 'cy' }, { member: 'bo' } ]
+        - [ { member: 'bo' }, { member: 'cy' } ]
+                       ^
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      stack: |-
+        test/workers/moved.cases.ts:351:12
+        ../../../tools/workers-test/cases.ts:36:9
+      ...
+    # Subtest: arming reaches each package above, and letting a waiting file go arms too
+    ok 8 - arming reaches each package above, and letting a waiting file go arms too
+      ---
+      duration_ms: 846.369211
+      type: 'test'
+      ...
+    1..8
+not ok 1 - moved.cases.ts
+  ---
+  duration_ms: 12895.157975
+  type: 'test'
+  location: '/home/user/w4-capture/tools/workers-test/suite.ts:100:3'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 9
+# suites 0
+# pass 7
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15117.159374

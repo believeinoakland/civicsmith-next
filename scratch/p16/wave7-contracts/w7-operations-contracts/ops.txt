@@ -1,0 +1,23 @@
+n3np5ve7y  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/operations/contract.ts ((file)), packages/slice/operations/src/readings.ts ((file)), packages/slice/operations/test/declared.test.ts (proposals and what is under way never leave, closed addresses go to administrators alone, and every table that travels has a reading), packages/slice/operations/test/workers/rebuilt.cases.ts (Cases.in a copy put back every act stands as it stood, and what waited for a capture is let go of and gone on with)
+
+nb9q994hh  requirement  v0y95w  A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The operator may put a team's full export back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.
+    body now:
+      The operator may put a team's copy, complete or reduced, back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.
+  cited at: packages/slice/operations/test/workers/rebuilt.cases.ts (Cases.in a copy put back every act stands as it stood, and what waited for a capture is let go of and gone on with)
+
+n59vp8q4c  requirement  c3bj1m  Contemporaneity is established by four routes, strongest first  (open)
+  change cf7zm6my7: Harvest map §6 item 558 (b) (Bob, 25 December 2026, "As recommended." on q9hz3kaad): how near in time a web archive's copy must be to show which version a link pointed at.
+    body before:
+      Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.
+    body now:
+      Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date, which is a copy of that same day, in UTC, with the same bytes as the version held; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.
+  cited at: packages/slice/operations/contract.ts ((file)), packages/slice/operations/src/readers.ts ((file)), packages/slice/operations/test/workers/closing.cases.ts (Cases.only the team's own watch says that an address was watched without a break)

@@ -1,0 +1,8 @@
+n6p5hm6qy  contract  kernel/record.registerPassageReader  (open)
+  from: report by ci 2026-12-25T02:44:08.432Z
+      In the contract of 3va2xz:
+      Its author says who must act, and how (merge 371fe2698bad): `kernel/record` `registerPassageReader` -> `slice/content`, `found/passages`: comments of their contracts (`slice/content`'s start and `passageReader`; `found/passages`' check of an extent) say that `kernel/record` is given the passage reader and asks it; it is `kernel/passages`. No code changes.
+      
+      registerPassageReader, removed.
+      Before:
+      /** Takes the record kernel and the reader the package that keeps documents' content offers (`slice/content`), and * registers it; there is one. Called once by the composition root, at startup, so the one judgment of a passage is * read through the record without the record importing that package. Until one is registered, no passage is read. */ export const registerPassageReader: ( record: RecordKernel, reader: PassageReader, ) => Outcome<true, PassageReaderRegistered>;

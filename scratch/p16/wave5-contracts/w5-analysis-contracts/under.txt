@@ -1,0 +1,786 @@
+tn6c9t  group · settled   Analysis
+  in: The dimensions (afsa6h): The dimensions are shared by every inquiry; their common rules are stated once. What an inquiry draws on: time and events, organizations and people, ties, money, obligations, contracts, analysis, and the norms. The shared rules hold for every dimension and lie over each.
+  why: Every number a case relies on must recompute without Civicsmith, by a stranger's checker; and a number is where a machine could most easily put something into the record that nobody computed.
+  | Analysis turns cited figures and datasets into numbers a finding can rest on: counts, totals, shares with their denominators, threshold tests, budget against actuals, fund flows across fiscal years. It is one record object, the calculation, with two ways of computing: a recipe, written in a small closed grammar that the system evaluates, and a workbook, a member's own spreadsheet bound to its sources and recomputed by a second engine. The machine proposes; only the evaluator computes; only a member adopts. Analysis is a dimension, and the shared rules lie over it.
+
+am6rbe  group · settled   What a calculation is
+  in: Analysis
+  | The calculation is one record object with two engines, recipe and workbook. What a calculation records, that only the evaluator computes and only over facts, the words no result uses, how a member checks a claim with one, and the ladder of what analysis can do.
+
+9kdg28  convention · settled   Calculation
+  in: What a calculation is
+  | A recorded computation: its question, terms, period, inputs, recipe, method, results with denominators, and grade facts.
+
+snarh5  convention · settled   Input, of a calculation
+  in: What a calculation is
+  | What a calculation computes over: a declared table, money facts, a cited figure, another calculation, a frozen record set, or a recorded draw.
+
+jqkcph  rule · settled   A calculation is one record object, with recipes and workbooks as its two engines
+  in: What a calculation is
+  why: Analysis is to happen both in code and in spreadsheets, as one construct.
+  | A calculation is one kind of record object, a `CALC-` object. Recipes and workbooks are two engines of one construct, with one way of being cited, one grade rule, and one way of being carried in a case. A workbook is a calculation, not a second object; there is no separate workbook identity.
+
+jvx0e9  rule · settled   A calculation records its engine, and a workbook calculation is keyed by its captured file
+  in: What a calculation is
+  | A calculation records its engine, recipe or workbook. A workbook calculation is keyed by its captured file, cited by content address, never by its project.
+
+pn8y9a  rule · settled   A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
+  in: What a calculation is
+  | A calculation records its question, terms, period, inputs, engine, recipe, kind, method version, method note, and as its focus the project it was made in, if any.
+
+ryy53v  rule · settled   Only the evaluator computes, and no stored number comes from a caller or a model
+  in: What a calculation is
+  why: A number is where a machine could most easily put something into the record that nobody computed.
+  | Only the evaluator computes. Every stored number is the evaluator's result over held inputs. No number is taken from a caller's field or from a model.
+
+pzpn62  rule · settled   A number a model states in conversation is labeled derived and is not stored
+  in: What a calculation is
+  | A number a model states in conversation is labeled as derived and is not stored. It is kept only by becoming a recipe.
+
+ygbqxy  rule · settled   No input and no threshold of a calculation may name a hypothesis
+  in: What a calculation is
+  | No input and no threshold may name a hypothesis. A calculation rests on facts.
+
+85vdrb  rule · settled   No result is worded as a breach, a violation, a diversion, a misuse or a score
+  in: What a calculation is
+  | No wording of any result uses "breach", "violation", "diverted", "misused", or a score's word.
+
+xx49fh  design · settled   Checking a claim: terms and period first, a table, a recipe, a result with its denominator, then acceptance
+  in: What a calculation is
+  | A member pins down the claim's terms and period first: what counts as "filled", and over which year. They capture the dataset and declare it as a table. They write a recipe, or pick a built-in kind (count, total, share, ratio, difference), and see the result with its denominator and whatever could not be counted: "Closed within the period: n of N; claimed 90%; computed fact: lower or not." They accept it, which recomputes it, and cite it from a question as a leg.
+
+txn6zt  design · settled   The ladder of analysis, from citing a figure to assisted analysis
+  in: What a calculation is
+  | Analysis has a ladder of six rungs, L0 to L5, each assuming those below it.
+  | 
+  | - L0, cite a figure: a leg points at the passage, cell, range or table holding a number; formulas and hidden sheets visible.
+  | - L1, arithmetic over cited figures: sum, difference, count, product, ratio, graded by the weakest input and recomputable.
+  | - L2, a reproducible calculation over a dataset: typed tables; recipes (filter, count, total, team, share, span, threshold) cited by a finding and recomputed by a stranger's checker.
+  | - L3, spreadsheet analysis in the record: a member's workbook, inputs bound, formulas recomputed by a pinned engine, defects flagged, method and a second member's check recorded, carried whole.
+  | - L4, longitudinal and comparative: budget against actuals across fiscal years by fund and program; reconciliation; dataset revisions; recorded random samples with an interval; patterns; charts in the published case.
+  | - L5, assisted: ask in plain words; the assistant proposes a recipe, a table's types or a table's structure and explains lint; the member adopts.
+
+pj27mz  group · settled   The recipe grammar
+  in: Analysis
+  | The small closed grammar a recipe is written in, as data and never as code; how a change to it is versioned; and what the evaluator guarantees of every evaluation: the same result for the same recipe and inputs, labeled comparisons, joins only through identifiers, stated rounding, and a trace.
+
+z55cag  convention · settled   Recipe
+  in: The recipe grammar
+  | The steps of a calculation, written as data in the closed grammar.
+
+xhchyn  convention · settled   Method version
+  in: The recipe grammar
+  | The version of the grammar a recipe is evaluated under.
+
+0fw818  rule · settled   The grammar is closed, and any other step is refused by name
+  in: The recipe grammar
+  | The grammar is closed. Its steps are: select, count, sum, difference, ratio, share, group, span, compare, round, join, sort. Anything else is refused, naming the step.
+
+36ne80  rule · settled   A sort orders by one numeric or date field, or by a combined measure only for things other than people
+  in: The recipe grammar
+  | A sort orders rows by one numeric or date field the step names, ascending or descending, with ties kept in input order. A sort by a text field is refused. A sort by a value composed in the recipe from more than one quantity is allowed only when that value is a combined measure under the rule on combined measures and the rows are not people (contracts, agencies, budget lines, say); its formula is shown beside the ordering. Any other sort by a composed value, and any sort of people by one, is refused.
+
+fynbp4  rule · settled   A recipe is data only: no code is evaluated and there is no general expression language
+  in: The recipe grammar
+  | A recipe is data only. No code is evaluated and no user code is run. There is no general expression language.
+
+xkehs3  rule · settled   A new kind of step is a change of method version
+  in: The recipe grammar
+  | A new kind of step is a change of method version. A grammar change without a version is not allowed.
+
+jfn9af  rule · settled   A result is keyed by recipe, inputs and method version together
+  in: The recipe grammar
+  why: So that an old result stays reproducible under its own version.
+  | A result is keyed by recipe, inputs and method version together, so an old result stays reproducible under its own version.
+
+2gfktb  rule · settled   The same recipe over the same inputs gives the same result
+  in: The recipe grammar
+  | The same recipe over the same inputs gives the same result. The evaluator reads nothing but its arguments.
+
+5jqvyt  rule · settled   A comparison gives a labeled computed fact: lower, equal, higher or undetermined
+  in: The recipe grammar
+  | A comparison gives a labeled computed fact (lower, equal, higher, or undetermined). It never states a breach, a violation or a judgment.
+
+ygwm1a  rule · settled   A join runs only through an identifier space or a captured crosswalk, never on a name alone
+  in: The recipe grammar
+  | A join runs only through an identifier space or a captured crosswalk. A join on a name alone is refused. Two enactment numbers meet only where the kind of enactment is named and is the same.
+
+nc5nfq  rule · settled   Rounding states its mode, and rounding with no stated mode is refused
+  in: The recipe grammar
+  | Rounding states its mode. Rounding with no stated mode is refused.
+
+z0mxf9  rule · settled   Each evaluation yields a trace of every step, what it set aside and why, and the method version
+  in: The recipe grammar
+  | Each evaluation yields a trace: every step with its input count, its output, the rows set aside as undetermined and why, and the method version.
+
+26sb2d  group · settled   Figures
+  in: Analysis
+  | How a figure is read and kept exactly as the source printed it, and how arithmetic treats its sign, unit, currency, locale and precision. Money's own amounts are held under Money › The figure itself.
+
+dy5br0  convention · settled   Figure
+  in: Figures
+  | A number read exactly as the source printed it, held as an exact decimal with its unit, currency and precision.
+
+8amwgg  rule · settled   Arithmetic on a figure is exact decimal arithmetic, never floating point
+  in: Figures
+  | Arithmetic on a figure is exact decimal arithmetic, never floating point.
+
+tgmwsy  rule · settled   A figure is kept as read, with an explicit sign, its unit, its currency and its precision
+  in: Figures
+  | A figure is read as printed and kept as read, with an explicit sign, its unit, its currency, and its precision: exact, rounded, approximate, or a range.
+
+xt1he5  rule · settled   A percentage is never an amount, and a currency mark in a cell wins over its column's
+  in: Figures
+  | A percentage is a percentage, never an amount. A currency mark in a cell wins over its column's.
+
+xn3q5q  rule · settled   A figure two locales would read differently, with no locale stated, is undetermined
+  in: Figures
+  | A figure that two locales would read differently, with no locale stated, is undetermined. It is never guessed.
+
+cmyks7  rule · settled   Operands of different currencies, or of different units where the step needs one, are refused, naming both
+  in: Figures
+  | Operands of different currencies, or of different units where the step needs one, are refused, naming both.
+
+egakhh  rule · settled   An approximate operand makes the result approximate, and a range operand makes it a range
+  in: Figures
+  | An approximate operand makes the result approximate. A range operand makes the result a range bounding every reading.
+
+480316  group · settled   Tables
+  in: Analysis
+  why: The known failures of spreadsheet analysis, such as a range that stops short of its data and silent type conversion, are what these rules answer.
+  | How a member declares a captured dataset as a table, how it is held in canonical form, and how reading it guards against the usual failures of spreadsheet data: values coerced, columns shifted, a table cut short, the latest version read by default.
+
+kv0cy9  convention · settled   Table, in analysis
+  in: Tables
+  | A captured dataset held in canonical form with a declared schema, identified by the fingerprint of its canonical bytes.
+
+6nfen5  convention · settled   Role, of a column
+  in: Tables
+  | What a column means, from a closed list: a money role, a person or entity key, a roster role.
+
+f3zmz5  convention · settled   Vintage, of a table
+  in: Tables
+  | The period for which one version of a table is the valid one.
+
+sma7zs  rule · settled   A table is declared by a member from a captured source, never by a machine
+  in: Tables
+  | A table is declared by a member from a captured source: an extent of a file, a range of a workbook, or a portal export. A machine may not declare one.
+
+w57fr8  rule · settled   A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
+  in: Tables
+  | A table is held as canonical bytes with its schema and a declared header, identified by the fingerprint of those bytes. One table has one fingerprint whatever delimiter the source used.
+
+skqqds  rule · settled   The raw file of a table is never changed
+  in: Tables
+  | The raw file is never changed.
+
+s1s8ce  rule · settled   A value that does not parse as its column's declared type is undetermined, never coerced
+  in: Tables
+  | A value that does not parse as its column's declared type is undetermined. It is never coerced.
+
+cf3tg4  rule · settled   An empty cell keeps its column, and each row keeps the row number its sheet gave it
+  in: Tables
+  | An empty cell keeps its column. A blank row or an empty leading column shifts no value. Each row keeps the row number its sheet gave it.
+
+9rdt90  rule · settled   A source that cannot be read to its end is refused, and a short table is never made
+  in: Tables
+  | A source that cannot be read to its end is refused. A short table is never made.
+
+h1yv81  rule · settled   A table over its size bound is refused, naming its size and the bound
+  in: Tables
+  | A table over its size bound is refused, naming its size and the bound.
+
+b1yzkc  rule · settled   Asked for the table valid on a date, the answer is that vintage or undetermined, never the latest by default
+  in: Tables
+  | A table may carry a vintage. Asked for the table valid on a date, the answer is that vintage or undetermined with the reason, never the latest by default.
+
+tzpk1t  group · settled   Denominators, thresholds and targets
+  in: Analysis
+  why: A figure with no denominator is one of the known failures of analysis.
+  | What a share, a ratio or a measure of an office is out of, how what could not be counted is stated, and how a threshold or a target is tested against a norm: only a norm whose text is held and in force, with "met" or "not met" only where the norm binds the body measured.
+
+tfj3q1  convention · settled   Denominator
+  in: Denominators, thresholds and targets
+  | What a share or a ratio is out of. Always carried with the result.
+
+resv46  rule · settled   A share and a ratio always carry their denominator, and a denominator of zero is undetermined
+  in: Denominators, thresholds and targets
+  | A share always carries its denominator. So does a ratio. A denominator of zero is undetermined.
+
+s0qr67  rule · settled   Values that could not be counted are counted apart and stated, never counted as zero
+  in: Denominators, thresholds and targets
+  | Values that could not be counted (an undetermined cell, an input out of view) are counted apart and stated. They are never counted as zero.
+
+3m3nmn  rule · settled   A measure of what an office does shows what it counted and out of how many
+  in: Denominators, thresholds and targets
+  | A measure of what an office does is shown with what it counted and out of how many. One with no denominator or no stated population is refused where it is set beside a norm.
+
+34dfr0  rule · settled   A threshold is a value, or a held norm cited at its version
+  in: Denominators, thresholds and targets
+  | A threshold is a value, or a held norm cited at its version.
+
+yb0qf8  rule · settled   A norm not in force for the calculation's period is refused as a threshold, or stated undetermined with the reason
+  in: Denominators, thresholds and targets
+  | A norm not in force for the calculation's period is refused as a threshold, or stated undetermined with the reason.
+
+wsgf7m  rule · settled   A norm whose text is not held is not a measure, and a threshold or a policy comparison resting on it is refused
+  in: Denominators, thresholds and targets
+  | A norm whose text is not held (known only because something cites it, or looked for and not found) is not a measure. A threshold resting on it is refused or stated undetermined with the reason. Policy against practice over it is refused, naming its held state.
+
+m8xvcm  rule · settled   Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
+  in: Denominators, thresholds and targets
+  | Whether a target was met is a calculation. Where the target binds the body measured, the result is met, not met, or undetermined. Where it is a benchmark, the result is the comparison only ("at or above", "below", "faster than", "slower than"), labeled "not binding on" the body, and never "met" or "not met".
+
+7knp8b  rule · settled   Where it is undetermined whether a target binds the body, the result is the comparison with the reason
+  in: Denominators, thresholds and targets
+  | Where whether the target binds the body is undetermined, the result is the comparison with the reason. A law (statute, regulation, ordinance or court decision) that no record shows binding the body is undetermined, never a benchmark by default.
+
+v1158f  rule · settled   No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
+  in: Denominators, thresholds and targets
+  | No result says "nonconforming", "violated", "breach" or "not met" against a norm that does not bind the body measured. A case that says so of one is refused before it is signed.
+
+92cya3  rule · settled   Where a measure's definition differs from the target's own, that is said beside the result
+  in: Denominators, thresholds and targets
+  | Where a measure's definition differs from the target's own, that is said beside the result. The system never judges two definitions equal.
+
+51f5c3  group · settled   When a calculation is computed, and in a case
+  in: Analysis
+  | A calculation is evaluated when it is created and recomputed only at acceptance, at publication and in the checker, never on a read. What a read and a trial answer, what happens when an input changes, and what a published case carries of a calculation.
+
+e2fynk  convention · settled   Result key
+  in: When a calculation is computed, and in a case
+  | The fingerprint of recipe, inputs and method version together. A stored result is found by it.
+
+37329b  rule · settled   A calculation is evaluated when it is created, and its results are stored under the result key
+  in: When a calculation is computed, and in a case
+  | A calculation is evaluated when it is created, and its results are stored under the result key.
+
+jcjy2y  rule · settled   Results are recomputed at acceptance, at publication and in the checker, never on a read
+  in: When a calculation is computed, and in a case
+  | Results are recomputed at acceptance, at publication, and in the checker. Never on a read.
+
+akrcn1  rule · settled   A read answers the stored results, with when they were computed and under which method version
+  in: When a calculation is computed, and in a case
+  | A read answers the stored results, with when they were computed and under which method version.
+
+dd3db8  rule · settled   Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
+  in: When a calculation is computed, and in a case
+  | Acceptance recomputes. If the recompute differs from what is stored, acceptance is refused, naming the differing result, and nothing is written.
+
+93c765  rule · settled   A trial evaluation answers what creation would store, and writes nothing
+  in: When a calculation is computed, and in a case
+  | A trial evaluation answers what creation would store and writes nothing.
+
+r2pxqg  rule · settled   When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
+  in: When a calculation is computed, and in a case
+  | When an input changes (a money fact corrected or withdrawn, a table's vintage superseded, a new visit recorded), the calculation is marked stale and those who registered are told once. Nothing recomputes by itself, and stored results do not change.
+
+r1qrnb  rule · settled   The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+  in: When a calculation is computed, and in a case
+  why: Every number a case relies on must recompute without Civicsmith; a stranger's checker recomputes it.
+  | The stranger's checker recomputes recipes and bindings. It stays one self-contained file.
+
+kss8r6  rule · settled   A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+  in: When a calculation is computed, and in a case
+  | A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here.
+
+v9cwcd  rule · settled   Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
+  in: When a calculation is computed, and in a case
+  | Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such. This check belongs to publication.
+
+q2dre3  rule · open   What the checker becomes once the spreadsheet engine passes its measure is not decided
+  in: When a calculation is computed, and in a case
+  | The checker stays one self-contained file "until the engine passes its measure". What it becomes once the engine passes is not decided.
+
+7y6k7x  rule · open   Charts in a published case are planned, and their form is not designed
+  in: When a calculation is computed, and in a case
+  | Charts in a published case, from an authoritative chart description with a data table, are planned at L4 of the ladder. Their form is the design stream's, and is not designed.
+
+jsx3x5  group · settled   Grades, and who sees a calculation
+  in: Analysis
+  | A calculation adds no scale: its grade is on the existing capture axis, its weakest input's. What weakens a grade and what does not, the fingerprints each input states, and when a calculation or a draw is withheld; and that analysis's records are the team's, with the project they were made in as their focus.
+
+49gm19  rule · settled   A calculation adds no new scale, and its grade is on the capture axis
+  in: Grades, and who sees a calculation
+  | A calculation adds no new scale. Its grade is on the existing capture axis, one of strength's three axes (capture, connection, testimony).
+
+bqt7qs  rule · settled   Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's
+  in: Grades, and who sees a calculation
+  | Each input carries its capture grade, capped by how it was derived. The calculation's grade is its weakest input's.
+
+q19h04  rule · settled   Recipe arithmetic is not a weakening step: the method is disclosed, not graded
+  in: Grades, and who sees a calculation
+  | Recipe arithmetic is not a weakening step. The method is disclosed, not graded.
+
+8t6pj7  rule · settled   An input bound to no source is testimony, at grade D
+  in: Grades, and who sees a calculation
+  | An input bound to no source is testimony, at grade D, the lowest: it rests on a person's word alone, with no captured document to check it against.
+
+3cv6rf  rule · settled   A value a third-party engine computed is a derivation step, its grade undetermined until the engine's agreement is measured
+  in: Grades, and who sees a calculation
+  | A value a third-party engine computed is a derivation step. Its grade is undetermined until that engine's agreement is recorded as measured.
+
+h3d8hy  rule · settled   Each input states the fingerprint of the bytes it was computed over
+  in: Grades, and who sees a calculation
+  | Each input a calculation names states the fingerprint of the bytes it was computed over, so a case file can name every input's bytes.
+
+wh3v52  rule · settled   A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+  in: Grades, and who sees a calculation
+  | A calculation any of whose inputs the viewer may not see is withheld whole. It is answered exactly as an absent one.
+
+77a2gt  rule · settled   A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
+  in: Grades, and who sees a calculation
+  | A draw the viewer may not see, or one any of whose visits' testimony or exhibits the viewer may not see, is answered exactly as an absent draw.
+
+j5jjrt  rule · settled   Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+  in: Grades, and who sees a calculation
+  | Calculations, tables, frozen sets, draws and workbooks are records of the team, not of a project. Each records the project it was made in, if any, as its focus and context. Those made in a confidential project are fenced to that project until publication.
+
+88exj1  group · settled   Money, people and rankings in analysis
+  in: Analysis
+  | Where analysis meets money facts and rows about people, and how a ranking or a combined measure may order things. A total is a calculation and never a money fact (Money › Totals and reconciling); money facts are written only through money's own rules.
+
+1mzf2x  rule · settled   A total across funds that includes interfund transfers is answered with a flag saying so
+  in: Money, people and rankings in analysis
+  | A total across funds that includes interfund transfers is answered with a flag saying so.
+
+883tks  rule · settled   Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
+  in: Money, people and rankings in analysis
+  | Ledgers stay captured tables. Money facts are written from a table only at a member's request, only from column roles a member has adopted, and only for rows whose payer and payee each resolve through an identifier. Each fact cites its row.
+
+t9qem8  rule · settled   Money facts written from a table are attributed to the machine, and no row is written twice
+  in: Money, people and rankings in analysis
+  | Money facts written from a table are attributed to the machine. A repeat request writes no row whose live money fact is already held; that row is listed as already written, with the held fact. A withdrawn fact does not block its row.
+
+r4txre  rule · settled   Rows that could not be written are listed with their reasons, and taking every row needs a stated reason
+  in: Money, people and rankings in analysis
+  | Rows that could not be written are listed, each with its reason. Taking every row needs a stated reason.
+
+e7mmdx  rule · settled   A unit cost is a ratio with its unit, and budget against actuals compares two totals per fiscal period within one phase and basis
+  in: Money, people and rankings in analysis
+  | A unit cost is a ratio with its unit stated. Budget against actuals compares an adopted total with an actual total per fiscal period, each within one phase and basis, the bases stated beside the result.
+
+3r1jr9  rule · settled   Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
+  in: Money, people and rankings in analysis
+  | Rows may be keyed and grouped by person, joined to registered people only through an identifier or a captured crosswalk. Person-level rows are held and computed like any other.
+
+pbmvw4  convention · settled   Ranking
+  in: Money, people and rankings in analysis
+  | An ordering by one stated, measured quantity, or, for things other than people, by a combined measure with its formula shown beside it.
+
+fvwqew  rule · settled   A ranking names its quantity or formula, scope and period, cites its inputs and states what it could not count
+  in: Money, people and rankings in analysis
+  | A ranking orders by one stated, measured quantity, or, when what it orders is not people (contracts, agencies, budget lines), by a combined measure under the rule on combined measures, with its formula shown beside the ranking. It names its quantity or formula, scope and period, cites its inputs, records its method, and states what it could not count. A ranking of people by a combined measure is refused.
+
+j8r8nb  rule · settled   A combined measure with a stated formula and cited inputs is a computed fact, never a grade, a judgment or an ordering of people
+  in: Money, people and rankings in analysis
+  | A measure composed from several measures is allowed when its formula is stated and each input is cited; it is a computed fact, shown with its formula. It is never a grade, never stands for a judgment (no "risk", "corruption" or "performance" score), and never orders people. It may order things other than people (contracts, agencies, budget lines), with its formula shown beside the ranking. A composite across different kinds of link (money and ties, say) is refused, because no stated formula can make those commensurable. A composite with no stated formula or an uncited input is refused.
+
+gp7mzk  group · settled   Counts over the record, draws and spot-checks
+  in: Analysis
+  why: A sample read as a census is one of the known failures of analysis.
+  | A count over the team's own record is computed over a frozen set, and a recorded random draw selects from one. A spot-check draws a sample, members visit the drawn items, and an estimate over their visits states its interval, what was counted apart and its assumption.
+
+hrrzmc  convention · settled   Frozen set
+  in: Counts over the record, draws and spot-checks
+  | The ids a saved query answered at one moment, kept with a fingerprint so a count over the record can be reproduced.
+
+prp5rz  convention · settled   Draw
+  in: Counts over the record, draws and spot-checks
+  | A recorded random selection from a frozen set, reproducible from its seed.
+
+vja5dn  rule · settled   A count over the team's own record is a recipe over a frozen set, with its denominator
+  in: Counts over the record, draws and spot-checks
+  | A count over the team's own record is a recipe over a frozen set, with its denominator, reproducible from the set.
+
+mwxrgv  rule · settled   A draw is made over a frozen set and reproduces exactly from its seed, the set's fingerprint and the items drawn
+  in: Counts over the record, draws and spot-checks
+  | A draw is made over a frozen set. It records the seed, the set's fingerprint and the items drawn, and reproduces exactly from them.
+
+k3jpex  rule · settled   A draw ranks every key on the SHA-256 of the seed and the key, takes the first n, and reads no clock
+  in: Counts over the record, draws and spot-checks
+  | A draw selects its items by ranking every key on the SHA-256 of the seed and the key and taking the first n. The seed comes from the member's act and is recorded; the draw reads no clock and no randomness source of its own. A sample larger than the set, or a set with a repeated key, is refused.
+
+maxqyy  rule · settled   A draw is a mechanical selection, not the machine choosing what to look into
+  in: Counts over the record, draws and spot-checks
+  | A draw is a mechanical selection. It is not the machine choosing what to look into.
+
+rg0c19  rule · settled   A draw may carry the question each drawn item is judged by
+  in: Counts over the record, draws and spot-checks
+  | A draw may carry the question each drawn item is judged by.
+
+nkd5w7  group · settled   Visits and the estimate
+  in: Counts over the record, draws and spot-checks
+  | Members' firsthand visits to drawn items, how disagreement and what could not be judged are kept, and the population estimate over the visits, with its exact interval and its assumption.
+
+pvqsaq  convention · settled   Visit, to a drawn item
+  in: Visits and the estimate
+  | A member's firsthand check of one drawn item, recorded as testimony.
+
+5cz5s7  rule · settled   A population estimate is answered only over a recorded draw, with its exact interval
+  in: Visits and the estimate
+  | A population estimate is answered only over a recorded draw, with its exact interval. An estimate without one is refused.
+
+pygct7  rule · settled   A visit is a member's own firsthand testimony about one drawn item, and is never changed or removed
+  in: Visits and the estimate
+  | A visit is a member's own firsthand testimony about one drawn item, with a finding of yes, no, or could not tell. A member may record only their own testimony. A visit is never changed or removed.
+
+1ptkjv  rule · settled   Where visits to one item disagree, both are kept and shown in tension, and neither is picked
+  in: Visits and the estimate
+  | Where visits to one item disagree, both are kept and shown in tension. Neither is picked.
+
+5wzt0c  rule · settled   Items that could not be judged are counted apart by reason, never as no and never as zero
+  in: Visits and the estimate
+  | Items that could not be judged are counted apart by reason: could not tell, disagree, not visited. Never as "no" and never as zero.
+
+tzemsc  rule · settled   An estimate over visits states its assumption in words, takes testimony's grade, and is refused with no item judged
+  in: Visits and the estimate
+  | An estimate over visits states its assumption in words: that the judged items are treated as a simple random draw from the set. Its grade is testimony's. With no item judged it is refused.
+
+t6hk4d  rule · settled   The interval is exact for sampling without replacement, at 0.95 unless the terms state another, and the count is never rounded
+  in: Visits and the estimate
+  | The interval is exact for sampling without replacement (hypergeometric), at a confidence of 0.95 unless the terms state another, given as counts of the set and as shares of it. The estimated count is the judged share times the set's size, an exact decimal, never rounded.
+
+mhz15q  design · settled   A spot-check: freeze a set, draw with a recorded seed, visit, and estimate over the visits
+  in: Visits and the estimate
+  | A member freezes a set, draws a sample with a recorded seed, and states the question each item is judged by. Members visit the drawn items and record what they saw. The estimate over the visits states the share judged yes, the exact interval for the whole set, what was counted apart, and its assumption.
+
+ybe348  rule · settled   A spot-check visit needs no photo
+  in: Visits and the estimate
+  | A visit's photo is optional. A member's account of what they saw counts on its own, as testimony under their name. The visit asks for a photo where one can be taken, and records plainly when there is none; the estimate counts every visit in the draw, photo or not.
+
+95t0wp  group · settled   The machine's patterns
+  in: Analysis
+  | Shipped, data-defined computations the machine runs on its own: their results are signals, held in the hypothesis layer and shown only behind a measured false-alarm gate, never facts. And the patterns of application a member measures over the uses of powers.
+
+kr6s0g  convention · settled   Pattern, the machine's
+  in: The machine's patterns
+  | A shipped, data-defined computation the machine runs on its own. Its results are signals, not facts.
+
+tm2vfh  rule · settled   A pattern the machine runs on its own is data-defined, with a denominator and a cited derivation
+  in: The machine's patterns
+  | A pattern the machine runs on its own is a data-defined computation with a denominator and a cited derivation.
+
+bxa6qk  convention · settled   Signal, a machine's judgment-like output
+  in: The machine's patterns
+  | A signal is a machine's judgment-like output. It is labeled, kept apart, and never cited.
+
+8bpbsz  rule · settled   A pattern's results are answered only once an administrator records its false-alarm rate, on a gold set, at no more than 20%
+  in: The machine's patterns
+  | A pattern's results are answered only after its false-alarm rate, measured on a gold set, is recorded by an administrator at no more than 20%.
+
+m659tj  rule · settled   A pattern's result is labeled the machine's, in the hypothesis layer, shown as "Noticed"; a pattern runs in every project unless a member taking part switches it off
+  in: The machine's patterns
+  | Each result is labeled the machine's, placed in the hypothesis layer and shown as "Noticed". A pattern runs for every project unless a member who takes part in that project switches it off; the latest act governs, and with no act a pattern is on.
+
+0wghqb  rule · settled   A pattern's result attaches to a pattern or a transaction, never stored on a person or an organization
+  in: The machine's patterns
+  | A result attaches to a pattern or a transaction. It is never stored on a person or an organization.
+
+n6sz2x  rule · settled   A pattern's result resting on a row the viewer may not see is withheld whole and not counted
+  in: The machine's patterns
+  | A result resting on a row the viewer may not see is withheld whole and not counted.
+
+ged3aq  rule · settled   A pattern's result is never a fact, never cited by a claim, and never moves a grade or a finding
+  in: The machine's patterns
+  | A pattern's result is never a fact, never cited by a claim, and never moves a grade or a finding.
+
+qeqmja  rule · settled   When a pattern's gathering stops at its bound, its denominator says it is a sample
+  in: The machine's patterns
+  | When a pattern's gathering stops at its bound, the denominator says it is a sample and gives the whole where the whole was counted.
+
+9wcqqv  rule · settled   A member's own recipe over the same data is an ordinary calculation and is not gated
+  in: The machine's patterns
+  | A member's own recipe over the same data is an ordinary calculation and is not gated.
+
+4xbafs  group · settled   Patterns of application
+  in: The machine's patterns
+  | What a member may measure over the held uses of powers (acts of discretion, waivers, assessments) frozen into a table: shares of outcomes, consistency, change after a norm changed, reasons missing or repeated. Every measure carries its denominator, and the reading is the member's to draw.
+
+2pb6vf  rule · settled   A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+  in: Patterns of application
+  | The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. A machine never freezes one.
+
+4x1he7  rule · settled   Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
+  in: Patterns of application
+  | Each row of a frozen table of uses takes the grade of its act's governing attestation. The table's grade is its weakest row's.
+
+9pqt3j  rule · settled   What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers
+  in: Patterns of application
+  | What is measured over them: the share of each outcome by decider, subject, the subject's class, period, stated reason, or relationship; consistency among like cases; outcomes before and after a norm changed; reasons missing; reasons repeated word for word; waivers as a share of all acts.
+
+k1agqy  rule · settled   Every measure over uses of powers states its denominator, its population and its derivation
+  in: Patterns of application
+  | Every measure states its denominator, its population and its derivation.
+
+b0fwqj  rule · settled   A relationship column that is empty reads "none held", never "none"
+  in: Patterns of application
+  | A relationship column that is empty reads "none held", never "none".
+
+y30j5f  rule · settled   Repeated reasons are a measured quantity, never called boilerplate, and no result says why a pattern exists
+  in: Patterns of application
+  | Repeated reasons are shown as a measured quantity. The machine never calls them boilerplate, and never names an unstated reason. No result says why a pattern exists.
+
+jxc94a  rule · settled   Policy against what an office does holds the provision at its version beside the measured rate, never storing practice as a norm
+  in: Patterns of application
+  | Policy against what an office does: the provision at its version is held beside the measured rate, with its denominator. What the office does is never stored as a norm.
+
+ksxyjt  rule · settled   A member draws the reading of a pattern of application, and may publish it with its denominators
+  in: Patterns of application
+  | A member draws the reading and may publish it with its denominators. A signal attaches to the pattern, never to a person.
+
+rd9d8p  rule · settled   The system runs shipped patterns within a budget and holds them behind their gate
+  in: The machine's patterns
+  | The system runs the shipped patterns within a budget, and holds them behind their false-alarm gate.
+
+wk5xvj  group · settled   Workbooks
+  in: Analysis
+  why: Analysis is to happen in spreadsheets as well as in code, and the known failures of spreadsheet analysis (a range short of its data, engines that disagree) are what these rules answer.
+  | A calculation whose engine is a member's own spreadsheet: how its input cells are bound to sources, how a second engine recomputes it, what lint reports, the method note and a second member's check, and that nothing about a workbook is a gate.
+
+wsb20m  convention · settled   Workbook
+  in: Workbooks
+  | A calculation whose engine is a member's analysis spreadsheet: one `CALC-` object, held as a capture of the team's record and keyed by its captured file, naming as its focus the project it was made in, if any.
+
+ttgdfy  convention · settled   Binding, of a workbook
+  in: Workbooks
+  | A tie from a rectangle of a workbook's input cells to a source: a range of a declared table or a cited figure.
+
+cc06b1  rule · settled   A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
+  in: Workbooks
+  | A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that captured file, recorded with its question and period, and with the project it was made in, if any, as its focus.
+
+w8nq59  rule · settled   A binding ties a rectangle of input cells to a source, and a range holding formulas cannot be bound
+  in: Workbooks
+  | An input cell is a constant a formula reads. A binding ties a rectangle of input cells to a source. A range holding formulas cannot be bound.
+
+mq0fdw  rule · settled   Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
+  in: Workbooks
+  | Each bound cell is compared with its source, cell for cell: numbers by exact decimal value, text exactly. A binding that differs is held and shown as differing. It is never corrected and never refused.
+
+gk4de2  design · settled   The workbook path: capture and declare, work in any spreadsheet program, upload, bind, recompute, note
+  in: Workbooks
+  | A member captures the inputs and declares tables, works in any spreadsheet program, uploads the workbook, and binds its input cells to their sources. The system recomputes, lints, and shows what differs. The member writes the method note; a second member may check it.
+
+0t2wv5  group · settled   Recomputing a workbook
+  in: Workbooks
+  | The system recomputes a workbook's formulas with its own pinned engine, only at a member's act, and compares each result with the value the file cached. What agreement means, what is listed apart, what is never run or followed, and the disclosure every statement of a recompute carries.
+
+hh9c9q  rule · settled   The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
+  in: Recomputing a workbook
+  | The system recomputes the workbook's formulas with its own pinned engine and compares each result with the value the file cached.
+
+56smyt  rule · settled   Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
+  in: Recomputing a workbook
+  | Numbers agree within a relative difference of 1e-9; text and true-or-false values must match exactly. A recompute is recorded as agrees, differs, partial, or not recomputed here, with its counts.
+
+7maxag  rule · settled   Agreement is agreement between two engines, never called accuracy
+  in: Recomputing a workbook
+  | Agreement is agreement between two engines. It is never called accuracy.
+
+xydm9p  rule · settled   A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
+  in: Recomputing a workbook
+  | A cell the engine cannot compute is listed with its cause, never counted as a disagreement. A volatile cell is listed and never compared.
+
+pm595q  rule · settled   A cell whose cached value is an error while the engine gives a value is a stale cache, not a disagreement
+  in: Recomputing a workbook
+  | A cell whose cached value is an error while the engine gives a value is counted as a stale cache, never as a disagreement.
+
+m378h9  rule · settled   No macro in a workbook is run, and no external link is followed
+  in: Recomputing a workbook
+  | No macro is run. No external link is followed.
+
+40mtmb  rule · settled   A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
+  in: Recomputing a workbook
+  | A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason.
+
+daq5hh  rule · settled   Every statement of a recompute discloses the engine and version, its measured agreement, and "open it in any spreadsheet program"
+  in: Recomputing a workbook
+  | Every statement of a recompute carries the disclosure that it was recomputed by the engine the team's Civicsmith runs, naming the engine and version, with the engine's measured agreement, and "open it in any spreadsheet program".
+
+3xh66w  rule · settled   A workbook is recomputed only by a member's act, never on a read
+  in: Recomputing a workbook
+  | A workbook is recomputed only by a member's act, never on a read.
+
+5fxe8g  rule · open   Whether the spreadsheet engine counts as measured is not decided
+  in: Recomputing a workbook
+  | A third-party engine's value is undetermined "until measured". The corpus measure read 98.9% of cells and 71% of workbooks whole. Whether that counts as measured is not decided, and no entry decides it.
+
+d01gah  group · settled   Lint, the method note and a second check
+  in: Workbooks
+  | What lint reports of a workbook, what a method note must state, and a second member's optional check; none of them is a gate.
+
+e6px83  convention · settled   Lint
+  in: Lint, the method note and a second check
+  | A check of a workbook for the usual spreadsheet defects. It blocks nothing.
+
+w44jb0  rule · settled   Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
+  in: Lint, the method note and a second check
+  | Lint reports: a range that stops short of its data; a constant inside a formula; an input in a hidden row, column or sheet; a number stored as text; an error value; totals that do not cross-foot; a formula that could not be read. Lint changes nothing and blocks nothing. A member may record a note against a finding.
+
+zwwx4j  rule · settled   A method note states purpose, sources, steps and limitations, each required, and every note is kept
+  in: Lint, the method note and a second check
+  | A method note states purpose, sources, steps and limitations. Each is required. Every note is kept.
+
+9aeeeh  rule · settled   A second member's check is optional and disclosed, and the author cannot check their own workbook
+  in: Lint, the method note and a second check
+  | A second member's check is optional and disclosed. The author cannot check their own workbook. Nothing refuses, waits or warns for want of one.
+
+2r71bh  rule · settled   Nothing about a workbook is a gate
+  in: Lint, the method note and a second check
+  | Nothing about a workbook is a gate. No act anywhere is refused, delayed or warned because a workbook was not recomputed, differed, has lint findings, or lacks a second check.
+
+4zqt8h  rule · settled   A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
+  in: Workbooks
+  | A workbook's grade facts: each bound input its capture grade, capped by derivation; each unbound input testimony; each formula result undetermined as a third-party engine's value, whatever the recompute found.
+
+4xadaf  rule · settled   A workbook whose capture, or any bound source, the viewer may not see is withheld whole
+  in: Workbooks
+  | A workbook whose capture, or any bound source, the viewer may not see is withheld whole.
+
+4994gh  rule · settled   A recipe calculation can be exported as a spreadsheet that opens anywhere and recomputes to the stored results
+  in: Workbooks
+  | A recipe calculation can be exported as a spreadsheet that opens in any spreadsheet program and recomputes to the stored results.
+
+88xr2y  rule · settled   A live cloud spreadsheet is never an engine
+  in: Workbooks
+  | A live cloud spreadsheet is never an engine.
+
+7xjgn8  group · settled   The assistant in analysis, and what analysis is not
+  in: Analysis
+  | What the assistant may propose in analysis, and what it never does; and the bounds of analysis itself: one engine of its own, no dashboard, no place named.
+
+fahg3b  rule · settled   The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+  in: The assistant in analysis, and what analysis is not
+  | The assistant may propose a recipe from a member's question, a table's types, or a table's structure, and may explain lint. Each is a proposal a member adopts.
+
+vq7txc  rule · settled   The assistant's suggestions in analysis are off until a member switches them on for their own account
+  in: The assistant in analysis, and what analysis is not
+  | Suggestions from the assistant are off until a member switches them on for their own account, and come only from material the member brought or chose.
+
+mm1ddk  rule · settled   The assistant produces no figure from its own knowledge
+  in: The assistant in analysis, and what analysis is not
+  | The assistant produces no figure from its own knowledge.
+
+8xbhx6  rule · settled   The assistant never states significance, or a claim about a population without a recorded draw
+  in: The assistant in analysis, and what analysis is not
+  | The assistant never states significance, or a claim about a population without a recorded draw.
+
+fwyep3  rule · settled   No second analytic engine and no separate store of discretion; checks over tables are recipes
+  in: The assistant in analysis, and what analysis is not
+  | No second analytic engine and no separate store of discretion. Checks over tables are recipes.
+
+ks9kfh  rule · settled   Analysis does not drift into a dashboard or business-intelligence product
+  in: The assistant in analysis, and what analysis is not
+  | No drift into a dashboard or business-intelligence product. Every addition is justified by something a member needs on the path.
+
+cyvf25  rule · settled   No place is named in analysis's behavior, defaults or outward text; fiscal years and schemes are profile data
+  in: The assistant in analysis, and what analysis is not
+  | No place is named in analysis's behavior, defaults or outward text. Fiscal years and schemes are profile data.
+
+p3t6zb  group · settled   Shared rules
+  in: The dimensions
+  why: The "every dimension" block was restated in five specs.
+  | What holds for every dimension, stated once: each dimension links here rather than restating it.
+
+kxjqs9  group · settled   A dimension's facts
+  in: Shared rules
+  why: Every dimension holds facts read out of the record; what each fact must carry is the same in all of them.
+  | What every fact in a dimension carries and how it is held: its basis and grade, the one of the record's own scales it is graded on, its one owner checked at the record's gate, the profile data it is read through, and who may see it. The record's own rules on grades, undetermined answers and absence lie over these.
+
+c5jc81  rule · settled   A dimension's fact is graded on the capture, connection or testimony scale
+  in: A dimension's facts
+  why: These are strength's three axes; a fact a member witnessed needs a scale of its own, not another's.
+  | A dimension's fact is graded on one of three scales: capture, for a fact read from a document; connection, for a relationship; and testimony, for a member's firsthand account, always graded D and labeled with its author. Subject match is retrieval's, and a derivation cap bounds a grade without being one.
+
+3h8fv8  rule · settled   Every fact carries its basis and a grade that says how it was established, never truth
+  in: A dimension's facts
+  why: A grade that claimed truth would let a fact be asserted into being; the grade reports only how the evidence was established.
+  | Every fact in a dimension carries its basis and a grade. The grade says how the fact was established, never that it is true.
+
+tx0bf8  rule · settled   No dimension invents or composes a scale of its own
+  in: A dimension's facts
+  why: Every dimension's facts are weighed on the record's own scales, so that support is computed the same way wherever it comes from.
+  | No dimension invents or composes a scale of its own for grading its facts.
+
+3ztqd4  rule · settled   Each fact has one owner, and the one-owner rule is a check at the record's gate
+  in: A dimension's facts
+  why: A rule that depends on each writer remembering it is not a rule; a check at the gate holds for every writer.
+  | Each fact has one owner. Every one-owner rule is a check at the record's gate, not a writer's convention.
+
+twx33c  rule · settled   Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+  in: A dimension's facts
+  why: The framework is location-neutral: what is particular to a place is data, cited to where it comes from.
+  | No jurisdiction is in product code. Rules, holidays, weekends, vocabularies, vendor encodings and identifier forms are profile data, each with its citation.
+
+p80hn5  rule · settled   A fact from a public document follows that document's visibility
+  in: A dimension's facts
+  why: A fact can be no more hidden, and no more open, than the document it was read from.
+  | A fact read from a public document follows that document's visibility. What a hidden project holds of testimony and hypotheses stays fenced and uncounted, as the record's rules on the shared evidence say.
+
+rqchgn  group · settled   What the machine may do in a dimension
+  in: Shared rules
+  why: In every dimension the machine does the reading and the member does the deciding; the line between them is drawn once.
+  | The machine's part and the member's in every dimension: who acts, how the machine's words are kept apart until a member keeps them, and when the machine may read facts out of documents.
+
+vf1wqe  rule · settled   The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  in: What the machine may do in a dimension
+  why: A conclusion is an act someone stands behind; a machine cannot stand behind anything.
+  | In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, determines, files and sends.
+
+ab57jr  rule · settled   Machine words are labeled as the machine's until a member keeps them
+  in: What the machine may do in a dimension
+  why: A reader must always be able to tell what the machine proposed from what a member stands behind.
+  | Machine words are labeled as the machine's until a member keeps them. Proposals are stored apart.
+
+25zm7h  rule · settled   Extraction of facts is targeted, never a sweep of every reading
+  in: What the machine may do in a dimension
+  why: The machine reads facts out of documents for a member's purpose and scope, so nothing enters a dimension that no member asked for.
+  | Extraction is targeted. The machine reads facts out of documents and tables only at a member's request for a basis or a claim, or by a member's act scoped to a body and a period. It never sweeps every reading.
+
+vdpzs8  rule · open   How targeted extraction meets derivation at admission
+  in: What the machine may do in a dimension
+  why: Two descriptions of the machine reading documents stand side by side and no source says how they meet.
+  | Extraction of a dimension's facts is limited to a member's request or act. Derivation of connections and readings at admission is described for meaning and retrieval. They concern different acts, and no source says how they meet. A gap.
+
+0x98km  group · settled   Background work and shared packs
+  in: Shared rules
+  why: Dimensions do heavy and periodic work, and teams pass their work to one another; neither may cost a member's everyday work or the record's integrity.
+  | How a dimension's heavy, periodic and shared work is done: off members' everyday path, on the one scheduler alarm, and through packs whose contents are recreated rather than installed.
+
+rw0sg1  rule · settled   Nothing in a dimension may slow members' everyday reads and acts
+  in: Background work and shared packs
+  why: A dimension serves members' work; it must never stand in its way.
+  | Nothing in a dimension may slow members' everyday reads and acts. Heavy or paid work runs in the background.
+
+3xddsj  rule · settled   Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  in: Background work and shared packs
+  why: One alarm keeps periodic work in one place; an alarm may fire more than once, so a second firing must change nothing.
+  | Periodic work is mechanical and runs on the one scheduler alarm, never a cron and never a second alarm. Alarms fire at least once, so what they mark must be idempotent.
+
+71c2yn  rule · settled   A shared pack is shared and accepted by acts, and what it carries is recreated, never installed
+  in: Background work and shared packs
+  why: What comes from another team enters the record on its own provenance and earns its own grade.
+  | Shared packs are shared only by an explicit act and accepted by a reasoned act. What they carry is recreated, never installed, and inherits no grade. Events travel in them with their citations.
+
+n8vd7r  group · settled   Signals and rankings
+  in: Shared rules
+  why: A dimension's numbers invite the machine to stand a score in for a judgment; the shared rules keep a judgment's score a labeled signal.
+  | What a score standing for a judgment is in every dimension, how the machine may offer one, and how it differs from a ranking by a measured quantity. The record's rule that Civicsmith never scores a person lies over these.
+
+93ykcq  rule · settled   A score standing for a judgment is a signal, never a fact
+  in: Signals and rankings
+  why: A judgment is a member's to make; a number standing in for one must never pass as evidence.
+  | A score standing for a judgment is a signal, never a fact. It is shown only after a false-alarm test, is never cited by a claim, never moves a grade or a finding, and is never stored as a label on a person.
+
+681wem  rule · settled   A ranking by a stated, measured quantity is analysis, and is allowed
+  in: Signals and rankings
+  why: Ordering by a quantity anyone can measure and recompute is not a judgment.
+  | A ranking by a stated, measured quantity is analysis and is allowed.
+
+6ema10  rule · settled   A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
+  in: Signals and rankings
+  why: A signal a member cannot inspect cannot be weighed; one published without proof would be the machine concluding.
+  | The machine produces a signal only with its method, its inputs, each input's contribution and its measured false-alarm rate. A member may take a signal up as a hunch or a hypothesis. A signal is never published unless a member proves the point with evidence.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record

@@ -1,0 +1,212 @@
+##### 3-H2
+# capture, reading 3, part H2
+
+As the checker returned it.
+
+## H2-1
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/grade.ts:227-236 (attestationsShown); told through src/grade.ts:221 (coAttested, owed) and src/release.ts reviewed/attestationsOf (reviewForRelease)
+- Source: contract GradeNote ('whether the capture is co-attested, and which attestations are still owed'), HeldDocument.grade, reviewForRelease ('its attestations by kind and outcome'); canon yevgcz, e74h97, cx8aw6
+
+SERIOUS (somebody is told something false). Whoever can see a second home of the same bytes whose readers differ is told that an open document has no attestations and that nothing is owed. attestationsShown returns null as soon as one other home the caller sees is not seen by every reader of this document, so gradeNote falls back to `coAttested: false, owed: []`, and reviewForRelease answers each attestation `held: false`.
+
+Shown by probe: ann holds bytes limited to a project, and dee fetches the same bytes openly. On the open document dee and cy (who can't see the limited one) read `owed: ["timestamp"]` and attestation kinds `timestamp` and `archive_save`. ann reads `owed: []` and `timestamp` alone.
+
+By the lines (not probed with a real token): once the open document's timestamp and archive copy are held, ann still reads `coAttested: false`, `held: false` and the caution `neither_co_attested_nor_corroborated`. She must rely on that review to release crucial material.
+
+The suppression protects nobody: the caller already sees both homes, and fetch's attestationsOf already leaves out what the caller may not see.
+
+## H2-2
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/expunge.ts:247-265 (remainsOf), with src/redact.ts:364 (approval empties `copy`)
+- Source: contract documentsGone ('the documents that held its bytes too as it was removed and hold them yet, counted as `holdersOf` counts them'), CAPTURE_ITEMS ('a To-do for each document that still holds the bytes'); canon 25dvvb, etn4a5, 3d7khy
+
+SERIOUS by the definition (somebody is told something false), though the case is rare. remainsOf only asks whether a kept STILL_HOLDER or GONE_APART.holders document still exists, not whether it still holds the bytes. An original counts as a holder through a redacted copy that waits (holdersOfBytes, `waiting_copy`). Once that copy is approved, the original no longer has the bytes: the copy's own document does.
+
+Shown by probe: bo uploads a file with the same bytes as the redacted copy waiting on ann's original. bo expunges his file as unlawful to hold, then ann approves the copy. The To-do still names the ORIGINAL as holding the removed bytes and offers `expungeDocument` on it. `documentsGone().stillHeld` still lists the original. `holdersOf(digest)` lists only the copy's new document, and nobody has an item about that one.
+
+So the member is pointed at the wrong document to destroy, the bytes that may not be held stay without notice, and the item never leaves by itself while the original stands.
+
+## H2-3
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/cut.ts:156-157 (cutBeside only `if (!wholeElsewhere)`)
+- Source: contract cutPaidAddress ('destroyed ... in every place that kept that very address: ... the addresses beside it (`adjacentFrontier`)'; 'then fetch and the log ... keep it too'); canon pv4be6
+
+SERIOUS by the definition (a promised destruction isn't done, and somebody sees what they may not), in a rare case. When another member's public copy keeps the address whole, cutBeside isn't run at all, so the member's own cut document stays in IN_FOLDER under the folder of the longer address. adjacentFrontier then still tells every caller that the document came from that folder.
+
+Shown by probe: ann's and bo's captures are of https://paid.example.org/results/word-in-path/list.html, with different bytes, and the folder row was written by hand as `place()` writes it. ann cuts hers back to https://paid.example.org/results and gets `wholeElsewhere: true`. For dee, adjacentFrontier answers https://paid.example.org/results/word-in-path/other.html with `foundIn` = ann's document. The path words just cut out of that document are tied to it again.
+
+Where only the query is cut, the folder is the same as the kept address's and nothing leaks. In the `wholeElsewhere` case the contract lets only fetch and the log of looks keep the address. The cut documents should leave their folder in either case, and only the removal of the BESIDE rows for the address should turn on `wholeElsewhere`.
+
+## H2-4
+
+- Marked serious by the checker: no (severity given: gap)
+- File: /home/user/wt/p10-capture/packages/intake/capture/contract.ts:456-459 (WORDS_MAX, WordsMalformed); src/limited.ts open() and limitToProjectsRun, src/release.ts reasonOf/enter
+- Source: contract WORDS_MAX and WordsMalformed; canon xh1y8s
+
+The contract says a member may write up to 2000 characters 'with any act here', and that `words_malformed` means blank or longer than WORDS_MAX. openToTeam, limitToProjects, releaseDocuments and retireDocument take only one line of at most 500 characters, because the record holds the reason to one sentence.
+
+Probe: a two-line reason is refused `words_malformed` by openToTeam, limitToProjects and releaseDocuments. A release reason of 500 characters is taken and one of 501 is refused. One of 600 is refused by openToTeam and limitToProjects. retireDocument shares the release's path (by reading).
+
+A member who wrote two short lines is told that the text is empty or too long. Neither the limit nor the one-line rule is in the contract, so no screen can state it beforehand.
+
+## H2-5
+
+- Marked serious by the checker: no (severity given: gap)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/acts.ts:207-208
+- Source: contract NotPosted and corroborateCopy; canon xh1y8s
+
+corroborateCopy refuses a posted copy that was retired with `not_posted`. The contract gives that code three meanings only: the copy was not fetched from its publisher or an archive, it is limited to projects, or it is the document itself. Shown by probe: a document fetched from its publisher, released and then retired answers `not_posted`. The reason given is untrue of that document, and the contract doesn't say that a retired copy can't be matched.
+
+## H2-6
+
+- Marked serious by the checker: no (severity given: gap)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/still.ts:77-85 (`cutOff`)
+- Source: contract HolderTold, holdersOf, CAPTURE_ITEMS; canon etn4a5, xh1y8s
+
+For bytes removed as unlawful to hold, the item is addressed to the owners of the projects as well when its holder has left every project the document is limited to but is still in the team. The contract says the item is 'addressed as `HolderTold` says', and HolderTold turns to the owners only once the member has left the team. holdersOf, which intake/sources uses for the same telling, answers the member alone, who can't see the document. The two answers differ, and the contract states neither the extra addressees nor that they are for one ground only.
+
+## H2-7
+
+- Marked serious by the checker: no (severity given: standard)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/tables.ts:86-87; written at src/filing.ts:538, 755 and src/limited.ts:509
+- Source: canon 253mer (a comment says how and why), 8d8r8x (the coding standard), h6t7f0
+
+The column `was_shut` of the exported table `document` is written in three places and read nowhere in the repository. Its comment ('It was limited at some time, so it was never published from its first day') is also untrue of a document that was open first and limited later, which limitToProjects marks so. It is dead state that would travel in every export and need a migration to remove once merged.
+##### 4-H1
+# capture, reading 4, part H1
+
+As the checker returned it.
+
+## H1-1
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: packages/intake/capture/src/steps.ts:239-245 (visitAgain), with src/refusals.ts:113-133 and src/settle.ts:73
+- Source: contract.ts PageAs ('while no browser is free the capture waits'); NotCaptured ('A browser of the team's that is down or full is no answer of the source's, and the capture waits for it, unless it stops at this very work each time'); CaptureRequest ('asked again within the hour ... neither counts as a failure'); canon 9vj5qy, v4374t
+
+SERIOUS. A capture that waits for the team's browser is ended or filed otherwise after about an hour, though the browser never tried the page. A visit lasts ten minutes. Each time the alarm returns after `browser_down` or `browser_full`, renderPage answers `visit_over`, visitAgain opens the visit anew and counts `tries.visit`, and that count is never put back when the attempt ends in a wait for the browser. Once it reaches MOST (3), visitAgain answers `unrendered(job, came, {})`. A shell is then refused `application_shell` with `reason: null`, and its look is recorded indeterminate. An `as_seen` page that is no shell is filed as it was served, with `rendered: null`. Probe (check-H1/one.cases.ts case A; check-H1/two.cases.ts case A): with visits answering `browser-unreachable`, after 30 minutes the shell's request is `waiting`/`browser_down` with tries {visit:3}. After 1 hour it is `refused application_shell`, and the as_seen page's is `captured`. With `browser-full` and an `until` 11 minutes on, the outcome after 1 hour is the same. So a one-hour outage loses the capture for good and tells the member that the page is only a shell. The count should hold only for a visit that is over as soon as it is opened.
+
+## H1-2
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: packages/intake/capture/src/come.ts:208-209 and 267-275, src/steps.ts:101-105
+- Source: canon rvqh7x ('refused ... with its size and the limit'), s3h044 ('a file over the limit never reads as within it'); contract.ts NotCaptured.statedBytes, OverLimit
+
+SERIOUS. A file refused as over its kind's limit is told with the size the source stated even where the bytes that came were more than that. A source that sends its answer compressed states the compressed length, so the size told reads as within the limit. readInto refuses on `Math.max(came, statedBytes)` but tells `facts.observed.statedBytes`; judge refuses on `kept.bytes` but tells `statedBytes ?? kept.bytes`. Probe (check-H1/three.cases.ts): a text/csv body of about 61 MB served with content-encoding gzip and content-length 4000000 answers `over_limit_sheet`, statedBytes 4000000, limitBytes 52428800. The member and the request are told that a 4 MB file is over a 50 MB limit. Fetch's own `body_too_large` gives `null` for a stated size that the body went past; capture's two places do not.
+
+## H1-3
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: packages/intake/capture/src/outcomes.ts:100-110 (heldThere), used by src/steps.ts:361 and 384 (fileCame), with src/steps.ts:267-272 (observationOf)
+- Source: slice/looks LookChange ('first: seen for the first time'); contract.ts captureAddress ('A look is recorded in the same commit'); canon jv4qyf ('"nothing changed" is stored as evidence')
+
+SERIOUS. The look at an address that is itself a web archive's copy is recorded as `first` every time, though the team holds the document and has looked there before. Such an arrival is kept at the address the copy is of (`asksArchive ? through.original : row.address`), while heldThere asks what is held by the request's own address, the archive's. So `before.latest` is always null, and `change` is always `first`, never `unchanged` or `changed`. Probe (check-H1/one.cases.ts case C): one web.archive.org address captured three times an hour apart answers captured, already_held, already_held with the same document, and the log holds three looks of that subject, each `change: 'first'`. By the same null `before`, a later failure there is recorded at level `internet` as though nothing were held. The log of looks is evidence, and here it states something false.
+
+## H1-4
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: packages/intake/capture/src/requests.ts requestCaptureRun (the `before !== null` update and the final `if (refused) return refuse(over)`), and retryRun likewise; src/refusals.ts:52-55
+- Source: contract.ts requestCapture ('The system then captures it in a call of its own'; 'A request the run made of the address goes on so'), retryCaptureRequest; canon 5h729s, rf0e22
+
+SERIOUS. A signed-in requestCapture that is refused destroys the run's pending public capture of the same address. Before the login is tried, the existing public request is rewritten to `needs_login` with ANEW. Where fetch then refuses the login itself (`not_remembered`, `opening_over`, `secret_other`: nobody was asked), the op answers the refusal, but the row stays `needs_login`. Nothing puts back the public turn it was waiting for, and a public requestCapture of the address only answers that stuck request. Probe (check-H1/two.cases.ts case D): asked publicly gives `waiting`; signed in gives `{ok:false, not_remembered}`; the request is then `needs_login`; asked publicly again it is still `needs_login`, though the source would now answer; two days on it is `expired`, never having been captured. By the same lines, a member's `refused` request retried with a login that is refused loses why the source refused it, and can no longer be retried without a login (`request_standing`).
+
+## H1-5
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: packages/intake/capture/src/refusals.ts:70, 132, 142 and src/come.ts:243, against src/settle.ts:73 (RELEASED) and rest()
+- Source: contract.ts CaptureStopped ('stopped, or failed, each time it worked at this, three times in a row'); settle.ts's own words on RELEASED; canon 9vj5qy
+
+SERIOUS, though it needs three cut-off calls. A request is given up as `capture_stopped` for calls that were cut off with whole calls between them. rest() releases the claim with `died: 0`, but every caller that counts something else passes `to: { tries: tried(row, ...) }`, built from the row as it stood with its `died` count, and that overrides the reset. So deaths add up across calls that ran to their end. Probe (check-H1/two.cases.ts case B): after one cut-off call and a whole call that ended (browser stopped), tries are {died:1, failed:1, stopped_fetch:1}. After another cut-off and a whole call that ended (source failed), they are {died:2, failed:2}. After a third cut-off, the request is `refused capture_stopped`, though the source would have answered then. The member is told that the copy stopped at it three times in a row, which is false, and the address is asked no more.
+
+## H1-6
+
+- Marked serious by the checker: no (severity given: gap)
+- File: packages/intake/capture/src/grade.ts asksSave (`if (choice !== "ask") return false`), used by src/come.ts askAddress and src/filing.ts file
+- Source: canon 2vvmf0 ('The co-archive follows the team's setting ...; the capturing member may choose either way for one capture'); contract.ts captureAddress
+
+Where the capture leaves the archive save to the team's setting and that is on, an address already held with no save held or owed is still asked conditionally, so no co-archive is ever requested. Probe (check-H1/two.cases.ts case E): Ann captures with `declined` and owes [timestamp]. Bo then captures the address with `team_setting`; the source answers 304, and he is told already_held/said_unchanged with [timestamp] owed. A new address captured by Bo in the same way owes [timestamp, archive_save]. A member's `declined` for one capture so holds for every later capture under the team's setting while the source is unchanged. The contract's words ('where the act asks an archive for a save') can be read as meaning `ask` alone, so either the code or the contract's sentence needs settling against the canon.
+##### 4-H2
+# capture, reading 4, part H2
+
+As the checker returned it.
+
+## H2-1
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: packages/intake/capture/src/received.ts:296-315 (admitRegisterPart; `receivedBy: member` at 303 and no `holder`), taken up by src/filing.ts `holder: given.holder === undefined ? given.receivedBy : given.holder`; judged in src/people.ts `holds` and src/limited.ts `mayOpen`/`openToTeamRun`
+- Source: canon 72kdx3 ("That member, or the one they handed it to, may open it to the team later; nobody else can"); canon zfxwwe; contract `LimitedDocument.holder`, `NotTheReceiver`, `openToTeam`
+
+SERIOUS. The part kept of a register's file that is itself a document limited to projects is held by whoever brought the part in, not by the member who holds the limited document. Any other member of those projects can therefore open its rows to the whole team. Shown by a probe in workerd: ann brings `name,street\nB. Person,1 Main\n` limited to TIPS. bo, a member of TIPS who doesn't hold it, calls admitRegisterPart with `fromDocument` that document. The part is filed limited to TIPS with holder bo. bo's openToTeam of ann's document answers `not_the_receiver`, but bo's openToTeam of the part answers `opened`. dee, who is in none of those projects, then reads the part (`heldDocument`: name, digest, `limitedTo: null`). ann is not asked, and `heldInConfidence`, `handOver` and `whoMayOpen` don't count the part as hers. The like case is done rightly in the same package: src/redact.ts:446 gives a limited copy the original's holder (`holder: limited ? row.holder : ctx.caller`, with the comment 'who holds the original holds a limited copy of it'), and src/unpack.ts passes `holder: own.holder` for a file cut from an archive. giveWayToCopy goes through fileCopy and is right. The contract's comment on admitRegisterPart doesn't say who holds a limited part, so it should say so too.
+
+## H2-2
+
+- Marked serious by the checker: no (severity given: gap)
+- File: packages/intake/capture/src/held.ts:92 (`note: row.note`), written only at src/filing.ts:526 as the document is created; the arrival's own note is at src/filing.ts:542
+- Source: contract `HeldDocument` (contract.ts:1741, the first note a stranger sent with it); canon jgsbj4; the task (each fact has one holder)
+
+The stranger's note has two holders, and they answer differently. `HeldDocument.note` is promised as 'the first note a stranger sent with it ... `null` for none', but it is read from the document's row, which takes a note only from the arrival that created the document. Where a member brought the bytes in first and a knock of the same bytes is pulled afterward, the pull is a second sighting: its note stands on the arrival, and heldDocument says there is none. Shown by a probe: ann uploads a letter, then bo pulls a waiting file of the same bytes with the note 'read page two'. It is the same document; `heldDocument.note` is null, while `observationsOf` gives the doorbell observation with 'read page two'. `tellsOf` (src/limited.ts, `note: all.some((one) => one.note !== null)`) reads the arrivals, so of such a limited document it says that opening it tells a note while heldDocument shows none. The first arrival that has a note should answer it.
+
+## H2-3
+
+- Marked serious by the checker: no (severity given: gap)
+- File: packages/intake/capture/src/received.ts:104-164 (admitPulled); contract.ts comment of `admitPulled`; contract.ts:3304 ("An arrival wakes the alarm")
+- Source: contract `filesArrived` (contract.ts:3304); canon w55c14 (archives are opened automatically on capture); canon sdgnch as cited on `startCapture`; CLAUDE.md "an act that leaves some arms the alarm after its commit (`armAll`)"
+
+Nothing wakes the alarm for a pulled file, and nobody is told that they must. Every other route that files something calls `armAll` after its commit. admitPulled is synchronous inside the inbox's transaction, so it can't, and its comment doesn't tell the caller to arm. Nor could the caller do so for capture: `arm` of kernel/scheduler weighs only the wakes of the package whose hold is given, and capture exports nothing that arms its own consumers or the attestations (`armAttestations`). So an archive pulled from the inbox is not opened, its timestamps are not asked for, and its place in the feed wakes nobody, until some other act of capture's or an unrelated firing or watch comes by. The contract promises the contrary for every arrival (`filesArrived`: 'An arrival wakes the alarm'). Found by reading the lines; not probed, since how soon another firing comes depends on packages this check doesn't read. Compare `useJudged` and `captureRebuild`, whose comments do say that they arm nothing (for `useJudged`, the comment in src/consumers.ts).
+##### 4-H3
+# capture, reading 4, part H3
+
+As the checker returned it.
+
+## H3-1
+
+- Marked serious by the checker: yes (severity given: defect)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/cut.ts:158-167 (the `whose` given to cutRequests), with /home/user/wt/p10-capture/packages/intake/capture/src/requests.ts:404-419 (a run's row has no member)
+- Source: contract.ts `cutPaidAddress` (3375-3390: destroyed 'in every place that kept that very address: ... the requests of it', 'for each other of that address ... that is the same member's', 'A request of an address so cut asks the source nothing more ... one that brought nothing in yet ends `withdrawn`') and `AddressKept.wholeElsewhere`; canon pv4be6
+
+SERIOUS. A cut of a paid result's address doesn't reach a request that the member's own assistant run made of the same address. The filter takes a request only where `member` or `first_member` is the caller, where it is signed in, or where its document is one that was cut. A run's row has `asked_by` 'run' and neither member set, so a public one that brought nothing in passes all four tests.
+
+Shown by two probes (check-H3/probe/a.cases.ts and b.cases.ts).
+
+1. Ann's run asked for https://paid.example.org/results?q=secret-words. The source refused (503). Ann's own signed-in arrival of that address was then cut. The cut answered `wholeElsewhere: false`, yet `captureRequests` still answers the run's request with the whole address, search words included, and the row still holds it. By `maySee` it is also told to every member who may see the run.
+
+2. The same request was waiting instead (browser full). Right after the cut, fetch and the log of looks held nothing of the words, and capture's request row did. Two hours later the alarm asked the source at the long address again. It wrote the words back into capture's `arrival` and `request`, fetch's `visit`, `attempt`, `reach` and `held_address`, and the log's `look`.
+
+So the member is told that the longer address stands nowhere, while it does and spreads again. The run's member can be asked in the member's own call by `runMember(state, ctx, row.run)`, as `withdrawCaptureRequest` does. An arrival by a run is already cut as the member's (`by_actor`), so arrivals and requests answer differently on whose a capture is.
+
+## H3-2
+
+- Marked serious by the checker: no (severity given: gap)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/held.ts:523-524 (stillHeldAfter), against held.ts:463-468 (isItem)
+- Source: contract.ts `heldCaptures` and `HeldCapture` ('who captured it, and for whom where that differs'); canon 1zj258
+
+A member's list of captures still held leaves out captures that the same read says they made. The SQL takes a document for a member only where `received_by` is that member, or where `received_by` is empty and an arrival is theirs. `isItem` and the answer go by `broughtBy`, whose `by` is the receipt's capturer. The two differ for a page's part that another member filed on its own (`fileOnItsOwn` gives `receivedBy: page.received_by`).
+
+Shown by a probe: Ann captured a page and Bo filed its picture on its own. `heldCaptures` for everyone lists the picture as by 'bo', on behalf of 'ann'. For member Ann it lists both. For member Bo it answers an empty list. So Bo is told that no capture of theirs is held, though the picture they filed waits for review. The comment above the SQL ('of a member's these are all that may be') is untrue. This is one fact, whose a capture is, worked out in two places.
+
+## H3-3
+
+- Marked serious by the checker: no (severity given: gap)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/derive.ts:369-379 (digestsOf), with derive.ts:69-71 (markDue returns for a document with no capture)
+- Source: contract.ts `digestsOf` (2198-2217) and `NotDerivedYet` (2048-2049)
+
+Of a source cited and not captured, `digestsOf` answers `not_derived_yet` for ever. Shown by a probe: `recordUncaptured`, the alarm settled, then `digestsOf` answers `not_derived_yet`. The code means 'The copy is not made yet: the document has only now come into use'. Nothing will ever be made here, since `markDue` marks nothing for a document without bytes. A caller that waits and asks again never ends. The contract states no answer for such a document.
+
+## H3-4
+
+- Marked serious by the checker: no (severity given: gap)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/acts.ts:224-225 (isPosted)
+- Source: contract.ts `NotPosted` ('was not fetched from its publisher or an archive'); canon sp88mx
+
+Found by reading, not probed. `corroborateCopy` refuses as `not_posted` a posted copy that came with a captured page and was made a document of its own, for example a scanned notice shown as a picture on the publisher's page. `isPosted` asks for an arrival with `came === 'fetched'`, and such a document's arrival is `with_page`. The system did fetch it from its publisher or an archive: filing.ts:330-331 writes `served_by` 'publisher' or 'archive' for it, and `heldAt` tells it as by 'publisher'. The member is thus told that a copy its publisher served was not fetched from its publisher, and can't record the match. Whether a source served a document already has a holder in `servingsOf` (sight.ts:88-91), which this doesn't ask.
+
+## H3-5
+
+- Marked serious by the checker: no (severity given: gap)
+- File: /home/user/wt/p10-capture/packages/intake/capture/src/cut.ts:289-300 (cutWords)
+- Source: canon pv4be6 ('A lead, a reason or a looker's words are such a place where they are the address and nothing more'); contract.ts `cutPaidAddress` ('in every place that kept that very address')
+
+Found by reading, not probed. A reason that is the paid address and nothing more is cut only in `act` and `suggestion`. The reasons a member or the assistant gives with a place flagged (`CANDIDATE.reason`), with a removal (`REDACTION.removals`) and with a redacted copy (`COPY_TOLD.withheld`, which readers of the copy are told) keep the long address, though they stand in this package's own rows. `cutPaidAddress` still answers `wholeElsewhere: false`.

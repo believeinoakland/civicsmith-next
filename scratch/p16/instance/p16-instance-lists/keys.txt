@@ -1,0 +1,207 @@
+367jtg  rule · settled   An instance keeps its own record current unattended, and tells the truth about what it is and what it can do
+  in: The work › Distribution › The sovereign instance (skk2f5): What an instance is and what it holds: one team's own running Civicsmith, in the team's own account, holding the team's record, captured bytes and published cases under the team's own credentials, and telling the truth about itself.
+  | An instance keeps its own record current unattended, and tells the truth about what it is and what it can do.
+
+3yw02d  rule · settled   What kind of team it is, its focus and why it exists are public only if the team chooses, after a warning
+  in: The work › Publication and import › The published case and its readers › The team's public identity (nb52nx): How the team is named and shown in public: its slug, its display name, a verified domain, its logo, what kind of team it is, and its owners' public signing keys. An administrator sets the display name, domain and logo.
+  | A team may record what kind of team it is, its focus and why it exists. The public sees it only if the team chooses, after a warning that those it examines will see it.
+
+462r48  rule · settled   Where an older copy still owes recording which team produces its record, an update says so and never performs the act
+  in: The work › Distribution › Updates (h9swzn): How an installed instance is updated: the same steps as an install, exactly the release an administrator chose, what an update binds first, and what it keeps and never restates.
+  | An instance records once which team produces its record. Where an older copy still owes that act, an update tells the founder that it is owed and what the copy refuses until it is done, and offers the installed name as a suggestion only. An update never performs the act.
+
+58segb  step · settled   An administrator writes in the team's own words why it exists, as long or short as it likes
+  in: Experience › Journeys and wizards › Journeys: a team's first days › The team says who it is and why (xdg7jf): So Civicsmith can welcome each member in a way that fits. A team says what kind of team it is and what moved its members to start it, so Civicsmith can welcome each member in a way that fits.  **Who:** administrators, on the team's behalf.  **Front door:** Offered as an optional side trip at the end of the setup wizard, returning to setup when done; also run on its own at any time from the team's settings. Never required.  **Wizard:** Say who your team is (optional)
+  | An administrator writes in the team's own words why it exists, as long or short as it likes.
+
+5mhwtg  rule · settled   A project that declares no bar has none, stated as absent and never as zero
+  in: The work › Inquiry and investigation › A case › The bar (twfgah): The standard of evidence a project declares, who declares it, and the mechanical work it does.
+  | A project that declares no bar has none, stated as absent and never as a bar of zero. An axis the project does not declare is stated in words as having no bar, never given a default.
+
+6skcb0  rule · settled   Each team's administrator chooses whether members are told that a court order can still require material to be shown
+  in: Experience › Principles and standards › Voice and naming › Civicsmith's voice: tone, traits and what it never claims (b1k0sp): Civicsmith's own voice: its traits, its tone in each kind of moment, and what it never says or claims on the team's behalf.
+  | Each team's administrator chooses whether members are also told, once at joining and once at the first non-public act of each kind, that a court order the team cannot defeat can still require the material to be shown.
+
+8a58kc  screen · settled   Places and offices
+  in: Experience › Screens › Working frame › The team's settings (xxcvcq): Who the team is and its settings, its places and offices, translations, its wizard library, updates and security.
+  | Administrators: the places whose rules apply, the place a team wants that Civicsmith does not hold yet, and the offices and seats the team deals with.
+  | 
+  | **Acts:** Choose the places whose rules apply; Save the place you want; Fill in the offices again; Add an office yourself; Confirm this office.
+
+8b7npp  step · settled   An administrator chooses who sees it: members only (the default) or also the public page and the network directory
+  in: The team says who it is and why
+  | An administrator chooses who sees it: members only (the default) or also the public page and the network directory. A team that wants to stay unnamed keeps it to members.
+
+962bct  rule · settled   An imported finding is shown against the importing team's own bar
+  in: The work › Publication and import › The checker, and importing another team's case (nwsy0m): Import is how the network works without a center: another team's case becomes evidence only by the importing team's own reasoned act. The one open checker anyone runs against a case file, and how a team brings in another team's case, recreates each finding and sees it against its own bar. Accepting what recreated is in Accepting another team's case; checking a case under another lens is in Common ground › The record › Hunches and declared bias › The lens in a published case › Regrade and rerun.
+  | The copy shows each finding against the importing team's own bar. The source's bar never travels as the importer's.
+
+a1yezp  use-case · settled   Name the team and choose its jurisdiction profiles
+  in: Experience › Audiences and use cases › Use cases across the work: the queue, the assistant, setup and membership › Setting up and keeping the copy (y6nhx3): Installing, updating, claiming, naming, health, the public identity, and export.
+  | **Who:** the founder, an administrator.
+  | 
+  | **When:** After claim.
+  | 
+  | **Goal:** Set the display name, claim a domain, and choose which profiles the copy reads local facts from.
+  | 
+  | **Outcome:** Identity recorded with history; profiles chosen, none preselected.
+  | 
+  | **Acts:** Set the team's display name; Claim and verify a domain; Choose jurisdiction profiles.
+
+a7dtpp  rule · settled   The founder sets the team's time zone at setup, and afterward only an administrator corrects it
+  in: Common ground › The parties › Members and their roles › What an administrator may do (98z183): Sight and authority are separate: the custodial role may audit what it is allowed to see and direct nothing. The closed list of an administrator's powers, and what stays outside them.
+  why: The zone places every local day, so a change moves every deadline for the whole team.
+  | The founder sets the team's time zone at setup. Afterward only an administrator corrects it, on the team's settings page, and the correction is recorded as their act.
+
+c80kf8  design · settled   What an instance is made of
+  in: The sovereign instance
+  | An instance is one main program fronting one store that holds the record; two file stores, one for captured bytes and one for what is published; the fleet members it has, each bound to it; the member interface; and a front page. It runs in the team's own account on the paid plan.
+
+cwnwzn  rule · settled   An instance reports which build each part serves and whether its bindings are healthy
+  in: The sovereign instance
+  | An instance reports which build each part serves and whether its bindings are healthy.
+
+e9s7mm  rule · settled   Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
+  in: The work › Action › Jurisdiction, risk and counsel › Jurisdiction lives in data (1613vb): Kinds, venues, templates, offices, deadlines and stages come from a jurisdiction profile; the product's own kinds are only those whose rules it enforces.
+  why: A team relies on these rules for its dates and must see how current each one is, never take it for a guarantee.
+  | Every entry of a layer Civicsmith ships shows how current it is (where it was read from, on what date, and how far its calendars reach) behind an information mark beside the entry, with one for the page as a whole. A count past a calendar's reach is "not known", never guessed. Civicsmith promises the date it read, not that the law is unchanged, and says "not legal advice". Updates come with releases, and an administrator is told once which rules changed.
+
+f02fb3  screen · settled   Set up your team's Civicsmith
+  in: Experience › Screens › Setup frame (7ajc6t): Screens of the setup frame, met before a team has a working Civicsmith or outside it: Civicsmith's own website, creating and updating a team's Civicsmith, setup, and joining by invitation.
+  | The founder claims it, choosing their own handle, names the team, reviews offices and seats, offers the assistant and records the hosting account.
+  | 
+  | **Acts:** Claim with the one-time password; Name the team; Verify the web address; Choose places and languages; Review offices and seats; Add an office yourself; Name a place not yet listed; Keep the team's material away from AI, with a reason; Hold the team's API key; Switch the team's key on or off; Set each member's daily use of the team's key; Choose whether members are told what a court can reach; Record who holds the hosting account; Add a security tool (optional); Invite a member or a second administrator; Show my recovery codes; Save the time zone.
+  | 
+  | **It must show:**
+  | - Setup in parts, each visually set apart, opening and closing as choices are made, and introducing what it asks before asking it.
+  | - An acknowledgment beside each saved answer, the team's name included.
+  | - Once the team keeps its material away from AI, everything else about AI is hidden.
+  | - One line for the team in three states: recorded (display name with short name), none recorded, could not read.
+  | - After sign-in, only the acts the session holds.
+  | 
+  | **It must never show or do:**
+  | - Never show 'none recorded' when the record did not answer.
+
+gyreax  principle · settled   What is not public is explained one hover away, and Civicsmith holds as little as it can
+  in: Experience › Principles and standards › The nine principles › Tell the truth about the record (ysmc6r): The record's honesty is its value. The screen never hides a gap, guesses past one, or makes evidence look stronger than it is. Its principles: what we don't know is shown; five gaps, five names; one vocabulary for ordinary states; never one score; each kind of measure has its own form; a grade is about checking, not truth; history is the record; change weighs as much as state; trust signals are always visible; what you may not see is withheld whole; never claim more protection than there is.
+  | Screens say "not public" or "only you can see this", and the explanation is one hover away: what the team's installation protects, from whom, and that a court order the team cannot defeat can still require anything not public to be shown. Civicsmith holds as little as it can.
+
+j69h1r  rule · settled   An export carries every declared table by its export class, naming what travels without rows
+  in: Common ground › The parties › Teams › Export and leaving › What an export carries, and how it is checked (k3t5xz): What a full export of the working record takes and leaves out, how it travels in pages with its own manifest, how each side checks it, and how it can be rendered in open standards.
+  | The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+
+km2fmf  rule · settled   The team's slug is public, written once, and its identity in everything signed
+  in: The team's public identity
+  | The team's short name (its slug) is public and written once. It is the team's identity in everything signed. A document the copy creates carries the store's recorded producing team, whatever a caller wrote.
+
+kr2j97  rule · settled   Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  in: Engineering › The coding standard (8d8r8x): The coding standard.
+  why: Workers reuse an isolate across requests and drop unawaited work when a response ends; a clock and randomness passed in make tests deterministic, which keeps tests free of load; foundations built without Workers types stay pure by construction.
+  | No mutable module-level state outlives a request. Every promise is awaited or handed to `waitUntil`. Code reads the clock and draws randomness only through interfaces it is given. Foundations compile without the Workers types.
+
+m3fwrt  step · settled   The invitee opens the invitation and first chooses their language
+  in: Experience › Journeys and wizards › Journeys: a team's first days › A member joins and finds their footing (jw8kdh): From an invitation link to a member's first useful act.  **Who:** a newcomer member.  **Front door:** An invitation link (from an administrator or the team's website) or the team's join link, opening in the member's chosen language; the welcome wizard picks up from there.  **Wizard:** Welcome a new member (required; final words once the redesign has settled)
+  | The invitee opens the invitation and first chooses their language, offered from the device's own setting and changeable.
+
+n304vg  step · settled   An administrator changes any of it at any time
+  in: The team says who it is and why
+  | An administrator changes any of it at any time.
+
+p8gvwb  rule · settled   A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  in: The team's settings
+  | Places are researched rule sets, each with its sources. A team whose place Civicsmith does not hold yet chooses "Other", names its place and adds its offices itself, and is told when an update brings its place. Places come in layers (federal, state, county, city): the layers Civicsmith ships come filled in and read-only. The layers a team uses follow where its work is focused, never where the team is located, and its footprint may be any set of places at any level: state-wide, a region, several counties, one city, or none below the state. A team adds only the layers it lacks, as its own research, each rule with its source, marked as the team's own and serving only that team. When no listed office fits a records request, including a federal office, a member names the office inside the request; the office is kept for the team's next request and marked as named by a member until an administrator confirms or corrects it. Federal records offices are to come built in later, as time allows.
+  open questions: 1
+
+pzvntd  use-case · settled   Declare the evidence bar for a project; set the team's default
+  in: Experience › Audiences and use cases › Use cases: analyzing what is held › The bar and the declared lens (5de9ap): The evidence bar, bias sets, the lens in force, outside policies, and bias debt.
+  | **Who:** a project owner, an administrator.
+  | 
+  | **When:** Project setup or audience change.
+  | 
+  | **Goal:** State the standard of evidence the project's productions are held to.
+  | 
+  | **Outcome:** A declared bar beside the strength reached, never a gate on the pair.
+  | 
+  | **Acts:** Declare the project's strength bar; Set the team's default bar.
+
+r225dx  rule · settled   The team's self-description may open a new bias set but proposes no statement
+  in: Common ground › The record › Hunches and declared bias › Adoption › Who adopts, and with what reason (y08tc6): Adoption is a member's own act, by a member with the authority for its scope. Who may adopt, what an adoption must carry, and what only proposes.
+  why: Every statement, subject and justification is a member's to write.
+  | The team's own self-description may be offered as the opening text of a new bias set. No statement is proposed from it; every statement, subject and justification is the member's to write.
+
+sc094c  step · settled   An administrator names what it focuses on: issues, places, offices or agencies it watches
+  in: The team says who it is and why
+  | An administrator names what it focuses on: issues, places, offices or agencies it watches.
+
+skk2f5  group · settled   The sovereign instance
+  in: The work › Distribution (n8qhmv): The distribution model is the product. An instance is installed by a stranger into an account its makers never see; every rule here exists so that such an instance behaves as described and can prove it. Distribution is how Civicsmith reaches a team and stays honest once it is there. A team, as small as one person, installs its own instance into its own hosting account, and from then on holds its own record, its own captured files and its own published cases under its own credentials.  The construct covers the release (what a version is and how a team can know it is authentic), the installer, updates, the fleet of helper programs that run beside the main program, several instances in one account, the network's own site, and what a team is told about cost, limits, region and service levels. The stewards are in Common ground › The parties › The stewards.
+  | What an instance is and what it holds: one team's own running Civicsmith, in the team's own account, holding the team's record, captured bytes and published cases under the team's own credentials, and telling the truth about itself.
+    288y4g  convention  settled     Instance, a team's running Civicsmith
+    cd3frs  convention  settled     Sovereign
+    qret81  convention  settled     Main program
+    e27gck  rule        settled     A team installs its own instance into its own hosting account; there is no hosted service and no central record
+    4gxvgr  rule        settled     An instance holds its own record, captured bytes and published cases under the team's own credentials
+    0hq402  rule        open        Interchange of web archives, and the custody of captured bytes at scale, are not designed
+
+tb8wcx  design · settled   Kinds of team
+  in: Experience › Audiences and use cases (cgr5n6): Who uses Civicsmith and what for.
+  | Teams differ as much as members do:
+  | 
+  | - **Professional:** a newsroom (a core audience), a law firm, an inside or outside auditor.
+  | - **Issue-specific:** libraries, labor, a ballot measure, schools.
+  | - **Neighborhood or community:** a neighborhood, a business community, parents.
+  | - **Catch-all:** a whole city, a single agency, a county.
+  | 
+  | An inside auditor means that a public body itself may run Civicsmith, so the design never assumes the team stands outside government. A team says which kind it is when it says who it is.
+
+v74v0c  step · settled   An administrator chooses the kind of team it is
+  in: The team says who it is and why
+  | An administrator chooses the kind of team it is: professional, issue-specific, neighborhood or community, or catch-all (or describes another). A team may pick more than one.
+
+vkm3zt  package · settled   `kernel/instance`: which team, which profiles, and the team's time zone and fiscal year
+  in: Architecture › Packages and their contracts › Kernel packages (hx5g53): The kernel's small contract packages. Each entry states what the package owns, its contract as the harvest map gives it, and the canon entries it implements.
+  | Owns which team an instance is, which profiles it uses, and the team's own time zone and fiscal year. It also keeps what the team says of itself: what kind of team it is, its focus and why it exists, and who sees that.
+  properties: tier=kernel (from hx5g53)
+
+xdg7jf  journey · settled   The team says who it is and why
+  in: Experience › Journeys and wizards › Journeys: a team's first days (d9egt6): Getting started: how a team installs and sets up its own Civicsmith and says who it is, how a member joins, connects their own AI account and declares their ties, how a professional lends expertise, and how the administrators change. Each journey is a sequence of steps, each step on the screen where it happens.
+  why: So Civicsmith can welcome each member in a way that fits.
+  | A team says what kind of team it is and what moved its members to start it, so Civicsmith can welcome each member in a way that fits.
+  | 
+  | **Who:** administrators, on the team's behalf.
+  | 
+  | **Front door:** Offered as an optional side trip at the end of the setup wizard, returning to setup when done; also run on its own at any time from the team's settings. Never required.
+  | 
+  | **Wizard:** Say who your team is (optional)
+    vnentt  step        settled     From then on the welcome offers the team's focus first, and locks nothing
+    yhe863  step        settled     The team's declared bias can start from what it wrote here
+    bb7q5y  step        settled     An administrator says how people come to join: invitation, the team's website, or a reusable join link
+
+xsghym  rule · settled   A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+  in: The dimensions › Money › The axes of an amount (210bak): A budget is a plan and an audited statement is a report. Once the two are held as one "amount" they can never be told apart again, and every comparison built on them is false. The separate, closed axes every amount names: kind, phase or stage, basis, currency and period. Totals and reconciling (a later subject) rest on them.
+  | A body's fiscal year is read from the jurisdiction profile that holds the body, and a fiscal label naming a body is placed by that body's year whatever the team states. Where a team states its own fiscal year, the statement is kept with the team's own settings, beside its time zone: the founder may state it at setup, and an administrator states, corrects or withdraws it after. The team's statement places a fiscal label that names no body. With no statement, such a label is placed by the fiscal year the team's profiles give where they agree. Where no year can be read (a named body's profile gives none; or, for a label naming no body, the profiles give none or disagree), the fact is held with its period undetermined, stating why and citing each profile's year, and the member may name the body, or the profile or the team state the year.
+
+xvg0vd  rule · settled   The store's recorded producing team governs
+  in: Common ground › The record › One write path and its checks › Front matter and the producing team (fp2rre): Checks read the front matter mechanically, so its names and layout must be exact; the producing team is in signed bytes. The structured fields at the head of every bundle: the core set every type carries, their canonical names and layout, the literal prose headings, and the producing team, recorded once per instance.
+  why: The producing team is in signed bytes, so it must come from one recorded value, not from whoever calls.
+  | The producing team is one recorded value per instance, written once, and never a literal in code or a deploy-time value. A document the system creates carries the store's recorded producing team, whatever a caller wrote. Only where the store records none is a caller's own statement of its team kept; a creation stating none is then refused. A revision keeps the team its creation wrote.
+
+xydv97  rule · settled   Each member chooses their language; a missing translation falls back to English word by word, never blank
+  in: Experience › Words › Words in every language, and translation (4jrz5y): Where the interface's words live, how a member reads them in their own language, how a team adds or improves a translation, and what is never translated in place of the original.
+  | Each member chooses their language. Screens show in it wherever a translation exists and in English otherwise, word by word, never blank.
+
+y1ahmd  step · settled   Open “Where your team works”: choose your place, and the languages your members read
+  in: Experience › Journeys and wizards › Wizards for a team's first days › Set up and claim › Set up and claim: claiming and setting up (xm97kp): The founder's part, on the setup page: claiming, the team's name, website, places, offices, privacy, the assistant, a second administrator, and an optional side trip to say who the team is.
+  why: Deadlines, holidays and offices come from these places, never from Civicsmith itself. If yours is not listed, choose Other: everything else works, and you enter due dates yourself.
+  | Open “Where your team works”: choose your place, and the languages your members read.
+
+y830vm  rule · settled   An administrator's powers beyond membership, and nothing else
+  in: What an administrator may do
+  why: Later entries gave administrators acts beyond membership; the list stays closed.
+  | Beyond membership, an administrator may: adopt a bias set for the team, change or retire it once adopted, and take its adoption back; declare, revise or retire the team's aspiration; enable, test or remove a file safety tool, set how much it may be used, and ask for new signatures; turn the doorbell's gatekeeper on or off; choose whether members are told about court orders; grant translation of a language to named members; pause and resume unattended fetching; set whether captures ask a public archive to save the address; resolve a To-do, or decide a task, whose subject they may see, and receive a task no owner can; record the team's slug at setup, once; choose the team's jurisdiction profiles; set the team's default evidence bar, which is offered to a project's owner and never applied by itself; set the team's display name and logo, record the team's web domain, and list the team in civicsmith.org's list of teams; declare what the team has at stake; say what kind of team it is, its focus and why it exists, and who sees that; choose the release an update installs; correct the team's time zone, which the founder sets at setup; state, correct or withdraw the team's own fiscal year, which the founder may state at setup; clear an AI account stopped for a credits charge, and switch off re-testing they pay for; record a pattern's false-alarm rate; choose the engine that searches the web for the team, and give or remove the key of one that takes a key. Nothing else is an administrator's.
+
+zn6py3  rule · settled   The install offers the jurisdiction profiles held, none preselected, and an update never changes the choice
+  in: The work › Distribution › The installer › What the installer is and holds (wh5mz8): The installer's one job, the permission it works under, what it never asks for or keeps, and what it shows the founder.
+  | The install offers the jurisdiction profiles held, each by name and coverage, with none preselected. Choosing none is allowed, and the page says what that means. An update never changes the choice.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record; p3t6zb Shared rules

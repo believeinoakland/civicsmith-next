@@ -1,0 +1,16 @@
+npjqhxfv2  requirement  9gnsh8  Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition  (open)
+  change c0fh9v5cb: Harvest map §6 item 559 (Bob, 25 December 2026, on qw3xp18ne): a document that must go from a published case is removed there with a note of what was done and why; the edition's conclusions aren't changed, copies elsewhere aren't reclaimed, and other teams are encouraged to rely on the next edition. That a removed document is refused when it is brought again, points (1) and (2), is the session's decision under item 494, not Bob's words.
+  new entry:
+    title:
+      Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      A published edition's conclusions stay as they were, even where the evidence for them is gone.
+    body:
+      Another team that would build its own case on a published edition from which a document was removed is told that it was removed, and why. It is told that the edition's conclusions weren't changed, though it may no longer be able to support them from what the edition still carries. It is encouraged to rely instead on the next edition, which may have come to different conclusions without the document.
+  cited at: (nowhere in this package)

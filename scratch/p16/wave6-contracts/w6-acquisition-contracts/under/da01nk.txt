@@ -1,0 +1,28 @@
+da01nk  group · settled   What a reading records, and how it is persisted
+  in: The work › Content and extraction › Document profile and extraction (ewcafk): Nothing can be cited, searched or connected until a document has text and a reading. Everything from content upward rests on this construct. The document profile is the record's dated opinion of what a captured document is: how it was built, what kind of thing it is, and what format its bytes are in. Extraction is how those bytes become readable text and a reading of what the document contains, with a stated account of how each piece of text was produced and how far it can be trusted. Every judgment here is derived, revisable and attributed to the rule that made it. None rewrites the captured bytes.  This is where the record is most easily made to claim more than it holds: a scan read as if it were the publisher's text, a failed reader reported as an emptied page, a byte difference reported as a change of substance. The domain is not finished revealing itself: "The measure of this framework is not coverage. It is the cost of absorbing the next surprise." The construct exists to keep that cost small.  Here: the invariants; recognizers and the profile; regions, digests and fidelity; change between captures; content types and monitoring contracts; formats; the tiers that produce text; and reading provenance. The text chain, its cap and calibration are under Content: the unit the record points at › The text chain.
+  | What a reading records about how its text was produced, how the current reading is persisted, and the states an extent count can take. That every distinct reading is kept, that a different re-read is attributed, and that provenance never recorded is never inferred are under Content › Readings, and reading every document whole.
+
+yb20jr  rule · settled   A reading records, per page, which tier and worker produced it, and a hash of the exact text it classified
+  in: What a reading records, and how it is persisted
+  | A reading records, per page, which tier and which worker produced it, the pages each produced, and a hash of the exact text it classified.
+
+qcm5gb  rule · settled   An empty text or page is not digested, and text read at intake is on no tier and names the main program
+  in: What a reading records, and how it is persisted
+  why: Two empty strings agree on nothing.
+  | An empty text or page is not digested: two empty strings agree on nothing. A reading that classified no text carries a null digest with its reason. Text read at intake, such as an HTML page, is on no tier and names the main program as its producer.
+
+syd3dk  rule · settled   A reading, its state and its first batch land together, and until the last batch its state says how far it has got
+  in: What a reading records, and how it is persisted
+  why: A large document's text cannot land in one transaction, and a reading must never look whole before it is.
+  | A first reading lands as it is read. A whole reading made again waits beside the held one and takes its place in one step once it is complete; if it fails, the held one stays. The reading, its state and its first batch of text land in one transaction, and each later batch in one of its own. Until the last batch has landed, the state says how far the reading has got. What the earlier reading wrote of references, terms and the source of its text is removed, so a revised reader never leaves a stale reference behind, and no record of a text source is written for an absent or malformed chain.
+
+2j973e  rule · settled   A container's extents have three states, and are never zero
+  in: What a reading records, and how it is persisted
+  | A container's extents (sheet list, paragraph count, slide list) have three states: present and null when the reader ran and itemized nothing, absent when nothing tried, and never zero. A level a container has no notion of is not an empty level in it.
+
+62xrte  rule · settled   A reading a caller carries in is the caller's assertion, with the caller's standing
+  in: What a reading records, and how it is persisted
+  why: A copy vouches only for the readings it composed itself.
+  | A reading that a caller carries in, and that this copy did not compose, is recorded as the caller's assertion, not as a reading of this copy's. Its standing is the caller's standing. The caller may justify it with details, for example a recorded interview with an authority, and these are recorded with it.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record

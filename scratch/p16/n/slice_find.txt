@@ -1,0 +1,7 @@
+nayrfd9vb  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/find/test/workers/upkeep.cases.ts (Cases.a copy put back has its index made again from what was put back, and comes to the same however often it is asked)

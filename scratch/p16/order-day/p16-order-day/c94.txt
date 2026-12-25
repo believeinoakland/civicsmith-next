@@ -1,0 +1,583 @@
+commit 9442391797b9f3ac42ed93508b44de5b1321761a
+Author: Claude <noreply@anthropic.com>
+Date:   Fri Dec 25 03:19:20 2026 +0000
+
+    ui/subjects, edge/words: "Hold an order as an obligation" is taken out of Proceeding, whole
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01RAN5emDHMLoJeBT5yxNYfq
+
+diff --git a/docs/engineering/slices/port/ui-drawings.md b/docs/engineering/slices/port/ui-drawings.md
+index 66ee74ea3..73dc3e4a0 100644
+--- a/docs/engineering/slices/port/ui-drawings.md
++++ b/docs/engineering/slices/port/ui-drawings.md
+@@ -53,7 +53,7 @@ Each screen is made to its drawing in the approved design (harvest map §6 item
+ - In a picture, an event goes by its kind, with its day in its card; a payment, a duty, a rule or a theme by what it is; and a step that none of the drawing's kinds is true of is "Joined in another way", a line of short dashes. A thing the record has no name for says so, and a picture has forty things at most, saying when there is more.
+ - Timeline: it is of what its address names (somebody or something the record follows, an event, or several of them), where the drawing has a project: which things a project is about is told by no op until `slice/projects` has its code. An event is called by its kind, since it has no name in the record (`8mm5c3`). Each two neighbors whose order is open have a box of their own, with the drawing's three ways to settle it, up to twenty; an event whose date meets that of others further off says of how many the order is open; "Look for their dates" opens Find in this for the document of one of them. "Record a dated fact" is that same way, beside the passage chosen in a form, since a date is recorded from what was found there, for a question. The forms open under their buttons, one at a time. "Add another source", which may give an event its day, is added, as is showing certain days only. "Keep a suspected cause as a hunch" isn't there until `slice/understanding` has its code. A thing followed through a progression has the progression's name for its heading and the thing beneath it, and two tabs, what is there and the steps expected, where the drawing has two pages. "Keep this finding" is added beside setting it aside, as the act takes both. A progression's steps are fields and choices, a part for each step; its earlier versions aren't listed, since each is read by its number alone.
+ - How this date was worked out: a date is of one time that a duty falls due, or is worked out there from any of the four things that may set one, chosen by the member. A rule is written by its name, where the drawing has a list to choose from: no op lists the rules of the team's places. "Confirm the due date", "Remind me" and "Download to my calendar" wait for `slice/action`; the page says that what it works out is kept nowhere. What set the date stands first among the steps, and the calendar's confirmation and any extension among them (`fgdedr`, `swbmf2`). The holidays and hours to confirm, each with its value and what members said of it, and confirming, disputing or correcting one, are added (`c6qy4p`, `c5aw5h`). So is what a duty rests on, whether that was in force and where what met it was looked for (`dcj59h`), and beside anything overdue that it is noticed and a question (`5wvpvb`).
+-- Proceeding: entering one comes in two steps, its name and then its court, number, kind and label on its own page, since two acts record them; the list has those with a name alone too. Its kind is written, with the usual ones offered, since no op lists those of the team's places. The register lists what is followed, when it was last read and why it isn't read, with a way to give a copy; how many entries are new, changed or gone since the reading before stands on its row, and the entries themselves are read as documents (`0tsxa5`). The second lane is "What we did", since the team's own deadlines are `slice/action`'s, and "Now: awaiting the hearing" is told by no op. Decisions, whether each still stands and whether its citation is verified are a part of their own (`b8a7g7`, `zkmsah`). Correcting it is added. An order's duty names its day and the passage, and may come from a report's recommendation too (`w3rmsn`).
++- Proceeding: entering one comes in two steps, its name and then its court, number, kind and label on its own page, since two acts record them; the list has those with a name alone too. Its kind is written, with the usual ones offered, since no op lists those of the team's places. The register lists what is followed, when it was last read and why it isn't read, with a way to give a copy; how many entries are new, changed or gone since the reading before stands on its row, and the entries themselves are read as documents (`0tsxa5`). The second lane is "What we did", since the team's own deadlines are `slice/action`'s, and "Now: awaiting the hearing" is told by no op. Decisions, whether each still stands and whether its citation is verified are a part of their own (`b8a7g7`, `zkmsah`). Correcting it is added. There is no way yet to hold what an order requires as an obligation; those that are held are listed (`w3rmsn`).
+ 
+ ## `ui/published`
+ 
+diff --git a/packages/edge/words/src/words/screens.ts b/packages/edge/words/src/words/screens.ts
+index f26dbc84d..4a9bfb82a 100644
+--- a/packages/edge/words/src/words/screens.ts
++++ b/packages/edge/words/src/words/screens.ts
+@@ -5179,10 +5179,6 @@ export const SCREEN_WORDS = {
+   "screen.due-date.set-by-commitment": { en: "The body stated this date itself. It is no deadline the law sets." },
+   "screen.due-date.set-by-dependency": { en: "It has to come before something else. It is no deadline the law sets." },
+   "screen.due-date.set-by-law": { en: "A law or an order sets this deadline." },
+-  "screen.due-date.set-by-order": { en: "The decision or order states this day." },
+-  "screen.due-date.set-by-report": {
+-    en: "The report states this day for its recommendation. It is no deadline the law sets.",
+-  },
+   "screen.due-date.set-by-window": { en: "Your team set this date itself. It is no deadline the law sets." },
+   "screen.due-date.started-by": { en: "What started it" },
+   "screen.due-date.starts-received": { en: "Received by the office on" },
+@@ -5250,7 +5246,6 @@ export const SCREEN_WORDS = {
+   },
+   "screen.proceeding.forum-needed": { en: "Choose the court or other forum first." },
+   "screen.proceeding.forum-stays": { en: "Leave this empty to keep the one entered." },
+-  "screen.proceeding.hold-order": { en: "Hold an order as an obligation" },
+   "screen.proceeding.kind": { en: "What kind of proceeding it is" },
+   "screen.proceeding.kind-appeal": { en: "Appeal" },
+   "screen.proceeding.kind-civil": { en: "Civil case" },
+@@ -5291,22 +5286,6 @@ export const SCREEN_WORDS = {
+   "screen.proceeding.not-verified": { en: "Citation not verified" },
+   "screen.proceeding.number": { en: "Its number, as the court writes it" },
+   "screen.proceeding.number-needed": { en: "Write its number first." },
+-  "screen.proceeding.obligor": { en: "Who has to do it" },
+-  "screen.proceeding.obligor-help": { en: "The office or body that the order or report names." },
+-  "screen.proceeding.obligor-needed": { en: "Choose who has to do it first." },
+-  "screen.proceeding.order-act": { en: "What has to be done" },
+-  "screen.proceeding.order-act-needed": { en: "Write what has to be done." },
+-  "screen.proceeding.order-by": { en: "By which day" },
+-  "screen.proceeding.order-by-needed": { en: "Give the day that the order or report states." },
+-  "screen.proceeding.order-clause": { en: "The paragraph that says so" },
+-  "screen.proceeding.order-clause-help": { en: "Such as paragraph 4 of the order." },
+-  "screen.proceeding.order-clause-needed": { en: "Name the paragraph that says so." },
+-  "screen.proceeding.order-from": { en: "Where it comes from" },
+-  "screen.proceeding.order-from-decision": { en: "A decision or an order made in this proceeding" },
+-  "screen.proceeding.order-from-needed": { en: "Say where it comes from first." },
+-  "screen.proceeding.order-from-report": { en: "A recommendation in a report, such as a grand jury's" },
+-  "screen.proceeding.order-needed": { en: "Choose the decision or order first." },
+-  "screen.proceeding.order-source": { en: "The passage that states it, with its day" },
+   "screen.proceeding.orders": { en: "Orders, held as obligations" },
+   "screen.proceeding.orders-none": { en: "Nothing that an order or a report here requires is held yet." },
+   "screen.proceeding.parties": { en: "Parties" },
+diff --git a/packages/ui/subjects/CLAUDE.md b/packages/ui/subjects/CLAUDE.md
+index ff8555a13..8ae793a2c 100644
+--- a/packages/ui/subjects/CLAUDE.md
++++ b/packages/ui/subjects/CLAUDE.md
+@@ -44,11 +44,10 @@ Generated by `canon package-keys packages/ui/subjects`; never written by hand.
+ 8. `each` of `ui/shell` can't be asked inside another. What is asked beside names is given to `namedBeside`.
+ 9. **What the Timeline is of is in its address:** things' ids with a comma between them, then a flow's key; or that key alone (`shownBy`). A flow's key never looks like an id.
+ 10. **The order of two events is `substrate/time`'s answer** (`event_sequence`), asked only of neighbors whose dates may leave it open, twenty at most (`ordersOf`); every other pair whose dates meet is counted, at the one whose date says less. The page orders the two lanes against each other by the first day a date may be, for where they stand, and says nothing of it.
+-11. **A date an order states has no basis of its own** among the four a duty takes: it is held as a stated date, cited (`anOrder`), and How this date was worked out says that the order or the report states it, by the duty's source (`statedBy`).
+-12. **Ops of what is due, expected or late are `substrate/calendar`'s,** though they still run in `substrate/time`.
+-13. **A day recorded for the team is in the zone of its place** (`placeZone`), never the browser's; where none is known the form says so.
+-14. **`occurrences_of` ends at today unless told otherwise,** and so does `obligations_arising_in`: what is still to come is asked for beside it (`windowOf`, `daysAhead`).
+-15. **A step's key is never used again** (`freshKey`), since what was placed in a step stands in it by its key.
++11. **Ops of what is due, expected or late are `substrate/calendar`'s,** though they still run in `substrate/time`.
++12. **A day recorded for the team is in the zone of its place** (`placeZone`), never the browser's; where none is known the form says so.
++13. **`occurrences_of` ends at today unless told otherwise,** and so does `obligations_arising_in`: what is still to come is asked for beside it (`windowOf`, `daysAhead`).
++14. **A step's key is never used again** (`freshKey`), since what was placed in a step stands in it by its key.
+ 
+ ## Tests
+ 
+diff --git a/packages/ui/subjects/src/due-date.ts b/packages/ui/subjects/src/due-date.ts
+index 9b23249f6..30f6d839d 100644
+--- a/packages/ui/subjects/src/due-date.ts
++++ b/packages/ui/subjects/src/due-date.ts
+@@ -41,7 +41,7 @@ import {
+ } from "@civicsmith/ui-shell";
+ import { chooseSource, type Looking, lookForSource, NOWHERE, type Source } from "./choosing.ts";
+ import { type FactsRead, toConfirm } from "./due-facts.ts";
+-import { basisSaid, type DueTold, dayTold, dueInLine, type StatedBy, workedOut } from "./due-working.ts";
++import { basisSaid, type DueTold, dayTold, dueInLine, workedOut } from "./due-working.ts";
+ import { OPS } from "./ops.ts";
+ import {
+   AT,
+@@ -148,17 +148,6 @@ const askDuty = (obligation: string, now: () => number): Ask<Named<Obligation>>
+     };
+   });
+ 
+-/** Whose day a stated date is: a decision's or a report's, where the duty comes of one and falls due on the day that
+- *  starts it, for which it names no date of the body's own. */
+-// canon:9080e6 — The member sees the due date's basis
+-const statedBy = ({ fields: { source, trigger, due } }: Obligation): StatedBy =>
+-  (source.kind === "court" || source.kind === "recommendation") &&
+-  trigger.kind === "date" &&
+-  due.basis === "commitment" &&
+-  due.date === null
+-    ? source.kind
+-    : "body";
+-
+ /** What a duty rests on, by name: the rule or decision with its part, the passage of a report, and so on. */
+ function restsOnWhat(view: DueView, { given: duty, names }: Named<Obligation>): View {
+   const { source } = duty.fields;
+@@ -239,7 +228,7 @@ function occurrence(view: DueView, one: Occurrence, duty: Named<Obligation>): Vi
+             : []),
+           ["screen.due-date.looked-in", said(codeWord("dimension", derivation.level))],
+         ]),
+-        workedOut(due, statedBy(given)),
++        workedOut(due),
+         trigger.kind === "event" && isEvent(trigger.ref)
+           ? layout("links", link(timelineOf([trigger.ref]), withIcon("timeline", said("screen.due-date.to-event"))))
+           : null,
+@@ -447,7 +436,6 @@ function working(view: DueView, event: string | null): View {
+               ),
+               workedOut(
+                 told,
+-                "body",
+                 memory.cited === null
+                   ? null
+                   : inLine(
+diff --git a/packages/ui/subjects/src/due-working.ts b/packages/ui/subjects/src/due-working.ts
+index 20f5d3ecc..3ebd5eeb6 100644
+--- a/packages/ui/subjects/src/due-working.ts
++++ b/packages/ui/subjects/src/due-working.ts
+@@ -192,30 +192,23 @@ export function dueSaid(due: Settled["due"], notes: Trace["notes"]): View {
+   return together(undetermined(said(why)), gapless, ...days);
+ }
+ 
+-/** Whose day a stated one is: the body's own, or one that a decision or a report states of it. */
+-export type StatedBy = "body" | "court" | "recommendation";
+-const STATED = {
+-  body: "screen.due-date.set-by-commitment",
+-  court: "screen.due-date.set-by-order",
+-  recommendation: "screen.due-date.set-by-report",
+-} as const satisfies Readonly<Record<StatedBy, WordKey>>;
+ /** What sets it, in words: only a rule is a deadline the law sets. */
+ // canon:fgdedr — Only a rule may be called a deadline the law sets
+ // canon:9080e6 — The member sees the due date's basis
+-export const basisSaid = (kind: DueTold["basisKind"], by: StatedBy = "body"): View =>
++export const basisSaid = (kind: DueTold["basisKind"]): View =>
+   said(
+     kind === "rule"
+       ? "screen.due-date.set-by-law"
+       : kind === "commitment"
+-        ? STATED[by]
++        ? "screen.due-date.set-by-commitment"
+         : kind === "dependency"
+           ? "screen.due-date.set-by-dependency"
+           : "screen.due-date.set-by-window",
+   );
+ 
+-/** How it was worked out, whichever way it was: `by`, whose day a stated one is; and `cited`, the passage that states it. */
+-export function workedOut(told: DueTold, by: StatedBy = "body", cited: ViewPart = null): View {
+-  const basis = basisSaid(told.basisKind, by);
++/** How it was worked out, whichever way it was; `cited` is the passage that states a stated day. */
++export function workedOut(told: DueTold, cited: ViewPart = null): View {
++  const basis = basisSaid(told.basisKind);
+   if ("nothingOwed" in told) return together(basis, layout("note", said(codeWord("time", told.nothingOwed))));
+   if ("undetermined" in told)
+     return together(
+diff --git a/packages/ui/subjects/src/ops.ts b/packages/ui/subjects/src/ops.ts
+index 38370fe20..bdc423419 100644
+--- a/packages/ui/subjects/src/ops.ts
++++ b/packages/ui/subjects/src/ops.ts
+@@ -90,10 +90,7 @@ type Owned = Pick<
+     | "stillStanding"
+   > &
+   Pick<typeof norms, "normsIn" | "readNorm"> &
+-  Pick<
+-    typeof obligations,
+-    "arisingIn" | "declareObligation" | "namesOfObligations" | "occurrencesOf" | "readObligation"
+-  > &
++  Pick<typeof obligations, "arisingIn" | "namesOfObligations" | "occurrencesOf" | "readObligation"> &
+   Pick<typeof traverse, "explore"> &
+   Pick<typeof capture, "heldDocument"> &
+   Pick<typeof find, "search"> &
+@@ -114,7 +111,6 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
+   createEntity: opRef("create_entity"),
+   datedFactsFor: opRef("dated_facts_for"),
+   decideQuestion: opRef("decide_question"),
+-  declareObligation: opRef("declare_obligation"),
+   declareProgression: opRef("declare_progression"),
+   declareRelation: opRef("declare_relation"),
+   deriveThrough: opRef("derive_connections_through"),
+diff --git a/packages/ui/subjects/src/proceeding-forms.ts b/packages/ui/subjects/src/proceeding-forms.ts
+index 05cfd00e4..4cb02fd91 100644
+--- a/packages/ui/subjects/src/proceeding-forms.ts
++++ b/packages/ui/subjects/src/proceeding-forms.ts
+@@ -1,10 +1,8 @@
+ // What a member records of a proceeding: entering it from its caption, or correcting that; a party in its role; following
+-// its register, or giving a copy of one that needs an account; what an order requires, and of whom by when; and what a
+-// decision makes of a law or rule.
++// its register, or giving a copy of one that needs an account; and what a decision makes of a law or rule.
+ 
+ import { codeWord, type WordKey } from "@civicsmith/edge-words";
+ import type { Follow, FollowSettings } from "@civicsmith/slice-following";
+-import type { EntityId } from "@civicsmith/substrate-entities";
+ import type { LinkKind, ProceedingFacet } from "@civicsmith/substrate-judgments";
+ import {
+   act,
+@@ -29,7 +27,7 @@ import {
+ } from "@civicsmith/ui-shell";
+ import { chooseSource, chooseWhom, NOWHERE } from "./choosing.ts";
+ import { OPS } from "./ops.ts";
+-import { atTimes, ELSEWHERE, inLine, note, proceedingAt, zoneIn } from "./parts.ts";
++import { atTimes, ELSEWHERE, inLine, note, proceedingAt } from "./parts.ts";
+ import { everyField, isEvery, settings } from "./person-follow.ts";
+ import { FORUMS, type Judged, type ProceedingView, recorded, registerIn, type WhomKey } from "./proceeding-page.ts";
+ 
+@@ -331,7 +329,7 @@ export const aCopy = (view: ProceedingView, followed: readonly Follow[]): View =
+   );
+ };
+ 
+-// ---- its orders ----
++// ---- its decisions ----
+ 
+ const judgments = (judged: readonly Judged[]): readonly Choice[] =>
+   judged.map(({ norm, form: is, citation }) => ({
+@@ -339,91 +337,6 @@ const judgments = (judged: readonly Judged[]): readonly Choice[] =>
+     words: together(said(codeWord("judgments", is)), called(`: ${citation}`)),
+   }));
+ 
+-// canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates
+-// canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
+-export function anOrder(view: ProceedingView, proceeding: string, forum: EntityId, judged: readonly Judged[]): View {
+-  const { memory, remember, readings } = view;
+-  const { made, from } = memory;
+-  return form(
+-    field({
+-      name: `from-${made}`,
+-      label: "screen.proceeding.order-from",
+-      takes: {
+-        one: [
+-          { value: "court", words: said("screen.proceeding.order-from-decision") },
+-          { value: "recommendation", words: said("screen.proceeding.order-from-report") },
+-        ],
+-      },
+-      choices: "plain",
+-      atOnce: { stands: from, choose: (value) => remember({ from: value }) },
+-    }),
+-    from === "court"
+-      ? judged.length === 0
+-        ? note("screen.proceeding.no-decisions")
+-        : menu(`order-${made}`, "screen.proceeding.which-order", judgments(judged))
+-      : null,
+-    whomIn(view, "obligor", "screen.proceeding.obligor", "screen.proceeding.obligor-help"),
+-    field({ name: `act-${made}`, label: "screen.proceeding.order-act", takes: "lines", ownWords: true }),
+-    field({
+-      name: `clause-${made}`,
+-      label: "screen.proceeding.order-clause",
+-      help: "screen.proceeding.order-clause-help",
+-      takes: "line",
+-    }),
+-    field({ name: `by-${made}`, label: "screen.proceeding.order-by", takes: "day" }),
+-    sourceIn(view, "screen.proceeding.order-source"),
+-    layout(
+-      "acts",
+-      act(OPS.declareObligation, {
+-        key: "order",
+-        label: "screen.proceeding.hold-order",
+-        tone: "primary",
+-        args: ({ typed, chosen }) => {
+-          const [what, clause, by] = ["act", "clause", "by"].map((name) => typed(`${name}-${made}`).trim());
+-          const [obligor, source, order] = [memory.whom.obligor.chosen, memory.source.chosen, chosen(`order-${made}`)];
+-          if (from === "") return { missing: "screen.proceeding.order-from-needed" };
+-          if (from === "court" && !order) return { missing: "screen.proceeding.order-needed" };
+-          if (obligor === null) return { missing: "screen.proceeding.obligor-needed" };
+-          if (!what) return { missing: "screen.proceeding.order-act-needed" };
+-          if (!clause) return { missing: "screen.proceeding.order-clause-needed" };
+-          if (!by) return { missing: "screen.proceeding.order-by-needed" };
+-          if (source === null) return { missing: "screen.subject.source-needed" };
+-          // canon:5zvp8j — Every wait says by when; dates are written out, and times carry their zone
+-          const place = zoneIn(atTimes(readings.zone));
+-          if ("missing" in place) return place;
+-          return {
+-            clause,
+-            fields: {
+-              modality: "duty",
+-              obligor: obligor.id,
+-              obligee: null,
+-              actingFor: null,
+-              performance: { act: what, moneyFacts: [], reaches: [] },
+-              source:
+-                from === "court"
+-                  ? { kind: "court", norm: order, path: null }
+-                  : { kind: "recommendation", cites: source.passage, by: forum },
+-              commitsTo: null,
+-              trigger: { kind: "date", date: { value: by, precision: "day", zone: place.zone } },
+-              // The day is the one the order or the report states, cited: of the four bases a duty takes, the stated one.
+-              due: { basis: "commitment", date: null, cites: source.passage },
+-              exceptions: [],
+-              enforcer: null,
+-              observers: [],
+-              matter: { proceeding },
+-              reported: [],
+-              delegation: null,
+-              reviews: null,
+-              focus: null,
+-            },
+-          };
+-        },
+-        then: () => remember(recorded(memory)),
+-      }),
+-    ),
+-  );
+-}
+-
+ const LINKS = {
+   interprets: true,
+   applies: true,
+diff --git a/packages/ui/subjects/src/proceeding-page.ts b/packages/ui/subjects/src/proceeding-page.ts
+index 2821e9b03..02dff85bc 100644
+--- a/packages/ui/subjects/src/proceeding-page.ts
++++ b/packages/ui/subjects/src/proceeding-page.ts
+@@ -19,8 +19,8 @@ import type { Bundle, Named, Turned } from "./parts.ts";
+ import type { EventsRead } from "./timeline-page.ts";
+ 
+ /** The forms of the page. One stands open at a time. */
+-export type FormName = "" | "party" | "register" | "copy" | "order" | "link" | "correct";
+-export type WhomKey = "forum" | "party" | "obligor";
++export type FormName = "" | "party" | "register" | "copy" | "link" | "correct";
++export type WhomKey = "forum" | "party";
+ export type Law = Pick<Norm, "id" | "citation">;
+ export type Memory = {
+   readonly form: FormName;
+@@ -28,8 +28,6 @@ export type Memory = {
+   readonly made: number;
+   readonly source: Looking<Source>;
+   readonly whom: Readonly<Record<WhomKey, Looking<Whom>>>;
+-  /** Whether a duty comes of a decision held here, or of a report that recommends it. */
+-  readonly from: string;
+   /** The law or rule a decision is linked to: what it was looked for by, and the one chosen. */
+   readonly law: Looking<Law>;
+   /** The pages of the list turned to. */
+@@ -58,7 +56,6 @@ export type Reads = {
+   readonly entity?: Entity;
+   readonly read?: Named<ProceedingRead>;
+   readonly line?: Timeline;
+-  readonly zone?: string | null;
+   readonly follows?: { readonly items: readonly Follow[]; readonly next: string | null };
+   readonly judged?: Bundle<Page<Judged>, Readonly<Record<string, JudgedAsked>>>;
+   readonly orders?: Bundle<{ readonly obligations: readonly Arising[] }, Readonly<Record<string, OrdersAsked>>>;
+@@ -73,8 +70,7 @@ export const BEGUN: Memory = {
+   form: "",
+   made: 0,
+   source: NOWHERE,
+-  whom: { forum: NOWHERE, party: NOWHERE, obligor: NOWHERE },
+-  from: "",
++  whom: { forum: NOWHERE, party: NOWHERE },
+   law: NOWHERE,
+   turned: [],
+   stood: null,
+diff --git a/packages/ui/subjects/src/proceeding.ts b/packages/ui/subjects/src/proceeding.ts
+index 7ace9a734..842cf5e31 100644
+--- a/packages/ui/subjects/src/proceeding.ts
++++ b/packages/ui/subjects/src/proceeding.ts
+@@ -55,7 +55,6 @@ import {
+   noticed,
+   pager,
+   passageNamed,
+-  placeZone,
+   proceedingAt,
+   thisMinute,
+   timelineOf,
+@@ -63,17 +62,7 @@ import {
+   UNTOLD,
+   wordFor,
+ } from "./parts.ts";
+-import {
+-  aCopy,
+-  aLink,
+-  anOrder,
+-  aParty,
+-  aRegister,
+-  kindSaid,
+-  kindsOf,
+-  newProceeding,
+-  registering,
+-} from "./proceeding-forms.ts";
++import { aCopy, aLink, aParty, aRegister, kindSaid, kindsOf, newProceeding, registering } from "./proceeding-forms.ts";
+ import {
+   BEGUN,
+   type Judged,
+@@ -92,7 +81,7 @@ const LISTED = 50;
+ /** The most courts and numbers the op gives at once. */
+ const FACETS = 200;
+ const DATES = 50;
+-const WHOM: readonly WhomKey[] = ["forum", "party", "obligor"];
++const WHOM: readonly WhomKey[] = ["forum", "party"];
+ type Read = NonNullable<Reads["read"]> extends Named<infer T> ? Named<T> : never;
+ 
+ const roleSaid = (role: string | null): ViewPart =>
+@@ -319,7 +308,7 @@ const untoldOf = (reading: Reading<unknown> | undefined): View =>
+   said(UNTOLD[reading === undefined || reading.is === "waiting" ? "waiting" : "unread"]);
+ /** What its orders and reports require, of whom and by when, each date leading to how it was worked out. */
+ // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
+-function ordersOn(view: ProceedingView, id: string, { given }: Read): View {
++function ordersOn(view: ProceedingView): View {
+   const { readings, memory } = view;
+   const judged = atTimes(readings.judged);
+   const decisions: readonly Judged[] = judged?.is === "read" ? judged.value.given.items : [];
+@@ -387,14 +376,7 @@ function ordersOn(view: ProceedingView, id: string, { given }: Read): View {
+               }),
+             );
+       }),
+-      layout(
+-        "acts",
+-        opens(view, "order", "screen.proceeding.hold-order"),
+-        opens(view, "link", "screen.proceeding.link"),
+-      ),
+-      memory.form === "order"
+-        ? section("screen.proceeding.hold-order", anOrder(view, id, given.facet.forum, decisions))
+-        : null,
++      layout("acts", opens(view, "link", "screen.proceeding.link")),
+       memory.form === "link" ? section("screen.proceeding.link", aLink(view, decisions)) : null,
+       note("screen.proceeding.facts"),
+     ),
+@@ -458,7 +440,7 @@ export const proceeding: Screen<Reads, Memory> = {
+   title: "screen.proceeding.title",
+   place: "projects",
+   memory: BEGUN,
+-  asks: ({ subject }, { source, whom, law, turned, form }, _me, _beside, now) =>
++  asks: ({ subject }, { source, whom, law, turned }, _me, _beside, now) =>
+     ({
+       ...(subject === null
+         ? {
+@@ -484,7 +466,6 @@ export const proceeding: Screen<Reads, Memory> = {
+               };
+             }),
+             [`about-${subject}`]: askEventsOf(subject),
+-            ...(form === "order" && { zone: placeZone(now) }),
+             line: look(OPS.timeline, { over: [subject], from: null, to: null, limit: DATES }),
+             follows: look(OPS.follows, {
+               which: "all",
+@@ -612,7 +593,7 @@ export const proceeding: Screen<Reads, Memory> = {
+                   registerOn(view, id),
+                   datesOn(view, id),
+                   decisionsOn(view),
+-                  ordersOn(view, id, whole),
++                  ordersOn(view),
+                   memory.form === "correct"
+                     ? section("screen.proceeding.correct", registering(view, id, whole.given.facet))
+                     : null,
+diff --git a/packages/ui/subjects/test/subjects.test.ts b/packages/ui/subjects/test/subjects.test.ts
+index fd5f2c114..06fbefb6c 100644
+--- a/packages/ui/subjects/test/subjects.test.ts
++++ b/packages/ui/subjects/test/subjects.test.ts
+@@ -892,7 +892,7 @@ test("a due date says its rule, what was counted and why the day moved, and wher
+ });
+ 
+ // canon:fgdedr — Only a rule may be called a deadline the law sets
+-test("a day that an order states, one a body states and the team's own are none of them said to be set by the law", () => {
++test("a day that a body states and the team's own are neither of them said to be set by the law", () => {
+   const due = (basisKind: string) => ({
+     due: day("2026-10-30"),
+     basisKind,
+@@ -906,42 +906,35 @@ test("a day that an order states, one a body states and the team's own are none
+     state: "overdue",
+     reason: null,
+     met: null,
+-    derivation: { sourceInForce: { source: "recommendation", heldAs: "recommendation" }, level: "meaning" },
++    derivation: { sourceInForce: { source: "norm", answer: { answer: "in_force" } }, level: "meaning" },
+   };
+-  const heldBy = (source: object) => {
+-    const duty = {
+-      fields: {
+-        obligor: "ENT-2",
+-        performance: { act: "Produce the schedules" },
+-        source,
+-        trigger: { kind: "date", date: day("2026-10-30") },
+-        due: { basis: "commitment", date: null, cites: FROM },
+-      },
+-      adoption: { clause: "paragraph 4" },
+-      withdrawn: null,
+-    };
+-    const none = { occurrences: [], undated: [], unread: [] };
+-    const norm = yes({ norm: { norm: { citation: "Order of October 2" } } });
+-    return drawn(dueDate, {
+-      subject: "DUT-1",
+-      within: "OCC-1",
+-      readings: {
+-        ...FACTS,
+-        duty: named(duty),
+-        beside: yes({ given: duty, more: { ahead: yes({ ahead: { ...none, occurrences: [occurrence] } }), norm } }),
+-        occurrences: yes(none),
+-      },
+-    });
++  const duty = {
++    fields: {
++      obligor: "ENT-2",
++      performance: { act: "Produce the schedules" },
++      source: { kind: "norm", norm: "STD-1", path: null },
++      trigger: { kind: "date", date: day("2026-10-30") },
++      due: { basis: "commitment", date: null, cites: FROM },
++    },
++    adoption: { clause: "section 4" },
++    withdrawn: null,
+   };
+-  const court = heldBy({ kind: "court", norm: "STD-1", path: null });
+-  const held = court.keys;
+-  assert.ok(held.includes("screen.due-date.set-by-order") && held.includes("obligations.overdue"));
++  const none = { occurrences: [], undated: [], unread: [] };
++  const norm = yes({ norm: { norm: { citation: "Lease ordinance" } } });
++  const { keys: held, text } = drawn(dueDate, {
++    subject: "DUT-1",
++    within: "OCC-1",
++    readings: {
++      ...FACTS,
++      duty: named(duty),
++      beside: yes({ given: duty, more: { ahead: yes({ ahead: { ...none, occurrences: [occurrence] } }), norm } }),
++      occurrences: yes(none),
++    },
++  });
++  assert.ok(held.includes("screen.due-date.set-by-commitment") && held.includes("obligations.overdue"));
+   // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
+-  for (const part of ["Order of October 2", "paragraph 4", "City roster", "page 7"])
+-    assert.ok(court.text.includes(part), part);
++  for (const part of ["Lease ordinance", "section 4", "City roster", "page 7"]) assert.ok(text.includes(part), part);
+   assert.ok(held.includes("dimension.meaning") && held.includes("screen.subject.overdue-asks"));
+-  const report = heldBy({ kind: "recommendation", cites: FROM, by: null }).keys;
+-  assert.ok(report.includes("screen.due-date.set-by-report"));
+   const own = drawn(dueDate, { readings: { ...FACTS, worked: yes(due("window")) } }).keys;
+   assert.ok(own.includes("screen.due-date.set-by-window"));
+   assert.ok(![...held, ...own].includes("screen.due-date.set-by-law"));
+@@ -1009,33 +1002,6 @@ test("the roles a party may take are those a line of it may carry", () => {
+   assert.deepEqual([...PARTY_ROLES], organisations.LINE_ROLES.party_to);
+ });
+ 
+-// canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates
+-test("what an order requires is held as a duty of whoever it names, in the proceeding, by the day the order states", () => {
+-  const office = { words: "", chosen: { id: "ENT-2", label: "City Clerk", kind: "office" } };
+-  const { act } = matter(
+-    registered,
+-    {
+-      form: "order",
+-      from: "recommendation",
+-      source: CHOSEN,
+-      whom: { ...proceeding.memory.whom, obligor: office },
+-    },
+-    { zone: yes("America/Halifax") },
+-  );
+-  const args = act(OPS.declareObligation)?.args;
+-  const typed = { "act-0": "Produce the 2024 rent schedules", "clause-0": "paragraph 4" };
+-  assert.deepEqual(args?.(typing(typed)), { missing: "screen.proceeding.order-by-needed" });
+-  const { clause, fields } = args?.(typing({ ...typed, "by-0": "2026-10-30" })) as { clause: string; fields: never };
+-  assert.equal(clause, "paragraph 4");
+-  const { obligor, source, matter: arisesIn, trigger, due } = fields as Record<string, { date?: object }>;
+-  assert.equal(obligor, "ENT-2");
+-  assert.deepEqual(source, { kind: "recommendation", cites: FROM, by: "ENT-9" });
+-  assert.deepEqual(arisesIn, { proceeding: "ENT-5" });
+-  // The day is the place's, whoever records it and wherever they are.
+-  assert.deepEqual(trigger?.date, { value: "2026-10-30", precision: "day", zone: "America/Halifax" });
+-  assert.deepEqual(due, { basis: "commitment", date: null, cites: FROM });
+-});
+-
+ test("each form of a proceeding can be drawn with the others' ways to open", () => {
+   const follow = { follow: "FLW-1", subject: { of: "register", address: "https://court.example/1" } };
+   const follows = page({
+@@ -1046,7 +1012,7 @@ test("each form of a proceeding can be drawn with the others' ways to open", ()
+     last: null,
+   });
+   const judged = yes({ given: page({ norm: "STD-1", form: "order", citation: "Order of October 2" }), more: {} });
+-  for (const form of ["party", "register", "copy", "order", "link", "correct"])
++  for (const form of ["party", "register", "copy", "link", "correct"])
+     assert.ok(matter(registered, { form }, { follows: yes(follows), judged }).acts.length > 0);
+ });
+ 

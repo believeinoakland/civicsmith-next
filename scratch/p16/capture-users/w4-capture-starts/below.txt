@@ -1,0 +1,22 @@
+71 open notices stand in the way of a merge:
+  39fkyd  intake/gathering, which the unit changes: nqars87gr (ybn987), n5vv9hhyn (8fe7av), nv2rxb2e6 (c3bj1m), nbgj34bwg (n1rbbn), ndp984gtz (sh2gpe), ne1v1kaa0 (1a42tc), nkjpk5yhj (d5mrpb), nnqqa1ak4 (39fkyd), nv4gvbcw7 (f40kxj), nw1s6k8he (08pw87), nfzqbqfc9 (vkn739)
+  hcfqvy  intake/review, which the unit changes: nd8btyb3h (ybn987), n0p1h86ra (8fe7av), nvqsn9tdr (c3bj1m), n4q8g5hac (bva6ac), nabg0rvfx (rzm1jd), ne63t3z6y (hcfqvy), nh3gmwymc (nrp3hh), nkj7dnmgt (agzv4n), nrdxwxz3c (1a42tc), nv3x7khb4 (rrsk3k), nw6g5v7be (5gt6dr), nyxqnfacd (qq843j)
+  h3rj9m  intake/withholding, which the unit changes: n5bngaqsy (ybn987), neq1dy5wh (8fe7av), nz76n9gkq (c3bj1m), n0wztkcqj (nrp3hh), n1srf6e95 (d9hd76), n2hqwnxaf (n1rbbn), n872d22h4 (xaq6ek), n8cxt6071 (agzv4n), n99nnmjbh (bva6ac), n9hzjsc2r (h3rj9m), nbc7thadx (sg21ja), ng362v1tg (f40kxj), ng9mzt3c8 (rrsk3k), nkhm0zpay (08pw87), nn49nyew1 (sh2gpe), npbyv91w2 (qq843j), nthm1vrza (5gt6dr), nvx5mzhvt (1a42tc), nqhxxws2v (vkn739)
+  sdhvdk  app/plane, which the unit changes: n2ajsad55 (v0y95w), npkpqvx27 (j69h1r)
+  w2v7z3  intake/capture: nee07ts06 (NotCaptured), n9n5sk9q0 (digestsOf), njh20b4hs (captureUnder), n37hemscx (c3bj1m), n16sk35x1 (rrsk3k)
+  gas6th  kernel/store: nth26ce81 (j69h1r)
+  cjkatt  slice/public-read: njxj772mg (t5w5rx)
+  8r795h  slice/inquiry: nsebscrpg (QuestionOrigin), n67v3w6ae (BasisShown), ne355a6s9 (t5w5rx)
+  8tsvch  found/civil-time: n5jmgdzwd (DueAnswer)
+  r8305x  slice/export: n3vnae3ns (xvmk0h), ng9whkjat (j69h1r), nmdz5sztv (pg8wrt)
+  jc4gqp  slice/publication: n8a83rg7f (OrderedPart), n2vk7fsz0 (t5w5rx)
+  12yhgm  slice/registers: nnzb0y2g2 (vkn739)
+  rv86d1  slice/restore: neqnpx95g (v0y95w), nzk02016z (j69h1r)
+  ngy87k  substrate/entities: nxztk9rnq (vkn739)
+  k7jj2s  substrate/obligations: n1f8brdc2 (DueBasis)
+  4c80v3  substrate/organisations: nazrznpts (ry51qt), ngmkenz6e (96be7r), nt0mpfpkd (m3dd1t)
+  ds2vj8  slice/case-facts: njmxs004w (vkn739)
+  f2amss  slice/case-document: nacsc5zn1 (t5w5rx)
+  atf7gg  found/calc: nyx6sqxfa (Step)
+Read each with `canon notices <package>`. Take those on a package the unit changes in the unit itself. Have the
+others settled first, and close each with `canon notices-done <id> --by <pr>`; then ask again.

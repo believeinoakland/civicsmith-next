@@ -1,0 +1,58 @@
+# How the packages over 100 KB are split
+
+Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is built. One reader has since read all the drawings together (below); nobody but the workers who drew them has read them against the contracts whole. Every exported item is assigned to exactly one piece, checked again by script for all 24 that are divided anew. **The order of building and what becomes of the held pull requests: [`ORDER.md`](ORDER.md).** By item 530 capture, acquisition and the docket are written anew from their contracts; `sources` is moved. Heads, bindings and new promises are estimates, and so are the sizes below, in KB of contract. Names are proposals. A figure in brackets was counted again by hand.
+
+**To be written, or written anew** (`sources` alone is moved, from pull request 406)
+
+| Package | Now | Pieces |
+|---|---|---|
+| [inquiry](inquiry.md) | 170 | `inquiry` 73, `question-reading` 66, `citing` 66 |
+| [registers](registers.md) | 115 | `registers` 74, `register-imports` 61, and `found/register-files` about 15 |
+| [capture](capture.md) | 222 | `captured-files` 27, `capture` 88, `gathering` 81, `review` 64, `withholding` 61 (measured on the contracts, bound to code) |
+| [acquisition](acquisition.md) | 177 | `text` 74, `interpretation` 69, `acquisition` 64 |
+| [sources](sources.md) | 119 | `inbox` 55, `sources` 76 |
+| [understanding](understanding.md) | 112 | `understanding` 74, `reevaluation` 34, `aspirations` 39 |
+| [projects](projects.md) | 149 | `project-stances` 70, `project-journal` 49, `projects` 72 |
+| [action](action.md) | 132 | `action` 84 (94), `litigation-holds` 34, `action-dates` 53 |
+| [case-preparation](case-preparation.md) | 116 | `case-evidence` 54, `case-checks` 65, `case-preparation` 44 |
+| [following](following.md) | 124 | `follow-readings` 66, `following` 61, `watches` 39 |
+| [docket](docket.md) | divided | `docket` 82, `docket-inbox` 26, `docket-signing` 75. All written anew |
+
+**On `main`, for upkeep**
+
+| Package | Now | Pieces |
+|---|---|---|
+| [case-document](case-document.md) | 201 | `case-facts` 73, `case-document` 74, `case-judging` 61 |
+| [ai-accounts](ai-accounts.md) | 168 | `ai-catalog` 66, `ai-accounts` 74, `ai-use` 54 |
+| [record](record.md) | 150 | `record-declared` 62, `record` 86, `passages` 18 (written) |
+| [operations](operations.md) | 130 | `standing-acts` 54, `operations` 69, `sweeps` 35 |
+| [fetch](fetch.md) | 129 | `addresses` 10, `fetch` 84, `member-sign-ins` 28, `attestations` 33 (measured on the contracts) |
+| [import](import.md) | 127 | `import` 81, `import-arrivals` 48, `import-lens` 26 |
+| [publication](publication.md) | 126, with 401 (114 without) | `public-docket` 65 (72), `publication` 76 |
+| [contradiction](contradiction.md) | 118 | `contradiction` 78, `contradiction-acts` 54 |
+| [authority](authority.md) | 118 | `members` 80, `authority` 75 (measured on the contracts) |
+| [content](content.md) | 113 | `content` 80, `renditions` 43 |
+| [case-drafts](case-drafts.md) | 113 | `case-drafts` 65, `review-copies` 62 |
+| [time](time.md) | 111 | `time` 66, `calendar` 54 |
+| [norms](norms.md) | 101, with 396 | `norms` 84, `norm-binding` 31 |
+| [analysis](analysis.md) | 105 | `datasets` 42, `analysis` 74 (77, with 396) |
+| [organisations](organisations.md) | 100 | `organisations` 86 (90 bound), `people` 30, `interest-checks` 17 (measured on the contracts) |
+
+**Read together** (24 December 2026)
+
+- **`norms` was drawn after this reading,** and put into the same script: 156 packages, no circle, no new name used twice. No second reader has read it.
+- **No cycle.** By script over all 117 packages and the five held branches, the 23 divided anew replaced by their pieces: 155 packages, no circle in what they run on, none with the tests' uses added, none on a higher tier. Each user was taken to use from *every* piece of its own whatever the whole uses today, so the answer holds however the source is divided. New uses that only the drawings state were added by hand. One name still pointed upward inside a package (`FollowedId`, in `following.md`), and is moved.
+- **`docket-inbox` was taken out later the same day,** and put into the same script: 156 packages with `norms` counted whole, no circle, with the tests' uses too, though every user of the docket was taken to use the new piece as well. The names it needs (`docket.md`) are used nowhere else in the contracts, the docket's branches or the drawings.
+- **The sizes.** The bytes assigned are right to within 3 KB. The new promises are the weak part: a function that isn't an op takes about 870 bytes in the contracts as they are (255 counted in nine), and some drawings allowed 400 to 600. The brackets above are the result. No piece passes 100; `action` comes nearest, with `organisations` at 90 and `capture` at 88, as measured on their contracts.
+- **What was mended** stands at the head of each drawing. Most were users named by the undivided package, since the drawings were made side by side.
+- **Names.** An op's name is held once in the whole program, a consumer's and an item kind's too. So where a drawing says that a piece "gets its own" op or writes one again, it gets its own name: the words of a member in `members`, the three of `understanding`, the three of `projects` (`wordsKept`), `markPressure` and `askFromAction` in `litigation-holds`, the expunging ops of `action`, `case-preparation`, `import` and `following`. Pairs that `OWED.md` lists meet here too: `readText` (`text`, `filings`), `releaseHold` (`file-safety`, `litigation-holds`), `readPlan` (`register-imports`, `plans`), `markPressure` (`docket`). The package, handle and start that bear today's name stay with the piece that keeps it.
+
+**Open**
+
+- **`slice/action`:** cut into four at once, or only if its written contract passes 90 KB? *Recommended:* the second; it costs one contract job if it fails.
+- **`follows` in the order of what is due** (`following.md`): *recommended,* `follow-readings` gives the order and `following` filters it.
+- **The slot between `public-docket` and `publication`** must be written out in full, and read, before either is built.
+- **`intake/file-safety`** (96,925 bytes) and **`slice/assistant`** (95,324) are close to the limit, and both are asked for more. Measure them before anything is added.
+- **What each divided feed of removals under a hold becomes:** `litigation-holds` is given more feeds by the root, one for each piece that expunges. *Recommended:* leave it; each is one line in `app/plane`.
+- Most cuts move tables from one package to another. That is free while nothing is installed; no contract says how it is done where a team's data exists.
+- The size of the source, and not of the contract, may still make a job too large; `ORDER.md` names the likeliest.

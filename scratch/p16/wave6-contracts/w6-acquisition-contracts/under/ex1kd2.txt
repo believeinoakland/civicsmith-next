@@ -1,0 +1,5 @@
+ex1kd2  rule · provisional   A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
+  in: The work › Meaning › Machine-proposed readings and connections (kw4ngg): How a reading or connection the machine proposes is graded, labeled and held apart. The rules for every connection the machine proposes, and for hunches, are in the common ground and are linked here.
+  | A machine-proposed reading carries an AI step in its chain. The grade of what it names is computed: B where an identifier is in the text, C for a name. It is never A, and is never offered by the caller.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record

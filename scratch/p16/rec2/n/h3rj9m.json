@@ -1,0 +1,194 @@
+[
+  {
+    "id": "neq1dy5wh",
+    "package": "h3rj9m",
+    "kind": "requirement",
+    "subject": "8fe7av",
+    "since": "cf7zm6my7",
+    "sources": [
+      "cf7zm6my7"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T02:47:07.293Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cf7zm6my7",
+    "diff": {
+      "before": null,
+      "after": {
+        "key": "8fe7av",
+        "parent": "cs5frs",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "open",
+        "title": "Showing a link's version by a web archive's copy is not built",
+        "why": "",
+        "body": "Showing by a web archive's copy which version a link pointed at is ruled and not built, since Civicsmith doesn't keep which copy an archive held on which day. Until it does, no link gets an answer in this way; the other three routes work.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cf7zm6my7",
+          "reason": "Harvest map §6 item 558 (b) (Bob, 25 December 2026, \"As recommended.\" on q9hz3kaad): how near in time a web archive's copy must be to show which version a link pointed at."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nz76n9gkq",
+    "package": "h3rj9m",
+    "kind": "requirement",
+    "subject": "c3bj1m",
+    "since": "cf7zm6my7",
+    "sources": [
+      "cf7zm6my7"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T02:47:07.293Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cf7zm6my7",
+    "diff": {
+      "before": {
+        "key": "c3bj1m",
+        "parent": "cs5frs",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Contemporaneity is established by four routes, strongest first",
+        "why": "",
+        "body": "Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.",
+        "status": "current"
+      },
+      "after": {
+        "key": "c3bj1m",
+        "parent": "cs5frs",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Contemporaneity is established by four routes, strongest first",
+        "why": "",
+        "body": "Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date, which is a copy of that same day, in UTC, with the same bytes as the version held; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cf7zm6my7",
+          "reason": "Harvest map §6 item 558 (b) (Bob, 25 December 2026, \"As recommended.\" on q9hz3kaad): how near in time a web archive's copy must be to show which version a link pointed at."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nqhxxws2v",
+    "package": "h3rj9m",
+    "kind": "requirement",
+    "subject": "vkn739",
+    "since": "chh8ns34c",
+    "sources": [
+      "chh8ns34c"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T04:59:08.567Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "chh8ns34c",
+    "diff": {
+      "before": {
+        "key": "vkn739",
+        "parent": "rzm1jd",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases",
+        "why": "",
+        "body": "No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not. The street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A member may keep a home address or phone number in their own private notes. Home addresses and phone numbers are never published, with two exceptions. A home address printed in a document that a published case carries may be left visible there by a member who gives a reason. Otherwise it is covered in the copy the case carries. A person's phone number printed in such a document is covered in that copy too, and is not left visible. In a response to a published case, the sender's own home address is published as they sent it, once they were told so; a response with anyone else's is listed as received, and the sender is asked to send it again without the address. A town or a neighborhood is not an address in this sense.\n\nA captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.",
+        "status": "current"
+      },
+      "after": {
+        "key": "vkn739",
+        "parent": "rzm1jd",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases",
+        "why": "",
+        "body": "No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A member may keep a home address or phone number in their own private notes. Home addresses and phone numbers are never published, with two exceptions. A home address printed in a document that a published case carries may be left visible there by a member who gives a reason. Otherwise it is covered in the copy the case carries. A person's phone number printed in such a document is covered in that copy too, and is not left visible. In a response to a published case, the sender's own home address is published as they sent it, once they were told so; a response with anyone else's is listed as received, and the sender is asked to send it again without the address. A town or a neighborhood is not an address in this sense.\n\nA captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "chh8ns34c",
+          "reason": "Harvest map §6 item 596 (Bob, 25 December 2026, \"Option 2\" on q7d14h1n7): the streets stay in the lists of what agendas, minutes and staff reports name."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "n0fq2eh69",
+    "package": "h3rj9m",
+    "kind": "requirement",
+    "subject": "ybn987",
+    "since": "c9np3wkax",
+    "sources": [
+      "c9np3wkax"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T06:28:49.346Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c9np3wkax",
+    "diff": {
+      "before": {
+        "key": "ybn987",
+        "parent": "1815qk",
+        "pos": 2,
+        "kind": "design",
+        "standing": "settled",
+        "title": "Capture and acquisition are two halves of one intake family of packages",
+        "why": "The two halves together are past any sensible size for a single package, and a package publishes exactly one contract.",
+        "body": "Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox` and `intake/sources`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.",
+        "status": "current"
+      },
+      "after": {
+        "key": "ybn987",
+        "parent": "1815qk",
+        "pos": 2,
+        "kind": "design",
+        "standing": "settled",
+        "title": "Capture and acquisition are two halves of one intake family of packages",
+        "why": "The two halves together are past any sensible size for a single package, and a package publishes exactly one contract.",
+        "body": "Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox`, `intake/sources` and `intake/source-parts`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c9np3wkax",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 618 (a session, under Bob's delegation). The family of sources, by its contracts on paper (pull request #552): the entries say what intake/inbox and intake/sources each hold, and which entries each implements; intake/source-parts and found/part-locks, which lock and open the source part of a team's copy (item 556, Bob, 25 December 2026), have entries of their own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/withholding/CLAUDE.md",
+          "line": 13,
+          "declaration": "package"
+        }
+      ]
+    }
+  }
+]

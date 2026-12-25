@@ -1,0 +1,57 @@
+[
+  {
+    "id": "nrmq5g5hj",
+    "package": "3ckk14",
+    "kind": "requirement",
+    "subject": "pg8wrt",
+    "since": "c6b88sc25",
+    "sources": [
+      "c6b88sc25"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:46:22.110Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c6b88sc25",
+    "diff": {
+      "before": {
+        "key": "pg8wrt",
+        "parent": "z5v5c4",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Every full export is recorded and every administrator is told",
+        "why": "An export takes the team's unpublished thinking; the custodians must know.",
+        "body": "Every full export is recorded in an append-only log that every administrator can read, and every administrator is notified, and nobody else but the authors of private leads that the export leaves out. Those authors learn that an export began and when, never its reason. An export never happens silently. The log is exempt from purging.",
+        "status": "current"
+      },
+      "after": {
+        "key": "pg8wrt",
+        "parent": "z5v5c4",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Every full export is recorded and every administrator is told",
+        "why": "An export takes the team's unpublished thinking; the custodians must know.",
+        "body": "Every full export is recorded in an append-only log that every administrator can read, and every administrator is notified, and nobody else but the authors of private leads that the export leaves out and the members who may see sources, where a complete copy is asked for. The log and the notice say which kind of copy it is, and who signed a complete one. The authors of private leads learn that an export began and when, never its reason. An export never happens silently. The log is exempt from purging.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c6b88sc25",
+          "reason": "Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/ui/settings/src/team.ts",
+          "line": 433,
+          "declaration": "(file)"
+        }
+      ]
+    }
+  }
+]

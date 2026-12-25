@@ -1,0 +1,92 @@
+e4cfh9  group · settled   The tiers that produce text
+  in: The work › Content and extraction › Document profile and extraction (ewcafk): Nothing can be cited, searched or connected until a document has text and a reading. Everything from content upward rests on this construct. The document profile is the record's dated opinion of what a captured document is: how it was built, what kind of thing it is, and what format its bytes are in. Extraction is how those bytes become readable text and a reading of what the document contains, with a stated account of how each piece of text was produced and how far it can be trusted. Every judgment here is derived, revisable and attributed to the rule that made it. None rewrites the captured bytes.  This is where the record is most easily made to claim more than it holds: a scan read as if it were the publisher's text, a failed reader reported as an emptied page, a byte difference reported as a change of substance. The domain is not finished revealing itself: "The measure of this framework is not coverage. It is the cost of absorbing the next surprise." The construct exists to keep that cost small.  Here: the invariants; recognizers and the profile; regions, digests and fidelity; change between captures; content types and monitoring contracts; formats; the tiers that produce text; and reading provenance. The text chain, its cap and calibration are under Content: the unit the record points at › The text chain.
+  why: A scan read as if it were the publisher's text is one of the ways the record claims more than it holds.
+  | Where text is produced: the three tiers, how their output merges page by page, and the OCR worker and re-reading. The architecture's tiers are another sense of the word. How the text was produced is written out in its chain, under Content › The text chain.
+
+axwkf7  group · settled   The tiers and the page-wise merge
+  in: The tiers that produce text
+  | The three tiers and when each runs, how text on a page is counted, how tiers merge page by page, and what a document-level tier says.
+
+znzh7r  convention · settled   Tier
+  in: The tiers and the page-wise merge
+  | One of three places text is produced: the main program, the PDF worker, the OCR worker.
+
+jnzxdh  rule · settled   Text is produced in up to three tiers, each run on its own condition
+  in: The tiers and the page-wise merge
+  | Text is produced in up to three tiers. Tier 1 runs in the main program, always. Tier 2, the PDF worker, runs when tier 1 left more undetermined than it decoded. Tier 3, the OCR worker, runs when a page has no text layer, or when a member asks for one picture that stands beside a document's text, and only where the file is not encrypted.
+
+brst8e  rule · settled   Text on a page is counted in glyphs, and a page of whitespace holds no text
+  in: The tiers and the page-wise merge
+  | Whether a page holds text, and how much, is counted in glyphs: characters that are not whitespace. A page of whitespace holds no text and is attributed to no tier.
+
+vv43kp  rule · settled   A page has a text layer when something on it shows text
+  in: The tiers and the page-wise merge
+  | A page has a text layer when something on it shows text. A font declared with nothing drawn is not a text layer.
+
+0aqrrp  rule · settled   Tiers merge page by page, and tier 2 wins a page only when it admits fewer undetermined characters and decodes more glyphs
+  in: The tiers and the page-wise merge
+  | Tiers merge page by page. Tier 2 wins a page only when it admits fewer undetermined characters and decodes more glyphs. A tie keeps tier 1.
+
+0mw9ck  rule · provisional   A character count never promotes a page; it may only prevent a worse reading replacing it
+  in: The tiers and the page-wise merge
+  why: Two figures that share a name are not thereby comparable, and a rule whose two sides cannot disagree compares nothing.
+  | A character count never promotes a page. It may only prevent a page being replaced by a worse reading.
+
+322252  rule · provisional   Each later merge composes from the per-page statement the earlier merge made
+  in: The tiers and the page-wise merge
+  | Each later merge composes from the per-page statement the earlier merge made, never from one tier for the whole document.
+
+xjzmzk  rule · settled   A reading's document-level tier is a floor, and the chain answers per page
+  in: The tiers and the page-wise merge
+  | A reading's document-level tier is a floor: the highest tier that contributed. It says nothing about any one page. The chain answers per page.
+
+e9yzxn  design · settled   Why a character count never promotes a page
+  in: The tiers and the page-wise merge
+  | The first per-page rule let the decode with fewer undetermined characters win. Measured on real pages, tier 2 reported none on every page: both producers publish a field of the same name, and they count different things, so the comparison compared nothing and degraded pages tier 1 had read better. Two figures that share a name are not thereby comparable, and a rule whose two sides cannot disagree compares nothing. The shipped rule adds a guard that can only withhold an award.
+
+bd73hs  rule · open   Positional text for tier 1, beyond the places of a document's links, is designed and waits
+  in: The tiers and the page-wise merge
+  | Where a document's links sit on the page is read, and an agenda item's membership in a file is derived from that. The place of every word on a page, for tier 1, is designed and waits.
+
+evj2v6  group · settled   The OCR worker and re-reading
+  in: The tiers that produce text
+  | How the OCR worker reads, what a page it did not read keeps, what an instance without it may claim, and when a held capture is read again.
+
+xn4v9a  rule · settled   The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
+  in: The OCR worker and re-reading
+  | The OCR worker reads one page per call, or one picture that stands beside text and that a member asked for. It answers in lines, each with its rectangle on the image it read: the page image, or the picture.
+
+1f6hez  rule · settled   A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
+  in: The OCR worker and re-reading
+  | A page the OCR worker did not reach, refused, or answered under a different engine build keeps its "no text layer" mark. The reading says so, and the capture stays listed for a later read. It is read then because a member asks, never by itself.
+
+6jpmbz  rule · settled   An instance with no OCR worker claims nothing about a scan's text
+  in: The OCR worker and re-reading
+  | An instance with no OCR worker claims nothing about a scan's text.
+
+3j1kf7  rule · provisional   Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
+  in: The OCR worker and re-reading
+  | Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated. With no OCR worker it is refused by name. It is never a silent sweep. One request may name several documents, with the cost of each and of all. It begins all that the member was shown, or none.
+
+s4czbj  rule · provisional   A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+  in: The OCR worker and re-reading
+  | A re-read writes a new chain, marks content that rested on the old chain as stale without moving it, and records who asked, when and under which engine.
+
+r1hpby  rule · settled   Pages the OCR worker did not reach are read on a later request, which asks only for those
+  in: The OCR worker and re-reading
+  | A later request reads the pages the OCR worker did not reach. It asks only for the pages still unread, so repeated requests reach the end of a long scan.
+
+w6j6ej  rule · settled   A reading names the version of the PDF worker that read it
+  in: The OCR worker and re-reading
+  | The PDF worker answers with the version of the build that is running, and a reading records that version for each page it read.
+
+yvnvev  rule · open   An OCR tier above the built one is not funded, and is reconsidered when a scan is load-bearing below its project's bar
+  in: The OCR worker and re-reading
+  | An OCR tier above the built one is not funded. It is reconsidered only when a scanned document is load-bearing in a real case and its cap is below that project's bar.
+
+vv4y3c  rule · settled   A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
+  in: The OCR worker and re-reading
+  why: A page read sideways yields nothing, and a reader must know how much of a scanned page could be read.
+  | A scanned page that is not upright is turned upright before it is read. A page with under a fifth of it legible yields no text, and says so. A page with under four-fifths of it legible is marked partly legible.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record

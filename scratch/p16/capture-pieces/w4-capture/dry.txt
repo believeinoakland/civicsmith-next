@@ -1,0 +1,447 @@
+intake/capture abandonUpload  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture addCaptureAccount  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture AddressCutBack  changed, its comment alone  ← edge/words, ui/document, ui/subjects
+intake/capture AddressKept  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture AddressNotCut  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture AddressVersion  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture adjacentFrontier  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture admitImported  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture admitPulled  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture admitRegisterPart  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture AlreadyHeld  changed  ← edge/words, ui/document, ui/subjects, intake/sources, ui/intake
+intake/capture answerSuggestion  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture approveRedaction  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture archiveEntries  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture ArchiveEntry  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture ArchiveRefused  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture ArchiveWaits  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture Arrival  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture ArrivalMalformed  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture arrivalsOf  changed, its comment alone  ← edge/words, ui/document, ui/subjects, intake/acquisition, intake/file-safety, intake/sources, slice/content, slice/docket, slice/following, slice/operations, slice/registers
+intake/capture Arrived  changed  ← edge/words, ui/document, ui/subjects, intake/sources, slice/content
+intake/capture AsideAct  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture asideActsOf  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture AsideAlready  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture AskedBy  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture askForCapture  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture AttestationsUnverified  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture BatchUnacknowledged  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture beginUpload  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture BroughtByAnother  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture broughtByMember  changed, its comment alone  ← edge/words, ui/document, ui/subjects, slice/operations
+intake/capture BrowserStopped  changed, its comment alone  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture BytesHeldCode  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture CannotHold  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture CAPTURE_ITEMS  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture CAPTURE_LIMITS  changed  ← edge/words, ui/document, ui/subjects, slice/import, slice/operations, tool/browser-capture, ui/intake
+intake/capture CAPTURE_PACKAGE  changed, its comment alone  ← edge/words, ui/document, ui/subjects, app/plane (changed here), intake/acquisition, intake/file-safety, intake/sources, slice/case-drafts, slice/content, slice/contradiction, slice/docket, slice/find, slice/following, slice/import, slice/inquiry, slice/operations, slice/registers, slice/restore, slice/standing (changed here), slice/steps
+intake/capture CAPTURE_READINGS  changed, its comment alone  ← edge/words, ui/document, ui/subjects, app/plane (changed here), slice/restore
+intake/capture CAPTURE_REQUEST_ID  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture CaptureAccount  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture captureAccounts  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture captureAddress  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture Captured  changed  ← edge/words, ui/document, ui/subjects, intake/sources, ui/intake
+intake/capture CaptureEndedCode  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture CaptureFeedPosition  changed  ← edge/words, ui/document, ui/subjects, intake/sources, slice/contradiction, slice/docket, slice/find, slice/following, slice/import, slice/inquiry, slice/operations
+intake/capture CaptureLimits  changed  ← edge/words, ui/document, ui/subjects, ui/intake
+intake/capture CaptureOutcome  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture captureRebuild  changed, its comment alone  ← edge/words, ui/document, ui/subjects, app/plane (changed here), intake/file-safety, slice/following, slice/operations, slice/restore
+intake/capture CaptureRequest  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture CaptureRequestId  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture captureRequests  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture CaptureStart  changed  ← edge/words, ui/document, ui/subjects, intake/sources
+intake/capture captureUnder  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture classifyLink  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture Companion  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture companionOf  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture Completeness  changed, its comment alone  ← edge/words, ui/document, ui/subjects
+intake/capture ContestedReader  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture ContestedReaderRegistered  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture CopyNotInUse  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture CopyRefused  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture CopyTold  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture CopyUnchanged  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture corroborateCopy  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture corroborationOf  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture cutPaidAddress  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture declareOrigin  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture DemandKindUnlisted  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture DigestMismatch  changed  ← edge/words, ui/document, ui/subjects
+intake/capture digestsOf  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture DocumentDigests  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture DocumentExpunged  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture documentFacts  changed, its comment alone  ← edge/words, ui/document, ui/subjects, intake/acquisition, slice/docket, slice/find, slice/following, slice/import, slice/inquiry, slice/operations, slice/registers
+intake/capture DocumentFacts  changed  ← edge/words, ui/document, ui/subjects, slice/find
+intake/capture DocumentForgetter  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture DocumentForgetterRegistered  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture DocumentForgetterUnexpected  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture documentsAt  changed, its comment alone  ← edge/words, ui/document, ui/subjects, intake/acquisition, slice/docket, slice/following, slice/inquiry, slice/operations
+intake/capture documentsGone  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture EntryState  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture expungeDocument  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture expungedUnderHold  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture FileAbsent  changed  ← edge/words, ui/document, ui/subjects, intake/file-safety
+intake/capture FileArrived  changed  ← edge/words, ui/document, ui/subjects, intake/file-safety
+intake/capture FileNotWaiting  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture fileOnItsOwn  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture filesArrived  changed, its comment alone  ← edge/words, ui/document, ui/subjects, intake/file-safety, intake/sources, slice/docket, slice/following
+intake/capture FileStated  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture FilesUnavailable  changed  ← edge/words, ui/document, ui/subjects, intake/sources, slice/content, slice/docket, slice/operations
+intake/capture finishUpload  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture flagForRedaction  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture FormatNotTaken  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture Furniture  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture giveWayToCopy  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture GivingWay  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture GoingOn  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture GradeNote  changed, its comment alone  ← edge/words, ui/document, ui/subjects, slice/content, ui/intake
+intake/capture GradeTooLow  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture handOver  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture heldAt  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture HeldCapture  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture heldCaptures  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture heldDocument  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture HeldDocument  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture heldDocuments  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture HeldFrom  changed  ← edge/words, ui/document, ui/subjects, slice/content
+intake/capture heldInConfidence  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture HeldSuggestion  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture heldSuggestions  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture holdersOf  changed, its comment alone  ← edge/words, ui/document, ui/subjects, intake/acquisition, intake/sources, slice/docket
+intake/capture HolderTold  changed, its comment alone  ← edge/words, ui/document, ui/subjects, intake/sources, slice/docket
+intake/capture KnownDemand  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture KnownSystem  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture LimitedAlready  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture LimitedDocument  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture limitedDocuments  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture limitToProjects  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture linkFrontier  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture linksOf  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture LinkUnknown  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture LinkVerdict  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture linkVerdicts  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture MayOpen  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture MemberSignIn  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture NamedRequestReaders  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture NamedRequestsRegistered  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture NeverInABatch  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture newerDocuments  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture NotAnArchive  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture NotAPage  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture NotAside  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture NotCaptured  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture NotCapturedReason  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture NotCollected  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture NotDerivedYet  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture NotInABatch  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture NotInHand  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture NotLimited  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture NotPosted  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture NotTheReceiver  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture NotVerified  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture ObservationNoted  changed, its comment alone  ← edge/words, ui/document, ui/subjects
+intake/capture observationsOf  changed, its comment alone  ← edge/words, ui/document, ui/subjects, intake/sources, slice/operations
+intake/capture OpeningTells  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture openToTeam  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture openUploads  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture originReader  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture OverLimit  changed  ← edge/words, ui/document, ui/subjects, intake/sources, slice/operations
+intake/capture PageAs  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture PageLink  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture PageOverBound  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture PagePart  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture PaidReader  changed, its comment alone  ← edge/words, ui/document, ui/subjects, intake/sources
+intake/capture PartMalformed  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture PartNotHeld  changed  ← edge/words, ui/document, ui/subjects
+intake/capture partsOf  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture PartUnknown  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture passOverCandidates  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture PublicNotLimited  changed, its comment alone  ← edge/words, ui/document, ui/subjects
+intake/capture Pulled  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture putUploadPart  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture rawFiles  removed  ← edge/words, ui/document, ui/subjects, app/plane (changed here), intake/acquisition, intake/file-safety, slice/case-drafts, slice/content, slice/contradiction, slice/docket, slice/find, slice/following, slice/import, slice/inquiry, slice/operations, slice/registers, slice/steps
+intake/capture RawFiles  changed  ← edge/words, ui/document, ui/subjects, intake/file-safety
+intake/capture recordUncaptured  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture redactDocument  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture Redaction  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture RedactionApproved  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture RedactionId  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture redactionsOf  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture RedactionUnknown  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture Redactor  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture RedactorCode  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture registerContested  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture registerDocumentForgetter  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture registerFileUse  removed  ← edge/words, ui/document, ui/subjects, intake/file-safety, intake/sources, slice/restore
+intake/capture registerNamedRequests  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture registerRestingReader  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture registerRunReader  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture registerWatchedReader  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture ReleaseCaution  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture ReleaseCode  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture releaseDocuments  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture ReleaseGiven  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture Removal  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture RemovalPlace  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture repeatsOf  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture requestCapture  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture RequestPausedCode  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture requestsEnded  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture RequestStanding  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture RequestState  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture requestsToPause  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture requestsUnder  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture RequestUnknown  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture RestingReader  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture RestingReaderRegistered  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture RestingReaderUnexpected  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture restoreDocuments  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture RestsElsewhere  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture retireDocument  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture retryCaptureRequest  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture reviewForRelease  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture ReviewSeen  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture RunMissing  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture RunReader  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture RunReaderRegistered  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture RunSignIn  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture SetAside  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture setAsideDocuments  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture ShownElsewhere  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture SignatureRefused  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture SizedKind  changed  ← edge/words, ui/document, ui/subjects
+intake/capture SourceStatus  changed, its comment alone  ← edge/words, ui/document, ui/subjects, slice/following, slice/operations
+intake/capture StandingOrder  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture startCapture  changed, its comment alone  ← edge/words, ui/document, ui/subjects, app/plane (changed here), intake/acquisition, intake/file-safety, intake/sources, slice/case-drafts, slice/content, slice/contradiction, slice/docket, slice/find, slice/following, slice/import, slice/inquiry, slice/operations, slice/registers, slice/restore, slice/steps
+intake/capture stillWaiting  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture suggestHeldCapture  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture SuggestionDismissed  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture SuggestionId  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture suggestionsAnswered  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture SuggestionUnknown  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture SystemOfAddress  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture SystemUnknown  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture takeOverCaptureRequest  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture Transport  changed, its comment alone  ← edge/words, ui/document, ui/subjects
+intake/capture transportOf  changed, its comment alone  ← edge/words, ui/document, ui/subjects, slice/following, slice/operations
+intake/capture UPLOAD_PART_BYTES  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture UploadId  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture UploadIncomplete  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture UploadOpen  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture UploadUnknown  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture useJudged  changed, its comment alone  ← edge/words, ui/document, ui/subjects, intake/file-safety
+intake/capture VerdictBasis  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture VerdictGiven  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture WaitingFiles  changed, its comment alone  ← edge/words, ui/document, ui/subjects, intake/sources
+intake/capture wantSuggestions  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture WatchedReader  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture WatchedReaderRegistered  removed  ← edge/words, ui/document, ui/subjects, intake/review (changed here)
+intake/capture whoMayOpen  removed  ← edge/words, ui/document, ui/subjects, intake/withholding (changed here)
+intake/capture withdrawCaptureRequest  removed  ← edge/words, ui/document, ui/subjects, intake/gathering (changed here)
+intake/capture WORDS_MAX  changed, its comment alone  ← edge/words, ui/document, ui/subjects, intake/sources
+intake/capture WordsMalformed  changed, its comment alone  ← edge/words, ui/document, ui/subjects, intake/acquisition, intake/sources, slice/content, slice/docket
+intake/gathering abandonUpload  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering admitImported  changed  ← edge/words, ui/document, ui/entry, ui/intake, slice/import
+intake/gathering admitPulled  changed  ← edge/words, ui/document, ui/entry, ui/intake, intake/sources
+intake/gathering admitRegisterPart  changed  ← edge/words, ui/document, ui/entry, ui/intake, intake/sources, slice/registers
+intake/gathering archiveEntries  changed  ← edge/words, ui/document, ui/entry, ui/intake, intake/file-safety, slice/content, slice/find
+intake/gathering ArchiveEntry  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering ArchiveRefused  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering ArchiveWaits  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering Arrival  changed  ← edge/words, ui/document, ui/entry, ui/intake, intake/sources
+intake/gathering ArrivalMalformed  changed  ← edge/words, ui/document, ui/entry, ui/intake, intake/sources
+intake/gathering AskedBy  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering askForCapture  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering beginUpload  changed  ← edge/words, ui/document, ui/entry, ui/intake, intake/acquisition, intake/file-safety, intake/sources, slice/case-drafts, slice/content, slice/contradiction, slice/docket, slice/find, slice/following, slice/import, slice/inquiry, slice/operations, slice/registers, slice/restore, slice/standing (changed here), slice/steps
+intake/gathering CAPTURE_REQUEST_ID  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering captureAddress  changed  ← edge/words, ui/document, ui/entry, ui/intake, intake/file-safety, intake/sources, slice/content, slice/docket, slice/find, slice/following, slice/inquiry, slice/operations, slice/registers, slice/standing (changed here), slice/steps
+intake/gathering CaptureEndedCode  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering CaptureOutcome  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering CaptureRequest  changed  ← edge/words, ui/document, ui/entry, ui/intake, slice/following, slice/operations
+intake/gathering CaptureRequestId  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering captureRequests  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering captureUnder  changed  ← edge/words, ui/document, ui/entry, ui/intake, slice/following, slice/operations
+intake/gathering EntryState  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering FileNotWaiting  changed  ← edge/words, ui/document, ui/entry, ui/intake, intake/sources
+intake/gathering fileOnItsOwn  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering FileStated  changed  ← edge/words, ui/document, ui/entry, ui/intake, intake/acquisition, intake/file-safety, intake/sources, slice/content, slice/contradiction, slice/docket, slice/find, slice/following, slice/import, slice/inquiry, slice/operations, slice/registers, slice/standing (changed here), slice/steps
+intake/gathering finishUpload  changed  ← edge/words, ui/document, ui/entry, ui/intake, intake/acquisition, intake/file-safety, intake/sources, slice/case-drafts, slice/content, slice/contradiction, slice/docket, slice/find, slice/following, slice/import, slice/inquiry, slice/operations, slice/registers, slice/restore, slice/standing (changed here), slice/steps
+intake/gathering FormatNotTaken  changed  ← edge/words, ui/document, ui/entry, ui/intake, slice/operations
+intake/gathering Gathering  changed  ← edge/words, ui/document, ui/entry, ui/intake, intake/review (changed here), intake/withholding (changed here)
+intake/gathering GoingOn  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering MemberSignIn  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering NamedRequestReaders  changed  ← edge/words, ui/document, ui/entry, ui/intake, slice/operations
+intake/gathering NamedRequestsRegistered  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering NotAnArchive  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering NotCaptured  changed  ← edge/words, ui/document, ui/entry, ui/intake, slice/following, slice/operations
+intake/gathering NotCapturedReason  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering openUploads  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering PageAs  changed  ← edge/words, ui/document, ui/entry, ui/intake, slice/following, slice/operations
+intake/gathering PagePart  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering PartMalformed  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering partsOf  changed  ← edge/words, ui/document, ui/entry, ui/intake, intake/file-safety
+intake/gathering PartUnknown  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering Pulled  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering putUploadPart  changed  ← edge/words, ui/document, ui/entry, ui/intake, intake/acquisition, intake/file-safety, intake/sources, slice/case-drafts, slice/content, slice/contradiction, slice/docket, slice/find, slice/following, slice/import, slice/inquiry, slice/operations, slice/registers, slice/restore, slice/standing (changed here), slice/steps
+intake/gathering recordUncaptured  changed  ← edge/words, ui/document, ui/entry, ui/intake, intake/acquisition, slice/content, slice/find, slice/standing (changed here)
+intake/gathering registerNamedRequests  changed  ← edge/words, ui/document, ui/entry, ui/intake, slice/operations
+intake/gathering registerRunReader  changed  ← edge/words, ui/document, ui/entry, ui/intake, slice/assistant
+intake/gathering requestCapture  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering RequestPausedCode  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering requestsEnded  changed  ← edge/words, ui/document, ui/entry, ui/intake, slice/following, slice/operations
+intake/gathering RequestStanding  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering RequestState  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering requestsToPause  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering requestsUnder  changed  ← edge/words, ui/document, ui/entry, ui/intake, slice/following, slice/operations
+intake/gathering RequestUnknown  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering retryCaptureRequest  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering RunMissing  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering RunReader  changed  ← edge/words, ui/document, ui/entry, ui/intake, slice/assistant
+intake/gathering RunReaderRegistered  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering RunSignIn  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering StandingOrder  changed  ← edge/words, ui/document, ui/entry, ui/intake, slice/following, slice/operations
+intake/gathering takeOverCaptureRequest  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering UPLOAD_PART_BYTES  changed  ← edge/words, ui/document, ui/entry, ui/intake, intake/acquisition, intake/file-safety, slice/content, slice/docket, slice/find, slice/following, slice/import, slice/inquiry, slice/operations, slice/registers, slice/standing (changed here)
+intake/gathering UploadId  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering UploadIncomplete  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering UploadOpen  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering UploadUnknown  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/gathering withdrawCaptureRequest  changed  ← edge/words, ui/document, ui/entry, ui/intake
+intake/review addCaptureAccount  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review AddressVersion  changed  ← edge/words, ui/document, ui/find, ui/intake, ui/subjects
+intake/review adjacentFrontier  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review answerSuggestion  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review AsideAct  changed  ← edge/words, ui/document, ui/find, ui/intake, slice/inquiry
+intake/review asideActsOf  changed  ← edge/words, ui/document, ui/find, ui/intake, slice/inquiry
+intake/review AsideAlready  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review AttestationsUnverified  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review BatchUnacknowledged  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review CaptureAccount  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review captureAccounts  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review classifyLink  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review Companion  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review companionOf  changed  ← edge/words, ui/document, ui/find, ui/intake, intake/file-safety, slice/restore
+intake/review ContestedReader  changed  ← edge/words, ui/document, ui/find, ui/intake, slice/contradiction
+intake/review ContestedReaderRegistered  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review corroborateCopy  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review corroborationOf  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review declareOrigin  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review digestsOf  changed  ← edge/words, ui/document, ui/find, ui/intake, intake/file-safety, slice/restore
+intake/review DocumentDigests  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review Furniture  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review GradeTooLow  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review heldAt  changed  ← edge/words, ui/document, ui/find, ui/intake, slice/steps
+intake/review HeldCapture  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review heldCaptures  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review heldDocument  changed  ← edge/words, ui/document, ui/find, ui/intake, intake/sources, slice/contradiction, slice/following, slice/operations, slice/registers
+intake/review HeldDocument  changed  ← edge/words, ui/document, ui/find, ui/intake, intake/acquisition, slice/content, slice/docket, slice/find, slice/operations, ui/subjects
+intake/review heldDocuments  changed  ← edge/words, ui/document, ui/find, ui/intake, app/plane (changed here), intake/acquisition, slice/content, slice/docket, slice/find, slice/following, slice/import, slice/operations, slice/registers
+intake/review HeldSuggestion  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review heldSuggestions  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review KnownSystem  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review linkFrontier  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review linksOf  changed  ← edge/words, ui/document, ui/find, ui/intake, intake/file-safety, slice/restore
+intake/review LinkUnknown  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review LinkVerdict  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review linkVerdicts  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review NeverInABatch  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review newerDocuments  changed  ← edge/words, ui/document, ui/find, ui/intake, app/plane (changed here), intake/acquisition, intake/file-safety, slice/case-drafts, slice/content, slice/contradiction, slice/docket, slice/find, slice/following, slice/import, slice/inquiry, slice/operations, slice/registers, slice/restore, slice/standing (changed here), slice/steps
+intake/review NotAPage  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review NotAside  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review NotCollected  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review NotDerivedYet  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review NotInABatch  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review NotInHand  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review NotPosted  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review NotVerified  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review originReader  changed  ← edge/words, ui/document, ui/find, ui/intake, app/plane (changed here)
+intake/review PageLink  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review PageOverBound  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review registerContested  changed  ← edge/words, ui/document, ui/find, ui/intake, app/plane (changed here), slice/contradiction, slice/docket
+intake/review registerWatchedReader  changed  ← edge/words, ui/document, ui/find, ui/intake, app/plane (changed here), slice/following, slice/registers
+intake/review ReleaseCaution  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review ReleaseCode  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review releaseDocuments  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review ReleaseGiven  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review repeatsOf  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review restoreDocuments  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review retireDocument  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review reviewForRelease  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review Reviewing  changed  ← edge/words, ui/document, ui/find, ui/intake, app/plane (changed here), intake/withholding (changed here)
+intake/review ReviewSeen  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review SetAside  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review setAsideDocuments  changed  ← edge/words, ui/document, ui/find, ui/intake, slice/find, slice/operations
+intake/review SignatureRefused  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review stillWaiting  changed  ← edge/words, ui/document, ui/find, ui/intake, slice/operations
+intake/review suggestHeldCapture  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review SuggestionDismissed  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review SuggestionId  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review suggestionsAnswered  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review SuggestionUnknown  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review SystemOfAddress  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review SystemUnknown  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review VerdictBasis  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review VerdictGiven  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review wantSuggestions  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/review WatchedReader  changed  ← edge/words, ui/document, ui/find, ui/intake, slice/following, slice/operations
+intake/review WatchedReaderRegistered  changed  ← edge/words, ui/document, ui/find, ui/intake
+intake/withholding AddressKept  changed  ← edge/words, ui/document, intake/sources
+intake/withholding AddressNotCut  changed  ← edge/words, ui/document, intake/sources
+intake/withholding approveRedaction  changed  ← edge/words, ui/document, intake/sources
+intake/withholding BroughtByAnother  changed  ← edge/words, ui/document
+intake/withholding BytesHeldCode  changed  ← edge/words, ui/document
+intake/withholding CannotHold  changed  ← edge/words, ui/document
+intake/withholding CAPTURE_ITEMS  removed  ← edge/words, ui/document, app/plane (changed here), intake/acquisition, intake/file-safety, intake/sources, slice/case-drafts, slice/content, slice/contradiction, slice/docket, slice/find, slice/following, slice/import, slice/inquiry, slice/operations, slice/registers, slice/restore, slice/steps
+intake/withholding CopyNotInUse  changed  ← edge/words, ui/document
+intake/withholding CopyRefused  changed  ← edge/words, ui/document
+intake/withholding CopyTold  changed  ← edge/words, ui/document
+intake/withholding CopyUnchanged  changed  ← edge/words, ui/document
+intake/withholding cutPaidAddress  changed  ← edge/words, ui/document, intake/acquisition, intake/sources, slice/content
+intake/withholding DemandKindUnlisted  changed  ← edge/words, ui/document, intake/sources, slice/import
+intake/withholding DocumentExpunged  changed  ← edge/words, ui/document
+intake/withholding DocumentForgetter  changed  ← edge/words, ui/document, slice/following, slice/operations, slice/registers, slice/standing (changed here)
+intake/withholding DocumentForgetterRegistered  changed  ← edge/words, ui/document
+intake/withholding DocumentForgetterUnexpected  changed  ← edge/words, ui/document
+intake/withholding documentsGone  changed  ← edge/words, ui/document, intake/sources, slice/case-drafts, slice/contradiction, slice/docket, slice/import
+intake/withholding expungeDocument  changed  ← edge/words, ui/document, intake/acquisition, intake/file-safety, intake/sources, slice/case-drafts, slice/content, slice/contradiction, slice/docket, slice/find, slice/following, slice/import, slice/inquiry, slice/operations, slice/registers, slice/standing (changed here)
+intake/withholding expungedUnderHold  changed  ← edge/words, ui/document
+intake/withholding flagForRedaction  changed  ← edge/words, ui/document
+intake/withholding giveWayToCopy  changed  ← edge/words, ui/document, slice/registers
+intake/withholding GivingWay  changed  ← edge/words, ui/document
+intake/withholding handOver  changed  ← edge/words, ui/document, intake/file-safety
+intake/withholding heldInConfidence  changed  ← edge/words, ui/document, app/plane (changed here), intake/file-safety
+intake/withholding KnownDemand  changed  ← edge/words, ui/document, intake/sources, slice/import
+intake/withholding LimitedAlready  changed  ← edge/words, ui/document
+intake/withholding LimitedDocument  changed  ← edge/words, ui/document
+intake/withholding limitedDocuments  changed  ← edge/words, ui/document
+intake/withholding limitToProjects  changed  ← edge/words, ui/document, intake/file-safety, intake/sources, slice/content, slice/contradiction, slice/import, slice/inquiry, slice/registers, slice/steps
+intake/withholding MayOpen  changed  ← edge/words, ui/document, intake/file-safety
+intake/withholding NotLimited  changed  ← edge/words, ui/document
+intake/withholding NotTheReceiver  changed  ← edge/words, ui/document, intake/file-safety
+intake/withholding OpeningTells  changed  ← edge/words, ui/document
+intake/withholding openToTeam  changed  ← edge/words, ui/document, intake/file-safety, intake/sources, slice/content, slice/find
+intake/withholding passOverCandidates  changed  ← edge/words, ui/document
+intake/withholding redactDocument  changed  ← edge/words, ui/document, intake/sources
+intake/withholding Redaction  changed  ← edge/words, ui/document
+intake/withholding RedactionApproved  changed  ← edge/words, ui/document
+intake/withholding RedactionId  changed  ← edge/words, ui/document
+intake/withholding redactionsOf  changed  ← edge/words, ui/document
+intake/withholding RedactionUnknown  changed  ← edge/words, ui/document
+intake/withholding Redactor  changed  ← edge/words, ui/document, app/plane (changed here)
+intake/withholding RedactorCode  changed  ← edge/words, ui/document
+intake/withholding registerDocumentForgetter  changed  ← edge/words, ui/document, intake/acquisition, intake/file-safety, slice/content, slice/find, slice/following, slice/operations, slice/registers, slice/standing (changed here)
+intake/withholding registerRestingReader  changed  ← edge/words, ui/document, app/plane (changed here), slice/case-drafts, slice/contradiction, slice/docket, slice/following, slice/import, slice/inquiry, slice/registers, slice/steps
+intake/withholding Removal  changed  ← edge/words, ui/document
+intake/withholding RemovalPlace  changed  ← edge/words, ui/document, slice/content
+intake/withholding RestingReader  changed  ← edge/words, ui/document, app/plane (changed here), slice/case-drafts, slice/contradiction, slice/docket, slice/following, slice/import, slice/inquiry, slice/operations, slice/registers, slice/steps
+intake/withholding RestingReaderRegistered  changed  ← edge/words, ui/document
+intake/withholding RestingReaderUnexpected  changed  ← edge/words, ui/document
+intake/withholding RestsElsewhere  changed  ← edge/words, ui/document
+intake/withholding ShownElsewhere  changed  ← edge/words, ui/document
+intake/withholding whoMayOpen  changed  ← edge/words, ui/document, intake/file-safety
+intake/withholding WithholdingActs  changed  ← edge/words, ui/document, slice/standing (changed here)
+slice/standing StandingStart  changed  ← edge/words, ui/find
+slice/standing startStanding  changed, its comment alone  ← edge/words, ui/find, app/plane (changed here)
+
+The merge would raise:
+contract notice on 6p7nkq edge/words: intake/gathering.beginUpload

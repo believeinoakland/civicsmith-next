@@ -1,0 +1,6 @@
+9 open notices stand in the way of a merge:
+  3va2xz  kernel/record, which the unit changes: nx28nkd2q (zvg7vw), n5s9x9kwx (7jqj2r), nnvby85ke (mtb4xp), ngswt7a4y (promote)
+  7fkkct  kernel/provenance, which the unit changes: n317q9hgw (j69h1r), nc81j0dzq (v0y95w), nzc2vycb5 (xvmk0h), nw5anc8mn (cutReceiptAddress)
+  zsdken  kernel/record-declared: n2jkf3f68 (zvg7vw)
+Read each with `canon notices <package>`. Take those on a package the unit changes in the unit itself. Have the
+others settled first, and close each with `canon notices-done <id> --by <pr>`; then ask again.

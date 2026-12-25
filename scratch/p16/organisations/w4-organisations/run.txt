@@ -1,0 +1,360 @@
+(node:30606) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:30621) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every table whose rows travel in an export has a reading, and no other does
+ok 1 - every table whose rows travel in an export has a reading, and no other does
+  ---
+  duration_ms: 35.015237
+  type: 'test'
+  ...
+# (node:30622) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: each op the assistant may call takes every form of the arguments it states
+ok 2 - each op the assistant may call takes every form of the arguments it states
+  ---
+  duration_ms: 50.6061
+  type: 'test'
+  ...
+# (node:30624) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:30624) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: start.cases.ts
+    # Subtest: organisations registers one graded, evidenced kind per line kind and capacity, and its consumer
+    ok 1 - organisations registers one graded, evidenced kind per line kind and capacity, and its consumer
+      ---
+      duration_ms: 353.158341
+      type: 'test'
+      ...
+    # Subtest: a second start over the same holds is refused, naming the kernel and its code
+    ok 2 - a second start over the same holds is refused, naming the kernel and its code
+      ---
+      duration_ms: 223.713039
+      type: 'test'
+      ...
+    # Subtest: each one-filler slot takes one filler, a roster source one per name, and none once organisations has served
+    ok 3 - each one-filler slot takes one filler, a roster source one per name, and none once organisations has served
+      ---
+      duration_ms: 215.599685
+      type: 'test'
+      ...
+    # Subtest: until the hypothesis test is registered a line is refused hypotheses_unreadable
+    ok 4 - until the hypothesis test is registered a line is refused hypotheses_unreadable
+      ---
+      duration_ms: 205.204365
+      type: 'test'
+      ...
+    # Subtest: the closed lists and the export classes are as the canon states them
+    ok 5 - the closed lists and the export classes are as the canon states them
+      ---
+      duration_ms: 16.455285
+      type: 'test'
+      ...
+    # Subtest: overlaps share a node through every post held, a seat, a membership, a school and a stated tie
+    ok 6 - overlaps share a node through every post held, a seat, a membership, a school and a stated tie
+      ---
+      duration_ms: 221.791463
+      type: 'test'
+      ...
+    # Subtest: the line reader finds a standing line the call sees, and never a withdrawn one or a declared tie
+    ok 7 - the line reader finds a standing line the call sees, and never a withdrawn one or a declared tie
+      ---
+      duration_ms: 206.847891
+      type: 'test'
+      ...
+    # Subtest: the party reader answers false where no party is recorded, and true for a contracts-with line
+    ok 8 - the party reader answers false where no party is recorded, and true for a contracts-with line
+      ---
+      duration_ms: 210.42813
+      type: 'test'
+      ...
+    # Subtest: the party reader finds a signatory of a signing event concerning the contract, and nothing else
+    ok 9 - the party reader finds a signatory of a signing event concerning the contract, and nothing else
+      ---
+      duration_ms: 186.541062
+      type: 'test'
+      ...
+    # Subtest: a signatory stated only by a document the call may not see is not read as a party
+    ok 10 - a signatory stated only by a document the call may not see is not read as a party
+      ---
+      duration_ms: 218.312748
+      type: 'test'
+      ...
+    # Subtest: a signing the call sees is no party where the signatory rests on a document it may not see
+    ok 11 - a signing the call sees is no party where the signatory rests on a document it may not see
+      ---
+      duration_ms: 193.144399
+      type: 'test'
+      ...
+    # Subtest: a signing tied to the contract only by a document the call may not see is no party of it
+    ok 12 - a signing tied to the contract only by a document the call may not see is no party of it
+      ---
+      duration_ms: 203.614273
+      type: 'test'
+      ...
+    # Subtest: the contract named as its own signatory is no party of it
+    ok 13 - the contract named as its own signatory is no party of it
+      ---
+      duration_ms: 171.463911
+      type: 'test'
+      ...
+    # Subtest: a signatory found among the signings read is a party, though the read was cut
+    ok 14 - a signatory found among the signings read is a party, though the read was cut
+      ---
+      duration_ms: 1461.228523
+      type: 'test'
+      ...
+    # Subtest: the party reader passes on time's refusal, and says signatories are unread where the signings were cut
+    ok 15 - the party reader passes on time's refusal, and says signatories are unread where the signings were cut
+      ---
+      duration_ms: 1466.483331
+      type: 'test'
+      ...
+    # Subtest: tables made before a search read them keep their rows and gain the indexes it reads by
+    ok 16 - tables made before a search read them keep their rows and gain the indexes it reads by
+      ---
+      duration_ms: 208.202427
+      type: 'test'
+      ...
+    # Subtest: what the machine noticed, as held before this release, reads on after it, its numbers let go
+    ok 17 - what the machine noticed, as held before this release, reads on after it, its numbers let go
+      ---
+      duration_ms: 37.687487
+      type: 'test'
+      ...
+    # Subtest: a line withdrawn before a withdrawal could name what took the line's place names nothing
+    ok 18 - a line withdrawn before a withdrawal could name what took the line's place names nothing
+      ---
+      duration_ms: 36.310107
+      type: 'test'
+      ...
+    1..18
+ok 3 - start.cases.ts
+  ---
+  duration_ms: 7354.260902
+  type: 'test'
+  ...
+# (node:30624) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: lines.cases.ts
+    # Subtest: no telephone number is taken into a line's title, and a title that only resembles an address is
+    ok 1 - no telephone number is taken into a line's title, and a title that only resembles an address is
+      ---
+      duration_ms: 470.66341
+      type: 'test'
+      ...
+    # Subtest: a member's line on their testimony is graded D in both parts, kept apart, and read back with every field
+    ok 2 - a member's line on their testimony is graded D in both parts, kept apart, and read back with every field
+      ---
+      duration_ms: 276.699028
+      type: 'test'
+      ...
+    # Subtest: a line from a passage is asserted at C, and an end the document resolves nothing to is the recorder's word
+    ok 3 - a line from a passage is asserted at C, and an end the document resolves nothing to is the recorder's word
+      ---
+      duration_ms: 257.802382
+      type: 'test'
+      ...
+    # Subtest: recordLine refuses each field as its code says
+    ok 4 - recordLine refuses each field as its code says
+      ---
+      duration_ms: 271.864469
+      type: 'test'
+      ...
+    # Subtest: an appointment bounds a holds line, read with the event's when
+    ok 5 - an appointment bounds a holds line, read with the event's when
+      ---
+      duration_ms: 196.957294
+      type: 'test'
+      ...
+    # Subtest: an appointment put off or canceled bounds its line at no day until its day is held
+    ok 6 - an appointment put off or canceled bounds its line at no day until its day is held
+      ---
+      duration_ms: 274.030233
+      type: 'test'
+      ...
+    # Subtest: a line from a restricted document is seen only by those who see the document
+    ok 7 - a line from a restricted document is seen only by those who see the document
+      ---
+      duration_ms: 267.849985
+      type: 'test'
+      ...
+    # Subtest: withdrawing a line keeps it, shown withdrawn with who, when and why; a repeat is line_withdrawn
+    ok 8 - withdrawing a line keeps it, shown withdrawn with who, when and why; a repeat is line_withdrawn
+      ---
+      duration_ms: 231.983273
+      type: 'test'
+      ...
+    # Subtest: linesOf pages an entity's lines by kind and direction, withdrawn ones only when asked
+    ok 9 - linesOf pages an entity's lines by kind and direction, withdrawn ones only when asked
+      ---
+      duration_ms: 235.835581
+      type: 'test'
+      ...
+    # Subtest: a source system's row backed by an identifier is written machine-written, once; any other row is refused
+    ok 10 - a source system's row backed by an identifier is written machine-written, once; any other row is refused
+      ---
+      duration_ms: 215.406882
+      type: 'test'
+      ...
+    # Subtest: a line whose source's row states otherwise later is corrected, the one before kept, and what cites it flagged
+    ok 11 - a line whose source's row states otherwise later is corrected, the one before kept, and what cites it flagged
+      ---
+      duration_ms: 210.807877
+      type: 'test'
+      ...
+    # Subtest: a line a member withdrew is not written again until its source's row states otherwise
+    ok 12 - a line a member withdrew is not written again until its source's row states otherwise
+      ---
+      duration_ms: 222.285298
+      type: 'test'
+      ...
+    # Subtest: a row's days read in another zone are the same days, and a time of day in another is another
+    ok 13 - a row's days read in another zone are the same days, and a time of day in another is another
+      ---
+      duration_ms: 275.19196
+      type: 'test'
+      ...
+    # Subtest: rows two of which carry one system and key are refused, and nothing is written
+    ok 14 - rows two of which carry one system and key are refused, and nothing is written
+      ---
+      duration_ms: 210.558433
+      type: 'test'
+      ...
+    # Subtest: until the hypothesis test is registered a source row is refused hypotheses_unreadable
+    ok 15 - until the hypothesis test is registered a source row is refused hypotheses_unreadable
+      ---
+      duration_ms: 272.942505
+      type: 'test'
+      ...
+    # Subtest: a sector is set on an organisation, with its passage or on the member's word
+    ok 16 - a sector is set on an organisation, with its passage or on the member's word
+      ---
+      duration_ms: 210.708344
+      type: 'test'
+      ...
+    # Subtest: seeding creates an office per profile entry, once, machine-written; only an administrator seeds
+    ok 17 - seeding creates an office per profile entry, once, machine-written; only an administrator seeds
+      ---
+      duration_ms: 181.017143
+      type: 'test'
+      ...
+    # Subtest: a refusal tells its caller which argument it is about, and which hypothesis was named
+    ok 18 - a refusal tells its caller which argument it is about, and which hypothesis was named
+      ---
+      duration_ms: 175.828087
+      type: 'test'
+      ...
+    # Subtest: an office says where it comes from and how it stands; an administrator confirms a list, or corrects one to another
+    ok 19 - an office says where it comes from and how it stands; an administrator confirms a list, or corrects one to another
+      ---
+      duration_ms: 209.93314
+      type: 'test'
+      ...
+    # Subtest: two seedings at once create each office once, each entry claimed before its entity is made
+    ok 20 - two seedings at once create each office once, each entry claimed before its entity is made
+      ---
+      duration_ms: 203.990152
+      type: 'test'
+      ...
+    1..20
+ok 4 - lines.cases.ts
+  ---
+  duration_ms: 5954.720511
+  type: 'test'
+  ...
+# (node:30624) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: citations.cases.ts
+    # Subtest: no act cites a document out of use, and each names it; one released again is cited
+    ok 1 - no act cites a document out of use, and each names it; one released again is cited
+      ---
+      duration_ms: 362.744508
+      type: 'test'
+      ...
+    # Subtest: no act cites a passage outside its document, and each names the document
+    ok 2 - no act cites a passage outside its document, and each names the document
+      ---
+      duration_ms: 249.802736
+      type: 'test'
+      ...
+    # Subtest: with no reader of passages registered, no act cites one
+    ok 3 - with no reader of passages registered, no act cites one
+      ---
+      duration_ms: 314.263386
+      type: 'test'
+      ...
+    # Subtest: a document the caller may not see is unknown to them, in use or out of it
+    ok 4 - a document the caller may not see is unknown to them, in use or out of it
+      ---
+      duration_ms: 203.73967
+      type: 'test'
+      ...
+    # Subtest: a passage the record cannot place is admitted and marked in what cites it, which is still read once out of use
+    ok 5 - a passage the record cannot place is admitted and marked in what cites it, which is still read once out of use
+      ---
+      duration_ms: 205.261637
+      type: 'test'
+      ...
+    # Subtest: proposals whose document goes out of use are still listed, and neither is taken up until it is released
+    ok 6 - proposals whose document goes out of use are still listed, and neither is taken up until it is released
+      ---
+      duration_ms: 246.576299
+      type: 'test'
+      ...
+    # Subtest: a document put out of use while an act waits is not cited by it, whichever act it is
+    ok 7 - a document put out of use while an act waits is not cited by it, whichever act it is
+      ---
+      duration_ms: 254.913728
+      type: 'test'
+      ...
+    # Subtest: a proposal whose passage is since found outside its document is not taken up
+    ok 8 - a proposal whose passage is since found outside its document is not taken up
+      ---
+      duration_ms: 209.437372
+      type: 'test'
+      ...
+    1..8
+ok 5 - citations.cases.ts
+  ---
+  duration_ms: 2931.894971
+  type: 'test'
+  ...
+# (node:30624) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: listed.cases.ts
+    # Subtest: lines leave with an export, and no row that leaves holds a declared tie
+    ok 1 - lines leave with an export, and no row that leaves holds a declared tie
+      ---
+      duration_ms: 265.609734
+      type: 'test'
+      ...
+    # Subtest: declaring a tie, withdrawing it and matching it change no row that leaves with an export
+    ok 2 - declaring a tie, withdrawing it and matching it change no row that leaves with an export
+      ---
+      duration_ms: 252.925721
+      type: 'test'
+      ...
+    # Subtest: the lines are listed in the order of their ids, a page at a time, standing and seen alone
+    ok 3 - the lines are listed in the order of their ids, a page at a time, standing and seen alone
+      ---
+      duration_ms: 213.898808
+      type: 'test'
+      ...
+    1..3
+ok 6 - listed.cases.ts
+  ---
+  duration_ms: 1719.672039
+  type: 'test'
+  ...
+# (node:30624) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: find.cases.ts
+    # Subtest: organisations declares its lines to a search, and each found shows what it is, cites and rests on
+    ok 1 - organisations declares its lines to a search, and each found shows what it is, cites and rests on
+      ---
+      duration_ms: 515.264646
+      type: 'test'
+      ...

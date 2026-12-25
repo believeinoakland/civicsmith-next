@@ -1,0 +1,125 @@
+(node:20222) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20238) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20238) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+▶ p5.cases.ts
+  ✖ A6 opening-over (5325.213947ms)
+  ✖ A6 not-remembered (3239.371449ms)
+  ✖ A6 opening-ended (3820.492242ms)
+✖ p5.cases.ts (14437.621863ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15545.295816
+
+✖ failing tests:
+
+test at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/suite.ts:120:17
+✖ A6 opening-over (5325.213947ms)
+  Error: PROBE [
+   {
+    "code": "opening_over",
+    "f0": "0/1",
+    "f1": "0/0",
+    "q": {
+     "st": "waiting",
+     "ref": null,
+     "doc": null,
+     "out": 0,
+     "br": "browser_full",
+     "a": "https://city.example.org/minutes"
+    },
+    "err": "AssertionError [ERR_ASSERTION]: a consumer threw\n    at new AssertionError (node-internal:internal_assertionerror:427:15)\n    at strict.deepStrictEqual (node-internal:internal_assert:276:11)\n    at se[\"capture-continue\"]",
+    "end": {
+     "st": "working",
+     "ref": null,
+     "doc": null,
+     "out": 0,
+     "br": null,
+     "a": "https://city.example.org/minutes"
+    },
+    "whole": null
+   }
+  ]
+      at p5.cases.ts:9:31
+      at p5.cases.ts:39:5
+      at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/suite.ts:120:17
+✖ A6 not-remembered (3239.371449ms)
+  Error: PROBE [
+   {
+    "code": "not_remembered",
+    "f0": "0/1",
+    "f1": "0/0",
+    "q": {
+     "st": "waiting",
+     "ref": null,
+     "doc": null,
+     "out": 0,
+     "br": "browser_full",
+     "a": "https://city.example.org/minutes"
+    },
+    "err": "AssertionError [ERR_ASSERTION]: a consumer threw\n    at new AssertionError (node-internal:internal_assertionerror:427:15)\n    at strict.deepStrictEqual (node-internal:internal_assert:276:11)\n    at se[\"capture-continue\"]",
+    "end": {
+     "st": "working",
+     "ref": null,
+     "doc": null,
+     "out": 0,
+     "br": null,
+     "a": "https://city.example.org/minutes"
+    },
+    "whole": null
+   }
+  ]
+      at p5.cases.ts:9:31
+      at p5.cases.ts:59:5
+      at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/suite.ts:120:17
+✖ A6 opening-ended (3820.492242ms)
+  Error: PROBE [
+   {
+    "f0": "0/1",
+    "f1": "0/0",
+    "q": {
+     "st": "needs_login",
+     "ref": null,
+     "doc": null,
+     "out": 0,
+     "br": "browser_down",
+     "a": "https://city.example.org/minutes"
+    },
+    "err": null,
+    "end": {
+     "st": "needs_login",
+     "ref": null,
+     "doc": null,
+     "out": 0,
+     "br": "browser_down",
+     "a": "https://city.example.org/minutes"
+    },
+    "whole": null
+   }
+  ]
+      at p5.cases.ts:9:31
+      at p5.cases.ts:79:5
+      at ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }

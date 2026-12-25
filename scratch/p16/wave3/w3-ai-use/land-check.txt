@@ -1,0 +1,16 @@
+(node:14068) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/w3-ai-use
+> node --no-warnings tools/build-cache/src/cli.ts check packages/edge/words packages/app/plane packages/slice/restore
+
+Passed: 142 tasks in 2.6 minutes
+  124 had passed before (0 from the shared cache, 124 from this machine's)
+  18 ran, 0 failed
+  slowest: @civicsmith/app-plane#test 153 s, @civicsmith/slice-restore#test 149 s, @civicsmith/edge-words#test 65 s, @civicsmith/app-plane#test:names 33 s
+  17 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798178361117.log
+
+real	2m58.994s
+user	1m51.685s
+sys	0m8.874s

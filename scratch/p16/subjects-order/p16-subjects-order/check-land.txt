@@ -1,0 +1,14 @@
+
+> civicsmith@ check /home/user/p16-subjects-order
+> node --no-warnings tools/build-cache/src/cli.ts check packages/edge/words
+
+Passed: 139 tasks in 0.4 minutes
+  137 had passed before (1 from the shared cache, 136 from this machine's)
+  2 ran, 0 failed
+  slowest: @civicsmith/edge-words#test 21 s
+  2 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798179567905.log
+
+real	0m39.445s
+user	0m29.159s
+sys	0m2.094s

@@ -1,0 +1,297 @@
+==== intake/capture
+
+The contract of `intake/capture`: a document as evidence. It files one, whichever route brought it, and keeps what is
+stated of it: when, how and by whom each copy arrived, what the copy is worth, how it is weighed, how its source
+stands, what it was captured for, whom it is limited to and who holds it. The captured files themselves are
+`intake/captured-files`', whose items that take no handle are passed on here. Three packages stand on it:
+`intake/gathering` brings documents in, `intake/review` reads them over and releases them, `intake/withholding`
+limits, redacts and removes them. Whatever any of them files is filed by one act, `fileDocument`. Capture is
+unconditional and gives out no content: whether a file may be used is `intake/file-safety`'s to say, and
+`kernel/record` carries that answer. It lives in the corpus, and every read is answered under the call's sight, but
+one that says it is internal.
+
+**The family's rule.** An item that takes `CaptureHold` is for those three packages alone and is internal: it applies
+no sight but where it takes a call's context and says so, and what it answers is told to nobody by itself. One that
+takes a transaction joins the caller's, open in the corpus, with capture's own store handle, and awaits nothing. It
+refuses before it writes, so that after a refusal the caller may go on and commit; and what it wrote goes with the
+caller's transaction where that is undone. A document that is not held, or that doesn't stand as the item asks, is
+the caller's to have seen to: given one, it throws. Once such a transaction has committed the caller calls
+`armCapture`.
+
+/** Takes the hold, the open transaction, the context of the member's own call, a document, the ground and the words of
+ *  its removal and what the litigation hold's check answered of it, and removes all that capture, the record and
+ *  `kernel/provenance` hold of it, history included, leaving tombstones and the names of its arrivals (`arrivalNamed`),
+ *  lets its files go, and flags what cites it; answering what provenance did, by which it is told what was cut from it
+ *  and who holds the bytes still. It is a part of `expungeDocument` of `intake/withholding`, which alone calls it,
+ *  last, once every other package has let go: until then all of the document is answered here as it was. That the
+ *  ground stands and no hold forbids it is that act's to have judged. */
+// canon: 2tmbhk
+export const forgetCaptured: (
+  hold: CaptureHold,
+  tx: Transaction,
+  ctx: CallContext,
+  document: Id<string>,
+  ground: ExpungeGround,
+  reason: string,
+  answer: HoldAnswer,
+) => Pick<DocumentExpunged, "cutFrom" | "removals">;
+
+/** Takes the hold, the open transaction, the context of the member's own call, what the litigation hold's check
+ *  answered of the whole store, a document, the instant of the caller's own arrival of it and the shorter address, and
+ *  keeps every arrival that `cutPaidAddress` of `intake/withholding` says it reaches under the shorter, with what was
+ *  observed of its fetch, a name taken from the address, and its receipts and those of the files cut from it; answering
+ *  what was cut. It is a part of that act, which alone calls it and has judged the address and the hold. */
+// canon: pv4be6
+export const cutArrivals: (
+  hold: CaptureHold,
+  tx: Transaction,
+  ctx: CallContext,
+  answer: HoldAnswer,
+  document: Id<string>,
+  arrived: Instant,
+  kept: string,
+) => AddressShortened;
+
+/** An address that was cut back: the longer one and the shorter one kept; each document an arrival of which stood at
+ *  the longer and stands there no more; and whether an arrival that is no paid result keeps the longer whole. */
+export type AddressShortened = {
+  readonly address: string;
+  readonly kept: string;
+  readonly documents: readonly InformationId[];
+  readonly wholeElsewhere: boolean;
+};
+
+/** Who may be told that a document still holds bytes removed elsewhere, as `WITHHOLDING_ITEMS` of `intake/withholding`
+ *  says: the member who brought it in, or of a limited one who holds it now (`handOver` of `intake/withholding`); or,
+ *  once they have left the team, or every project it is limited to and so can't see it, the owners of those projects,
+ *  or for an open one the administrators. */
+// canon: etn4a5, 3d7khy
+export type HolderTold = { readonly member: Actor } | { readonly ownersOf: readonly Id<string>[] } | "administrators";
+
+/** Takes the handle and a digest, and returns the documents that hold those bytes now, as `DocumentExpunged` of
+ *  `intake/withholding` counts them, each with who is told of it. It is for `intake/sources`, when what it removes may
+ *  be held here too. Internal: it applies no sight. */
+// canon: etn4a5, 25dvvb, 3d7khy
+export const holdersOf: (
+  capturing: Capturing,
+  capture: Sha256Hex,
+) => readonly { readonly document: InformationId; readonly tell: HolderTold }[];
+
+/** Takes the handle and at most 200 documents, more being a defect that throws, and returns the facts of each, in the
+ *  order given, `null` for one not held. It answers still while a document is being removed, when a `DocumentForgetter`
+ *  of `intake/withholding` asks. Internal: it applies no sight, and what it tells is shown to nobody by itself. For the
+ *  packages that index documents, or that keep acts by address. */
+export const documentFacts: (
+  capturing: Capturing,
+  documents: readonly Id<string>[],
+) => readonly (DocumentFacts | null)[];
+
+/** What is told of a document with no sight applied: its name; its address, and whether that was cut back; its state;
+ *  when it entered; and every project it is limited to, `null` for one that is open. */
+// canon: 72kdx3
+export type DocumentFacts = {
+  readonly document: InformationId;
+  readonly name: string | null;
+  readonly address: string | null;
+  readonly addressCut: boolean;
+  readonly state: InformationState;
+  readonly entered: Instant;
+  readonly limitedTo: readonly Id<string>[] | null;
+};
+
+/** Takes the handle and a document, and returns its arrivals, the first first; none for a document that is not held. It
+ *  is for `intake/sources`, which keeps who gave each and which were paid for, and for `intake/acquisition`, which
+ *  tells the member who brought a document in how its first reading ended: what it says of a member and of an origin is
+ *  in no answer of this package's. One that would tell the document's readers of a document they may not see is not
+ *  among them (`arrivalsUntold`). Internal: it applies no sight. */
+// canon: d5fzkw, pv4be6
+export const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonly Arrived[];
+
+/** One arrival of a document, whether it brought the document in or was a second sighting of it: its id, the same in a
+ *  team's copy put back; when, no two arrivals of one document having the same instant; the member who brought it or
+ *  whom the fetch presented as, and of a redacted copy whoever made it, which need not be who approved it, `null` where
+ *  no member stood behind it; how it came, `cited` being a source with no bytes, and `with_page`, `unpacked` and
+ *  `redacted` one made from the document that `from` names, the page, the archive or the original, as is a
+ *  `register_part` where the record holds the register's file it was kept from as a document; `null` for the rest; of a
+ *  file cut from an archive, whether that archive was the team's own redacted copy; and whether it came signed in,
+ *  `null` where that cannot be told.
+ *
+ *  `fromCopy` is `null` for every arrival but one `unpacked`. An archive counts as the team's own copy where its first
+ *  arrival is `redacted`; and where every arrival before the first `redacted` one, or every arrival if it has none, is
+ *  a cutting from an archive that counts so. So one that the team made counts though somebody sent the same later, and
+ *  one sent before the team made the same doesn't, nor does an archive inside a copy that another arrival of it brought
+ *  too. A way that no arrival says changes nothing here: `arrivalsUntold` of the file tells that there was one. While
+ *  the archive is held this is judged at each reading, and may turn to `false` and never back; once it is expunged it
+ *  stays as it was then. `false` says only that the archive was not the team's own copy, never that somebody sent it.
+ *  `true` tells that there was a covered archive, and is shown to nobody who may not see what `from` names. */
+// canon: d69vjg, d5fzkw, pv4be6, d5kpaf
+export type Arrived = {
+  readonly arrival: ArrivalId;
+  readonly at: Instant;
+  readonly by: Actor | null;
+  readonly came:
+    | "fetched"
+    | "own_browser"
+    | "given"
+    | "in_person"
+    | "pulled"
+    | "with_page"
+    | "unpacked"
+    | "redacted"
+    | "imported"
+    | "register_part"
+    | "cited";
+  readonly from: InformationId | null;
+  readonly fromCopy: boolean | null;
+  readonly signedIn: boolean | null;
+};
+
+/** Takes the handle and an arrival's id, and returns what it names, or `null` for one that names no arrival here. A
+ *  name whose document is expunged stays gone: the same bytes brought in again are a new arrival of a new document. A
+ *  purge, which leaves nothing, takes the names of what it clears too, and they then name nothing. In a team's copy put
+ *  back each name answers as it did. It answers from the moment the arrival is filed, in that same transaction too, and
+ *  still answers the arrival whole while its document is being removed, when a `DocumentForgetter` of
+ *  `intake/withholding` asks. Internal: it applies no sight, and what it tells is shown to nobody by itself. For the
+ *  packages that keep something of one sending: `intake/sources`, who gave it and whether they withdrew it, and those
+ *  above that keep which arrival they took. */
+// canon: d5kpaf, dcw5xt, d5fzkw
+export const arrivalNamed: (capturing: Capturing, arrival: Id<string>) => ArrivalNamed | null;
+
+/** Takes the handle and a document, expunged since or not, and returns the documents held that were cut or made from
+ *  it, each with how: a page's part, an archive's file, a redacted copy, or the part kept of a register's file. It is
+ *  what each one's first arrival says of itself (`Arrived.from`), so a package that kept something of a document which
+ *  then gave way to a member's own redacted copy finds that copy by it. Internal: it applies no sight. */
+// canon: 8rmqvz, s4na5x
+export const madeFrom: (
+  capturing: Capturing,
+  document: Id<string>,
+) => readonly {
+  readonly document: InformationId;
+  readonly as: Extract<Arrived["came"], "with_page" | "unpacked" | "redacted" | "register_part">;
+}[];
+
+/** The files that wait outside the record, such as what a stranger hands in, held for the package that keeps the inbox.
+ *  Waiting is no capture: the bytes have no document, no receipt and no grade. `put` holds bytes under their digest,
+ *  whatever their size, which is judged as they are pulled, `drop` lets them go and wakes the alarm, for what a pull
+ *  filed too (`admitPulled` of `intake/gathering`), and neither touches a file the record itself holds, nor tells that
+ *  it does. A purge leaves them, as it leaves the inbox. */
+// canon: zefg95, kdt899
+export type WaitingFiles = {
+  readonly put: (digest: Sha256Hex, bytes: Uint8Array) => Promise<Outcome<true, DigestMismatch | FilesUnavailable>>;
+  readonly drop: (digest: Sha256Hex) => Promise<Outcome<true, FilesUnavailable>>;
+};
+
+/** Takes the handle, and returns the files that wait. The composition root gives them to `intake/sources` and to no
+ *  other. */
+// canon: zefg95
+export const waitingFiles: (capturing: Capturing) => WaitingFiles;
+
+/** Takes the handle, and leaves the alarm armed at what the consumers want of `intake/captured-files`, of
+ *  `intake/attestations` (`armAttestations`) and of the three packages above this one (`registerWake`). Called, in no
+ *  transaction, once one has committed that filed, limited, opened, cut or removed anything. Work never armed for is
+ *  still found at the next start, at the next firing, or at a request. */
+// canon: 9pt351
+export const armCapture: (capturing: Capturing) => Promise<void>;
+
+/** Takes the hold, one of the three packages and what arms the alarm for that one's consumers, and registers it; each
+ *  package has one, and a second replaces none: it throws. */
+export const registerWake: (hold: CaptureHold, owner: PackageName, wake: () => Promise<void>) => void;
+
+/** Takes the hold and a document, and answers its holding. */
+export const holdingOf: (hold: CaptureHold, document: Id<string>) => DocumentHolding;
+
+/** Whom a document is limited to and who holds it: every project, `null` where it is open; the member who first brought
+ *  it in, or whom that fetch presented as, and when; and the member who holds it now, to whom it was handed on or who
+ *  brought it in, `null` once they have left the team. */
+export type DocumentHolding = {
+  readonly limitedTo: readonly Id<string>[] | null;
+  readonly receivedBy: Actor | null;
+  readonly at: Instant;
+  readonly holder: Actor | null;
+};
+
+export type {
+  CaptureFeedPosition,
+  CaptureLimits,
+  DigestMismatch,
+  FileAbsent,
+  FileArrived,
+  FilesUnavailable,
+  HeldFrom,
+  OverLimit,
+  RawFiles,
+  SizedKind,
+} from "@civicsmith/intake-captured-files";
+
+/** What kind of thing a redaction removes. */
+// canon: ebkgzt
+export type RemovalClass =
+  | "identity"
+  | "home_address"
+  | "contact"
+  | "health"
+  | "child"
+  | "financial_account"
+  | "security"
+  | "privileged"
+  | "confidential_source"
+  | "other";
+
+/** Takes the hold, the open transaction and a document, and marks it due (`documentsDue`). */
+export const markDue: (hold: CaptureHold, tx: Transaction, document: Id<string>) => void;
+
+---- what they refer to
+
+/** Capture's hold for the three packages that work on its documents with it, by which the items of the family's rule
+ *  (in the head) are called. */
+export type CaptureHold = Branded<object, "CaptureHold">;
+
+/** An information document's id. */
+export type InformationId = Id<"INFO">;
+
+/** Capture's handle, given by the composition root to the packages that depend on capture. */
+export type Capturing = Branded<object, "Capturing">;
+
+/** Where a document stands. `collected`: held, vouched for by nobody. `verified`: released by a member. `retired`:
+ *  kept and no longer cited. It moves in that order alone, each move a member's act. */
+export type InformationState = "collected" | "verified" | "retired";
+
+/** An arrival's id. A member is told only that of an arrival their own act filed, in what that act answers: neither a
+ *  request (`CaptureRequest` of `intake/gathering`) nor the feed of those that ended (`requestsEnded` of
+ *  `intake/gathering`) gives it, and that others brought the same is told without it (`ObservationNoted`). */
+export type ArrivalId = Id<"ARRV">;
+
+/** What an arrival's name stands for: the document it was an arrival of; and the arrival, as `arrivalsOf` answers it,
+ *  or `null` once that document was expunged. When it came, how, by whom, its note and its address went with the
+ *  document, and only that it was an arrival of that document is left, with the year that its id shows. Whether the
+ *  document was a redacted copy the team made is told by no name of its own then, but by the arrival of each file cut
+ *  from it that is still held (`Arrived.fromCopy`). */
+export type ArrivalNamed = { readonly document: InformationId; readonly arrived: Arrived | null };
+
+export type {
+  CaptureFeedPosition,
+  CaptureLimits,
+  DigestMismatch,
+  FileAbsent,
+  FileArrived,
+  FilesUnavailable,
+  HeldFrom,
+  OverLimit,
+  RawFiles,
+  SizedKind,
+} from "@civicsmith/intake-captured-files";
+
+export type {
+  CaptureFeedPosition,
+  CaptureLimits,
+  DigestMismatch,
+  FileAbsent,
+  FileArrived,
+  FilesUnavailable,
+  HeldFrom,
+  OverLimit,
+  RawFiles,
+  SizedKind,
+} from "@civicsmith/intake-captured-files";
+
+of other contracts: kernel/store Transaction ExpungeGround HoldAnswer Actor PackageName, kernel/ops CallContext, kernel/grammar Id Instant Sha256Hex Outcome Branded, kernel/provenance DocumentExpunged, intake/captured-files DigestMismatch FilesUnavailable CaptureFeedPosition

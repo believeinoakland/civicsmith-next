@@ -1,0 +1,14 @@
+n0p066v33  requirement  ctghwy  Money trail  (open)
+  change cpcxyy2nq: The last three screens (Money trail, Calculation and Standard) are built in the package of the screens of what the record follows (harvest map §6 item 431, whose division gives them to it).
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/ui/subjects/CLAUDE.md (package)
+
+nv42rfdrc  requirement  x6e7zq  Calculation  (open)
+  change cpcxyy2nq: The last three screens (Money trail, Calculation and Standard) are built in the package of the screens of what the record follows (harvest map §6 item 431, whose division gives them to it).
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/ui/subjects/CLAUDE.md (package)
+
+nyg4ps1p1  requirement  pex8b5  Standard  (open)
+  change cpcxyy2nq: The last three screens (Money trail, Calculation and Standard) are built in the package of the screens of what the record follows (harvest map §6 item 431, whose division gives them to it).
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/ui/subjects/CLAUDE.md (package)

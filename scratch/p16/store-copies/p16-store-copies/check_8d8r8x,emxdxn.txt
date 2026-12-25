@@ -1,0 +1,63 @@
+(node:4090) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+8d8r8x  group · settled   The coding standard
+  in: Engineering (nbjq1g): So that code anyone writes reads as if one hand wrote it, and every constraint can be traced to the canon. How code is written: the coding standard, the commenting and citation standard, tests, and words as codes.
+  | The coding standard.
+
+pg6v0z  rule · settled   A package is one folder whose only export is its contract
+  in: The coding standard
+  why: An import that goes around the contract then cannot even resolve, so other packages read the contract, never the source, by construction; project references forbid cycles and let the compiler check only what a change touches.
+  | A package is one folder: `contract.ts` (one file, whose outline `canon outline` prints), `src/`, `test/`, a `CLAUDE.md` naming its contract and the keys it is responsible for, and a `package.json` whose `exports` names `contract.ts` alone. No contract is longer than 100 KB (100,000 bytes): a package whose contract would be is split before it is built, and any package is split when its own work shows that it is two things. Packages declare their dependencies and are joined by TypeScript project references. A package depends only on packages in tiers below its own, or on packages in its own tier, without a cycle; `canon tiers`, run when somebody asks for it, reads each `package.json` and names any dependency on a higher tier.
+
+kr2j97  rule · settled   Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  in: The coding standard
+  why: Workers reuse an isolate across requests and drop unawaited work when a response ends; a clock and randomness passed in make tests deterministic, which keeps tests free of load; foundations built without Workers types stay pure by construction.
+  | No mutable module-level state outlives a request. Every promise is awaited or handed to `waitUntil`. Code reads the clock and draws randomness only through interfaces it is given. Foundations compile without the Workers types.
+
+rgtx4a  rule · settled   Conformance is kept by process: packages enter conformant, and every change leaves them so
+  in: The coding standard
+  why: Conformance that holds by construction and by a rigorously followed process needs no scan after the merge, and keeps the cost of updates low.
+  | The port builds each package new, to its contract and this standard, from the bottom tier up. A change is done when it builds, its affected tests pass and it follows the standard. After the port, change arrives as notices: a package is marked as needing an update when the canon, a provider's contract item it uses, or a flaw found in its own contract calls for one, and the indexes route each notice. When a merged change's citations are published, a notice is raised for each newly cited entry that changed after the branch left `main`; the merge is not halted for it. What runs automatically is only what building already needs: the incremental type check, the format and lint on changed files, the tests whose inputs changed, and two comparisons that take seconds, of a changed package's key list with the canon and of a committed built file with its source. Nothing else is checked at a merge. The order of the tiers (`canon tiers`) and coverage (`canon coverage`) are looked at only when somebody asks.
+
+h6t7f0  rule · settled   Every change to a package's tables ships with its migration
+  in: The coding standard
+  why: Installed teams hold data in the old shape; without a migration a change merges cleanly and fails at an upgrade.
+  | A change to a package's tables ships with a forward-only migration in the owning package, run through `kernel/store` and tested against the previous shape of the data. An exposed table's declared columns change only as a contract change, so their readers are notified.
+
+rzqj80  rule · settled   Every use of another package names an item of its contract
+  in: The coding standard
+  why: Every cross-package use is then visible in the source, so the index of uses is complete by construction and needs no check to find what it missed.
+  | Calling an op, subscribing to an event, registering, and reading an exposed table each take the provider's typed handle as a required parameter, never a name. A handle exists only where the owning package declares the item in its contract, and a package gets one only by importing that contract. The parameter is the contract item, never a canon key: the handle says what is used; a citation says why. No cast to a handle type, no `any` and no `@ts-ignore` around a handle (the lint bans them on changed files). At startup the kernel binds each package's access to its identity and refuses a handle from a package it has not declared as a dependency.
+  | 
+  | One exception: a screen that runs in the member's browser asks for an op by its name, since the handle would bring the main program into every page. What the op takes and answers still comes from its owner's contract as a type, and a test in each package of screens checks the name.
+
+p762cz  rule · settled   Logs carry codes, keys, ids and measured numbers only
+  in: The coding standard
+  why: Logs leave the record's protections; keeping them to codes and ids makes them useful to an operator and harmless to a team.
+  | A log line holds codes, canon keys, ids and measured numbers. It never holds a secret, a member's words or captured content.
+
+mxqax7  rule · settled   No package issues SQL directly; storage is reached only through the store's handle
+  in: The coding standard
+  why: A handle that can name only a package's own tables and those declared exposed makes a scan for undeclared SQL unnecessary.
+  | A package reaches storage only through the handle `kernel/store` gives it. The handle names the package's own tables and the tables other packages have declared exposed, and nothing else can be named. A package writes its statements in SQLite's own terms, through the handle: a table is named only by its declaration or an exposure, never by text, and every value is bound, never spliced in; the store refuses a statement that names a table the handle cannot reach or a column an exposure does not promise.
+
+vg78jc  rule · settled   One formatter and a small lint, on changed files; a new dependency is a recorded decision
+  in: The coding standard
+  why: A formatter ends style judgment at no cost; a lint kept to real defects costs nothing to obey; each dependency adds to a Worker's deployed size and is code nobody here reviewed.
+  | Biome formats and lints changed files only. Lint rules are kept to defects the compiler misses, such as promises never awaited. Files are kebab-case, types PascalCase, values camelCase, codes lower-case strings; code identifiers say `group`. A new third-party dependency is recorded with its reason in the package's `CLAUDE.md`.
+
+z4kz1j  rule · settled   Product packages are written in strict TypeScript
+  in: The coding standard
+  why: A contract the compiler checks breaks every user it affects at build, not in production, and lets the uses index be read from types; it also removes tests the compiler already proves.
+  | Every product package is TypeScript with `strict`, `noUncheckedIndexedAccess` and `verbatimModuleSyntax` on, in ES modules only. `any` never appears in a contract. Data from outside (a request, a file, a model's answer) enters as `unknown` and is checked where it enters, against the op's declaration, from which its type is derived. Ids have distinct types, so one kind cannot be passed for another. Development tools adopt this only when rewritten.
+
+emxdxn  group · settled   Words as codes
+  in: Engineering
+  | Packages carry codes, not words; words are the experience's.
+
+19f91f  rule · settled   Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  in: Words as codes
+  why: Only the edge tier can import the words package, so words stay out of packages by construction; refusals listed in the contract make every caller handle every code, and an exception then always means a defect.
+  | Packages return codes. Words are bound only in the edge tier, which alone depends on the words package, through a map typed over every code a contract declares, so a code without words fails to compile. An expected refusal is a return value carrying a code its contract lists; an exception means a defect. The words of a published case, its fixed headings and statements among them, are a quote: a value that happens to be text, as a spreadsheet's values happen to be numbers. They are not words bound to a code, and never change, though the words bound to a code may be translated or made clearer.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles

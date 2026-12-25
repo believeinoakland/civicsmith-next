@@ -1,0 +1,19 @@
+n0febwv3y  flaw  CandidateShown  (open)
+  from: report by a11-notices 2026-12-24T23:16:04.486Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 44).
+      
+      What goes wrong: A member's first act on what a run over a hidden project found opens it to everybody who sees both sides, and the member isn't told. The warning is written (`screen.contradictions.first-act`, in edge/words) and no screen uses it: the page is ui/document's. It can't happen until the assistant judges pairs.
+      
+      What it breaks: jzwjqt, 3b8zze.
+      
+      How sure: Seen in the code of main.
+      
+      Who mends it, and when: Wave 9 of splits/ORDER.md, by the job that divides contradiction (one of the nine of item 532), with ui/document. No branch has a mend.
+
+nftb6qz2c  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/src/readings.ts ((file)), packages/slice/contradiction/test/declared.test.ts (the run a candidate came from travels for administrators alone, and what pairs are formed from as its rule), packages/slice/contradiction/test/workers/leaving.cases.ts (Cases.what pairs are formed from travels as its rule and is worked out again from the feeds)

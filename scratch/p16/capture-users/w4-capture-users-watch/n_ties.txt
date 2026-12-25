@@ -1,0 +1,35 @@
+n897bawk1  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/substrate/ties/contract.ts ((file)), packages/substrate/ties/src/readings.ts ((file)), packages/substrate/ties/test/readings.test.ts (every table whose rows travel in an export has a reading, and no other does)
+
+nawcfdas3  contract  kernel/record.standsOutside  (open)
+  from: report by ci 2026-12-25T02:44:07.525Z
+      In the contract of 3va2xz:
+      Its author says who must act, and how (merge 371fe2698bad): `kernel/record` `standsOutside` -> `substrate/ties`, `substrate/analysis`: comments of their contracts, and the `CLAUDE.md` of `substrate/ties`, call it `kernel/record`'s; it is `kernel/passages`'. No code changes.
+      
+      standsOutside, removed.
+      Before:
+      /** Takes a package's hold and the readers of how rows stand, each under the prefix of the registered row kind it answers * for, and returns the reader of how anything the record can name stands: a row as its kind's reader says, and `null` * where its kind was given none; anything else as `documentOutside` says. For a package whose own facts name whatever * the record holds, given by the composition root. Each is begun as it is first asked, so that one may itself ask what * this returns. A prefix of no registered row kind is a defect and throws when the * reader is asked. Internal: it applies no sight. */ export const standsOutside: (hold: RecordHold, rows: Readonly<Record<string, OutsideReader>>) => OutsideReader;
+
+n0jwfgb8y  contract  kernel/record.readPassage  (open)
+  from: report by ci 2026-12-25T02:44:09.759Z
+      In the contract of 3va2xz:
+      Its author says who must act, and how (merge 371fe2698bad): `kernel/record` `readPassage` -> `substrate/time`, `substrate/ties`: the `CLAUDE.md` of each says that every act that cites asks `kernel/record` first; of a passage it asks `kernel/passages`. No code changes.
+      
+      readPassage, removed.
+      Before:
+      /** Takes a package's hold, the call's context, a passage and the version of its document it was cited from (`null` for * the live version), and answers it under the call's sight, or refuses. The one reader of a passage's sight: the * document is looked for where the hold is and then in each team-wide scope, and the sight is applied to it as * `readBundle` applies it, a restriction included; then whether the version cited is released for use; then the * passage reader judges that version, which it may answer cannot be cited, and, when one is held and released, the * newest later document of its address (`registerNewerDocumentsReader`), looked for and its sight applied as the * document's are. A fact already held on the document is its owner's to answer, and is not refused for the document's * use. A document held in another project's scope is reached only through a hold opened on that project, and a * project-scoped hold not opened on one reaches none, as `readBundle` does. Writes nothing. */ export const readPassage: ( hold: RecordHold, ctx: CallContext, passage: PassageRef, cited: VersionKey | null, ) => Promise< Outcome< PassageRead, PassageUnknown | PassagesUnreadable | DocumentNotInUse, { readonly heldFor?: ForeignCode | UsesUnreadable | NotCitable["why"]; readonly newer?: PassageRead["newer"]; readonly historyRead?: boolean; } > >;
+
+nbkrbrtgg  flaw  TextMalformed  (open)
+  from: report by vm:21381 2026-12-25T06:44:19.246Z
+      What goes wrong: the contract promises that a refusal names or carries a detail (which text, which field, what limit), and an op's caller doesn't get it: the code gives it under a name that `kernel/ops` drops, or doesn't give it. The refusals: `TextMalformed` (which text, and its limit).
+      
+      What it breaks: ktanx7: "A refusal names what is wrong and why, in the member's own terms." The member reads that something is malformed, and not what.
+      
+      How sure: seen in the code, not run.
+      
+      Who mends it and when: this package's own next job. A refusal has a place for such details once the pull request of claude/p16-refusal-facts is in (it closes nhn74j751 on `kernel/ops`): `facts` of `RefusedWhy` (`RefusalFact`), and `outside` for what a passage lies outside. The names that have words and how to choose between a code and a value: docs/engineering/slices/port/owed/p16-refusal-facts.md, "Owed by others". One notice for the package: it stands on TextMalformed and covers every refusal named above.

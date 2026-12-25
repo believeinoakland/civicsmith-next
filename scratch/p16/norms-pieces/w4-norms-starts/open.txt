@@ -1,0 +1,9 @@
+547 claude/w3-ai-use slice/ai-use: which account serves a piece of work and what it took, moved out of slice/ai-accounts
+410 claude/p11-docket-signing slice/docket-signing: what an owner signs in the docket, and what is owed
+407 claude/p11-docket slice/docket: what came and whether it may go out, divided from what an owner signs
+406 claude/p11-arrivals intake/sources: an arrival has a name, and a withdrawal goes by it
+405 claude/p10-acquire intake/acquisition: how documents are read, written anew
+403 claude/p11-looks The log of looks forgets the words of a name when its document is expunged
+401 claude/p11-orders Which documents a court order names is held in slice/publication alone, and judged by document
+400 claude/p10-capture intake/capture: how documents come in, written anew
+396 claude/p10-analysis substrate/analysis: calculations for a case, proposals set aside and searching, written anew

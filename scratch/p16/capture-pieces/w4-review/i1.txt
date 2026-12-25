@@ -1,0 +1,490 @@
+==== intake/capture
+
+The contract of `intake/capture`: a document as evidence. It files one, whichever route brought it, and keeps what is
+stated of it: when, how and by whom each copy arrived, what the copy is worth, how it is weighed, how its source
+stands, what it was captured for, whom it is limited to and who holds it. The captured files themselves are
+`intake/captured-files`', whose items that take no handle are passed on here. Three packages stand on it:
+`intake/gathering` brings documents in, `intake/review` reads them over and releases them, `intake/withholding`
+limits, redacts and removes them. Whatever any of them files is filed by one act, `fileDocument`. Capture is
+unconditional and gives out no content: whether a file may be used is `intake/file-safety`'s to say, and
+`kernel/record` carries that answer. It lives in the corpus, and every read is answered under the call's sight, but
+one that says it is internal.
+
+**The family's rule.** An item that takes `CaptureHold` is for those three packages alone and is internal: it applies
+no sight but where it takes a call's context and says so, and what it answers is told to nobody by itself. One that
+takes a transaction joins the caller's, open in the corpus, with capture's own store handle, and awaits nothing. It
+refuses before it writes, so that after a refusal the caller may go on and commit; and what it wrote goes with the
+caller's transaction where that is undone. A document that is not held, or that doesn't stand as the item asks, is
+the caller's to have seen to: given one, it throws. Once such a transaction has committed the caller calls
+`armCapture`.
+
+/** What capture holds of a document, as the call may see it: its id, its capture and size (`null` for a source cited
+ *  and not captured, with why); the name and media type it came with; the first note a stranger sent with it; its
+ *  address, and whether that was cut back; when it entered; its state; its weighing; its grade note; how its source
+ *  stands; why it is out of use, `null` where it is not; the projects it is limited to that the call sees, `null` where
+ *  it is open; what it was cut or made from, where the call may see that; and, for a redacted copy, what that says of
+ *  itself. */
+export type DocumentSeen = {
+  readonly document: InformationId;
+  readonly capture: Sha256Hex | null;
+  readonly bytes: number | null;
+  readonly uncaptured: string | null;
+  readonly name: string | null;
+  readonly mediaType: string | null;
+  readonly note: string | null;
+  readonly address: string | null;
+  readonly addressCut: boolean;
+  readonly entered: Instant;
+  readonly state: InformationState;
+  readonly weighing: WeighingHeld;
+  readonly grade: GradeNote;
+  readonly source: SourceStatus | null;
+  readonly heldFrom: HeldFrom | null;
+  readonly limitedTo: readonly Id<string>[] | null;
+  readonly cutFrom: InformationId | null;
+  readonly servedWith: InformationId | null;
+  readonly redactedFrom: InformationId | null;
+  readonly redacted: CopySaid | null;
+};
+
+/** Takes the hold, the call's context and at most 200 documents, and answers each in the order given, `null` for one
+ *  not held or that the call may not see. It is answered under the call's sight. */
+export const documentsSeen: (
+  hold: CaptureHold,
+  ctx: CallContext,
+  documents: readonly Id<string>[],
+) => readonly (DocumentSeen | null)[];
+
+/** One thing that was done to a document and bears on its standing: when, by whom, and what. `captured` is its first
+ *  arrival, with for whom where that differs and the letter it then had; `graded`, that its letter became another,
+ *  since a second sighting earned a better one, whose bringer isn't named (`ObservationNoted`), or a part of its page
+ *  came over an unprotected connection. A mark of a paid result lowers the letter with no date here: the grade note
+ *  says it (`GradeNote.lowered`). */
+// canon: p8n46s, 8399w9
+export type DocumentCourse = { readonly at: Instant; readonly by: Actor | null } & (
+  | { readonly did: "captured"; readonly onBehalfOf: Actor | null; readonly letter: ReceivedLetter }
+  | { readonly did: "weighed"; readonly weighing: Weighing; readonly reason: string }
+  | {
+      readonly did: "graded";
+      readonly letter: ReceivedLetter;
+      readonly because: "second_sighting" | "part_unprotected";
+    }
+  | { readonly did: "released" | "retired"; readonly reason: string }
+);
+
+/** Takes the hold, the call's context and a document, and answers what was done to it, the first first, `null` for one
+ *  the call may not see. It is answered under the call's sight. */
+export const documentCourse: (
+  hold: CaptureHold,
+  ctx: CallContext,
+  document: Id<string>,
+) => readonly DocumentCourse[] | null;
+
+/** Who captured a document, for whom where that differs, and what for: each entry with who asked, told only as
+ *  `Purpose` is, and absent whole where the call may see neither half or it was for nothing. */
+// canon: 1zj258
+export type DocumentBrought = {
+  readonly document: InformationId;
+  readonly by: Actor;
+  readonly onBehalfOf: Actor | null;
+  readonly askedFor: readonly (Purpose & { readonly asker: Actor })[];
+};
+
+/** Takes the hold, the call's context, whose captures (a member's, a project's, a question's, or `null` for
+ *  everyone's), a state or `null` for any, a position (or `null`) and a limit, and answers the documents that the call
+ *  may see, the first to enter first; or refuses. It is answered under the call's sight. */
+// canon: ceh9dm
+export const documentsBrought: (
+  hold: CaptureHold,
+  ctx: CallContext,
+  of: { readonly member: Actor } | { readonly project: string } | { readonly question: string } | null,
+  state: InformationState | null,
+  after: string | null,
+  limit: number,
+) => Outcome<CapturePage<DocumentBrought>, PurposeUnknown | PositionMalformed>;
+
+/** One arrival of a document at an address: the document and its capture; the address as captured, and whether it was
+ *  cut back; when the source served it, or an archive took the copy, or, of what no source served here, when it came
+ *  in; and whether the publisher served it, an archive did, or a member says that it was published there; what directed
+ *  the fetch, and whether it was signed in, each `null` where nothing was fetched. */
+export type AddressServed = {
+  readonly document: InformationId;
+  readonly capture: Sha256Hex;
+  readonly address: string;
+  readonly cut: boolean;
+  readonly at: Instant;
+  readonly by: "publisher" | "archive" | "stated";
+  readonly directedBy: Fetch["directedBy"] | null;
+  readonly signedIn: boolean | null;
+};
+
+/** Takes the hold and an address or a document, and answers every arrival at that address, or of that document at any,
+ *  the last served first. An address is compared in its normalized form, and one cut back is at none. By it alone are
+ *  versions, repeats and a link's target told. */
+// canon: 1aq6vs
+export const addressServings: (
+  hold: CaptureHold,
+  of: { readonly address: string } | { readonly document: Id<string> },
+) => readonly AddressServed[];
+
+/** Takes the hold, a position to read after (`null` for the start) and a limit, and returns the documents for which
+ *  what is made of them is to be made, or judged, anew, each at its last such change: its files' use was judged
+ *  (`useJudged`), a second sighting of it came, it was limited or opened, more of its page came (`markDue`), or a
+ *  team's copy was put back. A reader keeps its own position. */
+export const documentsDue: (
+  hold: CaptureHold,
+  after: CaptureFeedPosition | null,
+  limit: number,
+) => {
+  readonly due: readonly { readonly position: CaptureFeedPosition; readonly document: InformationId }[];
+  readonly next: CaptureFeedPosition | null;
+};
+
+/** Takes the hold, the open transaction and a document, and marks it due (`documentsDue`). */
+export const markDue: (hold: CaptureHold, tx: Transaction, document: Id<string>) => void;
+
+/** Takes the hold, the open transaction and a document of which another package of the family keeps something that
+ *  changed, as that it was set aside, and tells it in `factsChanged`. */
+// canon: g38qjw
+export const markChanged: (hold: CaptureHold, tx: Transaction, document: Id<string>) => void;
+
+/** Takes the hold, the open transaction, the context of a member's own call, a document, the state it enters and why,
+ *  and moves it there, answering when; or refuses to retire one that something the caller may see cites, the items
+ *  naming what does. By the family's rule: whether it may be released is `intake/review`'s to have judged. */
+// canon: d44hbf, gse9ge
+export const moveDocument: (
+  hold: CaptureHold,
+  tx: Transaction,
+  ctx: CallContext,
+  document: Id<string>,
+  to: Exclude<InformationState, "collected">,
+  reason: string,
+) => Outcome<{ readonly at: Instant }, RetirementCited>;
+
+/** Takes the hold, the open transaction, the call's context, a document, a kind of edge, the document it leads to and
+ *  whether the edge is to stand, and writes or withdraws it on the first: as the caller's own act with their words, or
+ *  with `null` as the system's own. One that stands so already changes nothing. */
+// canon: xaka4d
+export const setDocumentEdge: (
+  hold: CaptureHold,
+  tx: Transaction,
+  ctx: CallContext,
+  document: Id<string>,
+  edge: EdgeKind,
+  to: Id<string>,
+  stands: boolean,
+  words: string | null,
+) => void;
+
+/** Takes the hold and a document, and answers its holding. */
+export const holdingOf: (hold: CaptureHold, document: Id<string>) => DocumentHolding;
+
+/** Takes the handle, and returns the hold. The composition root gives it to `intake/gathering`, `intake/review` and
+ *  `intake/withholding`, and to no other. */
+export const captureHold: (capturing: Capturing) => CaptureHold;
+
+/** Takes the hold, one of the three packages and what arms the alarm for that one's consumers, and registers it; each
+ *  package has one, and a second replaces none: it throws. */
+export const registerWake: (hold: CaptureHold, owner: PackageName, wake: () => Promise<void>) => void;
+
+/** Takes the handle, and leaves the alarm armed at what the consumers want of `intake/captured-files`, of
+ *  `intake/attestations` (`armAttestations`) and of the three packages above this one (`registerWake`). Called, in no
+ *  transaction, once one has committed that filed, limited, opened, cut or removed anything. Work never armed for is
+ *  still found at the next start, at the next firing, or at a request. */
+// canon: 9pt351
+export const armCapture: (capturing: Capturing) => Promise<void>;
+
+/** Takes the handle and an address, and returns every document an arrival here gives that address, by whatever route it
+ *  came, the last served first, as `heldAt` of `intake/review` has them; one whose address was cut back is at none. For
+ *  the packages that must find a document by its address and keep no address of their own, which a cut would have to
+ *  reach (`intake/acquisition`). Internal: it applies no sight, and what it tells is shown to nobody by itself. */
+// canon: 1aq6vs, pv4be6
+export const documentsAt: (capturing: Capturing, address: string) => readonly InformationId[];
+
+/** Takes the handle and at most 200 documents, more being a defect that throws, and returns the facts of each, in the
+ *  order given, `null` for one not held. It answers still while a document is being removed, when a `DocumentForgetter`
+ *  of `intake/withholding` asks. Internal: it applies no sight, and what it tells is shown to nobody by itself. For the
+ *  packages that index documents, or that keep acts by address. */
+export const documentFacts: (
+  capturing: Capturing,
+  documents: readonly Id<string>[],
+) => readonly (DocumentFacts | null)[];
+
+/** What a capture is made for: a question, and the project the member is working in, each `null` where there is
+ *  none. It is kept apart from the document, which says nothing of it. Each half is told only to a call that may see
+ *  that question or that project; to any other it is left out whole, with no mark that anything was. */
+// canon: fycvfs, 2x4bv8, ceh9dm
+export type Purpose = { readonly question: Id<string> | null; readonly project: Id<string> | null };
+
+/** Takes the handle, the call's context and a document, and returns its grade note, computed from the receipts the
+ *  call may see: each receipt's own letter, one rank lower where that arrival was a paid or account-gated result
+ *  (`PaidReader`), and then the strongest among them; or refuses. Never stored. A public fetch of the same bytes is
+ *  so never lowered by a paid one. A file cut from an archive has its archive's letter and attestations, neither
+ *  stronger nor weaker. */
+// canon: h8jsex, 5amcbs, eamk94
+export const gradeOf: (
+  capturing: Capturing,
+  ctx: CallContext,
+  document: Id<string>,
+) => Outcome<GradeNote, DocumentUnknown>;
+
+/** What is said of a capture's grade, whole: the letter; what it rests on; who wrote it, for a member's own letter
+ *  (`null` for one the record computed); whether the capture is co-attested, and which attestations are still owed;
+ *  whether the receipt it rests on was lowered one rank as a paid or account-gated result; whether any of it came to
+ *  the system over an unprotected connection, so that anyone on the way could have changed it unseen, and the letter is
+ *  C, no higher than an archive's copy; and the gap to grade A. `day_end_timestamp` is the second timestamp of material
+ *  a person gave, asked for after the day it came in has ended. It says how the copy was obtained, and nothing of
+ *  whether what it states is true. */
+// canon: 8399w9, 3zf49n, h8jsex, cx8aw6, eamk94, f79d4s, fj0ceq
+export type GradeNote = {
+  readonly letter: ReceivedLetter;
+  readonly rests: GradeBasis;
+  readonly by: Actor | null;
+  readonly coAttested: boolean;
+  readonly owed: readonly ("timestamp" | "day_end_timestamp" | "archive_save" | "signed_receipt")[];
+  readonly lowered: boolean;
+  readonly unprotected: boolean;
+  readonly gap: GapToA;
+};
+
+/** New bytes were captured, as a new document: the document; the arrival that brought it in; its capture; its grade
+ *  note, whole; for a page, how whole it is; how the copy came from its source, `null` for what was not fetched; and
+ *  the newest document of the same address held before it that the call may see, one whose address was cut back
+ *  (`cutPaidAddress` of `intake/withholding`) left out, `null` for none. It is held out of use until its files are
+ *  judged, and nobody has vouched for it. */
+// canon: 78jct7, j59hcx, 3ztv17, vpss8v
+export type Captured = {
+  readonly outcome: "captured";
+  readonly document: InformationId;
+  readonly arrival: ArrivalId;
+  readonly capture: Sha256Hex;
+  readonly grade: GradeNote;
+  readonly page: Completeness | null;
+  readonly served: CopyServed | null;
+  readonly earlier: InformationId | null;
+};
+
+/** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more
+ *  that the call may see follows. It is filled with what the call may see, and says nothing of what it passed over. */
+// canon: m3nb22
+export type CapturePage<T> = { readonly items: readonly T[]; readonly next: string | null };
+
+/** The most items one page holds. A larger limit is read as this one, and one that is no positive whole number as 1. */
+export const CAPTURE_PAGE_MAX: 200;
+
+/** The position given is not one this read made. */
+export type PositionMalformed = "position_malformed";
+
+/** Words are blank or longer than `WORDS_MAX`; or a reason that `REASON_MAX` bounds is longer than that, or of more
+ *  than one line. */
+export type WordsMalformed = "words_malformed";
+
+/** The longest words a member writes with any act here, in characters, but for a reason that `REASON_MAX` bounds. */
+export const WORDS_MAX: 2000;
+
+/** The longest reason, in characters, for opening a document to the team, limiting one to projects, releasing one or
+ *  retiring one (`openToTeam`, `limitToProjects` of `intake/withholding`, `releaseDocuments`, `retireDocument` of
+ *  `intake/review`). The record keeps such a reason for good as one sentence, so it is one line too. */
+export const REASON_MAX: 500;
+
+/** The weighing a document carries, and who gave it: `null` where no member has, and it is then a supporting fact. */
+// canon: rwrmga
+export type WeighingHeld = Weighing & { readonly by: Actor | null };
+
+/** How whole a captured page is, stated apart from its grade: how its rendering ended, `null` where it was not
+ *  rendered; how many of its parts are held, and how many are not, with why (for a page that names more than it is read
+ *  for, how many parts it names, or links it carries); how many are still to come; and whether it is only an
+ *  application's shell, which is not the document. Only a file someone brought can be one: a shell the system fetched
+ *  is never filed (`PageAs` of `intake/gathering`). A page that was not read for its parts yet counts one as still to
+ *  come, so that it never reads as whole.
+ *
+ *  A page's parts are brought in once for all the requests that met it while some were to come: one call at a time asks
+ *  for a part, and what is answered to it settles that part for them all. What is still to come is given up only as the
+ *  last request that brings it in ends, and is asked for no more, though the page is met again. */
+// canon: 61jach, mqs8ht, 4wqggq, v4374t
+export type Completeness = {
+  readonly rendered: "settled" | "settled_with_open_requests" | "timed_out" | null;
+  readonly partsHeld: number;
+  readonly partsNotHeld: readonly { readonly why: PartNotHeld; readonly count: number }[];
+  readonly outstanding: number;
+  readonly shell: boolean;
+};
+
+/** The type of bundle a captured document is held as, bound with the record by the composition root. Its one large
+ *  file is the capture, always held as one whatever its size and stated to be the captured original; other packages
+ *  read what the document is through this contract, never from its front matter. */
+// canon: 91feyk, 81qzj2
+export const INFORMATION: BundleType & { readonly name: ObjectTypeName; readonly kind: IdKind<"INFO"> };
+
+/** An information document's id kind: prefix `INFO`, opaque and with no slug, since a document may be one some
+ *  members may not see, and its id outlives an expunging of what it held. One already written with a sequence and a
+ *  slug is still read as valid, and none is written so. */
+// canon: y3v11t, dcw5xt
+export const INFORMATION_ID: IdKind<"INFO">;
+
+/** Where a document stands. `collected`: held, vouched for by nobody. `verified`: released by a member. `retired`:
+ *  kept and no longer cited. It moves in that order alone, each move a member's act. */
+// canon: d44hbf, z6yaf8, p8n46s
+export type InformationState = "collected" | "verified" | "retired";
+
+---- what they refer to
+
+/** An information document's id. */
+export type InformationId = Id<"INFO">;
+
+/** How a publisher's copy stands beside the one held, as the package that looks for changes last told it: `null` where
+ *  nobody has looked, and also where a project alone has and found it the same, which is that project's to tell.
+ *  `unwatchable` is an address that serves only an application's shell. */
+export type SourceStatus = {
+  readonly status: "unchanged" | "modified" | "removed" | "unwatchable";
+  readonly at: Instant;
+};
+
+export type {
+  CaptureFeedPosition,
+  CaptureLimits,
+  DigestMismatch,
+  FileAbsent,
+  FileArrived,
+  FilesUnavailable,
+  HeldFrom,
+  OverLimit,
+  RawFiles,
+  SizedKind,
+} from "@civicsmith/intake-captured-files";
+
+/** What a redacted copy says of itself to whoever may see it: what was withheld, by class and reason; whether it was
+ *  made here or by a member; and what else it leaves out that nobody marked. It is stated as the copy is filed. */
+export type CopySaid = {
+  readonly withheld: readonly { readonly class: RemovalClass; readonly reason: string }[];
+  readonly made: "here" | "by_member";
+  readonly leftOut: Redacted["leftOut"];
+};
+
+/** Capture's hold for the three packages that work on its documents with it, by which the items of the family's rule
+ *  (in the head) are called. */
+export type CaptureHold = Branded<object, "CaptureHold">;
+
+/** The letter a member may write for material that was received, or made in person. */
+export type ReceivedLetter = Exclude<CaptureLetter, "A">;
+
+/** The class and weight a member gives a submission. */
+export type Weighing = { readonly classification: Classification; readonly criticality: Criticality };
+
+/** The question is not one the call may see, or not held where the team shares its questions; or the project is not
+ *  one the call sees in full. The cases are not told apart. */
+export type PurposeUnknown = "purpose_unknown";
+
+export type {
+  CaptureFeedPosition,
+  CaptureLimits,
+  DigestMismatch,
+  FileAbsent,
+  FileArrived,
+  FilesUnavailable,
+  HeldFrom,
+  OverLimit,
+  RawFiles,
+  SizedKind,
+} from "@civicsmith/intake-captured-files";
+
+/** Whom a document is limited to and who holds it: every project, `null` where it is open; the member who first brought
+ *  it in, or whom that fetch presented as, and when; and the member who holds it now, to whom it was handed on or who
+ *  brought it in, `null` once they have left the team. */
+export type DocumentHolding = {
+  readonly limitedTo: readonly Id<string>[] | null;
+  readonly receivedBy: Actor | null;
+  readonly at: Instant;
+  readonly holder: Actor | null;
+};
+
+/** Capture's handle, given by the composition root to the packages that depend on capture. */
+export type Capturing = Branded<object, "Capturing">;
+
+/** What is told of a document with no sight applied: its name; its address, and whether that was cut back; its state;
+ *  when it entered; and every project it is limited to, `null` for one that is open. */
+export type DocumentFacts = {
+  readonly document: InformationId;
+  readonly name: string | null;
+  readonly address: string | null;
+  readonly addressCut: boolean;
+  readonly state: InformationState;
+  readonly entered: Instant;
+  readonly limitedTo: readonly Id<string>[] | null;
+};
+
+/** The document is not held, or the call may not see it; the two answer alike. */
+export type DocumentUnknown = "document_unknown";
+
+/** What a capture's letter rests on. */
+export type GradeBasis =
+  /** The system fetched it from the source, as served, exported or rendered. */
+  // canon:pbcnpm — Grade B is the bytes as fetched, hashed at receipt, with locator and instant
+  // canon:8qphvx — A Drive export keeps capture grade B, and its conversion step's cap is undetermined until calibrated
+  | "fetched"
+  /** The system fetched it from a web archive. */
+  // canon:xvfx4f — Grade C is a capture through a web archive, or a citation with no archived bytes
+  | "archived"
+  /** It was received: the letter is the member's, within the ceiling, and was measured by nothing. */
+  // canon:hdyjxk — A received capture's grade is the member's authored letter, bounded by the computed ceiling
+  // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
+  | "member"
+  /** A member made or obtained it in person: likewise the member's letter. */
+  // canon:y8kt8x — A record a member makes or obtains in person is original evidence, with a chain of custody
+  | "in_person"
+  /** It was cut from a captured archive: the letter is the archive's, and so is what that rests on. */
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  // canon:s4na5x — A file inside a captured archive is part of that archive, not derived from it
+  | "container"
+  /** It was served with a page that was captured: the letter is that fetch's. */
+  // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
+  | "page"
+  /** It is a redacted copy: the letter is the one the original had when the copy was made. */
+  // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+  | "original"
+  /** It is part of a case another team published: the letter is the lower of the one that team's edition states for the
+   *  file and a fetched copy's, and C where the edition states none. */
+  // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
+  | "imported"
+  /** It is the part kept of a public register's file: the letter is that of a file as fetched, or, where it was taken
+   *  from a document of the record, the one that document had then. */
+  // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+  | "register_part"
+  /** It cites a source that cannot be captured, and holds no bytes. */
+  // canon:xvfx4f — Grade C is a capture through a web archive, or a citation with no archived bytes
+  | "cited_only";
+
+/** What stands between a capture and grade A. No route here reaches it. */
+export type GapToA = "no_replayable_archive";
+
+/** An arrival's id. A member is told only that of an arrival their own act filed, in what that act answers: neither a
+ *  request (`CaptureRequest` of `intake/gathering`) nor the feed of those that ended (`requestsEnded` of
+ *  `intake/gathering`) gives it, and that others brought the same is told without it (`ObservationNoted`). */
+export type ArrivalId = Id<"ARRV">;
+
+/** How a copy came from its source, for whoever looks for changes there: by which route; the address that served it in
+ *  the end, and whether a redirect led there from the one asked; and when the source served it or, for a copy an
+ *  archive gave, when the archive took it, which may be long before a copy already held was served. So a source that
+ *  went back to an earlier text shows as that, though an archive alone shows it. */
+export type CopyServed = {
+  readonly route: Through["route"];
+  readonly from: string;
+  readonly redirected: boolean;
+  readonly at: Instant;
+};
+
+/** Why a part of a page is not held: as `found/html-capture` says for one the page names, or what became of what the
+ *  page loaded as it was rendered; or that the team's own browser or copy stopped at it each time, which says nothing
+ *  of the source; or that the page's address was cut back first; or that the page names more parts, or carries more
+ *  links, than a page is read for, or can't be read, so that none of its parts was taken up. */
+export type PartNotHeld =
+  | PartReason
+  | Exclude<RenderLoad["outcome"], "completed">
+  | AddressCutBack
+  | BrowserStopped
+  | CaptureStopped
+  | PageRefusal["code"]
+  | PageUnreadable;
+
+not shown, of this contract: RemovalClass, Classification, Criticality, AddressCutBack, BrowserStopped, CaptureStopped, PageUnreadable
+of other contracts: kernel/grammar Sha256Hex Instant Id Outcome ObjectTypeName IdKind Branded, intake/captured-files HeldFrom CaptureFeedPosition, kernel/ops CallContext, kernel/store Actor Transaction PackageName, kernel/provenance Fetch, kernel/record RetirementCited EdgeKind BundleType, found/redaction Redacted, kernel/dimension CaptureLetter, intake/fetch Through RenderLoad, found/html-capture PartReason PageRefusal

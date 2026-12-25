@@ -1,0 +1,4 @@
+- Before main was merged in, `pnpm check` of the ten packages changed: 186 tasks, none failed.
+- After it, a type check of everything: 158 tasks, none failed. Then `pnpm check` of the packages that both sides changed (`slice/following`, `app/plane`, `edge/words`, `slice/import`, `slice/registers`). In its first run six test tasks failed, while other work had this machine's memory at its limit: each with "Durable Object storage operation exceeded timeout which caused object to be reset", and in two of them a later case then never ended and was stopped by hand. Those six were run again on the same code with memory free, and all passed.
+- The last merge of main (554) had no conflict and met this branch in `edge/words` alone.
+- The key lists are what the canon says (`canon package-keys --check --since origin/main`).

@@ -1,0 +1,75 @@
+[
+  {
+    "id": "nab2b77w9",
+    "package": "9rk3s8",
+    "kind": "requirement",
+    "subject": "ybn987",
+    "since": "c9np3wkax",
+    "sources": [
+      "c9np3wkax"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T06:28:49.346Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c9np3wkax",
+    "diff": {
+      "before": {
+        "key": "ybn987",
+        "parent": "1815qk",
+        "pos": 2,
+        "kind": "design",
+        "standing": "settled",
+        "title": "Capture and acquisition are two halves of one intake family of packages",
+        "why": "The two halves together are past any sensible size for a single package, and a package publishes exactly one contract.",
+        "body": "Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox` and `intake/sources`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.",
+        "status": "current"
+      },
+      "after": {
+        "key": "ybn987",
+        "parent": "1815qk",
+        "pos": 2,
+        "kind": "design",
+        "standing": "settled",
+        "title": "Capture and acquisition are two halves of one intake family of packages",
+        "why": "The two halves together are past any sensible size for a single package, and a package publishes exactly one contract.",
+        "body": "Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox`, `intake/sources` and `intake/source-parts`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c9np3wkax",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 618 (a session, under Bob's delegation). The family of sources, by its contracts on paper (pull request #552): the entries say what intake/inbox and intake/sources each hold, and which entries each implements; intake/source-parts and found/part-locks, which lock and open the source part of a team's copy (item 556, Bob, 25 December 2026), have entries of their own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/captured-files/CLAUDE.md",
+          "line": 13,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nzb7vvby1",
+    "package": "9rk3s8",
+    "kind": "flaw",
+    "subject": "KeptFiles",
+    "since": "report by vm:30653 2026-12-25T07:02:34.791Z",
+    "sources": [
+      "report by vm:30653 2026-12-25T07:02:34.791Z"
+    ],
+    "detail": "What goes wrong: a file that was sound when it was taken in, and whose stored bytes were altered since, has no way back that this contract promises. \"The same bytes kept again are kept once\", so a member who brings the very file again mends nothing: the altered bytes stay in the store. Only a file whose parts did not make its digest as it was taken in (`FileArrived.sound`) is put again from the next arrival of the same bytes (`filesArrived`).\n\nWhat it breaks: e7qaa1 has what can't be established told as undetermined, with its reason; `intake/file-safety` does that (`file_altered`), but the document then stays out of use for good, though the captured bytes are in hand again.\n\nWhat should stand: a file that `intake/file-safety` holds for `file_altered` is put again from the next arrival of the same bytes too, and is then given again to be judged.\n\nHow sure: read in the contract; not run.\n\nWho mends it, and when: a job of its own in `intake/captured-files`. The code of wave 6's family of `intake/acquisition` doesn't wait for it, since each document stays held, and says why, meanwhile.",
+    "state": "open",
+    "at": "2026-12-25T07:02:34.791Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "9rk3s8"
+  }
+]

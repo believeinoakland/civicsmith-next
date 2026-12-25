@@ -1,0 +1,451 @@
+0nkwpc  convention · settled   Lane
+  in: The dimensions › Time and events › Timelines (t1fv0s): Members see events as a timeline: it is where sequence is shown and where cause is most easily, and wrongly, read in. Events in order over a stated scope, as members see them: its two lanes, how bands and undated items are shown, and how lateness is raised.
+  | One of the timeline's two sides: "what they did" and "what we did".
+
+0sqc31  rule · settled   Nothing is owed for a meeting that did not happen
+  in: The work › Meaning › Connection rules and expected documents (k02hen): The kinds of connection to look for are data that members edit. A rule's instance comes due; what the absence of an expected document means, and what it never means.
+  | Nothing is owed for a meeting that did not happen. A canceled meeting owes no minutes. A postponed meeting owes none on its old date: until its new date is held, whatever its status says, what is timed from it is undetermined, and nothing of it is overdue. A canceled event of any kind dates nothing: no norm, post or amount. What was dated by it reads as having no date until a member says otherwise.
+
+0xnnfv  rule · settled   Machine work is labeled as machine work wherever it is shown
+  in: Common ground › The parties › The assistant › How the assistant's work reaches the record (k45v2e): Its work reaches the record, so its boundaries protect the one thing the product is: the trustworthiness of the record. How a proposal is held, taken up and labeled; what grade machine work may carry; and how much of it members actually cite.
+  why: A reader must always tell what the machine proposed from what a member stands behind.
+  | Machine work is labeled as machine work wherever it is shown. Machine-read text is never presented as the publisher's. This is structural, not a convention.
+
+13fwm1  rule · settled   The tally is bounded and publishes its bound
+  in: The work › Finding › Full-text search › The tally on a passage answer (9q8thz): The counts every passage answer carries of the scope's captures by content-axis state, so an answer says what in its scope was never read.
+  why: "A number that looks like a census and is a sample is worse than a smaller number that says what it is."
+  | The tally is bounded and publishes its bound.
+
+21ce86  rule · settled   The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+  in: Experience › Frames and navigation › Acts and their weight › The rung ladder (534xtr): How much an act weighs. The rung is read off what the system enforces, and runs from reversible to irreversible; publishing alone sits at the top. The rung is not the path to publication: the path says where material stands, the rung what an act weighs.
+  | The rungs, in order:
+  | 
+  | | Rung | What it means |
+  | |---|---|
+  | | Reversible | The system offers an act that takes the result back |
+  | | Reasoned | A reason is required and never prefilled |
+  | | Terminal | Internal, and cannot be walked back: the target state has no way out |
+  | | Attested | Public, and requires the member's key. Cannot be undone silently. Members read it as "Signed" |
+  | | Irreversible | Publishing. What was published never stops answering, and correction always moves forward |
+
+25jh66  rule · settled   Comparison is three-valued: before, after or undetermined
+  in: The dimensions › Time and events › World dates: precision, zone and comparison (vw8xk2): How a date or time in the world is held: with its precision and zone, as a band when imprecise, and compared three ways.
+  | Comparison is three-valued: before, after or undetermined.
+
+25zm7h  rule · settled   Extraction of facts is targeted, never a sweep of every reading
+  in: The dimensions › Shared rules › What the machine may do in a dimension (rqchgn): In every dimension the machine does the reading and the member does the deciding; the line between them is drawn once. The machine's part and the member's in every dimension: who acts, how the machine's words are kept apart until a member keeps them, and when the machine may read facts out of documents.
+  why: The machine reads facts out of documents for a member's purpose and scope, so nothing enters a dimension that no member asked for.
+  | Extraction is targeted. The machine reads facts out of documents and tables only at a member's request for a basis or a claim, or by a member's act scoped to a body and a period. It never sweeps every reading.
+
+2jtrhx  rule · settled   Who was sent or shown something is stated as "sent to", "copied" or "present", never "knew"
+  in: The dimensions › Time and events › Participants (c20yj8): Who took part in an event, with what role, as a document states it; the closed list of roles, and what is never inferred.
+  | Who was sent or shown something is stated as "sent to", "copied" or "present". Never "knew".
+
+2t9rhc  rule · settled   The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
+  in: The work › Meaning › Walking the connections (jgk94y): Every relationship the record holds is read in one shape and walked by one read, cited and graded hop by hop.
+  | The exploration is bounded: depth 8 by default and 10 at most on request; a fan-out of 1,000 per hop; 5,000 visited nodes in all. Past that the answer is "truncated" and undetermined, never a partial path shown as complete.
+
+2x4bv8  design · settled   Why the evidence is shared and the thinking is not
+  in: Common ground › The record › Sight, confidentiality and the fence › The shared evidence and a project's thinking (cn14h7): Compartmenting the evidence would fracture the thing the record exists to be. The record is global and a project is a focus on it: the evidence stays shared, and what a project fences is its thinking.
+  why: Hiding the evidence would break the record; hiding the looking protects the project.
+  | A capture, a passage or a reading produced inside a hidden project stays in the shared record and in every count of it. What is withheld from outsiders is the fact that the project looked: the attribution, the project's references and anything that would let a member infer the project from a number or a gap.
+
+32j4h4  rule · settled   A canceled meeting is one event with a status, never a missing event
+  in: The dimensions › Time and events › Dated facts and events › What an event holds (sxxs0r): An event's parts, its closed list of kinds, how its "when" is derived, and what an event never is.
+  | A canceled meeting is one event with a status, never a missing event.
+
+369ryw  rule · settled   A participant is an entity with a role, as a document states it, never text
+  in: Participants
+  | A participant is an entity with a role, as a document states it. It is never text.
+
+3c03sk  convention · settled   Proposal
+  in: How the assistant's work reaches the record
+  why: Names what the machine writes, so it is never mistaken for an act.
+  | A proposal is anything the machine writes toward the record. It is held apart until a member's act decides.
+
+3xddsj  rule · settled   Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  in: The dimensions › Shared rules › Background work and shared packs (0x98km): Dimensions do heavy and periodic work, and teams pass their work to one another; neither may cost a member's everyday work or the record's integrity. How a dimension's heavy, periodic and shared work is done: off members' everyday path, on the one scheduler alarm, and through packs whose contents are recreated rather than installed.
+  why: One alarm keeps periodic work in one place; an alarm may fire more than once, so a second firing must change nothing.
+  | Periodic work is mechanical and runs on the one scheduler alarm, never a cron and never a second alarm. Alarms fire at least once, so what they mark must be idempotent.
+
+4gc66g  rule · settled   Cause is stated, never inferred, and a source's stated cause is held as that source's claim
+  in: The dimensions › Time and events › Relations, cause and sequence › Cause (1ehcpr): Cause is stated by a source or evidenced, never inferred: how a source's stated cause, a member's hypothesis and the machine's suggestion are each held.
+  | Cause is stated, never inferred. A source's stated cause is held as that source's claim.
+
+4q45t8  convention · settled   Participant, in an event
+  in: Participants
+  | An entity that took part in an event, with its role, as a document states it.
+
+588ywb  rule · settled   No event is created only to join two readings or to stand for an aggregate
+  in: What an event holds
+  | No event is created only to join two readings or to stand for an aggregate.
+
+5bg7fg  convention · settled   Attestation, of an event
+  in: The dimensions › Time and events › Dated facts and events › Attestations, and who writes events (vtxkpf): How several records attest one event without becoming it, and when the machine may write an event by itself.
+  | One record's support for an event. An event may have several, of differing directness. The word is also used in other senses, among them a member's attestation of content.
+
+5fyehr  rule · settled   An extent outside its document is refused by name, with the figure in the refusal
+  in: The work › Content and extraction › Content: the unit the record points at › Extent › Whether an extent lies inside its document (1eepkt): What is refused, accepted or admitted as undetermined when an extent is tested against the document it names.
+  | An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.
+
+5w9vtw  rule · settled   A document's own date and the happening it may attest are never held as one thing
+  in: The dimensions › Time and events › Dated facts and events (2e7j64): A document's own dates and the happenings they may attest are two things, never one: the dated fact, the event, and the attestations that join them.
+  | A document's own date and the happening it may attest are never held as one thing.
+
+6kg9g3  design · settled   Who does what in time and events: the member, the system and the assistant
+  in: The dimensions › Time and events › How far the dimension reaches, and who does what (2cmpwr): The rungs of time and of events, what each needs first from other dimensions, and who does what in the dimension.
+  | - **A member** types a date with its basis; adopts a computed deadline; confirms, corrects or disputes a local fact; holds each event, attestation and participant from a passage; declares a flow; chooses which body to follow.
+  | - **The system** counts every period; derives due dates, sequence, "when" and a flow's missing and overdue stages on read; writes events from a followed body's own rows; raises "Noticed".
+  | - **The assistant, where enabled,** proposes dated facts, events, participants, relations and deadline entries, labeled. It never invents a rule, never confirms a local fact, and runs on no schedule except a member's standing question and exploring that an account owner has enabled.
+
+72kdx3  rule · settled   A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  in: The shared evidence and a project's thinking
+  | A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may open it to the team later; nobody else can. Material fetched from a public source is never limited this way.
+  open questions: 1
+
+7wncy1  rule · settled   One event is attested by several records and kept apart from them, never one event per document
+  in: Attestations, and who writes events
+  | One event is attested by several records and kept apart from them. There is never one event per document.
+
+7ywted  group · settled   Time and events
+  in: The dimensions (afsa6h): The dimensions are shared by every inquiry; their common rules are stated once. What an inquiry draws on: time and events, organizations and people, ties, money, obligations, contracts, analysis, and the norms. The shared rules hold for every dimension and lie over each.
+  why: Every other dimension reads it: who held an office, which law was in force, which period an amount belongs to and whether an obligation is overdue are all questions of time. Members see events as a timeline, where sequence is shown and where cause is most easily, and wrongly, read in.
+  | Time is how the record says when: when bytes existed, when a body must act and on what basis, when a meeting is due, what applied on a date. Events are what happened in the world: a meeting held or canceled, a vote, a contract signed, a payment made, a statement made.
+  | 
+  | The two are held apart on purpose. A document states dates. A happening is attested by one or more documents. Neither is the other.
+  | 
+  | Here: the one engine that counts days; world dates with their precision and zone; validity and "as of"; due dates and deadlines; calendars and their confirmation; dated facts and events; participants; relations, cause and sequence; timelines; and how far the dimension reaches. A team's declared flows (progressions) are held under The work › Meaning › Progressions.
+    2anzt4  group       settled     The one engine  (6)
+    vw8xk2  group       settled     World dates: precision, zone and comparison  (7)
+    dea5hp  group       settled     Validity and "as of"  (8)
+    gmfgm0  group       settled     Due dates and deadlines  (3)
+    21pscs  group       settled     Calendars and their confirmation  (12)
+    2e7j64  group       settled     Dated facts and events  (4)
+    c20yj8  group       settled     Participants  (8)
+    fwgs53  group       settled     Relations, cause and sequence  (3)
+    t1fv0s  group       settled     Timelines  (7)
+    2cmpwr  group       settled     How far the dimension reaches, and who does what  (4)
+
+7zfqcd  convention · settled   Timeline
+  in: Timelines
+  | Events in order over a stated scope, as members see them.
+
+81qzj2  rule · settled   Nothing captured is read, searched, cited or published until it has a file safety verdict
+  in: The work › Intake and capture › File safety › The capture gate (rz2dje): Capture is unconditional; use waits for a file safety verdict.
+  | Nothing captured is read, searched, cited or published until it has a file safety verdict.
+
+84kats  rule · settled   An imprecise date is held as a band, graded, and never guessed
+  in: World dates: precision, zone and comparison
+  | An imprecise date is held as a band, graded, and never guessed.
+
+89d5wc  rule · settled   Sequence is never stored; it is computed from the events' dates each time
+  in: The dimensions › Time and events › Relations, cause and sequence › Sequence and absence (8h8gts): Whether one thing came before another is computed from dates, never stored; and a missing record or a reply that never came is never an event.
+  why: So that it cannot go stale when a date is corrected.
+  | Sequence is never stored. It is computed from the events' dates each time, so it cannot go stale when a date is corrected.
+
+8ghvb1  principle · settled   Undetermined is a first-class answer
+  in: Foundation › Principles › The design doctrine › Evidence and the record (wyat7e): The product is the trustworthiness of the record. What the record admits, keeps and says.
+  why: Forcing an answer the record cannot support is a false claim.
+  | Undetermined is a first-class answer, and is stated with its reason.
+
+8mm5c3  rule · settled   An event's kind is one of a closed list
+  in: What an event holds
+  | An event's kind is one of a closed list: meeting, vote, adoption, enactment, signing, award, payment, transfer, filing, order, hearing, issuance, publication, statement, communication, appointment, departure, inspection, discretion, waiver, assessment, renewal, termination, expiry, other.
+
+8vc2p7  rule · settled   Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  in: The work › Finding › Visibility of search and of looks (7njwwk): Every search statement carries one gate built from the viewer, so what a viewer may not see is neither shown nor disclosed by a count, an order or an absence. The same fence applies to the log of looks.
+  | Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.
+
+9prx0w  rule · settled   A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone
+  in: World dates: precision, zone and comparison
+  | A day-precision fact is never an exact midnight. A civil date is never held as a bare instant, and never accepted on its shape alone: 31 February is refused.
+
+9ybv8j  rule · settled   Each relation carries two grades, never combined: its assertion's and its ends'
+  in: The dimensions › Time and events › Relations, cause and sequence › Relations between events (cdcf9d): The closed, cited list of relations between events, the two parts of a relation's grade, and how relations are walked.
+  | Each relation carries two grades, never combined: its assertion's (its attestation's) and its ends' (the governing attestations' grades). These are two parts of the relation's grade, not axes of strength.
+
+a864g2  rule · settled   An attestation from a captured document cites the dated fact and never copies the date
+  in: Attestations, and who writes events
+  | An attestation from a captured document cites the dated fact. It never copies the date.
+
+aat24v  design · settled   How far events reach: six rungs
+  in: How far the dimension reaches, and who does what
+  | Each rung assumes every rung below it, and keeps every rule above.
+  | 
+  | - **L0 Dates in documents:** dates found as text; the team's own dated histories.
+  | - **L1 Events held:** an event recorded from cited passages, with several attestations kept apart; a document's own dates as dated facts; a source's own rows without hand entry.
+  | - **L2 Sequence, timelines and process:** a timeline over any scope, three-valued; events placed on declared flows, so missing, overdue and out-of-order steps run from the event's own date; expected meetings against observed ones.
+  | - **L3 Relations and what should have happened:** cited relations between events; an obligation's occurrences matched to events; the act a determination judges is an event.
+  | - **L4 Reconstruction and patterns:** who was sent, shown or present when; statements in order; anomalies and lateness raised as questions; a published case carrying its timeline.
+  | - **L5 Assisted, imported, watched:** events and relations proposed from documents, labeled; "what happened between X and Y" answered with level and bound; structured imports and watched sources.
+
+ab57jr  rule · settled   Machine words are labeled as the machine's until a member keeps them
+  in: What the machine may do in a dimension
+  why: A reader must always be able to tell what the machine proposed from what a member stands behind.
+  | Machine words are labeled as the machine's until a member keeps them. Proposals are stored apart.
+
+azfgsa  rule · settled   There is one extent grammar, with one checker and one test of coverage
+  in: The work › Content and extraction › Content: the unit the record points at › Extent (zk136v): Which part of a document a piece of content is: one grammar for every kind of extent, the form a person reads, what is refused, and how a bound is checked.
+  | There is one extent grammar. Attestations, the page sets inside a chain, and references all use it, with one checker and one test of whether one extent covers another.
+
+b1pq6n  rule · settled   A threat found, or no verdict, leaves the bytes held as evidence and out of use
+  in: The capture gate
+  | A threat found, or no verdict, leaves the bytes held as evidence and out of use. When there is no verdict, including when the scanner is down, the member is told why.
+
+b386fv  rule · settled   One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  in: How the assistant's work reaches the record
+  why: A member's act decides, and the record must show whether the machine's words survived it.
+  | One accepting act covers every kind of proposal. The member takes it up as proposed, takes it up edited, or writes their own, and the record keeps which. A member may instead set a proposal aside, with a reason if they wish. That is final: the proposal is kept, is no longer open, and is not taken up later.
+
+brye5m  rule · settled   A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
+  in: Timelines
+  | A timeline is read over a stated set of entities or events. Bands are shown as bands. An undated item is shown as "placed nowhere".
+
+bw2r6f  rule · settled   An act whose rung is not yet assigned is treated as reasoned
+  in: Experience › Frames and navigation › Acts and their weight › Friction matches weight (6vq8cc): If dismissing a focus and publishing a document are the same shape with different labels, the member's hand learns one motion and the difference stops being felt. How an act is performed at each rung, the weight mark on its button, and how every button answers a press.
+  | An act whose rung is not yet assigned is treated as reasoned.
+
+ca7gvc  rule · settled   The act a determination judges is an event
+  in: What an event holds
+  | The act a determination judges is an event. The old separate identifiers for such acts become aliases of events.
+
+ca9j12  rule · settled   An extent names its kind and carries a form a person can read
+  in: Extent
+  | An extent names its kind and carries a form a person can read ("page 14", "cell C7"). Both are required. The human form is produced by the reader that knows the container.
+
+cfje48  rule · settled   The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
+  in: Attestations, and who writes events
+  | The machine writes events by itself only from a source's own rows that carry the source's own identifiers, and only for a body and period a member follows.
+
+chgaaz  rule · settled   No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
+  in: Cause
+  | No world fact references a hypothesis. A check at the store refuses a hypothesis in a leg, a total, a check or an absence level.
+
+cjj2j1  rule · settled   Relations between events are a closed, cited list, with no generic "related"
+  in: Relations between events
+  | Relations between events are a closed, cited list: authorizes, answers, amends, reverses, stated cause and precedes. A sub-event is "within" a larger one. There is no generic "related".
+
+d5zbg0  rule · settled   A participant's role is one of a closed list
+  in: Participants
+  | The roles are a closed list: actor, organizer, mover, seconder, voted, present, speaker, sender, recipient, copied, signatory, decider, author, implementer, party, subject.
+
+dbfx2f  rule · settled   An event never holds an amount; the amount is a money fact
+  in: What an event holds
+  | An event never holds an amount. The amount is a money fact (The dimensions › Money).
+
+dcw5xt  rule · settled   An id carries no count and is never issued again
+  in: Common ground › The record › Sight, confidentiality and the fence › What a count, an id or a link may disclose (804c3j): A number or a gap can disclose a hidden project as surely as its name. Counts, ids and reverse links are taken through the caller's own sight.
+  why: A sequential id would let a caller count what they cannot see.
+  | An id for anything some caller may be refused sight of (a project, a case, a draft, a review copy, a task) carries no count. It is drawn at random, and once drawn is never issued again, whatever is later purged.
+
+dszjns  rule · settled   A search hit is an address, never content, and a candidate list withholds the whole row across the fence
+  in: The work › Content and extraction › Content: the unit the record points at › Identity and lifetime (edp59j): How a piece of content gets its identity, when it comes into being, and what happens to it when its capture is read again or captured anew.
+  why: Even a nameless hit would disclose that something mentioning the subject sits in a project the viewer was not invited to.
+  | A search hit is an address, never content. A candidate list withholds the whole row across the confidentiality fence: even a nameless hit is not shown.
+
+e21cm5  design · settled   From a document to an event: a member holds an event from a cited passage, and further records attest it
+  in: Attestations, and who writes events
+  | A capture is read. When a member cites or asks for it, the dates the document states become dated facts. A member holds an event from a cited passage: what, when, where, who, concerning what. Further records attest the same event without becoming it, as for a hearing: the newspaper account, my notes from the room, the transcript when it comes.
+
+exh7c2  rule · settled   Every world date-time is held with its precision and its zone
+  in: World dates: precision, zone and comparison
+  | Every world date-time is held with its precision and its zone. The zone defaults to the jurisdiction's.
+
+ez06sk  convention · settled   Dated fact
+  in: The dimensions › Time and events › Dated facts and events › Dated facts (vwb0ck): What a document states about its own dates, the closed list of kinds, and when a dated fact is drawn out.
+  | A document's own stated date: which capture, which part of it, what kind of date, its value, how it was read, and a grade.
+
+f49wsh  rule · settled   A dated fact is drawn out only for a capture a member cites or requests
+  in: Dated facts
+  | A dated fact is drawn out only for a capture a member cites or requests. It is seen by whoever may see the document. What it was drawn for is told only to a caller who may see that citation or request.
+
+fb5vpr  rule · settled   Lateness and anomalies of sequence are calculations with a denominator from the registry, raised as "Noticed", never as violations
+  in: Timelines
+  | Lateness and anomalies of sequence are calculations with a denominator from the registry. They are raised as "Noticed", never as violations.
+
+fn7snk  rule · settled   When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+  in: What an event holds
+  | When a re-import moves event dates, however many, every direct dependent of each moved event is flagged for re-evaluation by the cascade. Nothing that rests on a moved date is rewritten silently.
+
+fxwaxk  rule · settled   An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+  in: The rung ladder
+  why: Each ground is shown to members, so each is explained once; a closed list keeps no rung from becoming a way around one.
+  | An act that changes the record and carries no rung states one of four grounds, each explained once in the same words wherever it appears:
+  | 
+  | - **Machinery**: the act is the way a decided act lands, not a decision a member makes.
+  | - **Who may act**: the act changes who can write, such as adding a member or minting a credential.
+  | - **Your own settings**: the act changes only the caller's own settings, such as a muted feed.
+  | - **An observation**: the act records what was observed.
+  | 
+  | There is no other ground. An act whose rung is not yet assigned states none, and is treated as reasoned.
+
+g89895  rule · settled   Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+  in: Whether an extent lies inside its document
+  | Where the record cannot check a bound, the reference is admitted and says so in one fixed shape: undetermined, at which level, and why.
+
+gfac3f  rule · settled   A dated fact is one of a closed list of kinds
+  in: Dated facts
+  | A dated fact is one of a closed list of kinds: meeting, adopted, effective, signed, entered, issued, published, received, hearing, period covered, edited.
+
+gg86z4  convention · settled   Event
+  in: What an event holds
+  | A happening in the world that one or more records attest.
+
+h9qzv4  rule · settled   Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+  in: The work › Finding › Full-text search › The text index (cn8n77): Where the index of documents' text is kept, what it holds, and when it changes.
+  | Reading a capture again replaces its units and marks the content resting on it stale. Stale content still resolves, and shows the flag.
+
+hv0erp  rule · settled   An export carries its own manifest and is checked on both sides
+  in: Common ground › The parties › Teams › Export and leaving › What an export carries, and how it is checked (k3t5xz): What a full export of the working record takes and leaves out, how it travels in pages with its own manifest, how each side checks it, and how it can be rendered in open standards.
+  why: The receiving copy trusts nothing the sending copy asserts.
+  | An export carries its own manifest and is checked on both sides. The receiving side re-derives every file's hash and every item's history chain, compares every registered capture byte for byte, and trusts nothing the sending copy asserts.
+
+j67j3p  rule · settled   A participant is never filled in from who held the office on the date
+  in: Participants
+  | A participant is never filled in from who held the office on the date.
+
+j69h1r  rule · settled   An export carries every declared table by its export class, naming what travels without rows
+  in: What an export carries, and how it is checked
+  | The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  open questions: 1
+
+jppjc8  rule · settled   A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  in: The dimensions › Norms › Policies › Policies from confidential material (m84at6): The one exception to a norm's team-wide sight: a policy captured from confidential material keeps that material's sight until an owner releases it, or until a published case carries it.
+  | A policy whose text was captured from confidential material (a hidden project, a source's material) keeps that material's sight: where the material is limited to several projects, so is the policy, those its capturer can't see included, and the capturer is not told of them. To any other viewer it is answered exactly as an absent norm, and is counted nowhere. An owner of that project may release it to the team, with a reason; a release is never undone.
+
+k02hen  group · settled   Connection rules and expected documents
+  in: The work › Meaning (p0xyja): A case is only as strong as the weakest link a member is relying on. The system exists to support members in all aspects of case development, and Meaning carries both measures of success. It raises the grade of connections: connecting things across documents by hand is done from memory and left incomplete, so a case rests on connections a member believes and the record cannot show, and the contribution is converting connections a member would have asserted from knowledge into connections the source itself asserted and the record holds both ends of. It reduces members' workload: finding every document that concerns a person, body, ordinance or fund, assembling a chain from end to end, and noticing a skipped stage or a document that should exist and does not. Meaning is what the record holds about the world beyond any one document: the things a case is about, the ways documents and things are connected, and the sequences a public matter is supposed to pass through. Each connection carries a grade that says how it was established, and nothing else.  An entity is not extracted from a document; it is resolved across documents, and the resolution is a judgment with a grade like any other.  How a document is read is Content and extraction, whose rules govern here too. The dimensions hold particular kinds of meaning (time, money, organizations, the norms). Hunches and declared bias are in the common ground.
+  | The kinds of connection to look for are data that members edit. A rule's instance comes due; what the absence of an expected document means, and what it never means.
+    v82hmg  rule        settled     The kinds of connection to look for are data members can view and edit
+    t4h3cx  rule        settled     A rule and an instance of it are different objects
+    22af3b  rule        settled     A rule a member edits is the team's claim about how its institutions ought to behave
+    kgagp5  rule        settled     An expected document that has not appeared by its due date is a dated fact about the body
+    k9t99w  rule        settled     An upcoming meeting with no agenda is a different absence, due on the meeting date
+    wd6bzt  rule        settled     A time limit on an expected document raises a question, never asserts a violation
+    t5kder  design      settled     The connection table
+
+kf1hnz  rule · settled   An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+  in: What an event holds
+  | An event holds its kind, status, when, where if known, participants, what it concerns, the larger event it is within if any, and its attestations. Where it happened is kept as the document states it, with the street address even where the place is somebody's home, and is not entered as anyone's home. Whether a published case may show such an address follows the rule for addresses printed in documents.
+
+kr2j97  rule · settled   Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  in: Engineering › The coding standard (8d8r8x): The coding standard.
+  why: Workers reuse an isolate across requests and drop unawaited work when a response ends; a clock and randomness passed in make tests deterministic, which keeps tests free of load; foundations built without Workers types stay pure by construction.
+  | No mutable module-level state outlives a request. Every promise is awaited or handed to `waitUntil`. Code reads the clock and draws randomness only through interfaces it is given. Foundations compile without the Workers types.
+
+m3nb22  rule · settled   A count is a disclosure
+  in: What a count, an id or a link may disclose
+  why: Creating or changing a hidden project must leave an outsider's answers unchanged.
+  | A count is a disclosure. Every count, ranking, page limit and tally served to a member is taken through that member's own sight, so creating or changing a hidden project leaves an outsider's answers unchanged. One thing is told whole: that a budget the whole team shares is spent, to whoever asks to use it, and never what spent it.
+
+m86wyg  rule · settled   A write names the version of the component that produced it
+  in: Common ground › The record › One write path and its checks › Writers, callers and leases (5kcpsb): A write is trusted only as far as what made it is named and confined. Every write names what produced it; mechanical writers and callers who are not authenticated members are confined; the store enforces its own guarantees; components are built to be stopped at any instant; and a hold on a bundle expires by itself.
+  why: A fault found later can be traced to what produced it.
+  | A write names the version of the component that produced it.
+
+n3kccs  rule · settled   A hub is named "too common to walk" by its measured size
+  in: The dimensions › Ties › Overlaps (r6r9fr): A shared post or employer can matter to a finding, but only with the size of what is shared, or it suggests ties that thousands of others have too. Evidenced overlaps between two people, derived on read with the size of their shared set; hubs too common to walk; and independence that sees one person behind two accounts. How declared relations and hunches are walked is in The work › Meaning › Walking the connections.
+  | A hub is named "too common to walk" by its measured size.
+
+p3t6zb  group · settled   Shared rules
+  in: The dimensions
+  why: The "every dimension" block was restated in five specs.
+  | What holds for every dimension, stated once: each dimension links here rather than restating it.
+    kxjqs9  group       settled     A dimension's facts  (6)
+    rqchgn  group       settled     What the machine may do in a dimension  (4)
+    0x98km  group       settled     Background work and shared packs  (3)
+    n8vd7r  group       settled     Signals and rankings  (3)
+
+p4f8rw  design · settled   A package asks for looking; a member or the assistant does it; a member's act decides
+  in: How the assistant's work reaches the record
+  why: The asking package must always be able to tell a proposal from an act, whoever did the work.
+  | A package that needs looking done asks for it. The looking is done by a member through the interface, or by the assistant in a run a member started. The assistant's result is a proposal. A member's act decides. The asking package receives a member's authored act either way, and can always tell a proposal from an act. Work that is routed is work that produces proposals; a member's authored act is never routed.
+
+p80hn5  rule · settled   A fact from a public document follows that document's visibility
+  in: The dimensions › Shared rules › A dimension's facts (kxjqs9): Every dimension holds facts read out of the record; what each fact must carry is the same in all of them. What every fact in a dimension carries and how it is held: its basis and grade, the one of the record's own scales it is graded on, its one owner checked at the record's gate, the profile data it is read through, and who may see it. The record's own rules on grades, undetermined answers and absence lie over these.
+  why: A fact can be no more hidden, and no more open, than the document it was read from.
+  | A fact read from a public document follows that document's visibility. What a hidden project holds of testimony and hypotheses stays fenced and uncounted, as the record's rules on the shared evidence say.
+
+rbda4a  rule · settled   "Precedes" is a cited order a member records only where the dates leave the order undetermined
+  in: Relations between events
+  | "Precedes" is a cited order, recorded only by a member, for a pair whose dates leave the order undetermined. Once dates settle the order, the dates govern and the relation is shown beside them, agreeing or not.
+
+rw0sg1  rule · settled   Nothing in a dimension may slow members' everyday reads and acts
+  in: Background work and shared packs
+  why: A dimension serves members' work; it must never stand in its way.
+  | Nothing in a dimension may slow members' everyday reads and acts. Heavy or paid work runs in the background.
+
+rxzg3q  rule · settled   An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+  in: What an event holds
+  | An event's "when" is derived from its governing attestation and held with precision and zone. It is rebuilt in the same transaction as any change to the event's attestations, a change of which attestation governs, a merge or a split, and is refused, not served, when stale.
+
+rypd6q  rule · settled   Every relationship the record holds is presented in one shape, each owner registering its kinds
+  in: Walking the connections
+  | Every relationship the record holds is presented in one shape. Each owner of a kind of relationship registers its kinds and how to read its neighbors.
+
+t144kd  rule · settled   Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
+  in: The work › Finding › The query language › Order, results and what an answer carries (8qwfmy): The order an answer is given in, what each result carries, and the envelope every answer comes in.
+  | Every sort ends in a stable tiebreak on the item's id, so no row appears on two pages or on none. Sorting is part of the query syntax, and every field listed as sortable can be sorted on. A field that may hold several values in one record is listed as not sortable.
+
+tfvt4k  rule · settled   Where dates leave a pair undetermined, a standing "precedes" joining the two directly answers the order as cited
+  in: Sequence and absence
+  | Where dates leave a pair undetermined, a standing "precedes" relation joining the two directly answers the order as cited, never as computed from dates. Two that disagree answer undetermined, and no order is inferred through a chain of them.
+
+tnxf4b  rule · settled   The removal of cited material is never silent
+  in: Common ground › The record › One write path and its checks › The cascade (e7h6gf): The removal or change of cited material is never silent, so nothing goes on resting on what no longer holds. When something a record depends on changes, every direct dependent is flagged for re-evaluation; the flag says what set it, clears only by a recorded re-evaluation, and becomes a finding if it ages.
+  why: What rests on removed material must know it.
+  | The removal of cited material is never silent.
+
+v2aghh  design · settled   A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+  in: Architecture › Tables and exposure (pz1dba): Which package owns each table and how others reach it.
+  why: Sight stays where it is judged, in the owner; an index over hidden facts would be a second path to them.
+  | Each dimension declares what a search may ask of it, by words, entities, documents, dates and its own fields, and answers with its records as this caller may see them. A record resting on anything the caller may not see is left out whole and never counted; one whose field is undetermined is shown as undetermined, not dropped. Until a dimension declares this, a search names it as not searched. An event rests on each document that states it by itself, so it is found through any the caller may see. How a dimension is asked is `kernel/dimension`'s, and how its answer is judged is `found/query`'s.
+
+v6yft8  rule · settled   The two lanes are never interleaved as one
+  in: Timelines
+  | The two lanes are never interleaved as one.
+
+vehp3e  rule · settled   Each participant cites the attestation that states it
+  in: Participants
+  | Each participant cites the attestation that states it: entity, role and attestation.
+
+vf1wqe  rule · settled   The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  in: What the machine may do in a dimension
+  why: A conclusion is an act someone stands behind; a machine cannot stand behind anything.
+  | In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, determines, files and sends.
+
+vq861y  convention · settled   Sequence
+  in: Sequence and absence
+  | Whether one thing came before another: before, after or undetermined.
+
+vydbpq  rule · settled   A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
+  in: Participants
+  | A participant resolved again to a different entity is corrected forward, and what depended on it is noticed.
+
+wj58gn  rule · settled   The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+  in: What an export carries, and how it is checked
+  | The export can also be rendered in open standards for events, people and money. Each rendered item carries the record id and citation it comes from. A field the record does not hold is omitted, never filled. Home addresses and phone numbers are never rendered.
+
+xcmqr9  rule · settled   The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
+  in: Timelines
+  | The team's own acts and the record's own acts are not events. They keep their own histories and are read beside world events in the "what we did" lane.
+
+xhc8th  rule · settled   Event relations are kept apart from the lines between organizations and from the relations between laws
+  in: Relations between events
+  | Event relations are kept apart from the lines between organizations and from the relations between laws.
+
+xp1dra  rule · settled   There is no payer or payee role
+  in: Participants
+  why: The money fact owns its parties.
+  | There is no payer or payee role. The money fact owns its parties.
+
+y74wrq  package · settled   `substrate/time`: the time and events dimension
+  in: Architecture › Packages and their contracts › Substrate packages (prhh8k): One package per dimension, or a few that share one, the entity axis they hang on, and the one read across them. Each entry states what the package owns and the canon entries it implements.
+  | Time and events: happenings held apart from the dates documents state, timelines and three-valued sequence, and what the assistant proposes of them. What is due, expected or late is `substrate/calendar`'s. Its engine is `found/civil-time`.
+  properties: tier=substrate (from prhh8k)
+
+z04062  rule · settled   A query's date range is in inclusive local days and carries a note of its "as of"
+  in: The dimensions › Time and events › The one engine (2anzt4): One engine does every day computation; everything local is data it is given. What it computes, what it may not touch, and the trace every answer carries.
+  | A query's date range is in inclusive local days and carries a note of its "as of".
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record

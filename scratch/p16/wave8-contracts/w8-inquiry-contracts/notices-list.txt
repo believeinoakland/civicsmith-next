@@ -1,0 +1,85 @@
+(node:16175) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+tier edges  axb1ex  1 open  `e2e/journeys`: the end-to-end walks
+tier edges  z4vtzf  2 open  `ui/find`: the screens by which a member finds what the record holds
+tier edges  jqp781  1 open  `ui/intake`: the screens by which material comes to the team
+tier edges  n5rbt9  2 open  `ui/published`: the screens read by people outside the team, with no account
+tier edges  3ckk14  1 open  `ui/settings`: the screens by which a member and an administrator set things
+tier edges  ext5xa  1 open  `ui/signing`: the member's private signing key, made, kept and used in their browser
+tier edges  xqy2n0  2 open  `ui/subjects`: the screens of what the record follows
+tier foundations atf7gg  1 open  `found/calc`: the pure engine of calculations
+tier foundations xcvweq  1 open  `found/jurisdictions`: jurisdiction profiles as data, with their validator
+tier foundations fptxxv  1 open  `found/passages`: the shapes every dimension cites, with nothing stored
+tier foundations xbvcy6  2 open  `found/readers-civic`: readers of civic records: legislative records, rosters, court and budget documents
+tier foundations dgh7f2  3 open  `found/reading`: the rules of the reading ladder
+tier foundations gey2jj  1 open  `found/recognisers`: recognizers of host stacks, content types and document kinds
+tier foundations n86pp6  1 open  `found/redaction`: redacted copies of files, each proved by reading it back
+tier foundations sskkb9  1 open  `found/text-chain`: the rules of the transcription provenance chain
+tier kernel a2h1hd  2 open  `kernel/credentials`: sessions, passwords and signer keys
+tier kernel za5the  1 open  `kernel/members`: who the members are and what each may do
+tier kernel 7fkkct  3 open  `kernel/provenance`: the register and receipts
+tier kernel zsdken  1 open  `kernel/record-declared`: what packages tell the record as it starts
+tier slices ptkff5  31 open  `intake/acquisition`: the reading of captured documents
+tier slices w2v7z3  16 open  `intake/capture`: the evidentiary transfer of a document into the store
+tier slices 9rk3s8  2 open  `intake/captured-files`: the bytes of what is captured
+tier slices jz11mv  2 open  `intake/file-safety`: whether a captured file may be used
+tier slices 39fkyd  4 open  `intake/gathering`: how documents are brought in
+tier slices r4pxde  6 open  `intake/inbox`: what arrives from people who are not members
+tier slices ecaq8q  19 open  `intake/interpretation`: what a document's text means
+tier slices hcfqvy  3 open  `intake/review`: reading a captured document over, and releasing it
+tier slices zrp515  6 open  `intake/sources`: who a source is, and what may be told of them
+tier slices 1cfzcf  12 open  `intake/text`: what was read of a document
+tier slices h3rj9m  4 open  `intake/withholding`: limiting, redacting and removing what is held
+tier slices w16ang  11 open  `slice/action`: a team's actions and their correspondence
+tier slices fzfabr  9 open  `slice/assistant`: the assistant's one seam, its runs, answers and drafts
+tier slices 07eemd  1 open  `slice/bias`: declared bias
+tier slices f2amss  2 open  `slice/case-document`: the form of a published case
+tier slices tcxw1w  5 open  `slice/case-drafts`: drafts of a case and their readers
+tier slices ds2vj8  1 open  `slice/case-facts`: what a finding in a case rests on
+tier slices 2cpmkk  2 open  `slice/case-judging`: the checks of a case and of its sentences
+tier slices 4jh774  13 open  `slice/case-preparation`: preparing a case and checking it before anyone signs
+tier slices 6b2qe8  5 open  `slice/case-signing`: the act of publishing
+tier slices 2kkwjm  11 open  `slice/content`: the unit everything cites
+tier slices v08051  3 open  `slice/contradiction`: where the record disagrees with itself
+tier slices sevvc7  11 open  `slice/determinations`: judging an act against the norm that binds it
+tier slices 4wkpe7  24 open  `slice/docket`: a published case's life afterwards
+tier slices w4s90j  11 open  `slice/escalation`: escalating a determination by stages
+tier slices r8305x  10 open  `slice/export`: taking the whole record out
+tier slices g137f4  8 open  `slice/filings`: filings, communications and counsel packets
+tier slices gvtv4t  2 open  `slice/find`: finding what the record holds
+tier slices 331bs0  5 open  `slice/following`: following bodies, registers, portals and policies
+tier slices w68ndd  1 open  `slice/guides`: reading guides, with or without AI
+tier slices vesff0  3 open  `slice/import`: importing another team's case
+tier slices 8r795h  15 open  `slice/inquiry`: questions, their evidence and their conclusions
+tier slices 7zf3ds  4 open  `slice/looks`: the one log of where the record has looked
+tier slices q92c9v  2 open  `slice/network`: "working on" notices
+tier slices 4ktzmr  16 open  `slice/operations`: watched addresses and named requests
+tier slices sjx0qb  8 open  `slice/plans`: a plan for a matter and its options
+tier slices zxxx5t  8 open  `slice/projects`: what a project makes of the shared record
+tier slices x6f6q1  11 open  `slice/public-docket`: what happened to a published case
+tier slices cjkatt  3 open  `slice/public-read`: reading without an account
+tier slices jc4gqp  10 open  `slice/publication`: the published record
+tier slices 12yhgm  12 open  `slice/registers`: public registers brought in, searched and cited
+tier slices 77db6r  11 open  `slice/renditions`: what is made from a document and is never evidence
+tier slices rv86d1  6 open  `slice/restore`: putting a team's copy back
+tier slices 1hmeec  10 open  `slice/standing-acts`: what every standing act has in common
+tier slices xy6e31  1 open  `slice/steps`: the steps members take on a question
+tier slices kg652s  13 open  `slice/sweeps`: sweeping listing pages
+tier slices 8yp0rz  8 open  `slice/understanding`: what a member judges from
+tier slices rygkds  1 open  `slice/web-search`: the engines that search the open web, and which one serves
+tier slices pwyvbf  1 open  `tool/case-checker`: the check a stranger can run
+tier slices 54qf6s  2 open  `tool/team-copy`: the program that takes a team's copy, checks it and puts it back
+tier substrate g5dgnf  22 open  `substrate/analysis`: the analysis dimension
+tier substrate k36rq5  1 open  `substrate/contracts`: the contracts dimension
+tier substrate 705rzq  29 open  `substrate/datasets`: what is counted
+tier substrate ngy87k  4 open  `substrate/entities`: the entity axis every dimension hangs its records on
+tier substrate b62mnn  2 open  `substrate/interest-checks`: interest checks over what the record holds
+tier substrate q71nkk  1 open  `substrate/judgments`: court, regulator and agency judgments
+tier substrate bb0wwv  1 open  `substrate/money`: the money dimension
+tier substrate vq90gy  1 open  `substrate/norm-binding`: whom a norm binds
+tier substrate xcrk91  6 open  `substrate/norms`: the shape all four norms share
+tier substrate k7jj2s  1 open  `substrate/obligations`: the obligations dimension
+tier substrate 4c80v3  3 open  `substrate/organisations`: the lines between organizations, offices and people
+tier substrate 7nmas2  1 open  `substrate/people`: what is held of a person beside their lines
+tier substrate gsxg34  4 open  `substrate/ties`: the ties dimension
+tier substrate y74wrq  1 open  `substrate/time`: the time and events dimension

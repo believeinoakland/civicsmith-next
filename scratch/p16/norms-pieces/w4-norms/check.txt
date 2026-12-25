@@ -1,0 +1,85 @@
+=== substrate/norm-binding
+
+> civicsmith@ check /home/user/w4-norms
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/norm-binding
+
+Passed: 25 tasks in 0.0 minutes
+  25 had passed before (0 from the shared cache, 25 from this machine's)
+  0 ran, 0 failed
+  0 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798181591482.log
+=== substrate/standards
+
+> civicsmith@ check /home/user/w4-norms
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/standards
+
+Passed: 27 tasks in 0.4 minutes
+  25 had passed before (0 from the shared cache, 25 from this machine's)
+  2 ran, 0 failed
+  slowest: @civicsmith/substrate-standards#test 21 s
+  2 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798181614147.log
+=== substrate/norms
+
+> civicsmith@ check /home/user/w4-norms
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/norms
+
+Passed: 23 tasks in 1.3 minutes
+  22 had passed before (0 from the shared cache, 22 from this machine's)
+  1 ran, 0 failed
+  slowest: @civicsmith/substrate-norms#test 75 s
+  1 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798181660427.log
+=== slice/basis
+
+> civicsmith@ check /home/user/w4-norms
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/basis
+
+Passed: 6 tasks in 0.0 minutes
+  6 had passed before (0 from the shared cache, 6 from this machine's)
+  0 ran, 0 failed
+  0 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798181763802.log
+=== edge/words
+
+> civicsmith@ check /home/user/w4-norms
+> node --no-warnings tools/build-cache/src/cli.ts check packages/edge/words
+
+Passed: 139 tasks in 0.4 minutes
+  123 had passed before (0 from the shared cache, 123 from this machine's)
+  16 ran, 0 failed
+  15 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 0 times (it answered too slowly, and was left alone): what it might have held ran as before
+  the whole output: .turbo/check-1798181787035.log
+=== ui/subjects
+
+> civicsmith@ check /home/user/w4-norms
+> node --no-warnings tools/build-cache/src/cli.ts check packages/ui/subjects
+
+Passed: 142 tasks in 0.2 minutes
+  139 had passed before (0 from the shared cache, 139 from this machine's)
+  3 ran, 0 failed
+  3 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798181840491.log
+=== slice/following
+
+> civicsmith@ check /home/user/w4-norms
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/following
+
+Passed: 76 tasks in 5.3 minutes
+  70 had passed before (0 from the shared cache, 70 from this machine's)
+  6 ran, 0 failed
+  slowest: @civicsmith/slice-following#test 316 s, @civicsmith/slice-following#test:body 209 s, @civicsmith/slice-following#test:telling 151 s, @civicsmith/slice-following#test:court 142 s, @civicsmith/slice-following#test:reading 114 s, @civicsmith/slice-following#test:reading-others 95 s
+  6 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798181880654.log
+=== app/plane
+
+> civicsmith@ check /home/user/w4-norms
+> node --no-warnings tools/build-cache/src/cli.ts check packages/app/plane
+
+Passed: 128 tasks in 0.1 minutes
+  127 had passed before (0 from the shared cache, 127 from this machine's)
+  1 ran, 0 failed
+  1 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798182226017.log
+finished

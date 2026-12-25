@@ -1,0 +1,590 @@
+=== capture
+// The contract of `intake/capture`: a document as evidence. It files one, whichever route brought it, and keeps what is
+// stated of it: when, how and by whom each copy arrived, what the copy is worth, how it is weighed, how its source
+// stands, what it was captured for, whom it is limited to and who holds it. The captured files themselves are
+// `intake/captured-files`', whose items that take no handle are passed on here. Three packages stand on it:
+// `intake/gathering` brings documents in, `intake/review` reads them over and releases them, `intake/withholding`
+// limits, redacts and removes them. Whatever any of them files is filed by one act, `fileDocument`. Capture is
+// unconditional and gives out no content: whether a file may be used is `intake/file-safety`'s to say, and
+// `kernel/record` carries that answer. It lives in the corpus, and every read is answered under the call's sight, but
+// one that says it is internal.
+//
+// **The family's rule.** An item that takes `CaptureHold` is for those three packages alone and is internal: it applies
+// no sight but where it takes a call's context and says so, and what it answers is told to nobody by itself. One that
+// takes a transaction joins the caller's, open in the corpus, with capture's own store handle, and awaits nothing. It
+// refuses before it writes, so that after a refusal the caller may go on and commit; and what it wrote goes with the
+// caller's transaction where that is undone. A document that is not held, or that doesn't stand as the item asks, is
+// the caller's to have seen to: given one, it throws. Once such a transaction has committed the caller calls
+// `armCapture`.
+
+import type { PageRefusal, PartReason } from "@civicsmith/found-html-capture";
+import type { Redacted } from "@civicsmith/found-redaction";
+import type { Attesting } from "@civicsmith/intake-attestations";
+import type {
+  CaptureFeedPosition,
+  DigestMismatch,
+  FileArrived,
+  FileHold,
+  FileKept,
+  FilesUnavailable,
+  HeldFrom,
+} from "@civicsmith/intake-captured-files";
+import type {
+  ActiveMemberReader,
+  ArchiveSaveChoice,
+  Header,
+  MemberGone,
+  Redirect,
+  RenderLoad,
+  SourcePlace,
+  Through,
+  Validators,
+} from "@civicsmith/intake-fetch";
+import type {
+  ArgumentsMalformed,
+  CapabilityMissing,
+  ContributeReader,
+  EveryProjectReader,
+  JoinedReader,
+  NotASession,
+} from "@civicsmith/kernel-authority";
+import type { CaptureLetter } from "@civicsmith/kernel-dimension";
+import type {
+  Branded,
+  Id,
+  IdKind,
+  Instant,
+  JsonValue,
+  ObjectTypeName,
+  Outcome,
+  Sha256Hex,
+} from "@civicsmith/kernel-grammar";
+import type {
+  CallContext,
+  DryRunMismatch,
+  Op,
+  OpNameTaken,
+  OpNotOwned,
+  PackageOps,
+  StandingCheckMismatch,
+} from "@civicsmith/kernel-ops";
+import type {
+  AssistantCapture,
+  CapturerAsSource,
+  ContainerTooDeep,
+  DocumentExpunged,
+  EvidenceClass,
+  Fetch,
+  Observation,
+  ObservationMalformed,
+  Provenance,
+} from "@civicsmith/kernel-provenance";
+import type {
+  BundleType,
+  EdgeKind,
+  ProjectsUnreadable,
+  RecordHold,
+  RestrictionCited,
+  RestrictionMalformed,
+  RestrictionNotProject,
+  RestrictionUnseen,
+  RetirementCited,
+} from "@civicsmith/kernel-record";
+import type {
+  Actor,
+  Clock,
+  CorpusScope,
+  ExpungeGround,
+  HoldAnswer,
+  OwnerReadings,
+  OwnerRebuild,
+  PackageDeclaration,
+  PackageName,
+  PackageStore,
+  Randomness,
+  Transaction,
+} from "@civicsmith/kernel-store";
+
+// ---- passed on from `intake/captured-files` ----
+121:export { CAPTURE_LIMITS } from "@civicsmith/intake-captured-files";
+136:export declare const CAPTURE_PACKAGE: PackageDeclaration<CorpusScope>;
+141:export declare const CAPTURE_READINGS: OwnerReadings;
+151:export declare const captureHold: (capturing: Capturing) => CaptureHold;
+158:export declare const captureRebuild: (capturing: Capturing) => OwnerRebuild;
+189:export declare const startCapture: (
+199:export declare const registerWake: (hold: CaptureHold, owner: PackageName, wake: () => Promise<void>) => void;
+205:export declare const armCapture: (capturing: Capturing) => Promise<void>;
+214:export declare const INFORMATION_ID: IdKind<"INFO">;
+224:export declare const INFORMATION: BundleType & { readonly name: ObjectTypeName; readonly kind: IdKind<"INFO"> };
+263:export declare const WORDS_MAX: 2000;
+268:export declare const REASON_MAX: 500;
+286:export declare const FETCHED_CEILING: "B";
+291:export declare const RECEIVED_CEILING: "B";
+377:export declare const gradeOf: (
+439:export declare const ARRIVAL_ID: IdKind<"ARRV">;
+530:export declare const CAPTURE_PAGE_MAX: 200;
+572:export declare const waitingFiles: (capturing: Capturing) => WaitingFiles;
+613:export declare const documentFacts: (
+623:export declare const outOfUseSince: (
+635:export declare const documentsAt: (capturing: Capturing, address: string) => readonly InformationId[];
+643:export declare const factsChanged: (
+657:export declare const broughtByMember: (capturing: Capturing, address: string, since: Instant) => boolean;
+663:export declare const weighDocument: Op<
+693:export declare const observationsOf: Op<
+722:export declare const transportOf: (
+746:export declare const stateContentHash: (
+795:export declare const holdersOf: (
+807:export declare const readyFile: (
+815:export declare const waitingReady: (hold: CaptureHold, capture: Sha256Hex) => FileReady | null;
+864:export declare const judgeFiling: (
+893:export declare const fileDocument: (
+930:export declare const registerFollowsFiling: (
+941:export declare const askedUnchanged: (
+951:export declare const fileUnchanged: (
+962:export declare const fileCitation: (
+1004:export declare const documentsSeen: (
+1028:export declare const documentCourse: (
+1046:export declare const documentsBrought: (
+1072:export declare const addressServings: (
+1080:export declare const documentsDue: (
+1089:export declare const markDue: (hold: CaptureHold, tx: Transaction, document: Id<string>) => void;
+1093:export declare const markChanged: (hold: CaptureHold, tx: Transaction, document: Id<string>) => void;
+1097:export declare const markUnprotected: (hold: CaptureHold, tx: Transaction, document: Id<string>) => void;
+1106:export declare const moveDocument: (
+1118:export declare const setDocumentEdge: (
+1138:export declare const holdingOf: (hold: CaptureHold, document: Id<string>) => DocumentHolding;
+1140:export declare const limitedHeldBy: (hold: CaptureHold, member: Actor) => readonly InformationId[];
+1143:export declare const limitedSeen: (
+1155:export declare const limitDocuments: (
+1166:export declare const openDocuments: (
+1176:export declare const passDocuments: (
+1192:export declare const forgetCaptured: (
+1215:export declare const cutArrivals: (
+1276:export declare const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonly Arrived[];
+1290:export declare const arrivalsUntold: (capturing: Capturing, document: Id<string>) => readonly InformationId[];
+1298:export declare const madeFrom: (
+1326:export declare const arrivalNamed: (capturing: Capturing, arrival: Id<string>) => ArrivalNamed | null;
+1337:export declare const filesArrived: (
+1348:export declare const useJudged: (capturing: Capturing, documents: readonly Id<string>[]) => void;
+1358:export declare const recordSourceStatus: (
+1384:export declare const registerPaidReader: (
+=== gathering
+// The contract of `intake/gathering`: how documents are brought in. An address a member names, or that standing intent
+// or an assistant's run asks for, and the request that goes on with it; a file a member brings; what a member pulls
+// from the inbox, another team's published case and the kept part of a public register; and what comes with a file: a
+// page's parts, and the files of an archive.
+//
+// What a document is, its files, its arrivals and its grade are `intake/capture`'s, and whatever is brought in here is
+// filed by the one act there, `fileDocument`, in the same transaction as the request, the upload or the item that
+// brought it. This package has the captured bytes by `keptFiles` of `intake/captured-files`, to find a page's parts and
+// to cut an archive, and gives out none of them. What the team's own copy did or couldn't do is never told as the
+// source's answer. It lives in the corpus, and every read is answered under the call's sight, but one that says it is
+// internal.
+
+import type { ArchiveWorker } from "@civicsmith/fleet-archive-worker";
+import type { FormatKey } from "@civicsmith/found-formats";
+import type {
+  ArchiveRefusal,
+  MemberCorrupt,
+  OverInlineCode,
+  PackedRefusal,
+  PackedVerdict,
+  RowVerdict,
+  SourceUnreadableCode,
+} from "@civicsmith/found-formats-container";
+import type { PartKind } from "@civicsmith/found-html-capture";
+import type {
+  AddressShortened,
+  AlreadyHeld,
+  BrowserStopped,
+  Captured,
+  CaptureHold,
+  CapturePage,
+  CaptureStopped,
+  Capturing,
+  Completeness,
+  CopyServed,
+  DocumentUnknown,
+  GradeNote,
+  HeldOpenly,
+  InformationId,
+  LetterMalformed,
+  LimitRefused,
+  PartNotHeld,
+  PositionMalformed,
+  Purpose,
+  PurposeUnknown,
+  ReceivedLetter,
+  RegistrationRefused,
+  Weighing,
+  WordsMalformed,
+} from "@civicsmith/intake-capture";
+import type {
+  CaptureFeedPosition,
+  DigestMismatch,
+  FileHold,
+  FileKept,
+  FilesUnavailable,
+  HeldFrom,
+  OverLimit,
+} from "@civicsmith/intake-captured-files";
+import type {
+  ActiveMemberReader,
+  AddressCode,
+  AddressNotCovered,
+  AddressNotPublic,
+  AllowanceSpent,
+  ArchiveSaveChoice,
+  BrowserDown,
+  BrowserFull,
+  CoolingOff,
+  FailureReason,
+  Fetching,
+  MandateReader,
+  MemberGone,
+  NextStep,
+  OrderCode,
+  OwnHost,
+  PrivateAddress,
+  RenderEmpty,
+  SignIn,
+  SourceReason,
+  Tried,
+} from "@civicsmith/intake-fetch";
+import type { HandOverAbsent, HandOverMeans, MemberSignIns } from "@civicsmith/intake-member-sign-ins";
+import type {
+  ArgumentsMalformed,
+  CapabilityMissing,
+  ContributeReader,
+  NotASession,
+} from "@civicsmith/kernel-authority";
+import type { CaptureLetter } from "@civicsmith/kernel-dimension";
+import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
+import type {
+  CallContext,
+  DryRunMismatch,
+  Op,
+  OpNameTaken,
+  OpNotOwned,
+  PackageOps,
+  RunId,
+  StandingCheckMismatch,
+} from "@civicsmith/kernel-ops";
+import type {
+  ActReader,
+  AssistantCapture,
+  CapturerAsSource,
+  ContainerTooDeep,
+  CopyStated,
+  DirectingAct,
+  EvidenceClass,
+  ImportedEdition,
+  ObservationMalformed,
+  PartOfRegister,
+  Provenance,
+} from "@civicsmith/kernel-provenance";
+import type { RecordHold } from "@civicsmith/kernel-record";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
+import type {
+  Actor,
+  Clock,
+  CorpusScope,
+  ExpungeGround,
+  GroundIncomplete,
+  HoldAnswer,
+  HoldInPlace,
+  HoldUnknown,
+  OwnerReadings,
+  OwnerRebuild,
+  PackageDeclaration,
+  PackageStore,
+  Randomness,
+  Transaction,
+} from "@civicsmith/kernel-store";
+import type { ApplicationShell, Looks, UnderAct } from "@civicsmith/slice-looks";
+
+export type { BrowserStopped, CaptureStopped } from "@civicsmith/intake-capture";
+
+// ---- binding ----
+148:export declare const GATHERING_PACKAGE: PackageDeclaration<CorpusScope>;
+153:export declare const GATHERING_READINGS: OwnerReadings;
+166:export declare const gatheringRebuild: (gathering: Gathering) => OwnerRebuild;
+244:export declare const startGathering: (
+407:export declare const captureAddress: Op<
+454:export declare const captureUnder: (
+464:export declare const CAPTURE_REQUEST_ID: IdKind<"CREQ">;
+561:export declare const askForCapture: Op<
+598:export declare const requestCapture: Op<
+613:export declare const captureRequests: Op<
+631:export declare const retryCaptureRequest: Op<
+646:export declare const withdrawCaptureRequest: Op<
+658:export declare const takeOverCaptureRequest: Op<
+683:export declare const registerNamedRequests: (
+700:export declare const registerRunReader: (gathering: Gathering, reader: RunReader) => Outcome<true, RunReaderRegistered>;
+714:export declare const requestsEnded: (
+738:export declare const requestsUnder: (
+750:export declare const requestsToPause: (
+774:export declare const forgetRequestsUnder: (
+850:export declare const UPLOAD_PART_BYTES: 8_388_608;
+878:export declare const beginUpload: Op<
+907:export declare const putUploadPart: Op<
+928:export declare const finishUpload: Op<
+946:export declare const openUploads: Op<
+954:export declare const abandonUpload: Op<
+965:export declare const uploadReady: (
+973:export declare const spendUpload: (
+985:export declare const recordUncaptured: Op<
+1029:export declare const admitPulled: (
+1059:export declare const admitImported: (
+1085:export declare const admitRegisterPart: (
+1123:export declare const partsOf: Op<
+1139:export declare const fileOnItsOwn: Op<
+1156:export declare const wholenessOf: (
+1164:export declare const pageParts: (gathering: Gathering, document: Id<string>) => readonly PagePart[] | null;
+1250:export declare const archiveEntries: Op<
+1267:export declare const filesInArchive: (
+1284:export declare const forgetGathered: (
+1299:export declare const cutGathered: (
+1333:export declare const GATHERING_ITEMS: readonly [ItemKind<CaptureEndedCode>, ItemKind<RequestPausedCode>];
+=== review
+// The contract of `intake/review`: a held copy read over, and released. It gives the whole view of a document, its
+// versions and its repeats; makes what is worked out of a copy, as its digests, the page as it looked and its links
+// with their verdicts; sets documents aside, releases and retires them; says who did what to one; and keeps what a
+// member or a machine says of one: its origin system, that a posted copy matches it, a signed account, that it may bear
+// on a question.
+//
+// The document itself, its files, its arrivals and its grade are `intake/capture`'s, and a page's parts
+// `intake/gathering`'s. This package has the captured bytes by `keptFiles` of `intake/captured-files`, and gives out
+// nothing of a file but once the record says that its document is in use. It lives in the corpus, and every read is
+// answered under the call's sight, but one that says it is internal.
+
+import type { LinkRecord } from "@civicsmith/found-html-capture";
+import type { Attesting } from "@civicsmith/intake-attestations";
+import type {
+  AddressShortened,
+  CaptureHold,
+  CapturePage,
+  Capturing,
+  Completeness,
+  CopySaid,
+  DocumentCourse,
+  DocumentNotInUse,
+  DocumentUnknown,
+  GradeNote,
+  InformationId,
+  InformationState,
+  NothingCaptured,
+  NotTheCapturer,
+  PageUnreadable,
+  PositionMalformed,
+  Purpose,
+  PurposeUnknown,
+  RegistrationRefused,
+  SourceStatus,
+  WeighingHeld,
+  WordsMalformed,
+} from "@civicsmith/intake-capture";
+import type { FileHold, FilesUnavailable, HeldFrom } from "@civicsmith/intake-captured-files";
+import type { Fetching } from "@civicsmith/intake-fetch";
+import type { Gathering } from "@civicsmith/intake-gathering";
+import type {
+  ArgumentsMalformed,
+  CapabilityMissing,
+  ContributeReader,
+  NotASession,
+} from "@civicsmith/kernel-authority";
+import type { SigningKey } from "@civicsmith/kernel-credentials";
+import type { Branded, Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type {
+  CallContext,
+  DryRunMismatch,
+  ItemOutcome,
+  Op,
+  OpNameTaken,
+  OpNotOwned,
+  PackageOps,
+  StandingCheckMismatch,
+} from "@civicsmith/kernel-ops";
+import type { CorroboratingEdge, Provenance } from "@civicsmith/kernel-provenance";
+import type { EdgeKind, RecordHold, RetirementCited } from "@civicsmith/kernel-record";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
+import type {
+  Actor,
+  Clock,
+  CorpusScope,
+  ExpungeGround,
+  FileStore,
+  HoldAnswer,
+  OwnerReadings,
+  OwnerRebuild,
+  PackageDeclaration,
+  PackageStore,
+  Randomness,
+  Transaction,
+} from "@civicsmith/kernel-store";
+import type { FrontierSource, Looks } from "@civicsmith/slice-looks";
+
+// ---- binding ----
+91:export declare const REVIEW_PACKAGE: PackageDeclaration<CorpusScope>;
+96:export declare const REVIEW_READINGS: OwnerReadings;
+107:export declare const reviewRebuild: (reviewing: Reviewing) => OwnerRebuild;
+172:export declare const startReview: (
+235:export declare const heldDocument: Op<
+244:export declare const heldDocuments: (
+255:export declare const stillWaiting: (reviewing: Reviewing, documents: readonly Id<string>[]) => number | null;
+262:export declare const repeatsOf: Op<
+294:export declare const heldAt: Op<
+317:export declare const newerDocuments: (reviewing: Reviewing) => (document: Id<string>) => readonly Id<string>[] | null;
+353:export declare const companionOf: (
+405:export declare const digestsOf: (
+481:export declare const linksOf: Op<
+502:export declare const linkVerdicts: Op<
+512:export declare const classifyLink: Op<
+531:export declare const registerWatchedReader: (
+549:export declare const linkFrontier: (reviewing: Reviewing) => FrontierSource;
+563:export declare const adjacentFrontier: (reviewing: Reviewing) => FrontierSource;
+606:export declare const heldCaptures: Op<
+635:export declare const setAsideDocuments: Op<
+646:export declare const restoreDocuments: Op<
+667:export declare const asideActsOf: (
+685:export declare const registerContested: (
+718:export declare const reviewForRelease: Op<
+784:export declare const releaseDocuments: Op<
+803:export declare const retireDocument: Op<
+834:export declare const documentStanding: Op<
+866:export declare const suggestHeldCapture: Op<
+882:export declare const heldSuggestions: Op<
+896:export declare const answerSuggestion: Op<
+906:export declare const wantSuggestions: Op<
+916:export declare const suggestionsAnswered: (reviewing: Reviewing) => {
+929:export declare const declareOrigin: Op<
+939:export declare const originReader: (
+955:export declare const originsDeclared: Op<
+977:export declare const corroborateCopy: Op<
+988:export declare const corroborationOf: (
+1013:export declare const addCaptureAccount: Op<
+1023:export declare const captureAccounts: Op<
+1041:export declare const fitLinks: (
+1058:export declare const forgetReviewed: (
+1072:export declare const cutReviewed: (
+=== withholding
+// The contract of `intake/withholding`: what is held back, and what is taken away. It limits a document to named
+// projects, opens it to the team and hands it on; flags what may need redacting, makes the redacted copy and approves
+// it; removes a document that may not be held, and says what was removed and who still holds its bytes; and cuts back
+// the address of a paid result.
+//
+// Each of these acts is one transaction, opened here or, for a cut, by the package that keeps the mark. It judges the
+// whole and then calls what `intake/capture`, `intake/gathering` and `intake/review` hold of it, `intake/attestations`
+// by its one door for each act, and every package above that keeps something, by the slots below. A throw anywhere in
+// it undoes all of it. This package has the captured bytes by `keptFiles` of `intake/captured-files`, for the redactor
+// alone, and gives out none of them. It lives in the corpus, and every read is answered under the call's sight, but one
+// that says it is internal.
+//
+// **The order within an act.** Each judges all that it judges itself before it writes; where a package below then
+// refuses, after something was written, the act undoes the whole transaction and answers that refusal, or for a cut,
+// whose transaction is another's and of which all is judged first, throws. Once an act has committed, the alarm is
+// armed by `armCapture` of `intake/capture`: here, or for a cut by the package that opened the transaction.
+// - An expunging, with what `askHold` of `kernel/store` answered: `PublishedReader`; the forgetters
+// (`registerDocumentForgetter`); `forgetGathered`; `forgetReviewed`; `forgetDocument` of `intake/attestations`;
+// `forgetCaptured`; and this package's own rows.
+// - A cut: `cutArrivals`, `cutGathered`, `cutReviewed`; and, unless the longer address stands whole elsewhere
+// (`AddressShortened.wholeElsewhere`), `cutAddress` of `intake/attestations` and `cutLookAddress` of `slice/looks`.
+// - A limiting: `fitLinks`, then `limitDocuments`. An opening: `openDocuments`, then `fitLinks`.
+
+import type { Redacted, RedactRefusal } from "@civicsmith/found-redaction";
+import type { Attesting } from "@civicsmith/intake-attestations";
+import type {
+  CaptureHold,
+  CapturePage,
+  Capturing,
+  DocumentNotInUse,
+  DocumentUnknown,
+  HeldOpenly,
+  InformationId,
+  LimitRefused,
+  NothingCaptured,
+  NotTheCapturer,
+  PositionMalformed,
+  RegistrationRefused,
+  RemovalClass,
+  WordsMalformed,
+} from "@civicsmith/intake-capture";
+import type {
+  CaptureFeedPosition,
+  DigestMismatch,
+  FileHold,
+  FilesUnavailable,
+  HeldFrom,
+  OverLimit,
+} from "@civicsmith/intake-captured-files";
+import type { Gathering, UploadIncomplete, UploadUnknown } from "@civicsmith/intake-gathering";
+import type { Reviewing } from "@civicsmith/intake-review";
+import type {
+  ActiveMemberReader,
+  ArgumentsMalformed,
+  CapabilityMissing,
+  ConfidentialReader,
+  ContributeReader,
+  EveryProjectReader,
+  JoinedReader,
+  NotASession,
+} from "@civicsmith/kernel-authority";
+import type { Branded, Id, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
+import type {
+  CallContext,
+  DryRunMismatch,
+  ItemOutcome,
+  Op,
+  OpNameTaken,
+  OpNotOwned,
+  PackageOps,
+  StandingCheckMismatch,
+} from "@civicsmith/kernel-ops";
+import type { RestingReader as RestsOnDocuments } from "@civicsmith/kernel-passages";
+import type { Provenance } from "@civicsmith/kernel-provenance";
+import type { RecordHold } from "@civicsmith/kernel-record";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
+import type {
+  Actor,
+  Clock,
+  CorpusScope,
+  ExpungeGround,
+  GroundIncomplete,
+  HoldAnswer,
+  HoldInPlace,
+  HoldUnknown,
+  OwnerReadings,
+  PackageDeclaration,
+  PackageName,
+  PackageStore,
+  Randomness,
+  Transaction,
+} from "@civicsmith/kernel-store";
+import type { Looks } from "@civicsmith/slice-looks";
+
+// ---- binding ----
+107:export declare const WITHHOLDING_PACKAGE: PackageDeclaration<CorpusScope>;
+112:export declare const WITHHOLDING_READINGS: OwnerReadings;
+171:export declare const startWithholding: (
+203:export declare const giveWayToCopy: (
+267:export declare const limitedDocuments: Op<
+291:export declare const openToTeam: Op<
+312:export declare const handOver: Op<
+325:export declare const heldInConfidence: (withholding: WithholdingActs) => ConfidentialReader;
+338:export declare const whoMayOpen: (
+375:export declare const limitToProjects: Op<
+411:export declare const registerRestingReader: (
+496:export declare const flagForRedaction: Op<
+543:export declare const redactionsOf: Op<
+557:export declare const passOverCandidates: Op<
+576:export declare const redactDocument: Op<
+633:export declare const approveRedaction: Op<
+701:export declare const expungeDocument: Op<
+721:export declare const expungedUnderHold: (
+778:export declare const documentsGone: (
+821:export declare const registerPublishedReader: (
+856:export declare const registerDocumentForgetter: (
+906:export declare const cutPaidAddress: (
+938:export declare const WITHHOLDING_ITEMS: readonly [ItemKind<BytesHeldCode>];

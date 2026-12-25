@@ -1,0 +1,132 @@
+(node:22336) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+18rb1g  rule · settled   The marker that says a piece of work is complete is written last
+  in: The work › Operations and scheduling › Recovery from interruption, and overlapping runs (5mwm51): Every platform worth using stops a routine mid-flight; a system that needs its cleanup code to run will lose or duplicate work. How every part that runs unattended survives being stopped at any instant, and how overlapping runs avoid creating anything twice. The common ground states the base rule, that every off-kernel component may be stopped at any instant and recovers by the ordinary path; this holds how it is met.
+  | The marker that says a piece of work is complete is written last. Work without it is inert, invisible to whatever acts on completed work, and visible to a check as unfinished.
+
+2kmeh7  rule · provisional   Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
+  in: The work › Intake and capture › File safety › The capture gate (rz2dje): Capture is unconditional; use waits for a file safety verdict.
+  | Nothing captured is profiled, digested beyond its identity hash, read or extracted until it has a clear file safety verdict. The identity hash is part of capture itself and is computed at once. Completing the capture is not use: finding a page's parts so they can be fetched, cutting an archive into its files, choosing which part of a public register's file to keep, and file safety's own checks run before the verdict and give out no content.
+
+3mddxr  rule · settled   Only a clear verdict releases a captured document to acquisition
+  in: The capture gate
+  | Acquisition sits behind the gate. Only a clear verdict releases a captured document to acquisition, where it is read: profiled and extracted.
+
+57kkxv  rule · settled   An upload is one capture under the digest of the whole file
+  in: The work › Intake and capture › Received material: uploads and the doorbell › Uploads (nrp3hh): What an upload requires, and how it is named and recorded.
+  | An upload is one capture under the digest of the whole file, however many parts it is held in.
+
+5amcbs  rule · settled   A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  in: The work › Intake and capture › Files inside a captured archive (5gt6dr): How the files inside a captured archive are filed, graded and held.
+  | When a file inside a captured archive can be cut out unambiguously, it is filed as a capture of its own under its own digest, and carries the archive's grade and co-attestation unchanged: "never stronger, never weaker."
+
+63h1kb  rule · settled   Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+  in: The work › Content and extraction › Document profile and extraction › Formats › Which files are read, and the size limits a member is told (zq8r64): A member must know, before adding a file, whether it will be read whole. Which kinds of file a team's copy reads, which it holds whole and names until a reader for them is added, and the size limits a member is told before adding a file and what happens to a file over them.
+  why: Reading is never silent or failing: a member knows before adding a file whether it will be read whole.
+  | Before a member adds a file, the add screen states, for each kind, the largest file read whole: documents and text, JSON and XML among them, 100 MB or 5,000 pages; spreadsheets 50 MB or about 1 million rows; images 50 MB; archives 500 MB uploaded. A file within its kind's limit is never refused for its size. A file over it is refused in plain words, with its size and the limit, and is never half-read. A large file within its limit is read in the background, and the member is told when it is done. How much one part of a file may hold has a protective limit, past what ordinary programs produce: one paragraph, note or slide; one part of a deck; a text's headers and footers together; the charts, headers and tables of one sheet of an .xls; and the workbook part of an .xlsx, which lists its defined names. A document over one of these is held whole and named, its reading is refused, and the limit is stated with its figure.
+
+81qzj2  rule · settled   Nothing captured is read, searched, cited or published until it has a file safety verdict
+  in: The capture gate
+  | Nothing captured is read, searched, cited or published until it has a file safety verdict.
+
+9pt351  rule · settled   An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+  in: The work › Operations and scheduling › The one alarm › Reconciling and arming (wth0tp): How the alarm is set to the earliest wake any consumer wants or deleted, how an act that creates work arms it, how it is restored at a start, and the watchdog that keeps it alive.
+  | An act that creates work for a consumer leaves the alarm armed at that consumer's wake, so an idle instance wakes for it.
+
+amzw46  rule · settled   A claim carries its time and expires by itself
+  in: Recovery from interruption, and overlapping runs
+  | A claim carries its time and expires by itself, after longer than the platform would let its holder run. No claim depends on its holder surviving to release it.
+
+b1pq6n  rule · settled   A threat found, or no verdict, leaves the bytes held as evidence and out of use
+  in: The capture gate
+  | A threat found, or no verdict, leaves the bytes held as evidence and out of use. When there is no verdict, including when the scanner is down, the member is told why.
+
+c4p7nt  rule · settled   Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  in: Recovery from interruption, and overlapping runs
+  | Overlapping executions are normal. An operation that can create something first takes a self-expiring claim. The execution that loses records that it yielded, and the next run retries. Read-only operations are never serialized.
+
+ddhejm  design · provisional   Three storage roles: the record, blobs and bulk
+  in: Architecture › Storage and scale › The engine and the storage roles (v1984v): Anticipating a second engine is cheap if it is done in the contract and expensive if it is done in the code. Which engine holds the record, the three roles storage plays (the record, blobs and bulk), and what is decided about them before anything is measured.
+  why: Packages that ask for a role, not an engine, keep the door open to a later engine at almost no cost.
+  | The kernel's storage contract names three roles: the record (transactional), blobs (stored by digest) and bulk (append, scan and aggregate; answers may be slow). A package asks for a role, not an engine. Level 1 implements the first two; the third can be left unbuilt. The record is held in SQLite in storage objects; blobs, such as captured files, are objects in R2 by digest, one bucket at every level; bulk, optional, is Parquet or Iceberg in R2.
+
+dm07e0  rule · settled   Each supporting file of a page is its own capture under its own digest
+  in: The work › Intake and capture › A captured page: its links and its display › Capturing a page so it can be shown (9ya2x2): How a page's supporting files are captured, and the derived copy that shows it as it looked.
+  | Each supporting file of a page (stylesheet, image, font) is its own capture under its own digest.
+
+e7qaa1  rule · settled   What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  in: The work › Intake and capture › One capture, one home › The register (0ccn8m): How bytes are registered to one home, and what is said when held bytes cannot be established.
+  | What cannot be established about held bytes is stated as undetermined with its reason. It is never answered "new" or "missing", and never repaired by guess.
+
+etn4a5  rule · settled   Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  in: The work › Intake and capture › Release, set-aside and redaction › Redaction and expunging (veadnc): How a redaction is made and the original kept, and who acts when material that may not be held is discovered.
+  | Expunge is a named member's act, under the same authority as release and redaction. On discovery, the authorized member takes prompt recorded action, including any legally required reporting. Silent retention is never the answer.
+
+hdw49z  rule · settled   The wait for a scan has no promised length, and the document says that it is waiting and since when
+  in: The capture gate
+  | A capture's scan is queued at capture and starts at the next firing. No length is promised for the wait; the document says that it is waiting for its check and how long it has waited.
+
+j69h1r  rule · settled   An export carries every declared table by its export class, naming what travels without rows
+  in: Common ground › The parties › Teams › Export and leaving › What an export carries, and how it is checked (k3t5xz): What a full export of the working record takes and leaves out, how it travels in pages with its own manifest, how each side checks it, and how it can be rendered in open standards.
+  | The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+
+jar177  rule · settled   The register is keyed by the bytes, and a capture has one home for each circle of readers
+  in: The register
+  | The register is keyed by the bytes. Within one circle of readers a capture has one home: the document that first registered it. The same bytes have one home among what the whole team may see, and one more for each member and each set of named projects they limited them to. No home tells of another to a caller who may not see it, but for the ground and date of a removal on a ground other than confidentiality. Homes opened to the team later stand side by side, the later marked as repeating the earlier.
+
+kgdkx4  design · provisional   The corpus: captures, their text and the text index, team-wide and append-only
+  in: Architecture › Storage and scale › Scopes of the record (b65mjf): The bulk of the record is team-wide and what is strictly per project is small, so the cut the data supports is by kind of data. How the record is divided when it is split across storage objects: by kind of data, into scopes, and how the scopes map to the service levels. The five scopes are a proposal; that the cut is by kind of data, never per project, is settled.
+  why: It is the bulk of the record, and it grows with capture, not with project work.
+  | The corpus holds receipts, held files and their history, extracted text, readings, content and the full-text index. It is team-wide and append-only.
+
+kr2j97  rule · settled   Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  in: Engineering › The coding standard (8d8r8x): The coding standard.
+  why: Workers reuse an isolate across requests and drop unawaited work when a response ends; a clock and randomness passed in make tests deterministic, which keeps tests free of load; foundations built without Workers types stay pure by construction.
+  | No mutable module-level state outlives a request. Every promise is awaited or handed to `waitUntil`. Code reads the clock and draws randomness only through interfaces it is given. Foundations compile without the Workers types.
+
+n8zqgv  rule · settled   Work that has waited longer than one whole cadence of its own goes first
+  in: The work › Operations and scheduling › The one alarm › A consumer's work: its order, its cost and what it shows (d9hd76): How a consumer orders work that exceeds its batch, what a consumer may never pretend, what its running shows and to whom, which clocks hang on the alarm, and what a consumer costs a team.
+  | Any work that has waited longer than one whole cadence of its own goes first. "Priority orders the work and never starves it."
+  | 
+  | There is one exception. A captured file that has never been scanned goes before every scan again, since nobody can use it until then, while a file scanned before stays in use. That has a limit: once a scan again is four weeks past the day it was due, it gets a share of each batch, even while new files wait.
+
+p5p0rd  rule · settled   Every part of the system that runs unattended assumes it can be stopped at any instant
+  in: Recovery from interruption, and overlapping runs
+  why: Every platform worth using stops a routine mid-flight. A system that needs its cleanup code to run will lose or duplicate work.
+  | Every part of the system that runs unattended assumes it can be stopped at any instant, with no cleanup code running.
+
+pnt2q9  rule · settled   Work beyond a consumer's batch is ordered by what it serves
+  in: A consumer's work: its order, its cost and what it shows
+  | Where a consumer's due work exceeds its batch, work is ordered by what it serves: an objective's open gap first, then an aspiration in force, then the longest-waiting. No aspiration ranks above another.
+
+rvqh7x  rule · settled   A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+  in: The work › Content and extraction › Document profile and extraction › Formats › Format entries (xv5ggx): The one place a format is known, how a format is detected, what every entry answers, how its pieces are addressed, and what happens to a document too large or unreadable. A sheet's bound is under Content › Extent.
+  | The bound on a document is its kind's published limit. A file over it is refused before it is added, with its size and the limit. A protective limit inside the standard is set at or beyond what ordinary programs produce, and a file over one is stated with its figure. Nothing is silently truncated.
+
+s3h044  rule · settled   A published size limit counts a megabyte as 1,048,576 bytes, and a file's size is stated in the same unit as its limit
+  in: Which files are read, and the size limits a member is told
+  | A published size limit counts a megabyte as 1,048,576 bytes and a gigabyte as 1,073,741,824. A file's size is stated beside its limit in that same unit, rounded so that a file over the limit never reads as within it.
+
+sdgnch  rule · settled   Each consumer's wake and due are asked afresh at every firing, every arming and every start
+  in: Recovery from interruption, and overlapping runs
+  | Each consumer's wake and due are asked afresh at every firing, every arming and every start, from its owner's durable state.
+
+t6kyg6  rule · settled   Outstanding conditions are re-derived from durable state at the next run
+  in: Recovery from interruption, and overlapping runs
+  | Recovery is the same path as normal operation. Outstanding conditions are re-derived from durable state at the next run. "Nothing needs a repair mode."
+
+w55c14  rule · settled   Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
+  in: Files inside a captured archive
+  | Archives are opened automatically on capture, within published limits: an archive of up to 500 MB as uploaded and 2 GB unpacked, each file inside within its own kind's limit. ZIP, TAR, GZ and 7z archives are opened; RAR archives are not. Their files are held for review beside the archive. A single file compressed as .bz2, .xz or .zst is opened as an archive of one file, and a TAR so compressed as a TAR. An archive with something after its end is refused whole.
+
+xxbrrr  rule · settled   Every capture is queued for scanning from its receipt, each file cut from an archive as its own
+  in: The work › Intake and capture › File safety › What file safety never changes (sg8dbs): What a scan may never touch, what is scanned, and how a verdict is recorded and read.
+  | Every capture is queued for scanning from its receipt, including each file cut from an archive, which is scanned, graded, held and released as its own file.
+
+9rk3s8  package · settled   `intake/captured-files`: the bytes of what is captured
+  in: Architecture › Packages and their contracts › Slice packages › Intake and content (ywmjnp): How documents arrive and become content. One family of packages for intake (fetching, capture, file safety, sources, acquisition), and content, the unit everything cites.
+  why: Together with `intake/capture` it passes the size that a contract is held to.
+  | Each captured file under its digest, whole or as its parts come: what it is, its kind's limit, which document names it, and when it is cleared. It knows a document by its id alone. The bytes leave it for `intake/file-safety`, and for the packages that file, make and withhold documents, which keep the rule of a file's use.
+  properties: tier=slices (from hdn4pz)
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record

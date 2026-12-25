@@ -1,0 +1,38 @@
+mt8r1v  group · settled   The profile and the path to a reading
+  in: The work › Content and extraction › Document profile and extraction (ewcafk): Nothing can be cited, searched or connected until a document has text and a reading. Everything from content upward rests on this construct. The document profile is the record's dated opinion of what a captured document is: how it was built, what kind of thing it is, and what format its bytes are in. Extraction is how those bytes become readable text and a reading of what the document contains, with a stated account of how each piece of text was produced and how far it can be trusted. Every judgment here is derived, revisable and attributed to the rule that made it. None rewrites the captured bytes.  This is where the record is most easily made to claim more than it holds: a scan read as if it were the publisher's text, a failed reader reported as an emptied page, a byte difference reported as a change of substance. The domain is not finished revealing itself: "The measure of this framework is not coverage. It is the cost of absorbing the next surprise." The construct exists to keep that cost small.  Here: the invariants; recognizers and the profile; regions, digests and fidelity; change between captures; content types and monitoring contracts; formats; the tiers that produce text; and reading provenance. The text chain, its cap and calibration are under Content: the unit the record points at › The text chain.
+  | What the profile records on a capture, the path from capture to reading, what the stack axis may say over extracted text, what the assistant may propose here, and the limits the sources state.
+
+hgs6js  convention · settled   Profile
+  in: The profile and the path to a reading
+  | What the record believes a capture is. A dated opinion, stored on the capture, with the recognizer, version, confidence and signals behind it.
+
+0bp6a8  rule · settled   Every classification records its recognizer, version, confidence, signals and time, on the capture
+  in: The profile and the path to a reading
+  | Every classification records which recognizer, which version, what confidence, on what signals, when, and what it normalized or extracted. It is written onto the capture.
+
+xrh45y  rule · settled   The stack axis run over extracted text is advisory context, never a verdict about the document
+  in: The profile and the path to a reading
+  | The stack axis is a question about the served bytes. Run over extracted text, its answer is advisory context for the content-type pass, never a verdict about the document and never a substitute for the capture's own profile.
+
+dr9exe  design · settled   From capture to reading
+  in: The profile and the path to a reading
+  | The path is capture, then a file safety verdict, then profile, then reading, then observation. Only a clear verdict releases a capture to profiling and reading. A capture is profiled on each axis: the stack recognizer says how it was built, the format entry says what its bytes are, and the content type says what kind of thing it is. Text is produced by the format entry and, where needed, the two workers. The content type's reader runs over that text and produces the reading. A later, better recognizer can find every judgment a worse one made and revise everything downstream of it.
+
+0z3x76  design · provisional   What the assistant may propose in extraction
+  in: The profile and the path to a reading
+  | The extraction half of the assistant's Extract role: a proposed citable passage over existing text; a candidate for the on-point passage of a connection; a proposed reading, carrying an AI step in its chain; a proposed table structure, once an engine is measured; and cleaned text as a further derivation. Each is labeled, held apart, and never counted as extraction coverage. The role's rules are under The parties › The assistant.
+
+pvnzgn  rule · open   Only three host stacks are measured
+  in: The profile and the path to a reading
+  | Only three host stacks are measured.
+
+nj0an9  rule · open   Restricted material is a stated limitation, not a design
+  in: The profile and the path to a reading
+  | Restricted material (statutory redactions, confidential-source material, a document published in error and withdrawn) is a stated limitation, not a design.
+
+rzcxsc  rule · settled   With no jurisdiction profile set, a copy recognizes local documents through every profile it holds
+  in: The profile and the path to a reading
+  why: A copy that has not chosen its place still recognizes local documents, rather than none.
+  | A copy with no jurisdiction profile set recognizes local documents through the combined view of every profile it holds, test profiles excepted. This is lasting behavior, not a stopgap.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record

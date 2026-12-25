@@ -1,0 +1,467 @@
+ *  statement that reads them), held where the hold is and in each team-wide scope, as their front matter holds them
+ *  now; or refuses as `readBundle` does. A dependent in a project's scope is read only through a hold opened on that
+ *  project. */
+// canon: qa6me6
+export const dependentsOf: (
+  hold: RecordHold,
+  ctx: CallContext,
+  bundle: Id<string>,
+) => Outcome<readonly DerivedEdge[], BundleUnknown>;
+
+/** An edge read from its target's side: the bundle that holds it, and the edge. Derived from what dependents hold,
+ *  never kept by hand. */
+// canon: qa6me6
+export type DerivedEdge = { readonly from: Id<string>; readonly edge: Edge };
+
+/** Takes a package's hold, the call's context and any id, and answers whether it is held and the call's sight may see
+ *  it: a bundle looked for where the hold is and then in each team-wide scope, with the sight applied as `readBundle`
+ *  applies it, a restriction included; or a row of a registered row kind, through its owner's resolver given the
+ *  call's context. Writes nothing. A bundle held in another project's scope is reached only through a hold opened on
+ *  that project, and a project-scoped hold not opened on one reaches no bundle, as `onProject` promises; a row is
+ *  answered through any hold. */
+// canon: ckmj2n, jppjc8
+export const heldAndVisible: (
+  hold: RecordHold,
+  ctx: CallContext,
+  id: Id<string>,
+) => Outcome<HeldBundle | HeldRow, IdUnknown>;
+
+/** No bundle of that id is held where the hold is or in a team-wide scope, and no row of a registered row kind is held
+ *  under it; or the caller may not see it; or it was removed by a gated deletion. These are not told apart. */
+export type IdUnknown = "id_unknown";
+
+/** The state entered is retired and a live edge from a bundle the caller may see cites the bundle; the detail names
+ *  those citing bundles. The citation is withdrawn first, by the path its kind has. The edges read are those held
+ *  where the hold is, in each team-wide scope and in the scope of every project the caller sees. A revision through
+ *  `promote` that enters a retired state is refused by the gate alike, with `checks_failed`.
+ *
+ *  A live citer the caller may not see, one held in the scope of a project it does not see or a bundle restricted to
+ *  projects none of which it sees, is counted nowhere (`jppjc8` over `gse9ge`'s protection, which the flag keeps), and
+ *  a refusal on account of others says nothing of it. It does not refuse the retirement, which, when every live citer
+ *  is out of the caller's sight, lands, and each such citer held where the hold is is flagged in the same commit, with
+ *  the cause `source_status` and the retired bundle as its source, so that those who see it re-evaluate what it rests
+ *  on. One held in another scope is not flagged by that commit, as a cascade's dependents held in another scope are
+ *  not: every retirement in a team-wide scope is kept in the feed of cascades (`cascadesSetOff`), whose replay there
+ *  flags it. */
+// canon: gse9ge, jppjc8, cqpe2q
+export type RetirementCited = "retirement_cited";
+
+/** Takes a package's hold, the call's context and a bundle's id, and returns the bundle's state surface as the
+ *  context's sight allows it, or refuses. Reads are open to every package; each applies the caller's sight. The bundle
+ *  is looked for where the hold is and then in each team-wide scope, as `heldAndVisible` looks; a bundle in another
+ *  project's scope is reached only through a hold opened on that project, and a project-scoped hold not opened on one
+ *  reaches none. `readFile`, `bundleHistory`, `dependentsOf` and `annotationsOf` reach a bundle as this does. */
+// canon: ckmj2n, s12nnt
+export const readBundle: (
+  hold: RecordHold,
+  ctx: CallContext,
+  bundle: Id<string>,
+) => Outcome<BundleView, BundleUnknown>;
+
+/** Takes a package's hold and a row's order in one of that package's own lists (a whole number from 0; any other is a
+ *  defect and throws), and returns the position a reader is shown for it, which tells neither the order nor how many
+ *  rows lie between it and another; `null` until the hold's scope has recorded its first change, before which the
+ *  package has no bundle for a row to be about. Made under a key the scope keeps, and each package's own: the same
+ *  order gives the same position at every call, and another in another package. It is for a list whose rows some reader
+ *  may not see. */
+// canon: dcw5xt, m3nb22
+export const positionShown: (hold: RecordHold, order: number) => number | null;
+
+/** Takes a package's hold and a position `positionShown` gave that package in the hold's scope, and returns the row's
+ *  order, or `null` for a number that is no position. A number made up reads as an order no row need have. */
+// canon: dcw5xt
+export const positionRead: (hold: RecordHold, position: number) => number | null;
+
+---- what they refer to
+
+export type {
+  AuditCheckSpec,
+  AuthoredWriter,
+  BaseUnknown,
+  Branch,
+  BranchUnknown,
+  BundleType,
+  BundleView,
+  BytesProbe,
+  CaptureMoved,
+  CaptureUnknown,
+  CascadeEvent,
+  Change,
+  ChangeKind,
+  CheckId,
+  CheckMalformed,
+  CheckReader,
+  CheckSpec,
+  CheckSubject,
+  ChecksFailed,
+  CheckTaken,
+  CorrectionUnauthored,
+  CreationNotLowest,
+  DateMoved,
+  DigestMismatch,
+  DocumentMissing,
+  DocumentUnreadable,
+  Edge,
+  EdgeKind,
+  EdgeKindMalformed,
+  EdgeKindTaken,
+  EdgeStatus,
+  ErrorSeverity,
+  EveryProjectReader,
+  EveryStamp,
+  ExpungedEntry,
+  FeedPosition,
+  FieldName,
+  FieldsUndeclared,
+  FileAsked,
+  FileOversize,
+  FileReference,
+  FileReferencesReader,
+  FileReferencesRegistered,
+  Finding,
+  FindingCode,
+  FocusMisplaced,
+  FocusReader,
+  FocusReaderRegistered,
+  FocusUnknown,
+  FocusUnregistered,
+  GatedDeletion,
+  HeldFile,
+  IdHeld,
+  IdUnallocated,
+  InlineFile,
+  Invariant,
+  KindNotDeclared,
+  LargeFile,
+  MechanicalOperation,
+  MechanicalWriter,
+  NotAccretive,
+  OperationMalformed,
+  OperationTaken,
+  ParticipantCorrected,
+  PassageRef,
+  PathMalformed,
+  Projector,
+  ProjectorPlace,
+  ProjectorTaken,
+  ProjectReader,
+  ProjectReaderRegistered,
+  ProjectsUnreadable,
+  RecordHold,
+  RecordKernel,
+  RecordPackageBound,
+  ReleaseEntry,
+  ReleaseJudge,
+  ReleaseJudgeMisplaced,
+  ReleaseJudgeRegistered,
+  ReplayUnsighted,
+  RestrictionEntry,
+  RestrictionJudge,
+  RestrictionJudgeMisplaced,
+  RestrictionJudgeRegistered,
+  RestrictionMalformed,
+  RestrictionMisplaced,
+  RestrictionNotProject,
+  RestrictionUnseen,
+  Revision,
+  RowKindTaken,
+  RowResolver,
+  SchemasOutOfOrder,
+  ScopesEmpty,
+  SourceStatus,
+  StampChanged,
+  StateEntry,
+  StateMachine,
+  StateMalformed,
+  StateName,
+  StateUnlisted,
+  SubstantiveAnnotation,
+  TeamReader,
+  TeamReaderRegistered,
+  TeamUnreadable,
+  TeamUnstated,
+  Transition,
+  TypeDuplicated,
+  TypeNotOwned,
+  TypeSchema,
+  TypeTaken,
+  UpstreamRetraction,
+  UseHeld,
+  UseReader,
+  UseReaderRegistered,
+  UseReleased,
+  UsesUnreadable,
+  VersionKey,
+  WarningSeverity,
+  Writer,
+} from "@civicsmith/kernel-record-declared";
+
+/** No bundle of that id is held where the hold reaches, or the caller may not see it (its project's, or, for a
+ *  team-wide bundle restricted to named projects and not released, none of them, is in the caller's sight), or it was
+ *  removed by a gated deletion; the three are not told apart. A deleted bundle's history stays readable through
+ *  `bundleHistory`. */
+export type BundleUnknown = "bundle_unknown";
+
+export type {
+  AuditCheckSpec,
+  AuthoredWriter,
+  BaseUnknown,
+  Branch,
+  BranchUnknown,
+  BundleType,
+  BundleView,
+  BytesProbe,
+  CaptureMoved,
+  CaptureUnknown,
+  CascadeEvent,
+  Change,
+  ChangeKind,
+  CheckId,
+  CheckMalformed,
+  CheckReader,
+  CheckSpec,
+  CheckSubject,
+  ChecksFailed,
+  CheckTaken,
+  CorrectionUnauthored,
+  CreationNotLowest,
+  DateMoved,
+  DigestMismatch,
+  DocumentMissing,
+  DocumentUnreadable,
+  Edge,
+  EdgeKind,
+  EdgeKindMalformed,
+  EdgeKindTaken,
+  EdgeStatus,
+  ErrorSeverity,
+  EveryProjectReader,
+  EveryStamp,
+  ExpungedEntry,
+  FeedPosition,
+  FieldName,
+  FieldsUndeclared,
+  FileAsked,
+  FileOversize,
+  FileReference,
+  FileReferencesReader,
+  FileReferencesRegistered,
+  Finding,
+  FindingCode,
+  FocusMisplaced,
+  FocusReader,
+  FocusReaderRegistered,
+  FocusUnknown,
+  FocusUnregistered,
+  GatedDeletion,
+  HeldFile,
+  IdHeld,
+  IdUnallocated,
+  InlineFile,
+  Invariant,
+  KindNotDeclared,
+  LargeFile,
+  MechanicalOperation,
+  MechanicalWriter,
+  NotAccretive,
+  OperationMalformed,
+  OperationTaken,
+  ParticipantCorrected,
+  PassageRef,
+  PathMalformed,
+  Projector,
+  ProjectorPlace,
+  ProjectorTaken,
+  ProjectReader,
+  ProjectReaderRegistered,
+  ProjectsUnreadable,
+  RecordHold,
+  RecordKernel,
+  RecordPackageBound,
+  ReleaseEntry,
+  ReleaseJudge,
+  ReleaseJudgeMisplaced,
+  ReleaseJudgeRegistered,
+  ReplayUnsighted,
+  RestrictionEntry,
+  RestrictionJudge,
+  RestrictionJudgeMisplaced,
+  RestrictionJudgeRegistered,
+  RestrictionMalformed,
+  RestrictionMisplaced,
+  RestrictionNotProject,
+  RestrictionUnseen,
+  Revision,
+  RowKindTaken,
+  RowResolver,
+  SchemasOutOfOrder,
+  ScopesEmpty,
+  SourceStatus,
+  StampChanged,
+  StateEntry,
+  StateMachine,
+  StateMalformed,
+  StateName,
+  StateUnlisted,
+  SubstantiveAnnotation,
+  TeamReader,
+  TeamReaderRegistered,
+  TeamUnreadable,
+  TeamUnstated,
+  Transition,
+  TypeDuplicated,
+  TypeNotOwned,
+  TypeSchema,
+  TypeTaken,
+  UpstreamRetraction,
+  UseHeld,
+  UseReader,
+  UseReaderRegistered,
+  UseReleased,
+  UsesUnreadable,
+  VersionKey,
+  WarningSeverity,
+  Writer,
+} from "@civicsmith/kernel-record-declared";
+
+/** A bundle held and seen: its type, the project it is recorded under (or `null`), whether its live version is released
+ *  for use (`UseReader`; always, where it holds no large file), and, while it is not, why. Both are judged each time
+ *  they are read from the value, not when it was made, so a caller that asks only whether the bundle is seen pays
+ *  nothing for them. A new citation of a bundle not in use is refused by the package that takes it; reading a fact
+ *  already held on it is not. The answer can be withdrawn, so nobody stores it. A document in use may still be one
+ *  nothing can be cited from now (`NotCitable`), which `readPassage` alone tells. */
+export type HeldBundle = {
+  readonly held: "bundle";
+  readonly type: ObjectTypeName;
+  readonly project: Id<string> | null;
+  readonly inUse: boolean;
+  readonly heldFor: ForeignCode | UsesUnreadable | null;
+};
+
+/** A row of a registered row kind, held and seen: the package that holds it. */
+export type HeldRow = { readonly held: "row"; readonly owner: PackageName };
+
+export type {
+  AuditCheckSpec,
+  AuthoredWriter,
+  BaseUnknown,
+  Branch,
+  BranchUnknown,
+  BundleType,
+  BundleView,
+  BytesProbe,
+  CaptureMoved,
+  CaptureUnknown,
+  CascadeEvent,
+  Change,
+  ChangeKind,
+  CheckId,
+  CheckMalformed,
+  CheckReader,
+  CheckSpec,
+  CheckSubject,
+  ChecksFailed,
+  CheckTaken,
+  CorrectionUnauthored,
+  CreationNotLowest,
+  DateMoved,
+  DigestMismatch,
+  DocumentMissing,
+  DocumentUnreadable,
+  Edge,
+  EdgeKind,
+  EdgeKindMalformed,
+  EdgeKindTaken,
+  EdgeStatus,
+  ErrorSeverity,
+  EveryProjectReader,
+  EveryStamp,
+  ExpungedEntry,
+  FeedPosition,
+  FieldName,
+  FieldsUndeclared,
+  FileAsked,
+  FileOversize,
+  FileReference,
+  FileReferencesReader,
+  FileReferencesRegistered,
+  Finding,
+  FindingCode,
+  FocusMisplaced,
+  FocusReader,
+  FocusReaderRegistered,
+  FocusUnknown,
+  FocusUnregistered,
+  GatedDeletion,
+  HeldFile,
+  IdHeld,
+  IdUnallocated,
+  InlineFile,
+  Invariant,
+  KindNotDeclared,
+  LargeFile,
+  MechanicalOperation,
+  MechanicalWriter,
+  NotAccretive,
+  OperationMalformed,
+  OperationTaken,
+  ParticipantCorrected,
+  PassageRef,
+  PathMalformed,
+  Projector,
+  ProjectorPlace,
+  ProjectorTaken,
+  ProjectReader,
+  ProjectReaderRegistered,
+  ProjectsUnreadable,
+  RecordHold,
+  RecordKernel,
+  RecordPackageBound,
+  ReleaseEntry,
+  ReleaseJudge,
+  ReleaseJudgeMisplaced,
+  ReleaseJudgeRegistered,
+  ReplayUnsighted,
+  RestrictionEntry,
+  RestrictionJudge,
+  RestrictionJudgeMisplaced,
+  RestrictionJudgeRegistered,
+  RestrictionMalformed,
+  RestrictionMisplaced,
+  RestrictionNotProject,
+  RestrictionUnseen,
+  Revision,
+  RowKindTaken,
+  RowResolver,
+  SchemasOutOfOrder,
+  ScopesEmpty,
+  SourceStatus,
+  StampChanged,
+  StateEntry,
+  StateMachine,
+  StateMalformed,
+  StateName,
+  StateUnlisted,
+  SubstantiveAnnotation,
+  TeamReader,
+  TeamReaderRegistered,
+  TeamUnreadable,
+  TeamUnstated,
+  Transition,
+  TypeDuplicated,
+  TypeNotOwned,
+  TypeSchema,
+  TypeTaken,
+  UpstreamRetraction,
+  UseHeld,
+  UseReader,
+  UseReaderRegistered,
+  UseReleased,
+  UsesUnreadable,
+  VersionKey,
+  WarningSeverity,
+  Writer,
+} from "@civicsmith/kernel-record-declared";
+
+not shown, of this contract: UsesUnreadable
+of other contracts: kernel/record-declared RecordHold Edge BundleView UsesUnreadable, kernel/ops CallContext ForeignCode, kernel/grammar Id Outcome ObjectTypeName, kernel/store PackageName

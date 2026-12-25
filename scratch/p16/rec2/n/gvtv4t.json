@@ -1,0 +1,106 @@
+[
+  {
+    "id": "nayrfd9vb",
+    "package": "gvtv4t",
+    "kind": "requirement",
+    "subject": "j69h1r",
+    "since": "c6b88sc25",
+    "sources": [
+      "c6b88sc25"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:46:22.110Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c6b88sc25",
+    "diff": {
+      "before": {
+        "key": "j69h1r",
+        "parent": "k3t5xz",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An export carries every declared table by its export class, naming what travels without rows",
+        "why": "",
+        "body": "The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.",
+        "status": "current"
+      },
+      "after": {
+        "key": "j69h1r",
+        "parent": "k3t5xz",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An export carries every declared table by its export class, naming what travels without rows",
+        "why": "",
+        "body": "The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c6b88sc25",
+          "reason": "Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/find/test/workers/upkeep.cases.ts",
+          "line": 132,
+          "declaration": "Cases.a copy put back has its index made again from what was put back, and comes to the same however often it is asked"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ny21zkmha",
+    "package": "gvtv4t",
+    "kind": "requirement",
+    "subject": "vvz646",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "vvz646",
+        "parent": "cn8n77",
+        "pos": 7,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Text below the OCR floor is never indexed",
+        "why": "",
+        "body": "Text below the OCR floor is never indexed.",
+        "status": "current"
+      },
+      "after": {
+        "key": "vvz646",
+        "parent": "cn8n77",
+        "pos": 7,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Text below the OCR floor is never indexed",
+        "why": "",
+        "body": "Text below the OCR floor is never indexed. Until a floor is measured there is none: what an engine read above the legibility limit is kept, shown and labeled.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  }
+]

@@ -1,0 +1,64 @@
+dwprqp  group · settled   Change between captures
+  in: The work › Content and extraction › Document profile and extraction (ewcafk): Nothing can be cited, searched or connected until a document has text and a reading. Everything from content upward rests on this construct. The document profile is the record's dated opinion of what a captured document is: how it was built, what kind of thing it is, and what format its bytes are in. Extraction is how those bytes become readable text and a reading of what the document contains, with a stated account of how each piece of text was produced and how far it can be trusted. Every judgment here is derived, revisable and attributed to the rule that made it. None rewrites the captured bytes.  This is where the record is most easily made to claim more than it holds: a scan read as if it were the publisher's text, a failed reader reported as an emptied page, a byte difference reported as a change of substance. The domain is not finished revealing itself: "The measure of this framework is not coverage. It is the cost of absorbing the next surprise." The construct exists to keep that cost small.  Here: the invariants; recognizers and the profile; regions, digests and fidelity; change between captures; content types and monitoring contracts; formats; the tiers that produce text; and reading provenance. The text chain, its cap and calibration are under Content: the unit the record points at › The text chain.
+  | How the record assesses change between two captures of one address: one entry point in layers, the trail, confirmations, how an outcome is graded, and the shared catalog of change kinds. Monitoring itself, and what ages an expectation, belong to Standing intent and monitoring.
+
+36mq7q  convention · settled   Observation
+  in: Change between captures
+  | What the record believes happened between two captures or at one moment: a change, a confirmation or a connection. Dated and attributed. The word is used in other senses elsewhere, among them the dated note that a re-capture creates.
+
+ks48kh  convention · settled   Confirmation
+  in: Change between captures
+  | A dated first-party statement that a source still serves what the record holds. The word is used in another sense elsewhere: a member confirming a fact.
+
+h3c4k6  rule · settled   Change between two captures of one address is assessed by one entry point, in layers
+  in: Change between captures
+  | Change between two captures of one address is assessed by one entry point, in layers. Each layer is cheap next to the one after it and may settle the question.
+
+r63ywg  rule · settled   Every result of a change check carries a trail saying where the reasoning stopped
+  in: Change between captures
+  why: A verdict whose depth is invisible cannot be audited.
+  | Every result carries a trail saying where the reasoning stopped.
+
+jv4qyf  rule · settled   Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
+  in: Change between captures
+  why: This layer produces most of the record's evidence about a watched source.
+  | Identical bytes are recorded as a confirmation. This layer is not a shortcut; it produces most of the record's evidence about a watched source. "Nothing changed" is dated first-party evidence and is stored.
+
+6ktk56  rule · settled   A confirmation survives a change: on a list, what did not move is still reported
+  in: Change between captures
+  | A confirmation survives a change: on a list, what did not move is still reported.
+
+2x3pt2  rule · settled   When only machinery moved the answer is "unchanged", when only furniture moved "restyled", and both are confirmations
+  in: Change between captures
+  | When only machinery moved, the answer is "unchanged". When only furniture moved, it is "restyled". Both are confirmations.
+
+6c70ab  rule · settled   When the stack was only likely, the answer is "undetermined"
+  in: Change between captures
+  | When the stack was only likely, the answer is "undetermined". The record declines to say the substance is unchanged.
+
+ah7554  rule · settled   A shell with stable bytes and absent content is "unwatchable", and a check on a shell grades no change
+  in: Change between captures
+  | A shell whose bytes are stable and whose content is absent is "unwatchable", and the record says so. A check on a shell grades no change, whether its bytes moved or not. A shell address that is gone still reads as removed.
+
+w40nt5  rule · settled   An outcome is graded once as significant, a notice or routine, and whether it is meaningful is derived from that grade
+  in: Change between captures
+  | An outcome is graded once as significant (a member should look), a notice (recorded, shown on request) or routine (the source doing its normal business). Whether it is meaningful is derived from that grade and never stored beside it.
+
+j44fan  rule · settled   Change kinds come from one shared catalog
+  in: Change between captures
+  | Change kinds come from one shared catalog, never from names invented inside a content type.
+
+f39rqx  design · settled   How change is assessed, layer by layer
+  in: Change between captures
+  | | Layer | Question | Settles when |
+  | |---|---|---|
+  | | 1 | Which stack? | Never; nothing below is trustworthy without it. A shell exits here as unwatchable |
+  | | 2 | Is any byte different? | Identical bytes: a confirmation |
+  | | 3 | Is the difference noteworthy? | Only machinery or only furniture moved; or the stack was not certain |
+  | | 4 | What type of content? | Never; it selects who answers layer 5 |
+  | | 5 | Is the change meaningful for that type? | Usually |
+  | | 6 | What does it connect to? | Terminal |
+  | 
+  | Most checks on a watched source end at layer 2 or 3, and each of those ends in a confirmation.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record

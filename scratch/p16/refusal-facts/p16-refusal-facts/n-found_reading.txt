@@ -1,0 +1,29 @@
+nc94tqyb9  flaw  PageUnread  (open)
+  from: report by vm:4654 2026-12-25T06:41:06.185Z
+      What goes wrong: this contract has no way to say that the PDF worker was asked for a page of an unencrypted PDF and failed for a cause that may pass (it could not be reached, or ended). `worker-failed` speaks of that worker only for an encrypted document; for any other its failure "leaves tier 1's text standing", so the page is `undecoded`, which `unreadStands` holds as settled. Such a page is then told as one that no later reading may read better.
+      
+      What it breaks: `owed` of `UnreadItem` in `intake/acquisition` ("whether a later reading may read it"), and by its likeness cacyfj: with the worker absent the same page is listed for a later read; with the worker broken for an hour it isn't.
+      
+      How sure: read in the contract, and stated by the unit that built pull request 405; not run.
+      
+      Who mends it, and when: a job of its own in `found/reading`. The code of wave 6 doesn't wait for it: a member who asks for the whole document again has the worker asked anew.
+
+ne0rqxjts  flaw  ReadPart  (open)
+  from: report by vm:30693 2026-12-25T07:02:35.435Z
+      What goes wrong: of the ways a page can be read, `ReadPart` gives an OCR engine's part its letter and its calibration (`cap`, `calibration`), and a model's none. So a page transcribed by a model whose accuracy has been measured still carries no letter, and its cap stays undetermined for good.
+      
+      What it breaks: t9nges, text the AI read from a picture of a page is graded undetermined "until its accuracy is measured"; bfr9fv, by which such a step carries a letter with a calibration behind it; and `recordCalibration` of `intake/acquisition`, "what is read from then on carries it".
+      
+      What should stand: the caller is asked for the live calibration of the model and version that answered, as it is of an OCR engine, and the model's part names its letter and that calibration.
+      
+      How sure: read in the contract; not run.
+      
+      Who mends it, and when: a job of its own in `found/reading`, before `slice/assistant` fills `registerTranscriber`. Until then no page is transcribed, so no text is without its letter.
+
+n98w20rpg  requirement  r90enf  A region read below the floor is undetermined, and its text is discarded  (open)
+  change c774ah494: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      A region read below the floor is undetermined. Its text is discarded: not kept beside a flag, and not indexed.
+    body now:
+      A region read below the floor is undetermined. Its text is discarded: not kept beside a flag, and not indexed. Until a floor is measured there is none: what an engine read above the legibility limit is kept, shown and labeled.
+  cited at: packages/found/reading/contract.ts (PageUnread), packages/found/reading/contract.ts (OcrText), packages/found/reading/src/machine/begin.ts (figureRefused), packages/found/reading/src/rules/completeness.ts (unreadStands.below-floor), packages/found/reading/src/rules/ocr.ts (ocrText), packages/found/reading/src/rules/picture.ts (readPicture), packages/found/reading/test/machine-pictures.test.ts (lines under the floor, without a rectangle or of another page are no text of the page), packages/found/reading/test/machine-state.test.ts (a figure that is none is refused as the reading begins, before a stored state could lose it), packages/found/reading/test/rules-ocr.test.ts (lines at or above the floor are the page's text; those below it are gone, their words counted), packages/found/reading/test/rules-ocr.test.ts (a page whose every line is below the floor, or that has none, is empty)

@@ -1,0 +1,69 @@
+npjqhxfv2  requirement  9gnsh8  Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition  (open)
+  change c0fh9v5cb: Harvest map §6 item 559 (Bob, 25 December 2026, on qw3xp18ne): a document that must go from a published case is removed there with a note of what was done and why; the edition's conclusions aren't changed, copies elsewhere aren't reclaimed, and other teams are encouraged to rely on the next edition. That a removed document is refused when it is brought again, points (1) and (2), is the session's decision under item 494, not Bob's words.
+  new entry:
+    title:
+      Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      A published edition's conclusions stay as they were, even where the evidence for them is gone.
+    body:
+      Another team that would build its own case on a published edition from which a document was removed is told that it was removed, and why. It is told that the edition's conclusions weren't changed, though it may no longer be able to support them from what the edition still carries. It is encouraged to rely instead on the next edition, which may have come to different conclusions without the document.
+  cited at: (nowhere in this package)
+
+n6xpdrayy  requirement  rmtktn  The consequences of a change are written before the record of the change  (open)
+  change cd51af6ta: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/public-docket/CLAUDE.md (package)
+
+n8gypw6h2  requirement  x6f6q1  `slice/public-docket`: what happened to a published case  (open)
+  change cd51af6ta: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      The entries of a published case's docket and all that an entry does: the stamps it puts, what it withdraws, what a court's order withholds and when that ended, and what was unlawful to hold. The published editions and their files are `slice/publication`'s. Until `slice/publication` is split, this package only passes on items of that one, and implements the same entries.
+    body now:
+      The entries of a published case's docket and all that an entry does: the stamps it puts, what it withdraws, what a court's order withholds and when that ended, what was deleted for cause, and which documents an order names or were unlawful to hold. Editions and entries are both judged by it. No signature covers three things it keeps beside the entries, and it shows them to no reader: which document an entry brings, of which bytes a published document is and which archives hold them, and that an owner let one in again. The published editions and their files are `slice/publication`'s.
+  cited at: packages/slice/public-docket/CLAUDE.md (package)
+
+n924j4j3c  requirement  d9hd76  A consumer's work: its order, its cost and what it shows  (open)
+  change cd51af6ta: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+n99131cye  requirement  fp4kz9  What the case file holds  (open)
+  change cd51af6ta: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nbthb9zfe  requirement  yp24rn  Publication is one-way, and what crosses  (open)
+  change cd51af6ta: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+ne2ryfg5h  requirement  9q422r  Withdrawal  (open)
+  change cd51af6ta: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/public-docket/CLAUDE.md (package)
+
+ne6jft954  requirement  34qcye  One-way publication and editions  (open)
+  change cd51af6ta: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/public-docket/CLAUDE.md (package)
+
+nfrw68r1t  requirement  5mwm51  Recovery from interruption, and overlapping runs  (open)
+  change cd51af6ta: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nq36z96t9  requirement  22ezgr  A case and its findings  (open)
+  change cd51af6ta: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nysb1r2bp  requirement  m6fqwb  A large case file is split into fingerprinted parts, never trimmed  (open)
+  change cd51af6ta: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)

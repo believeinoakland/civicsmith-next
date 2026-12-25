@@ -1,0 +1,63 @@
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/archive-worker/src/client.ts(231,49): error TS2304: Cannot find name 'TextDecoder'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/archive-worker/src/wire.ts(77,25): error TS2304: Cannot find name 'TextDecoder'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/contract.ts(162,18): error TS2304: Cannot find name 'ReadableStream'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/contract.ts(284,18): error TS2304: Cannot find name 'ReadableStream'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/contract.ts(597,47): error TS2304: Cannot find name 'Request'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/contract.ts(597,65): error TS2304: Cannot find name 'Response'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/contract.ts(675,14): error TS2304: Cannot find name 'Request'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/contract.ts(679,47): error TS2304: Cannot find name 'Response'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/agree.ts(14,38): error TS2304: Cannot find name 'crypto'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/agree.ts(18,21): error TS2304: Cannot find name 'crypto'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/agree.ts(19,31): error TS2304: Cannot find name 'crypto'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/agree.ts(24,21): error TS2304: Cannot find name 'crypto'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/client.ts(107,17): error TS2304: Cannot find name 'Response'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/client.ts(113,11): error TS2304: Cannot find name 'Request'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/client.ts(134,83): error TS2304: Cannot find name 'ReadableStream'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/client.ts(135,14): error TS2304: Cannot find name 'ReadableStream'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/client.ts(137,18): error TS7006: Parameter 'to' implicitly has an 'any' type.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/client.ts(325,15): error TS2304: Cannot find name 'Response'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/client.ts(328,11): error TS2304: Cannot find name 'Request'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/client.ts(364,12): error TS2304: Cannot find name 'Request'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/client.ts(386,25): error TS2552: Cannot find name 'Headers'. Did you mean 'headers'?
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/client.ts(391,46): error TS2552: Cannot find name 'Request'. Did you mean 'request'?
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/codec.ts(5,50): error TS2304: Cannot find name 'TextEncoder'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/codec.ts(6,58): error TS2304: Cannot find name 'TextDecoder'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/codec.ts(19,3): error TS2304: Cannot find name 'btoa'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/codec.ts(28,28): error TS2304: Cannot find name 'atob'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/codec.ts(28,92): error TS18046: 'char' is of type 'unknown'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/line.ts(111,22): error TS2304: Cannot find name 'ReadableStream'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/line.ts(112,22): error TS2304: Cannot find name 'WritableStream'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/sealing.ts(6,38): error TS2304: Cannot find name 'crypto'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/sealing.ts(11,3): error TS2304: Cannot find name 'crypto'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/sealing.ts(15,24): error TS2304: Cannot find name 'crypto'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/sealing.ts(26,26): error TS2304: Cannot find name 'crypto'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/sealing.ts(41,24): error TS2304: Cannot find name 'crypto'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/sealing.ts(42,22): error TS2304: Cannot find name 'crypto'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/secret.ts(11,21): error TS2304: Cannot find name 'crypto'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/fleet/browser/src/secret.ts(13,22): error TS2304: Cannot find name 'crypto'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/found/images/src/codecs/jbig2.ts(1003,9): error TS6133: 'huff' is declared but its value is never read.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/found/jurisdictions/src/combine.ts(843,15): error TS6133: 'whose' is declared but its value is never read.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/intake/member-sign-ins/contract.ts(232,12): error TS2304: Cannot find name 'Request'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/intake/member-sign-ins/contract.ts(235,35): error TS2304: Cannot find name 'Response'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/intake/member-sign-ins/src/sign-ins.ts(201,12): error TS2304: Cannot find name 'Request'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/intake/member-sign-ins/src/sign-ins.ts(204,35): error TS2304: Cannot find name 'Response'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/kernel/store/src/export.ts(218,29): error TS2322: Type 'Accepted<{ exportClass: "administrators_only" | "complete_copy_only" | "exported" | "leaves_locked"; rows: never[]; next: null; moves: number; }>' is not assignable to type 'Outcome<ExportedRows, "limit_malformed" | "position_malformed" | "rows_withheld" | "table_unknown">'.
+  Type 'Accepted<{ exportClass: "administrators_only" | "complete_copy_only" | "exported" | "leaves_locked"; rows: never[]; next: null; moves: number; }>' is not assignable to type 'Accepted<ExportedRows>'.
+    Type '{ exportClass: "administrators_only" | "complete_copy_only" | "exported" | "leaves_locked"; rows: never[]; next: null; moves: number; }' is not assignable to type 'ExportedRows'.
+      Types of property 'exportClass' are incompatible.
+        Type '"administrators_only" | "complete_copy_only" | "exported" | "leaves_locked"' is not assignable to type '"administrators_only" | "complete_copy_only" | "exported"'.
+          Type '"leaves_locked"' is not assignable to type '"administrators_only" | "complete_copy_only" | "exported"'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/kernel/store/src/export.ts(241,7): error TS2322: Type 'Accepted<{ exportClass: "administrators_only" | "complete_copy_only" | "exported" | "leaves_locked"; rows: Row[]; next: string; moves: number | null; }>' is not assignable to type 'Outcome<ExportedRows, "limit_malformed" | "position_malformed" | "rows_withheld" | "table_unknown">'.
+  Type 'Accepted<{ exportClass: "administrators_only" | "complete_copy_only" | "exported" | "leaves_locked"; rows: Row[]; next: string; moves: number | null; }>' is not assignable to type 'Accepted<ExportedRows>'.
+    Type '{ exportClass: "administrators_only" | "complete_copy_only" | "exported" | "leaves_locked"; rows: Row[]; next: string; moves: number | null; }' is not assignable to type 'ExportedRows'.
+      Types of property 'exportClass' are incompatible.
+        Type '"administrators_only" | "complete_copy_only" | "exported" | "leaves_locked"' is not assignable to type '"administrators_only" | "complete_copy_only" | "exported"'.
+          Type '"leaves_locked"' is not assignable to type '"administrators_only" | "complete_copy_only" | "exported"'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/kernel/store/src/export.ts(246,3): error TS2322: Type 'Accepted<{ exportClass: "administrators_only" | "complete_copy_only" | "exported" | "leaves_locked"; rows: Row[]; next: null; moves: number | null; }>' is not assignable to type 'Outcome<ExportedRows, "limit_malformed" | "position_malformed" | "rows_withheld" | "table_unknown">'.
+  Type 'Accepted<{ exportClass: "administrators_only" | "complete_copy_only" | "exported" | "leaves_locked"; rows: Row[]; next: null; moves: number | null; }>' is not assignable to type 'Accepted<ExportedRows>'.
+    Type '{ exportClass: "administrators_only" | "complete_copy_only" | "exported" | "leaves_locked"; rows: Row[]; next: null; moves: number | null; }' is not assignable to type 'ExportedRows'.
+      Types of property 'exportClass' are incompatible.
+        Type '"administrators_only" | "complete_copy_only" | "exported" | "leaves_locked"' is not assignable to type '"administrators_only" | "complete_copy_only" | "exported"'.
+          Type '"leaves_locked"' is not assignable to type '"administrators_only" | "complete_copy_only" | "exported"'.
+../../../tmp/claude-0/s/952222146101/scratchpad/wave5-contracts/w5-sources-contracts/tc/packages/kernel/store/src/export.ts(268,24): error TS2322: Type '"administrators_only" | "complete_copy_only" | "exported" | "leaves_locked"' is not assignable to type '"administrators_only" | "complete_copy_only" | "exported"'.
+  Type '"leaves_locked"' is not assignable to type '"administrators_only" | "complete_copy_only" | "exported"'.

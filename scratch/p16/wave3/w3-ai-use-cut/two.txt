@@ -1,0 +1,111 @@
+  // canon:m8v6tg — A refusal never names a project the caller cannot see
+  "who paid for an act so far is not named once that is a project hidden from the member, and is to one who joined it":
+    async (state) => {
+      const w = await world(state);
+      const [ann, bob] = [await w.member("ann"), await w.member("bob")];
+      const project = await w.project(ann, "The Harbor");
+      await w.join(project, ann, "bob", bob);
+      const yard = await w.project(ann, "The Yard");
+      const { account } = await w.account(ann, { kind: "project", project: yard });
+      await w.done(ann, openAccount, { account, to: { projects: true, members: false } });
+      await w.done(ann, orderAccounts, { owner: { kind: "project", project }, accounts: [account] });
+      for (const session of [ann, bob]) await w.account(session, OWN);
+      const people = [
+        [ann, "ann", { kind: "project", project: yard }],
+        [bob, "bob", null],
+      ] as const;
+      for (const [session, who] of people) {
+        const { payer } = await w.used(session, who, {}, { project, act: `act of ${who}` });
+        assert.deepEqual(payer, { kind: "project", project: yard });
+      }
+      w.pass(MINUTE);
+      await w.done(ann, setProjectSight, { project: yard, sight: "hidden", reason: null });
+      for (const [session, who, named] of people) {
+        const act = `act of ${who}`;
+        const refusal = refusedWith(await w.choose(session, w.asked(who, { project, act })), "payer_not_agreed");
+        assert.deepEqual(refusal.payer ?? null, named, who);
+        assert.deepEqual(w.seam.costOf(act)[0]?.payer, named, who);
+        if (named === null) assert.ok(!JSON.stringify([refusal, w.seam.costOf(act)]).includes(yard));
+      }
+    },
+
+=====
+  // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
+  "administrators are told that the list is old, or that there is none, by which no account is connected": async (
+    state,
+  ) => {
+    const w = await world(state, { signedBy: await listKey() });
+    assert.deepEqual(await about(w, "no_list"), [{ about: "no_list" }]);
+    const connect = { owner: TEAM, plan: KEYS, name: "n", given: { way: "key" } } as const;
+    refusedWith(await w.act(w.fay, connectAccount, { ...connect, told: [], limitsTold: LIMITS }), "plan_unknown");
+    await published(w, listOf());
+    assert.deepEqual(await about(w, "no_list"), []);
+    const fetched = at(w.now());
+    w.published.list = null;
+    await w.later(13 * DAY);
+    assert.deepEqual(await about(w, "list_old"), []);
+    await w.later(DAY);
+    assert.deepEqual(await about(w, "list_old"), [{ about: "list_old", fetched }]);
+  },
+
+=====
+// The built-in AI's account, which the team is given as the founder chose and a list has it; and what accounts are told
+// of the list.
+import assert from "node:assert/strict";
+import { type AiList } from "@civicsmith/slice-ai-catalog";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  aiAttention,
+  chooseAssistant,
+  connectAccount,
+  orderAccounts,
+  ownersAi,
+  reconnectAccount,
+  removeAccount,
+} from "../../contract.ts";
+import { BUILT_IN, CLOUD, KEYS, listOf, MINI } from "./lists.ts";
+import { listKey } from "./signing.ts";
+import { at, DAY, LIMITS, refusedWith, value, type World, world } from "./support.ts";
+
+type Given = Omit<AiList, "unread">;
+const TEAM = { kind: "team" } as const;
+
+/** Publishes a list and has the consumer fetch it the next day. */
+async function published(w: World, list: Given) {
+  w.published.list = await w.key.sign(list);
+  await w.later(DAY);
+  await w.fire();
+}
+const about = async (w: World, what: string) =>
+  (await w.look(w.fay, aiAttention, {})).filter((one) => one.about === what);
+
+
+====
+// What owners set and members read: the lists, accounts opened to others, what is allowed and required, what is kept
+// away and why, and each one's own page.
+import assert from "node:assert/strict";
+import { setProjectSight } from "@civicsmith/kernel-authority";
+import { allowAis, keepFromAi, type OwnerGiven, requireCheck, switchRetests } from "@civicsmith/slice-ai-catalog";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  type AiAccountId,
+  addTeamAccount,
+  agreeToRecipient,
+  aiAttention,
+  aiChanges,
+  type ChangesAfter,
+  markAttentionSeen,
+  myAi,
+  openAccount,
+  orderAccounts,
+  ownersAi,
+  preferAi,
+  shareCounts,
+  switchSuggestions,
+} from "../../contract.ts";
+import { from, LARGE, NORTH, SMALL } from "./lists.ts";
+import { at, MINUTE, refusedWith, value, world } from "./support.ts";
+
+const TEAM = { kind: "team" } as const;
+const OWN: OwnerGiven = { kind: "own" };
+

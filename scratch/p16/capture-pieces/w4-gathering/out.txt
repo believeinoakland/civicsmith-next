@@ -1,0 +1,32 @@
+▶ brought.cases.ts
+  ✔ an upload in parts goes from its beginning to one document (938.751588ms)
+  ✔ the same bytes again are a second sighting, and can't then be limited (200.306288ms)
+  ✔ bytes other than those stated end the upload (174.529443ms)
+  ✔ a file larger than any kind may be is refused before any of it is sent (159.25204ms)
+  ✔ an upload is dropped by its member, or by itself after seven days with nothing new (194.48143ms)
+  ✔ an upload made ready stands until it is spent (173.997578ms)
+  ✔ what a member states of an arrival is judged before anything is sent (174.423494ms)
+  ✔ a page that is brought says which parts it lacks, and asks no source for them (201.881154ms)
+  ✔ what is pulled is filed in the puller's transaction, and a page among it waits to be read (1008.207581ms)
+  ✔ a file of another team's edition is brought in by a member who is still active (168.461381ms)
+  ✔ a register's kept part is filed as it is, and nothing in it is looked for (179.769543ms)
+  ✔ a source that can't be captured is recorded at grade C (162.265267ms)
+✔ brought.cases.ts (4463.529545ms)
+▶ parts.cases.ts
+  ✔ a page's parts come in after it, a stylesheet's own too, and each says what became of it (2707.515891ms)
+  ✔ a part is made a document once, with its page's fetch and letter (1406.54356ms)
+  ✔ a page as a browser showed it has what it loaded, and what its source sent (237.297106ms)
+  ✔ a site's own furniture stands in for a day from the pages it was seen on, and says so (13994.803912ms)
+  ✔ a part goes through each of its states, and a stop of our own is never the source's (2516.311272ms)
+  ✔ parts are asked for as long as an act stands behind them, the page's leave opened anew (23105.257717ms)
+  ✔ a request whose page has parts to come still pauses, is taken over and runs out (7944.419128ms)
+  ✔ a run's page that came signed in has its parts brought in by a login its member directs (9763.363789ms)
+✔ parts.cases.ts (62359.790294ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 67238.946816

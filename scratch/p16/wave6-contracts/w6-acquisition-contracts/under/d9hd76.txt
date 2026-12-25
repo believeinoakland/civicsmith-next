@@ -1,0 +1,50 @@
+d9hd76  group · settled   A consumer's work: its order, its cost and what it shows
+  in: The work › Operations and scheduling › The one alarm (qwqfex): Most teams run their copy on a free tier where every invocation is budgeted, so an idle copy must cost nothing. How the instance's periodic work is timed: one reconciling alarm and the consumers registered with it, how the alarm is set and armed, what happens at a firing, and how a consumer orders its own work.
+  | How a consumer orders work that exceeds its batch, what a consumer may never pretend, what its running shows and to whom, which clocks hang on the alarm, and what a consumer costs a team.
+
+pnt2q9  rule · settled   Work beyond a consumer's batch is ordered by what it serves
+  in: A consumer's work: its order, its cost and what it shows
+  | Where a consumer's due work exceeds its batch, work is ordered by what it serves: an objective's open gap first, then an aspiration in force, then the longest-waiting. No aspiration ranks above another.
+
+n8zqgv  rule · settled   Work that has waited longer than one whole cadence of its own goes first
+  in: A consumer's work: its order, its cost and what it shows
+  | Any work that has waited longer than one whole cadence of its own goes first. "Priority orders the work and never starves it."
+  | 
+  | There is one exception. A captured file that has never been scanned goes before every scan again, since nobody can use it until then, while a file scanned before stays in use. That has a limit: once a scan again is four weeks past the day it was due, it gets a share of each batch, even while new files wait.
+
+153d8a  rule · settled   The recalibration consumer never manufactures a measurement
+  in: A consumer's work: its order, its cost and what it shows
+  | The recalibration consumer never manufactures a measurement. When its cadence elapses and nothing was measured, it marks the measurement owed and says so.
+
+153tbg  rule · settled   A closed gate never stops a consumer from running; it only keeps the results from being shown
+  in: A consumer's work: its order, its cost and what it shows
+  | A gate that is closed never stops a consumer from running. It only keeps the consumer's results from being shown.
+
+hkxjfr  rule · settled   Whether the scheduler is healthy is a signal for operating the instance, never shown to anyone; a stall recovers with no person acting
+  in: A consumer's work: its order, its cost and what it shows
+  | Whether the scheduler is healthy is a signal for operating the instance. A stalled scheduler is never shown to anyone, administrators included, and it recovers with no person aware of it or acting.
+
+m7q03v  design · settled   What hangs on the alarm
+  in: A consumer's work: its order, its cost and what it shows
+  | The consumers, grouped by what they serve:
+  | 
+  | - **Capture and intake:** draining capture requests; file safety scans, safe renders, deeper checks and reputation lists; a member document's cleaned copy; recalibration falling due.
+  | - **Standing intent:** monitoring cadence; the archive fallback; the link sweep; following; rechecking deadlines.
+  | - **Meaning:** deriving connections; overdue stages in a progression; duty transitions; checks on interests and money.
+  | - **Retrieval and calculations:** the selection sweep; ingesting a calculation's data.
+  | - **Inquiry and understanding:** dated waits; standing questions; re-evaluation notices; aging of surfaced intent; exploring a question; bias debt.
+  | - **The assistant:** reaping and waking AI runs.
+  | - **Publication and network:** publishing at a set time; network notices' weekly seal and attestations; rechecking the team's domain; bringing in, checking and filing another team's case; reading the dockets that are watched.
+  | - **Members:** draining the task queue; re-notifying at a stage's own interval; the daily update check.
+  | 
+  | The registry, not any count of its consumers, is the authority on what hangs on the alarm.
+
+aqe6nw  design · settled   What a consumer costs a team
+  in: A consumer's work: its order, its cost and what it shows
+  | Each clock's cost is stated with it, so that no team discovers it by being billed for it. The worked example is recalibration: one probe per registered engine per cadence, on the instance's own account, and nothing on an instance that has registered nothing, because a consumer with no subject wants no wake. Turning recalibration on is an act; until a team performs it, that consumer costs nothing. This last is stated of recalibration, not as a general rule.
+
+1engdy  rule · open   The cadence of recalibration is chosen, not measured
+  in: A consumer's work: its order, its cost and what it shows
+  | Open: the cadence of recalibration is chosen rather than measured, and revisable by measurement. No measurement is recorded.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record

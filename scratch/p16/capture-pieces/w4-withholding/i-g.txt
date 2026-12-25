@@ -1,0 +1,52 @@
+==== intake/gathering
+
+The contract of `intake/gathering`: how documents are brought in. An address a member names, or that standing intent
+or an assistant's run asks for, and the request that goes on with it; a file a member brings; what a member pulls
+from the inbox, another team's published case and the kept part of a public register; and what comes with a file: a
+page's parts, and the files of an archive.
+
+What a document is, its files, its arrivals and its grade are `intake/capture`'s, and whatever is brought in here is
+filed by the one act there, `fileDocument`, in the same transaction as the request, the upload or the item that
+brought it. This package has the captured bytes by `keptFiles` of `intake/captured-files`, to find a page's parts and
+to cut an archive, and gives out none of them. What the team's own copy did or couldn't do is never told as the
+source's answer. It lives in the corpus, and every read is answered under the call's sight, but one that says it is
+internal.
+
+/** Takes the handle, the open transaction, which it joins, a document, the ground of its removal, the member whose act
+ *  it is and what the litigation hold's check answered of it, and removes what is held of it here: its page's plan and
+ *  parts, or its archive's rows, letting go the files they name. What a request still had to bring of it is stopped;
+ *  the request stays, as asked and as it ended, and names no document. A document cut from it stays, and is an entry of
+ *  nothing. It is a part of `expungeDocument` of `intake/withholding`, which alone calls it and has judged the ground
+ *  and the hold. A throw undoes the whole removal. */
+// canon: 2tmbhk, d5kpaf
+export const forgetGathered: (
+  gathering: Gathering,
+  tx: Transaction,
+  document: Id<string>,
+  ground: ExpungeGround,
+  by: Actor,
+  hold: HoldAnswer,
+) => void;
+
+/** Takes the handle, the open transaction, which it joins, the context of the member's own call, an address cut back as
+ *  `cutArrivals` of `intake/capture` answered it, and what the litigation hold's check answered of the whole store, and
+ *  cuts it here too: each request of that address that is that member's, or was signed in, or of which that cannot be
+ *  told, and that brought in no document left whole there, keeps the shorter and asks the source nothing more, as
+ *  `cutPaidAddress` of `intake/withholding` says; and each part's address that is that very one is cut with it. It is a
+ *  part of that act, which alone calls it. */
+// canon: pv4be6
+export const cutGathered: (
+  gathering: Gathering,
+  tx: Transaction,
+  ctx: CallContext,
+  cut: AddressShortened,
+  hold: HoldAnswer,
+) => void;
+
+---- what they refer to
+
+/** This package's handle, given by the composition root to the packages that bring documents in or ask how that
+ *  stands. */
+export type Gathering = Branded<object, "Gathering">;
+
+of other contracts: kernel/store Transaction ExpungeGround Actor HoldAnswer, kernel/grammar Id Branded, kernel/ops CallContext, intake/capture AddressShortened

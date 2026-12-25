@@ -1,0 +1,870 @@
+04ms2j  rule · settled   An annotation is identified by its instant and its author
+  in: Common ground › The record › One write path and its checks › Identity (9d70sm): Everything that points at an object points at its id, so an id that changed or was reused would break every reference. Every bundle's canonical id: how it is assigned, what it is, what its parts promise, and what may never be done with it.
+  why: Concurrent annotators must not collide on an allocated number.
+  | An annotation is identified by its creation instant and its author, not by an allocated sequence, so that concurrent annotators cannot collide. A distribution keeps an allocated, readable sequence number.
+
+0c6kn6  convention · settled   Purge
+  in: Common ground › The record › Expunging (hh252g): How a record is removed, and what remains of it.
+  why: Clearing stored rows is unlike every other removal, and needs its own name.
+  | A purge clears stored rows, of one bundle or of the whole store.
+
+0ccn8m  group · settled   The register
+  in: The work › Intake and capture › One capture, one home (p970vg): The register that gives each captured byte sequence one home, what a re-capture or a duplicate produces, and how pages are compared despite their volatile regions.
+  | How bytes are registered to one home, and what is said when held bytes cannot be established.
+    mz5naw  rule        open        A duplicate in different bytes is not reached by the one-home refusal
+    kjq2q6  rule        settled     A capture's parts are checked against its whole hash once, when it is stored
+
+0rc6yv  rule · settled   A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+  in: Experience › Frames and navigation › The queue › Who resolves, and what a member sees resolved (7sm5st): Who may resolve or decide each kind of item, how resolution is shown, what a member can ask about their own answers, and why nothing is silently dropped.
+  | A To-do is addressed to somebody or is honestly unassigned, never to a phantom. Its refusal reads: this is not yours to resolve, and here is who it is with.
+
+129dhy  rule · settled   A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+  in: The dimensions › Organizations and people › People › Looking people up (3ra7ce): A team should look people up as law firms, auditors' offices, newsrooms and community activists do, and a system without unassisted public registers is not really usable. What the system reads about people by itself, what only a member's own act may read, the conduct that is never allowed, and how public registers are brought in. Following a register query and what is read unattended are in The work › Standing intent and monitoring; a paid or account-gated result's marking is in The parties › People who are not members, and the inbox.
+  | A personal site or a platform behind a login is used only by a member's own act: the member, or the assistant at the member's direction within the member's session, legitimately signed in with a valid account of their own or of the team's. Such use searches to identify people by name or organization and, where a profile is of interest, takes facts from it (such as current and past employers) into the record's dimensions. What is used is captured as a cited source, as evidence, and may be cited, properly, in a published case. Nothing is bulk-copied.
+
+170x29  rule · settled   An upload requires the member's statement of where the file came from
+  in: The work › Intake and capture › Received material: uploads and the doorbell › Uploads (nrp3hh): What an upload requires, and how it is named and recorded.
+  | An upload requires the member's statement of where the file came from. The statement is kept as the member's words and is never evidence of its own truth.
+
+1ar7x7  convention · settled   Provenance authority and content authority
+  in: Common ground › The record › Evidence and provenance › The authority of a captured document (vqqsxs): Publishing that we do not know who issued a document, and when we recorded that, is honest. Who served a capture's bytes and who issued the document, how each is recorded, and what an undetermined authority sets in motion.
+  why: Two different questions about a capture.
+  | Provenance authority is who served the bytes at each hop of a capture's route. Content authority is who issued a document.
+
+1p9veb  rule · settled   Corroboration is a recorded edge between independent records, never asserted in prose
+  in: The work › Intake and capture › The provenance chain, custody and corroboration (jmx7ar): How the system builds a capture's chain of hops, the custody of what a member makes or obtains in person, and how weight and corroboration are read. The authority of a captured document is in the common ground.
+  | Corroboration is a recorded edge between independent records attesting the same fact. It is read from the store, never asserted in prose.
+
+1vxe1w  rule · settled   An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
+  in: The work › Content and extraction › Document profile and extraction › Formats › Format entries (xv5ggx): The one place a format is known, how a format is detected, what every entry answers, how its pieces are addressed, and what happens to a document too large or unreadable. A sheet's bound is under Content › Extent.
+  | An image addressed by part is a member of an office container's own bytes. A part reference on a capture of any other format is refused by name; an image served beside a web page is its own document, captured and cited whole.
+
+2mfdr7  rule · settled   Weight is source authority, chain integrity and corroboration, side by side and never combined
+  in: The provenance chain, custody and corroboration
+  why: Strength is never one number; the reason a piece of evidence counts stays legible.
+  | Weight is the same everywhere: source authority, chain integrity and corroboration, shown side by side and never combined into one level, and produced by one shared function.
+
+2psv4g  rule · settled   There is one check codebase
+  in: Common ground › The record › One write path and its checks › The Mechanical Verification Law (8hr41m): "A correct prose contract does not reliably produce conforming output"; the record's rules hold only where a check enforces them. Every invariant has one executable check, in one codebase, run against what was written before anything is presented or promoted; checks are versioned, the catalog is only added to, and old bundles are judged by the rules they declared.
+  why: "A ported check is a second codebase wearing the first one's name."
+  | There is one check codebase. Every place that judges runs those exact bytes. Divergence between two call sites is itself a defect.
+
+2tmbhk  rule · settled   Expunging reaches history and its manifest, leaving a tombstone
+  in: Expunging
+  | An expunging removes the expunged rows from live state and from history and its manifest, and leaves the tombstone in their place. Past published editions still stand.
+
+343836  rule · settled   A write over a stale base is never silently applied
+  in: Common ground › The record › One write path and its checks › The one write path (ppw3we): The record cannot claim more than it supports only if one path enforces that at every write. Every change goes through one path that lands whole or not at all, computes what it can rather than trusting the caller, records the real instant, and never silently applies a write over a stale base.
+  why: Two writers' work must never be lost or blended without a person seeing it.
+  | A substantive write carries the base it started from. A write over a base that no longer matches is never silently applied; overlapping divergence is never merged automatically, and a diverged branch is preserved, never discarded.
+
+39qx6c  rule · settled   A superseded case leaves everything that cited it needing re-evaluation
+  in: The work › Understanding › Re-evaluation (084ybc): The obligation raised on a finding when something it rests on changes: the system says what is affected, and a member re-evaluates. The cascade that flags dependents is in Common ground › The record › One write path and its checks.
+  | A case that is superseded leaves everything that cited it needing re-evaluation.
+
+3d7khy  rule · settled   When bytes are removed from one home, what another home's readers are told depends on the ground
+  in: The work › Intake and capture › Release, set-aside and redaction › Redaction and expunging (veadnc): How a redaction is made and the original kept, and who acts when material that may not be held is discovered.
+  why: Material that may not be held must not stay in silence in another home; a confidence must not be told by the notice of its removal.
+  | The same bytes may be held in more than one home. When they are removed from one on the confidential ground, only those who could see the removed document are told that it was removed. On the other three grounds, whoever may act on a document that still holds the bytes is told the ground and the date, and nothing else of the removed document: not that it was limited, to which projects, or who brought it in or removed it.
+
+3gq50j  design · settled   Public registers brought in whole or in part, mechanically, unassisted first
+  in: Looking people up
+  why: The capability to pull from public registers with and without the assistant must be in the design from the start; without the unassisted capability the system is not really usable.
+  | A member brings a public register in, in whole or in part: campaign finance, economic-interest filings, a lobbyist directory, license files, company officers. The registers the team knows are listed with each one's name, source, address and size in bytes and in rows, and a member may name a register they know that is not on the list. The team may choose which rows to bring in by a filter, prefilled from the current project when there is one, and sees what the import would add beyond what the record already holds, with an estimate of how long it may take. The filter is kept with the import, so that watching for changes looks only for what it names. A filter that asks by a person's name is read again only by a member's act. A team with the capacity may read a register ahead, in whole or in part, to hold it as a resource. Each import runs mechanically, never on AI, and is a capture with its source and date, processed in the background; storage is built to hold these large sets efficiently. What is not wanted, and every column and cell that is a street address or a telephone number, is dropped as the file arrives; the file's fingerprint and the headings dropped are kept. Of a person's home address, the town, the ZIP code where the source gives it and the neighborhood are kept first, each cited to the file. The neighborhood is worked out from what the place's profile holds, never by sending the address to an outside service, and is undetermined where the profile can't tell; the council district may be worked out the same way. Company officers are not brought in bulk in the alpha, and the screen says so; that comes in the beta. The member searches it by person, organization, amount and date, and cites a row as evidence. A named filer, license or docket can be watched, and the member is told once when it changes; changes are watched for automatically only where a project has a stated interest in them. The assisted part (plain-word questions across registers, proposed matches, proposed watches) comes after, once several AI providers are supported, tested and judged to work.
+
+3sxgpd  rule · settled   The document's own bytes are the record's word on what it is
+  in: The one write path
+  why: Anything said about a document elsewhere can drift; its bytes cannot.
+  | The document's own bytes are the record's word on what it is.
+
+3va2xz  package · settled   `kernel/record`: the bundle, the one write path, the check gate and the change feed
+  in: Architecture › Packages and their contracts › Kernel packages (hx5g53): The kernel's small contract packages. Each entry states what the package owns, its contract as the harvest map gives it, and the canon entries it implements.
+  why: Slices contribute checks to the gate without the kernel importing them.
+  | Owns the bundle, the one write path, the check gate and a change feed, and every table of the record. Slices contribute their checks through the seam of `kernel/record-declared`, which stands beneath it and whose items it passes on.
+  properties: tier=kernel (from hx5g53)
+
+3w8gyg  design · provisional   A write commits in the scope that owns the record, with an outbox row saying what changed
+  in: Architecture › Storage and scale › The write path across scopes (h1vyhc): A promotion in which every module runs its checks and projections in one transaction, team-wide and project-scoped together, cannot survive a split. How a write is committed when the record is split: a commit in the scope that owns the record, then projections. The direction is favored, not yet firm.
+  | A write commits in the scope that owns the record being written, as one transaction: the package's own refusals, the checks registered for that scope, the write, and a row in an outbox saying what changed. Projections into other scopes follow the commit.
+
+3z3f4w  rule · settled   A rendered capture's authority is the host only when the host alone supplied it
+  in: The authority of a captured document
+  why: Any other origin makes the authority undetermined.
+  | A rendered capture's content authority is determined as the host only when the host alone supplied the render's data and ran its code. Otherwise it is undetermined, with a dated basis naming each other origin.
+
+421g38  rule · settled   A source's address and authority are searchable
+  in: The work › Finding › The query language › Order, results and what an answer carries (8qwfmy): The order an answer is given in, what each result carries, and the envelope every answer comes in.
+  | A source's address and authority are searchable.
+
+4emk46  design · settled   The invariant set: identity, contract, state and references
+  in: Common ground › The record › One write path and its checks › The Mechanical Verification Law › The invariant set and the check catalog (a2d3jk): The law binds only through named invariants and the checks that decide them. What a check decides (the numbered invariants), where the checks live (the catalog and its families), and where they run (the gate).
+  why: Each invariant names what must hold, so a check can decide it.
+  | 1. Canonical identity: ids match the grammar, are unique, and never change.
+  | 2. Front matter contract: core fields present under canonical names; a known schema stamp.
+  | 3. Heading contract: exactly the required prose sections for the type.
+  | 4. State legality: legal state, legal transitions, prior state consistent.
+  | 5. Append-only surfaces: the append-only surfaces are only added to.
+  | 6. Reference integrity: targets resolve; kinds are in the vocabulary; no storage locators; required edges exist.
+  | 7. Accretive discipline: no removal outside gated deletion; every deletion record complete.
+  | 8. Source-grounding: every load-bearing claim of a checked work product has a citation entry that resolves to an information object, its archived capture, its hash and an as-of date; every verified item has a capture and a matching hash.
+  | 9. Evaluation gates: readiness advances only on the recorded evaluations it requires; an imported finding is confirmed on import before anything rests on it.
+  | 10. Cascade hygiene: a cascade sets the flag on every direct dependent and goes one hop; the flag is cleared only by a recorded re-evaluation, and surfaced when aged.
+
+4pjs1g  convention · settled   Mechanical writer
+  in: Common ground › The record › One write path and its checks › Writers, callers and leases (5kcpsb): A write is trusted only as far as what made it is named and confined. Every write names what produced it; mechanical writers and callers who are not authenticated members are confined; the store enforces its own guarantees; components are built to be stopped at any instant; and a hold on a bundle expires by itself.
+  why: Writes that are no member's act need a name, so they can be confined.
+  | A mechanical writer is a writer that is not a member's act: a scheduled or system operation. It may change only its operation's declared fields.
+
+52ezj9  rule · settled   Material also enters the record by received routes, which earn no fetched grade
+  in: The authority of a captured document
+  | Not everything enters the record by a fetch: material also enters by received routes. A capture that was received, not fetched (an upload, or a knock a member pulled), earns no fetched grade: an upload is graded "received", never "fetched". Its existence at the instant of receipt is proven by the receipt's timestamp.
+
+5cnh6y  rule · settled   A hidden project's run output keeps its bytes shared and its attribution withheld
+  in: Common ground › The record › Sight, confidentiality and the fence › The shared evidence and a project's thinking (cn14h7): Compartmenting the evidence would fracture the thing the record exists to be. The record is global and a project is a focus on it: the evidence stays shared, and what a project fences is its thinking.
+  why: Run output is the project's thinking until something outside uses it.
+  | A hidden project's run output is the project's thinking until something outside uses it; the bytes stay shared, only the run's attribution is withheld.
+
+5dx1qg  rule · settled   A promotion lands whole or not at all
+  in: The one write path
+  why: A half-landed act would leave the record holding something no act wrote.
+  | A promotion lands whole or not at all. Any refusal rolls the whole act back, so the record holds only what an act that landed wrote. A creation refused after its id was allocated leaves the id counter and ledger unchanged.
+
+5e2cyt  rule · settled   A capture held in parts is never called absent or new for want of an object under its whole hash
+  in: The register
+  | A capture held in parts is never called absent or new because no object exists under its whole hash. It is sound when every part the record names is present and verified. A missing part is named. A row that cannot be resolved is undetermined, and counted apart.
+
+5mzwff  rule · settled   A replayed creation carries the past's bytes verbatim
+  in: Common ground › The record › One write path and its checks › Front matter and the producing team (fp2rre): Checks read the front matter mechanically, so its names and layout must be exact; the producing team is in signed bytes. The structured fields at the head of every bundle: the core set every type carries, their canonical names and layout, the literal prose headings, and the producing team, recorded once per instance.
+  why: "Historical replay is not authorship."
+  | A replayed creation carries the past's bytes verbatim, its producing team included.
+
+5qbxm3  rule · settled   A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  in: Expunging
+  why: Destroying material under a hold can itself harm the team in court; keeping what may not be held, or what a court orders removed, can harm it more.
+  | While a litigation hold covers the material, an expunging on the ground that it is confidential is refused until the hold is released. An expunging because the material is unlawful to hold, or under a recorded court order or a listed lawful demand, proceeds without the hold's release, and the act records the hold. When the ground is that the material is unlawful to hold, which is a member's own judgment, whoever placed the hold and the administrators are told. What belongs to no document, project, action or case, such as a line, a fact about a person, a link to a source, a lead, the words kept with a look, or an item in the inbox, counts as covered while any hold stands in the team, since the hold cannot be told not to cover it.
+
+5sa174  rule · settled   History is append-only; purge and expunging are its only sanctioned removals
+  in: Common ground › The record › One write path and its checks › History (yjdhg2): A published edition pins bytes by hash; the pin is worth something only if what it names is never rewritten. Every earlier version is kept and only added to: what the append-only surfaces are, how the write path protects them, how a wrong sentence is corrected by the read rather than rewritten, and how annotations are answered rather than edited.
+  why: A published edition pins bytes by hash; that pin is worth something only if the history it names cannot change.
+  | History is append-only. Nothing in it is modified or deleted, save by purge, and by expunging, which removes the expunged rows from history and its manifest and leaves the tombstone in their place.
+
+5ybmez  rule · settled   A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
+  in: The work › Intake and capture › Received material: uploads and the doorbell › The doorbell: knocks and pulling (qfhazf): The one route in that needs no account, what a knock may change, and how a member pulls one into the record.
+  | A pulled knock's source is "an unnamed knocker", identified by the knock's receipt. The record never calls the material unattributed or its source unknown. The capturing actor is the member who pulled it.
+
+6v3f9w  rule · settled   Nothing named in a litigation hold is purged
+  in: Expunging
+  why: Material under a hold must survive whatever else is cleared.
+  | Nothing named in a litigation hold is purged: a whole-store purge is refused while any hold is in place, and a single-bundle purge is refused for material in a held project, an action under a standing hold, or a bundle whose project cannot be determined; if the hold cannot be asked, the purge is refused. A purge is not an expunging, whose own rule under a hold is apart.
+  | 
+  | A case's draft keeps no history in ordinary use: words written over are gone. Once a hold covers the case, the draft as it stands is kept, and so is each saved version after it, until the hold is released.
+
+72kdx3  rule · settled   A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  in: The shared evidence and a project's thinking
+  | A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may open it to the team later; nobody else can. Material fetched from a public source is never limited this way.
+
+75741y  rule · settled   Severing an edge discharges support, never connection
+  in: Common ground › The record › One write path and its checks › Edges (8vh6f6): Typed edges are how the record says what rests on what; the cascade and every strength read follow them. Every relationship between objects is a typed edge from a closed vocabulary, written on the dependent object, with a status, a target that resolves, and the meaning of severing.
+  why: What a severed leg once named still bears on the work, but it may no longer hold anything up.
+  | Severing an edge discharges support, never connection. A severed leg adds nothing to strength, gates nothing and counts toward no bar; it still receives the re-evaluation obligation when what it named changes. A read never describes a severed leg as resting on its target.
+
+7fkkct  package · settled   `kernel/provenance`: the register and receipts
+  in: Kernel packages
+  why: It is the trust root.
+  | Owns the register and receipts, the trust root. Whether others read the register and the captured locators by functions or by a declared exposure is decided on the four grounds.
+  properties: tier=kernel (from hx5g53)
+
+7jqj2r  rule · settled   An expunging reaches live state and what comes after, not past editions
+  in: Expunging
+  why: A published edition pins what it published; a correction is stated by a later edition.
+  | An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There are two exceptions, each for cause. A document that a court orders destroyed, or that is unlawful to possess, is destroyed in the published edition, and the edition stays. An edition is deleted where a court order names the whole edition and requires that it be deleted.
+
+7k1wtx  convention · settled   Accretive add
+  in: The one write path
+  why: Writes that only add need no guard against one another.
+  | An accretive add is a write that only adds (an annotation, a log entry, a state-history entry, a history snapshot). It cannot conflict with another write.
+
+7yx7ha  rule · provisional   The change feed is the only thing that crosses scopes on its own initiative
+  in: Architecture › Storage and scale › Rules across scopes (s6ss6b): What holds wherever two scopes meet: transactions, references, gathering, the order of a call, and what crosses on its own initiative. A proposal, except that the extra hop it costs at level 2 is accepted.
+  | The change feed is the only thing that crosses scopes on its own initiative.
+
+81qzj2  rule · settled   Nothing captured is read, searched, cited or published until it has a file safety verdict
+  in: The work › Intake and capture › File safety › The capture gate (rz2dje): Capture is unconditional; use waits for a file safety verdict.
+  | Nothing captured is read, searched, cited or published until it has a file safety verdict.
+
+8ghvb1  principle · settled   Undetermined is a first-class answer
+  in: Foundation › Principles › The design doctrine › Evidence and the record (wyat7e): The product is the trustworthiness of the record. What the record admits, keeps and says.
+  why: Forcing an answer the record cannot support is a false claim.
+  | Undetermined is a first-class answer, and is stated with its reason.
+
+8hr41m  group · settled   The Mechanical Verification Law
+  in: Common ground › The record › One write path and its checks (dy276a): Every record is written through one path, and the checks it applies.
+  why: "A correct prose contract does not reliably produce conforming output"; the record's rules hold only where a check enforces them.
+  | Every invariant has one executable check, in one codebase, run against what was written before anything is presented or promoted; checks are versioned, the catalog is only added to, and old bundles are judged by the rules they declared.
+    47tn5d  rule        settled     Only a mechanical check produces conforming output
+    39sxw1  rule        settled     An invariant binds only together with its executable check
+    63d8g8  rule        settled     The checks run against what was written, before anything is presented or promoted
+    ta5ckm  rule        settled     A check is fed identical input wherever it runs
+    9dh0gq  rule        settled     Checks are versioned with schema stamps
+    w090xd  rule        settled     The catalog is added to, never changed in place
+    gaf0w5  rule        settled     A rule may be scoped by declared contract
+    a2d3jk  group       settled     The invariant set and the check catalog  (7)
+
+8rmqvz  rule · settled   The unredacted original stays in the team as it is, and only the redacted copy leaves
+  in: Redaction and expunging
+  why: It is the rule already held for photos and members' files, and it never makes a team destroy its own evidence.
+  | When a document is redacted, the original stays in the team's copy as it is, seen by whoever could already see it. Only the redacted copy leaves the team. The private detail can still be read inside the team, and it goes along in a full copy of the team's record. Material that may not be held at all can still be removed for good. The redacted copy is an ordinary capture with its own hash and a derivation record in its provenance.
+
+8tkvq7  convention · settled   Hop
+  in: The provenance chain, custody and corroboration
+  | A hop is one step in the chain from the team back to the origin: who, what they assert, the evidence, and whether the assertion is cryptographically bound or only stated.
+
+8vc2p7  rule · settled   Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  in: The work › Finding › Visibility of search and of looks (7njwwk): Every search statement carries one gate built from the viewer, so what a viewer may not see is neither shown nor disclosed by a count, an order or an absence. The same fence applies to the log of looks.
+  | Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.
+
+8vh6f6  group · settled   Edges
+  in: One write path and its checks
+  why: Typed edges are how the record says what rests on what; the cascade and every strength read follow them.
+  | Every relationship between objects is a typed edge from a closed vocabulary, written on the dependent object, with a status, a target that resolves, and the meaning of severing.
+    axwz0e  convention  settled     Edge
+    b09rhd  rule        settled     Every relationship is an edge with a kind, a target, a status and a note
+    8cyw13  rule        settled     The vocabulary of edge kinds is closed
+    xfe0zw  rule        settled     Required edges exist
+    x3ec1n  design      settled     The relationship vocabulary
+
+91jtw1  design · settled   Repairs for history, writes and divergence
+  in: Common ground › The record › One write path and its checks › Repair (yb8e53): A checker that fixed things freely would be authoring the record; a repair is a person's choice from a known set. How a violation is put right: a closed set of sanctioned repairs per violation, chosen by a person, written through the one write path, and applied automatically only when deterministic.
+  why: Each violation's repairs are a closed set a person chooses from.
+  | - Gap in history: rebuild the entry from surviving files; or record a history-loss finding and snapshot the current state.
+  | - Half-finished write: run the write again. Deterministic and always safe.
+  | - Partial write or missing log entry: complete it; append the entry naming the gap.
+  | - Divergent base, disjoint files: apply in sequence with both bases recorded.
+  | - Divergent base, overlapping: rebase by re-evaluating both; supersede, a person choosing one and the other kept; apply as disjoint if the overlap was illusory.
+
+92rbqw  rule · settled   A flag older than the policy age is a surfaced finding
+  in: Common ground › The record › One write path and its checks › The cascade (e7h6gf): The removal or change of cited material is never silent, so nothing goes on resting on what no longer holds. When something a record depends on changes, every direct dependent is flagged for re-evaluation; the flag says what set it, clears only by a recorded re-evaluation, and becomes a finding if it ages.
+  why: A change nobody re-evaluated is itself something the team must see.
+  | A re-evaluation flag older than the policy age is a surfaced finding. The policy age is 30 days, a figure chosen and not measured.
+
+97q32s  rule · settled   A member authors every transition that binds
+  in: Common ground › The record › Attribution (4ygd6e): Who did an act, and how it is shown.
+  why: Derived things inform; authored acts bind.
+  | A member authors every transition that binds: verifying, retiring, closing, severing, expunging. A member picks a repair from the sanctioned set, and adjudicates overlapping divergence. A mechanical writer changes only its operation's declared fields and creates only at the lowest state.
+
+9gqj2n  design · settled   The invariant set: clocks, history, writes, authority and writers
+  in: The invariant set and the check catalog
+  why: Each invariant names what must hold, so a check can decide it.
+  | 11. Clock discipline: every clock entry has a basis and a valid date; overdue is marked.
+  | 12. History coherence: the manifest is sequenced and complete, every snapshot it names exists, and no half-finished write is left.
+  | 13. Write completeness: written files are complete documents, and every write refreshes the last-updated instant and adds a log entry.
+  | 14. Format hygiene: clean markdown, legal file names, parsing JSON, visuals matching their descriptions.
+  | 15. Recheck coverage: every legacy `focus` document, read as an inquiry, carries a recheck trigger; time-bound ones are dated.
+  | 17. Base coherence: every substantive write records its base; no promotion over a mismatched base without a recorded resolution; diverged branches kept.
+  | 18. Release authority: verifying is a named member's act; material taken in by a sweep lands at the lowest state and no higher; and the provenance register is well-formed.
+  | 19. Expunge integrity: expunging's grounds, tombstones and reach. It was drafted with no check, and whether the catalog now holds one is not recorded; until its check exists it binds nothing.
+  | 20. Mechanical-writer conformance: a mechanical write names a registered operation and changes only its declared fields.
+  | 
+  | Slot 16 belonged to a retired queue. One reserved slot is recorded and deliberately not entered: that a verified item requires a capture of at least the middle grade.
+
+9hp1m2  rule · settled   The assistant never touches the provenance chain and never performs a capture
+  in: Common ground › The parties › The assistant › What the assistant may never do (z0zmbm): Each of these is an act only a member can stand behind, or a reach the machine must not have. The acts reserved to members and the reaches denied to the machine: concluding, accepting, writing a reason, choosing the question, capturing, traveling on a member's token, inferring cause, looking beyond the member's question, reading kept-away material.
+  why: Provenance is what makes evidence evidence; only the system's capture may make it.
+  | The assistant never touches the provenance chain and never performs a capture. Nothing it reads on the open web enters the record; what enters from the web is fetched by the system's own capture at a member's or the record's request.
+
+9vk4q9  rule · settled   Expunging is a named member's act on one of four grounds
+  in: Expunging
+  why: Expunging is the one exception to the accretive store, so it is narrow, authored and stated.
+  | Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+
+a7tmjt  rule · settled   The flag is cleared only by a recorded re-evaluation
+  in: The cascade
+  why: A flag cleared without a re-evaluation would hide that nobody looked.
+  | The re-evaluation flag is cleared only by a recorded re-evaluation.
+
+aax7vk  convention · settled   Register
+  in: The register
+  | The register is the record of which document is the home of each captured byte sequence within each circle of readers.
+
+aef3q8  rule · settled   What sets off a cascade
+  in: The cascade
+  why: Only named events set flags, so that every flag can say what set it.
+  | A cascade event is one of: a gated deletion; a change in a source's status, a use withdrawn and an identity made firmer included; the retraction or re-issue of something published upstream, an edition superseded or withdrawn included; an annotation addressed with a substantive change; a moved date of an event a record rests on; the correction of a participant in such an event. An expunging of cited material is drafted as a further event, and binds nothing until its check exists.
+
+aj9ta0  rule · settled   Every edge's target resolves
+  in: Edges
+  why: A dangling edge claims support from nothing.
+  | Every edge's target resolves to an existing object or a preserved retired one.
+
+arfayn  rule · settled   Purging one record item leaves its observations, withheld from every member
+  in: The work › Finding › The observation log (wcsg6g): The record of looks, kept apart from the record: one log, one shape at every level, one place where a row is appended. What a row carries, and what the log is not.
+  why: A purge is the team choosing to forget, so what was purged is not named to anyone afterward.
+  | Purging one record item leaves its observations, which are never rewritten. A row that names the purged item is withheld from every member, as a row about something hidden is. Only a read with no member behind it marks the reference as purged. The words kept with such a row can still be expunged: a member names the purged item and a ground, and the answer is the same whether or not there were any.
+
+b1pq6n  rule · settled   A threat found, or no verdict, leaves the bytes held as evidence and out of use
+  in: The capture gate
+  | A threat found, or no verdict, leaves the bytes held as evidence and out of use. When there is no verdict, including when the scanner is down, the member is told why.
+
+b6n2zv  rule · settled   Distributed copies are immutable
+  in: History
+  why: A recipient's copy is what they were given; a correction is a new distribution, not an edit.
+  | Distributed copies are immutable. A correction happens upstream and produces a new distribution; the cascade flags known recipients' copies stale.
+
+byg757  rule · settled   A cascade goes one hop
+  in: The cascade
+  why: Each dependent knows best whether a change reaches what rests on it in turn.
+  | A cascade goes one hop. Each dependent's own re-evaluation decides whether to go further.
+
+c93069  rule · settled   A project's "no AI" covers what is its own; material it shares follows the team's setting
+  in: Common ground › The parties › The assistant › Accounts, limits and cost › Keep-away and privacy checks (g5djq7): A team or project that keeps material from AI, or requires a privacy check, must be able to rely on it whatever account does the work. What a keep-away limit is, which accounts it binds, how a project's "no AI" reaches shared material, and how privacy checks are set.
+  why: Material shared with other projects is the team's to govern.
+  | A project's "no AI" covers what is its own. Material it shares with other projects follows the team's setting. Material limited to named projects is covered where any of those projects says "no AI".
+
+c9dcdt  rule · settled   State and its transitions are legal for the type
+  in: Common ground › The record › One write path and its checks › State (n8p526): A state a machine cannot check, or one that walks back, would let the record claim more than it supports. Each type's state is a legal value of its state machine; transitions are recorded with their reasons, one-way where the machine says so, and authored by a member where they bind. Retirement ends citability; a publisher's withdrawal does not.
+  why: A state a machine cannot check would let the record claim more than it supports.
+  | The current state is a legal value for the type. Every recorded transition is a legal edge of that type's state machine. The prior state matches the last transition.
+
+ca16ch  rule · settled   The credential that delivers an act decides when the record changes
+  in: Common ground › The parties › Members and their roles › Who delivers an act (dv6jwe): The credential that delivers an act decides when the record changes, so what each kind of credential may deliver must be fixed. Sessions and machine credentials, which acts each may deliver, and how an act delivered by a machine is recorded. Every other package asks this construct who is asking on every call.
+  why: A signature proves who authorized; delivery is a separate fact the record must name.
+  | The credential that delivers an act decides when the record changes, and the record names the actor.
+
+ckmj2n  design · provisional   The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  in: Architecture › Storage and scale › Sight and ids across scopes (00cpvd): How a member's sight and the record's ids work when the record is split. A proposal; how one search runs across scopes is open where search is described.
+  why: The visibility check must stay part of every search query: done any other way it is far slower, and a ranking computed over rows a member cannot see would leak them.
+  | A member's sight is small: the projects they participate in, the projects they are invited to and have not joined, which they see only as a skeleton, and whether they administer. The head computes it at the start of a call and passes it along as a parameter. Each scope applies it in its own SQL against the project recorded on each bundle.
+
+cne6jn  rule · settled   What the audit finds on the record reaches members as a Noticed item
+  in: The work › Operations and scheduling › Audit (we5tkh): What an audit of the record must be able to answer, and how what it finds reaches members. The audit pass itself is not designed.
+  | What the audit finds on the record reaches members as a Noticed item. A register entry whose bytes cannot be found is one such.
+
+cqpe2q  rule · settled   A cascade flags every direct dependent
+  in: The cascade
+  why: A dependent that is not told of a change goes on resting on what may no longer hold.
+  | A cascade sets the re-evaluation record on every direct dependent: the flag, the instant it was set, and the event that set it.
+
+cwtj5p  rule · settled   The write path refuses a history key the bundle already holds
+  in: History
+  why: An overwritten history row is a lost version.
+  | The write path refuses a history key the bundle already holds, before anything is written. A byte-identical re-send is a no-op.
+
+d5kpaf  rule · settled   An expunging leaves a tombstone, never the content
+  in: Expunging
+  why: The fact and authority of a removal must stay visible even though the material is gone.
+  | An expunging leaves a tombstone carrying what was affected (table and key), the ground, the order or demand kind where the ground needs one, the member, and the instant, and never the content. Tombstones are append-only and are never removed by purge or by another expunging. A gap in history with no tombstone remains a violation.
+  open questions: 1
+
+dcw5xt  rule · settled   An id carries no count and is never issued again
+  in: Common ground › The record › Sight, confidentiality and the fence › What a count, an id or a link may disclose (804c3j): A number or a gap can disclose a hidden project as surely as its name. Counts, ids and reverse links are taken through the caller's own sight.
+  why: A sequential id would let a caller count what they cannot see.
+  | An id for anything some caller may be refused sight of (a project, a case, a draft, a review copy, a task) carries no count. It is drawn at random, and once drawn is never issued again, whatever is later purged.
+
+ddrzt8  rule · settled   An annotation is never edited or deleted
+  in: History
+  why: An annotation is a person's word at a moment; a mistake in it is answered, not erased.
+  | An annotation is never edited or deleted. A mistaken one is addressed with a response saying so.
+
+dg7zgv  rule · settled   The information ladder is one-way
+  in: State
+  why: A verification once made is part of the record; a later, stricter standard is stated beside it, never used to erase it.
+  | The information ladder is one-way. Nothing walks an authored state back. "A verification resting on a weaker check than today's is stated, not reverted."
+
+djefh7  rule · provisional   A count of corroboration is over distinct content and distinct authorities
+  in: The work › Intake and capture › One capture, one home › Re-capture and duplicates (sh2gpe): What re-capturing a held document produces, how duplicates are detected, and how corroboration is counted.
+  | Any count of corroboration is over distinct content and distinct authorities, never over distinct addresses or distinct documents.
+
+dm07e0  rule · settled   Each supporting file of a page is its own capture under its own digest
+  in: The work › Intake and capture › A captured page: its links and its display › Capturing a page so it can be shown (9ya2x2): How a page's supporting files are captured, and the derived copy that shows it as it looked.
+  | Each supporting file of a page (stylesheet, image, font) is its own capture under its own digest.
+
+dn5xhj  rule · settled   A search or capture presents as the act of the member behind it, never as a fabricated party
+  in: The work › Intake and capture › Fetching › Who fetches, and how a fetch presents itself (pjbs0x): What directs a fetch, how each fetch presents as the act of the member behind it, pacing, and what a refusal means.
+  | Every search and capture is mechanical, the act of the member whose work directed it, made through a tool they run, as a web browser is; the assistant acting for a member is such a tool. So it presents as that member's act: it carries the member's own browser identification and keeps the pace of a person's own requests. A fetch of a sweep a member ratified presents as that member's. A fabricated identification, one no member's own tool presents, is never used. Public records and government sites are searched, identified and captured on a member's direction in this way, sweeps included. Presenting as the member never extends to deception or a fake account; and a private platform, a personal site or anything behind a login is never collected from automatically against its terms, but used only by the member's own act: the member, or the assistant at their direction within their session, legitimately signed in with a valid account of their own or of the team's. Inside the record the capture says what happened: that the system fetched it on that member's behalf.
+
+drdgpk  use-case · settled   Supply your own source login so a refused capture can succeed
+  in: Experience › Audiences and use cases › Use cases: finding and holding information › Capturing documents and testimony (qevbnt): Bringing a document or a member's own observation into the record, with provenance.
+  | **Who:** a member.
+  | 
+  | **When:** A capture request was refused for access.
+  | 
+  | **Goal:** Unblock a capture that needs credentials, without the secret ever being shown back.
+  | 
+  | **Outcome:** The request retried, by the member's own act, under a valid credential of the member's own or of the team's, held encrypted, never shown back and withdrawable. The capture is marked as fetched with it and not reproducible by the public. It is never retried under a project credential, and never unattended.
+  | 
+  | **Acts:** Supply a source credential; Retry a refused request.
+
+dxxr73  rule · settled   The system builds the chain of hops and never accepts one from a caller
+  in: The provenance chain, custody and corroboration
+  | The system builds the chain of hops. It never accepts one from a caller.
+
+e7h6gf  group · settled   The cascade
+  in: One write path and its checks
+  why: The removal or change of cited material is never silent, so nothing goes on resting on what no longer holds.
+  | When something a record depends on changes, every direct dependent is flagged for re-evaluation; the flag says what set it, clears only by a recorded re-evaluation, and becomes a finding if it ages.
+    gqcep5  convention  settled     Cascade
+    pvmedw  rule        open        Automatic re-evaluation, and how deep it runs
+
+e7qaa1  rule · settled   What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  in: The register
+  | What cannot be established about held bytes is stated as undetermined with its reason. It is never answered "new" or "missing", and never repaired by guess.
+
+ebkgzt  rule · settled   Redaction produces a derived document that removes data, logged by class and reason
+  in: Redaction and expunging
+  | Redaction produces a derived document, never an edit in place. It removes data and does not mask it. Every redaction is logged by class and reason, so the released document declares what was withheld and why.
+
+ep3cxn  rule · settled   Registering held bytes under a second document is refused by name
+  in: The register
+  | Within one circle of readers, registering held bytes under a second document is refused by name. The refusal tells the member the document is already in the record, and names the holder only to someone who may see it. Bytes held only where the member may not see them are registered for that member as new, and nothing tells them of the other home.
+
+evhzgm  rule · settled   A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
+  in: The work › Publication and import › After publication › Withdrawal (9q422r): A signed, final notice that the team no longer stands behind an edition: who gives it, what stays readable, what it raises, and how a court order is complied with.
+  | A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition.
+
+f79d4s  rule · settled   Fetches are of public hosts, over https wherever the site offers it
+  in: Who fetches, and how a fetch presents itself
+  why: Some public bodies' older sites offer only http, and an honest, lower-graded copy serves a member better than none.
+  | Fetches are of public hosts only, and over https wherever the site offers it. Where a site offers only http, the system fetches it so, and the capture states that the connection was unprotected: anyone between the site and the system could have changed the page unseen. Such a capture is graded no higher than a public archive's copy. Asking a timestamp authority is not a fetch: it sends a digest and nothing else, and the answer is a signed token checked against that digest, so an authority that offers no https may be asked without it.
+
+fc2wc8  rule · settled   Trust through an intermediary is accepted when disclosed, with the grade adjusted
+  in: The authority of a captured document
+  why: What is inherited is the fact of publication, never the credibility of the content.
+  | Trust passed through an intermediary such as an archive is accepted when it is disclosed in the route and the grade is adjusted. What is inherited is the fact of publication, never the credibility of the content. A hop attests bytes, address and time.
+
+frq7dw  rule · settled   Writing an annotation does not promote its target
+  in: History
+  why: An annotation only adds, so it needs no new version of what it annotates.
+  | Writing an annotation is an accretive add and does not promote the target bundle's state surface. The count of open annotations refreshes on the target's next write or scan.
+
+ftnt87  rule · settled   A large file's bytes are not checked for existence at the write
+  in: The one write path
+  why: Settled as a stated limitation: the check falls at publication or an audit instead.
+  | The write path does not ask whether a large file's bytes exist under the address named, so a claim about bytes that exist nowhere can sit in the working record until publication or an audit.
+
+g38qjw  rule · provisional   The change feed is emitted from the first version
+  in: Architecture › Storage and scale › What the split asks of the kernel contracts (azre2v): The store, the record and authority each promise something about scope; if those promises are written for one database, every package built on them is reopened when level 2 arrives. What the kernel's contracts promise so that the record can be split without any package noticing. The package entries implement these.
+  why: It is the only thing a later engine, of any kind, can be fed from.
+  | The change feed is emitted from the first version.
+
+gse9ge  rule · settled   Retirement is refused while a live edge cites the item
+  in: State
+  why: Retiring what something still rests on would leave that support dangling.
+  | Retirement is refused while a live edge cites the item. The citation is withdrawn first, by the path its kind has: a project's edge is severed; a question's leg is withdrawn by an authored new version of its basis. A page's link to a document is no citation: retiring the document removes the links to it first.
+
+h8jrre  rule · settled   A grade upgrade in a provenance register is an accretive add
+  in: History
+  why: The grade an item had is part of its record.
+  | A grade upgrade is an addition: the new capture lands beside the old in the provenance register and never replaces it. Nothing is regraded.
+
+hkb7fs  rule · settled   The one exception to a norm's team-wide sight is a policy captured from confidential material
+  in: The dimensions › Norms › Shared core › Who sees a norm, and what cites it (jhbw0m): A norm is team-wide, with one exception; the record answers what cites a norm. What a determination asks of a norm is under Action › Determinations.
+  | The one exception to a norm's team-wide sight is a policy captured from confidential material.
+
+hpw9ba  rule · settled   The capturing member is never recorded as the source
+  in: Common ground › The parties › People who are not members, and the inbox › A source's history (856vn7): A source's identity is not a setting: it is a ladder read from who has learned what, and how. The person behind material given to the team, and the dated history of what is known about them.
+  why: Who carried material in is not who gave it.
+  | The capturing member is never recorded as the source of what someone else gave them.
+
+hv0erp  rule · settled   An export carries its own manifest and is checked on both sides
+  in: Common ground › The parties › Teams › Export and leaving › What an export carries, and how it is checked (k3t5xz): What a full export of the working record takes and leaves out, how it travels in pages with its own manifest, how each side checks it, and how it can be rendered in open standards.
+  why: The receiving copy trusts nothing the sending copy asserts.
+  | An export carries its own manifest and is checked on both sides. The receiving side re-derives every file's hash and every item's history chain, compares every registered capture byte for byte, and trusts nothing the sending copy asserts.
+
+j69h1r  rule · settled   An export carries every declared table by its export class, naming what travels without rows
+  in: What an export carries, and how it is checked
+  | The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  open questions: 1
+
+ja743p  rule · settled   A mechanical write changes only its operation's declared fields
+  in: Writers, callers and leases
+  why: A machine that could change anything would be making acts no member made.
+  | A mechanical write names a registered operation and changes only that operation's declared fields. A mechanical creation lands at the lowest state. The declared field sets are amended only by revising the specification.
+
+japjnn  rule · settled   A capture's route is a chain of hops, and its grade tracks directness
+  in: The authority of a captured document
+  why: Grade tracks directness, never technique.
+  | A capture's route is an ordered chain of hops from the team back to the origin. Each hop names who, what they assert, the evidence, and whether the assertion is cryptographically bound or merely stated. A hop's confidence is its evidence and its binding, recorded per hop; it has no scale of its own. The grade is a function of the chain, not of the method: a rendered capture takes the same grade as a direct fetch because the chain is the same length, and an archive-sourced capture is two hops, the weaker unsigned, and grades below a direct capture of the same document.
+
+jar177  rule · settled   The register is keyed by the bytes, and a capture has one home for each circle of readers
+  in: The register
+  | The register is keyed by the bytes. Within one circle of readers a capture has one home: the document that first registered it. The same bytes have one home among what the whole team may see, and one more for each member and each set of named projects they limited them to. No home tells of another to a caller who may not see it, but for the ground and date of a removal on a ground other than confidentiality. Homes opened to the team later stand side by side, the later marked as repeating the earlier.
+
+jhfs3f  design · provisional   The outbox is delivered at least once, and each projection is idempotent, keyed by the message's id
+  in: The write path across scopes
+  | The outbox is delivered to other scopes at least once. Each projection is idempotent, keyed by the message's id.
+
+jmx7ar  group · settled   The provenance chain, custody and corroboration
+  in: The work › Intake and capture (ah1kjt): It is the record's trust root: every citation, grade and published case rests on a capture and its provenance. It is also where the record can first claim more than it can support: a copy called the publisher's that came from an archive, a duplicate counted as corroboration, a link that walks a reader out of the verified record. Intake is how material enters a team's record. Capture is the act that takes a document's bytes into the store with proof of what they are, where they came from and when. Provenance is that proof, kept per document and never rewritten.  This construct decides what may be admitted, how faithfully a copy was obtained, who obtained it, and what the record may honestly claim about it afterwards. It also keeps every captured file safe to open without ever touching its bytes. The record's rules govern a bundle's shape; this construct governs admission to the store.
+  | How the system builds a capture's chain of hops, the custody of what a member makes or obtains in person, and how weight and corroboration are read. The authority of a captured document is in the common ground.
+
+jppjc8  rule · settled   A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  in: The dimensions › Norms › Policies › Policies from confidential material (m84at6): The one exception to a norm's team-wide sight: a policy captured from confidential material keeps that material's sight until an owner releases it, or until a published case carries it.
+  | A policy whose text was captured from confidential material (a hidden project, a source's material) keeps that material's sight: where the material is limited to several projects, so is the policy, those its capturer can't see included, and the capturer is not told of them. To any other viewer it is answered exactly as an absent norm, and is counted nowhere. An owner of that project may release it to the team, with a reason; a release is never undone.
+
+jzbc4v  rule · settled   Addressing an annotation records the response, when and by whom
+  in: History
+  why: Whoever raised an annotation must be able to see what was done about it.
+  | Addressing an annotation records the response (what was done, what changed, or why no change was warranted), when it was addressed and by whom.
+
+kgdkx4  design · provisional   The corpus: captures, their text and the text index, team-wide and append-only
+  in: Architecture › Storage and scale › Scopes of the record (b65mjf): The bulk of the record is team-wide and what is strictly per project is small, so the cut the data supports is by kind of data. How the record is divided when it is split across storage objects: by kind of data, into scopes, and how the scopes map to the service levels. The five scopes are a proposal; that the cut is by kind of data, never per project, is settled.
+  why: It is the bulk of the record, and it grows with capture, not with project work.
+  | The corpus holds receipts, held files and their history, extracted text, readings, content and the full-text index. It is team-wide and append-only.
+
+kky4fa  convention · settled   Locator
+  in: The provenance chain, custody and corroboration
+  | A locator is the authoritative source address, or "in hand" with chain-of-custody notes.
+
+kr2j97  rule · settled   Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  in: Engineering › The coding standard (8d8r8x): The coding standard.
+  why: Workers reuse an isolate across requests and drop unawaited work when a response ends; a clock and randomness passed in make tests deterministic, which keeps tests free of load; foundations built without Workers types stay pure by construction.
+  | No mutable module-level state outlives a request. Every promise is awaited or handed to `waitUntil`. Code reads the clock and draws randomness only through interfaces it is given. Foundations compile without the Workers types.
+
+m3nb22  rule · settled   A count is a disclosure
+  in: What a count, an id or a link may disclose
+  why: Creating or changing a hidden project must leave an outsider's answers unchanged.
+  | A count is a disclosure. Every count, ranking, page limit and tally served to a member is taken through that member's own sight, so creating or changing a hidden project leaves an outsider's answers unchanged. One thing is told whole: that a budget the whole team shares is spent, to whoever asks to use it, and never what spent it.
+
+m3y9mz  rule · settled   Accretive adds need no base check
+  in: The one write path
+  why: A write that only adds cannot overwrite anyone.
+  | Accretive adds need no base check.
+
+mfgg9y  rule · settled   Authority follows the data, not the code that rendered it
+  in: The authority of a captured document
+  why: Which tool executed the rendering does not matter.
+  | Authority follows the data, not the code that rendered it. Which tool executed the rendering does not matter.
+
+mht3h3  rule · settled   State history is append-only, each entry with its reason
+  in: State
+  why: How an object came to its state is part of what the record shows, and is never revised.
+  | State history is append-only. Each entry has the instant, from, to, the author, and one sentence saying why the transition fired. Entries are never changed afterwards.
+
+mmkrhr  rule · provisional   An exposed table is read by others and written only by its owner
+  in: Architecture › Tables and exposure (pz1dba): Which package owns each table and how others reach it.
+  why: So the one write path and its checks still hold.
+  | An exposed table may be read by other packages and is written only by its owner. A case for shared writing would need its own justification.
+
+mtb4xp  rule · settled   A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  in: Withdrawal
+  why: A court may order a publication deleted for cause.
+  | An owner of the project may delete a whole published edition from the team's copy only where a court order names the whole edition and requires that it be deleted. An order that names one document in it is no ground for that, nor is material in it that is unlawful to possess: the document alone is destroyed, and the edition stays. An order that only seals, redacts or removes something from view is no ground for deleting anything. A signed docket entry gives the ground, and the edition's number and fingerprint stay with a stamp saying that it was deleted and why. Each edition is deleted by an entry of its own. A later edition without what the order names can be published, and it can refer to the deleted one and discuss the reason. Before the owner acts, Civicsmith tells them that the whole edition goes and what a later edition could restore. It tells them too that deleting reaches the team's own copy alone, since a published case may already have been copied, imported by other teams, or referred to in other publications and filings; and that the hosting provider may be able, for a time, to restore what was deleted.
+
+mxqax7  rule · settled   No package issues SQL directly; storage is reached only through the store's handle
+  in: The coding standard
+  why: A handle that can name only a package's own tables and those declared exposed makes a scan for undeclared SQL unnecessary.
+  | A package reaches storage only through the handle `kernel/store` gives it. The handle names the package's own tables and the tables other packages have declared exposed, and nothing else can be named. A package writes its statements in SQLite's own terms, through the handle: a table is named only by its declaration or an exposure, never by text, and every value is bound, never spliced in; the store refuses a statement that names a table the handle cannot reach or a column an exposure does not promise.
+
+n69qqm  rule · settled   Documents already written under a wrong team are not rewritten
+  in: Front matter and the producing team
+  why: Their bytes are signed; rewriting them would break the signature and the history.
+  | Documents already written under a wrong producing team are not rewritten.
+
+n8p526  group · settled   State
+  in: One write path and its checks
+  why: A state a machine cannot check, or one that walks back, would let the record claim more than it supports.
+  | Each type's state is a legal value of its state machine; transitions are recorded with their reasons, one-way where the machine says so, and authored by a member where they bind. Retirement ends citability; a publisher's withdrawal does not.
+    k0shae  rule        settled     The check catalog is the authority for each machine's edges
+    k5td4z  rule        settled     A legacy document validates against the vocabulary it was written under
+    nfybh0  rule        settled     "Concluded" belongs to a project's relationship with an inquiry
+    1zq178  rule        settled     A retired object is not citable by any path
+    32mpwv  rule        settled     A publisher's withdrawal is a separate axis from the lifecycle state
+    z7fmf4  rule        settled     A published finding cannot be set down
+
+nczn54  group · settled   The bundle
+  in: One write path and its checks
+  why: Every construct stores through the bundle, so its shape decides what a reader and a check can rely on.
+  | What a bundle is and how its parts are laid out: a lean state surface a reader starts from, fuller record files, formats chosen for robustness, and typed links rather than containment.
+    y4760h  convention  settled     Bundle
+    3z8ssq  convention  settled     State surface
+    8zs8ab  rule        settled     A reader can start from the state surface alone
+    jek37f  rule        settled     Payloads are JSON, narrative is markdown, renderings are views
+    z3cmrk  rule        settled     A rendered artifact's authoritative content is a description held in the bundle
+    h3heh0  rule        settled     Relationships are typed edges, never containment
+    5g7ygr  rule        settled     Every list item carries a label and a fuller description
+
+nh7zae  rule · settled   A stored digest is of the stored bytes
+  in: The one write path
+  why: A published edition pins bytes by hash; a digest the caller supplied would make that pin worth nothing.
+  | A stored digest is of the stored bytes. The write path computes each inline file's digest and refuses a supplied value that names another; a large file's supplied digest must name its content address. An inline file's stored size is computed, not taken from the caller. A large file's size is not judged at the write; it is checked at ratification.
+
+p80hn5  rule · settled   A fact from a public document follows that document's visibility
+  in: The dimensions › Shared rules › A dimension's facts (kxjqs9): Every dimension holds facts read out of the record; what each fact must carry is the same in all of them. What every fact in a dimension carries and how it is held: its basis and grade, the one of the record's own scales it is graded on, its one owner checked at the record's gate, the profile data it is read through, and who may see it. The record's own rules on grades, undetermined answers and absence lie over these.
+  why: A fact can be no more hidden, and no more open, than the document it was read from.
+  | A fact read from a public document follows that document's visibility. What a hidden project holds of testimony and hypotheses stays fenced and uncounted, as the record's rules on the shared evidence say.
+
+p832q6  rule · provisional   No transaction spans two scopes
+  in: Rules across scopes
+  | No transaction spans two scopes.
+
+p8n46s  rule · settled   Verifying a captured item is a named member's act
+  in: State
+  why: Derived things inform; authored acts bind. Only a member can vouch for an item.
+  | Moving a captured item to verified is a named member's authored act, never a system or AI identity. Material taken in by a sweep lands at the lowest state and no higher; a member ratifies it document by document.
+
+pksm4g  rule · provisional   Anything that gathers across scopes is a read model fed by the change feed, never a join
+  in: Rules across scopes
+  | Anything that gathers across scopes is a read model fed by the change feed, never a join.
+
+ppw3we  group · settled   The one write path
+  in: One write path and its checks
+  why: The record cannot claim more than it supports only if one path enforces that at every write.
+  | Every change goes through one path that lands whole or not at all, computes what it can rather than trusting the caller, records the real instant, and never silently applies a write over a stale base.
+    be85ek  convention  settled     Base
+
+pspvfz  convention · settled   Provenance
+  in: The provenance chain, custody and corroboration
+  | Provenance is kept per document: where it was found (the locator), who issued it (the authority), when it was retrieved, how it was captured, and the class of actor that captured it.
+
+pv4be6  rule · settled   A paid or account-gated result is marked only by its capturer
+  in: Common ground › The parties › People who are not members, and the inbox › Consent and the protection of a source (jgdprv): The team is never the first to make a detail about a source more public. What may be shown about a source, how a source consents or withdraws, how what is held of a source is locked in a team's copy, and what is never logged.
+  why: No machine may take such material, and what a member searched for is not recorded.
+  | A result from a paid or account-gated service is marked only by the member who captured it, on their own account. No machine may mark one, nothing is taken in bulk, and what the member searched for is not recorded. Such a result is cited at a lower grade than a public capture of the same page. So the address of such a result is kept without what follows the path, and where the path itself holds the words searched for, the member cuts it back; a mark made after the capture takes them out of every place that kept the address for an arrival that was the member's own or came signed in. A lead, a reason or a looker's words are such a place where they are the address and nothing more; a sentence a member wrote that holds it stays until its author expunges it. Another member's public capture of the same address keeps it, and the member who marks is told. A result whose address was cut back is not saved to a public archive, and says why.
+
+pzk1wd  rule · settled   Resolution is attributed and visible, never a deletion
+  in: Who resolves, and what a member sees resolved
+  | Resolution is attributed and visible, never a deletion. A member who did not resolve an item sees who did and when.
+
+q7cwva  rule · settled   A promotion's instant is the real time of the write
+  in: The one write path
+  why: A declared or backdated instant would let the record misstate when it learned something.
+  | A promotion's creation instant is the real UTC instant of the write, never a declared or backdated one.
+
+q8xc05  convention · settled   Promotion
+  in: The one write path
+  why: The one write needs one name.
+  | A promotion is one write: a new version of a bundle becomes live and the version it replaced is kept in history.
+
+qa6me6  rule · settled   An edge is written on the object that depends on its target
+  in: Edges
+  why: One side holds the truth; a hand-kept reverse would drift from it.
+  | An edge is written on the object that depends on or points to the target. The reverse direction is derived, never hand-maintained.
+
+qhey1v  design · provisional   The record's kernel promises a commit and an outbox, not a product-wide transaction
+  in: What the split asks of the kernel contracts
+  | `kernel/record` promises a commit and an outbox, not a product-wide transaction. Checks are registered per scope. A check that reads across scopes declares what it relies on.
+
+qntnsa  rule · settled   Written files are complete documents, never diffs
+  in: The one write path
+  why: A complete document can be read and checked alone; a diff depends on everything before it.
+  | Written files are complete documents, never diffs. Every write refreshes the last-updated instant and adds a log entry.
+
+qpt20g  rule · settled   A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
+  in: Who fetches, and how a fetch presents itself
+  why: It makes a refused source reachable with the least of a member.
+  | A member may fetch a document from their own browser or network, by one act of theirs and never unattended; the assistant may offer the step and never begins it. The bytes come back into the member's signed-in page: read by that page where the source allows it, as a file the member saves and drops in, or by a tool installed in their browser. Civicsmith publishes such a tool, from the first build, for members who want it. It is always optional, and the saved file still works for everyone. It is listed in the browsers' stores only once Civicsmith's owner has confirmed that it is ready for general release. The record says only that this member states these bytes came from this address, and the capture is graded as received material. Before they act, the member is shown what it costs them: the source sees their network address and when they asked, it sees what their browser is signed in as, and the record names them as the one who brought it.
+
+qt2g4j  rule · settled   A recording of an event is primary evidence, and notes are a witness account
+  in: The provenance chain, custody and corroboration
+  | A recording of an event is primary evidence. Notes are a witness account, classified as one.
+
+r3y9ev  rule · settled   The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
+  in: Who fetches, and how a fetch presents itself
+  why: A tool in a member's own browser could see everything they read and every place they are signed in to; it is given no more than the one page they chose.
+  | The browser tool reads the page in front of the member, once for each press, and nothing before it. It asks the browser for no site, the team's own included. It holds no credential and never learns who the member is: the copy passes, inside the browser, to the team's page where they are signed in, and they file it there. It keeps only the addresses of the teams the member told it of. It leaves out what the page hides and what stands in its fields, and says how much it left out. A page is copied as it is shown, and says so; a file is asked of the source again. Before the member acts, it shows what is taken and what is left.
+
+r6x1v0  rule · settled   A capture may be published only with its route and authority stated
+  in: The authority of a captured document
+  why: Publishing 'we do not know who issued this, and here is when we recorded that' is honest.
+  | A capture may be published only if its route is recorded, every hop names who attests it, and an undetermined content authority is stated with a dated basis.
+
+razm7v  design · settled   A cited register row travels as a labeled extract, with the register file's fingerprint and date
+  in: Looking people up
+  why: A reader can then check the row against the very file it came from.
+  | A register row cited as evidence travels as a labeled extract of the register's file, with that file's fingerprint and date, and the case checker checks it. Where cells were left out of a register's answer as it came, the case states neither that answer's fingerprint nor its size, since what was left out could be found from them by trying.
+
+rbywqt  design · settled   Where the gate runs
+  in: The invariant set and the check catalog
+  why: The store enforces its own guarantees; the producing surface's gate is never the only line.
+  | The gate runs the catalog over a bundle at promotion and over a case document at ratification. It runs store-side for writes that are not mechanical; mechanically authored writes are gated by their writer, which runs the same check set. The producing surface's own gate remains the first line.
+
+rf0e22  rule · settled   The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+  in: Common ground › The parties › The assistant › What the assistant may do (d6nrjb): The machine may do the looking; naming what looking is keeps the boundary legible. The four roles that name what the machine does when it looks, the parts the beta offers beside them, how it looks into a person, and the acts it may request or conduct.
+  why: Research needs the open web, and what enters the record is still fetched by the system, never by the machine. An address taken verbatim from what the system fetched cannot carry the record's contents out, because it was written before the run saw the record. An address in the same series, with only the date or number changed, is one that any paralegal, journalist or private investigator would try.
+  | The assistant may request a capture, which the system then performs, of any public address it discovered while working the question. The address must appear verbatim in a search result or a page the system fetched during the run, or in a document of the record that the assistant read in the run. A confidential document doesn't count, since visiting an address that only it holds could tell its owner who has it: there the assistant names the address, and a member decides.
+  | 
+  | It may also try such an address with only a date or a short number in it changed, to look for others in the same series, and it says that it did. The system holds the limits: it compares the new address with the found one and refuses it if the host or anything but a date or a short number changed; it allows only a few tries in a run; and it records how the address was reached. None is made from an address that only a confidential document holds.
+  | 
+  | Any other address the assistant works out is suggested to the member, who decides.
+
+rrsk3k  rule · settled   A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
+  in: Who fetches, and how a fetch presents itself
+  | The system fetches on its own only what a member has authorized in the record: a named request for a specific document or source, or a ratified sweep that names a query, a scope and a budget. "Fetching is policy-governed, never caller-governed": this holds for the system's unattended fetching. Beyond it, two fetches are directed, and nothing else directs one: a member capturing an address they name; and the assistant requesting a capture of a public address it discovered while working the question, or of one that differs from it only by a date or a short number. This holds where the address found stands in the results of a search or in a page the system fetched during the run, or in a document of the record that the assistant read in the run and that isn't confidential. The system compares a changed address with the found one, allows only a few in a run, and records how each was reached. Any other address the assistant works out is suggested to the member.
+
+rsmtt6  rule · settled   The instance fetches only what the record's own state authorizes
+  in: The work › Standing intent and monitoring › What may be fetched unattended (xnzykp): What authorizes the instance to fetch when nobody is asking, the two forms of standing intent, what unattended work may create, and who may pause it.
+  why: Identity: the team chooses what it retrieves under its own name. Auditability. Editorial choice: what the team declines to hold is the team's decision. The reason is not store integrity, which is protected regardless.
+  | The instance fetches only what the record's own state authorizes. No caller ever directs a fetch by a parameter.
+
+s12nnt  design · provisional   The record keeps one set of bundle tables in each scope
+  in: What the split asks of the kernel contracts
+  | `kernel/record` keeps one set of bundle tables, with their history and their outbox, in each scope; it is the one package that lives in more than one scope. A package's bundles are written only in that package's own scope, so a write to a bundle in another scope is a commit of its own.
+
+sp88mx  rule · settled   A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
+  in: The provenance chain, custody and corroboration
+  | A document obtained in hand carries the issuing body's authority, with locator "in hand". Where a posted copy differs from it, a member who compares the two records the match as their own act: a typed link from the document in hand to the posted copy, saying that the posted copy matches what they hold. That link is corroboration, not co-attestation, and the release check reads it.
+
+svqks2  rule · settled   Content authority is determined or undetermined, with a dated basis
+  in: The authority of a captured document
+  why: Undetermined is a first-class answer.
+  | Content authority is determined or undetermined, and its basis is recorded and dated in both cases. An undetermined authority is never guessed.
+
+t036mr  rule · settled   An imported case is read-only, and its findings are confirmed on import
+  in: Common ground › The record › Evidence and provenance (zs27f9): What counts as evidence and how its origin is kept.
+  why: Credibility is demonstrated by the work, so what another team published is inherited as a fact of publication, never as credibility.
+  | A case from another team is imported read-only and may be an evidentiary basis for further work; each of its findings is confirmed on import before anything rests on it. What is inherited is the fact of publication, disclosed in the provenance chain with the grade adjusted accordingly, never the credibility of the content. A file of the imported case has the letter its publishers gave it, B at most, and C where they gave none.
+
+td726h  design · settled   An annotation's states
+  in: History
+  why: An annotation is either still waiting for an answer or answered.
+  | An annotation moves from pending to addressed. It is held inside its target bundle. Addressing records what was done or why nothing changed.
+
+tm1shf  rule · settled   Registering the same document again is not refused, a purged home registers afresh, and only proven moves are repaired
+  in: The register
+  | Registering bytes again under the document that is already their home is not refused; the register calls this a revision, which is never a new capture of an address. Bytes whose home was purged register afresh. Within one circle of readers, a home is fixed by the first registration. A repair of a displaced home touches only rows the record itself proves were moved; every other row stays stated as undetermined.
+
+tnxf4b  rule · settled   The removal of cited material is never silent
+  in: The cascade
+  why: What rests on removed material must know it.
+  | The removal of cited material is never silent.
+
+tx0bf8  rule · settled   No dimension invents or composes a scale of its own
+  in: A dimension's facts
+  why: Every dimension's facts are weighed on the record's own scales, so that support is computed the same way wherever it comes from.
+  | No dimension invents or composes a scale of its own for grading its facts.
+
+v0y95w  rule · settled   A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
+  in: Common ground › The parties › Teams › Export and leaving (z5v5c4): Exit depends on membership: a team that cannot leave is a team that can be held. How a team leaves: a full export of the working record by the root of trust, and a rebuild of the published record by anyone.
+  | The operator may put a team's copy, complete or reduced, back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.
+
+v4jmhb  rule · settled   No single confidence score, no ranking by density of connections, and a proposed connection is never presented as a connection
+  in: Common ground › The parties › The assistant › Signals and the system's hunches (cvwmgj): Facts and analysis are not to be judged by the machine, but neither ignored nor devalued as signals on which hunches might be founded. What the machine's judgment of a find is, how it is shown, and where the system's own hunches are kept.
+  why: A single score or a density ranking would let the machine conclude by arrangement.
+  | There is no single confidence score and no ranking by density of connections. A connection the machine proposes is never presented as a connection.
+
+vnmq1y  rule · settled   Every change to a bundle goes through one write path
+  in: The one write path
+  why: Rules the record states are only as good as the one place that enforces them on every write.
+  | Every change to a bundle goes through one write path, which runs the applicable checks and writes nothing if any check fails. Reads are open.
+
+vp9bes  rule · settled   A write that must name its producing team is never given a default
+  in: Front matter and the producing team
+  why: A defaulted team would put an unchecked claim into signed bytes.
+  | A write that must name its producing team is never given a default. Where the store records no team and the caller states none, it is refused by name.
+
+vts0jw  rule · settled   A deletion needs a reason, preservation and a cascade
+  in: Expunging
+  why: What rests on deleted material must know, and the material must still be there to show what it was.
+  | A deletion needs all of: a stated reason in an append-only deletion record; preservation of the material in history; and a cascade to every object that refers to it, directly or through a citation.
+
+vvzh0h  rule · settled   A guarantee the store states is enforced by something the store controls
+  in: Writers, callers and leases
+  why: A guarantee that rests on every caller behaving is no guarantee.
+  | "A guarantee the store states must be enforced by something the store controls. Trusting a producer is a policy about producers, not a property of the store." The producing surface's gate is the first line and never the only one.
+
+vxq35y  rule · settled   A capture from the publisher and a capture through an archive are versions of one document
+  in: The work › Intake and capture › Fetching › The archive fallback (kt9tqa): When the system falls back to a web archive, what an archive's copy attests, and how it is recorded.
+  | A capture from the publisher and a capture through an archive are versions of one document. Each capture records the document's address and the address actually fetched, and each observation records which source it came through.
+
+w31zh2  rule · settled   Why the team has something is always answerable from the record's own state
+  in: Audit
+  | Why the team has something is always answerable from the record's own state.
+
+wa7b0w  rule · settled   Lifecycle state lives in front matter only
+  in: The bundle
+  why: A bundle that moved or was renamed on a change of state would break whatever pointed at it.
+  | Lifecycle state lives in front matter only. A bundle never moves or is renamed because its state changed.
+
+we5tkh  group · settled   Audit
+  in: The work › Operations and scheduling (yzp8kg): Each team runs its own copy in its own account, most on a free tier where every invocation is budgeted, and every platform worth using stops a routine mid-flight; the instance must keep its record current unattended at no cost when idle, and recover without its cleanup code running. The scheduler is the one clock by which a team's copy of Civicsmith does its own periodic work. Operations is what goes with it: recovering from being stopped at any instant, pacing the instance's requests to other parties' servers, the inbox of work the system routes to members, and audit.  Its purpose: the instance keeps its own record current unattended, and recovers from any signal loss by state, never by signal. Capture, file safety, monitoring, following, AI runs, publication at a set time and the feed all hang their clocks on this one. The doorbell belongs to intake, and what the instance does on its clocks belongs to standing intent and monitoring.
+  | What an audit of the record must be able to answer, and how what it finds reaches members. The audit pass itself is not designed.
+    fhybxm  rule        open        The audit pass is not designed
+
+ws7h4n  rule · settled   Migrating a bundle to a new schema is an explicit, history-preserving rewrite
+  in: The Mechanical Verification Law
+  why: A migration that hid its old form would erase what the bundle was.
+  | Migrating a bundle to a new schema is an explicit, history-preserving rewrite that changes the stamp.
+
+wtjztg  rule · settled   The evidence stays shared, with named exceptions
+  in: The shared evidence and a project's thinking
+  why: A member working on one project must be able to see material another project already gathered.
+  | The evidence stays shared. Captured material and questions are visible to the team's members generally. The exceptions: testimony, identity claims, interest checks and hypotheses held in a hidden project stay fenced and uncounted; a question asked in a member's own private matter is seen only there until the member makes it a team question; a question the assistant surfaced in a run over a hidden project is seen only there until a member opens it to the team; policy text captured from a hidden project's confidential material answers as absent; and material a member received in confidence and limited to named projects is seen only by their members until it is opened to the team. Once a hidden project is made discoverable, a hypothesis held in it shows to everyone who sees its question, and the screen that opens the project says so.
+
+wy73wr  rule · settled   A wrong sentence already written stays as written; the read corrects it
+  in: History
+  why: A stored string is a fact about when it was written; rewriting it would falsify that.
+  | "A wrong sentence already written stays as written; the read corrects it." A stored string is a fact about when it was written. No machine writes an "authored" correction onto a member's bundle.
+
+xpv23x  rule · settled   Who may forward, decide or resolve a task
+  in: The work › Operations and scheduling › The task inbox › Routing a task, and acting on it (y0n2t5): To whom a task goes, who may forward, decide or resolve it, what an answer about tasks may reveal, and why a task is never dropped or decided by a machine.
+  | A task may be forwarded, decided or resolved by its assignee, by anyone when it is unassigned, or by an administrator who may see its subject. A forwarded task is decided by the member it was forwarded to, not by the one before.
+
+xvg0vd  rule · settled   The store's recorded producing team governs
+  in: Front matter and the producing team
+  why: The producing team is in signed bytes, so it must come from one recorded value, not from whoever calls.
+  | The producing team is one recorded value per instance, written once, and never a literal in code or a deploy-time value. A document the system creates carries the store's recorded producing team, whatever a caller wrote. Only where the store records none is a caller's own statement of its team kept; a creation stating none is then refused. A revision keeps the team its creation wrote.
+
+xvmk0h  rule · settled   A source's records are exempt from purge and never leak
+  in: Consent and the protection of a source
+  why: The link from a source to a person is the most dangerous fact the team can hold.
+  | The tables holding a source's disclosures, stored details, read log and paid-service marks are exempt from purge. A detail's value is never written to a log, an error or a notice to another part of the system. The link from a source to a person leaves the team only locked, in a complete copy.
+
+y0cd3w  rule · settled   An undetermined authority raises a task
+  in: The authority of a captured document
+  why: Someone placed to attest must be asked.
+  | An undetermined authority raises a task. The task is a team-scoped record that may name a project as its focus. Where it names one, the task goes to that project's owners; where it names none, or the project has no owner, to a team administrator. Who may see the task follows the rule for a hidden project's thinking. The assignee may forward it to the member best placed to attest.
+
+y1p6hn  rule · settled   Each document a sweep brings in records the sweep that matched it and the actor that fetched it
+  in: The work › Standing intent and monitoring › What a sweep is, and who puts it in force (p6zpr9): What a sweep names, where what it brings in lands, and the doors by which it is ratified, changed and taken out of force.
+  | Each document a sweep brings in records, in its provenance, the sweep that matched it and the actor that fetched it. Which sweep it was is told only to a caller who may see that sweep; any other is told that the document came under standing intent. A full export of the team's record carries it, marked for administrators only.
+
+y3v11t  rule · settled   A canonical id is assigned at creation and never changes
+  in: Identity
+  why: An id that changed would break every reference and every published pin that names it.
+  | Every bundle has a canonical id, assigned at creation and immutable for the life of the object, including after retirement.
+
+y4j8sg  convention · settled   Gated deletion
+  in: Expunging
+  why: Removal from the live record must be distinguishable from loss.
+  | A gated deletion is a removal with a recorded reason, the material preserved in history, and a cascade to dependents.
+
+y8kt8x  rule · settled   A record a member makes or obtains in person is original evidence, with a chain of custody
+  in: The provenance chain, custody and corroboration
+  | A record a member makes or obtains in person is original evidence, not a capture of a published document. Its chain is custody: who made or obtained it, when, with what device or in what setting, hashed at intake with the member's attestation.
+
+ytjr6q  rule · settled   The divergence classifier has one implementation
+  in: The Mechanical Verification Law
+  why: Two classifiers would judge the same divergence two ways.
+  | The divergence classifier has one implementation in the check codebase, called by the gate and by every promoter that classifies; a promoter never carries its own.
+
+yw3b6b  rule · settled   A hidden project answers as an id that names nothing
+  in: Common ground › The parties › Projects as a focus on the record › What a caller who cannot see a project is told (1kk40s): A hidden project is protected only if every answer is the answer for nothing. How acts, reads and refusals answer a caller who may not see a project.
+  why: Any difference in the answer would disclose the project.
+  | Every act and every read that names a hidden project answers a caller who cannot see it exactly as it answers an id that names nothing.
+
+z4nmy2  rule · settled   A project's citations are bounded by the size of its state surface
+  in: Edges
+  why: Settled as a stated limitation: the bound is refused cleanly rather than discovered by a failed write.
+  | A project's citations are bounded cumulatively by the size limit on its state surface, about twelve thousand edges, and a write past the bound is refused before anything is written.
+
+z9awmb  rule · settled   Authority is assigned at capture where it can be; otherwise marked for a person to determine
+  in: The authority of a captured document
+  why: Every capture so marked must be followed up visibly.
+  | Where authority can be determined mechanically, it is assigned during capture. Where it cannot, the capture is marked for a person to determine, whom an AI may assist; the determination is a member's act. Every capture so marked is kept on a visible record to be followed up.
+
+zs27f9  group · settled   Evidence and provenance
+  in: Common ground › The record (hy0e10): These rules were restated in up to 22 specs and drifted; here they have one home. What holds for every record a team keeps, whichever construct writes it: the one write path, evidence, grades, attribution, absence, sight and the fence, contradiction, expunging. A construct says how it uses the record; it never restates these.
+  | What counts as evidence and how its origin is kept.
+    vqqsxs  group       settled     The authority of a captured document  (12)
+    kgchn4  rule        settled     A goal may direct what is sought, and never filters what is recorded, kept or shown
+
+zvg7vw  rule · settled   Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+  in: The work › Action › Opposition, holds and what stays inside › Litigation holds (rxpkca): A member's act that stops anything it names from being purged, published on a schedule or cleared, and the notice members are given.
+  | Any member who can see an action, an entry, a case or a project may place a litigation hold on it with a reason, and a member may release it the same way. A hold on a project covers the records that name it as their focus. It also covers a policy captured from that project's confidential material. Every hold covers what prompted it as well, with its document, such as a lawyer's letter that nobody had filed under the action, or a filing on a case's public docket; and the notices recorded as sent about the hold.
+
+zxxqde  rule · settled   Undetermined is never a default and never zero, and it is counted apart
+  in: Common ground › The record › Undetermined (gje7x7): How a record says that something is not yet known.
+  why: An answer the record cannot give must never pass as a value it could have given.
+  | "Undetermined" is given with its reason. It is never a default and never zero, and it is counted apart.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record; p3t6zb Shared rules

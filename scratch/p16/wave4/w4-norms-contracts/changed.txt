@@ -1,0 +1,46 @@
+substrate/norms	ProposalId	names the package that now holds what it speaks of
+substrate/norms	FACT_ID	adoptions, impositions and benchmark declarations have a kind of their own
+substrate/norms	NORMS_PACKAGE	binding's tables aren't its own; and it said three id kinds, and has two
+substrate/norms	Norms	names the package that now holds what it speaks of
+substrate/norms	NormsStart	proposals, for which work was given, are norm-binding's
+substrate/norms	RegistrationRefused	norms registers with no other package
+substrate/norms	startNorms	norm-binding starts after it; who fills calendar's slot is said on `inForceResolver`
+substrate/norms	ReferentialRole	names the package that now holds what it speaks of
+substrate/norms	NamedDetail	names the package that now holds what it speaks of
+substrate/norms	RelationEndJudged	takes in what `DetailValidators` said twice
+substrate/norms	DetailValidators	said on `RelationEndJudged`
+substrate/norms	openNorms	what binding holds reaches a search by the slot
+substrate/norms	SlotClosed	stands beside the slot, and is said of both packages' slots
+substrate/norms	NormUnknown	names the package that now holds what it speaks of; the exceptions are told on `SupersessionRefused` and `ProposalAdopted`, the second being new in words alone
+substrate/norms	PassageOutsideDocument	what may be cited is said by `kernel/passages`
+substrate/norms	CitationRefused	what may be cited is said by `kernel/passages`; and a proposal is received in norm-binding
+substrate/norms	FactUnknown	answered by `withdrawBinding` too, of a fact that isn't the core's
+substrate/norms	PassageStanding	names the one read that asks, in place of the four that don't
+substrate/norms	declareNorm	what is refused is said on `RestrictionRefused`
+substrate/norms	PortionNotInText	names the package that now holds what it speaks of
+substrate/norms	Relation	says once what a call must see for a relation to be answered (`relationSeen` on main), which binding rests on
+substrate/norms	writeRelation	a proposal taken up writes one too; and what may be cited is said by `kernel/passages`
+substrate/norms	relationsOf	which relations may be seen is said on `Relation`
+substrate/norms	relationsAt	which relations may be seen is said on `Relation`
+substrate/norms	writeOverride	what may be cited is said by `kernel/passages`
+substrate/norms	versionInForce	names the package that now holds what it speaks of
+substrate/norms	normsResting	tells of the core's own facts alone
+substrate/norms	isMeasure	said on `Measure`, by its citation
+substrate/norms	withdrawFact	an adoption, an imposition or a benchmark declaration is withdrawn in norm-binding
+substrate/norms	forcesOf	says itself which forces are answered, in place of a read that now takes them from it
+substrate/norm-binding	NORMS_WORK_KIND	names the package that now holds what it speaks of
+substrate/norm-binding	Commitment	stands in this package's slot
+substrate/norm-binding	CommitmentsReader	stands in this package's slot
+substrate/norm-binding	registerCommitmentsReader	taken by this package's own handle
+substrate/norm-binding	Adoption	its id is of this package's own kind, since a kind has one owner
+substrate/norm-binding	Imposition	its id is of this package's own kind, since a kind has one owner
+substrate/norm-binding	BenchmarkDeclaration	its id is of this package's own kind, since a kind has one owner
+substrate/norm-binding	BindingBasis	`restsOn` says exactly what it holds (`nq7rqpe67`, `np67qm`), nothing withheld is named; and the ids
+substrate/norm-binding	binds	says how incorporations are followed and what a norm not in force leaves to decide (the flaw notice on it); the head's rule for its one case; and the handle
+substrate/norm-binding	bindsAt	promises what `binds` does
+substrate/norm-binding	WhomItBinds	the head's rule, an imposition's law included
+substrate/norm-binding	adoptionsOf	taken by this package's own handle
+substrate/norm-binding	proposeToNorms	names the package that now holds what it speaks of
+substrate/norm-binding	ProposalAdopted	a proposal is adopted at most once (`dt3xpm`), so this is told even where what it made isn't
+substrate/norm-binding	acceptNormsProposal	names the package that now holds what it speaks of
+substrate/norm-binding	readNorm	names the package that now holds what it speaks of

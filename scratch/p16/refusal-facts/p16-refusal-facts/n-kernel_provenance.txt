@@ -1,0 +1,35 @@
+n317q9hgw  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/kernel/provenance/contract.ts ((file)), packages/kernel/provenance/src/readings.ts ((file)), packages/kernel/provenance/test/workers/readings.cases.ts (Cases.every table whose rows travel has a reading and no other does: the register names files, and the parts their wholes), packages/kernel/provenance/test/workers/removals.cases.ts (Cases.in a copy put back a home left is still told of an unlawful removal, and no copy tells of a confidential one)
+
+nc81j0dzq  requirement  v0y95w  A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The operator may put a team's full export back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.
+    body now:
+      The operator may put a team's copy, complete or reduced, back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.
+  cited at: packages/kernel/provenance/contract.ts (GiverNotCarried), packages/kernel/provenance/test/workers/readings.cases.ts (Cases.in a copy put back every receipt is read, one whose giver never left says so, a file may still be cut from it or published, and no number is given twice), packages/kernel/provenance/test/workers/readings.cases.ts (Cases.where a copy did not carry the last number given, receipts are numbered past every number its rows hold)
+
+nzc2vycb5  requirement  xvmk0h  A source's records are exempt from purge and never leak  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The tables holding a source's disclosures, stored details, read log and paid-service marks are exempt from purge. A detail's value is never written to a log, an error or a notice to another part of the system. The link from a source to a person is never exported.
+    body now:
+      The tables holding a source's disclosures, stored details, read log and paid-service marks are exempt from purge. A detail's value is never written to a log, an error or a notice to another part of the system. The link from a source to a person leaves the team only locked, in a complete copy.
+  cited at: packages/kernel/provenance/contract.ts (InHandNotCarried), packages/kernel/provenance/contract.ts (GiverNotCarried), packages/kernel/provenance/src/rows.ts (withholding), packages/kernel/provenance/src/rows.ts (sourceWhole), packages/kernel/provenance/src/tables.ts ((file)), packages/kernel/provenance/src/tables.ts ((file)), packages/kernel/provenance/test/workers/readings.cases.ts (Cases.no row that leaves holds a giver, custody notes or a member's attestation, a directing act leaves for administrators only, and each receipt still reads whole), packages/kernel/provenance/test/workers/readings.cases.ts (Cases.in a copy put back every receipt is read, one whose giver never left says so, a file may still be cut from it or published, and no number is given twice)
+
+nw5anc8mn  flaw  cutReceiptAddress  (open)
+  from: report by vm:28483 2026-12-25T07:19:50.147Z
+      What is wrong: a receipt that stays at its own address can't have the address cut out of it that a run made its own from. Given the receipt's own address as the shorter one, `cutReceiptAddress` cuts only what the capture was fetched from, and leaves `directedBy.varied.from` and `changed` as they were.
+      
+      What it breaks: pv4be6: a mark takes the words of a paid result's address out of every place that kept the address for an arrival that was the member's own. An assistant's run found the paid address and made another from it, which it fetched. As the paid one is cut back, `intake/capture` takes it out of its own row of that second arrival, and the receipt still states it, with the search words, to whoever may see the run.
+      
+      How sure: probed over the real package (claude/w4-capture, December 2026).
+      
+      What would mend it: where the shorter address is the receipt's own already, what says from which address a run made it goes too; or the cut takes the longer address, and removes it wherever a receipt given holds it. `cutArrivals` of `intake/capture` gives such receipts already, each with its own address, so nothing changes there.
+      
+      Who mends it, and when: whoever next changes this contract.

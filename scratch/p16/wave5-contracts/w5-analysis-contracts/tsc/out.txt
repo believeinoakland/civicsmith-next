@@ -1,0 +1,7 @@
+(node:11329) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+packages/found/jurisdictions/src/combine.ts(843,15): error TS6133: 'whose' is declared but its value is never read.
+packages/substrate/obligations/src/fields.ts(576,24): error TS2345: Argument of type 'Norms' is not assignable to parameter of type 'NormBindings'.
+  Type 'Norms' is not assignable to type '{ readonly [brand]: "NormBindings"; }'.
+    Types of property '[brand]' are incompatible.
+      Type '"Norms"' is not assignable to type '"NormBindings"'.

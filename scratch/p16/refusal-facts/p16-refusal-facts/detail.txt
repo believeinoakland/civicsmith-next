@@ -1,0 +1,590 @@
+app/plane/contract.ts:259:/** What is answered as JSON: the value, or a refusal with its code and detail, one of `PlaneCode` or of the package that
+app/plane/contract.ts:278:  { readonly ok: true; readonly value: JsonValue } | (Refused<string> & { readonly [detail: string]: unknown });
+dist/ai-list/contract.ts:121:/** The argument is not in the form its act states; the detail names the first place found. */
+dist/ai-list/contract.ts:132:/** The facts leave out an AI Bob admitted, or change its provider, its host or its exact version; the detail names it.
+dist/ai-list/contract.ts:136:/** The facts leave out a plan that a list already made may name; the detail names it. A copy takes no list that lacks a
+dist/ai-scorer/contract.ts:40:/** The argument is not in the form its act states; the detail names the first place found. */
+dist/ai-scorer/contract.ts:64: *  where the scorer was installed with no credential for it. The detail names its code. */
+dist/installer/contract.ts:413: *  a stop before `file_stores` has made nothing; `detail` is what Cloudflare said, with nothing secret in it, `null`
+dist/installer/contract.ts:419:  { readonly step: StepName | null; readonly made: boolean; readonly detail: string | null }
+dist/installer/contract.ts:441:/** Another install or update runs in this account now, or was left less than `LOCK_SECONDS` ago: `detail` is the seconds
+dist/installer/contract.ts:455:/** A part did not say within the time given that it serves this release: `detail` names each. */
+dist/installer/contract.ts:495:/** Cloudflare would not remove something: `detail` names it. What was removed before it is gone. */
+fleet/ocr-worker/contract.ts:261:  readonly detail?: string;
+fleet/ocr-worker/contract.ts:328:  readonly detail: string;
+fleet/sheet-worker/contract.ts:194:  | { readonly code: "not-a-workbook"; readonly detail: NotAWorkbook }
+found/formats-container/contract.ts:323: * size, final, and `piece-unbounded` as the detail; any other code as it is. */
+found/formats-container/contract.ts:327:      readonly detail: "piece-unbounded";
+found/formats-container/contract.ts:727:  readonly detail: AmbiguityDetail;
+found/formats-container/contract.ts:785:  readonly detail: CorruptDetail;
+found/formats-container/contract.ts:908:  | { readonly ok: false; readonly code: "archive-ambiguous"; readonly detail: PackedAmbiguity }
+found/formats-container/contract.ts:945:      readonly detail: Extract<CorruptDetail, "crc-mismatch"> | "decode-failed";
+found/formats-pdf/contract.ts:604:  | { readonly kind: "open-action"; readonly where: ActiveWhere; readonly detail: string | null }
+found/formats-pdf/contract.ts:606:  | { readonly kind: "additional-actions"; readonly where: ActiveWhere; readonly detail: readonly string[] }
+found/formats-pdf/contract.ts:608:  | { readonly kind: "javascript"; readonly where: ActiveWhere; readonly detail: null }
+found/formats-pdf/contract.ts:610:  | { readonly kind: "xfa"; readonly where: ActiveWhere; readonly detail: null }
+found/formats-pdf/contract.ts:612:  | { readonly kind: "rich-media"; readonly where: ActiveWhere; readonly detail: null }
+found/formats-pdf/contract.ts:614:  | { readonly kind: "launch"; readonly where: ActiveWhere; readonly detail: string | null }
+found/formats-pdf/contract.ts:616:  | { readonly kind: "embedded-file"; readonly where: ActiveWhere; readonly detail: string | null }
+found/formats-pdf/contract.ts:618:  | { readonly kind: "encryption"; readonly where: ActiveWhere; readonly detail: number }
+found/formats-pdf/contract.ts:619:  /** A part not examined, so the list may lack items: its detail names which. */
+found/formats-pdf/contract.ts:620:  | { readonly kind: "unread"; readonly where: null; readonly detail: UnreadPart };
+found/formats/contract.ts:61:  /** The bytes are neither a readable ZIP, nor a compound file, nor an office file older than those; `detail` is the
+found/formats/contract.ts:65:   * `detail` names what it is. */
+found/formats/contract.ts:67:  /** A ZIP whose flavour cannot be honestly told; `detail` is the container's reason. */
+found/formats/contract.ts:74:/** The detail of a package refused: the container's code for bytes that are not a readable ZIP or whose flavour is
+found/formats/contract.ts:78:/** A workbook's package refused: its code and the container's detail. */
+found/formats/contract.ts:80:export type PackageRefused = { readonly ok: false; readonly code: PackageCode; readonly detail: PackageDetail };
+found/formats/contract.ts:84:  /** The part could not be read from the container; `detail` is the member's refusal. */
+found/formats/contract.ts:98:/** A part refused: its code, its name and, for an unreadable part, the container's detail. */
+found/formats/contract.ts:103:  readonly detail: PartDetail | null;
+found/formats/contract.ts:554:  | { readonly ok: false; readonly code: "format-undetermined"; readonly detail: FormatUndeterminedDetail }
+found/formats/contract.ts:746:  /** The file's own properties could not be read, or, with `detail` `encoding-undetermined`, those among them written in
+found/formats/contract.ts:749:  /** Cells whose text is undetermined; `count` is how many, and `detail` why the first is. */
+found/formats/contract.ts:794:  readonly detail: PartDetail | CellUndeterminedCode | null;
+found/formats/contract.ts:804:  /** The bytes are not the format asked for; `detail` is what they are, or why that cannot be told. */
+found/formats/contract.ts:806:  /** The text declares an encoding this package does not decode; `detail` is its name. It is never read as another. */
+found/formats/contract.ts:815:export type DocumentRefused = { readonly ok: false; readonly code: DocumentCode; readonly detail: string | null };
+found/images/contract.ts:4:// document cleaned of its hidden details. Pure: no storage, no clock, no words. Every input is untrusted bytes, held
+found/images/contract.ts:36: * A refusal: its code; for `unsupported`, the feature; `detail`, a diagnostic code naming the check that failed (for
+found/images/contract.ts:44:  readonly detail?: string;
+found/images/contract.ts:586:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+found/images/contract.ts:621:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+found/images/contract.ts:726: * A member's document cleaned of its hidden details, its format judged from its bytes alone: a PDF's latest revision
+found/images/contract.ts:732:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+found/reading/contract.ts:632:  | { readonly why: "format-undetermined"; readonly detail: string }
+found/recognisers/contract.ts:132:  /** Links to a meeting's detail page by id. */
+found/recognisers/contract.ts:557:  readonly [detail: string]: unknown;
+found/recognisers/contract.ts:570:/** A change of a type, its significance drawn from the catalog whatever the detail carries. */
+found/recognisers/contract.ts:571:export const change: (type: ChangeKind, detail?: ChangeDetail) => Change = changeImpl;
+found/recognisers/contract.ts:709:  readonly [detail: string]: unknown;
+found/recognisers/contract.ts:720:  readonly [detail: string]: unknown;
+found/recognisers/contract.ts:961:  detail?: { readonly at?: string | null; readonly expectedBy?: string | null; readonly why?: TemporalWhy },
+found/recognisers/contract.ts:1522:  readonly [detail: string]: unknown;
+found/recognisers/contract.ts:1561:  | { readonly kind: "type_confirmed"; readonly detail: Confirmed; readonly at: string | null };
+found/redaction/contract.ts:28: *   custom property's name in an office file); for a picture, any name, since its details all go together. */
+found/redaction/contract.ts:64:  /** The second record of its properties a PDF keeps (XMP), or a picture's own details: camera, place, time. Those of a
+found/redaction/contract.ts:202:  readonly detail: RedactDetail;
+found/redaction/contract.ts:233: * never stay. Text is written as UTF-8. A picture keeps its format and its orientation, and none of its details. A copy
+intake/acquisition/contract.ts:282:/** A registration with another package was refused; the detail names the package and carries its code. */
+intake/acquisition/contract.ts:372:/** The code of a look's detail: a document's text was tried, or its indexing; its kind's reader ran; or a name was
+intake/acquisition/contract.ts:757:      readonly detail: Unread["detail"];
+intake/acquisition/contract.ts:1007:/** The place given is none that `found/passages` can read; the detail carries its finding. */
+intake/acquisition/contract.ts:1009:/** The place lies outside the document, or is of a kind this document does not have; the detail carries
+intake/acquisition/contract.ts:1015:/** What the detail of a `PlaceRefused` carries. */
+intake/acquisition/contract.ts:1448:/** The file could not be read for its cells; the detail carries its reader's code. */
+intake/acquisition/contract.ts:1898:   *  detail names the cell. */
+intake/acquisition/contract.ts:2109: *  one catalog with its details; what connects; what was confirmed unchanged, a change elsewhere notwithstanding; the
+intake/acquisition/contract.ts:2127:    readonly detail: Readonly<Record<string, JsonValue>>;
+intake/acquisition/contract.ts:2130:  readonly confirmed: { readonly kind: Confirmation["kind"]; readonly detail: JsonValue } | null;
+intake/acquisition/contract.ts:2139:    readonly detail: Readonly<Record<string, JsonValue>>;
+intake/acquisition/contract.ts:2208:/** The passage holds more text than one answer carries; the detail says how many characters. */
+intake/acquisition/contract.ts:2534: *  empty; the detail names the field. */
+intake/attestations/contract.ts:100:/** This package's consumer could not be registered; the detail carries the scheduler's code. */
+intake/capture/contract.ts:346:/** A registration with another package was refused; the detail names the package and carries its code. */
+intake/capture/contract.ts:1341:// canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+intake/capture/contract.ts:1386: *  analysis, whatever it says of itself, as brought in by that member; or refuses, the detail saying how many bytes had
+intake/capture/contract.ts:1477:  // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+intake/capture/contract.ts:1687:// canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+intake/capture/contract.ts:1881:// canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+intake/capture/contract.ts:2775:    Pick<RedactRefusal, "detail" | "place"> & { readonly shownAt: readonly JsonValue[] }
+intake/capture/contract.ts:2818:  readonly detail: RedactRefusal["detail"];
+intake/captured-files/contract.ts:286:   *  limit is stopped there, the detail saying how many bytes had come. */
+intake/file-safety/contract.ts:206:/** A registration with another package was refused; the detail names the package and carries its code. */
+intake/file-safety/contract.ts:441:/** The file is held out of use; the detail says why. */
+intake/file-safety/contract.ts:484:/** The capture holds more bytes than were asked for at most; the detail carries how many. */
+intake/inbox/contract.ts:85:export type { Audience, Detail, EntryId, SourceId } from "@civicsmith/intake-sources";
+intake/member-sign-ins/contract.ts:107:/** This package's consumer could not be registered; the detail carries the scheduler's code. */
+intake/sources/contract.ts:6:// source, answer for one; no read tells a detail of a source beside other things, but only by itself, to the members named for it, each
+intake/sources/contract.ts:141:// canon:m99y27 — A source's disclosures, details, read log and marks are never exported
+intake/sources/contract.ts:142:// canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+intake/sources/contract.ts:482:// canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+intake/sources/contract.ts:562:// canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+intake/sources/contract.ts:661:// canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+intake/sources/contract.ts:747: *  something it gave, in the inbox or in the record, or are named to read a detail of it, or recorded something of it
+intake/sources/contract.ts:760:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+intake/sources/contract.ts:766: *  `publicly_known`, a name the public knows. A hostile claim raises none, and no rung says that a detail is stored.
+intake/sources/contract.ts:780:/** A detail of a source that may be shown or withheld: what an entry revealed, or their pseudonym. */
+intake/sources/contract.ts:781:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+intake/sources/contract.ts:782:export type Detail = { readonly entry: EntryId } | "pseudonym";
+intake/sources/contract.ts:785: *  kind of thing was revealed; how, and to whom it is known; whether the detail itself is held, or is known and was not
+intake/sources/contract.ts:787: *  never is, and which an entry confirming one is while the source's consent to that stands; who may read the detail
+intake/sources/contract.ts:790: *  with another is told here; with which is a detail like any other (`readDetail`).
+intake/sources/contract.ts:805:// canon:97pwfh — The team may record that a detail is known without storing it
+intake/sources/contract.ts:806:// canon:zy2aav — A stored detail names who may read it, and every read is logged
+intake/sources/contract.ts:822:  readonly detail: "held" | "not_stored" | "expunged" | "none";
+intake/sources/contract.ts:853:/** Takes a source, and answers it. It tells no detail (`readDetail`). There is no list of the sources a team has: one
+intake/sources/contract.ts:856:// canon:zy2aav — A stored detail names who may read it, and every read is logged
+intake/sources/contract.ts:1052:/** The longest detail of a source, in characters. */
+intake/sources/contract.ts:1056: *  or that an earlier entry was mistaken. `value` is the detail, or `null` for one the team records as known and does
+intake/sources/contract.ts:1059:// canon:97pwfh — The team may record that a detail is known without storing it
+intake/sources/contract.ts:1084:/** Where the public can already read a detail: a web address; or a held document that the record itself fetched as the
+intake/sources/contract.ts:1086:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+intake/sources/contract.ts:1089:/** What was revealed or how is not as its type says: a link to the source itself; a detail blank or too long; a claimed
+intake/sources/contract.ts:1100:/** No member is named to read the detail and its evidence, or one named is not active on the team. */
+intake/sources/contract.ts:1101:// canon:zy2aav — A stored detail names who may read it, and every read is logged
+intake/sources/contract.ts:1104: *  confirm it or to consent to it, and another that the call may see took its place; or the act is about a detail, and
+intake/sources/contract.ts:1114: *  `null` for not stated; its evidence; the members who may read the detail and the evidence, at least one; the entry
+intake/sources/contract.ts:1119: *  `publicAt` is not evidence. To give it opens the detail, with the citation, to every member who sees the entry, no
+intake/sources/contract.ts:1122: *  Every entry names its readers, one with no stored detail too, since its evidence may tell as much. A reader is given
+intake/sources/contract.ts:1128:// canon:97pwfh — The team may record that a detail is known without storing it
+intake/sources/contract.ts:1129:// canon:zy2aav — A stored detail names who may read it, and every read is logged
+intake/sources/contract.ts:1157:/** The caller is not one of the members named to read the detail. An administrator is told the same. */
+intake/sources/contract.ts:1158:// canon:zy2aav — A stored detail names who may read it, and every read is logged
+intake/sources/contract.ts:1169:/** Takes a source and an entry of its history, and answers what only its readers are told: the detail, `null` where
+intake/sources/contract.ts:1174:// canon:zy2aav — A stored detail names who may read it, and every read is logged
+intake/sources/contract.ts:1175:// canon:97pwfh — The team may record that a detail is known without storing it
+intake/sources/contract.ts:1193:// canon:zy2aav — A stored detail names who may read it, and every read is logged
+intake/sources/contract.ts:1200:/** Takes a source, a position (or `null`) and a limit, and answers the readings of its details, newest first: to an
+intake/sources/contract.ts:1203:// canon:zy2aav — A stored detail names who may read it, and every read is logged
+intake/sources/contract.ts:1213:/** What a source may consent to, one thing at a time: that a detail be shown to an audience; or that a hostile claim,
+intake/sources/contract.ts:1217:export type ConsentTo = { readonly detail: Detail; readonly audience: Audience } | { readonly confirm: EntryId };
+intake/sources/contract.ts:1225:/** The entry is a hostile claim, whose detail is never shown as it stands. The source is asked whether it may be
+intake/sources/contract.ts:1226: *  confirmed (`ConsentTo`); it is then confirmed by an entry of its own, and that one's detail is consented to. */
+intake/sources/contract.ts:1330:// canon:zy2aav — A stored detail names who may read it, and every read is logged
+intake/sources/contract.ts:1406:/** A detail that may be shown to an audience, and why: a consent stands; or it is public already, with where. A
+intake/sources/contract.ts:1411: *  repeat it would tell that it is true. Nor is a detail of the same kind as any hostile claim ever recorded of the
+intake/sources/contract.ts:1415:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+intake/sources/contract.ts:1420:  readonly detail: Detail;
+intake/sources/contract.ts:1425:/** Takes a source and an audience, and answers the details that may be shown to it, of the entries the call sees and as
+intake/sources/contract.ts:1427: *  public record opens, so it is no reading of a withheld detail and is not logged. A detail known and not stored is
+intake/sources/contract.ts:1430:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+intake/sources/contract.ts:1431:// canon:97pwfh — The team may record that a detail is known without storing it
+intake/sources/contract.ts:1450: *  rest on what they came from. A detail that is public already
+intake/sources/contract.ts:1478:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+intake/sources/contract.ts:1513:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+intake/sources/contract.ts:1529:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+intake/sources/contract.ts:1575: *  follows from another arrival of bytes held already, from limiting or opening a document that a detail was learned
+intake/sources/contract.ts:1670: *  became among them. Both are empty for a detail. That others hold it is not told here, but by
+intake/sources/contract.ts:1715:/** Takes a source, an entry, a ground and a reason, and removes the entry's detail and its evidence, and that of every
+intake/sources/contract.ts:1719: *  the source, a reader of the detail or not. */
+intake/sources/contract.ts:1723:// canon:97pwfh — The team may record that a detail is known without storing it
+intake/sources/contract.ts:1758:    readonly was: "item" | "detail";
+kernel/dimension/contract.ts:534:/** A record type or a relationship kind is declared twice, or already by another dimension; the detail names it. */
+kernel/dimension/contract.ts:541: *  graded, declared and hunch kinds are not. The detail names the kind. */
+kernel/dimension/contract.ts:545: *  twice, or has a point in its name; the detail names it. */
+kernel/grammar/contract.ts:56:/** A refusal: one code from the refusing item's own list, and any detail that item's type adds. Nothing was done. */
+kernel/notice/contract.ts:222:// canon:mx7hf5 — Every item carries a kind, class, subject, case, summary, detail, basis, options, when raised and any deadline
+kernel/notice/contract.ts:233:  readonly detail: ItemWords<C>;
+kernel/notice/contract.ts:258:/** Another kind already holds the name or the catalog id; the detail names its owner. */
+kernel/notice/contract.ts:310:/** Another producer already holds the name; the detail names its owner. */
+kernel/notice/contract.ts:351:// canon:mx7hf5 — Every item carries a kind, class, subject, case, summary, detail, basis, options, when raised and any deadline
+kernel/passages/contract.ts:160: *  not released for use (`UseReader`), or the passage reader answers that it cannot be cited (`NotCitable`). The detail
+kernel/provenance/contract.ts:73:/** A check could not be added to the record's catalog; the detail carries the record's code. */
+kernel/provenance/contract.ts:767: *  the same projects and brought in by the same member. The detail names it only when the caller may see it. That a
+kernel/provenance/contract.ts:908: *  refusal's detail names whose it is. */
+kernel/record-declared/contract.ts:72:/** A bundle type the package declares is already declared by another package; the detail names it. */
+kernel/record-declared/contract.ts:291:/** Another package, or the record itself, already registered a kind of that name; the detail names it. */
+kernel/record-declared/contract.ts:685:/** The document's front matter cannot be read: a finding the gate cannot repair; the detail carries the findings. */
+kernel/record-declared/contract.ts:687:/** A file's given digest names other bytes than those given; the detail names the paths. */
+kernel/record-declared/contract.ts:692:/** An inline file is larger than one file may be held inline (`INLINE_MAX` bytes of UTF-8); the detail names the
+kernel/record-declared/contract.ts:711: *  (`capture`); the detail names the fields. */
+kernel/record-declared/contract.ts:727:/** The id could not be allocated; the detail carries the store's code. */
+kernel/record-declared/contract.ts:760:/** A check found an error in what the write would leave; nothing was written. The detail carries every finding. */
+kernel/record/contract.ts:846:/** The state entered is retired and a live edge from a bundle the caller may see cites the bundle; the detail names
+kernel/record/contract.ts:864:/** The base named is not the live version; the detail names the live one. */
+kernel/record/contract.ts:976:/** The versions named are none, or one of them is not held of this bundle, which the detail names; or every version was
+kernel/record/contract.ts:1145: *  named. The detail names those the caller may see and says nothing of any other: where it names none, the code alone
+kernel/scheduler/contract.ts:66: *  another package already holds that value, is passed on with its detail. It sets and runs nothing. */
+kernel/scheduler/contract.ts:147:/** A consumer of that name is already registered; the detail names its owner. */
+kernel/store/contract.ts:247: *  source's details and their logs. */
+kernel/store/contract.ts:387:/** An id kind's prefix is already declared by another package; the detail names it. */
+kernel/store/contract.ts:426:/** Another package is already bound in every scope; the detail names it. */
+kernel/store/contract.ts:482: *  past the platform's limit on one value or on all it binds. Where the engine refused, the detail carries its code. */
+kernel/store/contract.ts:616:/** Another actor holds a live lease on the bundle; the detail names the holder and when it expires. */
+kernel/store/contract.ts:648:/** A live claim stands on the key; the detail names its holder and when it expires. */
+kernel/store/contract.ts:690:/** Another package already holds the scheduler's memory; the detail names it. */
+kernel/store/contract.ts:882:/** An exporter is already named; the detail names the package. */
+kernel/store/contract.ts:1032:/** A restorer is already named; the detail names the package. */
+kernel/store/contract.ts:1072: *  detail names the table. */
+kernel/store/contract.ts:1074:/** The table is made from what it is rebuilt from, and takes no rows. The detail names the table. */
+kernel/work/contract.ts:188:/** Another kind already holds the name; the detail names its owner. */
+slice/action/contract.ts:223:/** A registration with another package was refused; the detail names the package and carries its code. */
+slice/action/contract.ts:298:/** One of those bounds is passed, or something is given twice; the detail names which. */
+slice/action/contract.ts:471:/** Why something it is to rest on is refused; the detail names it. */
+slice/action/contract.ts:512: *  the detail names the two grounds. What it only asks, seeks or enforces of the team's own request is never held
+slice/action/contract.ts:693:/** A date of the action cites the law, so it can't be taken off the list; the detail names the date. */
+slice/action/contract.ts:773:/** The document is given already as another entry of the action; the detail names it. */
+slice/ai-catalog/contract.ts:450: *  whether the AI searches by itself. The detail names the first place found. */
+slice/assistant/contract.ts:331: *  as; the detail names the package or the op and carries the code. */
+slice/assistant/contract.ts:477:  readonly cannot: { readonly code: StartCode; readonly detail: ChooseDetail | null } | null;
+slice/basis/contract.ts:344:/** The document's basis is refused whole; the detail is every fault found, never only the first. */
+slice/bias/contract.ts:218:/** A registration with a kernel package was refused; the detail names the package and carries its code. */
+slice/case-document/contract.ts:706:/** The text names no format this package reads; the detail is what it names, or `null` for none. */
+slice/case-document/contract.ts:710: *  calculation's method: the detail's `at` is the path of the field that names it, `method.grading`, `method.checks` or
+slice/case-document/contract.ts:716:/** The text is past a bound of `CASE_LIMITS`; the detail is that bound's name. */
+slice/case-document/contract.ts:718:/** The facts beneath the page are not a case document; the detail is the path of the first field that is not, or `null`
+slice/case-document/contract.ts:1258:  // canon:yt47r5 — A detail about a source is shown only by consent or if already public
+slice/case-document/contract.ts:1333:  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/case-drafts/contract.ts:221:/** A registration with another package was refused; the detail names the package and carries its code. */
+slice/case-drafts/contract.ts:996:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+slice/case-drafts/contract.ts:1054:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+slice/case-drafts/contract.ts:1715:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+slice/case-facts/contract.ts:93:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+slice/case-facts/contract.ts:101:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+slice/case-facts/contract.ts:565:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/case-facts/contract.ts:604:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/case-facts/contract.ts:715:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/case-facts/contract.ts:797:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/case-facts/contract.ts:1072:/** A calculation by a workbook: the file, carried as a copy cleaned of its hidden details, by that copy's digest; the
+slice/case-facts/contract.ts:1080:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/case-judging/contract.ts:207:  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/case-judging/contract.ts:213:  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/case-judging/contract.ts:445:  // canon:yt47r5 — A detail about a source is shown only by consent or if already public
+slice/case-judging/contract.ts:484:  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/case-judging/contract.ts:657:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/case-judging/contract.ts:756:/** The text is not a manifest of this format; the detail is the path of the first field that is not. */
+slice/case-judging/contract.ts:790:  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/case-preparation/contract.ts:212:/** A registration with another package was refused; the detail names the package and carries its code. */
+slice/case-preparation/contract.ts:551:  readonly found: readonly (AsData<PrintedDetails["details"][number]> & { readonly inTheCase: DetailStands })[];
+slice/case-preparation/contract.ts:555:  readonly notLookedThrough: AsData<RedactRefusal["detail"]> | null;
+slice/case-preparation/contract.ts:630:    readonly detail: { readonly found: string } | { readonly marked: ToCover };
+slice/case-preparation/contract.ts:776:  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/case-preparation/contract.ts:1537:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/case-signing/contract.ts:127:/** A registration with another package was refused; the detail names the package and carries its code. */
+slice/case-signing/contract.ts:519:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+slice/case-signing/contract.ts:544:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+slice/case-signing/contract.ts:552: *  thing tells of a source is itself such a detail, so it is admitted as `judgeThinking` is. */
+slice/case-signing/contract.ts:554:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+slice/content/contract.ts:223:/** A registration with another package was refused; the detail names the package and carries the code it gave
+slice/content/contract.ts:280:/** The place given is none that `found/passages` can read; the detail names the fault. */
+slice/content/contract.ts:283:/** The place lies outside the document, or is of a kind this document does not have; the detail carries the figure it
+slice/content/contract.ts:740:/** No picture can be made; the detail says why. */
+slice/content/contract.ts:1237:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/content/contract.ts:1260: *  which a reader verifies it. It is a file of its own that holds nothing of the photo's own details, is never a
+slice/content/contract.ts:1262:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/content/contract.ts:1306:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/content/contract.ts:1348:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/content/contract.ts:1365: *  `cleaned_copy`: as a copy of what a member supplied, without its hidden details; `same` says that it held none, so
+slice/content/contract.ts:1378:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/content/contract.ts:1412:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/content/contract.ts:1428:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/content/contract.ts:1463:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/content/contract.ts:1502:  readonly details: readonly PrintedDetail[];
+slice/content/contract.ts:1506:/** The document can't be looked through: no copy can be made of a file of its kind, or it could not be read; the detail is
+slice/content/contract.ts:1521:    { readonly why?: RedactRefusal["detail"] }
+slice/content/contract.ts:1551:      readonly rests: RedactRefusal["detail"];
+slice/content/contract.ts:1556:/** No covered copy can be made; the detail says why. */
+slice/content/contract.ts:1611:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/contradiction/contract.ts:255:/** A registration with another package was refused; the detail names the package and carries its code. */
+slice/determinations/contract.ts:201:/** A registration with another package was refused; the detail names the package and carries its code. */
+slice/determinations/contract.ts:263:/** One of those bounds is passed; the detail names which. */
+slice/determinations/contract.ts:289: *  cannot be cited now. The detail names which. */
+slice/determinations/contract.ts:335:/** The edition is withdrawn or deleted, or the case has a newer one; the detail says which. A determination is not
+slice/determinations/contract.ts:345:/** Why a finding is not one to rest on; the detail names it. */
+slice/determinations/contract.ts:448:/** Why a norm is refused; the detail names it. */
+slice/determinations/contract.ts:537:/** Another determination has taken this one's place; the detail names it, where the caller may see it. */
+slice/determinations/contract.ts:1064: *  uncertain; the detail says which. A member who knows the order states it between the two events first. */
+slice/docket/contract.ts:230:/** A registration with another package was refused; the detail names the package and carries its code. */
+slice/docket/contract.ts:562: *  back, on the record or in public; the detail names it. */
+slice/escalation/contract.ts:510:/** The edge's condition is not met as far as the caller may see; the detail says what it lacks. */
+slice/escalation/contract.ts:576: *  detail says which. A team that finds no harm records a part that measures zero. */
+slice/filings/contract.ts:338:/** The words hold a blank that is none of `BlankName`; the detail names the first. */
+slice/filings/contract.ts:841:/** A sentence says other than what it cites holds; the detail gives each. No act sends it: the member rewrites it. One
+slice/filings/contract.ts:847:/** A sentence pointed out, by a list, the record or a proposal, is not resolved; the detail gives each. */
+slice/filings/contract.ts:855:/** A blank still stands in the words; the detail names each. */
+slice/find/contract.ts:138:/** A registration with another package was refused; the detail names the package and carries its code. */
+slice/find/contract.ts:141: *  own, or the query language keeps the word for itself; the detail names it. */
+slice/find/contract.ts:1401:/** A field is not one the query language takes, is given twice, or has a point in its name; the detail names it. */
+slice/following/contract.ts:303:/** A registration with another package was refused; the detail names the package, and carries its code as
+slice/import/contract.ts:261:/** A registration with another package was refused; the detail names the package and carries its code. */
+slice/import/contract.ts:343:/** The edition has no such finding by that name (`FindingAsked`); the detail's items name each. */
+slice/inquiry/contract.ts:354:/** A registration with another package was refused; the detail names the package and carries its code. */
+slice/looks/contract.ts:271: *  It holds no words of the search. The log takes no result, change, bound or detail with it. That the engine and the
+slice/looks/contract.ts:310:/** The most bytes one part of a look (its authority, its subject, its result or its detail) takes, written as JSON in
+slice/looks/contract.ts:390:  readonly detail: LookDetail | null;
+slice/looks/contract.ts:422:  readonly detail: LookDetail | null;
+slice/looks/contract.ts:488:   *  not a positive number, an instant later than now; a condition's or a bound's code, or a detail's code, text or
+slice/looks/contract.ts:492:   *  an engine's (`WebSearchSubject`), or gives a result, a change, a bound or a detail. */
+slice/network/contract.ts:126:/** The consumer or the op could not be registered; the detail names the package that refused (`kernel`) and its code. */
+slice/operations/contract.ts:291:/** A registration with another package was refused; the detail names the package and carries its code. */
+slice/plans/contract.ts:276: *  comment or what is wanted; an option's detail, what a review decided, a closing note or a report. A plan holds any
+slice/plans/contract.ts:339:// canon:7px9v2 — Details of the action plan from its draft design: dispositions, one active plan per focus, two kinds of time, branches, flags
+slice/plans/contract.ts:345:/** Why a matter is refused; the detail names it. */
+slice/plans/contract.ts:528:  readonly detail: Wording | null;
+slice/plans/contract.ts:565:// canon:7px9v2 — Details of the action plan from its draft design: dispositions, one active plan per focus, two kinds of time, branches, flags
+slice/plans/contract.ts:615:  readonly detail: Written | null;
+slice/plans/contract.ts:654:/** The date stands on the clock of the option's action (`OptionDate.onClock`), which the detail names, and a reminder of
+slice/plans/contract.ts:662:// canon:7px9v2 — Details of the action plan from its draft design: dispositions, one active plan per focus, two kinds of time, branches, flags
+slice/plans/contract.ts:768:// canon:7px9v2 — Details of the action plan from its draft design: dispositions, one active plan per focus, two kinds of time, branches, flags
+slice/plans/contract.ts:801: *  start after itself; the detail names it. */
+slice/plans/contract.ts:910:// canon:7px9v2 — Details of the action plan from its draft design: dispositions, one active plan per focus, two kinds of time, branches, flags
+slice/plans/contract.ts:1266:  readonly states: Omit<OptionAsked, "summary" | "detail" | "dates"> & {
+slice/plans/contract.ts:1268:    readonly detail: string | null;
+slice/projects/contract.ts:235:/** A registration with another package was refused; the detail names the package and carries its code. */
+slice/projects/contract.ts:2418:// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+slice/public-read/contract.ts:199:/** An op, a consumer or a producer of items could not be registered; the detail names the package that refused
+slice/public-read/contract.ts:420: *  detail of who made it or where. It is never shown without the team's name beside it: every answer that gives the one
+slice/public-read/contract.ts:425:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/public-read/contract.ts:1221: *  it was deleted, which the detail's `order`, a docket entry, says why; or Civicsmith could not
+slice/public-read/contract.ts:1309:/** The page is in a format this package does not read; the detail is what it names, or `null` for none. */
+slice/public-read/contract.ts:1314:/** The page is not of its format; the detail is the path of the first field that is not as it must be, or `null` for
+slice/public-read/contract.ts:1318: *  answered as the newest where an edition was named or the reverse, or a list from another position; the detail is the path of the field that differs. */
+slice/publication/contract.ts:195:/** A registration with a kernel package was refused; the detail names the package (`kernel`) and carries its code. */
+slice/publication/contract.ts:246:/** The edition was published and has since been deleted for cause; the detail's `order` is the docket entry that deleted
+slice/publication/contract.ts:325:/** The signature does not verify over the statement it must be over, in its namespace, by one key; the detail says why,
+slice/publication/contract.ts:335:/** The key is not one a signature is accepted under as that member's now; the detail carries why. */
+slice/publication/contract.ts:376:/** A finding of the chain has no signature, or a signature is given for something that is not one; the detail names it. */
+slice/publication/contract.ts:381: *  detail names it. */
+slice/publication/contract.ts:385:/** The document fails a check it can be judged by alone; the detail lists every fault. */
+slice/publication/contract.ts:462:/** A finding's edition number is not the one its text has; the detail names the finding. Another case published a version
+slice/publication/contract.ts:467: *  the detail names the digest and the order. */
+slice/publication/contract.ts:470:/** The act says again words that a court order withholds, the order it places itself included; the detail gives the path
+slice/publication/contract.ts:480: *  since nothing named it (`dropCarried`), while the act was under way; the detail names it. The act is cleared again shortly, and carries it anew. */
+slice/publication/contract.ts:541:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/publication/contract.ts:549:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/publication/contract.ts:618:/** The published store does not hold a file the act carries; the detail names its digest. */
+slice/publication/contract.ts:802: *  or of a document a member supplied, cleaned of its hidden details. Only a cleaned copy with `nothingToClean` is the
+slice/publication/contract.ts:804:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/publication/contract.ts:823:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/publication/contract.ts:836:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/publication/contract.ts:864: *  - `field`: one field of an edition's case document with all beneath it, by its path, as `CaseMalformed`'s detail
+slice/publication/contract.ts:931:  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/publication/contract.ts:1063:/** The text is not a docket entry of a format this package reads, or is past `DOCKET_ENTRY_MAX`; the detail is the path of
+slice/publication/contract.ts:1144: *  does not concern or that is deleted, or a part the earlier order does not hold; the detail gives its place among the
+slice/publication/contract.ts:1582:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+slice/publication/contract.ts:1584:/** A court order that stands withholds the file, or a part of what the file holds; the detail names the order. */
+slice/publication/contract.ts:1588: *  for cause; the detail's `order` is the docket entry that deleted the first of them. */
+slice/registers/contract.ts:317:/** A registration with another package was refused; the detail names the package and carries its code. */
+slice/registers/contract.ts:545:/** The source could not be asked, or gave nothing that could be read: the detail carries `intake/fetch`'s code, or
+slice/registers/contract.ts:668: *  register has no address; the detail names the field. */
+slice/registers/contract.ts:671: *  hold something else; the detail names it. The first is left out of every import, and the second is kept only as a
+slice/registers/contract.ts:704:/** A register is listed already at that address; the detail names it. */
+slice/registers/contract.ts:789: *  asked, states no space, a bound is no amount or day, or the first bound is after the second; the detail names the
+slice/registers/contract.ts:793:/** The register keeps no column of the kind the field asks; the detail names the field. It is refused, since no row
+slice/registers/contract.ts:925:/** The register has no part of that key; the detail names it. */
+slice/registers/contract.ts:1215:/** The import cannot be watched; the detail says why, as `NotWatched` does. */
+slice/registers/contract.ts:1385:/** The row was removed, and a mark stands in its place; the detail says on what ground and when.
+slice/seal-format/contract.ts:173:/** The text is not an opening; the detail is the path of the first field that is not as `Opening` has it, or absent
+slice/seal-format/contract.ts:188:/** A line is not in the project's tree at its place; the detail numbers it from 0. */
+slice/standing/contract.ts:168:/** A registration with another package was refused; the detail names the package and carries its code
+slice/steps/contract.ts:234:/** A registration with another package was refused; the detail names the package and carries its code. */
+slice/understanding/contract.ts:191:/** A registration with another package was refused; the detail names the package and carries its code. */
+substrate/analysis/contract.ts:222:/** The capture holds more bytes than were asked for at most; the detail carries how many. */
+substrate/analysis/contract.ts:296:/** A registration with a kernel package was refused; the detail names the package and carries its code. */
+substrate/analysis/contract.ts:399:/** A question, terms, a reason, a note or a label is blank or past its limit; the detail names it. */
+substrate/analysis/contract.ts:401:/** A kind, role, field type, finding, outcome or lint kind is not one of its list; the detail names the list. */
+substrate/analysis/contract.ts:409:/** A passage lies in no document the call's sight may see; or its document does not hold it, and then the detail names
+substrate/analysis/contract.ts:415: *  an id frozen in a set; the detail names it, and where it names that one alone, says why (`heldFor`). What rested on
+substrate/analysis/contract.ts:423:/** The act names a hypothesis; the detail names it. */
+substrate/analysis/contract.ts:427:/** A foundation port or the capture reader refused; the detail carries its code. */
+substrate/analysis/contract.ts:525:/** The table is over its size bound; the detail names its size and the bound. */
+substrate/analysis/contract.ts:529: *  way to resolve; the detail says which. */
+substrate/analysis/contract.ts:609: *  phase, basis, currency, period) is missing; or money cannot read a value given for every row. The detail names the
+substrate/analysis/contract.ts:882:/** An input named is not held, or the call's sight may not see it; the detail names the input. */
+substrate/analysis/contract.ts:884:/** The recipe is not in the closed grammar, or the evaluation refused; the detail carries `found/calc`'s code, the
+substrate/analysis/contract.ts:892: *  calculation's period; the detail names its held state or in-force answer. */
+substrate/analysis/contract.ts:996:/** The recompute at acceptance differs from what is stored; the detail names the differing result. Nothing is
+substrate/analysis/contract.ts:1041: *  so the file could not recompute to the stored results); the detail says which and names the bound. */
+substrate/analysis/contract.ts:1237:/** The sample is larger than the set, or the seed is empty; the detail carries `found/calc`'s code. */
+substrate/analysis/contract.ts:1618:/** The workbook is over its size bound in bytes or cells; the detail names its size and the bound. */
+substrate/calendar/contract.ts:166:/** A registration with a kernel package was refused; the detail names the package (`kernel`) and carries its code
+substrate/calendar/contract.ts:485:/** The document placed is not released for use; the detail names it. */
+substrate/contracts/contract.ts:98:/** A registration with a kernel package was refused; the detail names the package (`kernel`) and carries its code
+substrate/contracts/contract.ts:270: *  passage can be cited from now, so nothing new is cited from it; the detail names the document (`items`) and says why
+substrate/contracts/contract.ts:276:/** The passage's extent lies outside its document, as the record's passage reader judges it; the detail names the
+substrate/entities/contract.ts:134: *  so nothing new cites it; the detail names it, and where it names that one alone, says why (`heldFor`). A fact
+substrate/entities/contract.ts:139:/** The passage's extent does not lie inside its document; the detail names the document, and what the passage is
+substrate/entities/contract.ts:211:/** The relationship kinds could not be registered with `kernel/dimension`; the detail carries its code. */
+substrate/entities/contract.ts:402:/** Another entity holds that identifier over a period that meets the one given; the detail names it. */
+substrate/judgments/contract.ts:5:// decision gives an earlier one, each `court_*` and written through the core, and validates a judgment's own detail.
+substrate/judgments/contract.ts:125:/** The registration with the core was refused; the detail carries the core's code. */
+substrate/judgments/contract.ts:137: *  (`court_link` and `court_treatment`, below, each kind with a hub bound of 1,000) and its detail validators (a
+substrate/judgments/contract.ts:138: *  judgment's detail; a relation's detail, judged as the core's `DetailValidators.relation` shows it, with its kind and
+substrate/judgments/contract.ts:139: *  both ends' kinds, details and held texts: a `StayUntil` on a stay, a dated end's passage within the later
+substrate/judgments/contract.ts:141: *  provision's force: requires, recommends or allows, with no detail);
+substrate/judgments/contract.ts:155:// ---- a judgment's own detail ----
+substrate/judgments/contract.ts:188:/** A judgment's own detail, as the core holds it: its form, the proceeding it was made in, its reporter citations,
+substrate/judgments/contract.ts:200:/** Why judgments' validators refuse a judgment's detail, a provision's force or a relation's detail; carried in the
+substrate/judgments/contract.ts:203:  /** The detail is not an object of the four fields, or what it says the judgment was made in is of no shape. */
+substrate/judgments/contract.ts:227:  /** A detail was given with a provision's force, or with a link. */
+substrate/judgments/contract.ts:230:/** Takes the handle and a judgment, and answers its detail as held, each passage the call may not see withheld. */
+substrate/judgments/contract.ts:396: *  judgment; the detail names which. */
+substrate/judgments/contract.ts:467: *  date to the day before its end. A treatment's detail is this for a stay and `null` for every other treatment.
+substrate/judgments/contract.ts:481: *  the detail names which. */
+substrate/judgments/contract.ts:634:/** A judgment as read: the norm, its detail, the facet of the proceeding it was made in (`null` when it names none
+substrate/judgments/contract.ts:641:  readonly detail: JudgmentDetail;
+substrate/law/contract.ts:82: *  it as `detail_refused`, carrying this code as its `layerCode` where its answer carries a detail. */
+substrate/law/contract.ts:86:/** The codes law's force validator answers the core: a force not a law's, or a detail given with a law's force
+substrate/law/contract.ts:87: *  (`DetailNotTaken`, as the core names a detail its layer takes none of). */
+substrate/law/contract.ts:90:/** The registration with the core was refused; the detail carries the core's code (`kernelCode`, the name every start
+substrate/law/contract.ts:91: *  item's detail uses). */
+substrate/law/contract.ts:95: *  and its detail validators (a law's force is requires, recommends or allows, with no detail, its refusals a
+substrate/law/contract.ts:96: *  `LawForceRefusal`; a law takes no norm, relation or adoption detail); provides every op below; and returns the
+substrate/money/contract.ts:204:/** A registration with a kernel package was refused; the detail names the package (`kernel`) and carries its code
+substrate/money/contract.ts:640: *  derivation uses a word no result says; the detail names it. */
+substrate/money/contract.ts:649:/** The figure is not one `found/calc` reads, or carries no currency; the detail carries its fault. */
+substrate/money/contract.ts:651:/** A kind, phase, stage, basis, debt part, fund type, balance class or set purpose is not one of its list; the detail
+substrate/money/contract.ts:658: *  stated beside it); the detail says which. A label whose fiscal year cannot be read is not refused: it is held
+substrate/money/contract.ts:669: *  passage can be cited from now, so nothing new is cited from it; the detail names the document (`items`) and says why
+substrate/money/contract.ts:675:/** The passage's extent lies outside its document, as the record's passage reader judges it; the detail names the
+substrate/money/contract.ts:700:/** The act names a hypothesis; the detail names it. */
+substrate/money/contract.ts:823: *  it), or the row's refusal with its detail. */
+substrate/money/contract.ts:828:  | { readonly row: string; readonly refused: RowRefusal; readonly detail: string | null };
+substrate/money/contract.ts:1494:/** The condition is not a recipe in the closed grammar; the detail carries `found/calc`'s faults. */
+substrate/norms/contract.ts:4:// norm table: the shared shape is held in named columns, and each kind's own detail as one value that the layer
+substrate/norms/contract.ts:163: *  `bindRecordPackage` when it binds the core. A norm bundle holds its declaration, but for the kind's detail, which
+substrate/norms/contract.ts:196:/** A registration with a kernel package or with time was refused; the detail names which (`kernel`) and carries its
+substrate/norms/contract.ts:242: *  policy's), and, for a kind whose text may be kept inside the team, the layer's test of a norm's detail that says so
+substrate/norms/contract.ts:253:  readonly textKeptInTeam: ((detail: JsonValue) => boolean) | null;
+substrate/norms/contract.ts:298:/** What a layer's detail validator is shown of a declaration it judges: the kind, the citation, the held state, the
+substrate/norms/contract.ts:300: *  the issuer and the detail given (`null` for none). */
+substrate/norms/contract.ts:309:  readonly detail: JsonValue;
+substrate/norms/contract.ts:313: *  passage (its portion's, within which the force's citation lies) and the detail given (`null` for none). */
+substrate/norms/contract.ts:319:  readonly detail: JsonValue;
+substrate/norms/contract.ts:322:/** Where in a detail one part lies: its keys and list positions from the detail's top, never empty. */
+substrate/norms/contract.ts:325:/** One part of a detail that names passages or events: where it lies, every passage it rests on, and every event it
+substrate/norms/contract.ts:326: *  rests on (none where `events` is absent). A force's detail names no event: a part naming one there is the layer's
+substrate/norms/contract.ts:334:/** A detail with the parts of it that name passages or events, as a norm's, a force's or a relation's validator may
+substrate/norms/contract.ts:335: *  answer it in place of the bare detail (made only by `namedDetail`). The core holds which parts name which passages
+substrate/norms/contract.ts:336: *  and events, and treats each as the norm's or the relation's own. When the detail is written: a passage the caller
+substrate/norms/contract.ts:339: *  detail); an event `substrate/time`'s `eventOf` refuses the caller, `event_unknown`. When it is read, on every read
+substrate/norms/contract.ts:341: *  withheld where it rests on a passage the call may not see (or, for a norm's detail, on a passage within the norm's
+substrate/norms/contract.ts:343: *  a list's member, `null` where it is an object's field. A relation's detail proposed is held with its parts, and the
+substrate/norms/contract.ts:345: *  names every passage and event its detail holds, at a part whose type admits its withholding, and never withholds
+substrate/norms/contract.ts:350:export type NamedDetail = Branded<{ readonly detail: JsonValue; readonly names: readonly DetailPart[] }, "NamedDetail">;
+substrate/norms/contract.ts:352:/** Takes a detail and the parts of it that name passages or events, and answers it as a validator answers a named
+substrate/norms/contract.ts:353: *  detail. A part whose path is empty or leads to nothing in the detail is the layer's defect, and the core throws on
+substrate/norms/contract.ts:355:export const namedDetail: (detail: JsonValue, names: readonly DetailPart[]) => NamedDetail = namedDetailImpl;
+substrate/norms/contract.ts:357:/** What a validator is shown of an adoption: the adopted norm's kind and detail (as the call may read it, each part
+substrate/norms/contract.ts:361:  readonly adopted: { readonly kind: NormKind; readonly detail: JsonValue };
+substrate/norms/contract.ts:365:  readonly detail: JsonValue;
+substrate/norms/contract.ts:368:/** An end of a relation as its layer's validator is shown it, as the call may read it: the norm's kind, its detail,
+substrate/norms/contract.ts:369: *  and its held text (`null` where no text is held or the call may not read it), so a detail resting on a passage of
+substrate/norms/contract.ts:373:  readonly detail: JsonValue;
+substrate/norms/contract.ts:377:/** A layer's judgments of the detail each fact carries, by kind: each takes the call's context and what is judged (a
+substrate/norms/contract.ts:378: *  relation's with its two ends' kinds, details and held texts, each as the call may read it, so a detail that repeats
+substrate/norms/contract.ts:380: *  the detail to hold (normalized; `null` for none), or refuses with the layer's own code. A norm's, a force's and a
+substrate/norms/contract.ts:382: *  holds. A validator not given takes no detail: anything but `null` is refused `detail_not_taken`. The core holds what
+substrate/norms/contract.ts:394:      readonly detail: JsonValue;
+substrate/norms/contract.ts:401: *  its detail validators. */
+substrate/norms/contract.ts:407:  readonly detail: DetailValidators;
+substrate/norms/contract.ts:410:/** A layer's hold on the core: through it the layer writes what only it may write, and reads its own detail. Held by
+substrate/norms/contract.ts:416:/** The layer, a kind, a role or an own kind's name is already registered by another layer; the detail names it. */
+substrate/norms/contract.ts:420: *  named twice; the detail names it. */
+substrate/norms/contract.ts:444: *  issuer and the member's reason; a layer's own detail is not searched. A norm concerns its issuer and each body a
+substrate/norms/contract.ts:446: *  detail name. In days, its instrument's versions are read together: it holds where the in-force read answers, on any
+substrate/norms/contract.ts:454: *  own passages and those of its portions and standing facts, each as the norm, a fact whose detail names anything the
+substrate/norms/contract.ts:509: *  detail names it. */
+substrate/norms/contract.ts:530:/** The passage lies outside its document, as the record's passage reader judges it; the detail names the document
+substrate/norms/contract.ts:535: *  passage of it can be cited now, the detail naming it and why (`items`, `heldFor`); the passage lies outside it; or
+substrate/norms/contract.ts:537: *  the record of each one it names, its detail's included, once the rest of it is judged but for whether a portion or a
+substrate/norms/contract.ts:546:/** A layer's validator refused the detail; the detail carries the layer's code (`layerCode`) where the item's answer
+substrate/norms/contract.ts:549:/** A detail was given for a fact whose layer takes none. */
+substrate/norms/contract.ts:577:// ---- a target, the one shape every layer's detail carries it in ----
+substrate/norms/contract.ts:585: *  holds the target and never computes it. Each layer whose kind may carry one validates it in its detail. */
+substrate/norms/contract.ts:724: *  absent from a viewer who may not see that inquiry); whether it is not public; its kind's detail as its layer
+substrate/norms/contract.ts:726: *  now; and those it was declared on whose place could not be told, its detail's included. What rests on a passage or
+substrate/norms/contract.ts:754:  readonly detail: JsonValue;
+substrate/norms/contract.ts:770: *  citing passage, copy, period bounds, basis or detail; a portion's passage or requirements; a force's citation or
+substrate/norms/contract.ts:771: *  detail; a known-through source) lies in a document held in, or restricted to, a hidden project that the member sees
+substrate/norms/contract.ts:782: *  tells the member so), and the kind's detail), matches the
+substrate/norms/contract.ts:783: *  citation against the profiles' sources, composes the instrument's key, has the kind's layer judge the detail, and
+substrate/norms/contract.ts:807:    readonly detail: JsonValue;
+substrate/norms/contract.ts:851: *  held text (the detail names which, where the item's answer carries one); a force's citation not part of its
+substrate/norms/contract.ts:888: *  it cites, its kind's detail (for a discretionary policy provision, who holds the discretion and its criteria; each
+substrate/norms/contract.ts:898:  readonly detail: JsonValue;
+substrate/norms/contract.ts:914: *  portion's own passage), the kind's detail (judged by the kind's layer, shown the portion's passage) and a reason,
+substrate/norms/contract.ts:928:    readonly detail: JsonValue;
+substrate/norms/contract.ts:953: *  enactment event, its kind's detail (an incorporation's edition, each part naming a passage or an event the call may
+substrate/norms/contract.ts:966:  readonly detail: JsonValue;
+substrate/norms/contract.ts:978:/** An end's kind is not one the kind's registration allows; the detail names which end (`end`). */
+substrate/norms/contract.ts:984: *  relation's detail names (`NamedDetail`). */
+substrate/norms/contract.ts:990: *  that makes it, the effective date or event (temporal kinds), the detail, the reason, and the proposal it takes up.
+substrate/norms/contract.ts:998:  readonly detail: JsonValue;
+substrate/norms/contract.ts:1005: *  the citation, the effective date, the detail through the layer's validator (and the passages and events it names),
+substrate/norms/contract.ts:1146: *  kind's detail (a standard's edition, local amendments and mode), the member, the instant, the reason, the proposal
+substrate/norms/contract.ts:1157:  readonly detail: JsonValue;
+substrate/norms/contract.ts:1171: *  norm), the adopting act, its passage, the start, the kind's detail and a reason, and records the adoption, as the
+substrate/norms/contract.ts:1183:    readonly detail: JsonValue;
+substrate/norms/contract.ts:1475: *  some projects, by no edge of the record: each norm seen outside those projects whose text, bounds, detail, or any
+substrate/norms/contract.ts:1594: *  whether of the same request or of none; the same sent twice is held twice. A relation's detail is judged by the
+substrate/norms/contract.ts:1633: *  `arguments_malformed` without it; `body` where an event is the adopting act; and `detail`, a standard's edition and
+substrate/norms/contract.ts:1634: *  how it was taken in. A force or a relation: `detail`, as who holds a discretion, in place of what was proposed. An
+substrate/norms/contract.ts:1696: *  it names, those its detail names included; to any other viewer it is answered exactly as unknown. */
+substrate/obligations/contract.ts:178:/** A registration with a kernel package was refused; the detail names the package (`kernel`) and carries its code
+substrate/obligations/contract.ts:588:/** A reason, a clause's naming, an act's words or a statement is blank or past its limit; the detail names it. */
+substrate/obligations/contract.ts:590:/** A modality, source kind, trigger kind, basis kind, state or place is not one of its list; the detail names the
+substrate/obligations/contract.ts:601: *  to the public body it acts for, or its own policy is the source; the detail says which. */
+substrate/obligations/contract.ts:618:/** A passage lies in no document the call's sight may see; or its document does not hold it, and then the detail names
+substrate/obligations/contract.ts:623: *  now; the detail names it, and why (`heldFor`). What was cited before its release was withdrawn stays held and read,
+substrate/obligations/contract.ts:633:/** A field holds an amount; the detail names it. A pay obligation cites money facts instead. */
+substrate/obligations/contract.ts:636:/** A recurrence is not one `found/civil-time` expands; the detail carries its code. */
+substrate/obligations/contract.ts:651:/** The act names a hypothesis; the detail names it. */
+substrate/obligations/contract.ts:1028: *  not all be read; `occurrenceAt`'s detail says what (`unread`). */
+substrate/organisations/contract.ts:235:/** A registration with a kernel package was refused; the detail names the package (`kernel`) and carries its code
+substrate/organisations/contract.ts:594:/** A reason, statement, title, name or note is blank or past its limit; the detail names it. */
+substrate/organisations/contract.ts:601:/** A kind, capacity, role, sector, attribution, claim kind, fact kind or selector is not one of its list; the detail
+substrate/organisations/contract.ts:605: *  office and a body, a proceeding's line not to a proceeding, an office not an office); the detail names the end. */
+substrate/organisations/contract.ts:617: *  passage can be cited from now, so nothing new is cited from it; the detail names the document (`items`) and says why
+substrate/organisations/contract.ts:623:/** The passage's extent lies outside its document, as the record's passage reader judges it; the detail names the
+substrate/organisations/contract.ts:638:/** The act names a hypothesis; the detail names it. */
+substrate/organisations/contract.ts:769:    | { readonly key: string; readonly refused: SourceRowRefusal; readonly detail: string | null }
+substrate/organisations/contract.ts:1274:/** The grade asked is above what the basis earns; the detail names the grade it earns. */
+substrate/policies/contract.ts:4:// detail: its family (series, issuer and number), the source of its force, its owner and its target; a provision's
+substrate/policies/contract.ts:61:import { judgeDetail as judgeDetailImpl, judgeForce as judgeForceImpl } from "./src/detail.ts";
+substrate/policies/contract.ts:84:/** The registration with the core was refused; the detail carries the core's code. */
+substrate/policies/contract.ts:89: *  discretion's holder, a body), and the document sight (through which its validators judge that a passage a detail
+substrate/policies/contract.ts:93: *  commitment to any registered kind, and its detail validators (below); provides every op below; and returns the
+substrate/policies/contract.ts:94: *  handle, or refuses; the detail carries the core's code (`kernelCode`). Called once, at startup, after `startNorms`
+substrate/policies/contract.ts:141:// ---- a policy's own detail ----
+substrate/policies/contract.ts:159:/** A policy's detail, which the core holds as its one value: its family (`null` when the profiles recognize none, or
+substrate/policies/contract.ts:161: *  issuer is its owner), and its target (`null` for none). A detail given holds all four fields; a detail of `null`
+substrate/policies/contract.ts:176:/** A discretionary provision's detail on its force: the office, body or institution that holds the discretion, and
+substrate/policies/contract.ts:228:/** A detail of another shape: a policy's not of its four fields, a mandatory force's not `null`, or a discretion's
+substrate/policies/contract.ts:232:/** The codes policies' validators refuse with, which the core carries as `detail_refused`'s detail, and which
+substrate/policies/contract.ts:247: *  policies' validator, and answers the detail the core would hold, or the code the validator refuses with, which the
+substrate/policies/contract.ts:257: *  kind, the force, the provision's own passage and the detail given), and answers the detail the core would hold
+substrate/policies/contract.ts:357:/** A policy as policies reads it: the core's norm (its owner shown with it: the detail's owner, else its issuer) and
+substrate/policies/contract.ts:358: *  its detail. A restricted one carries the core's "not public" with whose it is to release. */
+substrate/policies/contract.ts:361:export type PolicyRead = { readonly norm: Norm; readonly detail: PolicyDetail; readonly owner: Issuer };
+substrate/policies/contract.ts:363:/** Takes a policy or commitment, and answers it with its detail. */
+substrate/policies/contract.ts:410:/** Takes the handle, the call's context and a norm, and answers its policy detail, or `null` when it is not a policy
+substrate/standards/contract.ts:4:// with the edition), and validates a standard's own detail (its designation as its issuer writes it, its edition, never
+substrate/standards/contract.ts:48:import { AMENDMENTS_MAX as AMENDMENTS_MAXImpl } from "./src/detail.ts";
+substrate/standards/contract.ts:62:/** The registration with the core was refused; the detail carries the core's code (`kernelCode`). */
+substrate/standards/contract.ts:68: *  standard, and its detail validators (below); provides every op below; and returns the handle, or refuses. Called
+substrate/standards/contract.ts:82:// ---- a standard's own detail ----
+substrate/standards/contract.ts:94:/** A standard's detail, which the core holds as its one value: its designation as its issuer writes it, its edition
+substrate/standards/contract.ts:111:/** A detail is not an object of its fields, or names a field beyond them (a force's detail, which is none, included);
+substrate/standards/contract.ts:143:/** The codes standards' validators refuse with, which the core carries as `detail_refused`'s detail. */
+substrate/standards/contract.ts:158:// ---- adoption, the standards' detail ----
+substrate/standards/contract.ts:167:/** An adoption's detail, which the core holds as its one value: the edition adopted, its local amendments (portions
+substrate/standards/contract.ts:169: *  `recordAdoption` as its detail. */
+substrate/standards/contract.ts:214:/** A standard as standards reads it: the core's norm and its detail, its access answered as a code that the edge
+substrate/standards/contract.ts:215: *  words. The detail is answered as the core answers the norm: an edition's date or a target resting on a passage
+substrate/standards/contract.ts:218: *  designation, edition and access are answered to every caller. The edition in force reads the detail so. */
+substrate/standards/contract.ts:220:export type StandardRead = { readonly norm: Norm; readonly detail: StandardDetail };
+substrate/standards/contract.ts:225:/** Takes a standard, and answers it with its detail. Its text, and its target, when reading room or paywalled, are
+substrate/standards/contract.ts:293:/** Takes the handle, the call's context and an adoption the core holds, and answers its detail as standards
+substrate/ties/contract.ts:153:/** A registration with a kernel package was refused; the detail names the package and carries its code. */
+substrate/ties/contract.ts:387:/** A basis, a reason, a name, a test or a note is blank or longer than its limit; the detail names it and the limit. */
+substrate/ties/contract.ts:391:/** An end is a document that is not released for use; the detail names it. */
+substrate/ties/contract.ts:401:/** An end names a hypothesis; the detail names it. */
+substrate/ties/contract.ts:600:/** The value is not recognized in the space at the end named in the detail. */
+substrate/ties/contract.ts:602:/** The text of the captured content of the document named in the detail does not hold the value as written. */
+substrate/ties/contract.ts:604:/** Whether the document named in the detail holds the value cannot be told, its text not having been read; it is never
+substrate/ties/contract.ts:608:/** The document named in the detail holds captured bytes, and no text reader is registered to read them. */
+substrate/time/contract.ts:168:/** A registration with a kernel package was refused; the detail names the package (`kernel`) and carries its code
+substrate/time/contract.ts:343:/** The act cites a hypothesis; the detail names it among its items. */
+substrate/traverse/contract.ts:185:/** A kind asked is not one any owner registered; the detail names it. */
+substrate/traverse/contract.ts:266:/** Two consecutive hops whose ends are stated (both derived) share no node; the detail names the second. A hop cited
+tool/case-checker/contract.ts:179: *  method of calculations. It says nothing about the case, which a later checker reads; the detail is what it names. A
+tool/case-checker/contract.ts:238:/** The text is not a list of published keys; the detail is the first line, from one, that is not of the form, or `null`
+tool/case-checker/contract.ts:479:  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+tool/case-checker/contract.ts:510:   *  camera details or other data the case's own copy did not. Its picture is judged apart, by its pixels. `wanted` is
+tool/case-checker/contract.ts:513:  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+tool/case-checker/contract.ts:743:/** The value is not a lens; the detail is the path of the first field that is not. */
+tool/case-checker/contract.ts:750: *  one it applies and neither keeps nor holds as its own, or a place the case does not have. The detail lists each.
+tool/case-checker/contract.ts:843:/** The signed case does not name the line's record; the detail numbers the line from zero. What a case names is what
+tool/case-checker/contract.ts:904: *  field, digest and signed statement of a case file and every publication check, in enough detail that anyone can
+ui/feed/contract.ts:218:/** A registration with another package was refused; the detail names the package and carries its code. */
+ui/feed/contract.ts:289:// canon:mx7hf5 — Every item carries a kind, class, subject, case, summary, detail, basis, options, when raised and any deadline
+ui/feed/contract.ts:300:  readonly detail: ItemWords<string>;
+ui/feed/contract.ts:449:/** A to-do is somebody's to do, so it is never muted; the detail names the kinds. */
+ui/feed/contract.ts:626:/** The task is another's to handle, and the caller is no administrator who may see its subject; the detail names whose
+ui/feed/contract.ts:683:/** Somebody has taken the check already; the detail names them. */
+ui/feed/contract.ts:740:   *  `forward_task` and `put_task_aside`. `detail` gives `from` and `note`: who passed it on and what they wrote with it,
+ui/feed/contract.ts:743:  readonly authorityUndetermined: ItemKind<"undetermined" | "detail" | "from_receipt">;
+ui/shell/contract.ts:402:/** One of its three neighbors. It takes no detail, so that what is withheld is never described. */
+ui/shell/contract.ts:438:export const changed: (what: Phrase, detail?: ViewPart) => View = changedImpl;

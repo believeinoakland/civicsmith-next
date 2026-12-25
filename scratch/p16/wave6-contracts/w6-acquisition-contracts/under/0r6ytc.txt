@@ -1,0 +1,29 @@
+0r6ytc  group · settled   Indexed units
+  in: The work › Finding › Full-text search (pk6684): Search of passages below document grain: where the text index is kept, the units it holds, and the tally every passage answer carries of what in scope was never read. Also the reads within one capture or selection, and browsing.
+  | What one searchable unit of a capture's text is, what is not one, and what a capture says when its units were cut or are missing.
+
+3qg8af  convention · settled   Indexed unit
+  in: Indexed units
+  | One searchable unit of a capture's text: a page, a paragraph, a slide.
+
+t4242x  rule · settled   Extracted text is indexed as one unit per addressable part, whose address is an extent
+  in: Indexed units
+  | Extracted text is indexed as one unit per addressable part: a page of a PDF, a paragraph of a word-processing document, a slide of a deck. The unit's address is an extent.
+
+3jttbw  rule · settled   A deck's speaker notes are never merged into the slide's unit
+  in: Indexed units
+  | A deck's speaker notes are never merged into the slide's unit; they stay distinguishable from slide text wherever shown, cited or indexed.
+
+rz3asb  rule · settled   A unit with no visible character is not a unit
+  in: Indexed units
+  | A unit with no visible character is not a unit: not emitted, not indexed, not counted.
+
+6x5p7p  rule · settled   A unit or capture indexed only up to a bound says it was cut, and by which bound
+  in: Indexed units
+  | A unit or a capture indexed only up to a bound says it was cut, and says which bound: too large, or too many pieces.
+
+ve4433  rule · settled   A container with no indexed unit says so on the capture
+  in: Indexed units
+  | A container with no indexed unit says so on the capture. It does not stay silent.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record

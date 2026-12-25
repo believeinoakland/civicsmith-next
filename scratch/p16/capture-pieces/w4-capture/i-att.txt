@@ -1,0 +1,211 @@
+==== intake/attestations
+
+The contract of `intake/attestations`: what others can check a capture by. The timestamps and archive saves owed,
+asked for and held; whether captures ask a public archive; the team's own receipts and what they state; and the keys
+they are signed with.
+
+Which arrivals a capture had is `kernel/provenance`'s to say, read each time. Every request to an outside host is
+`intake/fetch`'s (`askAttestor`). Expunging a document and cutting an address back each have their one door here,
+`forgetDocument` and `cutAddress`, which reach `intake/fetch` and `intake/member-sign-ins` in the caller's one
+transaction. Every refusal is a code; the words are the edge's.
+
+/** Takes the handle, the open transaction in which a capture's receipt was recorded, which it joins, the context
+ *  that recorded it, the capture's digest, its document, what the act that captured it says of an archive save, and
+ *  what it says of the arrival, and records what is owed over that arrival, the latest receipt of the capture at that
+ *  document: a timestamp always; of material a person gave a second, asked for at 03:00 UTC after the day of the
+ *  receipt has ended, one hour for every team and every file; an archive save where that act asks, or leaves it to the
+ *  team's setting and that is on now, and this arrival allows one; and the team's signed receipt where an archive
+ *  served it. Of a file cut from a container it records nothing: the container's stand for it, neither stronger nor
+ *  weaker, and a member may still ask for a timestamp of its own. What is held already for that document is not owed
+ *  again, and an archive is asked to save only an address that came at it. The two timestamps stand apart, and neither
+ *  held spares the other. An arrival no person gave is owed one of its own where the only one held or owed was for a
+ *  person's, since that one may never be shown.
+ *
+ *  A document fetched signed in is kept with the place it came through, so that its expunging forgets that place
+ *  (`forgetDocument`). To state none of one the caller itself fetched signed in is a defect and throws. A document
+ *  fetched from an address is kept with what the web archives' index says of that address (`keepIndexRows` of
+ *  `intake/fetch`), in this transaction too, so whoever captures keeps neither itself.
+ *
+ *  It asks no one, so a slow service delays no capture. The consumer then asks, only over a capture provenance answers
+ *  a receipt of; where every service asked failed it asks again an hour and a day later, and then leaves it as failed.
+ *  A service held by the team's own pace was not asked, which spends none of those. A receipt waits for a signing key.
+ *  A pause of unattended fetching does not stop the consumer: it finishes captures already made, and whether an archive
+ *  is asked was settled at the act. The team's setting is read again before an archive is asked for its sake alone. */
+// canon: 5amcbs, 9vj5qy, 2vvmf0, yx50q3, 9s2frx, rmtktn, c4p7nt
+export const oweAttestations: (
+  attesting: Attesting,
+  tx: Transaction,
+  ctx: CallContext,
+  capture: Sha256Hex,
+  document: Id<string>,
+  archiveSave: ArchiveSaveChoice,
+  arrival: ArrivalStated,
+) => void;
+
+/** What whoever captured something says of its coming in that no receipt does: whether a person gave it, by an upload
+ *  they handed over or a knock a member pulled, a second sighting, a redacted copy made of such a document and the part
+ *  kept of a register's file that is one among them, whether or not who gave it is withheld; and the place it was
+ *  fetched signed in at, as the `Order` of `intake/fetch` named it, `null` where it was not. */
+// canon: fj0ceq
+export type ArrivalStated = { readonly givenByPerson: boolean; readonly place: SourcePlace | null };
+
+/** Takes the handle, the call's context and a capture's digest, and returns its attestations, or refuses a capture
+ *  of which the context may see no receipt, held or not. A container's are carried only where its own receipt may be
+ *  seen. */
+// canon: cx8aw6
+export const attestationsOf: (
+  attesting: Attesting,
+  ctx: CallContext,
+  capture: Sha256Hex,
+) => Outcome<Attestations, CaptureUnseen>;
+
+/** What the record holds to show when a capture's bytes existed: every asking, oldest first; which are still owed, a
+ *  timestamp of a day's end told apart from the others; why no archive save is asked, or `null`, as while one is owed
+ *  or held; when the team's setting ended the save that was owed, `null` but for `team_turned_off`, and unmoved when
+ *  the setting is turned on again; whether it is co-attested, which takes a timestamp, whenever asked for, and, where
+ *  any arrival the context may see was from an address, an archive's copy too, held over the capture itself or over one
+ *  container it was cut from; the team's signed receipts of a
+ *  copy fetched from an archive; and, for a file cut from a captured archive, each container's own, which it carries
+ *  unchanged, nearest first, with whether that container is co-attested.
+ *
+ *  One capture may arrive many times. An archive save may be asked of it when any one arrival allows it, of the address
+ *  that arrival came from, the latest first; declining at one act does not bind the next; and only receipts the context
+ *  may see are weighed. The same bytes may be held as several documents, one for each circle of readers: each is
+ *  attested for itself, and what was asked, held, declined or signed for one the context may not see is not told. */
+// canon: yevgcz, jnt858, 5amcbs, jar177
+export type Attestations = {
+  readonly attempts: readonly AttestationAttempt[];
+  readonly owed: readonly ("timestamp" | "day_end_timestamp" | "archive_save" | "signed_receipt")[];
+  readonly noArchiveSave: NoArchiveSave | null;
+  readonly archiveSaveEnded: Instant | null;
+  readonly coAttested: boolean;
+  readonly signedReceipts: readonly TeamSignature[];
+  readonly carried: readonly {
+    readonly container: Sha256Hex;
+    readonly attempts: readonly AttestationAttempt[];
+    readonly coAttested: boolean;
+  }[];
+};
+
+/** A trusted timestamp held over a capture's digest: the authority; the instant the token itself states, `null` where
+ *  it cannot be read; the token's digest, by which `timestampToken` answers it; when it was asked for and how; and for
+ *  which arrival, `null` for one asked for by a member's own later act or at a day's end. It proves that the bytes
+ *  existed then, and nothing of where they came from. */
+// canon: mwv4q5, 7bffs7
+export type TimestampHeld = {
+  readonly kind: "timestamp";
+  readonly outcome: "held";
+  readonly service: string;
+  readonly states: Instant | null;
+  readonly token: Sha256Hex;
+  readonly asked: Asked;
+  readonly arrival: ArrivalStamped | null;
+  readonly at: Instant;
+};
+
+/** A copy a public archive made of the capture's address, and where anyone may see it. It is the archive's own fetch,
+ *  and its bytes are not compared with the capture's. */
+// canon: yevgcz
+export type ArchiveCopyHeld = {
+  readonly kind: "archive_save";
+  readonly outcome: "held";
+  readonly service: string;
+  readonly copy: string;
+  readonly asked: Asked;
+  readonly at: Instant;
+};
+
+/** Why no archive save is asked of a capture that could have one: its member declined at every act that captured it;
+ *  or nobody asked for one, and an act that left it to the team's setting found it off (`team_off`); or the setting was
+ *  on at the act and a save was owed by it, and it was turned off before an archive had made a copy, tried and failed or
+ *  not yet asked (`team_turned_off`), so that whoever relies on that save learns it will not be made. Or why it can have
+ *  none: it only ever was received, was fetched signed in, had the address it was fetched from cut back since, so that
+ *  what is left is another page's (`address_cut`), came from an archive, was cut from a container, whose own
+ *  save stands for it, came with a page, whose own save stands for it (`with_page`), is a redacted copy, which no
+ *  outside source served (`redacted`), is the part kept of a public register's file, which no address serves as it was
+ *  kept (`register_part`), or was made or obtained in person. */
+// canon: 2vvmf0, pv4be6
+export type NoArchiveSave =
+  | "declined"
+  | "team_off"
+  | "team_turned_off"
+  | "received"
+  | "signed_in"
+  | "address_cut"
+  | "from_archive"
+  | "unpacked"
+  | "with_page"
+  | "redacted"
+  | "register_part"
+  | "in_person";
+
+/** Whose coming in a timestamp was asked for: `given`, that of material a person gave, whose hour it may tell; or
+ *  `not_given`, that of a capture no person gave. A later try keeps what it was owed for. */
+// canon: fj0ceq
+export type ArrivalStamped = "given" | "not_given";
+
+/** Whether an attestation was asked for as the capture came in; later by a member's act, when it shows only that the
+ *  bytes, or the address, stood so by then; or, of a timestamp, as the one asked for at 03:00 UTC once the day the
+ *  material came in had ended (`day_end`), which tells no hour of its coming in. It is recorded as the asking is owed
+ *  and never judged from a date: a first request that failed may be answered the next day. */
+// canon: a91wgz, fj0ceq
+export type Asked = "at_capture" | "later" | "day_end";
+
+/** Takes the handle and leaves the alarm armed at the wake its consumer wants, and that of `intake/member-sign-ins`,
+ *  returning the instant it is set for, or `null`. Called once the transaction that `oweAttestations` or
+ *  `forgetDocument` joined has committed. What is owed and never armed for is still found at the next start, at the
+ *  next firing, or at a request. */
+// canon: 9pt351
+export const armAttestations: (attesting: Attesting) => Promise<Instant | null>;
+
+/** What this package is given at startup: its store handle; its holds on ops and the scheduler; provenance's handle,
+ *  whose receipts say what the system took in; the handles of fetch, which asks the services, and of members' sign-ins,
+ *  which keeps the places a document came through; the reader of active members; the team's signing key as bound from
+ *  outside (an Ed25519 private key), absent where none is set; the clock and the randomness. */
+// canon: kr2j97
+export type AttestationsStart = {
+  readonly store: PackageStore;
+  readonly ops: PackageOps;
+  readonly scheduler: SchedulerHold;
+  readonly provenance: Provenance;
+  readonly fetching: Fetching;
+  readonly signIns: MemberSignIns;
+  readonly activeMember: ActiveMemberReader;
+  readonly signingKey: unknown;
+  readonly clock: Clock;
+  readonly randomness: Randomness;
+};
+
+/** Takes what this package is given; provides every op below; registers the consumer `attest-captures`, which asks for
+ *  what `oweAttestations` recorded as owed; and returns the handle, or refuses. A signing key that cannot be read is no
+ *  key. Called once by the composition root, at startup, after `startFetch` and `startMemberSignIns`.
+ *
+ *  The consumer wakes when the next asking may be made: past a retry's delay or a host's hold, and never for what only
+ *  waits for a signing key, which a start with a key finds. Where more is due than one batch, what has waited longest
+ *  goes first, and what has waited alike, as the timestamps of a day's end have, in the order of its digest, so that no
+ *  authority's numbering tells which came in first: this package cannot see what objective a capture serves, so it
+ *  claims no other order. */
+// canon: fj0ceq, pnt2q9, n8zqgv, hbms06, t6kyg6, sdgnch
+export const startAttestations: (
+  start: AttestationsStart,
+) => Outcome<Attesting, ConsumerUnregistered | OpNotOwned | OpNameTaken, { readonly schedulerCode?: string }>;
+
+---- what they refer to
+
+/** This package's handle, given by the composition root to the packages that capture, expunge or cut back, that show or
+ *  carry attestations, or that have the team sign or timestamp what it made. */
+export type Attesting = Branded<object, "Attesting">;
+
+/** One asking and how it came out. */
+export type AttestationAttempt = TimestampHeld | ArchiveCopyHeld | AttestationFailed;
+
+/** The team's signature over a statement: the exact text signed, the signature as an armored SSH signature that
+ *  `ssh-keygen -Y verify` checks in the namespace `TEAM_NAMESPACE`, and the public key. The text is `kernel/grammar`'s
+ *  canonical JSON of a `TeamReceipt` or a `TeamStatement`, and a newline. */
+export type TeamSignature = { readonly statement: string; readonly signature: string; readonly publicKey: string };
+
+/** This package's consumer could not be registered; the detail carries the scheduler's code. */
+export type ConsumerUnregistered = "consumer_unregistered";
+
+not shown, of this contract: AttestationFailed
+of other contracts: kernel/store Transaction PackageStore Clock Randomness, kernel/ops CallContext PackageOps OpNotOwned OpNameTaken, kernel/grammar Sha256Hex Id Outcome Instant Branded, intake/fetch ArchiveSaveChoice SourcePlace Fetching ActiveMemberReader, kernel/provenance CaptureUnseen Provenance, kernel/scheduler SchedulerHold, intake/member-sign-ins MemberSignIns

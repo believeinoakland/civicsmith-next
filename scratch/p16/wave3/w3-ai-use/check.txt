@@ -1,0 +1,68 @@
+(node:5288) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/w3-ai-use
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/ai-use packages/slice/ai-accounts packages/edge/words packages/app/plane packages/slice/restore
+
+--- @civicsmith/edge-words#test
+✖ failing tests:
+
+test at test/bound.test.ts:199:1
+✖ every type and every op's answer that writes codes has words for them, or is listed with why nobody meets it (4131.585646ms)
+  AssertionError [ERR_ASSERTION]: write their words in src/words/codes and name the type in `Met`; or list the type in test/read.ts with whose words it has, or in test/unmet-types.ts with why nobody meets it
+  + actual - expected
+  
+  + [
+  +   'slice/ai-accounts KeptFromServing: off, stopped, not_connected, warning_unaccepted, use_switched_off, unattended_ruled_out',
+  +   'slice/ai-accounts AccountWaits: reconnect, warning_changed, no_credit, stopped, team, another_owner, objection, left_list, account_removed',
+  +   'slice/ai-accounts AccountsHeld: answered, cut_short, refused, failed, credential_refused, no_credit, down, limit'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///home/user/w3-ai-use/packages/edge/words/test/bound.test.ts:207:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'slice/ai-accounts KeptFromServing: off, stopped, not_connected, warning_unaccepted, use_switched_off, unattended_ruled_out', 'slice/ai-accounts AccountWaits: reconnect, warning_changed, no_credit, stopped, team, another_owner, objection, left_list, account_removed', 'slice/ai-accounts AccountsHeld: answered, cut_short, refused, failed, credential_refused, no_credit, down, limit' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/bound.test.ts:246:1
+✖ a type read as another's words has them there for each of its codes (102.151882ms)
+  AssertionError [ERR_ASSERTION]: slice/ai-use UseAsked: no words for standing in ai-use
+      at TestContext.<anonymous> (file:///home/user/w3-ai-use/packages/edge/words/test/bound.test.ts:256:18)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 142 tasks in 3.5 minutes
+  103 had passed before (13 from the shared cache, 90 from this machine's)
+  39 ran, 1 failed
+  failed: @civicsmith/edge-words#test
+  slowest: @civicsmith/slice-restore#test 188 s, @civicsmith/slice-ai-use#test 184 s, @civicsmith/app-plane#test 125 s, @civicsmith/slice-ai-accounts#test 118 s, @civicsmith/edge-words#test 51 s, @civicsmith/app-plane#test:names 22 s
+  16 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 0 times (it answered too slowly, and was left alone): what it might have held ran as before
+  the whole output: .turbo/check-1798176966194.log
+ ELIFECYCLE  Command failed with exit code 1.
+
+real	3m56.054s
+user	3m23.363s
+sys	0m13.052s

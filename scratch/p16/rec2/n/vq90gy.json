@@ -1,0 +1,57 @@
+[
+  {
+    "id": "nqx561bc3",
+    "package": "vq90gy",
+    "kind": "requirement",
+    "subject": "vq90gy",
+    "since": "cws8c4b7q",
+    "sources": [
+      "cws8c4b7q"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T05:27:11.810Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cws8c4b7q",
+    "diff": {
+      "before": {
+        "key": "vq90gy",
+        "parent": "kp42a9",
+        "pos": 1,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`substrate/norm-binding`: whom a norm binds",
+        "why": "Together with `substrate/norms` it passes the size that a contract is held to.",
+        "body": "Whether a norm binds a body: its adoptions, what was imposed, the benchmarks declared, and the commitments made under contracts; and what is proposed of norms. The norm, its words and when it was in force are `substrate/norms`'. Until `substrate/norms` is split, this package only passes on items of that one, and implements the same entries.",
+        "status": "current"
+      },
+      "after": {
+        "key": "vq90gy",
+        "parent": "kp42a9",
+        "pos": 1,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`substrate/norm-binding`: whom a norm binds",
+        "why": "Together with `substrate/norms` it passes the size that a contract is held to.",
+        "body": "Whether a norm binds a body: its adoptions, what was imposed, the benchmarks declared, and the commitments made under contracts; and what is proposed of norms. The norm, its words and when it was in force are `substrate/norms`'. It fills the norms core's slot for what stands beside a norm, and `substrate/obligations` registers with it the read of commitments made under contracts.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cws8c4b7q",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 604 (a session, under Bob's delegation). Norms' family, by its contracts on paper (pull request #538): the entries say what substrate/norms and substrate/norm-binding each hold, where they stand in the substrate's levels, and which entries each implements. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/substrate/norm-binding/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  }
+]

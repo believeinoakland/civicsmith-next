@@ -1,0 +1,1100 @@
+diff --git a/packages/app/plane/src/compose.ts b/packages/app/plane/src/compose.ts
+--- a/packages/app/plane/src/compose.ts
++++ b/packages/app/plane/src/compose.ts
+@@ -160,6 +160,7 @@ import {
+   suggestionsReader,
+ } from "@civicsmith/slice-ai-accounts";
+ import { AI_CATALOG_PACKAGE, keepAwayReader, startAiCatalog } from "@civicsmith/slice-ai-catalog";
++import { AI_USE_PACKAGE, startAiUse } from "@civicsmith/slice-ai-use";
+ import {
+   BIAS_BUNDLE,
+   BIAS_PACKAGE,
+@@ -572,6 +573,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
+     env.SERVICE_ADDRESS === undefined
+       ? null
+       : { address: env.SERVICE_ADDRESS, fetch: (address: string, init: RequestInit) => fetch(address, init) };
++  const send = service === null ? null : sendToService(service);
+   const aiCatalog = kept(
+     startAiCatalog({
+       ...holds(AI_CATALOG_PACKAGE),
+@@ -580,7 +582,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
+         fetchList: service === null ? null : listSource(service),
+         gateway: fleet.keyholder,
+         tester: fleet.tester,
+-        send: service === null ? null : sendToService(service),
++        send,
+       },
+       // With no adapter no AI is offered for any work.
+       adapters: [],
+@@ -607,10 +609,19 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
+         keyholder: fleet.keyholder,
+         federated: jsonOf<readonly FederatedAccount[]>(env.FEDERATED_ACCOUNTS, []),
+         references: null,
+-        send: service === null ? null : sendToService(service),
+       },
+     }),
+   );
++  kept(
++    startAiUse({
++      ...holds(AI_USE_PACKAGE),
++      ...common,
++      catalog: aiCatalog,
++      accounts: aiAccounts,
++      projects: owners,
++      send,
++    }),
++  );
+   kept(registerKeepAway(projects, keepAwayReader(aiCatalog)));
+   const hosting =
+     env.AI === undefined || env.SEARCH_GATEWAY === undefined ? null : { search: env.AI, gateway: env.SEARCH_GATEWAY };
+diff --git a/packages/app/plane/src/own.ts b/packages/app/plane/src/own.ts
+--- a/packages/app/plane/src/own.ts
++++ b/packages/app/plane/src/own.ts
+@@ -30,6 +30,7 @@ import {
+ } from "@civicsmith/kernel-store";
+ import { AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS } from "@civicsmith/slice-ai-accounts";
+ import { AI_CATALOG_PACKAGE, AI_CATALOG_READINGS } from "@civicsmith/slice-ai-catalog";
++import { AI_USE_PACKAGE, AI_USE_READINGS } from "@civicsmith/slice-ai-use";
+ import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
+ import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
+ import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
+@@ -96,6 +97,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
+   CREDENTIALS_PACKAGE,
+   AI_CATALOG_PACKAGE,
+   AI_ACCOUNTS_PACKAGE,
++  AI_USE_PACKAGE,
+   WEB_SEARCH_PACKAGE,
+   PROVENANCE_PACKAGE,
+   LOOKS_PACKAGE,
+@@ -154,6 +156,7 @@ export const READINGS: readonly OwnerReadings[] = [
+   CREDENTIALS_READINGS,
+   AI_CATALOG_READINGS,
+   AI_ACCOUNTS_READINGS,
++  AI_USE_READINGS,
+   WEB_SEARCH_READINGS,
+   PROVENANCE_READINGS,
+   LOOKS_READINGS,
+diff --git a/packages/edge/words/src/words/codes/index.ts b/packages/edge/words/src/words/codes/index.ts
+--- a/packages/edge/words/src/words/codes/index.ts
++++ b/packages/edge/words/src/words/codes/index.ts
+@@ -82,10 +82,8 @@ import {
+   aiAccounts,
+   aiAccountsAccountLimitPer,
+   aiAccountsAccountOwnerKind,
+-  aiAccountsAiAttentionAbout,
+   aiAccountsAiChangeWhat,
+   aiAccountsConnectionGivenWay,
+-  aiAccountsMovedFromWhy,
+ } from "./slice-ai-accounts.ts";
+ import {
+   aiCatalog,
+@@ -104,6 +102,7 @@ import {
+   aiCatalogRemoveOwnAiAtGateway,
+   aiCatalogUnmet,
+ } from "./slice-ai-catalog.ts";
++import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.ts";
+ import { basisUnmet } from "./slice-basis.ts";
+ import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
+ import { caseDocumentUnmet } from "./slice-case-document.ts";
+@@ -292,8 +291,9 @@ export const VOCABULARIES = {
+   "ai-accounts.account-limit.per": aiAccountsAccountLimitPer,
+   "ai-accounts.connection-given.way": aiAccountsConnectionGivenWay,
+   "ai-accounts.ai-change.what": aiAccountsAiChangeWhat,
+-  "ai-accounts.ai-attention.about": aiAccountsAiAttentionAbout,
+-  "ai-accounts.moved-from.why": aiAccountsMovedFromWhy,
++  "ai-use": aiUse,
++  "ai-use.ai-attention.about": aiUseAiAttentionAbout,
++  "ai-use.moved-from.why": aiUseMovedFromWhy,
+   bias,
+   "bias.policy-sentence.why": biasPolicySentenceWhy,
+   "bias.adoption.pins": biasAdoptionPins,
+diff --git a/packages/edge/words/src/words/codes/slice-ai-accounts.ts b/packages/edge/words/src/words/codes/slice-ai-accounts.ts
+--- a/packages/edge/words/src/words/codes/slice-ai-accounts.ts
++++ b/packages/edge/words/src/words/codes/slice-ai-accounts.ts
+@@ -1,7 +1,6 @@
+-// The words of `slice/ai-accounts`'s codes, and of `slice/ai-use`'s, which that package still answers.
++// The words of `slice/ai-accounts`'s codes.
+ 
+ import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
+-import type * as AiUse from "@civicsmith/slice-ai-use";
+ import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
+ 
+ /** The codes a person meets in this package's answers, and may choose among in what they ask. */
+@@ -18,24 +17,7 @@ type Met = Codes<
+   | At<AiAccounts.AccountHealth, "state">
+   | AiAccounts.OpeningFor
+   | AiAccounts.AtProvider
+-  | AiUse.ProjectKeptAway
+-  | AiUse.MemberNotServed
+-  | AiUse.NoAccount
+-  | AiUse.AccountOff
+-  | AiUse.UseSwitchedOff
+-  | AiUse.UnattendedRuledOut
+-  | AiUse.SuggestionsOff
+   | AiAccounts.AccountStopped
+-  | AiUse.NoAiOffered
+-  | AiUse.LimitReached
+-  | AiUse.FreeAmountUsed
+-  | AiUse.NoCredit
+-  | AiUse.RoomTaken
+-  | AiUse.PayerNotAgreed
+-  | AiUse.ProviderDown
+-  | AiUse.RecipientNotTold
+-  | AiUse.PickNotOpen
+-  | At<AiUse.AiAttention, "whose">
+ >;
+ 
+ /** Codes of other packages among them, by the vocabulary that has their words. */
+@@ -89,23 +71,7 @@ export const aiAccounts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
+     withdrawn: "The provider withdrew it.",
+     lapses: "It stops working at the provider by itself after a while.",
+     may_stay: "It may still work at the provider. Withdraw it on the provider's own page.",
+-    project_kept_away: "This project keeps its material away from AI.",
+-    member_not_served: "The assistant can't work for this member now.",
+-    no_account: "Nobody has connected an account the assistant could work with.",
+-    account_off: "The account that pays for this is switched off.",
+-    use_switched_off: "The account that would pay does not pay for this kind of work.",
+-    unattended_ruled_out: "The provider of this account does not allow work while nobody is there.",
+-    suggestions_off: "Suggestions are switched off.",
+     account_stopped: "This account was stopped, because it would have cost your hosting account money.",
+-    no_ai_offered: "None of the AIs this account reaches may be used for this work.",
+-    limit_reached: "The account has reached its limit.",
+-    free_amount_used: "What the built-in AI does for nothing is used up for today.",
+-    room_taken: "What is left within the limit is taken by work already under way.",
+-    payer_not_agreed: "Another account would pay for this, and you have not agreed to that yet.",
+-    provider_down: "The provider is not answering, or very slowly.",
+-    recipient_not_told: "You have not been told yet who would receive what is sent.",
+-    pick_not_open: "You can't use that account here now.",
+-    another_owner: "Another owner's account",
+   },
+   ELSEWHERE,
+ );
+@@ -176,40 +142,3 @@ export const aiAccountsAiChangeWhat = vocabulary<
+   },
+   CATALOG_CHANGES,
+ );
+-
+-export const aiAccountsMovedFromWhy = vocabulary<Codes<At<AiUse.Chosen, "movedFrom.why">>>()({
+-  limit: "because the account before reached a limit",
+-  free_amount_used: "because the account before has used its free amount for today",
+-  no_credit: "because the account before has no credit left",
+-  no_ai_offered: "because the account before reaches no AI that is offered now",
+-  unattended_ruled_out: "because the account before may not be used while its member is away",
+-  down: "because the provider of the account before is not answering",
+-  changed: "because somebody changed which account pays",
+-});
+-
+-export const aiAccountsAiAttentionAbout = vocabulary<Codes<At<AiUse.AiAttention, "about">>>()({
+-  limit: "A limit was reached.",
+-  stopped: "An account was stopped, because it would have cost your hosting account money.",
+-  alert: "An amount you asked to be told of was reached.",
+-  no_credit: "An account has no credit left.",
+-  free_amount_used: "The free amount is used up for today.",
+-  exploring: "Something to explore today",
+-  loan_limit: "A limit on a loan was reached.",
+-  limit_unmeasurable: "A limit can't be measured any more.",
+-  objection: "Somebody objected.",
+-  reconnect: "It has to be connected again.",
+-  warning_changed: "A warning has changed.",
+-  ai_ending: "An AI is ending.",
+-  plan_ending: "A plan is ending.",
+-  another_model: "Another model answered than the one chosen.",
+-  term: "Its time is running out.",
+-  left_list: "It left the list.",
+-  account_removed: "An account was removed.",
+-  list_old: "The list of AIs is out of date.",
+-  no_list: "There is no list of AIs.",
+-  test_done: "A test is finished.",
+-  retests_off: "Testing again is switched off.",
+-  gateway_name: "An AI of your team's own needs the name you give it at your hosting provider.",
+-  left_at_gateway:
+-    "Something Civicsmith made at your hosting provider for a removed AI has to be deleted there by hand.",
+-});
+diff --git a/packages/edge/words/src/words/codes/slice-ai-use.ts b/packages/edge/words/src/words/codes/slice-ai-use.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/edge/words/src/words/codes/slice-ai-use.ts
+@@ -0,0 +1,89 @@
++// The words of `slice/ai-use`'s codes.
++
++import type * as AiUse from "@civicsmith/slice-ai-use";
++import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
++
++/** The codes a person meets in this package's answers, and may choose among in what they ask. */
++type Met = Codes<
++  | AiUse.ProjectKeptAway
++  | AiUse.MemberNotServed
++  | AiUse.NoAccount
++  | AiUse.AccountOff
++  | AiUse.UseSwitchedOff
++  | AiUse.UnattendedRuledOut
++  | AiUse.SuggestionsOff
++  | AiUse.NoAiOffered
++  | AiUse.LimitReached
++  | AiUse.FreeAmountUsed
++  | AiUse.NoCredit
++  | AiUse.RoomTaken
++  | AiUse.PayerNotAgreed
++  | AiUse.ProviderDown
++  | AiUse.RecipientNotTold
++  | AiUse.PickNotOpen
++  | At<AiUse.AiAttention, "whose">
++>;
++
++/** Codes of other packages among them, by the vocabulary that has their words. */
++const ELSEWHERE = {
++  "ai-accounts": ["no_credit", "team"],
++} as const satisfies Elsewhere<Met>;
++
++export const aiUse = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(
++  {
++    project_kept_away: "This project keeps its material away from AI.",
++    member_not_served: "The assistant can't work for this member now.",
++    no_account: "Nobody has connected an account the assistant could work with.",
++    account_off: "The account that pays for this is switched off.",
++    use_switched_off: "The account that would pay does not pay for this kind of work.",
++    unattended_ruled_out: "The provider of this account does not allow work while nobody is there.",
++    suggestions_off: "Suggestions are switched off.",
++    no_ai_offered: "None of the AIs this account reaches may be used for this work.",
++    limit_reached: "The account has reached its limit.",
++    free_amount_used: "What the built-in AI does for nothing is used up for today.",
++    room_taken: "What is left within the limit is taken by work already under way.",
++    payer_not_agreed: "Another account would pay for this, and you have not agreed to that yet.",
++    provider_down: "The provider is not answering, or very slowly.",
++    recipient_not_told: "You have not been told yet who would receive what is sent.",
++    pick_not_open: "You can't use that account here now.",
++    another_owner: "Another owner's account",
++  },
++  ELSEWHERE,
++);
++
++export const aiUseMovedFromWhy = vocabulary<Codes<At<AiUse.Chosen, "movedFrom.why">>>()({
++  limit: "because the account before reached a limit",
++  free_amount_used: "because the account before has used its free amount for today",
++  no_credit: "because the account before has no credit left",
++  no_ai_offered: "because the account before reaches no AI that is offered now",
++  unattended_ruled_out: "because the account before may not be used while its member is away",
++  down: "because the provider of the account before is not answering",
++  changed: "because somebody changed which account pays",
++});
++
++export const aiUseAiAttentionAbout = vocabulary<Codes<At<AiUse.AiAttention, "about">>>()({
++  limit: "A limit was reached.",
++  stopped: "An account was stopped, because it would have cost your hosting account money.",
++  alert: "An amount you asked to be told of was reached.",
++  no_credit: "An account has no credit left.",
++  free_amount_used: "The free amount is used up for today.",
++  exploring: "Something to explore today",
++  loan_limit: "A limit on a loan was reached.",
++  limit_unmeasurable: "A limit can't be measured any more.",
++  objection: "Somebody objected.",
++  reconnect: "It has to be connected again.",
++  warning_changed: "A warning has changed.",
++  ai_ending: "An AI is ending.",
++  plan_ending: "A plan is ending.",
++  another_model: "Another model answered than the one chosen.",
++  term: "Its time is running out.",
++  left_list: "It left the list.",
++  account_removed: "An account was removed.",
++  list_old: "The list of AIs is out of date.",
++  no_list: "There is no list of AIs.",
++  test_done: "A test is finished.",
++  retests_off: "Testing again is switched off.",
++  gateway_name: "An AI of your team's own needs the name you give it at your hosting provider.",
++  left_at_gateway:
++    "Something Civicsmith made at your hosting provider for a removed AI has to be deleted there by hand.",
++});
+diff --git a/packages/edge/words/test/read.ts b/packages/edge/words/test/read.ts
+--- a/packages/edge/words/test/read.ts
++++ b/packages/edge/words/test/read.ts
+@@ -145,13 +145,13 @@ export const READ_AS: Readonly<
+   "kernel/work": {
+     refusal: ["ArgumentsMalformed", "DraftMarkMalformed", "OwnWordsRequired", "RouteAbsent"],
+   },
+-  "slice/ai-accounts": {
+-    "ai-accounts": ["UseAsked"],
+-  },
+   "slice/ai-catalog": {
+     "ai-accounts.account-owner.kind": ["SettingsOwner"],
+     refusal: ["PlanUnknown"],
+   },
++  "slice/ai-use": {
++    "ai-accounts": ["UseAsked"],
++  },
+   "slice/basis": {
+     basis: ["SetReading"],
+     refusal: [
+diff --git a/packages/edge/words/test/unmet-types.ts b/packages/edge/words/test/unmet-types.ts
+--- a/packages/edge/words/test/unmet-types.ts
++++ b/packages/edge/words/test/unmet-types.ts
+@@ -1066,20 +1066,16 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
+     ],
+   },
+   "slice/ai-accounts": {
+-    between_packages: [
+-      "CallCredential",
+-      "CallMade",
+-      "HoldAbsent",
+-      "NotAnswered",
+-      "NotThisAccounts",
+-      "ProviderTrouble",
+-      "QuestionHidden",
+-    ],
++    between_packages: ["AccountsHeld", "AccountWaits", "CallCredential", "KeptFromServing"],
++    starting: ["UseRegistered"],
+   },
+   "slice/ai-catalog": {
+     between_packages: ["ChangesFrom", "GatewayByHand", "ListFormatUnknown", "ListMalformed", "SendToService"],
+     starting: ["AccountsRegistered"],
+   },
++  "slice/ai-use": {
++    between_packages: ["CallMade", "HoldAbsent", "NotAnswered", "NotThisAccounts", "ProviderTrouble", "QuestionHidden"],
++  },
+   "slice/basis": {
+     between_packages: [
+       "BasisReading",
+diff --git a/packages/slice/ai-accounts/src/access.ts b/packages/slice/ai-accounts/src/access.ts
+--- a/packages/slice/ai-accounts/src/access.ts
++++ b/packages/slice/ai-accounts/src/access.ts
+@@ -6,9 +6,8 @@ import { arm } from "@civicsmith/kernel-scheduler";
+ import type * as Catalog from "@civicsmith/slice-ai-catalog";
+ import type * as C from "../contract.ts";
+ import { type Account, heldAccount, liveAccount, wholeOf } from "./account.ts";
+-import type { Used } from "./between.ts";
+ import { catalogNow } from "./catalog.ts";
+-import { freeOf, loanStandingsOf, standingsOf } from "./limits.ts";
++import { freeOf, loanStandingsOf, standingsOf, type Used } from "./limits.ts";
+ import { accept, refuse } from "./outcome.ts";
+ import { isActiveSession, maySet } from "./owners.ts";
+ import type { Put } from "./running.ts";
+diff --git a/packages/slice/ai-accounts/src/amounts.ts b/packages/slice/ai-accounts/src/amounts.ts
+--- a/packages/slice/ai-accounts/src/amounts.ts
++++ b/packages/slice/ai-accounts/src/amounts.ts
+@@ -1,6 +1,6 @@
+ // What an amount is counted in, and how much it is, as an exact decimal.
+ import type { AccountLimit, Amount } from "../contract.ts";
+-import { type Decimal, decimal, moneyOf, plain } from "./money.ts";
++import { type Decimal, decimal } from "./money.ts";
+ 
+ /** What a limit is counted in: tokens, calls, or one currency. */
+ export type Unit = "tokens" | "calls" | { readonly currency: string };
+@@ -9,11 +9,6 @@ export const unitOf = (amount: Amount): Unit =>
+   amount.in === "money" ? { currency: amount.most.currency } : amount.in;
+ export const mostOf = (amount: Amount): Decimal => decimal(amount.in === "money" ? amount.most.amount : amount.most);
+ 
+-export const amountOf = (value: Decimal, unit: Unit): Amount =>
+-  typeof unit === "string"
+-    ? { in: unit, most: Number(plain(value)) }
+-    : { in: "money", most: moneyOf(value, unit.currency) };
+-
+ /** What tells an account's limits apart. */
+ export const limitKey = (limit: AccountLimit): string =>
+   [
+diff --git a/packages/slice/ai-accounts/src/between.ts b/packages/slice/ai-accounts/src/between.ts
+deleted file mode 100644
+--- a/packages/slice/ai-accounts/src/between.ts
++++ /dev/null
+@@ -1,206 +0,0 @@
+-// What the accounts and their use ask of each other, and nothing else crosses: `AccountsHeld` is all that `use/` asks of
+-// accounts, and `UseOfAccounts` all that accounts ask of `use/`. Neither carries a caller, but where a context is taken,
+-// and nobody's sight is judged by it: whoever asks has judged who is asking and what they may be told. A `tx` is the
+-// asker's own open transaction, in which the one asked writes its own tables alone.
+-import type { AiPart } from "@civicsmith/found-ai-gate";
+-import type { ProjectId } from "@civicsmith/kernel-authority";
+-import type { SealKeyMissing, SecretUnreadable } from "@civicsmith/kernel-credentials";
+-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+-import type { CallContext } from "@civicsmith/kernel-ops";
+-import type { Actor, Transaction } from "@civicsmith/kernel-store";
+-import type * as Catalog from "@civicsmith/slice-ai-catalog";
+-import type * as C from "../contract.ts";
+-
+-/** A piece of work as an account is judged for it: the member whose act it is, `null` for no one member's; the project
+- *  it is done directly in, or `null`; the part and the type of use, both of which an account must pay for; and whether
+- *  nobody who asked for it is there. */
+-export type WorkToPay = {
+-  readonly member: Actor | null;
+-  readonly project: ProjectId | null;
+-  readonly part: AiPart;
+-  readonly use: C.AiUse;
+-  readonly unattended: boolean;
+-};
+-
+-/** One thing that keeps an account from serving a piece of work, whatever AI is asked: its owner switched it off; a
+- *  call charged to the gateway's credits stopped it; it has nothing to present, or its provider refused it; its plan's
+- *  warning as it stands was not accepted; its owner has it not pay for the part or the use; or, for unattended work,
+- *  its plan's provider rules that out, in the words given. */
+-export type KeptFromServing =
+-  | { readonly by: "off" | "stopped" | "not_connected" | "warning_unaccepted" | "use_switched_off" }
+-  | { readonly by: "unattended_ruled_out"; readonly words: readonly Catalog.TermsRead[] };
+-
+-/** An account as a piece of work may be paid by it: its line, with the AIs it serves in order; how it is connected, and
+- *  the number of that connecting; everything that keeps it from serving the work, in the order `KeptFromServing` names
+- *  them; whether it explores; how its provider stands; and what binds its use: its limits, the loan by which it would
+- *  pay, `null` for work it pays for as its owner's, and its plan's free amount, `null` where there is none. Of each,
+- *  whether it can be measured now; how much of it is used only `use/` knows. */
+-export type AccountToPay = {
+-  readonly line: C.AccountLine;
+-  readonly way: Catalog.ConnectWay;
+-  readonly connecting: number;
+-  readonly keptBy: readonly KeptFromServing[];
+-  readonly exploring: C.Exploring;
+-  readonly health: C.AccountHealth;
+-  readonly limits: readonly (C.AccountLimit & { readonly measurable: boolean })[];
+-  readonly loan: (Pick<C.Loan, "limit" | "measurable"> & { readonly lender: Actor }) | null;
+-  readonly free: (Pick<C.FreeAmount, "most" | "goesPast"> & { readonly measurable: boolean }) | null;
+-};
+-
+-/** What of an owner's accounts waits for them, or is told them once, by what the accounts say: an account to connect
+- *  again, one with no credit, or one whose warning changed, since when; one stopped; an AI's objection, by the
+- *  connecting it was made to; an account of others' that left their list, by a name that says nothing of it; and one
+- *  removed with a team's own AI. */
+-export type AccountWaits =
+-  | {
+-      readonly about: "reconnect" | "warning_changed" | "no_credit";
+-      readonly account: C.AiAccountId;
+-      readonly since: Instant;
+-    }
+-  | {
+-      readonly about: "stopped";
+-      readonly account: C.AiAccountId;
+-      readonly whose: "team" | "another_owner";
+-      readonly stop: C.AccountStop;
+-    }
+-  | {
+-      readonly about: "objection";
+-      readonly account: C.AiAccountId;
+-      readonly connecting: number;
+-      readonly opening: C.OpeningGiven;
+-    }
+-  | { readonly about: "left_list"; readonly left: string; readonly list: C.AccountOwner }
+-  | { readonly about: "account_removed"; readonly removed: C.RemovedAccount; readonly aiName: string };
+-
+-/** What a member's own page shows of accounts: the AI they prefer; the ranking they set, `null` for none; their own
+- *  accounts, in order, and those removed; the opened ones they may add; whether suggestions are on; and the recipients
+- *  they were told of. */
+-export type MemberAccounts = {
+-  readonly prefers: Catalog.AiId | null;
+-  readonly ranking: readonly C.AiAccountId[] | null;
+-  readonly order: C.AccountOrder;
+-  readonly accounts: readonly C.AiAccount[];
+-  readonly removed: readonly C.RemovedAccount[];
+-  readonly canAdd: readonly C.AccountLine[];
+-  readonly suggestions: boolean;
+-  readonly told: readonly Catalog.Recipient[];
+-};
+-
+-/** What the accounts answer to their use, and write for it. What answers no promise answers at once, so that whoever
+- *  judges by it and then holds room awaits nothing between; whoever awaited one of the others judges anew by these. */
+-export type AccountsHeld = {
+-  /** Ends the loans whose lender left, and is awaited before a piece of work is judged: a loan once refused for its
+-   *  lender's being away then doesn't stand again when they are back before the upkeep looks. */
+-  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+-  readonly ready: () => Promise<void>;
+-  /** Every account that may pay for the work, in the order they are used: the project's, the member's own, the team's,
+-   *  or as the member ranked them; for work of no one member's the team's alone. */
+-  readonly mayPay: (work: WorkToPay) => readonly AccountToPay[];
+-  /** One account, judged for the work alike, whatever its place in an order: `null` where there is none of that id, it
+-   *  was removed, or it is a member's own and the work another's with no loan of it to the project. */
+-  readonly forWork: (account: C.AiAccountId, work: WorkToPay) => AccountToPay | null;
+-  /** The number of an account's latest connecting, of one removed too; `null` where none of that id is held. */
+-  readonly latestConnecting: (account: C.AiAccountId) => number | null;
+-  /** Whether a recipient may be sent the work: the member named was told of it, or, for `null`, one of the payer's
+-   *  owners. */
+-  readonly told: (member: Actor | null, payer: C.AccountOwner, recipient: Catalog.Recipient) => boolean;
+-  /** The AI a member prefers, `null` for none. */
+-  readonly prefers: (member: Actor) => Catalog.AiId | null;
+-  /** Whether the caller may set an account, as each act that sets one judges it, and whose it is; one removed is found
+-   *  only where `orRemoved`. */
+-  readonly maySet: (
+-    ctx: CallContext,
+-    account: C.AiAccountId,
+-    orRemoved: boolean,
+-  ) => Promise<Outcome<C.AccountOwner, C.AccountCode>>;
+-  /** What the account presents for one call of the work, by which connecting, and what its AI is still to be told
+-   *  first. It opens a sign-in only for the call it was sealed for, and refuses another as an account that is absent.
+-   *  While it was awaited the account may have been stopped, removed, or connected again. */
+-  readonly presents: (
+-    ctx: CallContext,
+-    account: C.AiAccountId,
+-    work: Pick<WorkToPay, "member" | "project">,
+-  ) => Promise<
+-    Outcome<
+-      { readonly presents: C.CallCredential; readonly connecting: number; readonly opening: C.Opening | null },
+-      C.AccountAbsent | C.NotConnected | SealKeyMissing | SecretUnreadable
+-    >
+-  >;
+-  /** Writes what a call's first report says of the connecting it presented: unless it `failed`, that the provider
+-   *  answers, which ends whatever `AccountHealth` it had before the call; and, for a connection's test, that it was
+-   *  tested and whether it worked. Nothing is taken of an earlier connecting, and a trouble noted since the call
+-   *  stands. */
+-  readonly noteCall: (
+-    tx: Transaction,
+-    call: {
+-      readonly account: C.AiAccountId;
+-      readonly connecting: number;
+-      readonly at: Instant;
+-      readonly ended: "answered" | "cut_short" | "refused" | "failed";
+-      readonly test: boolean;
+-    },
+-  ) => void;
+-  /** Writes what went wrong with the account's provider, unless the account was connected again since: a refused
+-   *  credential makes it `refused` until it is connected again; the rest is its `AccountHealth`, a limit with no end
+-   *  stated for an hour, a fall for a minute. */
+-  readonly noteTrouble: (
+-    tx: Transaction,
+-    trouble: {
+-      readonly account: C.AiAccountId;
+-      readonly connecting: number;
+-      readonly what: "credential_refused" | "no_credit" | "down" | "limit";
+-      readonly until: Instant | null;
+-      readonly by: Actor;
+-    },
+-  ) => void;
+-  /** Stops the account from its next call on, with what was charged to the gateway's credits. One stopped or removed
+-   *  already stays as it is. */
+-  readonly stopAccount: (
+-    tx: Transaction,
+-    stop: { readonly account: C.AiAccountId; readonly charged: Catalog.Money | null; readonly by: Actor },
+-  ) => void;
+-  /** Writes that a call carried the statement on the connecting it presented, though the account was connected again or
+-   *  removed since; a later report of the same call adds a reply it left out, or an objection. */
+-  readonly noteOpening: (
+-    tx: Transaction,
+-    sent: Pick<C.OpeningGiven, "for" | "reply" | "objected"> & {
+-      readonly account: C.AiAccountId;
+-      readonly connecting: number;
+-      readonly hold: string;
+-      readonly call: string;
+-      readonly at: Instant;
+-    },
+-  ) => void;
+-  /** Writes among the changes to the team's AI that an administrator set whether counts are shared. */
+-  readonly noteCountsShared: (tx: Transaction, shared: { readonly on: boolean; readonly by: Actor }) => void;
+-  /** What the caller's own page shows of accounts. */
+-  readonly ofMember: (ctx: CallContext) => Promise<MemberAccounts>;
+-  /** Every live account whose owner the caller is or, by administering, stands for, by owner; and what waits for them.
+-   *  A stop of an account that is not the team's is told to administrators as another owner's. */
+-  readonly ofCaller: (ctx: CallContext) => Promise<{
+-    readonly owned: readonly { readonly owner: C.AccountOwner; readonly accounts: readonly C.AiAccount[] }[];
+-    readonly waits: readonly AccountWaits[];
+-  }>;
+-};
+-
+-/** What is used of what binds an account, in its period now: of a limit, by everyone or by each member as
+- *  `LimitStanding` says; of a loan; or of a plan's free amount, by every account of the copy on the plan. */
+-export type LimitUse = Omit<C.LimitStanding, keyof C.AccountLimit | "measurable">;
+-
+-/** What the use of accounts tells of them, which an account shown to its owner says with it. `used` takes the call's
+- *  context, for the team's days, and answers what holds at the instant it is asked: each limit's use, in the order
+- *  given; a loan's, of teammates' work alone; and that of the free amount of a plan. `sharesCounts` is whether the team
+- *  sends Civicsmith the counts it may. */
+-export type UseOfAccounts = {
+-  readonly used: (ctx: CallContext) => Promise<Used>;
+-  readonly sharesCounts: () => boolean;
+-};
+-
+-export type Used = {
+-  readonly limits: (account: C.AiAccountId, limits: readonly C.AccountLimit[]) => readonly LimitUse[];
+-  readonly loan: (account: C.AiAccountId, loan: LoanUsed) => C.LimitUsed & Pick<C.Loan, "ends">;
+-  readonly free: (plan: Catalog.AiPlanId, most: Catalog.Money) => C.LimitUsed & Pick<C.FreeAmount, "ends">;
+-};
+-
+-/** A loan as what is used of it is asked: only what others than its lender did in the project counts. */
+-export type LoanUsed = Pick<C.Loan, "project" | "limit"> & { readonly lender: Actor };
+diff --git a/packages/slice/ai-accounts/src/consumers.ts b/packages/slice/ai-accounts/src/consumers.ts
+deleted file mode 100644
+--- a/packages/slice/ai-accounts/src/consumers.ts
++++ /dev/null
+@@ -1,42 +0,0 @@
+-// A consumer of the scheduler's. What each has to do is found from the tables whenever it is asked, and each marks when
+-// it began before it does anything, so one that fails or is cut short waits its turn and never keeps the alarm firing.
+-import type { Instant } from "@civicsmith/kernel-grammar";
+-import type { CallContext } from "@civicsmith/kernel-ops";
+-import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
+-import { instantOf } from "./instants.ts";
+-import { type MarkName, mark, setMark } from "./marks.ts";
+-import { must } from "./outcome.ts";
+-import type { Running } from "./running.ts";
+-
+-const PHASE = must(parsePhase(0), "the consumers' phase");
+-
+-export const ranAt = (state: Running, name: MarkName): number | null => {
+-  const held = mark(state, name);
+-  return held === null ? null : Number(held);
+-};
+-
+-/** A consumer that is due when it next has something to do. */
+-export function consumer<S extends Running>(
+-  state: S,
+-  name: string,
+-  ran: MarkName,
+-  next: (state: S, ran: number | null) => number | null,
+-  run: (state: S, ctx: CallContext) => Promise<void>,
+-): ConsumerSpec {
+-  const when = (now: Instant): Instant | null => {
+-    const at = next(state, ranAt(state, ran));
+-    return at === null ? null : instantOf(Math.max(at, Date.parse(now)));
+-  };
+-  return {
+-    name,
+-    phase: PHASE,
+-    wake: when,
+-    due: when,
+-    run: async (ctx) => {
+-      setMark(state, ran, String(state.nowMs()));
+-      await run(state, ctx);
+-      return { endedRows: false };
+-    },
+-    holdsItself: false,
+-  };
+-}
+diff --git a/packages/slice/ai-accounts/src/declare.ts b/packages/slice/ai-accounts/src/declare.ts
+--- a/packages/slice/ai-accounts/src/declare.ts
++++ b/packages/slice/ai-accounts/src/declare.ts
+@@ -13,8 +13,6 @@ import { act, look, OWN_SETTINGS, REASONED } from "./ops.ts";
+ import { must } from "./outcome.ts";
+ import { byName, either, flag, list, oneOf, orNull, type Read, record, text, whole } from "./shapes.ts";
+ import { TABLES } from "./tables.ts";
+-import { USE_OPS } from "./use/declare.ts";
+-import { USE_TABLES } from "./use/tables.ts";
+ import { account, aiId, PAID_USES, planId, recipient, USES } from "./words.ts";
+ 
+ // canon:dcw5xt — An id carries no count and is never issued again
+@@ -24,10 +22,10 @@ export const AI_ACCOUNT_ID: IdKind<"AIACCT"> = must(declareIdKind("AIACCT", "opa
+ export const AI_ACCOUNTS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
+   name: PACKAGE_NAME,
+   scope: "head",
+-  tables: Object.freeze([...TABLES, ...USE_TABLES]),
++  tables: TABLES,
+   idKinds: Object.freeze([AI_ACCOUNT_ID]),
+   dependsOn: Object.freeze([
+-    ...["grammar", "store", "ops", "members", "authority", "credentials", "scheduler", "instance"].map((name) =>
++    ...["grammar", "store", "ops", "members", "authority", "credentials", "scheduler"].map((name) =>
+       named(`@civicsmith/kernel-${name}`),
+     ),
+     named("@civicsmith/slice-ai-catalog"),
+@@ -183,5 +181,4 @@ export const OPS = {
+     "ai_changes",
+     record({ of: owner, after: orNull(account as unknown as Read<C.ChangesAfter>), limit: whole(1) }),
+   ),
+-  ...USE_OPS,
+ };
+diff --git a/packages/slice/ai-accounts/src/held.ts b/packages/slice/ai-accounts/src/held.ts
+--- a/packages/slice/ai-accounts/src/held.ts
++++ b/packages/slice/ai-accounts/src/held.ts
+@@ -1,11 +1,11 @@
+-// What the accounts answer to their use: the one door by which `use/` reaches them.
++// What this package answers to `slice/ai-use`, writing in that one's own transaction.
+ import { type Actor, sql } from "@civicsmith/kernel-store";
+ import type * as Catalog from "@civicsmith/slice-ai-catalog";
+ import type * as C from "../contract.ts";
++import type { AccountsHeld, AccountToPay, KeptFromServing, WorkToPay } from "../contract.ts";
+ import { accountToSet } from "./access.ts";
+ import { type Account, healthOf, heldAccount, isWarningAccepted, lineOf, liveAccount } from "./account.ts";
+ import { unitOf } from "./amounts.ts";
+-import type { AccountsHeld, AccountToPay, KeptFromServing, WorkToPay } from "./between.ts";
+ import { ruledOutOn } from "./catalog.ts";
+ import { freeOn, isMeasurable } from "./limits.ts";
+ import { isLentFor, loanTo, settleLoans } from "./loans.ts";
+@@ -81,7 +81,7 @@ function isTold(state: AiState, member: Actor | null, payer: C.AccountOwner, to:
+   );
+ }
+ 
+-export const accountsHeld = (state: AiState): AccountsHeld =>
++export const heldOf = (state: AiState): AccountsHeld =>
+   Object.freeze({
+     ready: () => settleLoans(state),
+     mayPay: (work) => sequenceFor(state, work).map((held) => toPay(state, held, work)),
+diff --git a/packages/slice/ai-accounts/src/limits.ts b/packages/slice/ai-accounts/src/limits.ts
+--- a/packages/slice/ai-accounts/src/limits.ts
++++ b/packages/slice/ai-accounts/src/limits.ts
+@@ -4,11 +4,13 @@ import type * as Catalog from "@civicsmith/slice-ai-catalog";
+ import type * as C from "../contract.ts";
+ import { type Account, servedBy } from "./account.ts";
+ import { mostOf, type Unit, unitOf } from "./amounts.ts";
+-import type { Used } from "./between.ts";
+ import { type Lent, loansOf } from "./loans.ts";
+ import { isAbove, ZERO } from "./money.ts";
+ import type { AiState } from "./state.ts";
+ 
++/** What the use of accounts tells of them in one call. */
++export type Used = Awaited<ReturnType<C.UseOfAccounts["used"]>>;
++
+ /** The currencies an account's use can be priced in. */
+ function currencies(catalog: Catalog.CatalogNow, held: Account): ReadonlySet<string> {
+   const found = new Set<string>();
+diff --git a/packages/slice/ai-accounts/src/looks.ts b/packages/slice/ai-accounts/src/looks.ts
+--- a/packages/slice/ai-accounts/src/looks.ts
++++ b/packages/slice/ai-accounts/src/looks.ts
+@@ -5,10 +5,10 @@ import type { CallContext } from "@civicsmith/kernel-ops";
+ import { sql } from "@civicsmith/kernel-store";
+ import type * as Catalog from "@civicsmith/slice-ai-catalog";
+ import type * as C from "../contract.ts";
++import type { MemberAccounts } from "../contract.ts";
+ import { shown } from "./access.ts";
+ import { type Account, lineOf, openedTo, orderOf, ownersList, removedAccounts } from "./account.ts";
+ import { chosenNow } from "./acts.ts";
+-import type { MemberAccounts } from "./between.ts";
+ import { catalogNow } from "./catalog.ts";
+ import { accept, refuse } from "./outcome.ts";
+ import { maySet, notPlaced, ownersNow, sameOwner } from "./owners.ts";
+diff --git a/packages/slice/ai-accounts/src/marks.ts b/packages/slice/ai-accounts/src/marks.ts
+--- a/packages/slice/ai-accounts/src/marks.ts
++++ b/packages/slice/ai-accounts/src/marks.ts
+@@ -1,18 +1,15 @@
+ // What was last done, or done once: one text by its name.
+ import { sql } from "@civicsmith/kernel-store";
+ import { MACHINE, type Put, type Running } from "./running.ts";
+-import { MARK } from "./table.ts";
++import { MARK } from "./tables.ts";
+ 
+ export type MarkName =
+-  /** When each consumer last began, in milliseconds. */
+-  | "counts_ran"
++  /** When the upkeep last began, in milliseconds. */
+   | "upkeep_ran"
+   /** When the keyholder was last asked how its connections stand, in milliseconds. */
+   | "keyholder_asked"
+   /** The team was given the built-in AI's account, or had one of its own when it would have been. */
+-  | "built_in_given"
+-  /** The last UTC day whose counts the service received. */
+-  | "counts_through";
++  | "built_in_given";
+ 
+ export const mark = (state: Running, name: MarkName): string | null => {
+   const row = state.row(sql`SELECT value FROM ${MARK} WHERE name = ${name}`);
+diff --git a/packages/slice/ai-accounts/src/money.ts b/packages/slice/ai-accounts/src/money.ts
+--- a/packages/slice/ai-accounts/src/money.ts
++++ b/packages/slice/ai-accounts/src/money.ts
+@@ -1,24 +1,12 @@
+-// Money and other measured amounts as exact decimals: adding, comparing, and what metered use costs by a plan's prices.
+-import {
+-  addDecimals,
+-  compareDecimals,
+-  type Decimal,
+-  decimalText,
+-  divide,
+-  type Figure,
+-  multiply,
+-  parseDecimal,
+-} from "@civicsmith/found-calc";
+-import type { Metered, Money, PriceLine } from "@civicsmith/slice-ai-catalog";
+-import type { Read } from "./shapes.ts";
+-import { record } from "./shapes.ts";
++// Money and other amounts as exact decimals: reading them from outside, and comparing.
++import { compareDecimals, type Decimal, parseDecimal } from "@civicsmith/found-calc";
++import type { Money } from "@civicsmith/slice-ai-catalog";
++import { type Read, record } from "./shapes.ts";
+ 
+ export type { Decimal };
+ 
+ /** The longest amount taken from outside: far more digits than any price or limit has. */
+ const AMOUNT_MAX = 40;
+-/** The places a price for one unit is worked out to, far below the smallest amount of any currency. */
+-const PLACES = 18;
+ 
+ export function decimal(value: string | number): Decimal {
+   const held = parseDecimal(String(value));
+@@ -27,25 +15,7 @@ export function decimal(value: string | number): Decimal {
+ }
+ 
+ export const ZERO: Decimal = decimal(0);
+-export const plus = (...amounts: readonly Decimal[]): Decimal => amounts.reduce(addDecimals, ZERO);
+-/** What is left of an amount once another is taken from it, never below zero. */
+-export function lessOrZero(a: Decimal, b: Decimal): Decimal {
+-  const left = addDecimals(a, decimal(negated(decimalText(b))));
+-  return compareDecimals(left, ZERO) < 0 ? ZERO : left;
+-}
+-const negated = (amount: string): string => (amount.startsWith("-") ? amount.slice(1) : `-${amount}`);
+-export const atLeast = (a: Decimal, b: Decimal): boolean => compareDecimals(a, b) >= 0;
+ export const isAbove = (a: Decimal, b: Decimal): boolean => compareDecimals(a, b) > 0;
+-export const least = (a: Decimal, b: Decimal): Decimal => (isAbove(a, b) ? b : a);
+-export const most = (a: Decimal, b: Decimal): Decimal => (isAbove(b, a) ? b : a);
+-
+-/** A decimal as text, without the zeros that end it. */
+-export function plain(amount: Decimal): string {
+-  const written = decimalText(amount);
+-  return written.includes(".") ? written.replace(/\.?0+$/, "") : written;
+-}
+-
+-export const moneyOf = (amount: Decimal, currency: string): Money => ({ amount: plain(amount), currency });
+ 
+ /** An amount of money from outside: a plain decimal of zero or more, and a currency's three capital letters. */
+ export const money: Read<Money> = record<Money>({
+@@ -53,96 +23,3 @@ export const money: Read<Money> = record<Money>({
+     typeof value === "string" && value.length <= AMOUNT_MAX && /^\d+(\.\d+)?$/.test(value) ? value : undefined,
+   currency: (value) => (typeof value === "string" && /^[A-Z]{3}$/.test(value) ? value : undefined),
+ });
+-
+-/** Sums of money by currency, never added across two. */
+-export class Purse {
+-  readonly #held = new Map<string, Decimal>();
+-
+-  add(amount: Money, times = 1): void {
+-    const more = times === 1 ? decimal(amount.amount) : product(decimal(amount.amount), times);
+-    this.#held.set(amount.currency, plus(this.#held.get(amount.currency) ?? ZERO, more));
+-  }
+-
+-  sums(): readonly Money[] {
+-    return [...this.#held].sort(([a], [b]) => (a < b ? -1 : 1)).map(([currency, sum]) => moneyOf(sum, currency));
+-  }
+-}
+-
+-const figure = (value: string): Figure => ({ value, sign: "+", precision: "exact" });
+-const valueOf = (answer: object): Decimal => {
+-  if (!("value" in answer) || typeof answer.value !== "string")
+-    throw new TypeError("ai-accounts: an amount could not be worked out");
+-  return decimal(answer.value);
+-};
+-
+-/** An amount of zero or more taken a whole number of times. */
+-export const product = (amount: Decimal, times: number): Decimal =>
+-  valueOf(multiply(figure(decimalText(amount)), figure(String(times))));
+-
+-const priced = (line: PriceLine, count: number): Decimal =>
+-  valueOf(
+-    divide(figure(decimalText(product(decimal(line.price.amount), count))), figure(String(line.units)), {
+-      places: PLACES,
+-      mode: "half_up",
+-    }),
+-  );
+-
+-export const METERED: readonly Metered[] = Object.freeze([
+-  "input",
+-  "output",
+-  "cache_read",
+-  "cache_write",
+-  "cache_write_long",
+-  "search",
+-]);
+-/** What is counted in tokens. */
+-const TOKENS: readonly Metered[] = Object.freeze(METERED.filter((one) => one !== "search"));
+-
+-export type MeteredUse = { readonly [M in Metered]: number | null };
+-
+-/** All the tokens that were sent and answered, or `null` where nobody said any of them. */
+-export function tokensOf(use: MeteredUse): number | null {
+-  const stated = TOKENS.map((one) => use[one]).filter((count) => count !== null);
+-  return stated.length === 0 ? null : stated.reduce((sum, count) => sum + count, 0);
+-}
+-
+-/** The price that holds for what is metered at that many tokens sent. */
+-const lineFor = (prices: readonly PriceLine[], metered: Metered, sent: number): PriceLine | undefined =>
+-  prices
+-    .filter((line) => line.metered === metered && (line.aboveInput === null || sent > line.aboveInput))
+-    .sort((a, b) => (b.aboveInput ?? -1) - (a.aboveInput ?? -1))[0];
+-
+-/** What a call cost by the prices, or `null` where they do not give it: what was sent or answered was not said, or
+- *  something metered has no price. A cost worked out in part would read as the whole. */
+-// canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+-export function costBy(prices: readonly PriceLine[] | null, use: MeteredUse): Money | null {
+-  const currency = prices?.[0]?.price.currency;
+-  if (prices === null || currency === undefined || use.input === null || use.output === null) return null;
+-  const sent = (use.input ?? 0) + (use.cache_read ?? 0) + (use.cache_write ?? 0) + (use.cache_write_long ?? 0);
+-  let sum = ZERO;
+-  for (const metered of METERED) {
+-    const count = use[metered] ?? 0;
+-    if (count === 0) continue;
+-    const line = lineFor(prices, metered, sent);
+-    if (line === undefined) return null;
+-    sum = plus(sum, priced(line, count));
+-  }
+-  return moneyOf(sum, currency);
+-}
+-
+-/** The most, or the least, a number of tokens could cost: every one at the dearest price a token has, with a search at
+- *  each call where searches are priced, or every one at the cheapest and no search. `null` with no price of a token. */
+-export function boundBy(
+-  prices: readonly PriceLine[] | null,
+-  which: "most" | "least",
+-  tokens: number,
+-  calls: number,
+-): Money | null {
+-  const lines = (prices ?? []).filter((line) => line.metered !== "search");
+-  const [first, ...rest] = lines.map((line) => priced(line, tokens));
+-  const currency = lines[0]?.price.currency;
+-  if (first === undefined || currency === undefined) return null;
+-  if (which === "least") return moneyOf(rest.reduce(least, first), currency);
+-  const searches = (prices ?? []).filter((line) => line.metered === "search").map((line) => priced(line, calls));
+-  return moneyOf(plus(rest.reduce(most, first), searches.reduce(most, ZERO)), currency);
+-}
+diff --git a/packages/slice/ai-accounts/src/notes.ts b/packages/slice/ai-accounts/src/notes.ts
+--- a/packages/slice/ai-accounts/src/notes.ts
++++ b/packages/slice/ai-accounts/src/notes.ts
+@@ -2,8 +2,8 @@
+ import { compareInstants } from "@civicsmith/kernel-grammar";
+ import { sql } from "@civicsmith/kernel-store";
+ import type * as C from "../contract.ts";
++import type { AccountsHeld } from "../contract.ts";
+ import { type HealthHeld, heldAccount, liveAccount } from "./account.ts";
+-import type { AccountsHeld } from "./between.ts";
+ import { MACHINE, type Put } from "./running.ts";
+ import { putChange } from "./settings.ts";
+ import type { AiState } from "./state.ts";
+diff --git a/packages/slice/ai-accounts/src/openings.ts b/packages/slice/ai-accounts/src/openings.ts
+--- a/packages/slice/ai-accounts/src/openings.ts
++++ b/packages/slice/ai-accounts/src/openings.ts
+@@ -1,8 +1,8 @@
+ // What the AI of an account is told first, and the record that it was, for each connecting, with whatever it said.
+ import { sql } from "@civicsmith/kernel-store";
+ import type * as C from "../contract.ts";
++import type { AccountsHeld } from "../contract.ts";
+ import type { Account } from "./account.ts";
+-import type { AccountsHeld } from "./between.ts";
+ import { loansOf } from "./loans.ts";
+ import { keyOf } from "./owners.ts";
+ import { MACHINE, type Put, textOrNull } from "./running.ts";
+diff --git a/packages/slice/ai-accounts/src/ops.ts b/packages/slice/ai-accounts/src/ops.ts
+--- a/packages/slice/ai-accounts/src/ops.ts
++++ b/packages/slice/ai-accounts/src/ops.ts
+@@ -21,8 +21,6 @@ const parser =
+ 
+ // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
+ export const REASONED: Weight = Object.freeze({ rung: "reasoned", neverUndone: false, effectOutside: false });
+-// canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
+-export const SENT_OUTSIDE: Weight = Object.freeze({ rung: "reasoned", neverUndone: false, effectOutside: true });
+ // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+ export const OWN_SETTINGS: Weight = Object.freeze({
+   rung: null,
+@@ -31,7 +29,7 @@ export const OWN_SETTINGS: Weight = Object.freeze({
+   effectOutside: false,
+ });
+ 
+-export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
++type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
+ type AnswerOf<O> = O extends Op<infer _A, infer T, infer _C, infer _N> ? T : never;
+ type CodesOf<O> = O extends Op<infer _A, infer _T, infer Codes, infer _N> ? Codes : never;
+ 
+diff --git a/packages/slice/ai-accounts/src/owners.ts b/packages/slice/ai-accounts/src/owners.ts
+--- a/packages/slice/ai-accounts/src/owners.ts
++++ b/packages/slice/ai-accounts/src/owners.ts
+@@ -16,14 +16,10 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
+ import { type CallContext, call } from "@civicsmith/kernel-ops";
+ import { type Actor, sql } from "@civicsmith/kernel-store";
+ import type { OwnerGiven } from "@civicsmith/slice-ai-catalog";
+-import type { AccountOwner, AiAccountsStart } from "../contract.ts";
++import type { AccountOwner } from "../contract.ts";
+ import { accept, refuse } from "./outcome.ts";
+-import type { Running } from "./running.ts";
+ import type { AiState } from "./state.ts";
+ 
+-/** A state by which `kernel/authority` is asked of projects and of members. */
+-export type Asking = Running & { readonly given: Pick<AiAccountsStart, "ops" | "joined" | "hidden"> };
+-
+ /** An owner as the tables name one. */
+ export type OwnerKey = "team" | `project:${string}` | `member:${string}`;
+ 
+@@ -44,12 +40,12 @@ export const isSession = (ctx: CallContext): boolean => ctx.class === "interface
+ /** Whether a call is by a session whose member is active still: they may be deactivated while an act of theirs waits,
+  *  and what it then connected would count as connected since they left. */
+ // canon:szpcqh — A member is never deleted
+-export const isActiveSession = (state: Running, ctx: CallContext): boolean =>
++export const isActiveSession = (state: AiState, ctx: CallContext): boolean =>
+   isSession(ctx) && memberOf(state, ctx.caller).active;
+ 
+ /** Whether a member may own an account now, and when their latest deactivation was. */
+ // canon:szpcqh — A member is never deleted
+-export function memberOf(state: Running, member: Actor): { readonly active: boolean; readonly left: string | null } {
++export function memberOf(state: AiState, member: Actor): { readonly active: boolean; readonly left: string | null } {
+   const row = state.row(sql`SELECT active, deactivated_at FROM ${MEMBERS_EXPOSURE} WHERE member = ${member}`);
+   return {
+     active: row !== null && Number(row.active) === 1,
+@@ -61,7 +57,7 @@ export function memberOf(state: Running, member: Actor): { readonly active: bool
+ // canon:4f53bk — Sight is asked before position
+ // canon:m8v6tg — A refusal never names a project the caller cannot see
+ export async function placeIn(
+-  state: Asking,
++  state: AiState,
+   ctx: CallContext,
+   project: ProjectId,
+ ): Promise<Outcome<"joined" | "owner", ProjectAbsent | NotAParticipant | NotJoined>> {
+@@ -77,7 +73,7 @@ export async function placeIn(
+ 
+ /** The code that refuses a caller with no session, or no place in the project named, or `null`. */
+ export async function notPlaced(
+-  state: Asking,
++  state: AiState,
+   ctx: CallContext,
+   project: ProjectId | null,
+ ): Promise<NotASession | PositionCode | null> {
+@@ -119,4 +115,4 @@ export function ownersNow(state: AiState, owner: AccountOwner): readonly Actor[]
+ }
+ 
+ /** Whether a project is, or must be taken to be, hidden. */
+-export const isHidden = (state: Asking, project: ProjectId): boolean => state.given.hidden(project)?.hidden !== false;
++export const isHidden = (state: AiState, project: ProjectId): boolean => state.given.hidden(project)?.hidden !== false;
+diff --git a/packages/slice/ai-accounts/src/presents.ts b/packages/slice/ai-accounts/src/presents.ts
+--- a/packages/slice/ai-accounts/src/presents.ts
++++ b/packages/slice/ai-accounts/src/presents.ts
+@@ -3,8 +3,8 @@ import type { ProviderId } from "@civicsmith/fleet-keyholder";
+ import type { ProgramId } from "@civicsmith/fleet-provider-programs";
+ import type { CallContext } from "@civicsmith/kernel-ops";
+ import type * as C from "../contract.ts";
++import type { AccountsHeld, WorkToPay } from "../contract.ts";
+ import { type Account, liveAccount } from "./account.ts";
+-import type { AccountsHeld, WorkToPay } from "./between.ts";
+ import { isLentFor, loanTo } from "./loans.ts";
+ import { openingDue } from "./openings.ts";
+ import { accept, refuse } from "./outcome.ts";
+diff --git a/packages/slice/ai-accounts/src/shapes.ts b/packages/slice/ai-accounts/src/shapes.ts
+--- a/packages/slice/ai-accounts/src/shapes.ts
++++ b/packages/slice/ai-accounts/src/shapes.ts
+@@ -1,8 +1,5 @@
+ // Readers of values from outside: each takes an unknown value and returns it as its type, or `undefined` where it is
+ // not one. Pure: nothing here reads storage or the clock.
+-import { isCalendarDate } from "@civicsmith/found-civil-time";
+-import type { Day } from "@civicsmith/slice-ai-catalog";
+-
+ export type Read<T> = (value: unknown) => T | undefined;
+ type Loose = { readonly [key: string]: unknown };
+ 
+@@ -81,8 +78,6 @@ export const either =
+     return undefined;
+   };
+ 
+-export const day: Read<Day> = (value) => (isCalendarDate(value) ? (value as Day) : undefined);
+-
+ /** Maps every name of a closed list to what `of` gives it. */
+ export const byName = <N extends string, T>(names: readonly N[], of: (name: N) => T): { readonly [K in N]: T } =>
+   Object.fromEntries(names.map((name) => [name, of(name)])) as { [K in N]: T };
+diff --git a/packages/slice/ai-accounts/src/start.ts b/packages/slice/ai-accounts/src/start.ts
+--- a/packages/slice/ai-accounts/src/start.ts
++++ b/packages/slice/ai-accounts/src/start.ts
+@@ -1,4 +1,4 @@
+-// Starting the package: its ops provided, its consumers registered, and its hold made; and what the hold gives the
++// Starting the package: its ops provided, its consumer registered, and its hold made; and what the hold gives the
+ // composition root to hand on.
+ import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+ import {
+@@ -17,7 +17,7 @@ import * as acts from "./acts.ts";
+ import { onPlans } from "./catalog.ts";
+ import * as connecting from "./connect.ts";
+ import { OPS } from "./declare.ts";
+-import { accountsHeld } from "./held.ts";
++import { heldOf } from "./held.ts";
+ import { endLoan, lendAccount } from "./loans.ts";
+ import * as looks from "./looks.ts";
+ import type { Declared } from "./ops.ts";
+@@ -26,49 +26,16 @@ import { rankAccounts } from "./ranking.ts";
+ import { wantsSuggestions } from "./settings.ts";
+ import { AiState } from "./state.ts";
+ import { upkeepConsumer } from "./upkeep.ts";
+-import { aiAttention, markAttentionSeen } from "./use/attention.ts";
+-import { countsConsumer, shareCounts } from "./use/counts.ts";
+-import { answerExploring } from "./use/explore.ts";
+-import { aiUse, myAi } from "./use/looks.ts";
+-import { seamOf, useOfAccounts } from "./use/start.ts";
+-import { UseState } from "./use/state.ts";
+-import { forgetPurged, nextForgetting } from "./use/upkeep.ts";
+-
+-/** What the hold is: the accounts, and their use, each reached by the other only as `between.ts` says. */
+-class Root {
+-  readonly accounts: AiState;
+-  readonly use: UseState;
+-
+-  constructor(accounts: AiState, use: UseState) {
+-    this.accounts = accounts;
+-    this.use = use;
+-  }
+-
+-  static of(value: C.AiAccountsRoot): Root {

@@ -1,0 +1,19 @@
+(node:27678) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Checked 41 files in 16s. No fixes applied.
+(node:27706) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+pnpm check waits for its turn (at most two at once on this machine)
+(node:880) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/w4-norms
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/norms packages/substrate/norm-binding packages/edge/words packages/app/plane packages/slice/following
+
+Passed: 157 tasks in 7.2 minutes
+  78 had passed before (0 from the shared cache, 78 from this machine's)
+  79 ran, 0 failed
+  slowest: @civicsmith/slice-following#test 328 s, @civicsmith/substrate-norms#test 239 s, @civicsmith/slice-following#test:body 112 s, @civicsmith/app-plane#test 110 s, @civicsmith/substrate-norm-binding#test 102 s, @civicsmith/slice-following#test:reading 97 s, @civicsmith/slice-following#test:reading-others 85 s, @civicsmith/edge-words#test 73 s
+  14 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 3 times (it answered too slowly, and was left alone): what it might have held ran as before
+  the whole output: .turbo/check-1798185323572.log

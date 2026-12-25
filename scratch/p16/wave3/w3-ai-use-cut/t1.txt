@@ -1,0 +1,1419 @@
+(node:31260) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: connecting.cases.ts
+    # Subtest: a key is entered in a form that goes to the store and not here, and the account is new: off, paying for all but standing questions, exploring nothing, open to nobody
+    ok 1 - a key is entered in a form that goes to the store and not here, and the account is new: off, paying for all but standing questions, exploring nothing, open to nobody
+      ---
+      duration_ms: 217.802036
+      type: 'test'
+      ...
+    # Subtest: whoever connects is told first what a way that passes a program of Civicsmith's is limited by, and nothing of the rest
+    ok 2 - whoever connects is told first what a way that passes a program of Civicsmith's is limited by, and nothing of the rest
+      ---
+      duration_ms: 172.868167
+      type: 'test'
+      ...
+    # Subtest: each thing wrong with a connecting is refused by its own code, and leaves no account
+    ok 3 - each thing wrong with a connecting is refused by its own code, and leaves no account
+      ---
+      duration_ms: 196.129386
+      type: 'test'
+      ...
+    # Subtest: with no key store a key cannot be connected, here or in its dashboard, and a reference still can
+    ok 4 - with no key store a key cannot be connected, here or in its dashboard, and a reference still can
+      ---
+      duration_ms: 153.305313
+      type: 'test'
+      ...
+    # Subtest: a copy with no form for a key still takes one entered in the gateway's dashboard
+    ok 5 - a copy with no form for a key still takes one entered in the gateway's dashboard
+      ---
+      duration_ms: 144.108985
+      type: 'test'
+      ...
+    # Subtest: an organization's account set up for federated credentials connects its owner's with nothing entered, once, and only while the deployment names it
+    ok 6 - an organization's account set up for federated credentials connects its owner's with nothing entered, once, and only while the deployment names it
+      ---
+      duration_ms: 270.735681
+      type: 'test'
+      ...
+    # Subtest: a key to be entered at the gateway is waited for, and connects once its own place holds one
+    ok 7 - a key to be entered at the gateway is waited for, and connects once its own place holds one
+      ---
+      duration_ms: 158.582863
+      type: 'test'
+      ...
+    # Subtest: connecting again at the gateway keeps the old key serving until the new one is there, and only then empties its place
+    ok 8 - connecting again at the gateway keeps the old key serving until the new one is there, and only then empties its place
+      ---
+      duration_ms: 171.663424
+      type: 'test'
+      ...
+    # Subtest: connecting again by a key replaces it, whatever the account's plan has come to
+    ok 9 - connecting again by a key replaces it, whatever the account's plan has come to
+      ---
+      duration_ms: 205.241673
+      type: 'test'
+      ...
+    # Subtest: the built-in AI needs nothing, and its account presents nothing
+    ok 10 - the built-in AI needs nothing, and its account presents nothing
+      ---
+      duration_ms: 148.753575
+      type: 'test'
+      ...
+    # Subtest: an account removed pays for nothing more, by an open hold either, and its use is still its owners' to see
+    ok 11 - an account removed pays for nothing more, by an open hold either, and its use is still its owners' to see
+      ---
+      duration_ms: 200.029902
+      type: 'test'
+      ...
+    # Subtest: a key the store would not give up is said to stay, and is removed as soon as the store answers
+    ok 12 - a key the store would not give up is said to stay, and is removed as soon as the store answers
+      ---
+      duration_ms: 144.451159
+      type: 'test'
+      ...
+    # Subtest: a connecting cut short after its key was entered leaves no key that nothing knows of
+    ok 13 - a connecting cut short after its key was entered leaves no key that nothing knows of
+      ---
+      duration_ms: 152.004503
+      type: 'test'
+      ...
+    # Subtest: a project's account is any owner's to set, its joined members see it with its limits, and every change says who
+    ok 14 - a project's account is any owner's to set, its joined members see it with its limits, and every change says who
+      ---
+      duration_ms: 259.493671
+      type: 'test'
+      ...
+    # Subtest: a key sent by a form whose place was given up is taken out of the store once the form lapsed
+    ok 15 - a key sent by a form whose place was given up is taken out of the store once the form lapsed
+      ---
+      duration_ms: 168.893181
+      type: 'test'
+      ...
+    # Subtest: removing an account whose key was entered and not confirmed says the key may still be good, and one with none entered that nothing is
+    ok 16 - removing an account whose key was entered and not confirmed says the key may still be good, and one with none entered that nothing is
+      ---
+      duration_ms: 162.812115
+      type: 'test'
+      ...
+    # Subtest: connecting again refuses what connecting does, by the same codes, and leaves the account as it was
+    ok 17 - connecting again refuses what connecting does, by the same codes, and leaves the account as it was
+      ---
+      duration_ms: 162.906255
+      type: 'test'
+      ...
+    # Subtest: a key waited for in a copy whose store was taken away since is refused as the store's to mend
+    ok 18 - a key waited for in a copy whose store was taken away since is refused as the store's to mend
+      ---
+      duration_ms: 150.759525
+      type: 'test'
+      ...
+    1..18
+ok 1 - connecting.cases.ts
+  ---
+  duration_ms: 3812.450668
+  type: 'test'
+  ...
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: signing-in.cases.ts
+    # Subtest: a member signs in in the provider's own program, and what is kept here opens their sign-in there, for their work alone
+    ok 1 - a member signs in in the provider's own program, and what is kept here opens their sign-in there, for their work alone
+      ---
+      duration_ms: 297.248677
+      type: 'test'
+      ...
+    # Subtest: a key a provider's program runs by goes by a form to the keyholder, and serves by that program until its owner withdraws it
+    ok 2 - a key a provider's program runs by goes by a form to the keyholder, and serves by that program until its owner withdraws it
+      ---
+      duration_ms: 228.624522
+      type: 'test'
+      ...
+    # Subtest: a program's sign-in ends as its page does: by a code typed there, or by the page alone, with none to bring
+    ok 3 - a program's sign-in ends as its page does: by a code typed there, or by the page alone, with none to bring
+      ---
+      duration_ms: 148.060011
+      type: 'test'
+      ...
+    # Subtest: with the keyholder the browser brings back a receipt, taken only from whoever began, and a call names the connection
+    ok 4 - with the keyholder the browser brings back a receipt, taken only from whoever began, and a call names the connection
+      ---
+      duration_ms: 229.504975
+      type: 'test'
+      ...
+    # Subtest: a token entered, and an address that shows nothing, each go by a form straight to the keyholder
+    ok 5 - a token entered, and an address that shows nothing, each go by a form straight to the keyholder
+      ---
+      duration_ms: 144.861408
+      type: 'test'
+      ...
+    # Subtest: a sign-in not finished says why, may be finished while it lasts, and lapses with nothing left of it
+    ok 6 - a sign-in not finished says why, may be finished while it lasts, and lapses with nothing left of it
+      ---
+      duration_ms: 336.992318
+      type: 'test'
+      ...
+    # Subtest: the keyholder's receipt may come a while after its page was to be left, and then no more
+    ok 7 - the keyholder's receipt may come a while after its page was to be left, and then no more
+      ---
+      duration_ms: 144.876592
+      type: 'test'
+      ...
+    # Subtest: a finishing cut short after the sign-in ended outside goes on when it is asked again
+    ok 8 - a finishing cut short after the sign-in ended outside goes on when it is asked again
+      ---
+      duration_ms: 162.319453
+      type: 'test'
+      ...
+    # Subtest: by either way of signing in nothing is begun until a person was told both of the keyholder's limits
+    ok 9 - by either way of signing in nothing is begun until a person was told both of the keyholder's limits
+      ---
+      duration_ms: 203.363973
+      type: 'test'
+      ...
+    # Subtest: beginning a sign-in refuses what connecting does, a way the plan has not, and what this copy has not
+    ok 10 - beginning a sign-in refuses what connecting does, a way the plan has not, and what this copy has not
+      ---
+      duration_ms: 203.818402
+      type: 'test'
+      ...
+    # Subtest: a copy with neither program nor keyholder says so, and a key still connects
+    ok 11 - a copy with neither program nor keyholder says so, and a key still connects
+      ---
+      duration_ms: 147.083651
+      type: 'test'
+      ...
+    # Subtest: with no key to seal under, a sign-in in a program is ended as it is begun, and one with the keyholder goes on
+    ok 12 - with no key to seal under, a sign-in in a program is ended as it is begun, and one with the keyholder goes on
+      ---
+      duration_ms: 141.972222
+      type: 'test'
+      ...
+    # Subtest: with the seal key gone from the copy, or what is sealed altered, a step says so and its owner is not asked to connect again
+    ok 13 - with the seal key gone from the copy, or what is sealed altered, a step says so and its owner is not asked to connect again
+      ---
+      duration_ms: 179.978387
+      type: 'test'
+      ...
+    # Subtest: a sign-in begun before its plan was retired makes no new account on it, and still connects one again
+    ok 14 - a sign-in begun before its plan was retired makes no new account on it, and still connects one again
+      ---
+      duration_ms: 160.574787
+      type: 'test'
+      ...
+    # Subtest: connecting again in a program ends the sign-in there was, and says whether the provider may still have it
+    ok 15 - connecting again in a program ends the sign-in there was, and says whether the provider may still have it
+      ---
+      duration_ms: 168.137219
+      type: 'test'
+      ...
+    # Subtest: connecting again with the keyholder keeps the connection, whose token serves until the new one comes
+    ok 16 - connecting again with the keyholder keeps the connection, whose token serves until the new one comes
+      ---
+      duration_ms: 164.963814
+      type: 'test'
+      ...
+    # Subtest: disconnecting ends the sign-in where it is kept, says what the provider made of it, and is done later where nobody answered
+    ok 17 - disconnecting ends the sign-in where it is kept, says what the provider made of it, and is done later where nobody answered
+      ---
+      duration_ms: 177.795136
+      type: 'test'
+      ...
+    # Subtest: a member who left has their connection undone, and their sign-in in a program ended though nothing opens it any more
+    ok 18 - a member who left has their connection undone, and their sign-in in a program ended though nothing opens it any more
+      ---
+      duration_ms: 195.34397
+      type: 'test'
+      ...
+    # Subtest: a member's own subscription serves their standing question with no session of theirs, once they switched it on
+    ok 19 - a member's own subscription serves their standing question with no session of theirs, once they switched it on
+      ---
+      duration_ms: 199.483498
+      type: 'test'
+      ...
+    # Subtest: a sign-in its provider no longer honors is invalid: it serves nothing until its owner signs in again
+    ok 20 - a sign-in its provider no longer honors is invalid: it serves nothing until its owner signs in again
+      ---
+      duration_ms: 154.82768
+      type: 'test'
+      ...
+    # Subtest: a team's subscription is signed in to for the team, and any member's work it pays for opens it
+    ok 21 - a team's subscription is signed in to for the team, and any member's work it pays for opens it
+      ---
+      duration_ms: 188.954038
+      type: 'test'
+      ...
+    # Subtest: of two finishing one sign-in at once, one connects the account and the other is told that it waits
+    ok 22 - of two finishing one sign-in at once, one connects the account and the other is told that it waits
+      ---
+      duration_ms: 141.843185
+      type: 'test'
+      ...
+    # Subtest: an account removed while its sign-in is being finished stays removed, and what the sign-in brought is undone
+    ok 23 - an account removed while its sign-in is being finished stays removed, and what the sign-in brought is undone
+      ---
+      duration_ms: 147.660674
+      type: 'test'
+      ...
+    # Subtest: a sign-in that lapsed and was cleared away while it was being finished connects nothing
+    ok 24 - a sign-in that lapsed and was cleared away while it was being finished connects nothing
+      ---
+      duration_ms: 138.151959
+      type: 'test'
+      ...
+    # Subtest: a new token in use for an account is recorded though its sign-in went, or its caller owns no more, before the answer came
+    ok 25 - a new token in use for an account is recorded though its sign-in went, or its caller owns no more, before the answer came
+      ---
+      duration_ms: 237.389446
+      type: 'test'
+      ...
+    # Subtest: a new token in use whose finishing was cut short and never asked again is found within a day
+    ok 26 - a new token in use whose finishing was cut short and never asked again is found within a day
+      ---
+      duration_ms: 189.762646
+      type: 'test'
+      ...
+    # Subtest: an account connected otherwise while its sign-in is being finished stays so
+    ok 27 - an account connected otherwise while its sign-in is being finished stays so
+      ---
+      duration_ms: 174.49893
+      type: 'test'
+      ...
+    # Subtest: a member deactivated while their sign-in is being finished has nothing connected, and nothing of it stays
+    ok 28 - a member deactivated while their sign-in is being finished has nothing connected, and nothing of it stays
+      ---
+      duration_ms: 181.147001
+      type: 'test'
+      ...
+    # Subtest: a plan retired while a sign-in is being finished takes no new account by it
+    ok 29 - a plan retired while a sign-in is being finished takes no new account by it
+      ---
+      duration_ms: 153.934801
+      type: 'test'
+      ...
+    # Subtest: a sign-in that ended with the keyholder while nobody worked is found within a day, for a member's account and the team's
+    ok 30 - a sign-in that ended with the keyholder while nobody worked is found within a day, for a member's account and the team's
+      ---
+      duration_ms: 272.054342
+      type: 'test'
+      ...
+    # Subtest: a team's account alone with the keyholder is asked after too
+    ok 31 - a team's account alone with the keyholder is asked after too
+      ---
+      duration_ms: 160.915197
+      type: 'test'
+      ...
+    # Subtest: a token entered that ends on a day says when, and serves nothing from then until another is entered
+    ok 32 - a token entered that ends on a day says when, and serves nothing from then until another is entered
+      ---
+      duration_ms: 147.43898
+      type: 'test'
+      ...
+    # Subtest: a sign-in in a program is ended by the upkeep where the session that removed its account ended meanwhile
+    ok 33 - a sign-in in a program is ended by the upkeep where the session that removed its account ended meanwhile
+      ---
+      duration_ms: 190.583765
+      type: 'test'
+      ...
+    1..33
+ok 2 - signing-in.cases.ts
+  ---
+  duration_ms: 6666.778905
+  type: 'test'
+  ...
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: choosing.cases.ts
+    # Subtest: the project's account pays, else the member's own, else the team's, and with none the work is told so
+    ok 1 - the project's account pays, else the member's own, else the team's, and with none the work is told so
+      ---
+      duration_ms: 286.621146
+      type: 'test'
+      ...
+    # Subtest: an account switched off has its owner pay still, so it refuses; one never turned on counts as none
+    ok 2 - an account switched off has its owner pay still, so it refuses; one never turned on counts as none
+      ---
+      duration_ms: 251.537334
+      type: 'test'
+      ...
+    # Subtest: a member's own account serves nobody else, and the team's own runs are the team's alone to pay
+    ok 3 - a member's own account serves nobody else, and the team's own runs are the team's alone to pay
+      ---
+      duration_ms: 235.107136
+      type: 'test'
+      ...
+    # Subtest: work with no session of the member's is judged by their place in the project and whether they are active
+    ok 4 - work with no session of the member's is judged by their place in the project and whether they are active
+      ---
+      duration_ms: 259.253746
+      type: 'test'
+      ...
+    # Subtest: work goes on past an account at its limit to the owner's next, is shown, and with none left the first says why
+    ok 5 - work goes on past an account at its limit to the owner's next, is shown, and with none left the first says why
+      ---
+      duration_ms: 184.979496
+      type: 'test'
+      ...
+    # Subtest: a use switched off on the account that would pay is refused, whosever turn it is, and moves on to no other
+    ok 6 - a use switched off on the account that would pay is refused, whosever turn it is, and moves on to no other
+      ---
+      duration_ms: 235.738858
+      type: 'test'
+      ...
+    # Subtest: past the first, an account that is off is not available, and is passed; the first refuses
+    ok 7 - past the first, an account that is off is not available, and is passed; the first refuses
+      ---
+      duration_ms: 206.507071
+      type: 'test'
+      ...
+    # Subtest: an account none of whose AIs is offered is passed, and with none left says why
+    ok 8 - an account none of whose AIs is offered is passed, and with none left says why
+      ---
+      duration_ms: 170.106087
+      type: 'test'
+      ...
+    # Subtest: room that steps under way hold on the next account is waited for, and not passed
+    ok 9 - room that steps under way hold on the next account is waited for, and not passed
+      ---
+      duration_ms: 182.975488
+      type: 'test'
+      ...
+    # Subtest: another owner's account pays next only once the member agreed, told what the move adds
+    ok 10 - another owner's account pays next only once the member agreed, told what the move adds
+      ---
+      duration_ms: 211.925975
+      type: 'test'
+      ...
+    # Subtest: a payer that changes in the middle of an act, whatever the cause, waits for the member to agree
+    ok 11 - a payer that changes in the middle of an act, whatever the cause, waits for the member to agree
+      ---
+      duration_ms: 225.473099
+      type: 'test'
+      ...
+    # Subtest: while the first account's provider is down the member may pick another, and it is tried again after a minute
+    ok 12 - while the first account's provider is down the member may pick another, and it is tried again after a minute
+      ---
+      duration_ms: 243.677695
+      type: 'test'
+      ...
+    # Subtest: a step the member moves past an account at its limit and one that is down says why it left the first
+    ok 13 - a step the member moves past an account at its limit and one that is down says why it left the first
+      ---
+      duration_ms: 184.151818
+      type: 'test'
+      ...
+    # Subtest: work in an assistant's own call is served as in its member's session
+    ok 14 - work in an assistant's own call is served as in its member's session
+      ---
+      duration_ms: 179.913067
+      type: 'test'
+      ...
+    # Subtest: a provider's own limit refuses until its end, an hour where none is stated, and an answer since clears it
+    ok 15 - a provider's own limit refuses until its end, an hour where none is stated, and an answer since clears it
+      ---
+      duration_ms: 165.911507
+      type: 'test'
+      ...
+    # Subtest: what the team or the project keeps from AI refuses every account, a step under way included
+    ok 16 - what the team or the project keeps from AI refuses every account, a step under way included
+      ---
+      duration_ms: 262.584689
+      type: 'test'
+      ...
+    # Subtest: where what is kept away cannot be read, nothing is chosen, no step goes on and every assistant is refused
+    ok 17 - where what is kept away cannot be read, nothing is chosen, no step goes on and every assistant is refused
+      ---
+      duration_ms: 206.447122
+      type: 'test'
+      ...
+    # Subtest: one only invited to a project is told to join it first
+    ok 18 - one only invited to a project is told to join it first
+      ---
+      duration_ms: 237.895873
+      type: 'test'
+      ...
+    # Subtest: work waits until the member was told who receives it, once for each recipient
+    ok 19 - work waits until the member was told who receives it, once for each recipient
+      ---
+      duration_ms: 182.723932
+      type: 'test'
+      ...
+    # Subtest: the team's own runs wait too, until one of the administrators was told
+    ok 20 - the team's own runs wait too, until one of the administrators was told
+      ---
+      duration_ms: 201.314871
+      type: 'test'
+      ...
+    # Subtest: suggestions wait for the member's own switch, and then for an account that pays for them
+    ok 21 - suggestions wait for the member's own switch, and then for an account that pays for them
+      ---
+      duration_ms: 157.003512
+      type: 'test'
+      ...
+    # Subtest: a plan that trains on what it is sent serves only once its warning, as it now stands, is accepted
+    ok 22 - a plan that trains on what it is sent serves only once its warning, as it now stands, is accepted
+      ---
+      duration_ms: 163.70637
+      type: 'test'
+      ...
+    # Subtest: a plan that gains a warning stops the accounts on it and tells their owners, since the list that first said so
+    ok 23 - a plan that gains a warning stops the accounts on it and tells their owners, since the list that first said so
+      ---
+      duration_ms: 209.931754
+      type: 'test'
+      ...
+    # Subtest: the AI a member prefers serves wherever the paying account serves it, and never changes who pays
+    ok 24 - the AI a member prefers serves wherever the paying account serves it, and never changes who pays
+      ---
+      duration_ms: 160.885587
+      type: 'test'
+      ...
+    # Subtest: an AI serves a part only with every required check met and its test passed, and the limits it passed with are told
+    ok 25 - an AI serves a part only with every required check met and its test passed, and the limits it passed with are told
+      ---
+      duration_ms: 154.980344
+      type: 'test'
+      ...
+    # Subtest: a project's narrower AIs and stricter checks bind the work done in it, a member's own account included
+    ok 26 - a project's narrower AIs and stricter checks bind the work done in it, a member's own account included
+      ---
+      duration_ms: 199.614073
+      type: 'test'
+      ...
+    # Subtest: one AI is judged by what its provider answers for the plan that reaches it, so one account may serve it and another not
+    ok 27 - one AI is judged by what its provider answers for the plan that reaches it, so one account may serve it and another not
+      ---
+      duration_ms: 157.750826
+      type: 'test'
+      ...
+    # Subtest: a joined member adds the team's opened account to a project, and it pays there before their own
+    ok 28 - a joined member adds the team's opened account to a project, and it pays there before their own
+      ---
+      duration_ms: 240.388756
+      type: 'test'
+      ...
+    # Subtest: what the seam asks is refused where it is malformed
+    ok 29 - what the seam asks is refused where it is malformed
+      ---
+      duration_ms: 140.923244
+      type: 'test'
+      ...
+    1..29
+ok 3 - choosing.cases.ts
+  ---
+  duration_ms: 6442.15715
+  type: 'test'
+  ...
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unattended.cases.ts
+    # Subtest: a plan whose provider rules unattended work out serves its member while they are there, and refuses the rest in its words
+    ok 1 - a plan whose provider rules unattended work out serves its member while they are there, and refuses the rest in its words
+      ---
+      duration_ms: 205.295283
+      type: 'test'
+      ...
+    # Subtest: terms that are not clear, or allow it on a condition, refuse nothing, and are told by the way an account is connected
+    ok 2 - terms that are not clear, or allow it on a condition, refuse nothing, and are told by the way an account is connected
+      ---
+      duration_ms: 195.499582
+      type: 'test'
+      ...
+    # Subtest: of a way or a plan that no list names any more nothing is known
+    ok 3 - of a way or a plan that no list names any more nothing is known
+      ---
+      duration_ms: 205.447218
+      type: 'test'
+      ...
+    # Subtest: it goes on with the next account, says why, and past one that has the use switched off to none
+    ok 4 - it goes on with the next account, says why, and past one that has the use switched off to none
+      ---
+      duration_ms: 170.003413
+      type: 'test'
+      ...
+    # Subtest: another payer serves it only once the member agreed, who is told what ruled the first out
+    ok 5 - another payer serves it only once the member agreed, who is told what ruled the first out
+      ---
+      duration_ms: 188.54399
+      type: 'test'
+      ...
+    # Subtest: an account ruled out is not among those offered while the first is down, and is refused where it is picked
+    ok 6 - an account ruled out is not among those offered while the first is down, and is refused where it is picked
+      ---
+      duration_ms: 169.177709
+      type: 'test'
+      ...
+    # Subtest: a step chosen while its member was there presents nothing once they have gone, a connection's test among them
+    ok 7 - a step chosen while its member was there presents nothing once they have gone, a connection's test among them
+      ---
+      duration_ms: 152.49529
+      type: 'test'
+      ...
+    # Subtest: a step held with nobody there stays so, and presents nothing once a newer list rules it out
+    ok 8 - a step held with nobody there stays so, and presents nothing once a newer list rules it out
+      ---
+      duration_ms: 147.436518
+      type: 'test'
+      ...
+    # Subtest: a limit reached on the way names it, and the account ruled out beside it
+    ok 9 - a limit reached on the way names it, and the account ruled out beside it
+      ---
+      duration_ms: 162.63012
+      type: 'test'
+      ...
+    1..9
+ok 4 - unattended.cases.ts
+  ---
+  duration_ms: 2080.904048
+  type: 'test'
+  ...
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: doors.cases.ts
+    # Subtest: a plan serves by its door no AI whose adapter writes none of the door's forms, and by another way it does
+    ok 1 - a plan serves by its door no AI whose adapter writes none of the door's forms, and by another way it does
+      ---
+      duration_ms: 239.001832
+      type: 'test'
+      ...
+    1..1
+ok 5 - doors.cases.ts
+  ---
+  duration_ms: 704.130333
+  type: 'test'
+  ...
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: forms.cases.ts
+    # Subtest: an AI is asked as its account is connected, and serves the parts it passed asked so
+    ok 1 - an AI is asked as its account is connected, and serves the parts it passed asked so
+      ---
+      duration_ms: 291.494318
+      type: 'test'
+      ...
+    # Subtest: a step presents nothing once its account asks the AI in another form or at another door, and goes on where neither changed
+    ok 2 - a step presents nothing once its account asks the AI in another form or at another door, and goes on where neither changed
+      ---
+      duration_ms: 230.172608
+      type: 'test'
+      ...
+    # Subtest: an estimate from this copy's own steps is of those asked in the same form
+    ok 3 - an estimate from this copy's own steps is of those asked in the same form
+      ---
+      duration_ms: 215.563812
+      type: 'test'
+      ...
+    # Subtest: a step presents nothing once a newer list needs a later version of its adapter than this release has
+    ok 4 - a step presents nothing once a newer list needs a later version of its adapter than this release has
+      ---
+      duration_ms: 204.120841
+      type: 'test'
+      ...
+    # Subtest: a step presents nothing once a newer list says of its plan or its AI what this release cannot read
+    ok 5 - a step presents nothing once a newer list says of its plan or its AI what this release cannot read
+      ---
+      duration_ms: 211.116444
+      type: 'test'
+      ...
+    # Subtest: an account connected by a way its plan has no more serves nothing until it is connected by another
+    ok 6 - an account connected by a way its plan has no more serves nothing until it is connected by another
+      ---
+      duration_ms: 207.680593
+      type: 'test'
+      ...
+    # Subtest: a step is told how often its AI raised a false alarm at the part, on invented and on real matters apart
+    ok 7 - a step is told how often its AI raised a false alarm at the part, on invented and on real matters apart
+      ---
+      duration_ms: 152.522856
+      type: 'test'
+      ...
+    # Subtest: no account pays for a run a reply starts until its owner switches that on, and it is counted as its own type of use
+    ok 8 - no account pays for a run a reply starts until its owner switches that on, and it is counted as its own type of use
+      ---
+      duration_ms: 203.094977
+      type: 'test'
+      ...
+    1..8
+ok 6 - forms.cases.ts
+  ---
+  duration_ms: 2218.743561
+  type: 'test'
+  ...
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ranking.cases.ts
+    # Subtest: until a member ranks them a project's accounts come first, then their own, then the team's; their own go anywhere
+    ok 1 - until a member ranks them a project's accounts come first, then their own, then the team's; their own go anywhere
+      ---
+      duration_ms: 675.105967
+      type: 'test'
+      ...
+    # Subtest: the team's never comes before a project's, each owner's accounts keep the order that owner declared, and none that is not available is taken
+    ok 2 - the team's never comes before a project's, each owner's accounts keep the order that owner declared, and none that is not available is taken
+      ---
+      duration_ms: 374.558288
+      type: 'test'
+      ...
+    # Subtest: a project's account that comes after the member ranked the team's still comes before it
+    ok 3 - a project's account that comes after the member ranked the team's still comes before it
+      ---
+      duration_ms: 300.509177
+      type: 'test'
+      ...
+    # Subtest: the team's account and another project's, added to a member's own list, are not their own, and never go before a project's
+    ok 4 - the team's account and another project's, added to a member's own list, are not their own, and never go before a project's
+      ---
+      duration_ms: 431.390139
+      type: 'test'
+      ...
+    # Subtest: a budget used up on the project's account sends that member's work on to their own, asked first, and leaves others' be
+    ok 5 - a budget used up on the project's account sends that member's work on to their own, asked first, and leaves others' be
+      ---
+      duration_ms: 282.171549
+      type: 'test'
+      ...
+    # Subtest: each member sees their own budget and what is left of it, and the account's owners see every member's
+    ok 6 - each member sees their own budget and what is left of it, and the account's owners see every member's
+      ---
+      duration_ms: 265.692164
+      type: 'test'
+      ...
+    # Subtest: owners are told of each member who nears a budget or uses it up, once for each and by name
+    ok 7 - owners are told of each member who nears a budget or uses it up, once for each and by name
+      ---
+      duration_ms: 211.358198
+      type: 'test'
+      ...
+    1..7
+ok 7 - ranking.cases.ts
+  ---
+  duration_ms: 3016.876829
+  type: 'test'
+  ...
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: lending.cases.ts
+    # Subtest: only an API account of one's own is lent, to a project one has joined, once told who pays, and with a limit
+    ok 1 - only an API account of one's own is lent, to a project one has joined, once told who pays, and with a limit
+      ---
+      duration_ms: 367.848653
+      type: 'test'
+      ...
+    # Subtest: the lender's limit holds teammates together, two at once as well, and never the lender
+    ok 2 - the lender's limit holds teammates together, two at once as well, and never the lender
+      ---
+      duration_ms: 366.457956
+      type: 'test'
+      ...
+    # Subtest: a limit in money counts what teammates' calls cost
+    ok 3 - a limit in money counts what teammates' calls cost
+      ---
+      duration_ms: 291.444852
+      type: 'test'
+      ...
+    # Subtest: it stands last on the project's list, a change of payer to it is asked, and it keeps its place in each member's order
+    ok 4 - it stands last on the project's list, a change of payer to it is asked, and it keeps its place in each member's order
+      ---
+      duration_ms: 396.584067
+      type: 'test'
+      ...
+    # Subtest: closed while a teammate's call runs, the step presents nothing more, and the project's owners are told it left
+    ok 5 - closed while a teammate's call runs, the step presents nothing more, and the project's owners are told it left
+      ---
+      duration_ms: 299.46314
+      type: 'test'
+      ...
+    # Subtest: a loan ends with the lender's leaving the project or the team, and with the account
+    ok 6 - a loan ends with the lender's leaving the project or the team, and with the account
+      ---
+      duration_ms: 350.320257
+      type: 'test'
+      ...
+    # Subtest: a lender back in the project, or in the team, before the upkeep looked lends anew
+    ok 7 - a lender back in the project, or in the team, before the upkeep looked lends anew
+      ---
+      duration_ms: 309.803627
+      type: 'test'
+      ...
+    # Subtest: a loan ends once the account is signed in to in its provider's program, and by a list that makes its plan a subscription
+    ok 8 - a loan ends once the account is signed in to in its provider's program, and by a list that makes its plan a subscription
+      ---
+      duration_ms: 371.246831
+      type: 'test'
+      ...
+    # Subtest: a key in its provider's program is opened to those it is lent to by a second seal, made anew with a new key and gone with the last loan
+    ok 9 - a key in its provider's program is opened to those it is lent to by a second seal, made anew with a new key and gone with the last loan
+      ---
+      duration_ms: 353.273295
+      type: 'test'
+      ...
+    # Subtest: what is sealed for loans is destroyed however the last of them ended
+    ok 10 - what is sealed for loans is destroyed however the last of them ended
+      ---
+      duration_ms: 331.025585
+      type: 'test'
+      ...
+    # Subtest: an account lent again while the upkeep clears up after its last loan keeps what is sealed for the new one
+    ok 11 - an account lent again while the upkeep clears up after its last loan keeps what is sealed for the new one
+      ---
+      duration_ms: 342.000624
+      type: 'test'
+      ...
+    # Subtest: a new key leaves the loans standing while the list held cannot be read of the account's plan
+    ok 12 - a new key leaves the loans standing while the list held cannot be read of the account's plan
+      ---
+      duration_ms: 339.16897
+      type: 'test'
+      ...
+    # Subtest: a teammate's step presents nothing more once the project it was lent to is purged, its name gone from the step too
+    ok 13 - a teammate's step presents nothing more once the project it was lent to is purged, its name gone from the step too
+      ---
+      duration_ms: 304.905969
+      type: 'test'
+      ...
+    # Subtest: a key in a program is lent only where it can be sealed for others and what opens it still does
+    ok 14 - a key in a program is lent only where it can be sealed for others and what opens it still does
+      ---
+      duration_ms: 282.714371
+      type: 'test'
+      ...
+    # Subtest: a loan's limit is in one currency with the account's own limits, whichever is set first
+    ok 15 - a loan's limit is in one currency with the account's own limits, whichever is set first
+      ---
+      duration_ms: 260.81547
+      type: 'test'
+      ...
+    # Subtest: an account removed is lent to nobody
+    ok 16 - an account removed is lent to nobody
+      ---
+      duration_ms: 252.725996
+      type: 'test'
+      ...
+    # Subtest: an account's AI that was told it serves one member is told again once it is lent, and once only
+    ok 17 - an account's AI that was told it serves one member is told again once it is lent, and once only
+      ---
+      duration_ms: 299.601861
+      type: 'test'
+      ...
+    # Subtest: an objection to either statement is told, each once, and neither hides the other
+    ok 18 - an objection to either statement is told, each once, and neither hides the other
+      ---
+      duration_ms: 321.099379
+      type: 'test'
+      ...
+    # Subtest: the statement for a group is so of an account one person connected and lends, and of one made a second time
+    ok 19 - the statement for a group is so of an account one person connected and lends, and of one made a second time
+      ---
+      duration_ms: 9.928638
+      type: 'test'
+      ...
+    1..19
+ok 8 - lending.cases.ts
+  ---
+  duration_ms: 6344.804562
+  type: 'test'
+  ...
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: limits.cases.ts
+    # Subtest: steps running together share what a limit leaves, one more waits, and what a step did not use is given back
+    ok 1 - steps running together share what a limit leaves, one more waits, and what a step did not use is given back
+      ---
+      duration_ms: 220.924339
+      type: 'test'
+      ...
+    # Subtest: a limit reached refuses, for its own use alone where it covers one, and for each member apart where it says so
+    ok 2 - a limit reached refuses, for its own use alone where it covers one, and for each member apart where it says so
+      ---
+      duration_ms: 217.95869
+      type: 'test'
+      ...
+    # Subtest: a day is the team's own, and UTC's while it has stated no zone; a call keeps its instant, so a zone set later moves it
+    ok 3 - a day is the team's own, and UTC's while it has stated no zone; a call keeps its instant, so a zone set later moves it
+      ---
+      duration_ms: 308.353787
+      type: 'test'
+      ...
+    # Subtest: a limit in money holds room by the plan's prices, and counts what each call cost by them, exactly
+    ok 4 - a limit in money holds room by the plan's prices, and counts what each call cost by them, exactly
+      ---
+      duration_ms: 184.175664
+      type: 'test'
+      ...
+    # Subtest: a call whose cost nobody states keeps its room counted against a limit in money, until its cost is reported
+    ok 5 - a call whose cost nobody states keeps its room counted against a limit in money, until its cost is reported
+      ---
+      duration_ms: 191.874104
+      type: 'test'
+      ...
+    # Subtest: a call whose tokens nobody states keeps its room counted against a limit in tokens
+    ok 6 - a call whose tokens nobody states keeps its room counted against a limit in tokens
+      ---
+      duration_ms: 176.45108
+      type: 'test'
+      ...
+    # Subtest: a limit in money binds no account one of whose AIs is priced in another currency, at setting it or after
+    ok 7 - a limit in money binds no account one of whose AIs is priced in another currency, at setting it or after
+      ---
+      duration_ms: 172.475908
+      type: 'test'
+      ...
+    # Subtest: a step begun before a limit in money, whose cost nothing tells, holds all the limit leaves until it is stated
+    ok 8 - a step begun before a limit in money, whose cost nothing tells, holds all the limit leaves until it is stated
+      ---
+      duration_ms: 180.783788
+      type: 'test'
+      ...
+    # Subtest: without prices, room is held by what the list says such work costs, before this copy's own steps stated any and after
+    ok 9 - without prices, room is held by what the list says such work costs, before this copy's own steps stated any and after
+      ---
+      duration_ms: 193.762596
+      type: 'test'
+      ...
+    # Subtest: with neither prices nor past use, a limit in money lets one step go at a time
+    ok 10 - with neither prices nor past use, a limit in money lets one step go at a time
+      ---
+      duration_ms: 162.601526
+      type: 'test'
+      ...
+    # Subtest: limits that cannot stand are refused by their own codes
+    ok 11 - limits that cannot stand are refused by their own codes
+      ---
+      duration_ms: 160.676341
+      type: 'test'
+      ...
+    # Subtest: a limit in money that a later list leaves with no way to measure refuses until the limits are set again
+    ok 12 - a limit in money that a later list leaves with no way to measure refuses until the limits are set again
+      ---
+      duration_ms: 170.845073
+      type: 'test'
+      ...
+    # Subtest: an alert stops nothing
+    ok 13 - an alert stops nothing
+      ---
+      duration_ms: 147.398337
+      type: 'test'
+      ...
+    # Subtest: use is answered by day, member, type and AI, to the payer's owners and to each member of their own
+    ok 14 - use is answered by day, member, type and AI, to the payer's owners and to each member of their own
+      ---
+      duration_ms: 222.993096
+      type: 'test'
+      ...
+    # Subtest: an act's cost is answered by account and AI, over all its steps
+    ok 15 - an act's cost is answered by account and AI, over all its steps
+      ---
+      duration_ms: 152.054934
+      type: 'test'
+      ...
+    # Subtest: a price above a number of tokens sent holds once they pass it, and what has no price leaves the cost unsaid
+    ok 16 - a price above a number of tokens sent holds once they pass it, and what has no price leaves the cost unsaid
+      ---
+      duration_ms: 154.013723
+      type: 'test'
+      ...
+    # Subtest: an estimate covers every step, from the list until this copy has five steps of its own like it, and names what it leaves out
+    ok 17 - an estimate covers every step, from the list until this copy has five steps of its own like it, and names what it leaves out
+      ---
+      duration_ms: 202.305031
+      type: 'test'
+      ...
+    # Subtest: tokens nobody stated are told as not stated, in an estimate and in what was used, and never as none
+    ok 18 - tokens nobody stated are told as not stated, in an estimate and in what was used, and never as none
+      ---
+      duration_ms: 158.707354
+      type: 'test'
+      ...
+    1..18
+ok 9 - limits.cases.ts
+  ---
+  duration_ms: 3856.250184
+  type: 'test'
+  ...
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: free.cases.ts
+    # Subtest: the built-in AI serves up to its free amount, then stops until the day ends in UTC, and members and administrators are told
+    ok 1 - the built-in AI serves up to its free amount, then stops until the day ends in UTC, and members and administrators are told
+      ---
+      duration_ms: 277.649715
+      type: 'test'
+      ...
+    # Subtest: an administrator who set a limit may agree to pay past it, and without either the free amount is the end again
+    ok 2 - an administrator who set a limit may agree to pay past it, and without either the free amount is the end again
+      ---
+      duration_ms: 257.203909
+      type: 'test'
+      ...
+    # Subtest: a member's own account on the built-in AI shares the one free amount, and never goes past it
+    ok 3 - a member's own account on the built-in AI shares the one free amount, and never goes past it
+      ---
+      duration_ms: 211.679559
+      type: 'test'
+      ...
+    # Subtest: a connection's test stops at the free amount and at its owner's limits as any call does
+    ok 4 - a connection's test stops at the free amount and at its owner's limits as any call does
+      ---
+      duration_ms: 228.500074
+      type: 'test'
+      ...
+    # Subtest: a limit is not set in another currency than the free amount
+    ok 5 - a limit is not set in another currency than the free amount
+      ---
+      duration_ms: 149.551581
+      type: 'test'
+      ...
+    # Subtest: an account whose plan gives nothing for nothing has nothing to agree to
+    ok 6 - an account whose plan gives nothing for nothing has nothing to agree to
+      ---
+      duration_ms: 153.224211
+      type: 'test'
+      ...
+    1..6
+ok 10 - free.cases.ts
+  ---
+  duration_ms: 1742.408493
+  type: 'test'
+  ...
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: catalog.cases.ts
+    # Subtest: administrators are told that the list is old, or that there is none, by which no account is connected
+    ok 1 - administrators are told that the list is old, or that there is none, by which no account is connected
+      ---
+      duration_ms: 245.813041
+      type: 'test'
+      ...
+    # Subtest: a founder who has the team's account serve members is given the built-in AI's, on, behind any outside account
+    ok 2 - a founder who has the team's account serve members is given the built-in AI's, on, behind any outside account
+      ---
+      duration_ms: 272.202938
+      type: 'test'
+      ...
+    # Subtest: one who chose members' own accounts, or no assistant, or has not chosen, is given none
+    ok 3 - one who chose members' own accounts, or no assistant, or has not chosen, is given none
+      ---
+      duration_ms: 175.986066
+      type: 'test'
+      ...
+    # Subtest: the choice made before any list has the built-in AI is honored when one comes
+    ok 4 - the choice made before any list has the built-in AI is honored when one comes
+      ---
+      duration_ms: 158.337342
+      type: 'test'
+      ...
+    # Subtest: the built-in AI connected by hand and removed before the choice is given still; one turned on stands in its place
+    ok 5 - the built-in AI connected by hand and removed before the choice is given still; one turned on stands in its place
+      ---
+      duration_ms: 149.511996
+      type: 'test'
+      ...
+    # Subtest: one an administrator had connected and turned on serves in place of the one given, and removed is not made again
+    ok 6 - one an administrator had connected and turned on serves in place of the one given, and removed is not made again
+      ---
+      duration_ms: 174.56859
+      type: 'test'
+      ...
+    1..6
+ok 11 - catalog.cases.ts
+  ---
+  duration_ms: 1649.104081
+  type: 'test'
+  ...
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: calls.cases.ts
+    # Subtest: a call reported again counts once, its later report filling in only what the first left unsaid
+    ok 1 - a call reported again counts once, its later report filling in only what the first left unsaid
+      ---
+      duration_ms: 211.865608
+      type: 'test'
+      ...
+    # Subtest: a call counts though its hold lapsed or was ended or its account removed, and none counts to no hold
+    ok 2 - a call counts though its hold lapsed or was ended or its account removed, and none counts to no hold
+      ---
+      duration_ms: 171.882677
+      type: 'test'
+      ...
+    # Subtest: a call found charged to the gateway's credits, even by a later report, stops its account until an administrator clears it
+    ok 3 - a call found charged to the gateway's credits, even by a later report, stops its account until an administrator clears it
+      ---
+      duration_ms: 228.594056
+      type: 'test'
+      ...
+    # Subtest: a call first said to be charged to the account stops it once found charged to the gateway's credits, whatever is said after
+    ok 4 - a call first said to be charged to the account stops it once found charged to the gateway's credits, whatever is said after
+      ---
+      duration_ms: 155.442981
+      type: 'test'
+      ...
+    # Subtest: an answer under another name than the AI's is kept, told to administrators, and counted in what the team shares
+    ok 5 - an answer under another name than the AI's is kept, told to administrators, and counted in what the team shares
+      ---
+      duration_ms: 221.444385
+      type: 'test'
+      ...
+    # Subtest: nothing is counted out to the service until an administrator chooses it
+    ok 6 - nothing is counted out to the service until an administrator chooses it
+      ---
+      duration_ms: 194.127859
+      type: 'test'
+      ...
+    # Subtest: a credential the provider refused serves nothing until its owner connects again, and a report on the old one is not taken of the new
+    ok 7 - a credential the provider refused serves nothing until its owner connects again, and a report on the old one is not taken of the new
+      ---
+      duration_ms: 179.707222
+      type: 'test'
+      ...
+    # Subtest: an account's AI is told first whom it was connected for, in each call until one is reported to have carried it, and anew once connected again
+    ok 8 - an account's AI is told first whom it was connected for, in each call until one is reported to have carried it, and anew once connected again
+      ---
+      duration_ms: 269.974863
+      type: 'test'
+      ...
+    # Subtest: a group's account says it is a group's, names nobody, and one that nothing was given to connect says nothing
+    ok 9 - a group's account says it is a group's, names nobody, and one that nothing was given to connect says nothing
+      ---
+      duration_ms: 220.811315
+      type: 'test'
+      ...
+    # Subtest: an AI's objection is told once to the account's owners, with its words, and use goes on
+    ok 10 - an AI's objection is told once to the account's owners, with its words, and use goes on
+      ---
+      duration_ms: 199.922534
+      type: 'test'
+      ...
+    # Subtest: a long reply is kept as far as it goes, and the call counts
+    ok 11 - a long reply is kept as far as it goes, and the call counts
+      ---
+      duration_ms: 157.948618
+      type: 'test'
+      ...
+    # Subtest: an account with no credit left serves nothing, however long it waits, until its owner's test is answered
+    ok 12 - an account with no credit left serves nothing, however long it waits, until its owner's test is answered
+      ---
+      duration_ms: 211.393113
+      type: 'test'
+      ...
+    # Subtest: each member goes by one name with a provider, drawn at random and another with another, and work of no one's by none
+    ok 13 - each member goes by one name with a provider, drawn at random and another with another, and work of no one's by none
+      ---
+      duration_ms: 195.359171
+      type: 'test'
+      ...
+    # Subtest: an answer cut short counts as a call that worked, and as neither an error nor a refusal
+    ok 14 - an answer cut short counts as a call that worked, and as neither an error nor a refusal
+      ---
+      duration_ms: 147.695202
+      type: 'test'
+      ...
+    # Subtest: one harmless call tests a connection, on or off and whatever is kept from AI, and the account says how it went
+    ok 15 - one harmless call tests a connection, on or off and whatever is kept from AI, and the account says how it went
+      ---
+      duration_ms: 189.651643
+      type: 'test'
+      ...
+    # Subtest: a connection's test refuses an account with nothing to present, and one none of whose AIs this release can reach
+    ok 16 - a connection's test refuses an account with nothing to present, and one none of whose AIs this release can reach
+      ---
+      duration_ms: 144.522602
+      type: 'test'
+      ...
+    # Subtest: what comes of a call is taken of the connecting it presented, though its step asked again after the account was connected again
+    ok 17 - what comes of a call is taken of the connecting it presented, though its step asked again after the account was connected again
+      ---
+      duration_ms: 227.184259
+      type: 'test'
+      ...
+    # Subtest: a connection's test is of what the account presented then: connected again, it was not tested
+    ok 18 - a connection's test is of what the account presented then: connected again, it was not tested
+      ---
+      duration_ms: 198.995747
+      type: 'test'
+      ...
+    # Subtest: of calls that each carried the statement, an objection is shown with its own words, whichever is reported first
+    ok 19 - of calls that each carried the statement, an objection is shown with its own words, whichever is reported first
+      ---
+      duration_ms: 167.338427
+      type: 'test'
+      ...
+    # Subtest: an objection waits to be seen though its account was connected again or removed, before it was reported or after
+    ok 20 - an objection waits to be seen though its account was connected again or removed, before it was reported or after
+      ---
+      duration_ms: 186.02846
+      type: 'test'
+      ...
+    1..20
+ok 12 - calls.cases.ts
+  ---
+  duration_ms: 4368.487887
+  type: 'test'
+  ...
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: owners.cases.ts
+    # Subtest: an owner's list holds every account of theirs once, and others' only while their owners open them
+    ok 1 - an owner's list holds every account of theirs once, and others' only while their owners open them
+      ---
+      duration_ms: 301.441368
+      type: 'test'
+      ...
+    # Subtest: a member's own account, and a hidden project's, cannot be opened; one hidden later leaves every list, with nothing of it told
+    ok 2 - a member's own account, and a hidden project's, cannot be opened; one hidden later leaves every list, with nothing of it told
+      ---
+      duration_ms: 260.197587
+      type: 'test'
+      ...
+    # Subtest: who paid for an act so far is not named once that is a project hidden from the member, and is to one who joined it
+    ok 3 - who paid for an act so far is not named once that is a project hidden from the member, and is to one who joined it
+      ---
+      duration_ms: 262.500866
+      type: 'test'
+      ...
+    # Subtest: a member's page says what serves them for each part, or the code of why nothing does
+    ok 4 - a member's page says what serves them for each part, or the code of why nothing does
+      ---
+      duration_ms: 227.29477
+      type: 'test'
+      ...
+    # Subtest: another owner's account on a project's list is shown there without its limits, to the project's owners too
+    ok 5 - another owner's account on a project's list is shown there without its limits, to the project's owners too
+      ---
+      duration_ms: 189.800089
+      type: 'test'
+      ...
+    # Subtest: an owner's AI and a member's page hold what the catalog says is allowed, required and kept away
+    ok 6 - an owner's AI and a member's page hold what the catalog says is allowed, required and kept away
+      ---
+      duration_ms: 178.983596
+      type: 'test'
+      ...
+    # Subtest: each change to an owner's AI is kept with who made it, those of the accounts and of the catalog in one order
+    ok 7 - each change to an owner's AI is kept with who made it, those of the accounts and of the catalog in one order
+      ---
+      duration_ms: 285.064899
+      type: 'test'
+      ...
+    1..7
+ok 13 - owners.cases.ts
+  ---
+  duration_ms: 2157.702497
+  type: 'test'
+  ...
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: waiting.cases.ts
+    # Subtest: exploring is refused at no, goes ahead at yes within the account's limits, and is counted as nobody's
+    ok 1 - exploring is refused at no, goes ahead at yes within the account's limits, and is counted as nobody's
+      ---
+      duration_ms: 223.482778
+      type: 'test'
+      ...
+    # Subtest: asked every day, one question is put before the owners, one yes pays for one exploring, and silence is no
+    ok 2 - asked every day, one question is put before the owners, one yes pays for one exploring, and silence is no
+      ---
+      duration_ms: 254.778936
+      type: 'test'
+      ...
+    # Subtest: each account explores only what is its owner's, and a hidden project's question is never put before administrators
+    ok 3 - each account explores only what is its owner's, and a hidden project's question is never put before administrators
+      ---
+      duration_ms: 293.459419
+      type: 'test'
+      ...
+    # Subtest: a limit reached waits until it passes, and an alert is told once to each owner
+    ok 4 - a limit reached waits until it passes, and an alert is told once to each owner
+      ---
+      duration_ms: 214.770878
+      type: 'test'
+      ...
+    # Subtest: an owner is told once of an AI or plan of theirs that ends and of a term about to take effect, and nobody else is
+    ok 5 - an owner is told once of an AI or plan of theirs that ends and of a term about to take effect, and nobody else is
+      ---
+      duration_ms: 217.053706
+      type: 'test'
+      ...
+    # Subtest: administrators are reminded for as long as re-testing is off
+    ok 6 - administrators are reminded for as long as re-testing is off
+      ---
+      duration_ms: 175.924906
+      type: 'test'
+      ...
+    # Subtest: a member who left has their key place emptied, and on return finds the account waiting to be connected again
+    ok 7 - a member who left has their key place emptied, and on return finds the account waiting to be connected again
+      ---
+      duration_ms: 224.314156
+      type: 'test'
+      ...
+    # Subtest: a member who came back has the key they are entering waited for, and what they gave before they left goes
+    ok 8 - a member who came back has the key they are entering waited for, and what they gave before they left goes
+      ---
+      duration_ms: 230.854897
+      type: 'test'
+      ...
+    # Subtest: a project purged has its accounts and key places go, and each member's own use of them stays
+    ok 9 - a project purged has its accounts and key places go, and each member's own use of them stays
+      ---
+      duration_ms: 222.967361
+      type: 'test'
+      ...
+    # Subtest: a project purged is named no more in what the team's and a member's accounts paid for or were asked
+    ok 10 - a project purged is named no more in what the team's and a member's accounts paid for or were asked
+      ---
+      duration_ms: 217.205976
+      type: 'test'
+      ...
+    # Subtest: with no account and nothing to fetch, neither consumer keeps the alarm set
+    ok 11 - with no account and nothing to fetch, neither consumer keeps the alarm set
+      ---
+      duration_ms: 141.898447
+      type: 'test'
+      ...
+    1..11
+ok 14 - waiting.cases.ts
+  ---
+  duration_ms: 2935.50667
+  type: 'test'
+  ...
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: own-ai.cases.ts
+    # Subtest: it serves only the parts it passed, through the address stated, once each member is told who hosts it
+    ok 1 - it serves only the parts it passed, through the address stated, once each member is told who hosts it
+      ---
+      duration_ms: 302.391749
+      type: 'test'
+      ...
+    # Subtest: no account is connected by a key before the gateway knows its address, and any other way it is
+    ok 2 - no account is connected by a key before the gateway knows its address, and any other way it is
+      ---
+      duration_ms: 158.386377
+      type: 'test'
+      ...
+    # Subtest: an administrator is asked for its name at the gateway, and a corrected one has each key given for it entered again
+    ok 3 - an administrator is asked for its name at the gateway, and a corrected one has each key given for it entered again
+      ---
+      duration_ms: 248.845468
+      type: 'test'
+      ...
+    # Subtest: a key entered after a correction of its AI's name at the gateway was undone is not dropped by a later act
+    ok 4 - a key entered after a correction of its AI's name at the gateway was undone is not dropped by a later act
+      ---
+      duration_ms: 169.660948
+      type: 'test'
+      ...
+    # Subtest: no key is waited for by a form made as its name at the gateway was being corrected
+    ok 5 - no key is waited for by a form made as its name at the gateway was being corrected
+      ---
+      duration_ms: 153.130765
+      type: 'test'
+      ...
+    # Subtest: removed, it goes from the gateway once no key of its accounts is left or can still come, and what is left there is told once
+    ok 6 - removed, it goes from the gateway once no key of its accounts is left or can still come, and what is left there is told once
+      ---
+      duration_ms: 230.495907
+      type: 'test'
+      ...
+    # Subtest: a member agrees to the recipient of an AI there is, and to none that its changed host took away
+    ok 7 - a member agrees to the recipient of an AI there is, and to none that its changed host took away
+      ---
+      duration_ms: 141.06915
+      type: 'test'
+      ...
+    # Subtest: one that asks for no key leaves the team its built-in AI, and waits to be connected again once its host asks for one
+    ok 8 - one that asks for no key leaves the team its built-in AI, and waits to be connected again once its host asks for one
+      ---
+      duration_ms: 159.702577
+      type: 'test'
+      ...
+    # Subtest: one whose host no longer serves its model is offered again once saved, and a late report on the old model is not taken
+    ok 9 - one whose host no longer serves its model is offered again once saved, and a late report on the old model is not taken
+      ---
+      duration_ms: 160.060001
+      type: 'test'
+      ...
+    # Subtest: removing it takes the accounts on its plan with it, whoever's, and each owner is told once
+    ok 10 - removing it takes the accounts on its plan with it, whoever's, and each owner is told once
+      ---
+      duration_ms: 197.68815
+      type: 'test'
+      ...
+    # Subtest: none is connected to one that is removed while what it presents is being asked for
+    ok 11 - none is connected to one that is removed while what it presents is being asked for
+      ---
+      duration_ms: 134.100872
+      type: 'test'
+      ...
+    1..11
+ok 15 - own-ai.cases.ts
+  ---
+  duration_ms: 2560.149733
+  type: 'test'
+  ...
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: openai.cases.ts
+    # Subtest: by key: held by the gateway, told how it is used, priced whole once a request is long, and stopped by the check nobody answered
+    ok 1 - by key: held by the gateway, told how it is used, priced whole once a request is long, and stopped by the check nobody answered
+      ---
+      duration_ms: 222.254426
+      type: 'test'
+      ...
+    # Subtest: by its organization's own account: with no key anywhere, its calls charged to it and held to its limits
+    ok 2 - by its organization's own account: with no key anywhere, its calls charged to it and held to its limits
+      ---
+      duration_ms: 153.258361
+      type: 'test'
+      ...
+    # Subtest: by a ChatGPT sign-in: refused where the keyholder has no registration, else ended by an address pasted, for its member alone
+    ok 3 - by a ChatGPT sign-in: refused where the keyholder has no registration, else ended by an address pasted, for its member alone
+      ---
+      duration_ms: 239.781425
+      type: 'test'
+      ...
+    1..3
+ok 16 - openai.cases.ts
+  ---
+  duration_ms: 1114.233361
+  type: 'test'
+  ...
+# (node:31266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: migrating.cases.ts
+    # Subtest: accounts, lists and open sign-ins of the release before are read by this one, a sign-in's token having its account connected again
+    ok 1 - accounts, lists and open sign-ins of the release before are read by this one, a sign-in's token having its account connected again
+      ---
+      duration_ms: 201.227511
+      type: 'test'
+      ...
+    # Subtest: a provider's token sealed by the release before is destroyed by the first upkeep
+    ok 2 - a provider's token sealed by the release before is destroyed by the first upkeep
+      ---
+      duration_ms: 170.771489
+      type: 'test'
+      ...
+    1..2
+ok 17 - migrating.cases.ts
+  ---
+  duration_ms: 852.083905
+  type: 'test'
+  ...
+1..17
+# tests 225
+# suites 0
+# pass 225
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 52956.507703
+
+real	0m53.009s
+user	0m53.076s
+sys	0m2.685s

@@ -1,0 +1,22 @@
+(node:12559) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/w4-people
+> node --no-warnings tools/build-cache/src/cli.ts check packages/app/plane
+
+ ELIFECYCLE  Command failed.
+--- @civicsmith/substrate-people#typecheck
+
+> @civicsmith/substrate-people@ typecheck /home/user/w4-people/packages/substrate/people
+> tsc -b test test/workers
+
+test/workers/people.cases.ts(87,61): error TS2345: Argument of type 'object' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type '{}'.
+ ELIFECYCLE  Command failed with exit code 2.
+
+CUT OFF by SIGTERM: 134 tasks in 0.2 minutes
+  123 had passed before (0 from the shared cache, 123 from this machine's)
+  4 ran, 1 failed, 7 not reached or not finished
+  failed: @civicsmith/substrate-people#typecheck
+  2 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798185000219.log

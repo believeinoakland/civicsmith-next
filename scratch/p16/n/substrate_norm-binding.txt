@@ -1,0 +1,7 @@
+nqx561bc3  requirement  vq90gy  `substrate/norm-binding`: whom a norm binds  (open)
+  change cws8c4b7q: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 604 (a session, under Bob's delegation). Norms' family, by its contracts on paper (pull request #538): the entries say what substrate/norms and substrate/norm-binding each hold, where they stand in the substrate's levels, and which entries each implements. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Whether a norm binds a body: its adoptions, what was imposed, the benchmarks declared, and the commitments made under contracts; and what is proposed of norms. The norm, its words and when it was in force are `substrate/norms`'. Until `substrate/norms` is split, this package only passes on items of that one, and implements the same entries.
+    body now:
+      Whether a norm binds a body: its adoptions, what was imposed, the benchmarks declared, and the commitments made under contracts; and what is proposed of norms. The norm, its words and when it was in force are `substrate/norms`'. It fills the norms core's slot for what stands beside a norm, and `substrate/obligations` registers with it the read of commitments made under contracts.
+  cited at: packages/substrate/norm-binding/CLAUDE.md (package)

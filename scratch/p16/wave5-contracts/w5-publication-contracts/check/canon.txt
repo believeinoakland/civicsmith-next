@@ -1,0 +1,474 @@
+0dzqr5  rule · settled   A court order addressed to the team is complied with, never silently
+  in: The work › Publication and import › After publication › Withdrawal (9q422r): A signed, final notice that the team no longer stands behind an edition: who gives it, what stays readable, what it raises, and how a court order is complied with.
+  | A court order addressed to the team is complied with, never silently: it is captured, a signed docket entry names it, and the edition is stamped. A sealing order is complied with the same way. An unsealing order is captured and named before the material is used.
+
+0m1gtg  rule · settled   For publishing, the capability governs the surface and the key the authority
+  in: Common ground › The parties › Members and their roles › Capabilities (3rrd8v): What a member may do must be enforced where it is done, not only where it is shown. The four capabilities an administrator grants a member, and how they gate a session.
+  why: Holding the capability does not make a signature.
+  | For publishing, the capability governs the surface; the key governs the authority.
+
+13rwhh  rule · settled   After publication the world responds without changing the case, on a docket that grows beside it
+  in: The work › Publication and import › After publication › The docket (2enhfn): Each case has a docket of dated entries kept beside it, which grows while the signed editions never change: its shelves, who has standing, and what may be submitted.
+  | "A case is a waypoint, not an end product." After publication the world responds without changing the case. Each case has a docket, which grows while the signed editions never change.
+
+14jzsa  rule · settled   Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
+  in: The work › Publication and import › Signing, and what a case carries › Everything a conclusion rests on must be presentable (gmhdxy): What a relied-on finding's material must be to travel in the case file, what the team does when it cannot, how supporting material travels, and the copies in which photos and members' documents are carried.
+  | Material that rests only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included. Neither its text nor the fingerprint of its text is stated.
+
+16eptb  rule · settled   The signature is in a standard form a stranger verifies with ordinary tools
+  in: The work › Publication and import › Signing, and what a case carries › Signing, and when an edition publishes (wmxcpj): The ceremony from a concluded finding to a published edition, the two kinds of signature and their order, how an owner signs, and an edition scheduled to publish later.
+  | The signature is in a standard form that a stranger verifies with ordinary tools, without Civicsmith.
+
+18rb1g  rule · settled   The marker that says a piece of work is complete is written last
+  in: The work › Operations and scheduling › Recovery from interruption, and overlapping runs (5mwm51): Every platform worth using stops a routine mid-flight; a system that needs its cleanup code to run will lose or duplicate work. How every part that runs unattended survives being stopped at any instant, and how overlapping runs avoid creating anything twice. The common ground states the base rule, that every off-kernel component may be stopped at any instant and recovers by the ordinary path; this holds how it is met.
+  | The marker that says a piece of work is complete is written last. Work without it is inert, invisible to whatever acts on completed work, and visible to a check as unfinished.
+
+25dvvb  rule · settled   Material unlawful to possess is met by discovery and action, never by pre-screening
+  in: The work › Intake and capture › Admission (rzm1jd): What the store may hold, and the one exception, law. Admission is by honest provenance; relevance is never a criterion.
+  | The one exception to admission is law: material unlawful to possess. It is met by discovery and then action, never by pre-screening. Good-faith receipt and examination are not the offense; knowing retention after discovery is.
+
+28se92  rule · settled   Publishing is one signing: one confirmation signs the edition, its findings and their evidence
+  in: Experience › Screens › Working frame › Preparing and publishing a case (tgd0zy): Preparing a case, sharing it for review, the publication ceremony, and the case's docket inside the team.
+  | Publishing is one signing: one confirmation on the member's own device signs the edition, each finding and each piece of evidence it rests on, together. Before confirming, the member sees exactly what the key will sign, under "What your key signs, exactly", and the one confirmation signs those and nothing else. Each stays its own signature, so a reader can still check any one finding on its own.
+
+2dg6xp  rule · settled   The record states both the signer and the session that delivered an attested act
+  in: Common ground › The parties › Members and their roles › Who delivers an act › Attested acts (d49agd): The signature proves who authorized; the credential that delivers it decides when the record changes. Who may deliver an attested act, such as ratifying a finding or a case, what the record states about it, and who commits and delivers a case.
+  | The record states both the signer and the session that delivered the act.
+
+2fvj3r  convention · settled   Expunging
+  in: Common ground › The record › Expunging (hh252g): How a record is removed, and what remains of it.
+  why: Material that may not be held must be removable without pretending it was never there.
+  | Expunging removes material that may not be held, leaving a tombstone that states the fact and authority of removal and none of the content.
+
+2xm2c4  rule · settled   The docket travels by pull only; nothing is pushed and Civicsmith sends no email
+  in: The work › Publication and import › After publication › What the docket must list, and how it travels (r23y9v): The first shelf's required core, who files and who places an entry in public, how an outside response is captured and shown, and how the docket reaches readers and citing teams.
+  | The docket travels by pull only: the public page, a feed per case at a fixed address with no list of readers kept, citing teams' copies, and directories. Nothing is pushed and Civicsmith sends no email.
+
+36t8tj  group · settled   The checks before signing
+  in: The work › Publication and import › Preparing and checking a case (nh5h20): How the project's bar applies to a case, the checks that run in full before signing, and a case checked for publication and held unsigned by the project's choice.
+  | The publication checks run in full before the first step of signing, so an owner learns of a blocker before beginning. Several are stated where their subject lives: a hunch cleared (Common ground › The record › Hunches and declared bias), the bar, the case's statements about itself and its account, a person named, an unresolved contradiction disclosed (The work › Understanding).
+    k69p2v  rule        settled     The publication checks run in full, without writing anything, before the first step of signing
+    x4f8n3  rule        settled     A sentence the record contradicts is refused, and the refusal is final in any medium
+    v66n04  rule        settled     The subject's right of reply is a declaration, not a gate
+    s6dgdk  rule        settled     Checks other parts assign to publication run with these
+
+39qx6c  rule · settled   A superseded case leaves everything that cited it needing re-evaluation
+  in: The work › Understanding › Re-evaluation (084ybc): The obligation raised on a finding when something it rests on changes: the system says what is affected, and a member re-evaluates. The cascade that flags dependents is in Common ground › The record › One write path and its checks.
+  | A case that is superseded leaves everything that cited it needing re-evaluation.
+
+39yen6  rule · settled   The docket says that a response was withdrawn before it was listed, with the day, without name or text
+  in: What the docket must list, and how it travels
+  why: Whoever posts to the docket may take it back, and readers come to their own conclusion.
+  | When a response owed to the docket is withdrawn by its sender before it is listed, the docket says that a response came and was withdrawn, with the day it was withdrawn. The entry gives neither the sender's name nor any of the text, carries no copy, and draws no conclusion. It is a task for the project's owner until done, as the response was. The team's own record keeps the rest.
+
+3a0xv6  design · provisional   Published: signed editions, pinned by hash and read-only, all the public door reads
+  in: Architecture › Storage and scale › Scopes of the record (b65mjf): The bulk of the record is team-wide and what is strictly per project is small, so the cut the data supports is by kind of data. How the record is divided when it is split across storage objects: by kind of data, into scopes, and how the scopes map to the service levels. The five scopes are a proposal; that the cut is by kind of data, never per project, is settled.
+  why: Keeping it apart means an unauthenticated caller never touches the working record.
+  | The published scope holds signed editions, pinned by hash and read-only, and the team's public face: its name, stake, logo, domain and keys. The public door reads only this scope. The history of who set the public face, and when, stands here too and names administrators; no public answer holds it.
+
+3d7khy  rule · settled   When bytes are removed from one home, what another home's readers are told depends on the ground
+  in: The work › Intake and capture › Release, set-aside and redaction › Redaction and expunging (veadnc): How a redaction is made and the original kept, and who acts when material that may not be held is discovered.
+  why: Material that may not be held must not stay in silence in another home; a confidence must not be told by the notice of its removal.
+  | The same bytes may be held in more than one home. When they are removed from one on the confidential ground, only those who could see the removed document are told that it was removed. On the other three grounds, whoever may act on a document that still holds the bytes is told the ground and the date, and nothing else of the removed document: not that it was limited, to which projects, or who brought it in or removed it.
+
+41fn5w  rule · settled   A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
+  in: What the docket must list, and how it travels
+  | A public "Reactions elsewhere" entry shows the date, the source, links to the original and to the archive copy, and a short summary marked as the team's words. It never carries the article whole.
+
+47afa3  rule · settled   A withdrawal is not a correction
+  in: Withdrawal
+  | A withdrawal is not a correction. "A correction says 'here is what we now conclude'; a withdrawal says 'we no longer stand behind this'."
+
+4b2epr  rule · settled   A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
+  in: Withdrawal
+  | A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason.
+
+4k6wt1  rule · settled   If the source withdraws or revises, the acceptance is raised for re-evaluation
+  in: The work › Publication and import › Accepting another team's case (f5vcfd): After another team's case is imported and its findings recreated, the importing team accepts by its own reasoned act. What an accepted finding becomes in the importer's record, and what happens when the source withdraws or revises.
+  | If the source withdraws or revises, the acceptance is raised for re-evaluation. It is raised too where the publisher deleted the edition; this team's copy stays, marked as deleted by its publisher.
+
+4tm890  rule · settled   Publication cannot be undone, and below it nothing is undone silently
+  in: The work › Publication and import › Publication is one-way, and what crosses › One-way publication and editions (34qcye): A correction moves forward, never back. Publication cannot be undone. A published case is revised only as a new edition; what may change between editions is everything, and what may not is the history.
+  | Publication cannot be undone. Below it, acts cannot be undone silently. A correction always moves forward.
+
+5ph26k  rule · settled   A case has no strength of its own
+  in: The work › Publication and import › Publication is one-way, and what crosses › Who publishes, and what crosses (kabevt): What crosses to the public with a signed case, what never crosses by itself, what opens of a hidden project's thinking, and what a case says about a finding it shares with others. Who publishes is in the common ground: the publisher is the owner whose signature commits the case.
+  | A case has no strength of its own. Where two cases read different strengths for the same finding, each is shown under its own case, and no single value is shown for the finding.
+
+5qbxm3  rule · settled   A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  in: Expunging
+  why: Destroying material under a hold can itself harm the team in court; keeping what may not be held, or what a court orders removed, can harm it more.
+  | While a litigation hold covers the material, an expunging on the ground that it is confidential is refused until the hold is released. An expunging because the material is unlawful to hold, or under a recorded court order or a listed lawful demand, proceeds without the hold's release, and the act records the hold. When the ground is that the material is unlawful to hold, which is a member's own judgment, whoever placed the hold and the administrators are told. What belongs to no document, project, action or case, such as a line, a fact about a person, a link to a source, a lead, the words kept with a look, or an item in the inbox, counts as covered while any hold stands in the team, since the hold cannot be told not to cover it.
+
+5zc3q9  rule · settled   A docket entry is taken back by a later entry with a reason, never deleted
+  in: What the docket must list, and how it travels
+  | An entry is taken back by a later entry with a reason. It is never deleted.
+
+656z9m  rule · settled   A finding that rests on another finding or a published case inherits that strength as one leg
+  in: The work › Inquiry and investigation › Grades and strength › Reading strength (dy792q): How strength is derived on each axis from the legs that are load-bearing, and what is said when none is.
+  | A finding that rests on another finding, or on a published case, inherits that strength as one leg of its own. It is never stronger than what lies beneath it.
+
+66req8  rule · settled   The withdrawn edition stays readable under a stamp linked to the notice
+  in: Withdrawal
+  | The withdrawn edition stays readable, under a stamp linked to the notice. Withdrawal never erases.
+
+693q64  rule · settled   A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+  in: Withdrawal
+  why: Nobody should have to break the law to keep an edition, and readers shouldn't lose a whole case over one document.
+  | Where a court order requires that a document in a published edition be destroyed, or where a document there is unlawful to possess, an owner of the project may destroy that document in the team's copy, and it alone. The edition stays readable, with a note of what was done and why, and its conclusions aren't changed. Its fingerprint for that document stays, so that a reader can see that something was there; the edition can never again be checked whole. An order that only seals, redacts or removes from view is no ground for destroying. The captured copy that an entry of the case's docket carries may be destroyed on the same two grounds; the entry itself stays. A signed docket entry gives the ground. Before the owner acts, Civicsmith tells them what goes, and that the edition can't be checked whole afterward. It tells them too that destroying reaches the team's own copy alone, since a published case may already have been copied, imported by other teams, or referred to elsewhere; and that the hosting provider may be able, for a time, to restore what was destroyed.
+  open questions: 1
+
+6cn64k  rule · settled   A finding serves many cases, and a project may span several
+  in: The work › Inquiry and investigation › A case › A case and its findings (22ezgr): What a case is, what it is made of, and whom it addresses.
+  | A finding has lasting value and serves many cases. A project may span several cases.
+
+6vd4ys  rule · settled   The instance recovers from the loss of any signal by state, never by signal
+  in: Recovery from interruption, and overlapping runs
+  | The instance recovers from the loss of any signal by state, never by signal.
+
+72kdx3  rule · settled   A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  in: Common ground › The record › Sight, confidentiality and the fence › The shared evidence and a project's thinking (cn14h7): Compartmenting the evidence would fracture the thing the record exists to be. The record is global and a project is a focus on it: the evidence stays shared, and what a project fences is its thinking.
+  | A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may open it to the team later; nobody else can. Material fetched from a public source is never limited this way.
+
+7g44pt  rule · settled   A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
+  in: Withdrawal
+  | A new edition or docket entry that brings a document a court order names is refused while the order holds, whichever form of the document it brings, sealed or plain.
+
+7jqj2r  rule · settled   An expunging reaches live state and what comes after, not past editions
+  in: Expunging
+  why: A published edition pins what it published; a correction is stated by a later edition.
+  | An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There are two exceptions, each for cause. A document that a court orders destroyed, or that is unlawful to possess, is destroyed in the published edition, and the edition stays. An edition is deleted where a court order names the whole edition and requires that it be deleted.
+
+7xjzw9  rule · settled   A published child names its parent and its siblings
+  in: The work › Inquiry and investigation › Questions and findings › Division and supersession (pnd36z): Dividing an inquiry into two or more, and how a published case is superseded.
+  | A published child names its parent and its siblings. Division costs at least what withdrawing a leg costs.
+
+8ja28f  rule · settled   An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
+  in: What the docket must list, and how it travels
+  | An outside response is captured with its grade and an independent archive copy and linked to the edition it responds to. Where no public archive can hold a copy, as of a letter or an email, it is listed all the same and says that there is none. A member then chooses, with a reason: record only, public, or both.
+
+8p0q9n  rule · settled   The first shelf has a required core, each item a task for the project's owner until done
+  in: What the docket must list, and how it travels
+  | The first shelf has a required core, each item a task for the project's owner until done: every response the subject sends; any public statement by the subject that the team has captured and linked to the case; a newer edition, quoting its statement of what changed; a withdrawal; anything the case would have had to disclose at signing; and responses from those granted standing.
+
+8v5qqb  design · settled   The watchdog, and healing the alarm on a request
+  in: The work › Operations and scheduling › The one alarm › Reconciling and arming (wth0tp): How the alarm is set to the earliest wake any consumer wants or deleted, how an act that creates work arms it, how it is restored at a start, and the watchdog that keeps it alive.
+  | One fixed-interval trigger exists: a watchdog called once a cycle. It records that it ran, and re-arms the alarm only when none is set, when the alarm is spent, or when work is owed and no firing has completed for two cycles. The platform stops running an alarm it has killed too often and goes on reporting its time, which is the case the watchdog exists for. The watchdog is efficient but mission-critical bulletproof, and it never fails silently.
+  | 
+  | A request that reaches the instance also heals a missing or spent alarm, at most once in five seconds, and arms the alarm when a consumer's wake that has already come is earlier than the alarm set, so a due row behind a future daily alarm is run at the next request.
+
+8z96g9  rule · settled   Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+  in: The docket
+  | Every docket entry is dated, attributed, names its edition, and has a captured copy with its origin. Checks on entries are on form, never on merit.
+
+982f2g  convention · settled   Edition
+  in: One-way publication and editions
+  | One published state of a case. Never changed; superseded by a new one, which is treated as a separate document.
+
+9gnsh8  rule · settled   Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+  in: One-way publication and editions
+  why: A published edition's conclusions stay as they were, even where the evidence for them is gone.
+  | Another team that would build its own case on a published edition from which a document was removed is told that it was removed, and why. It is told that the edition's conclusions weren't changed, though it may no longer be able to support them from what the edition still carries. It is encouraged to rely instead on the next edition, which may have come to different conclusions without the document.
+
+9p0qcr  rule · settled   A recipient gets in by the grant's own secret, read-only, stored only as a hash
+  in: The work › Publication and import › The review copy › Drafts, grants and recipients (ssfg40): Who writes a draft, who lets a named recipient read it, what a grant is and is not, how a recipient gets in, and what becomes of what a recipient sends.
+  | A recipient gets in by a secret that belongs to the grant. It reads only, is stored only as a hash, dies on revocation or when the draft moves to another edition, and a dead secret is indistinguishable from one that never existed.
+
+9pt351  rule · settled   An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+  in: Reconciling and arming
+  | An act that creates work for a consumer leaves the alarm armed at that consumer's wake, so an idle instance wakes for it.
+
+9wmqq4  rule · settled   A refusal by the system is never shown to a reader as a negative finding about the case
+  in: The work › Publication and import › The published case and its readers › The public read (kk14s7): What the public reads with no credential, what an unsigned case answers, and how a refusal is shown. That the public never reaches the working record is in The work › Finding; that rebuilding the published record needs nothing is in Common ground › The parties › Teams › Export and leaving.
+  | A refusal by the system is never shown to a reader as a negative finding about the case.
+
+aws2cd  rule · settled   A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
+  in: The work › Publication and import › Publication is one-way, and what crosses › The publication fence (cy8hws): What is published must not claim more than the record supports, so the checks sit on evidence and provenance. The publication fence sits on the provenance chain, not on a judgment of content: what a published item rests on carries its chain of custody, and what a fingerprint claims is no more than that.
+  | What a published fingerprint claims is "these bytes, this address, this date, this chain of custody", and no more.
+
+b3sx20  rule · settled   A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
+  in: The public read
+  | A signed case document answers anybody. An unsigned one is working material: it answers only to members with standing in its project and to a live grant holder, and everyone else receives exactly the answer a case that does not exist receives.
+
+ben2x2  rule · settled   A case is committed only under an owner's signature
+  in: Attested acts
+  why: Publication binds the team; an owner of the publishing project stands behind it.
+  | A case is committed only under the signature of an owner of the publishing project.
+
+c4p7nt  rule · settled   Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  in: Recovery from interruption, and overlapping runs
+  | Overlapping executions are normal. An operation that can create something first takes a self-expiring claim. The execution that loses records that it yielded, and the next run retries. Read-only operations are never serialized.
+
+cdnz03  rule · settled   Anyone without standing may submit; listing it publicly is the team's decision
+  in: The docket
+  | Anyone without standing may submit. Listing it publicly is the team's decision.
+
+cn9keg  rule · settled   The docket has three shelves
+  in: The docket
+  | The docket has three shelves: what the team stands behind as accurately listed (vouching that each is what it says, not agreeing with it); "Reactions elsewhere", labeled "Listed by the team. Not evidence. Not endorsed."; and "In our record only", seen by members and never published.
+
+d6fmy1  design · provisional   The id ledger stays in the head, and an id is minted before the commit that uses it
+  in: Architecture › Storage and scale › Sight and ids across scopes (00cpvd): How a member's sight and the record's ids work when the record is split. A proposal; how one search runs across scopes is open where search is described.
+  | Ids stay unique across the record, encode no project and are never reissued, which already suits a split. The id ledger stays in the head; an id is minted before the commit that uses it; and the head's list of bundles says which scope an id lives in. That list is regenerable by scan, never authoritative. If the scopes are adopted, a promotion still lands whole or not at all within the scope that owns it, but a creation refused after its id was minted leaves an unused id in the head's ledger. Until the scopes are adopted, the rule that a refused creation leaves the id counter and ledger unchanged stands as written.
+
+dcw5xt  rule · settled   An id carries no count and is never issued again
+  in: Common ground › The record › Sight, confidentiality and the fence › What a count, an id or a link may disclose (804c3j): A number or a gap can disclose a hidden project as surely as its name. Counts, ids and reverse links are taken through the caller's own sight.
+  why: A sequential id would let a caller count what they cannot see.
+  | An id for anything some caller may be refused sight of (a project, a case, a draft, a review copy, a task) carries no count. It is drawn at random, and once drawn is never issued again, whatever is later purged.
+
+ddfese  rule · settled   A finding in a published case is reopened before it is divided or regrouped, and is never set down
+  in: Division and supersession
+  | A finding that is a member of a published case can be divided or regrouped only once it is reopened. It is never set down, reopened or not.
+
+ddhejm  design · provisional   Three storage roles: the record, blobs and bulk
+  in: Architecture › Storage and scale › The engine and the storage roles (v1984v): Anticipating a second engine is cheap if it is done in the contract and expensive if it is done in the code. Which engine holds the record, the three roles storage plays (the record, blobs and bulk), and what is decided about them before anything is measured.
+  why: Packages that ask for a role, not an engine, keep the door open to a later engine at almost no cost.
+  | The kernel's storage contract names three roles: the record (transactional), blobs (stored by digest) and bulk (append, scan and aggregate; answers may be slow). A package asks for a role, not an engine. Level 1 implements the first two; the third can be left unbuilt. The record is held in SQLite in storage objects; blobs, such as captured files, are objects in R2 by digest, one bucket at every level; bulk, optional, is Parquet or Iceberg in R2.
+
+dj60qc  rule · settled   A document's unseen side of a disclosed contradiction is a disclosure, not a basis, and stays out
+  in: Everything a conclusion rests on must be presentable
+  | A document's unseen side of a disclosed contradiction is a disclosure, not a basis, and stays out.
+
+eehfxf  rule · settled   A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
+  in: Who publishes, and what crosses
+  why: Nothing crosses to the public outside a signed case, and an id is part of what would cross.
+  | Where a published edition refers to evidence that is not yet published, the reference is held privately and is never part of what is published: the evidence's id is never published early. Once the evidence is published, the reference becomes a link. What is held so is the question a finding was divided from, or one divided from it alongside. A document or observation published later is found by its fingerprint, and a contradiction's side that the case does not carry is never linked.
+
+evhzgm  rule · settled   A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
+  in: Withdrawal
+  | A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition.
+
+fp4kz9  rule · settled   What the case file holds
+  in: The work › Publication and import › The published case and its readers › The three forms of a published case (0htb0r): The public page is for reading. The complete edition is for reading, checking and recreating with nothing installed. The case file is the full structured record and contains the complete edition. All three are headed by the team.
+  | The case file holds the complete edition; every document and observation a conclusion rests on; the findings' chains (questions, supports, passages); the attestations, and every signature, those over documents, observations and the chain's questions included; what each calculation needs to be made again (its inputs, its results, the settings it was computed under, and for a workbook its file and what its cells are tied to); and the versions of the grading method and the publication checks.
+
+g3tgmx  rule · settled   Publication takes two kinds of signature: the case document's, then each finding's
+  in: Signing, and when an edition publishes
+  | Publication takes two kinds of signature. An owner of the publishing project signs the case document. Each finding, and the evidence it rests on, then crosses by its own signature. All of them are made with that owner's one key. A finding carried over from an earlier edition is signed again with it.
+
+gpxv9c  rule · settled   The public reads need no credential and are answered from the published record only
+  in: The public read
+  | The public reads need no credential and are answered from the published record only. Any member or any stranger can "rebuild and independently verify the published record without this instance's cooperation, permission, or continued existence."
+
+h8z6wy  rule · settled   A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
+  in: Withdrawal
+  why: An order set aside on appeal must be complied with as openly as the first.
+  | A court order's hold on a published case stands until a later order ends it. An owner places that order as a signed docket entry, which names the order it ends and the parts it ends it for. It works alike for a removal, a redaction and a sealing. No court order's entry is taken back in any other way.
+
+hps4gm  rule · settled   No case file is "import-only": it always carries the complete edition
+  in: The work › Publication and import › The checker, and importing another team's case (nwsy0m): Import is how the network works without a center: another team's case becomes evidence only by the importing team's own reasoned act. The one open checker anyone runs against a case file, and how a team brings in another team's case, recreates each finding and sees it against its own bar. Accepting what recreated is in Accepting another team's case; checking a case under another lens is in Common ground › The record › Hunches and declared bias › The lens in a published case › Regrade and rerun.
+  | No case file is "import-only": it always carries the complete edition.
+
+j4vjy6  rule · settled   A display name is the team's own words, never in signed material, always shown with the slug
+  in: The work › Publication and import › The published case and its readers › The team's public identity (nb52nx): How the team is named and shown in public: its slug, its display name, a verified domain, its logo, what kind of team it is, and its owners' public signing keys. An administrator sets the display name, domain and logo.
+  | A display name is the team's own words, set by an administrator. It is never in signed material and is always shown with the slug, never instead of it. A published case's signed text is headed by the slug; its public page and its complete edition show the name beside it, as the team called itself when it published, and say that the name is not part of what was signed.
+
+j69h1r  rule · settled   An export carries every declared table by its export class, naming what travels without rows
+  in: Common ground › The parties › Teams › Export and leaving › What an export carries, and how it is checked (k3t5xz): What a full export of the working record takes and leaves out, how it travels in pages with its own manifest, how each side checks it, and how it can be rendered in open standards.
+  | The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+
+k8jkfx  rule · settled   A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  in: Everything a conclusion rests on must be presentable
+  | A photo a case relies on is carried only as a copy in which the areas members marked are covered; a document a member supplied is carried as a copy cleaned of its hidden details. Every published photo, and every picture in a document a member supplied, travels without its camera details. A document this copy fetched is carried as captured, except that a person's home address printed in it is covered, unless a member leaves it visible and gives a reason. A document a member supplied goes on a case's public docket as such a cleaned copy too, and the entry says that it is one. What an outsider sends to the docket, a photo too, goes as they sent it. Inside the team both stay as they came. For these materials this narrows the rule that evidence travels whole and unredacted. The text of an original, and the fingerprint of that text, are stated only where the document travels whole. For any other the case states a fingerprint of the original sealed with a secret that the team keeps and can show, never the plain one, from which what was taken out could be found by trying; the plain one stands only where the copy left nothing out. A document in which an address is covered travels with the text of its copy, marked where something is covered.
+
+kjhgd2  rule · settled   Every edition after the first states what changed in it, and why
+  in: One-way publication and editions
+  | Every edition after the first carries a statement, "What changed in this edition, and why". It is shown at the top of the new edition and quoted where the older edition points to its successor. A new edition cannot be signed without it.
+
+km2fmf  rule · settled   The team's slug is public, written once, and its identity in everything signed
+  in: The team's public identity
+  | The team's short name (its slug) is public and written once. It is the team's identity in everything signed. A document the copy creates carries the store's recorded producing team, whatever a caller wrote.
+
+kmjrr7  rule · settled   For a published case, only its owners are told, once, and the case is never altered
+  in: The work › Content and extraction › Content: the unit the record points at › When the document changes › Notices (hm1wv9): Who is told when a cited part is affected or undetermined, and how often.
+  | For a published case, the case's owners (the members who can publish a new edition) are told once, when a cited part is affected or undetermined. Other members and the public are not told. The published case is never marked or altered.
+
+kr2j97  rule · settled   Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  in: Engineering › The coding standard (8d8r8x): The coding standard.
+  why: Workers reuse an isolate across requests and drop unawaited work when a response ends; a clock and randomness passed in make tests deterministic, which keeps tests free of load; foundations built without Workers types stay pure by construction.
+  | No mutable module-level state outlives a request. Every promise is awaited or handed to `waitUntil`. Code reads the clock and draws randomness only through interfaces it is given. Foundations compile without the Workers types.
+
+krb8v7  rule · settled   A published case is revised only as a new edition
+  in: One-way publication and editions
+  why: A correction moves forward, never back.
+  | A published case is revised only as a new edition, numbered upward and treated as a separate document. Everything may change between editions except the history.
+
+m6fqwb  rule · settled   A large case file is split into fingerprinted parts, never trimmed
+  in: The three forms of a published case
+  | A large case file is split into parts, each fingerprinted. It is never trimmed.
+
+md8pv8  rule · settled   Nothing crosses to the public outside a signed case
+  in: Who publishes, and what crosses
+  | Nothing crosses to the public outside a signed case. A finding crosses only at the exact version a signed case names.
+
+mtb4xp  rule · settled   A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  in: Withdrawal
+  why: A court may order a publication deleted for cause.
+  | An owner of the project may delete a whole published edition from the team's copy only where a court order names the whole edition and requires that it be deleted. An order that names one document in it is no ground for that, nor is material in it that is unlawful to possess: the document alone is destroyed, and the edition stays. An order that only seals, redacts or removes something from view is no ground for deleting anything. A signed docket entry gives the ground, and the edition's number and fingerprint stay with a stamp saying that it was deleted and why. Each edition is deleted by an entry of its own. A later edition without what the order names can be published, and it can refer to the deleted one and discuss the reason. Before the owner acts, Civicsmith tells them that the whole edition goes and what a later edition could restore. It tells them too that deleting reaches the team's own copy alone, since a published case may already have been copied, imported by other teams, or referred to in other publications and filings; and that the hosting provider may be able, for a time, to restore what was deleted.
+
+n6erg1  rule · settled   The formats: SHA-256, RFC 3161 timestamps, WARC or WACZ, public archives and documented plain JSON
+  in: The work › Intake and capture › Attestation and independent verifiability (q08nmn): What the team's own receipt and hash prove, the two co-attestations it requests at capture, and how anyone verifies a distributed work product without Civicsmith's tools.
+  | Hashes are SHA-256. Timestamps are RFC 3161 tokens. Grade A web captures are WARC or WACZ. Co-archives are public archives anyone can visit. Manifests and provenance are documented plain JSON.
+
+n7m2m0  rule · settled   An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
+  in: The work › Standing intent and monitoring › Monitoring an address, and its looks (g0z09n): Monitoring is looking again at what the record holds. This group holds each check of a monitored address, who turns monitoring on and off, when an address stops being due, and what a look at a shell may say. How a change between two captures is assessed, and the monitoring contracts and frequencies, are in Content and extraction.
+  | A source that a live objective or a published finding rests on, and that is not monitored, is proposed for monitoring to the members who own the objective or finding. The instance never turns it on; a project owner's adoption of the proposal is the ratification, as for a sweep. Any contributing member of the project may also watch the document by their own act, and that ends the proposal.
+
+n8zqgv  rule · settled   Work that has waited longer than one whole cadence of its own goes first
+  in: The work › Operations and scheduling › The one alarm › A consumer's work: its order, its cost and what it shows (d9hd76): How a consumer orders work that exceeds its batch, what a consumer may never pretend, what its running shows and to whom, which clocks hang on the alarm, and what a consumer costs a team.
+  | Any work that has waited longer than one whole cadence of its own goes first. "Priority orders the work and never starves it."
+  | 
+  | There is one exception. A captured file that has never been scanned goes before every scan again, since nobody can use it until then, while a file scanned before stays in use. That has a limit: once a scan again is four weeks past the day it was due, it gets a share of each batch, even while new files wait.
+
+ngdkqw  rule · settled   What has already crossed stays crossed
+  in: Who publishes, and what crosses
+  | What has already crossed stays crossed.
+
+nr6xdg  rule · settled   A case is a production of a project, and its own object
+  in: A case and its findings
+  | A case is a production of a project. It is its own object, not a phase of a finding: a set of findings, pinned by version, plus the publishing project.
+
+pmnrez  rule · settled   An older case document is read in the form it was signed in
+  in: The work › Publication and import › The case document › What the case document states (m61k20): The contents of the signed case document, what it says where the record cannot answer, and how an older document is read.
+  | An older case document is read in the form it was signed in. It is never re-signed and never rewritten. For three things a newer form states: an older document without the acknowledgment list "says nothing" about acknowledgments, never that nobody acknowledged; one written before the writer of the statement was recorded says nothing about the writer, which is neither a name nor the stated undetermined; and one signed before citations were pinned to versions has its citations read as "version undetermined (signed before capture pins)", never as the project's citations as they stand today.
+
+pnfpzw  rule · settled   The raw bytes as served are the primary evidence, and every derived file says it is derived
+  in: The work › Intake and capture › What every submission carries (agzv4n): What a submission carries, the one path by which it is admitted, and the routes by which a document arrives.
+  | The raw bytes as served are the primary evidence. They are hashed at receipt and never rewritten. Every derived file says it is derived.
+
+pnt2q9  rule · settled   Work beyond a consumer's batch is ordered by what it serves
+  in: A consumer's work: its order, its cost and what it shows
+  | Where a consumer's due work exceeds its batch, work is ordered by what it serves: an objective's open gap first, then an aspiration in force, then the longest-waiting. No aspiration ranks above another.
+
+q97db6  design · settled   Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
+  in: The work › Action › Plans, infractions and recognition › Scenarios, keeping the plan, and closing it (2thfsk): How the chosen options are laid out in scenarios, how a plan is kept as it goes, paused and closed, and what a closed plan keeps.
+  | Harm is addressed by a member's statement for each part. A member's act puts a dated outcome entry on the published case's docket at once, and the determination goes with the case's next edition. Members may draw on a closed plan's summary for the case's next edition. At close, the plan asks what the team would do differently, and the planning run reads the answer when the team plans again.
+
+rjqgja  rule · settled   What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+  in: Everything a conclusion rests on must be presentable
+  | Every document and observation a relied-on finding rests on travels in the case file whole, with its extracted text and fingerprints, with four exceptions. Photos and member-supplied documents travel as the covered and cleaned copies this construct provides for. A document with a person's home address printed in it travels as a copy in which the house number and street are covered, unless a member leaves the address visible and gives a reason. A standard whose text is not free to publish travels as its citation, its fingerprint and the passages relied on, and the case says that its text is not included. A public register's kept file does not travel: each row cited from it does, as a labeled extract.
+
+rmtktn  rule · settled   The consequences of a change are written before the record of the change
+  in: Recovery from interruption, and overlapping runs
+  | The consequences of a change are written before the record of the change. If the instance is stopped between them, the next look detects the change again and re-runs the consequences, which are idempotent.
+
+sxt8qr  rule · settled   What a leg may rest on, and nothing else
+  in: The work › Inquiry and investigation › Questions and findings › Legs and the basis (qtakkp): What a claim rests on, what may and may not be a leg, and the shape of the basis.
+  | A leg rests on one of: content, another inquiry, a named finding of a published case at a named edition, an accepted imported finding, a held standard, a calculation, a duty occurrence, or a derived connection. Nothing else. A leg that points at a concluded inquiry points at that inquiry's claim.
+
+t1ys5v  rule · settled   A determination resting on held findings moves to the edition when the case is published
+  in: The work › Action › Determinations (2rxmp5): A member's statement, per norm, that a government act is compliant, noncompliant or unclear, what it rests on, and what follows when the findings beneath it change.
+  | A determination resting on held findings moves to the edition when the case is published.
+
+t3mrhk  convention · settled   Standing
+  in: The docket
+  | The right to have one's responses listed on a case's public docket.
+
+t5sg25  rule · settled   A citation names an edition, and is never silently redirected
+  in: One-way publication and editions
+  | A citation names an edition. When a newer edition exists, that fact is shown; the citation is not silently redirected.
+
+t5w5rx  rule · settled   What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  in: Withdrawal
+  why: An order is not complied with while the words it names can still be read.
+  | What a court order removes, redacts, seals or requires deleted is no longer shown to readers: in the edition it names, in every other published edition that carries the same document or the same words, and in the docket. A document is the same in whichever form it is carried, sealed or plain, so an order that names one form reaches the other. An order that names a whole edition and nothing more particular reaches that edition, and what a later edition repeats of it; other cases and docket entries that use the same documents or words stay readable, unless the owner names a document, a sentence or an entry in the order's docket entry. Each edition reached keeps its number, its fingerprint and its stamps, is stamped with the order, and carries a note of what was done and why, which says which order it was. The edition's conclusions aren't changed, even where what was removed supported them. Copies that others made of the case aren't the team's to reclaim or adjust. The bytes are withheld from readers, not destroyed. Where the order requires that something be deleted, it is withheld everywhere at once all the same. An owner may then destroy a document it names in each edition that carries it, and the edition stays; an edition is deleted whole only where the order names the whole edition.
+
+ta9082  rule · settled   The subject named in a case has standing, and a team may grant it to others
+  in: The docket
+  | The subject named in a case has standing. A team may grant standing to others by a signed entry with a reason. A grant gives exactly the subject's rights, is permanent for what the holder has already submitted, and a later withdrawal of standing covers only future submissions.
+
+tg3dnr  design · settled   A project's states
+  in: The work › Inquiry and investigation (yq9cpy): From goal to case: questions, legs, findings, and the investigation.
+  why: A project's progress is what its questions and publications show, never what someone says it is.
+  | A project moves forming → investigating → matured → closed. The first three are "always computed from the questions the project holds and what it has published, never set by hand". Closed is the owner's recorded act with a reason (resolved, superseded, abandoned), preserved and reversible. A project's title is unique across the instance.
+
+tk2hrm  rule · settled   Nothing in a case with an unnamed source tells the hour their material came in
+  in: The work › Publication and import › Signing, and what a case carries › Off-the-record sources and attribution (5fgybq): How a member's contribution to a published case is credited and how that weighs it, and how an off-the-record source's material travels, is withheld and is graded. A source's consent, and what waits in the inbox, are in Common ground › The parties › People who are not members, and the inbox.
+  why: The hour can point to who was at work, or whose network was used, and once published it can't be taken back.
+  | A published case gives the day an unnamed source's material came in, and nothing in it gives the hour: not when the team last looked, not the time of another act of that day, not an archive's address, not the date inside a file, not the receipt's id, from which the hour could be worked out, and not the material's place in a list. A case is refused while another document in it has a timestamp or an archive address that would tell the hour. Where the case would be published on the very day the material came in, its own publishing time shows that the material was in by then: the publisher is warned before signing and can set the edition to publish the next day, and nothing is refused for it. What only a reader can judge, such as a member's signed account or the document's own words, is shown to the publisher before signing.
+
+tsdy52  rule · settled   The team's public page lists its owners' public signing keys, without names
+  in: The team's public identity
+  | The team's public page lists its owners' public signing keys, without names, so a reader can check that a case's or a notice's key belongs to that team. It lists the owners of projects that have published something, a notice included, and every key that signed something published here, whether or not its holder is still an owner. An owner whose projects have published nothing is left out, since the list would tell of a project nobody was told of.
+
+v29t05  convention · settled   Case file
+  in: The three forms of a published case
+  | The complete structured record of a case, in a published, versioned format, always containing the complete edition.
+
+vby91z  rule · settled   Other material crosses only as evidence a finding of a signed case rests on
+  in: Who publishes, and what crosses
+  | Any other material (a document, an observation, a question cited as evidence) is never published by itself. It crosses only as evidence that a finding of a signed case rests on, signed and delivered as that finding is.
+
+w55c14  rule · settled   Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
+  in: The work › Intake and capture › Files inside a captured archive (5gt6dr): How the files inside a captured archive are filed, graded and held.
+  | Archives are opened automatically on capture, within published limits: an archive of up to 500 MB as uploaded and 2 GB unpacked, each file inside within its own kind's limit. ZIP, TAR, GZ and 7z archives are opened; RAR archives are not. Their files are held for review beside the archive. A single file compressed as .bz2, .xz or .zst is opened as an archive of one file, and a TAR so compressed as a TAR. An archive with something after its end is refused whole.
+
+wbh9js  rule · settled   The public page of an edition shows when it was signed and when it was published
+  in: Experience › Screens › Public frame (e59fxp): Screens of the public frame, reached at the team's address by anyone, with no account: the team's page and its walk-through, getting back in with a new password, and the doorbell. Everything public is the team's.
+  | The public page of an edition shows when it was signed and when it was published.
+
+wft8ra  principle · settled   Verification is mechanical
+  in: Foundation › Principles › The design doctrine › Reasoning and strength (y4393m): Reasoning is not a matter of anyone's opinion. How support is computed, and who may not set it.
+  why: A check that depends on who runs it is a gatekeeper.
+  | Only a mechanical check run against the written artifact produces conformance. It is the same for everyone and open to inspection.
+
+wk1jx6  rule · settled   Publishing writes nothing on a finding; what a case says of it is stated once, in the case document
+  in: Who publishes, and what crosses
+  | Publishing writes nothing on a finding. A finding is shared: several projects may cite it and several cases may name it. Everything a case says about a finding (its role, the version named, the strengths as read for this case, and the grounds) is stated once, in the case document.
+
+wv1dww  rule · settled   A leg on another published finding takes that finding's grade, names its edition, and is no stronger
+  in: The work › Publication and import › Preparing and checking a case › The bar at publication (yzf85s): How the project's bar applies when a case is published: which bar governs, how an unset axis is stated, how readers see it, and how an audience's expectations and another published finding bear on it. What the bar is, and who sets it, is in The work › Inquiry and investigation › A case › The bar.
+  | A leg that rests on another published finding takes its grade from that finding, names the edition, and can be no stronger than it on any axis. This applies to published findings only. A document or observation that crossed as a case's evidence keeps its own grade.
+
+x05w58  rule · settled   Any member files to the team's record; only an owner places an entry in public, with their registered key
+  in: What the docket must list, and how it travels
+  | Any member files to the team's record. Only an owner of the project places an entry in public, signing with their registered key.
+
+xxcn1b  rule · settled   A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
+  in: Withdrawal
+  | Where a document was deleted from a published case as unlawful to hold, a new edition or docket entry that brings it again is refused, in whichever form it comes. An owner can lift the refusal by recording a reason, which members can read, in case the deletion was a mistake.
+
+ycvscw  rule · settled   The member who approves publication judges a document that was fetched signed in
+  in: The checks before signing
+  why: A source may write a key to the member's session into the page it serves, and the bytes cannot be changed without ending their being the source's.
+  | Before a document fetched signed in is shown outside the team, the member who approves the publication is told that it was fetched so and may hold a key to that session. They publish it as it is, or a redacted copy, by the same act of approval. It adds no step.
+
+yq38zd  rule · settled   A withdrawal is never lifted; standing behind the case again needs a new edition
+  in: Withdrawal
+  | A withdrawal is never lifted. Standing behind the case again needs a new edition.
+
+yq4kcs  rule · settled   Only the submitter redacts its own material
+  in: The docket
+  | Only the submitter redacts its own material. The team never redacts what others submit, and may decline any submission that contains redactions. A home address in a response is no exception. The sender's own is published as they sent it, and they are told so before they send; a sender who wasn't told is asked first. A response with anyone else's home address in it is listed as received, without its text, and the sender is asked to send it again without the address. A response with a person's telephone number in it, the sender's own too, is listed as received in the same way.
+
+ytjbfz  rule · settled   A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+  in: What the docket must list, and how it travels
+  | A subject's reply that names a private person is listed as received, by date, without its text and with the reason. The subject is asked to resend it without the name. The team trims nothing.
+
+yw3b6b  rule · settled   A hidden project answers as an id that names nothing
+  in: Common ground › The parties › Projects as a focus on the record › What a caller who cannot see a project is told (1kk40s): A hidden project is protected only if every answer is the answer for nothing. How acts, reads and refusals answer a caller who may not see a project.
+  why: Any difference in the answer would disclose the project.
+  | Every act and every read that names a hidden project answers a caller who cannot see it exactly as it answers an id that names nothing.
+
+yz1ber  rule · settled   There are no confidential docket entries
+  in: The docket
+  | There are no confidential entries. An entry is public whole, or it is not on the public docket.
+
+z2ae71  rule · settled   A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  in: The dimensions › Norms › Standards › Access, copyright and sight (mrx7vt): How a standard's text may be had and shown: its access recorded, its text taken only by a member's own act and kept inside the team, and only relied-on passages published.
+  | A publication quotes no more of a copyrighted standard than the passages a finding relies on. This is a product policy, not legal advice.
+
+z7fmf4  rule · settled   A published finding cannot be set down
+  in: Common ground › The record › One write path and its checks › State (n8p526): A state a machine cannot check, or one that walks back, would let the record claim more than it supports. Each type's state is a legal value of its state machine; transitions are recorded with their reasons, one-way where the machine says so, and authored by a member where they bind. Retirement ends citability; a publisher's withdrawal does not.
+  why: "Aging is what happens to a finding nobody published"; publication is one-way.
+  | A published finding cannot be set down; the publishing relation refuses it by name.
+
+zmshqf  rule · settled   A finding signed before its evidence is linked to it once that evidence is published
+  in: Signing, and when an edition publishes
+  | A finding may be signed before a question it names, the one it was divided from or one divided alongside it, is published. The reference is held privately until then, and becomes a link in the published record when that question is published. Nothing else in either edition changes.
+
+zy2tx8  rule · settled   The case document is signed first; a finding is signed only at the version a signed case names
+  in: Signing, and when an edition publishes
+  | The case document is signed first. A finding is signed only at the version a signed case names.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record; p3t6zb Shared rules

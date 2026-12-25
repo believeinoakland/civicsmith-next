@@ -1,0 +1,397 @@
+(node:14277) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+0904w6  rule · settled   A fetch from an alternative source counts as a re-fetch for monitoring
+  in: The work › Intake and capture › Fetching › The archive fallback (kt9tqa): When the system falls back to a web archive, what an archive's copy attests, and how it is recorded.
+  | A fetch from an alternative source counts as a re-fetch for monitoring.
+
+0jk819  rule · settled   The frontier has two sources: derived and authored
+  in: The work › Finding › The frontier and what feeds it (s6qpzj): For each level, what is known or believed to exist and in what state: the list of candidates for the next repair. Where it comes from, and what may and may not act on it.
+  | The frontier has two sources. Derived: links found in held documents, things mentioned, computed adjacency (the addresses a public archive's index lists in the same folder as a held document). Authored: a member's lead.
+
+0k1v7p  rule · settled   The public sources of any jurisdiction are reached with no setup by a member or administrator
+  in: The work › Intake and capture › Fetching › Who fetches, and how a fetch presents itself (pjbs0x): What directs a fetch, how each fetch presents as the act of the member behind it, pacing, and what a refusal means.
+  why: So that members, who may not be technical, can do productive work in whichever jurisdiction their team follows.
+  | The system reaches the public sources of whatever jurisdiction a team follows without any setup by a member or administrator: no list of permitted hosts and no per-site settings. When a source refuses, the system first tries, on its own and honestly, the routes that need no one: its own pacing and a later retry, the archive fallback, and any other public route by which the same publisher serves the same record, such as its open-data portal or published interface. A member is asked to act only when those fail, and then for one act.
+
+129dhy  rule · settled   A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+  in: The dimensions › Organizations and people › People › Looking people up (3ra7ce): A team should look people up as law firms, auditors' offices, newsrooms and community activists do, and a system without unassisted public registers is not really usable. What the system reads about people by itself, what only a member's own act may read, the conduct that is never allowed, and how public registers are brought in. Following a register query and what is read unattended are in The work › Standing intent and monitoring; a paid or account-gated result's marking is in The parties › People who are not members, and the inbox.
+  | A personal site or a platform behind a login is used only by a member's own act: the member, or the assistant at the member's direction within the member's session, legitimately signed in with a valid account of their own or of the team's. Such use searches to identify people by name or organization and, where a profile is of interest, takes facts from it (such as current and past employers) into the record's dimensions. What is used is captured as a cited source, as evidence, and may be cited, properly, in a published case. Nothing is bulk-copied.
+
+1hxbsq  package · settled   `intake/fetch`: every request to an outside host, and what was observed
+  in: Architecture › Packages and their contracts › Slice packages › Intake and content (ywmjnp): How documents arrive and become content. One family of packages for intake (fetching, capture, file safety, sources, acquisition), and content, the unit everything cites.
+  why: The outside requests are one subject with one pace, and capture with them would pass any size a package is held to.
+  | Every request the team's copy makes to an outside host: how it presents itself, its pace per host, whether the source was asked, and the web archive as a fallback. A member's sign-in is opened by asking `intake/member-sign-ins`, and it sends what `intake/attestations` asks of an authority or an archive. It returns bytes and what was observed, and keeps no evidence itself.
+  properties: tier=slices (from hdn4pz)
+
+2tmbhk  rule · settled   Expunging reaches history and its manifest, leaving a tombstone
+  in: Common ground › The record › Expunging (hh252g): How a record is removed, and what remains of it.
+  | An expunging removes the expunged rows from live state and from history and its manifest, and leaves the tombstone in their place. Past published editions still stand.
+
+2vvmf0  rule · settled   Wherever the source permits, the system requests two co-attestations at capture
+  in: The work › Intake and capture › Attestation and independent verifiability (q08nmn): What the team's own receipt and hash prove, the two co-attestations it requests at capture, and how anyone verifies a distributed work product without Civicsmith's tools.
+  | Wherever the source permits, the system requests two co-attestations at capture: a trusted timestamp over the capture's hash, and a co-archive of the same address by a third party the team does not control. The co-archive follows the team's setting, which is on until an administrator turns it off; the capturing member may choose either way for one capture.
+
+2x4bv8  design · settled   Why the evidence is shared and the thinking is not
+  in: Common ground › The record › Sight, confidentiality and the fence › The shared evidence and a project's thinking (cn14h7): Compartmenting the evidence would fracture the thing the record exists to be. The record is global and a project is a focus on it: the evidence stays shared, and what a project fences is its thinking.
+  why: Hiding the evidence would break the record; hiding the looking protects the project.
+  | A capture, a passage or a reading produced inside a hidden project stays in the shared record and in every count of it. What is withheld from outsiders is the fact that the project looked: the attribution, the project's references and anything that would let a member infer the project from a number or a gap.
+
+3z3f4w  rule · settled   A rendered capture's authority is the host only when the host alone supplied it
+  in: Common ground › The record › Evidence and provenance › The authority of a captured document (vqqsxs): Publishing that we do not know who issued a document, and when we recorded that, is honest. Who served a capture's bytes and who issued the document, how each is recorded, and what an undetermined authority sets in motion.
+  why: Any other origin makes the authority undetermined.
+  | A rendered capture's content authority is determined as the host only when the host alone supplied the render's data and ran its code. Otherwise it is undetermined, with a dated basis naming each other origin.
+
+4bcd76  rule · settled   The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
+  in: Who fetches, and how a fetch presents itself
+  | The system tells the assistant of a refusal and of the routes it offers, so that every provider handles a refusal the same way. The assistant acts for the member, as their browser does, and explains the refusal to them and offers the next route. It never works around a refusal: it does not present as anyone but the member it acts for, try a changed or composed address to get past it, or reach the source by any way the system does not offer.
+
+4ser98  rule · settled   Unattended fetching can be paused, and the due slate exported to run by hand
+  in: The work › Standing intent and monitoring › What may be fetched unattended (xnzykp): What authorizes the instance to fetch when nobody is asking, the two forms of standing intent, what unattended work may create, and who may pause it.
+  why: The tool never becomes the only way the team's standing intent gets executed.
+  | The instance's unattended fetching can be paused. The due slate can be exported for a member to run by hand.
+
+61jach  rule · provisional   A rendered capture's completeness is stated apart from its grade
+  in: The work › Intake and capture › A captured page: its links and its display › Capturing a page so it can be shown (9ya2x2): How a page's supporting files are captured, and the derived copy that shows it as it looked.
+  | Completeness of a rendered capture is stated apart from its grade.
+
+6d4f1e  design · provisional   Archive interchange and per-document checking, the direction for the future
+  in: The archive fallback
+  | The direction for the future is to speak the standard interface for time-based retrieval, so the record is not hostage to one archive, and to read and write the standard archive file format for interchange while the internal store stays as it is. Checking should be paced per document by how often it has been seen to change.
+
+6hst3j  rule · settled   The team captures directly from the publisher wherever it can; a web archive is a backup
+  in: Who fetches, and how a fetch presents itself
+  | The team captures directly from the publisher wherever it can. A web archive is a backup source, never a primary one.
+
+6xms4q  rule · settled   Every signed-in member may see what the governor is holding; among signed-in people only the founder changes an appetite
+  in: The work › Operations and scheduling › The host governor › Admitting a fetch (xtw3ak): How a fetch is admitted or told to wait, what happens when the governor cannot be reached, who may see and set what it holds, and how a held host is shown.
+  | Among signed-in people, only the founder may change a host's appetite. Every signed-in member may see what the governor is holding.
+
+8qphvx  rule · settled   A Drive export keeps capture grade B, and its conversion step's cap is undetermined until calibrated
+  in: The work › Content and extraction › Document profile and extraction › Formats › Google Drive documents (jge0rf): How a Google Drive file is captured, what grade and cap its export carries, and what is refused. That a linked hosted document keeps its link and its export is captured, and that the conversion is a chain step, are under Content › The text chain.
+  | The Drive export keeps capture grade B for the fetch path. Its conversion step's cap is undetermined until the step is calibrated, so a leg on a Drive export claims no more than that.
+
+9jg1bq  rule · settled   A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
+  in: The work › Standing intent and monitoring › What monitoring finds: a change, a removal or a move (5p0ksf): What a detected change sets off, how a removal is confirmed and a move recorded, how change is detected by kind of source, and the remedy for a shell captured in place of a document.
+  | A first "not found" or "gone" answer is an unconfirmed removal, stated and not flagged. The source is removed only when a look at least 24 hours after the first still answers so; a confirmed removal is flagged, stated as possible concealment. A look that a redirect ends at another address is "moved", naming that address, and is compared there. An unconfirmed removal, a move and any other refusal are stated and never flagged.
+
+9vj5qy  rule · settled   A pacing refusal is a fact about the team's copy, never about the source
+  in: Who fetches, and how a fetch presents itself
+  | A pacing refusal is a fact about the team's copy, never about the source. "Unreachable" is a property of a host and a route together.
+
+9xhdps  rule · settled   Every outbound fetch to another party's server is paced per host
+  in: Admitting a fetch
+  | Every outbound fetch the instance makes to another party's server is paced per host. A file safety tool the team enabled is not such a server: it is called one file at a time, within its monthly budget.
+
+9y77tq  rule · settled   During a cool-off the instance sends that host nothing, whatever appetite is configured
+  in: The work › Operations and scheduling › The host governor › Appetite, capacity and refusals (gceevk): What the instance is willing to send, what a host will bear, and how a refusal is honored.
+  | During a cool-off the instance sends that host nothing, whatever appetite is configured. A configured appetite never outlasts the other party's refusal.
+
+9ycse2  design · settled   The governor's figures
+  in: Appetite, capacity and refusals
+  | The default appetite is twelve a minute, and the most anyone may set is sixty. A host's own configured figure outranks an instance-wide one, and a setting that is not a positive number is ignored. Refusals of the "too many requests" kind start a cool-off at a minute and double to a cap of an hour; "forbidden" and "unavailable" start at thirty seconds and cap at thirty minutes. A success clears the count of consecutive refusals and does not shorten a cool-off in force. These figures are chosen, not measured.
+
+anp16k  group · settled   Fetching
+  in: The work › Intake and capture (ah1kjt): It is the record's trust root: every citation, grade and published case rests on a capture and its provenance. It is also where the record can first claim more than it can support: a copy called the publisher's that came from an archive, a duplicate counted as corroboration, a link that walks a reader out of the verified record. Intake is how material enters a team's record. Capture is the act that takes a document's bytes into the store with proof of what they are, where they came from and when. Provenance is that proof, kept per document and never rewritten.  This construct decides what may be admitted, how faithfully a copy was obtained, who obtained it, and what the record may honestly claim about it afterwards. It also keeps every captured file safe to open without ever touching its bytes. The record's rules govern a bundle's shape; this construct governs admission to the store.
+  | Who directs a fetch, how the team presents itself when it fetches, and the web archive it falls back on.
+    kt9tqa  group       settled     The archive fallback  (11)
+    pjbs0x  group       settled     Who fetches, and how a fetch presents itself  (18)
+
+bm1s5j  rule · settled   The system's own capture works signed in, on a site with a sign-in form on its page included
+  in: Who fetches, and how a fetch presents itself
+  why: What the system fetches itself is stronger evidence than what a member hands it, so a login must not push a source out of the system's own capture.
+  | A member can sign in to a source and have the system itself fetch from it, whatever way the source asks for the sign-in: a form on its page, the browser's own sign-in box, or a key. The account is a valid one of the member's own or of the team's. Such a fetch is made by the member's own act, or by the assistant at their direction within their session, and never unattended. The capture is the system's own: the bytes as fetched, hashed at receipt, with the grade of any other fetch, marked as fetched signed in and not reproducible by the public.
+
+c486z7  rule · settled   A capture attempt made outside any project is shown to the whole team, with who made it
+  in: The work › Finding › Visibility of search and of looks (7njwwk): Every search statement carries one gate built from the viewer, so what a viewer may not see is neither shown nor disclosed by a count, an order or an absence. The same fence applies to the log of looks.
+  why: A teammate can see that an address was tried, and whom to ask, just as with a capture that succeeds.
+  | When a member working in no project tries to capture an address and nothing comes in, the attempt is shown to the whole team: the address, when it was tried and who tried. The capture screen says so before the member starts. An attempt made in a project is shown to those who see that project. A member's searches are still not logged.
+
+cevn43  rule · settled   An archive index row is used only when it records a successful response with a non-empty body
+  in: The archive fallback
+  | An archive index row is used only when it records a successful response with a non-empty body. The row's stated length is never used as a size check.
+
+cwk1n8  rule · settled   The governor names no host
+  in: Admitting a fetch
+  | The governor names no host. A figure for a particular party is set by the part of the system that knows that party.
+
+d06ah1  rule · settled   An archive's index record is an immutable historical fact, never fetched again for an answer the record holds
+  in: The archive fallback
+  | An archive's index record is an immutable historical fact. It is recorded as a dated observation when first retrieved and never fetched again to answer a question the record already answers. The system's pace against the archive, 24 requests a minute, is the team's own choice; the archive's capacity is learned only by being refused.
+
+dmfxpy  rule · settled   Wherever it can, a source sees a member's sign-in as a remembered one
+  in: Who fetches, and how a fetch presents itself
+  why: A person's own browser comes back to a site already known to it; a sign-in made from nothing each time looks like a stranger's, and costs the member a password and a code at every visit.
+  | The browser a member signs in with is kept for them between visits, with what the site set to remember it, so that the site meets the same browser returning. The member signs in again only when the site asks. A member may also save the name and password, as a browser does, to be filled in then.
+  | 
+  | Each member's remembered sign-ins are kept apart from every other member's, those to an account of the team's included. A member's own are kept apart by site, and by whose account it is. They are sealed between uses with a secret made from the member's own password, opened only by the browser's own program, never shown back and never opened by the main program.
+  | 
+  | An opening serves one site, for one act of the member's or one direction of theirs to the assistant that is still being carried out, and lasts 15 minutes at most. While the member is signed in to Civicsmith and the direction still runs, their open page opens the site again for the assistant's next step without asking them, so that it is never felt as a new sign-in. A remembered sign-in is never used unattended.
+  | 
+  | Changing a password the member still knows seals everything again and loses nothing. A forgotten password loses every remembered site and every saved password, and the member is told so before a new one is set. The member can have a site forgotten at any time, and all are destroyed when the member leaves.
+  | 
+  | Before a sign-in is first kept, the member is told that this program is software Civicsmith wrote, and its two limits: whoever controls the team's hosting account could replace it, and a changed Civicsmith could read a sign-in while it is being made.
+
+dmsfv8  rule · settled   A request's addresses and a sweep's source constraints are explicit allowlists of origins
+  in: The work › Standing intent and monitoring › Constraints that are security controls (h5045t): The constraints on requests and sweeps that are security controls: allowlists of origins, the breadth budget and backlog ceiling, bounded fields, and collected material read only as data.
+  | The addresses of a named request and the source constraints of a sweep are explicit allowlists of origins, on public hosts only. An address given in either scheme, http or https, names both.
+
+dn5xhj  rule · settled   A search or capture presents as the act of the member behind it, never as a fabricated party
+  in: Who fetches, and how a fetch presents itself
+  | Every search and capture is mechanical, the act of the member whose work directed it, made through a tool they run, as a web browser is; the assistant acting for a member is such a tool. So it presents as that member's act: it carries the member's own browser identification and keeps the pace of a person's own requests. A fetch of a sweep a member ratified presents as that member's. A fabricated identification, one no member's own tool presents, is never used. Public records and government sites are searched, identified and captured on a member's direction in this way, sweeps included. Presenting as the member never extends to deception or a fake account; and a private platform, a personal site or anything behind a login is never collected from automatically against its terms, but used only by the member's own act: the member, or the assistant at their direction within their session, legitimately signed in with a valid account of their own or of the team's. Inside the record the capture says what happened: that the system fetched it on that member's behalf.
+
+drdgpk  use-case · settled   Supply your own source login so a refused capture can succeed
+  in: Experience › Audiences and use cases › Use cases: finding and holding information › Capturing documents and testimony (qevbnt): Bringing a document or a member's own observation into the record, with provenance.
+  | **Who:** a member.
+  | 
+  | **When:** A capture request was refused for access.
+  | 
+  | **Goal:** Unblock a capture that needs credentials, without the secret ever being shown back.
+  | 
+  | **Outcome:** The request retried, by the member's own act, under a valid credential of the member's own or of the team's, held encrypted, never shown back and withdrawable. The capture is marked as fetched with it and not reproducible by the public. It is never retried under a project credential, and never unattended.
+  | 
+  | **Acts:** Supply a source credential; Retry a refused request.
+
+dy96k0  rule · settled   A Drive shell, the page and not the export, is refused by name
+  in: Google Drive documents
+  | A Drive shell, the page and not the export, is refused by name.
+
+f5meeh  rule · settled   Fetching is governed by policy, never by the caller
+  in: What may be fetched unattended
+  why: Identity: the team chooses what it retrieves under its own name. Auditability. Editorial choice: what the team declines to hold is the team's decision. The reason is not store integrity, which is protected regardless.
+  | Fetching is governed by policy, never by the caller. Breadth is acceptable exactly when the breadth is the team's ratified policy.
+
+f79d4s  rule · settled   Fetches are of public hosts, over https wherever the site offers it
+  in: Who fetches, and how a fetch presents itself
+  why: Some public bodies' older sites offer only http, and an honest, lower-graded copy serves a member better than none.
+  | Fetches are of public hosts only, and over https wherever the site offers it. Where a site offers only http, the system fetches it so, and the capture states that the connection was unprotected: anyone between the site and the system could have changed the page unseen. Such a capture is graded no higher than a public archive's copy. Asking a timestamp authority is not a fetch: it sends a digest and nothing else, and the answer is a signed token checked against that digest, so an authority that offers no https may be asked without it.
+
+fta7mj  rule · settled   There is one allowance and one cool-off per host for the whole instance, and admissions are serialized
+  in: Admitting a fetch
+  | There is one allowance and one cool-off per host for the whole instance. Admissions are serialized, so two fetches never spend the same allowance.
+
+fyjjkw  rule · settled   The governor records capacity signals only, and its refusal is never counted as the source failing
+  in: Appetite, capacity and refusals
+  | The governor records capacity signals only. Its refusal "is a fact about this instance, never about the source." A governed refusal is never counted as the source failing.
+
+fze6hd  rule · settled   The gap between admitted fetches is jittered, never fixed
+  in: Admitting a fetch
+  | The gap between admitted fetches is jittered, never fixed.
+
+g578c6  rule · settled   The archive fallback fires only after sustained failure of the direct fetch
+  in: The archive fallback
+  | The fallback fires only after sustained failure of the direct fetch: three consecutive failures, or at least two failures with the first fourteen or more days old. A refusal by the system's own pacing is counted apart and never as a failure. The three figures are settings of the instance with those defaults, not measurements.
+
+gmxz18  rule · settled   A refusal starts a cool-off that lengthens with each consecutive refusal, up to a cap
+  in: Appetite, capacity and refusals
+  | A refusal from a host (too many requests, forbidden, unavailable) starts a cool-off that lengthens with each consecutive refusal, up to a cap. The host's own stated wait is honored when it is longer, never when it is shorter.
+
+gs8532  rule · settled   That a host is being held is shown in place: the capture is paced, not broken
+  in: Admitting a fetch
+  | That a host is being held is a condition shown in place: the capture is "PACED, not broken".
+
+h5w9ba  convention · settled   Cool-off
+  in: Appetite, capacity and refusals
+  | A cool-off is a period in which the instance sends nothing to a host that refused it.
+
+hq1y65  rule · settled   An archive's copy is delegated attestation, and the chain says so
+  in: The archive fallback
+  | An archive's copy is delegated attestation: a named party's dated, consistent claim, with nothing signed. The chain says so.
+
+j69h1r  rule · settled   An export carries every declared table by its export class, naming what travels without rows
+  in: Common ground › The parties › Teams › Export and leaving › What an export carries, and how it is checked (k3t5xz): What a full export of the working record takes and leaves out, how it travels in pages with its own manifest, how each side checks it, and how it can be rendered in open standards.
+  | The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+
+jdn93k  rule · settled   A refusal by a source is recorded as a refusal
+  in: Who fetches, and how a fetch presents itself
+  why: "Being blocked honestly is a fact we can record; being admitted dishonestly is a claim we could not defend."
+  | A refusal by a source is recorded as a refusal.
+
+jk6t0d  rule · settled   A governor that cannot be reached never blocks a fetch
+  in: Admitting a fetch
+  | A governor that cannot be reached never blocks a fetch: the fetch proceeds unpaced. It is "politeness, not coordination".
+
+kaesh3  convention · settled   Appetite
+  in: Appetite, capacity and refusals
+  | Appetite is how many requests a minute this instance is willing to send to one host. The instance chooses it.
+
+kgdkx4  design · provisional   The corpus: captures, their text and the text index, team-wide and append-only
+  in: Architecture › Storage and scale › Scopes of the record (b65mjf): The bulk of the record is team-wide and what is strictly per project is small, so the cut the data supports is by kind of data. How the record is divided when it is split across storage objects: by kind of data, into scopes, and how the scopes map to the service levels. The five scopes are a proposal; that the cut is by kind of data, never per project, is settled.
+  why: It is the bulk of the record, and it grows with capture, not with project work.
+  | The corpus holds receipts, held files and their history, extracted text, readings, content and the full-text index. It is team-wide and append-only.
+
+kr2j97  rule · settled   Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  in: Engineering › The coding standard (8d8r8x): The coding standard.
+  why: Workers reuse an isolate across requests and drop unawaited work when a response ends; a clock and randomness passed in make tests deterministic, which keeps tests free of load; foundations built without Workers types stay pure by construction.
+  | No mutable module-level state outlives a request. Every promise is awaited or handed to `waitUntil`. Code reads the clock and draws randomness only through interfaces it is given. Foundations compile without the Workers types.
+
+m3nvka  rule · settled   The member's browser identification is read from the member's own browser, never composed
+  in: Who fetches, and how a fetch presents itself
+  why: That is the member speaking through a tool they run.
+  | The browser identification a fetch carries is the one the member's own browser presents, read from their session. That is the member speaking through a tool they run. A remembered sign-in keeps the identification of the member's browser that made it, and follows that browser to its later versions.
+
+mfgg9y  rule · settled   Authority follows the data, not the code that rendered it
+  in: The authority of a captured document
+  why: Which tool executed the rendering does not matter.
+  | Authority follows the data, not the code that rendered it. Which tool executed the rendering does not matter.
+
+n22xc8  principle · settled   Anything that becomes visible outside the team says so at the moment it is taken
+  in: Experience › Principles and standards › The nine principles › Weight is felt (c06805): The tool fades into the background for ordinary work, and slows a member down, even for a moment, before a heavier act. Its principles: the tool fades and the work stays in focus; friction matches weight; weight is read before the click; consequence in the world raises friction; outward acts say so at the act; refusals teach.
+  | An outward act says so at the act: anything that becomes visible outside the team says so at the moment it is taken. "This tells the public, including anyone you are investigating, that your team is working on this."
+
+n6erg1  rule · settled   The formats: SHA-256, RFC 3161 timestamps, WARC or WACZ, public archives and documented plain JSON
+  in: Attestation and independent verifiability
+  | Hashes are SHA-256. Timestamps are RFC 3161 tokens. Grade A web captures are WARC or WACZ. Co-archives are public archives anyone can visit. Manifests and provenance are documented plain JSON.
+
+n87k5b  rule · settled   Four capabilities: contribute, publish, create projects, administer
+  in: Common ground › The parties › Members and their roles › Capabilities (3rrd8v): What a member may do must be enforced where it is done, not only where it is shown. The four capabilities an administrator grants a member, and how they gate a session.
+  why: A small closed set keeps what a member may do legible.
+  | There are four capabilities: contribute (create and revise working material); publish (ratify, which also needs a registered signing key); create projects; administer (the roster, capabilities, key approval and member lifecycle, never project participation). A capability is a working power an administrator grants a member.
+
+nb25g1  rule · settled   A self-recorded hash proves integrity since capture, not origin
+  in: Attestation and independent verifiability
+  | A self-recorded hash proves integrity since capture, not origin. It is the team's own attestation of what the source served.
+
+p762cz  rule · settled   Logs carry codes, keys, ids and measured numbers only
+  in: The coding standard
+  why: Logs leave the record's protections; keeping them to codes and ids makes them useful to an operator and harmless to a team.
+  | A log line holds codes, canon keys, ids and measured numbers. It never holds a secret, a member's words or captured content.
+
+padczr  rule · settled   Fetches keep no faster than a person's own pace per host, as a courtesy, and learn another party's capacity only by being refused
+  in: Who fetches, and how a fetch presents itself
+  | As a courtesy to the publisher, the system paces its fetches per host no faster than a person's own requests would come, and learns another party's capacity only by being refused in ordinary use, never by probing for the limit.
+
+pn1b6y  rule · settled   A cool-off survives a purge of the record
+  in: Appetite, capacity and refusals
+  | A cool-off survives a purge of the record. "A cool-off is a counterparty's refusal, and a purged instance still honors it."
+
+pv4be6  rule · settled   A paid or account-gated result is marked only by its capturer
+  in: Common ground › The parties › People who are not members, and the inbox › Consent and the protection of a source (jgdprv): The team is never the first to make a detail about a source more public. What may be shown about a source, how a source consents or withdraws, how what is held of a source is locked in a team's copy, and what is never logged.
+  why: No machine may take such material, and what a member searched for is not recorded.
+  | A result from a paid or account-gated service is marked only by the member who captured it, on their own account. No machine may mark one, nothing is taken in bulk, and what the member searched for is not recorded. Such a result is cited at a lower grade than a public capture of the same page. So the address of such a result is kept without what follows the path, and where the path itself holds the words searched for, the member cuts it back; a mark made after the capture takes them out of every place that kept the address for an arrival that was the member's own or came signed in. A lead, a reason or a looker's words are such a place where they are the address and nothing more; a sentence a member wrote that holds it stays until its author expunges it. Another member's public capture of the same address keeps it, and the member who marks is told. A result whose address was cut back is not saved to a public archive, and says why.
+
+pwc60v  platform · provisional   A Worker has a 128 MB memory ceiling
+  in: Platform (nz9chz): Designs must fit what the platform actually does. The runtime's real limits, measured, and how the product meets them.
+  | A Worker has a 128 MB memory ceiling.
+
+q08nmn  group · settled   Attestation and independent verifiability
+  in: Intake and capture
+  | What the team's own receipt and hash prove, the two co-attestations it requests at capture, and how anyone verifies a distributed work product without Civicsmith's tools.
+    fj0ceq  rule        settled     Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
+    0246nr  convention  settled     Receipt
+    yevgcz  convention  settled     Co-attestation
+    mwv4q5  rule        settled     A timestamp proves the capture existed at the claimed instant
+    yx50q3  rule        settled     A timestamp is requested only over bytes the system took in, as its own receipt shows, or made itself
+    e74h97  rule        settled     Releasing crucial or contested material requires the reviewer to verify its co-attestations first
+    tb4xce  rule        settled     Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
+    azw8qf  rule        settled     A trust primitive with no verification path outside Civicsmith is not adopted
+    mfehyt  rule        settled     A distributed work product is one BagIt package in ordinary ZIP form, verified in one step
+    bdshj6  rule        settled     A package from another team proves integrity, not authorship
+
+q547cn  rule · settled   A refused or cooling host is answered to the caller at once, with how long to wait
+  in: Admitting a fetch
+  | A refused or cooling host is answered to the caller at once, with how long to wait. A request never sleeps through a cool-off.
+
+q9qeww  design · settled   Fetching follows from the research being a person's
+  in: Fetching
+  | Every search and capture is the act of the member or team whose question directs it; the assistant and the system's code are their tools. So: public records, which the law makes available to the public, are searched, identified and captured on a member's direction, sweeps included, presenting as that member. A private service is used only on a valid account, the member's own or the team's, legitimately held, by the member or by the assistant within the member's session; it is searched to identify people and organizations, and the facts needed are taken into the record's dimensions. What is relied on is captured as a cited source, as evidence. Ruled out: deception, fake accounts, fabricated identities, working around a refusal, indexing or bulk-harvesting a site, re-hosting it, and selling anything drawn from it. The record always says what happened: that the system fetched on the member's behalf. A member is not warned that such use may breach a platform's terms, as a reporter is not.
+
+rf0e22  rule · settled   The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+  in: Common ground › The parties › The assistant › What the assistant may do (d6nrjb): The machine may do the looking; naming what looking is keeps the boundary legible. The four roles that name what the machine does when it looks, the parts the beta offers beside them, how it looks into a person, and the acts it may request or conduct.
+  why: Research needs the open web, and what enters the record is still fetched by the system, never by the machine. An address taken verbatim from what the system fetched cannot carry the record's contents out, because it was written before the run saw the record. An address in the same series, with only the date or number changed, is one that any paralegal, journalist or private investigator would try.
+  | The assistant may request a capture, which the system then performs, of any public address it discovered while working the question. The address must appear verbatim in a search result or a page the system fetched during the run, or in a document of the record that the assistant read in the run. A confidential document doesn't count, since visiting an address that only it holds could tell its owner who has it: there the assistant names the address, and a member decides.
+  | 
+  | It may also try such an address with only a date or a short number in it changed, to look for others in the same series, and it says that it did. The system holds the limits: it compares the new address with the found one and refuses it if the host or anything but a date or a short number changed; it allows only a few tries in a run; and it records how the address was reached. None is made from an address that only a confidential document holds.
+  | 
+  | Any other address the assistant works out is suggested to the member, who decides.
+
+rfv6pz  use-case · settled   Capture a page as a visitor saw it, from a web archive, or from a Drive link
+  in: Capturing documents and testimony
+  | **Who:** a member.
+  | 
+  | **When:** A page renders in the browser, is gone, or lives on Drive.
+  | 
+  | **Goal:** Capture sources that do not yield to a simple download.
+  | 
+  | **Outcome:** A rendered pair, an archive capture (grade C at most) or a Drive export, each saying what it is.
+  | 
+  | **Acts:** Capture from a public address.
+
+rrsk3k  rule · settled   A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
+  in: Who fetches, and how a fetch presents itself
+  | The system fetches on its own only what a member has authorized in the record: a named request for a specific document or source, or a ratified sweep that names a query, a scope and a budget. "Fetching is policy-governed, never caller-governed": this holds for the system's unattended fetching. Beyond it, two fetches are directed, and nothing else directs one: a member capturing an address they name; and the assistant requesting a capture of a public address it discovered while working the question, or of one that differs from it only by a date or a short number. This holds where the address found stands in the results of a search or in a page the system fetched during the run, or in a document of the record that the assistant read in the run and that isn't confidential. The system compares a changed address with the found one, allows only a few in a run, and records how each was reached. Any other address the assistant works out is suggested to the member.
+
+rsmtt6  rule · settled   The instance fetches only what the record's own state authorizes
+  in: What may be fetched unattended
+  why: Identity: the team chooses what it retrieves under its own name. Auditability. Editorial choice: what the team declines to hold is the team's decision. The reason is not store integrity, which is protected regardless.
+  | The instance fetches only what the record's own state authorizes. No caller ever directs a fetch by a parameter.
+
+s8x8sk  rule · settled   A Google Drive link keeps the link as the address, and the capture is the OpenDocument export with its hop recorded
+  in: Google Drive documents
+  | A link to a Google Drive file keeps the link as the document's address. The capture is the OpenDocument export, with the hop recorded: the export address, the format, and Google as the producer. The conversion is a step in the chain.
+
+sm9h8n  rule · settled   A refused source is explained in plain words, with what was tried and the one next step a member can take
+  in: Who fetches, and how a fetch presents itself
+  | When a source refuses, the member is told in plain words, without technical terms or a bare error code: that the source refused; why, where that is known (the team's own pacing, a login, a fee, a refusal of automated readers); what the system has already tried; and the next step that would get the document. The steps are: wait for a later retry; sign in to the source, so that the system itself can fetch it; fetch it from their own browser; upload a copy they obtained; or send a records request. The member is offered the step that needs the least of them first, and where a login is what the source asks for, signing in comes before their own browser, since the system's own capture is the stronger evidence.
+
+spy7an  rule · settled   Any other outcome is not a capacity signal and changes nothing in the governor
+  in: Appetite, capacity and refusals
+  | Any other outcome (not found, a server error, no response) is not a capacity signal and changes nothing in the governor.
+
+tw15x6  rule · settled   Administrators do not run the copy
+  in: Common ground › The parties › Members and their roles › What an administrator may do (98z183): Sight and authority are separate: the custodial role may audit what it is allowed to see and direct nothing. The closed list of an administrator's powers, and what stays outside them.
+  why: Running the machine belongs to the operator, not the custodial role.
+  | Administrators do not run the copy. Setting how hard the copy fetches from a given host (its appetite) is the operator's, reached by the founder's session and the operator's bearer credential, and by no administrator. An administrator may see that state.
+
+v5vcb4  rule · settled   Only an administrator pauses or resumes unattended fetching, and while paused every look says so
+  in: What may be fetched unattended
+  | Only an administrator pauses or resumes unattended fetching. A pause or resume asked by anyone else is refused and writes nothing. While paused, every look says so.
+
+vvbs2x  rule · settled   A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
+  in: The work › Standing intent and monitoring › A sweep's run (p4vkeh): How far a sweep reaches, when it does not run, what a run does, and what a member can read of its runs.
+  | A sweep follows one hop from its listing pages and no further. No sweep fetch reaches an address outside its scope; a redirect out of scope is recorded with its target and not followed. Only the instance fetches for a sweep, and only what matches.
+
+vxq35y  rule · settled   A capture from the publisher and a capture through an archive are versions of one document
+  in: The archive fallback
+  | A capture from the publisher and a capture through an archive are versions of one document. Each capture records the document's address and the address actually fetched, and each observation records which source it came through.
+
+wy1a64  rule · settled   An archive's own digest is its claim, never a check; the record is keyed on the team's own SHA-256
+  in: The archive fallback
+  | The archive's own digest is recorded as its claim about its holding. It is never a check on what was received. The record is keyed on the team's own SHA-256.
+
+x05tda  rule · settled   A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
+  in: The dimensions › Norms › Laws and regulations › Imported, shared and paid law (veg4v9): Law that arrives from outside the team: imports from structured sources, norms shared between teams, and legal sources behind a fee or an account.
+  | A fee-bearing or account-gated legal source is read only by a member's own act, with their own credential or the team's, the price shown first, and never unattended. No vendor key is ever required.
+
+xy09dq  rule · settled   Signed-in fetches and page rendering run in a browser of the team's own, in a container in its account
+  in: Who fetches, and how a fetch presents itself
+  why: A browser the hosting provider runs for its customers marks every request as an automated one, so a fetch made through it could not present as the act of the member behind it.
+  | Where a source is fetched signed in, or a page has to be rendered, the system does it in a browser of its own, which runs in a container in the team's hosting account. It adds nothing to a request that announces an automated reader or names the team. A hosted browser that marks its requests so is not used. A fetch that needs no browser leaves from the same containers without one, since a request sent by the main program names the team. The mark by which a page's own code can tell that a program drives the browser stays on; whether it should is decided again once real sign-ins have been tried.
+
+y0zxhv  design · settled   How a fetch is admitted
+  in: Admitting a fetch
+  | Each host has an allowance that refills continuously at the appetite and holds a small burst. A fetch is admitted when the allowance covers it, and is told how long to wait first, a jittered gap. The gap is waited only up to a few seconds inside a request; a longer wait is refused with the time to retry. A page's subresources ride the admission of the page's own fetch, with a small stagger, and stop when the host becomes held. An unattended render and the check of a team's own domain go through the governor too; a governor hold makes that check's verdict undetermined.
+
+yd8gkb  design · settled   What a web archive can attest
+  in: The archive fallback
+  | An archive's index gives the original address, the exact time, the status the source returned and a digest. A repeat capture of unchanged content is recorded by the archive as a revisit. That is a dated, third-party observation of identical bytes across an interval, on sources the team may be unable to fetch at all, and it serves the first route to establishing that a link's target is contemporaneous. It holds only for a successful response with a non-empty body.
+
+yy9vs7  rule · settled   An archive capture names the archive as who served the bytes, and reaches the publisher by a second hop
+  in: The archive fallback
+  | The capture names the archive as who served the bytes. The original publisher is reached by a second hop. The content authority is left undetermined, not attributed to the archive.
+
+z6eks0  rule · settled   An admission may be asked without booking
+  in: Admitting a fetch
+  | An admission may be asked without booking: the answer is what an admission would answer at that instant, and nothing is written, spent or counted. A visit that asks first and then fetches books one admission, not two.
+
+zgte89  group · settled   The host governor
+  in: The work › Operations and scheduling (yzp8kg): Each team runs its own copy in its own account, most on a free tier where every invocation is budgeted, and every platform worth using stops a routine mid-flight; the instance must keep its record current unattended at no cost when idle, and recover without its cleanup code running. The scheduler is the one clock by which a team's copy of Civicsmith does its own periodic work. Operations is what goes with it: recovering from being stopped at any instant, pacing the instance's requests to other parties' servers, the inbox of work the system routes to members, and audit.  Its purpose: the instance keeps its own record current unattended, and recovers from any signal loss by state, never by signal. Capture, file safety, monitoring, following, AI runs, publication at a set time and the feed all hang their clocks on this one. The doorbell belongs to intake, and what the instance does on its clocks belongs to standing intent and monitoring.
+  why: The instance fetches from other parties' servers; it must lean on them no harder than a person would, and learn their capacity only by being refused.
+  | How every outbound fetch the instance makes to another party's server is paced: one allowance and one cool-off per host, an appetite the instance chooses, and a capacity it learns only from refusals.
+    gceevk  group       settled     Appetite, capacity and refusals  (11)
+    xtw3ak  group       settled     Admitting a fetch  (10)
+
+zk9t2b  rule · settled   When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+  in: What may be fetched unattended
+  | Every unattended fetch presents as a member of the team. When the member behind a watch or a sweep leaves the team, it pauses, says so, and appears as a To-do until another member takes it over in one act; a sweep is taken over by any contributing member of its project. It never passes to another member by itself. Whoever removes the member is first shown which watches and sweeps will pause, and a count of the confidential material that member holds. Of a project they may not see in full they are told only that something withheld will pause, with no project, name or number; its owners are shown each one as a To-do.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record; p3t6zb Shared rules

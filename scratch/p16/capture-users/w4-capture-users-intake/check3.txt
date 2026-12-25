@@ -1,0 +1,12 @@
+(node:13030) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/w4-capture-users-intake
+> node --no-warnings tools/build-cache/src/cli.ts check packages/intake/file-safety packages/intake/acquisition
+
+Passed: 55 tasks in 2.9 minutes
+  53 had passed before (0 from the shared cache, 53 from this machine's)
+  2 ran, 0 failed
+  slowest: @civicsmith/intake-file-safety#test 172 s, @civicsmith/intake-acquisition#test 168 s
+  2 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798183989989.log

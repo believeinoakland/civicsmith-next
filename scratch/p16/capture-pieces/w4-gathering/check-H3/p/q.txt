@@ -1,0 +1,98 @@
+(node:12324) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:12359) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:12359) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: q.cases.ts
+    # Subtest: q1 newline
+    not ok 1 - q1 newline
+      ---
+      duration_ms: 1937.788015
+      type: 'test'
+      location: '/home/user/w4-gathering/tools/workers-test/suite.ts:120:17'
+      failureType: 'testCodeFailure'
+      error: |-
+        REPORT
+        https://city.example.org/x
+         true 1
+        up 
+         https://city.example.org/x true 1
+        up 
+        https://city.example.org/a b	c address_malformed 
+        up observation_malformed
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        q.cases.ts:10:28
+        q.cases.ts:24:3
+        ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9
+      ...
+    # Subtest: q2 tar.bz2
+    not ok 2 - q2 tar.bz2
+      ---
+      duration_ms: 610.937452
+      type: 'test'
+      location: '/home/user/w4-gathering/tools/workers-test/suite.ts:120:17'
+      failureType: 'testCodeFailure'
+      error: |-
+        REPORT
+        null [["a.txt",{"entry":"filed","document":"INFO-2026-o0jqgxb0yku8oak8"}],["h",{"entry":"no_file","what":"link"}],["dev",{"entry":"no_file","what":"special"}],["../../etc/x",{"entry":"filed","document":"INFO-2026-hgwhjfefytazfoip"}],["fifo",{"entry":"no_file","what":"special"}],["d/",{"entry":"no_file","what":"folder"}]]
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        q.cases.ts:10:28
+        q.cases.ts:26:174
+        ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9
+      ...
+    # Subtest: q3 sound row stays
+    not ok 3 - q3 sound row stays
+      ---
+      duration_ms: 485.333282
+      type: 'test'
+      location: '/home/user/w4-gathering/tools/workers-test/suite.ts:120:17'
+      failureType: 'testCodeFailure'
+      error: |-
+        REPORT
+        {"why":"file_unsound","since":"2026-12-22T09:30:00.000Z"} sound rows [{"document":"INFO-2026-z4ojts0r5gt81b68"}]
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        q.cases.ts:10:28
+        q.cases.ts:32:61
+        ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9
+      ...
+    # Subtest: q4 refused archive item
+    not ok 4 - q4 refused archive item
+      ---
+      duration_ms: 291.884444
+      type: 'test'
+      location: '/home/user/w4-gathering/tools/workers-test/suite.ts:120:17'
+      failureType: 'testCodeFailure'
+      error: |-
+        REPORT
+        [[{"code":"captured","values":{"address":"https://city.example.org/a.tar","letter":"B","gap":"no_replayable_archive"}},{"code":"captured","values":{"address":"https://city.example.org/a.tar","letter":"B","gap":"no_replayable_archive"}},null,[],{"kind":"document","id":"INFO-2026-0nnzunih76s1je91","title":"https://city.example.org/a.tar"}]]
+        {"counts":{"filed":0,"already_held":0,"not_filed":0,"no_file":0,"waiting":0},"refused":{"why":"archive-ambiguous","limit":null},"waits":null,"entries":{"items":[],"next":null}}
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        q.cases.ts:10:28
+        q.cases.ts:38:202
+        ../../../../../../../../../home/user/w4-gathering/tools/workers-test/cases.ts:36:9
+      ...
+    1..4
+not ok 1 - q.cases.ts
+  ---
+  duration_ms: 5695.0495
+  type: 'test'
+  location: '/home/user/w4-gathering/tools/workers-test/suite.ts:100:3'
+  failureType: 'subtestsFailed'
+  error: '4 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 5
+# suites 0
+# pass 0
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6831.917728

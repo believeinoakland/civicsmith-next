@@ -1,0 +1,278 @@
+0vn2hx  rule · settled   Every read gives each passage's standing and whether a newer capture of its document holds it
+  in: The dimensions › Norms › Shared core › The copy, correction and history (08sz7b): What kind of copy of a norm's text is held and what that copy says of itself; how a declaration is corrected by supersession, never edited; what is append-only; and how versions are kept.
+  | Every read gives, for each passage of the norm's text, its standing and whether a newer capture of its document's address holds the passage, so a changed text is seen and nothing is moved.
+
+0yyrwd  group · settled   Shared core
+  in: The dimensions › Norms (rq3d6m): A claim that a rule was broken is only as good as three answers the record must give: what the rule said, whether it was in force on the date of the act, and whether it bound the body that acted. A norm is anything conduct is measured against: a law, a standard, a policy or a judgment. The record holds each norm's own words as captured, with its citation, its issuer, the standing of the copy, and the period it was in force. It answers which norms were in force on a date and whether a norm binds a given body on that date. It judges nothing about an act, and nothing about whether a norm is a good one. The shared core holds for every kind of norm; each of the four kinds adds only what is its own.
+  | What holds for every kind of norm: what a norm is, who may write one, its text, its identity and its copy, its versions and history, the period it was in force, force per provision, whether it binds a body, the relations between norms, and who sees a norm and what reads it.
+    sxk3ca  group       settled     What a norm is, and what it is not  (10)
+    b84783  group       settled     A norm's text, and norms not seen  (12)
+    twvmnp  group       settled     Issuer, citation, kind and the profile  (8)
+    vded6f  group       settled     Instrument, version and portion  (9)
+    08sz7b  group       settled     The copy, correction and history  (10)
+    r7ysv9  group       settled     Period, and what was in force on a date  (12)
+    f30ynk  group       settled     Force, per provision  (6)
+    ysv799  group       settled     Relations between norms  (7)
+    jhbw0m  group       settled     Who sees a norm, and what cites it  (5)
+
+13fwm1  rule · settled   The tally is bounded and publishes its bound
+  in: The work › Finding › Full-text search › The tally on a passage answer (9q8thz): The counts every passage answer carries of the scope's captures by content-axis state, so an answer says what in its scope was never read.
+  why: "A number that looks like a census and is a sample is worse than a smaller number that says what it is."
+  | The tally is bounded and publishes its bound.
+
+1vwyqn  group · settled   Who may write a norm
+  in: Shared core
+  | Only a member declares or adopts a norm; the machine and members may propose. What a proposal is, how it becomes a norm, and the member's own reason for holding the government to it.
+    s291f9  rule        settled     A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
+    yqgj9c  rule        settled     The declaring or adopting member states in their own words why the team holds its government to the norm
+    bfd6v7  rule        settled     Relations, forces, adoptions, impositions and treatments are each recorded by a member's act
+    mfmh17  design      settled     Declaring a norm, and entering one cited or not found
+
+2eqym1  rule · settled   A cited entry records the passage that cites it, and a not-found entry records the search made
+  in: The dimensions › Norms › Shared core › A norm's text, and norms not seen (b84783): A norm used as a measure is held with a capture of its own text. A norm whose text is not held is entered as cited or not found: a fact a finding may state, never a measure.
+  | A cited entry records the passage that cites it. A not-found entry records the search made: the places searched, any records request, and its answer.
+
+2g8cqe  rule · settled   A norm is a record object of its own type, with history, audit and export
+  in: The dimensions › Norms › Shared core › What a norm is, and what it is not (sxk3ca): What a norm is, what it is held as, and what is not a norm; what nothing in the norms judges; and how a norm is worded to members.
+  | A norm is a record object of its own type, with history, audit and export.
+
+3by4rc  convention · settled   Measure
+  in: A norm's text, and norms not seen
+  | A norm whose own text is held. Only a measure can be used to judge an act.
+
+3nfd2b  rule · settled   Norms that share an instrument key are its versions
+  in: The dimensions › Norms › Shared core › Instrument, version and portion (vded6f): One work and its versions: how an instrument's key is composed, what makes norms versions of one instrument, and how a portion and what it requires are held as quoted text.
+  | Norms that share an instrument key are its versions.
+
+3ztqd4  rule · settled   Each fact has one owner, and the one-owner rule is a check at the record's gate
+  in: The dimensions › Shared rules › A dimension's facts (kxjqs9): Every dimension holds facts read out of the record; what each fact must carry is the same in all of them. What every fact in a dimension carries and how it is held: its basis and grade, the one of the record's own scales it is graded on, its one owner checked at the record's gate, the profile data it is read through, and who may see it. The record's own rules on grades, undetermined answers and absence lie over these.
+  why: A rule that depends on each writer remembering it is not a rule; a check at the gate holds for every writer.
+  | Each fact has one owner. Every one-owner rule is a check at the record's gate, not a writer's convention.
+
+4dtcrr  rule · settled   Only a member declares a norm, and nothing a machine writes is a norm
+  in: Who may write a norm
+  | Only a member declares a norm. Nothing a machine writes is a norm.
+
+5cajqx  rule · settled   A reading-room or paywalled standard's text is kept inside the team
+  in: The dimensions › Norms › Standards › Access, copyright and sight (mrx7vt): How a standard's text may be had and shown: its access recorded, its text taken only by a member's own act and kept inside the team, and only relied-on passages published.
+  | That text is kept inside the team. It is answered to no caller that is not a member.
+
+5fyehr  rule · settled   An extent outside its document is refused by name, with the figure in the refusal
+  in: The work › Content and extraction › Content: the unit the record points at › Extent › Whether an extent lies inside its document (1eepkt): What is refused, accepted or admitted as undetermined when an extent is tested against the document it names.
+  | An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.
+
+5g138k  rule · settled   To a member and in a case, laws, standards, policies and judgments are four dimensions over one shared core
+  in: What a norm is, and what it is not
+  | Laws, standards, policies and judgments are four dimensions. To a member and in a case they are four; each is a thin layer over the norms' shared core and adds only what is its own.
+
+5zrp9d  group · settled   Whether a norm binds a body
+  in: Shared core
+  | Whether a norm binds a body on a date is computed from the record, never stored and never taken from a proposal. A norm binds by issue, adoption, incorporation or a recorded imposition; otherwise a policy or a standard is a labeled benchmark and a law is undetermined.
+    g6tgnw  convention  settled     Binds
+    btmf2m  convention  settled     Imposition
+    0b5p2p  rule        settled     Whether a norm binds a body on a date is computed from the record, never stored and never taken from a proposal
+    np67qm  rule        settled     The binding answer is binds, benchmark or undetermined, each naming what it rests on
+    m2h4y2  rule        settled     A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+    ajxk3v  rule        settled     The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+    qnyhyj  group       settled     Benchmarks, and whom a norm binds  (7)
+
+81qzj2  rule · settled   Nothing captured is read, searched, cited or published until it has a file safety verdict
+  in: The work › Intake and capture › File safety › The capture gate (rz2dje): Capture is unconditional; use waits for a file safety verdict.
+  | Nothing captured is read, searched, cited or published until it has a file safety verdict.
+
+8qs4rb  rule · settled   A proposed norm is stored apart, labeled with its proposer, and never read as a norm
+  in: Who may write a norm
+  | A machine, or a member, may propose a norm. A proposal is stored apart, labeled with who proposed it and whether it is machine work, and is never read as a norm.
+
+8vc2p7  rule · settled   Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  in: The work › Finding › Visibility of search and of looks (7njwwk): Every search statement carries one gate built from the viewer, so what a viewer may not see is neither shown nor disclosed by a count, an order or an absence. The same fence applies to the log of looks.
+  | Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.
+
+a7ncz0  design · settled   The id grammar
+  in: Common ground › The record › One write path and its checks › Identity (9d70sm): Everything that points at an object points at its id, so an id that changed or was reused would break every reference. Every bundle's canonical id: how it is assigned, what it is, what its parts promise, and what may never be done with it.
+  why: Ids must be checkable mechanically, so their grammar is fixed in one place.
+  | An id is a type prefix, the creation year, a zero-padded sequence and a frozen slug, for the first record types (inquiry, action); later record types (action plans, standards, conformance findings, consequences, escalations) have prefixes of their own, and the ids of information, projects, cases, drafts, standing intent (watches, named requests, sweeps, follows) and some others are opaque and "minted only by the act that creates them". A new slug is two to six lower-case words. An id already written is read as valid whatever its slug's length: its slug is one or more lower-case words of letters and digits joined by hyphens, as the grammar it was written under allowed, and it is never refused or rewritten for its length. The grammar in force is the grammar package's own vocabulary, which is wider than this outline. `focus` and `problem` are legacy spellings of `inquiry`: a legacy `focus` document is read as an inquiry and validated against the grammar it was written under, and no new document is written as `focus`.
+
+c5jc81  rule · settled   A dimension's fact is graded on the capture, connection or testimony scale
+  in: A dimension's facts
+  why: These are strength's three axes; a fact a member witnessed needs a scale of its own, not another's.
+  | A dimension's fact is graded on one of three scales: capture, for a fact read from a document; connection, for a relationship; and testimony, for a member's firsthand account, always graded D and labeled with its author. Subject match is retrieval's, and a derivation cap bounds a grade without being one.
+
+d369t4  rule · settled   A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
+  in: The copy, correction and history
+  | A declaration is never edited. A correction is a new norm that supersedes the old one, and both name the link.
+
+dcw5xt  rule · settled   An id carries no count and is never issued again
+  in: Common ground › The record › Sight, confidentiality and the fence › What a count, an id or a link may disclose (804c3j): A number or a gap can disclose a hidden project as surely as its name. Counts, ids and reverse links are taken through the caller's own sight.
+  why: A sequential id would let a caller count what they cannot see.
+  | An id for anything some caller may be refused sight of (a project, a case, a draft, a review copy, a task) carries no count. It is drawn at random, and once drawn is never issued again, whatever is later purged.
+
+dt3xpm  rule · settled   A proposal becomes a norm only by a member's adopting act, and at most once
+  in: Who may write a norm
+  | A proposal becomes a norm only by a member's adopting act. A proposal is adopted at most once.
+
+efsctg  convention · settled   Force, of a provision
+  in: The dimensions › Norms › Shared core › Force, per provision (f30ynk): What one provision's own words say of it, held per provision, taken only from those words, proposed by the machine and confirmed by a member.
+  | What one provision's own words say of it: requires, recommends or allows; for a policy, mandatory or discretionary.
+
+fxd85v  design · provisional   Another package's handle may join a transaction open in the same scope
+  in: Architecture › Storage and scale › What the split asks of the kernel contracts (azre2v): The store, the record and authority each promise something about scope; if those promises are written for one database, every package built on them is reopened when level 2 arrives. What the kernel's contracts promise so that the record can be split without any package noticing. The package entries implement these.
+  | A transaction open on one package's handle may be joined by another package's handle in the same scope, and for a project scope the same project, so the owner's writes, the record's bundle and provenance's register land in one commit. Each package still writes only its own tables through it, and a handle in another scope cannot join.
+
+g89895  rule · settled   Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+  in: Whether an extent lies inside its document
+  | Where the record cannot check a bound, the reference is admitted and says so in one fixed shape: undetermined, at which level, and why.
+
+gqk82v  rule · settled   Relations between norms are cited, graded claims, walked only in the one bounded exploration
+  in: The dimensions › Norms › Shared core › Relations between norms (ysv799): Relations between norms are of two closed sets, temporal and referential, each recorded by a member's act and citing a passage; they are answered only to a viewer who may see both ends, and walked only in the one bounded exploration.
+  | Relations between norms are claims about the world, cited and graded. They are walked only inside the one bounded exploration, as of a date, with the weakest hop governing.
+
+hkb7fs  rule · settled   The one exception to a norm's team-wide sight is a policy captured from confidential material
+  in: The dimensions › Norms › Shared core › Who sees a norm, and what cites it (jhbw0m): A norm is team-wide, with one exception; the record answers what cites a norm. What a determination asks of a norm is under Action › Determinations.
+  | The one exception to a norm's team-wide sight is a policy captured from confidential material.
+
+j3f7kz  rule · settled   A norm is team-wide, and public law is shared by every project
+  in: Who sees a norm, and what cites it
+  | A norm is team-wide: every member sees it. Public law is shared by every project.
+
+j69h1r  rule · settled   An export carries every declared table by its export class, naming what travels without rows
+  in: Common ground › The parties › Teams › Export and leaving › What an export carries, and how it is checked (k3t5xz): What a full export of the working record takes and leaves out, how it travels in pages with its own manifest, how each side checks it, and how it can be rendered in open standards.
+  | The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  open questions: 1
+
+jkdhqp  rule · settled   Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+  in: The dimensions › Norms › Shared core › Whether a norm binds a body › Benchmarks, and whom a norm binds (qnyhyj): A policy or standard that does not bind a body is held and shown as a labeled benchmark, and a departure from it is a comparison; a law is never a benchmark by default. Every norm's read lists whom it binds and the commitments made to it under contracts.
+  | Where nothing puts it in force for the body, a policy (a commitment included) or a standard is a benchmark, labeled "not binding on" the body.
+
+jppjc8  rule · settled   A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  in: The dimensions › Norms › Policies › Policies from confidential material (m84at6): The one exception to a norm's team-wide sight: a policy captured from confidential material keeps that material's sight until an owner releases it, or until a published case carries it.
+  | A policy whose text was captured from confidential material (a hidden project, a source's material) keeps that material's sight: where the material is limited to several projects, so is the policy, those its capturer can't see included, and the capturer is not told of them. To any other viewer it is answered exactly as an absent norm, and is counted nowhere. An owner of that project may release it to the team, with a reason; a release is never undone.
+
+kz2nzc  rule · settled   A provision holds at most one confirmed force, withdrawn with a reason before a new one
+  in: Force, per provision
+  | A provision holds at most one confirmed force. A correction withdraws it, with a reason, before a new one.
+
+m1nrdd  rule · settled   An imposition binds from the imposing law's own in-force date
+  in: Whether a norm binds a body
+  | An imposition binds from the imposing law's own in-force date.
+
+mbtpr6  rule · settled   A norm is held as content in the record, with its own words, citation, kind, issuer, origin and period
+  in: What a norm is, and what it is not
+  | A norm is held as content in the record: its own words as captured, with its citation, kind, issuer, where it comes from, and its period.
+
+p3t6zb  group · settled   Shared rules
+  in: The dimensions (afsa6h): The dimensions are shared by every inquiry; their common rules are stated once. What an inquiry draws on: time and events, organizations and people, ties, money, obligations, contracts, analysis, and the norms. The shared rules hold for every dimension and lie over each.
+  why: The "every dimension" block was restated in five specs.
+  | What holds for every dimension, stated once: each dimension links here rather than restating it.
+    kxjqs9  group       settled     A dimension's facts  (6)
+    0x98km  group       settled     Background work and shared packs  (3)
+    n8vd7r  group       settled     Signals and rankings  (3)
+
+p80hn5  rule · settled   A fact from a public document follows that document's visibility
+  in: A dimension's facts
+  why: A fact can be no more hidden, and no more open, than the document it was read from.
+  | A fact read from a public document follows that document's visibility. What a hidden project holds of testimony and hypotheses stays fenced and uncounted, as the record's rules on the shared evidence say.
+
+pb1xbd  rule · settled   Otherwise a law's binding is undetermined, and a law is never a benchmark by default
+  in: Whether a norm binds a body
+  | Otherwise a statute, regulation, ordinance or court decision is undetermined: "whether this law binds the body is not recorded". A law is never a benchmark by default.
+
+pegwa2  rule · settled   An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+  in: The dimensions › Norms › Shared core › Period, and what was in force on a date (r7ysv9): When a version was in force, what its period rests on, and the read that answers whether a norm was in force on a date: four answers, each with its reason, and undetermined wherever the record cannot decide.
+  | An adopted amendment, repeal, renumbering or recodification bounds the period of the version it acts on, at its effective date.
+
+qczjb6  design · settled   What members read of a norm
+  in: What a norm is, and what it is not
+  | Every read of a norm is worded from the record, never from a caller:
+  | 
+  | - **A force:** "Requires", "Recommends", "Allows"; for a policy "Required" or "At the discretion of" the holder, with "criteria stated" or "no criteria stated", always beside the provision's own words.
+  | - **Binding:** that the norm binds the body, or "Benchmark · not binding on" the body.
+  | - **Held state:** "Cited, not seen", with who cited it and where; "Looked for, not found", with the searches made.
+  | - **A confidential policy:** "Not public", with whose it is to release.
+  | - **Access:** "Free to read", "Reading room only", "Behind a paywall".
+  | 
+  | Members see "requirement" for one thing a norm requires. No label calls a law or a policy a "standard"; "standard" is said only of a code.
+
+qtcrnm  rule · settled   Every version seen is kept, resting on an enactment or on two differing captures of one address
+  in: The copy, correction and history
+  | Every version seen is kept. A version may rest on an enactment, or on two held captures of one address whose texts differ.
+
+re06jy  rule · settled   A target is a norm with a metric, a threshold, a period and the body's own definition of the metric
+  in: The dimensions › Norms › Policies › Commitments and a body's own targets (79a6pa): A commitment is a policy once it is confirmed in writing or stated publicly; a body's own measurable target is a commitment, and whether it was met is a calculation.
+  | A target is a norm with a metric, a threshold, a period, and the body's own definition of the metric or "no definition stated". A member adopts the definition.
+
+rf0twj  rule · settled   Every read of a norm carries who declared it and when
+  in: The copy, correction and history
+  | Every read carries who declared the norm and when.
+
+rp75ea  rule · settled   A norm is a measure only when its text is held and the viewer may read it, and whatever judges an act asks that first
+  in: A norm's text, and norms not seen
+  | A norm is a measure only when its text is held and the viewer may read it. Any part of the system that judges an act against a norm asks first whether it is a measure.
+
+rqchgn  group · settled   What the machine may do in a dimension
+  in: Shared rules
+  why: In every dimension the machine does the reading and the member does the deciding; the line between them is drawn once.
+  | The machine's part and the member's in every dimension: who acts, how the machine's words are kept apart until a member keeps them, and when the machine may read facts out of documents.
+    vf1wqe  rule        settled     The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+    ab57jr  rule        settled     Machine words are labeled as the machine's until a member keeps them
+    25zm7h  rule        settled     Extraction of facts is targeted, never a sweep of every reading
+    vdpzs8  rule        open        How targeted extraction meets derivation at admission
+
+v2aghh  design · settled   A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+  in: Architecture › Tables and exposure (pz1dba): Which package owns each table and how others reach it.
+  why: Sight stays where it is judged, in the owner; an index over hidden facts would be a second path to them.
+  | Each dimension declares what a search may ask of it, by words, entities, documents, dates and its own fields, and answers with its records as this caller may see them. A record resting on anything the caller may not see is left out whole and never counted; one whose field is undetermined is shown as undetermined, not dropped. Until a dimension declares this, a search names it as not searched. An event rests on each document that states it by itself, so it is found through any the caller may see. How a dimension is asked is `kernel/dimension`'s, and how its answer is judged is `found/query`'s.
+
+vnbvjn  rule · settled   A body's own measurable target is a policy, a commitment, carrying its metric, threshold and period
+  in: Commitments and a body's own targets
+  | A body's own measurable target is a policy (a commitment), carrying its metric, threshold and period. A commitment, a policy or a standard may carry a target, and the rules on targets apply wherever it is held.
+
+vnn0g9  rule · settled   The records about norms are append-only, and a wrong one is withdrawn with a reason
+  in: The copy, correction and history
+  | Declarations, supersessions, proposals, adoptions, relations, court links, treatments, forces and in-force-through records are append-only. A declaration is corrected only by supersession. A relation, link, treatment, force or in-force-through record that is wrong is withdrawn with a reason, kept with who, when and why.
+
+vq90gy  package · settled   `substrate/norm-binding`: whom a norm binds
+  in: Architecture › Packages and their contracts › Substrate packages › The norms: a shared core with thin layers (kp42a9): Laws and regulations, standards, policies and judgments are four dimensions to a member and in a case, and one interface to the code that measures conduct: one package owns their shared shape and storage and alone registers the dimension; one above it holds whom a norm binds and what is proposed of norms; and four thin packages each register their kinds with it, write through it, and own what is particular to them. The layers' relationship kinds keep the prefixes `law_` and `court_`, so that no kind name collides with another owner's.
+  why: Together with `substrate/norms` it passes the size that a contract is held to.
+  | Whether a norm binds a body: its adoptions, what was imposed, the benchmarks declared, and the commitments made under contracts; and what is proposed of norms. The norm, its words and when it was in force are `substrate/norms`'. It fills the norms core's slot for what stands beside a norm, and `substrate/obligations` registers with it the read of commitments made under contracts.
+  properties: tier=substrate (from prhh8k)
+
+w039b7  rule · settled   A norm is superseded by at most one norm
+  in: The copy, correction and history
+  | A norm is superseded by at most one norm.
+
+x1q2wf  rule · settled   A relation is answered only to a viewer who may see both of its ends
+  in: Relations between norms
+  | A relation is answered only to a viewer who may see both of its ends. Otherwise it is neither answered nor counted.
+
+xcrk91  package · settled   `substrate/norms`: the shape all four norms share
+  in: The norms: a shared core with thin layers
+  why: The links across dimensions (a law's incorporation of a code, a court's requirement, a policy that implements a law) and whether a norm binds, which walks all of them, are why the core must be shared.
+  | Owns the shape all four norms share and its storage: identity, citation, issuer, period, what was in force on a date, per-provision force, relations and overrides. It alone registers the norms' dimension with `kernel/dimension` and holds every norm: the shared shape in named columns, and each kind's own detail as one value that the layer registering the kind validates. It answers the kind-blind questions its consumers ask of a norm itself: read, in force. The four thin packages register their kinds with it and write through it. Whom a norm binds, and what is proposed of norms, is `substrate/norm-binding`'s, which takes a proposed norm, force or relation up through it, in one commit. The composition root registers with `substrate/calendar` its read of what was in force.
+  properties: tier=substrate (from prhh8k)
+
+xxjdjy  rule · settled   Whether a target was met is a calculation, and the norm holds the target and never computes it
+  in: Commitments and a body's own targets
+  | Whether a target was met is a calculation. The norm holds the target and never computes it.
+
+y2yw7h  rule · settled   Relations between norms are of two closed sets, never mixed in one list or one read
+  in: Relations between norms
+  | Relations are of two closed sets, kept apart and never mixed in one list or one read.
+
+y9gv9v  rule · settled   The referential set: refers to, defines, excepts, implements, incorporates
+  in: Relations between norms
+  | The referential set: refers to, defines, excepts, implements, incorporates.
+
+yg1mnz  rule · settled   The temporal set: amends, repeals, renumbers, recodifies
+  in: Relations between norms
+  | The temporal set: amends, repeals, renumbers, recodifies.
+
+z4fbdh  rule · settled   A proposal with no captured text is adopted as a measure only once a member names its text
+  in: A norm's text, and norms not seen
+  | A proposal may be stored with no captured text. It cannot be adopted as a measure until a member names its captured text. A member may adopt it as cited instead.
+
+zvg7vw  rule · settled   Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+  in: The work › Action › Opposition, holds and what stays inside › Litigation holds (rxpkca): A member's act that stops anything it names from being purged, published on a schedule or cleared, and the notice members are given.
+  | Any member who can see an action, an entry, a case or a project may place a litigation hold on it with a reason, and a member may release it the same way. A hold on a project covers the records that name it as their focus. It also covers a policy captured from that project's confidential material. Every hold covers what prompted it as well, with its document, such as a lawyer's letter that nobody had filed under the action, or a filing on a case's public docket; and the notices recorded as sent about the hold.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record

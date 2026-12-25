@@ -1,0 +1,10 @@
+ *  `renditions-copies` makes a cleaned copy of every document that needs one as soon as the document is in use, whether or
+ *  not anybody relies on it; makes a photo's copy that its mark's act was stopped before making; and removes the copies
+ *  no row names. It takes a claim, which expires by itself, before it makes one, writes the row that says a copy is
+ *  made last, and tries one whose failure may pass at most three times within an hour, each wait longer than the last,
+ *  and then once a day. With nothing to do it wants no wake. */
+// canon:m7q03v — What hangs on the alarm
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+// canon:18rb1g — The marker that says a piece of work is complete is written last
+// canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start

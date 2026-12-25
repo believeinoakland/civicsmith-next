@@ -1,0 +1,138 @@
+(node:11865) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+nzpr2d8jd  flaw  holdCheck  (open)
+  from: report by a11-notices 2026-12-24T23:16:14.185Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C1).
+      
+      What goes wrong: What belongs to no project escapes every litigation hold: of a follow, a question, a plan or a standing request of no project it answers that no hold covers it, so a confidential expunging goes through. This holds for the expungings of slice/following and slice/operations too, which ask it and need no change of their own.
+      
+      What it breaks: 5qbxm3: what belongs to no document, project, action or case counts as covered while any hold stands.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/action-build.md, section 5, C1.
+
+ndrs78cyg  flaw  releaseHold  (open)
+  from: report by a11-notices 2026-12-24T23:16:14.518Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C6).
+      
+      What goes wrong: Any member who may see what a hold is on may release it for good, somebody who was let in only to look (`registerOpened`) included.
+      
+      What it breaks: The contract's own promise of `registerOpened`, that it opens no act. zvg7vw speaks of whoever can see the thing, by the project's own sight.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/action-build.md, section 5, C6.
+
+nk3xv3mer  flaw  remindMe  (open)
+  from: report by a11-notices 2026-12-24T23:16:14.904Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C7).
+      
+      What goes wrong: A reminder whose date was met after it came can't be ended: its To-do leaves by this act, which refuses `clock_settled`.
+      
+      What it breaks: Its own promise that it answers a reminder that came.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/action-build.md, section 5, C7.
+
+n5w9a03y0  flaw  startActions  (open)
+  from: report by a11-notices 2026-12-24T23:16:15.226Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C9).
+      
+      What goes wrong: Nothing tells capture that an entry rests on a document that is about to be limited: the package offers no reader of what rests on it.
+      
+      What it breaks: 72kdx3.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/action-build.md, section 5, C9.
+
+nn8yq0343  flaw  takeBackEntry  (open)
+  from: report by a11-notices 2026-12-24T23:16:15.550Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C11).
+      
+      What goes wrong: A reply recorded by mistake stays the product of a step after it is taken back: slice/steps ties it for good and is not told.
+      
+      What it breaks: Its own promise that the entry "counts for nothing from then on".
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/action-build.md, section 5, C11.
+
+nrc1mh7ag  flaw  RemovedUnderHold  (open)
+  from: report by a11-notices 2026-12-24T23:44:43.866Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C3).
+      
+      What goes wrong: It says in which project something was removed under a hold, and not what the hold was asked of, so whose hold it was can't be found and its placer can't be told.
+      
+      What it breaks: 5qbxm3.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/action-build.md, section 5, C3.
+
+n90awym4h  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/action/contract.ts ((file)), packages/slice/action/contract.ts ((file))
+
+n0kawkytq  contract  kernel/authority.expungeWords, WordsItem, authorityWordsExpungedUnderHold  (open)
+  from: report by ci 2026-12-25T03:00:26.262Z
+      In the contract of xr1qja:
+      Its author says who must act, and how (merge fcc789f06224): `kernel/authority` `expungeWords`, `WordsItem`, `authorityWordsExpungedUnderHold` -> `slice/action`: the feed names a project always, and what was written about a member is told by `memberWordsExpungedUnderHold` of `kernel/members`, a second feed, which names none and has a position of its own type; read both.
+      
+      authorityWordsExpungedUnderHold, changed.
+      Before:
+      /** Takes authority's hold, a position to read after (`null` for the start) and a limit, of which at most 200 count, and * returns the acts that expunged words here while a litigation hold covered them, or could not be asked, in order, each * once however many words it took, for the package that keeps the holds, which alone can tell the hold's placer and the * administrators: the project, `null` for words about a member; the ground, by whom and when; and never which words. * `next` is the position to read the next page after (the one given, when none is returned). Internal: it applies no * sight. */ export const authorityWordsExpungedUnderHold: ( root: AuthorityRoot, after: WordsExpungedPosition | null, limit: number, ) => { readonly expunged: readonly { readonly position: WordsExpungedPosition; readonly project: Id<string> | null; readonly ground: ExpungeGround["ground"]; readonly by: Actor; readonly at: Instant; readonly hold: "in_place" | "unknown"; }[]; readonly next: WordsExpungedPosition | null; };
+      After:
+      /** Takes authority's hold, a position to read after (`null` for the start) and a limit, of which at most 200 count, * and returns the acts that expunged words here while a litigation hold covered them, or could not be asked, in * order, each once however many words it took, for the package that keeps the holds, which alone can tell the hold's * placer and the administrators: the project, the ground, by whom and when; and never which words. `next` is the * position to read the next page after (the one given, when none is returned). Internal: it applies no sight. */ export const authorityWordsExpungedUnderHold: ( root: AuthorityRoot, after: WordsExpungedPosition | null, limit: number, ) => { readonly expunged: readonly { readonly position: WordsExpungedPosition; readonly project: Id<string>; readonly ground: ExpungeGround["ground"]; readonly by: Actor; readonly at: Instant; readonly hold: "in_place" | "unknown"; }[]; readonly next: WordsExpungedPosition | null; };
+      
+      expungeWords, changed.
+      Before:
+      /** Takes the words to expunge and a ground, and removes them for good through `kernel/store`, leaving a tombstone, the * act they stood beside, who did it and when (rule: words beside an act). A vote whose reason went still counts. Where * the stake a project declares now goes, it declares none, and the watcher of stakes is told. An owner's reason for * closing a project is a word of its history's entry. * * Admitted to the session of a member who holds contribute, for words they may read, their own or another's; those of * open votes to an owner, and a member's to an administrator. It asks for the member's password. Under a litigation * hold, or while it can't be told whether one stands, the confidential ground is refused and the other three go on: a * hold on the project, or any hold in the team for words about a member. A lawful demand is only of a kind an active * profile lists. An export already taken is beyond reach. Rung: terminal; it can never be undone. */ export const expungeWords: Op< { readonly item: WordsItem; readonly ground: ExpungeGround }, { readonly expunged: true }, | ArgumentsMalformed | NotASession | CapabilityMissing | ProjectAbsent | NotAnOwner | NotAnAdministrator | MemberAbsent | NothingToExpunge | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown, "authored" >;
+      After:
+      /** Takes the words to expunge and a ground, and removes them for good through `kernel/store`, leaving a tombstone, the * act they stood beside, who did it and when (rule: words beside an act). A vote whose reason went still counts. * Where the stake a project declares now goes, it declares none, and the watcher of stakes is told. An owner's reason * for closing a project is a word of its history's entry. * * Admitted to the session of a member who holds contribute, for words they may read, their own or another's; those of * open votes to an owner. It asks for the member's password. Under a litigation hold on the project, or while it * can't be told whether one stands, the confidential ground is refused and the other three go on. A lawful demand is * only of a kind an active profile lists. An export already taken is beyond reach. Rung: terminal; it can never be * undone. */ export const expungeWords: Op< { readonly item: WordsItem; readonly ground: ExpungeGround }, { readonly expunged: true }, | ArgumentsMalformed | NotASession | CapabilityMissing | ProjectAbsent | NotAnOwner | NothingToExpunge | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown, "authored" >;
+      
+      WordsItem, changed.
+      Before:
+      /** Which words to expunge: those an answer named, of a project; the reasons of every open vote on an owner of a project, * or on one who may become an owner, which no answer gives; or of a member, the reasons for each change of their status * and for each vote to remove them as an administrator, which leave only in an administrators' export. */ export type WordsItem = | { readonly project: ProjectId; readonly words: WordsId } | { readonly project: ProjectId; readonly votesOn: Actor } | { readonly member: Actor };
+      After:
+      /** Which words to expunge: those an answer named, of a project; or the reasons of every open vote on an owner of a * project, or on one who may become an owner, which no answer gives. Those written about a member are * `expungeMemberWords`' of `kernel/members`. */ export type WordsItem = { readonly project: ProjectId; readonly words: WordsId } | { readonly project: ProjectId; readonly votesOn: Actor };
+
+nmqkbtvdv  requirement  8tgk19  That a hold covers what prompted it, and the notices about it, is not built  (open)
+  change cfc11wdxt: Harvest map §6 item 598 (a) (Bob, 25 December 2026, "As recommended." on qnyhe57s7): a litigation hold also covers what prompted it, and the notices about it.
+  new entry:
+    title:
+      That a hold covers what prompted it, and the notices about it, is not built
+    kind:
+      rule
+    standing:
+      open
+    status:
+      current
+    body:
+      That a litigation hold also covers what prompted it, with its document, and the notices recorded as sent about it, is ruled and not built. No code keeps litigation holds yet.
+  cited at: (nowhere in this package)
+
+nneeqyyyj  requirement  zvg7vw  Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way  (open)
+  change cfc11wdxt: Harvest map §6 item 598 (a) (Bob, 25 December 2026, "As recommended." on qnyhe57s7): a litigation hold also covers what prompted it, and the notices about it.
+    body before:
+      Any member who can see an action, an entry, a case or a project may place a litigation hold on it with a reason, and a member may release it the same way. A hold on a project covers the records that name it as their focus. It also covers a policy captured from that project's confidential material.
+    body now:
+      Any member who can see an action, an entry, a case or a project may place a litigation hold on it with a reason, and a member may release it the same way. A hold on a project covers the records that name it as their focus. It also covers a policy captured from that project's confidential material. Every hold covers what prompted it as well, with its document, such as a lawyer's letter that nobody had filed under the action, or a filing on a case's public docket; and the notices recorded as sent about the hold.
+  cited at: packages/slice/action/contract.ts (CaseReader), packages/slice/action/contract.ts (HoldOnAsked), packages/slice/action/contract.ts (HoldOn), packages/slice/action/contract.ts ((file)), packages/slice/action/contract.ts ((file))
+
+na19nd85d  contract  substrate/calendar.DueAsk  (open)
+  from: report by ci 2026-12-25T05:49:59.490Z
+      In the contract of q31m4r:
+      Its author says who must act, and how (merge b55dd8e0133a): `substrate/calendar` `DueAsk` -> `slice/action`: `ClockBasis` now takes in a day that a law or an order states itself (`basis` `rule` with `statedBy` `law`, the day as its `anchor`, and `cites`), and one that a report recommends or a contract states (`basis` `commitment` with `statedBy` `report` or `contract`). Two comments are untrue of these: that of `ClockBasis`, that a rule comes by its key in a profile alone and a commitment is a body's own; and that of `ClockAsked`, "The date is never given for a rule: it is worked out", which holds only of a rule named by its key, a day that a law or an order states being given as its `anchor`. Mend both, and say in the contract what `stateClock` asks before it takes a day as law's, as `substrate/obligations` does, since calendar takes the asker's word and a contract's date is law's only where a law or an order makes it so (`008vds`); that a records request's date still names its law (`LawMissing`); and that `ClockShown.lawSets` is the due date's own `lawSet`.
+      
+      DueAsk, changed.
+      Before:
+      /** What a due date is counted from, by its basis kind: a rule (the profiles' or another's, by its key in the * jurisdiction's deadlines, from an anchor that is a date or an event's when, on an office's calendar or at a venue, * or `null` for the jurisdiction's own calendar); the body's own stated date with its citation; the team's own date; * or a lead before an event, with why. */ export type DueAsk = | { readonly basis: "rule"; readonly rule: string; readonly anchor: { readonly at: When } | { readonly event: EventId }; readonly office: EntityId | Venue | null; } | { readonly basis: "commitment"; readonly date: When; readonly cites: CitedPassage } | { readonly basis: "window"; readonly date: When } | { readonly basis: "dependency"; readonly precedes: EventId; readonly lead: Lead; readonly why: string };
+      After:
+      /** What a due date is counted from, by its basis kind: a rule (the profiles' or another's, by its key in the * jurisdiction's deadlines, from an anchor that is a date or an event's when, on an office's calendar or at a venue, * or `null` for the jurisdiction's own calendar); a day that a law or an order states itself (`statedBy` is `law`), * which is a rule's too, its `anchor` being that very day, from which nothing is counted, with its citation; the body's * own stated date with its citation; a day that a report recommends (`statedBy` is `report`) or a contract states * (`contract`), told as the report's or the contract's and set by no law, with its citation; the team's own date; or a * lead before an event, with why. * * That what is cited is a law, an order, a report or a contract is the asker's word: calendar holds no source of a * duty, and whoever holds the duty judges it. */ export type DueAsk = | { readonly basis: "rule"; readonly rule: string; readonly anchor: { readonly at: When } | { readonly event: EventId }; readonly office: EntityId | Venue | null; } | { readonly basis: "rule"; readonly statedBy: "law"; readonly anchor: { readonly at: When }; readonly cites: CitedPassage; } | { readonly basis: "commitment"; readonly date: When; readonly cites: CitedPassage } | { readonly basis: "commitment"; readonly statedBy: "report" | "contract"; readonly date: When; readonly cites: CitedPassage; } | { readonly basis: "window"; readonly date: When } | { readonly basis: "dependency"; readonly precedes: EventId; readonly lead: Lead; readonly why: string };

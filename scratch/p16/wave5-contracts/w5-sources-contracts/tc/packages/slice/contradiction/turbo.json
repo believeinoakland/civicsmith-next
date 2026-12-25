@@ -1,0 +1,41 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": ["$TURBO_EXTENDS$", "!test/**/{deciding,leaving,pairing,questions}.{test,cases}.ts"]
+    },
+    "test:leaving": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{contradiction,deciding,declared,hidden,judging,pairing,projects,questions,shapes,starting,telling}.{test,cases}.ts"
+      ]
+    },
+    "test:pairing": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{contradiction,deciding,declared,hidden,judging,leaving,projects,questions,shapes,starting,telling}.{test,cases}.ts"
+      ]
+    },
+    "test:deciding": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{contradiction,declared,hidden,judging,leaving,pairing,projects,questions,shapes,starting,telling}.{test,cases}.ts"
+      ]
+    },
+    "test:questions": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{contradiction,deciding,declared,hidden,judging,leaving,pairing,projects,shapes,starting,telling}.{test,cases}.ts"
+      ]
+    }
+  }
+}

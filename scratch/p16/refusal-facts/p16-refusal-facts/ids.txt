@@ -1,0 +1,10 @@
+intake/acquisition PlaceOutside nnht6tt7j
+slice/content PlaceOutside nc9mbjwqb
+slice/registers StatementMalformed ndq3mkvfv
+substrate/analysis TextMalformed n1wwcd62w
+substrate/judgments NotAJudgment ne9r878gq
+substrate/money TextMalformed nppthsxwd
+substrate/norms DetailRefused njvk2213z
+substrate/obligations TextMalformed nsara9n7a
+substrate/organisations TextMalformed nv3n4x2k5
+substrate/ties TextMalformed nbkrbrtgg

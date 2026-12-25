@@ -1,0 +1,109 @@
+// canon:62q7rj — Your AI
+export async function myAi(state: AiState, ctx: CallContext, { project }: { readonly project: ProjectId | null }) {
+  const no = await notPlaced(state, ctx, project);
+  if (no !== null) return refuse(no);
+  const member = ctx.caller;
+  const own: C.AccountOwner = { kind: "member", member };
+  const waited = await ready(state, ctx, { project, member });
+  const bench = benchOf(state, waited.days);
+  const { catalog } = bench;
+  const serving = byName(ASKED_PARTS, (part): C.ServedBy => {
+    // An act of its own, so no step before it is taken for the payer so far.
+    const act = state.draw("look");
+    const room = { tokens: 1, calls: 1 };
+    const work: Work = { member, answers: member, act, part, use: part, project, isUnattended: false, room };
+    const decided = barred(state, ctx, work, waited) ?? decide(bench, work, { agreed: [], instead: null });
+    return decided.ok
+      ? { served: true, account: lineOf(catalog, decided.held), ai: decided.view.ai }
+      : { served: false, code: decided.code };
+  });
+  const order = orderOf(state, own);
+  const paying = sequenceFor(state, { member, project });
+  return accept({
+    serving,
+    prefers: setting(state, own, "prefers")?.value ?? null,
+    paying: paying.map((held) => lineOf(catalog, held)),
+    ranking: setting(state, own, "ranking")?.value ?? null,
+    budgets: myBudgets(state, catalog, bench.days, member, paying),
+    order,
+    accounts: inOrder(state, own).map((held) => shown(state, catalog, bench.days, held)),
+    removed: removedAccounts(state, own),
+    canAdd: openedTo(state, own)
+      .filter((held) => !order.accounts.includes(held.account))
+      .map((held) => lineOf(catalog, held)),
+    checks: catalog.checksFor(project, member),
+    suggestions: setting(state, own, "suggestions")?.value === true,
+    told: state
+      .rows(sql`SELECT provider, host FROM ${TOLD} WHERE member = ${member} ORDER BY told_at, provider, host`)
+      .map((row) => ({ provider: row.provider as Catalog.AiProviderId, host: row.host as Catalog.AiProviderId })),
+    keptAway: catalog.keptAway(TEAM),
+  });
+}
+
+
+// ---- what was used ----
+
+/** The longest stretch in which every instant is of one local day, whatever the zone: offsets are whole quarters of an
+ *  hour. */
+const QUARTER = 15 * 60_000;
+
+// canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
+export async function aiUse(
+  state: AiState,
+  ctx: CallContext,
+  args: {
+    readonly of: { readonly kind: "mine" } | { readonly kind: "account"; readonly account: C.AiAccountId };
+    readonly from: Catalog.Day;
+    readonly to: Catalog.Day;
+  },
+): Answer<readonly C.UseLine[], C.AccountCode | C.SpanMalformed> {
+  const { of, from, to } = args;
+  const days = await daysFor(state, ctx);
+  let account: string | null = null;
+  if (of.kind === "account") {
+    const held = await accountToSet(state, ctx, of.account, { orRemoved: true });
+    if (!held.ok) return held;
+    ({ account } = held.value);
+  } else if (!isSession(ctx)) return refuse("not_a_session");
+  if (from > to || daysApart(from, to) > SPAN_MAX) return refuse("span_malformed");
+  return accept(linesOf(state, days, account, account === null ? ctx.caller : null, from, to));
+}
+
+function linesOf(
+  state: AiState,
+  days: Days,
+  account: string | null,
+  member: Actor | null,
+  from: Catalog.Day,
+  to: Catalog.Day,
+): readonly C.UseLine[] {
+  const { begins, ends } = days.between(from, to);
+  // The two reads differ only in the index each goes by.
+  const rows =
+    account !== null
+      ? state.rows(
+          sql`SELECT ms / ${QUARTER} AS quarter, account, member, use, ai, cost, currency, COUNT(*) AS calls, SUM(tokens) AS tokens, SUM(tokens IS NULL) AS untold FROM ${AI_CALL}
+            WHERE account = ${account} AND ms >= ${begins} AND ms < ${ends} GROUP BY quarter, account, member, use, ai, cost, currency ORDER BY quarter, account, member, use, ai`,
+        )
+      : state.rows(
+          sql`SELECT ms / ${QUARTER} AS quarter, account, member, use, ai, cost, currency, COUNT(*) AS calls, SUM(tokens) AS tokens, SUM(tokens IS NULL) AS untold FROM ${AI_CALL}
+            WHERE member = ${member} AND ms >= ${begins} AND ms < ${ends} GROUP BY quarter, account, member, use, ai, cost, currency ORDER BY quarter, account, member, use, ai`,
+        );
+  const placed = new Map<number, Catalog.Day>();
+  const dayOf = (row: Row): Catalog.Day => {
+    const quarter = Number(row.quarter);
+    const day = placed.get(quarter) ?? days.of(quarter * QUARTER);
+    placed.set(quarter, day);
+    return day;
+  };
+  return totalsOf(rows, (row) => JSON.stringify([dayOf(row), row.account, row.member, row.use, row.ai])).map(
+    ({ row, totals }) => ({
+      day: dayOf(row),
+      account: row.account as C.AiAccountId,
+      member: (row.member ?? null) as Actor | null,
+      use: row.use as C.AiUse,
+      ai: row.ai as Catalog.AiId,
+      totals,
+    }),
+  );
+}

@@ -1,0 +1,437 @@
+(node:30929) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:30935) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:30935) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: following.cases.ts
+    # Subtest: a member follows a dataset, which stands at once, is read, and stands but once for each project
+    ok 1 - a member follows a dataset, which stands at once, is read, and stands but once for each project
+      ---
+      duration_ms: 1096.324437
+      type: 'test'
+      ...
+    # Subtest: what may not be followed is refused with why
+    ok 2 - what may not be followed is refused with why
+      ---
+      duration_ms: 847.060799
+      type: 'test'
+      ...
+    # Subtest: who may follow, and each act on a follow, are held to the caller's own standing
+    ok 3 - who may follow, and each act on a follow, are held to the caller's own standing
+      ---
+      duration_ms: 602.1099
+      type: 'test'
+      ...
+    # Subtest: a change is written over the version read, keeps what is followed the same, and puts its member behind it
+    ok 4 - a change is written over the version read, keeps what is followed the same, and puts its member behind it
+      ---
+      duration_ms: 631.619538
+      type: 'test'
+      ...
+    # Subtest: a follow ends by itself after its last day, once, and stands again only as a member follows again
+    ok 5 - a follow ends by itself after its last day, once, and stands again only as a member follows again
+      ---
+      duration_ms: 1056.17956
+      type: 'test'
+      ...
+    # Subtest: a follow whose member left pauses, and is read again only once another takes it over
+    ok 6 - a follow whose member left pauses, and is read again only once another takes it over
+      ---
+      duration_ms: 908.25218
+      type: 'test'
+      ...
+    # Subtest: follows are listed by when they are due, those that are not read with why
+    ok 7 - follows are listed by when they are due, those that are not read with why
+      ---
+      duration_ms: 902.992367
+      type: 'test'
+      ...
+    1..7
+ok 1 - following.cases.ts
+  ---
+  duration_ms: 8929.811237
+  type: 'test'
+  ...
+# (node:30935) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: reaching.cases.ts
+    # Subtest: a source that refuses for long is read from an archive, whose older copy tells of no change
+    ok 1 - a source that refuses for long is read from an archive, whose older copy tells of no change
+      ---
+      duration_ms: 2078.799969
+      type: 'test'
+      ...
+    # Subtest: a look our own pacing holds back says so and counts apart from the source's failures
+    ok 2 - a look our own pacing holds back says so and counts apart from the source's failures
+      ---
+      duration_ms: 1003.150721
+      type: 'test'
+      ...
+    # Subtest: a follow whose page the team's own browser stops at says so, apart from the source's failures
+    ok 3 - a follow whose page the team's own browser stops at says so, apart from the source's failures
+      ---
+      duration_ms: 866.107265
+      type: 'test'
+      ...
+    # Subtest: a reading whose browser is away waits for its capture, and settles though the follow was stopped
+    ok 4 - a reading whose browser is away waits for its capture, and settles though the follow was stopped
+      ---
+      duration_ms: 853.141202
+      type: 'test'
+      ...
+    # Subtest: a page that is only an application's shell, and a file held out of use, say so
+    ok 5 - a page that is only an application's shell, and a file held out of use, say so
+      ---
+      duration_ms: 1045.035809
+      type: 'test'
+      ...
+    # Subtest: a policy's watch whose member's browser was never read says so, and is read once another takes it over
+    ok 6 - a policy's watch whose member's browser was never read says so, and is read once another takes it over
+      ---
+      duration_ms: 932.614357
+      type: 'test'
+      ...
+    1..6
+ok 2 - reaching.cases.ts
+  ---
+  duration_ms: 8964.163863
+  type: 'test'
+  ...
+# (node:30935) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: portal.cases.ts
+    # Subtest: a portal's listings are read and nothing they lead to, and each policy is listed, not held, or gone
+    ok 1 - a portal's listings are read and nothing they lead to, and each policy is listed, not held, or gone
+      ---
+      duration_ms: 2491.145035
+      type: 'test'
+      ...
+    # Subtest: a listing whose place an outage takes tells of no policy as gone, and of none anew once it is back
+    ok 2 - a listing whose place an outage takes tells of no policy as gone, and of none anew once it is back
+      ---
+      duration_ms: 1023.425654
+      type: 'test'
+      ...
+    # Subtest: a listing page taken out of a portal, or a prefix, lists nothing any longer, and figures are of what the reader sees
+    ok 3 - a listing page taken out of a portal, or a prefix, lists nothing any longer, and figures are of what the reader sees
+      ---
+      duration_ms: 1055.395684
+      type: 'test'
+      ...
+    1..3
+ok 3 - portal.cases.ts
+  ---
+  duration_ms: 6823.818774
+  type: 'test'
+  ...
+# (node:30935) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: policies.cases.ts
+    # Subtest: a policy held from a public address is watched weekly with no member's act, and each other copy is a version
+    ok 1 - a policy held from a public address is watched weekly with no member's act, and each other copy is a version
+      ---
+      duration_ms: 1596.429049
+      type: 'test'
+      ...
+    # Subtest: no member stops, changes or dates a policy's watch, which ends with the policy, and pauses with its member
+    ok 2 - no member stops, changes or dates a policy's watch, which ends with the policy, and pauses with its member
+      ---
+      duration_ms: 1287.845608
+      type: 'test'
+      ...
+    # Subtest: a policy limited to a project is watched where only that project sees it, and one from no public address is not
+    ok 3 - a policy limited to a project is watched where only that project sees it, and one from no public address is not
+      ---
+      duration_ms: 920.472321
+      type: 'test'
+      ...
+    # Subtest: beside each version stands whether a later one is held in force from between the two, or that its day is not stated
+    ok 4 - beside each version stands whether a later one is held in force from between the two, or that its day is not stated
+      ---
+      duration_ms: 943.029124
+      type: 'test'
+      ...
+    1..4
+ok 4 - policies.cases.ts
+  ---
+  duration_ms: 7167.540615
+  type: 'test'
+  ...
+# (node:30935) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: meetings.cases.ts
+    # Subtest: a look is due before each meeting held or expected of the body named, and none before one canceled
+    ok 1 - a look is due before each meeting held or expected of the body named, and none before one canceled
+      ---
+      duration_ms: 1362.275136
+      type: 'test'
+      ...
+    # Subtest: operations looks at a document before its body's meeting, wherever a watch of it asks for that
+    ok 2 - operations looks at a document before its body's meeting, wherever a watch of it asks for that
+      ---
+      duration_ms: 944.627573
+      type: 'test'
+      ...
+    # Subtest: whose meetings a document is about is said only of what the caller sees, by a rule that counts back
+    ok 3 - whose meetings a document is about is said only of what the caller sees, by a rule that counts back
+      ---
+      duration_ms: 637.723874
+      type: 'test'
+      ...
+    1..3
+ok 5 - meetings.cases.ts
+  ---
+  duration_ms: 4879.975139
+  type: 'test'
+  ...
+# (node:30935) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: plans.cases.ts
+    # Subtest: a member links a watch to a plan and takes the link back, each held to what they see and joined
+    ok 1 - a member links a watch to a plan and takes the link back, each held to what they see and joined
+      ---
+      duration_ms: 923.722373
+      type: 'test'
+      ...
+    # Subtest: once a plan ends its member is asked once, not while another plan relies on the watch, and one answer settles all due
+    ok 2 - once a plan ends its member is asked once, not while another plan relies on the watch, and one answer settles all due
+      ---
+      duration_ms: 669.337267
+      type: 'test'
+      ...
+    # Subtest: where who linked it is gone the owners are asked, and with none of them the administrators
+    ok 3 - where who linked it is gone the owners are asked, and with none of them the administrators
+      ---
+      duration_ms: 733.329057
+      type: 'test'
+      ...
+    # Subtest: an address and a standing question are kept or stopped by their own owners, and a policy's watch is never asked of
+    ok 4 - an address and a standing question are kept or stopped by their own owners, and a policy's watch is never asked of
+      ---
+      duration_ms: 1103.348128
+      type: 'test'
+      ...
+    # Subtest: a duty stays the team's, and only the member who answers is told of it no longer, until they link it again
+    ok 5 - a duty stays the team's, and only the member who answers is told of it no longer, until they link it again
+      ---
+      duration_ms: 906.751487
+      type: 'test'
+      ...
+    1..5
+ok 6 - plans.cases.ts
+  ---
+  duration_ms: 6544.227344
+  type: 'test'
+  ...
+# (node:30935) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: marks.cases.ts
+    # Subtest: a mark is the member's own: read back to them alone, on whatever they may see
+    ok 1 - a mark is the member's own: read back to them alone, on whatever they may see
+      ---
+      duration_ms: 1172.875698
+      type: 'test'
+      ...
+    # Subtest: an item has one open flag, read by whoever sees the item and cleared by any of them who contributes
+    ok 2 - an item has one open flag, read by whoever sees the item and cleared by any of them who contributes
+      ---
+      duration_ms: 852.678262
+      type: 'test'
+      ...
+    1..2
+ok 7 - marks.cases.ts
+  ---
+  duration_ms: 4831.298905
+  type: 'test'
+  ...
+# (node:30935) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: proposing.cases.ts
+    # Subtest: a search is told of the identifier a follow asks for and whom it concerns, and never of an address
+    ok 1 - a search is told of the identifier a follow asks for and whom it concerns, and never of an address
+      ---
+      duration_ms: 1105.210749
+      type: 'test'
+      ...
+    # Subtest: what the assistant proposes fetches nothing until a member takes it up, and the record keeps how
+    ok 2 - what the assistant proposes fetches nothing until a member takes it up, and the record keeps how
+      ---
+      duration_ms: 1028.277462
+      type: 'test'
+      ...
+    # Subtest: a proposal is taken up edited or set aside for good, each judged as following is
+    ok 3 - a proposal is taken up edited or set aside for good, each judged as following is
+      ---
+      duration_ms: 734.010148
+      type: 'test'
+      ...
+    # Subtest: a member asks for a follow to be worked out, and is told where nobody takes such work
+    ok 4 - a member asks for a follow to be worked out, and is told where nobody takes such work
+      ---
+      duration_ms: 752.971665
+      type: 'test'
+      ...
+    # Subtest: where nothing takes a proposal's work, it is refused so
+    ok 5 - where nothing takes a proposal's work, it is refused so
+      ---
+      duration_ms: 764.950012
+      type: 'test'
+      ...
+    1..5
+ok 8 - proposing.cases.ts
+  ---
+  duration_ms: 7472.778145
+  type: 'test'
+  ...
+# (node:30935) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: expunging.cases.ts
+    # Subtest: what a follow said before and why it was stopped go, and what it says now stays with whom it stands for
+    ok 1 - what a follow said before and why it was stopped go, and what it says now stays with whom it stands for
+      ---
+      duration_ms: 976.205505
+      type: 'test'
+      ...
+    # Subtest: the notes of every flag on an item go, and the flag stays open
+    ok 2 - the notes of every flag on an item go, and the flag stays open
+      ---
+      duration_ms: 1008.259466
+      type: 'test'
+      ...
+    # Subtest: a proposal goes whole and names the follow it became, and goes with that follow
+    ok 3 - a proposal goes whole and names the follow it became, and goes with that follow
+      ---
+      duration_ms: 663.198283
+      type: 'test'
+      ...
+    # Subtest: every refusal is told, a hold stops the confidential ground alone, and nothing is written
+    ok 4 - every refusal is told, a hold stops the confidential ground alone, and nothing is written
+      ---
+      duration_ms: 685.808017
+      type: 'test'
+      ...
+    1..4
+ok 9 - expunging.cases.ts
+  ---
+  duration_ms: 6175.762616
+  type: 'test'
+  ...
+# (node:30935) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: interests.cases.ts
+    # Subtest: a stated interest is read each week, gone on with until it is whole, and what it found is told its project once
+    ok 1 - a stated interest is read each week, gone on with until it is whole, and what it found is told its project once
+      ---
+      duration_ms: 956.530142
+      type: 'test'
+      ...
+    # Subtest: an interest waits out the pause and its member's leaving, and may fetch only what its keeper says it covers
+    ok 2 - an interest waits out the pause and its member's leaving, and may fetch only what its keeper says it covers
+      ---
+      duration_ms: 687.540741
+      type: 'test'
+      ...
+    1..2
+ok 10 - interests.cases.ts
+  ---
+  duration_ms: 4079.825962
+  type: 'test'
+  ...
+# (node:30935) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: closing.cases.ts
+    # Subtest: an expunged document is named nowhere, and its address is not read until a member brings it in again
+    ok 1 - an expunged document is named nowhere, and its address is not read until a member brings it in again
+      ---
+      duration_ms: 1735.737362
+      type: 'test'
+      ...
+    # Subtest: an expunged listing's addresses go with it, and what another page lists too is told of no more than before
+    ok 2 - an expunged listing's addresses go with it, and what another page lists too is told of no more than before
+      ---
+      duration_ms: 1505.558247
+      type: 'test'
+      ...
+    1..2
+ok 11 - closing.cases.ts
+  ---
+  duration_ms: 5907.474588
+  type: 'test'
+  ...
+# (node:30935) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: enduring.cases.ts
+    # Subtest: a turn another run holds is left to it, and taken once that claim has expired
+    ok 1 - a turn another run holds is left to it, and taken once that claim has expired
+      ---
+      duration_ms: 1053.779334
+      type: 'test'
+      ...
+    # Subtest: members who read a follow at once, and its own turn beside them, ask its source once and share the reading
+    ok 2 - members who read a follow at once, and its own turn beside them, ask its source once and share the reading
+      ---
+      duration_ms: 871.142806
+      type: 'test'
+      ...
+    # Subtest: what a run left when its time was up is taken up by the next, not when each would be asked about again
+    ok 3 - what a run left when its time was up is taken up by the next, not when each would be asked about again
+      ---
+      duration_ms: 2634.016282
+      type: 'test'
+      ...
+    # Subtest: a body followed anew after its last day passed is read over the period now asked
+    ok 4 - a body followed anew after its last day passed is read over the period now asked
+      ---
+      duration_ms: 1307.019813
+      type: 'test'
+      ...
+    # Subtest: handing on that was stopped before it was marked done is done again, and writes nothing twice
+    ok 5 - handing on that was stopped before it was marked done is done again, and writes nothing twice
+      ---
+      duration_ms: 1828.875696
+      type: 'test'
+      ...
+    # Subtest: a follow of a project that was closed is not read, and is again once the project is open
+    ok 6 - a follow of a project that was closed is not read, and is again once the project is open
+      ---
+      duration_ms: 848.575642
+      type: 'test'
+      ...
+    # Subtest: following started twice over the same packages is refused, naming the package
+    ok 7 - following started twice over the same packages is refused, naming the package
+      ---
+      duration_ms: 629.066699
+      type: 'test'
+      ...
+    1..7
+ok 12 - enduring.cases.ts
+  ---
+  duration_ms: 11837.775562
+  type: 'test'
+  ...
+# (node:30935) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: rebuilt.cases.ts
+    # Subtest: in a copy put back every follow stands as it stood, and what waited for a capture is let go of and gone on with
+    ok 1 - in a copy put back every follow stands as it stood, and what waited for a capture is let go of and gone on with
+      ---
+      duration_ms: 2694.285163
+      type: 'test'
+      ...
+    1..1
+ok 13 - rebuilt.cases.ts
+  ---
+  duration_ms: 4506.074871
+  type: 'test'
+  ...
+1..13
+# tests 64
+# suites 0
+# pass 64
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 89038.484344

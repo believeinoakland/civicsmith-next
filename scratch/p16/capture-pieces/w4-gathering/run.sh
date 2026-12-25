@@ -1,0 +1,1 @@
+cd /home/user/w4-gathering/packages/intake/gathering; node --test test/gathering.test.ts 2>&1 | grep -E "^\s+(not ok|ok|error|code|stack|\+|-|[a-z./]+:[0-9]+)|^    +[a-zA-Z/.-]+:[0-9]+:|error:|^\s+(src|test)|# (pass|fail)" | cut -c1-220 | head -${1:-70}

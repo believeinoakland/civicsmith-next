@@ -1,0 +1,37 @@
+==== intake/attestations
+
+The contract of `intake/attestations`: what others can check a capture by. The timestamps and archive saves owed,
+asked for and held; whether captures ask a public archive; the team's own receipts and what they state; and the keys
+they are signed with.
+
+Which arrivals a capture had is `kernel/provenance`'s to say, read each time. Every request to an outside host is
+`intake/fetch`'s (`askAttestor`). Expunging a document and cutting an address back each have their one door here,
+`forgetDocument` and `cutAddress`, which reach `intake/fetch` and `intake/member-sign-ins` in the caller's one
+transaction. Every refusal is a code; the words are the edge's.
+
+/** Takes the handle, the open transaction of the package that expunges a document, which it joins, and the document,
+ *  and removes everything held of its captures, here and, in the same transaction, in the two packages this one rests
+ *  on: what is owed, every asking and token, the team's receipts, and the archives' index rows that would leave with it
+ *  (`forgetIndexRows` of `intake/fetch`). A key the team signed with stays. Where it came signed in, what is remembered
+ *  for the member at each place it came through goes too (`forgetPlacesOf` of `intake/member-sign-ins`), since the
+ *  source may keep the document's words there and nobody else could open it to look: it is used no more from the commit
+ *  on, and the consumer destroys it (`armAttestations`). The member signs in there again. */
+// canon: etn4a5, 2tmbhk
+export const forgetDocument: (attesting: Attesting, tx: Transaction, document: Id<string>) => void;
+
+/** Takes the handle, the caller's open transaction, which it joins, an address and the shorter one it is kept as from
+ *  now on, and drops the longer, in that transaction, from everything held here and in the two packages this one rests
+ *  on: attempts are kept under the shorter, without where they led; what asking the longer came to, the archives' index
+ *  rows of it, its visits and its open hand-overs go; and so do an archive's copy and the team's signed receipt that
+ *  name it, which cannot be told without it. Whoever cuts an address back calls this one and neither
+ *  `cutFetchedAddress` nor `cutHandOvers`, its parts. */
+// canon: pv4be6
+export const cutAddress: (attesting: Attesting, tx: Transaction, address: PublicAddress, kept: PublicAddress) => void;
+
+---- what they refer to
+
+/** This package's handle, given by the composition root to the packages that capture, expunge or cut back, that show or
+ *  carry attestations, or that have the team sign or timestamp what it made. */
+export type Attesting = Branded<object, "Attesting">;
+
+of other contracts: kernel/store Transaction, kernel/grammar Id Branded, intake/fetch PublicAddress

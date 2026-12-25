@@ -1,0 +1,239 @@
+intake/acquisition TextNotRead - | The document's reading was refused whole, so it has no text; `textOf` says why.
+intake/acquisition PlaceMalformed D | The place given is none that `found/passages` can read; the detail carries its finding.
+intake/acquisition PlaceOutside D | The place lies outside the document, or is of a kind this document does not have; the detail carries `found/passages`' finding, with the figure it lies outside.
+intake/acquisition CellsUnreadable D | The file could not be read for its cells; the detail carries its reader's code.
+intake/acquisition DocumentsMalformed - | The request names no document, one twice, or more than `REREAD_DOCUMENTS_MAX`.
+intake/acquisition PageNotAPicture - | A page asked for is no picture: its text is its own, or is there and could not be decoded; or the file was not given for it, and nothing says that it is one.
+intake/acquisition PictureAbsent - | A place asked for as a picture names none that stands beside the document's text.
+intake/acquisition ProgramMisstated - | The assistant's call names no program that read the document, or a member's names one.
+intake/acquisition AddressesDiffer - | The two documents are not of one address; or the address of one was cut back as a paid result's is, and names no one document.
+intake/acquisition MeasurementMalformed D | The engine, version, probe, decision or source is blank or longer than 200 characters, or the inputs or scores are empty; the detail names the field.
+intake/acquisition SignalNotMeasurement - | A signal carries a letter or scores, which only a measurement does.
+intake/attestations NotArchivable - | No archive save may be asked of the capture: no arrival of it the caller may see was fetched from the source itself without a login and keeps its address whole. `NoArchiveSave` says which it was.
+intake/capture PublicNotLimited - | Material that was fetched, that says it was published at an address, or that was fetched in the member's own browser, is not limited to projects.
+intake/capture PageOverBound - | The page names more parts, or carries more links, than a page is read for (`PartNotHeld`), so no copy of it is made and its links are not listed. It is held whole all the same.
+intake/capture LinkUnknown - | The page carries no link at that place.
+intake/sources SourceUnknown D | The source is not held, or the call may not see it; the two answer alike. A member sees a source while they may see something it gave, in the inbox or in the record, or are named to read a detail of it, or recorded something of it themselves. What was limited to projects after it came in is something they may see no longer, unless they see one of those projects. What is no longer held counts as seen by whoever could 
+intake/sources DisclosureMalformed D | What was revealed or how is not as its type says: a link to the source itself; a detail blank or too long; a claimed day that is no day or is still to come; an entry that is mistaken and names none; a confirmation of what is no hostile claim, or that is one itself, or that says another kind of thing than the claim, an attribute's kind being what it is of; or a public citation (`publicAt`) of what is not a name or an 
+intake/sources ReadersMissing D | No member is named to read the detail and its evidence, or one named is not active on the team.
+intake/sources EntryUnknown D | The source's history holds no such entry that the call may see; or the act needs one that stands, to take its place, to confirm it or to consent to it, and another that the call may see took its place; or the act is about a detail, and the entry reveals none that is ever shown, being a link or a mistake; or it is about confirming a hostile claim, and the entry is none; or it is to be expunged, and nothing of it is le
+intake/sources DetailWithheld D | The caller is not one of the members named to read the detail. An administrator is told the same.
+intake/sources NoSecret - | The source has no secret by which it could answer; a member records what it says (`recordConsent`).
+intake/sources ClaimUnconfirmed D | The entry is a hostile claim, whose detail is never shown as it stands. The source is asked whether it may be confirmed (`ConsentTo`); it is then confirmed by an entry of its own, and that one's detail is consented to.
+kernel/authority ProjectAbsent - | The project names nothing, or names a project the caller cannot see; the two answer alike.
+kernel/credentials SignInRefused - | The handle and password do not match a member's, or the member is deactivated; the answer says none of which.
+kernel/credentials RecoveryRefused - | The handle and recovery code do not match an active member's unspent code; the answer says none of which.
+kernel/credentials SignInPaused - | Too many attempts were refused lately, on the account the attempt names or from the caller it comes from, so this one was not judged and nothing changed. Ten refused attempts on one account (its handle, a reset link's member, the member of the session that asks, or the founder's claim, an account of its own) or from one caller (the call's `CallerSource`, callers that carry none counted together) in any ten minutes pa
+kernel/credentials ContextAbsent - | The item the context names is of another kind than the context, or is one the caller cannot see; the two answer alike.
+kernel/instance NotAnAdministrator - | The caller does not administer: the call's sight says so.
+kernel/instance TeamTextMalformed - | A text is blank, holds half of a surrogate pair, or names a focus twice.
+kernel/members ClaimUnusable - | The one-time password does not match, or the claim is spent, or the team has its founder already, as in a copy put back; the answer says none of these.
+kernel/members NothingToExpunge - | The item names no words that are still held and that the caller may read.
+kernel/provenance TaskAnothers D | The task that asks for the document's authority is another member's, and the caller is no administrator; the refusal's detail names whose it is.
+slice/action (paper) TooMany D | One of those bounds is passed, or something is given twice; the detail names which.
+slice/action (paper) TextMalformed - | A text is blank, longer than its bound, or not one a document can carry; or none is given where the act needs a reason. It is never cut.
+slice/action (paper) BreachUngrounded D | The action would claim a breach, and rests on no determination that stands and finds one, and no ground is given; the detail names the two grounds. What it only asks, seeks or enforces of the team's own request is never held back: the member unticks the claim, waits for the determination, or gives a ground.
+slice/action (paper) LawCited D | A date of the action cites the law, so it can't be taken off the list; the detail names the date.
+slice/action (paper) EntryUnknown - | No such entry stands that the call may see, or it is of another action than the act names.
+slice/action (paper) EntryHeld D | The document is given already as another entry of the action; the detail names it.
+slice/action (paper) LawMissing - | The date is a records request's, rests on a rule and names no law; or the law it names is not on the action's list, where it is added first.
+slice/action (paper) ProposalUnknown - | The proposal is not held, was decided on already, or names something the call may not see; all alike.
+slice/ai-accounts AccountAbsent - | No account of that id is one the caller may see: it names nothing, or is another member's own, or a project's the caller cannot see. The three answer alike. An account removed is absent too, save to `aiUse` of `slice/ai-use`.
+slice/ai-accounts FederationAbsent - | This copy's deployment names no federated account so called, of the plan's provider and set up for that owner.
+slice/ai-catalog AiUnknown - | The list names no AI of that id, and neither does the team.
+slice/ai-catalog LimitsNotTold - | What `wayLimits` names for the way was not all told first.
+slice/ai-catalog ResultsUnsealed - | The test's results are not sealed, so there is nothing to send; `AiTest.unsealed` says why.
+slice/bias SetRefused - | The set's structure is refused and nothing was written; `checkBiasSet` over the content it would hold says why.
+slice/bias EvidenceUnknown - | The statement carries no measure, or is not one the caller may see.
+slice/bias StandingStale - | The latest standing is not the one the member names: the measure was computed again since, and they read it again.
+slice/case-drafts TextMalformed - | A text is blank, longer than its bound in `DRAFT_LIMITS`, on more than one line where it is one line, or not one that can be kept as it stands: it holds a control character, or it names a person, or whom the case is addressed to, who may be one, and holds a telephone number or a street address, by `found/jurisdictions`' `contactFinder`. It is never cut.
+slice/case-drafts CiteUnknown - | A cite names nothing held, or something the caller may not see; the two answer alike. While no composer is registered, so is a cite of anything but a question, a level, an exclusion or the edition before.
+slice/case-drafts KeepUnknown - | A `keep` names no place, in the part as it stood at the stamp given, whose cite the caller was answered as unseen.
+slice/case-drafts EntryUnknown - | A key names no entry of that list.
+slice/case-drafts CopyNotDrawn - | The evidence does not stand in the copy, or what it says of the project's bar or of the team's stakes could not be composed, so the file could not state them truly: an editor draws it first.
+slice/case-drafts DraftingUnknown - | No open proposal of that id is in the project, or the caller may not see all it names; or it is `flags`, which a member answers by changing the sentence.
+slice/content PlaceMalformed D | The place given is none that `found/passages` can read; the detail names the fault.
+slice/content PlaceOutside D | The place lies outside the document, or is of a kind this document does not have; the detail carries the figure it lies outside (`OutsideBound`).
+slice/content PlaceWithoutText - | The place names a part whose text no reading gave: the document holds no text, or its reading was refused whole; or it is an image inside a file cited as text that no engine has read. The whole document can still be cited, an image cited as itself, and what a part says typed.
+slice/content MarkWithdrawn - | The mark was withdrawn already; `photoMarks` says by whom and when.
+slice/contradiction TextMalformed - | A text is blank, longer than its bound, on more than one line, or not one a document can carry. It is never cut.
+slice/contradiction JudgeUntested - | The AI of the run has not passed for this work, under these instructions, for this key, as `Measured` says what passing is. Nothing it sends is held, so none of it reaches a member.
+slice/contradiction SideNotHeld - | A side is no longer held as it was compared, so there is nothing more to look into between the two. A duty stands until a member resolves it, by saying that side is wrong or how the two differ; a lead may be dismissed. The items name the side.
+slice/determinations (paper) TooMany D | One of those bounds is passed; the detail names which.
+slice/determinations (paper) TextMalformed - | A text is blank, longer than its bound, or not one a document can carry. It is never cut.
+slice/determinations (paper) EditionNotStanding D | The edition is withdrawn or deleted, or the case has a newer one; the detail says which. A determination is not begun on it.
+slice/determinations (paper) DenominatorMissing - | A row's calculation says nothing of what it is out of, so it is no measure of conduct.
+slice/determinations (paper) QuestionsMissing - | The norm's outcome is unclear and names no question.
+slice/determinations (paper) DeterminationSuperseded D | Another determination has taken this one's place; the detail names it, where the caller may see it.
+slice/determinations (paper) ComparisonUnknown - | The comparison is not held, was set aside, or names something the call may not see; all alike.
+slice/determinations (paper) PersonNotNamed - | The piece given does not name that person. Nobody is recorded as harmed whom no document names.
+slice/determinations (paper) NotACure D | The determination given as the cure does not find its act compliant with that norm, is of another office's act, or is of an act that did not come after the breach, or can't be told to have, its date or the breach's being uncertain; the detail says which. A member who knows the order states it between the two events first.
+slice/determinations (paper) NothingToCarry - | It is no outcome to publish: it is replaced; its cure does not stand; or the harm's latest statement says that it is not addressed, or the determination it belongs to is not live.
+slice/docket FiledAlready D | The same document is filed on that edition already, as the same kind and from the same, by a filing nobody has taken back, on the record or in public; the detail names it.
+slice/docket CounselMatter - | The case's project is a counsel matter: nothing more of it is listed in public. A withdrawal, a court order, a deletion and a taking back go on, since each says or shows less, or is required.
+slice/docket FilingBarred - | The filing cannot be placed whole as things stand; `readFiling` says why.
+slice/docket DocumentBarred - | What the entry rests on, a document of its own, cannot be published whole: it is out of use, limited to projects, or given by a person nothing allows showing. For a court order it is said only of a copy that is to be carried.
+slice/docket ReceiptNotFitting - | A receipt is for a filing that names a private person, or whose `HomeDetails` are not to be shown, and this one is said to do neither.
+slice/docket OrderNotFitting - | The entry named as the ground of a deletion is no court order that stands and requires deletion of the edition named or of something that edition carries, or, for a copy, of the entry whose copy it is or the material that copy is. An order that only seals, redacts, or removes from view is none; nor is one to delete an earlier edition, for a later one that only repeats what it said, which is withheld and not deleted.
+slice/docket NothingCarried - | The entry carries no copy to delete, or a digest given as unlawful is of no file of what is to be deleted.
+slice/docket EntryTooLong - | The entry would be longer than an entry of the docket may be (`slice/publication`'s `DOCKET_ENTRY_MAX`): a new edition's statement of what changed is too long to quote, or an order names too many parts, which are then divided between entries. Nothing is ever cut.
+slice/docket CopyWouldWait - | The order's copy is too large to be carried within the call that signs it, and an order waits for nothing: it is entered without its copy (`OrderAsked`).
+slice/docket PlacingGoesOn - | Another placing on that docket is still carrying its file. A withdrawal, an order and a deletion do not wait for it: it then stops, to be signed again.
+slice/export ChangedSince - | The export is completed, and what would be answered now is not what its manifest fingerprints: the record has changed since. A new export carries it as it stands.
+slice/export FileUnnamed - | No row this export has taken names that file, or only rows of pages that no longer stand (`takeFile`). Answered alike whether or not the team holds it.
+slice/filings (paper) BlankUnknown D | The words hold a blank that is none of `BlankName`; the detail names the first.
+slice/filings (paper) CounselOnly - | Words to send are kept for a kind that a profile says only counsel may file: at that risk a template is a briefing.
+slice/filings (paper) SentenceUnknown - | A mark names a sentence the text does not have, or two name the same one.
+slice/filings (paper) LanguageMalformed - | The language is not one a text can be written in: no language tag. A language with no list of phrasings is taken, and the text then says that its sentences were not looked through.
+slice/filings (paper) SentenceContradictedHeld D | A sentence says other than what it cites holds; the detail gives each. No act sends it: the member rewrites it. One that is their own opinion or question is said in their own words, citing nothing it departs from; to state the same sentence with the same cite as an opinion changes nothing (`slice/case-judging`'s `checkSentences`).
+slice/filings (paper) SentenceUnresolved D | A sentence pointed out, by a list, the record or a proposal, is not resolved; the detail gives each.
+slice/filings (paper) BreachNotClaimed - | A sentence is resolved as saying that a norm was broken, and the action does not claim so. The member makes it claim so first (`slice/action`'s `changeWithReason`).
+slice/filings (paper) BlankOpen D | A blank still stands in the words; the detail names each.
+slice/filings (paper) AnswerDayMissing - | A notice of the chance to fix, or an account sent to the office, names no day by which an answer is asked for.
+slice/filings (paper) PacketUnknown - | No packet has the id, or the call may not see it; the two answer alike. Whoever may not see its project's thinking, or a matter it is about, a finding a challenged statement rests on or pressure it names, may not see that it exists, whichever project it was made in.
+slice/find FocusUnreadable - | What a project's selection names cannot be read now, or no package yet says. Nothing was searched, and the whole record was not searched in its place.
+slice/find MarksUnreadable - | Who watches or flagged what cannot be read now, or no package yet says.
+slice/find QueryTooLarge - | The query has more parts than one statement of the index can carry, however short it is. It is refused whole; no part is left out unsaid.
+slice/following AsksByName - | The address asks by a person's name. Its path and its query, decoded and folded, are read for the names the registry holds for people: a name of several words is found where all its words stand, in one value or several, in any order; and one of a single word where it is a whole value or a whole part of the path. A register's answer for one identifier may carry a name beside that identifier, as `/filer/1234-jane-doe` 
+slice/following PortalMalformed - | A portal names no listing page or no prefix, or more than `FOLLOW_LIMITS` allows, or its pages are on several hosts.
+slice/following ProposalUnknown - | No proposal of that id waits to be decided, or the call may not see all it names; they answer alike.
+slice/guides GuideUnknown - | No guide of that id is held or shipped; or, to the assistant's class, it is one that class is not told of; or no active profile gives the guide a `ProfileGuideRef` names, with that text, now.
+slice/import ImportedFindingUnknown D | The edition has no such finding by that name (`FindingAsked`); the detail's items name each.
+slice/import NoCaseThere - | The address is one that a team's public pages never have, or it names no case.
+slice/inquiry QuestionDivided - | The question was divided: it is closed for good, and the questions made from it carry its legs on.
+slice/inquiry TextMalformed - | A text is blank, longer than its bound, on more than one line, or not one a document can carry. It is never cut.
+slice/inquiry PersonUnacknowledged - | The question names a person in no public role, and the member has not said that they mean to. The items name each, and `personsNamed` answers who they are. The member decides: said again with each acknowledged, it is written.
+slice/inquiry TargetUnknown - | What the leg names is not held, or not at the edition, portion or occurrence named; or the call may not see it.
+slice/inquiry TargetRetired - | What the leg names is retired, dismissed or divided, or is a published edition since deleted, and nothing newly cites it. The later edition can be cited, or the finding's own question.
+slice/inquiry BearingUnsaid - | D is stated on connection with no note saying how what the leg names bears on the question.
+slice/inquiry TargetLimited - | What the leg names is limited to some projects, and the question is not. The items name it. The member decides: said again with `limited` as `true`, it is cited, and whoever may not see it is told that something is withheld.
+slice/inquiry HunchUncleared - | The question holds what the leg names as a hunch, or withdrew it as one never cleared, and it is to be one no longer: it is held as a hunch, and `clearHunch` says how it is cleared.
+slice/inquiry SuggestionUnknown - | The suggestion is not held, was decided on already, or names something the call may not see; all alike.
+slice/looks ResultUnknown - | The result is not of its shape, is past `LOOK_PART_MAX`, or names nothing the caller may see.
+slice/network NotAnAdministrator - | The caller does not administer: the call's sight says so. Answered alike whether or not a week is late.
+slice/operations AddressClosed - | A document of the address, one the whole team could see, was expunged, and no member has asked for the address since. *  In the transaction that removes such a document, every watch of its address and every named request that lists it is stopped, whoever made it, and the member behind each is told. From then on no act here directs a fetch of that address, by a redirect or in a member's own call either: a watch or a r
+slice/operations FieldsRefused - | At least one field is wrong; `checkStanding` says which. Nothing was written.
+slice/operations ProposalUnknown - | No proposal of that id waits to be decided, or the call may not see all it names; they answer alike.
+slice/projects (paper) TextMalformed - | A text is blank, longer than its bound, or not one the record can carry. It is never cut.
+slice/projects (paper) NeedMalformed - | A need is not of its shape: a share or a letter out of range, an amount with no bound, no stage, or an evidence need that names no letter; the items name each by its place.
+slice/projects (paper) WatchUnchanged - | It is watched already with every source it names, or, to stop, is not watched.
+slice/projects (paper) ConditionMissing - | The project has no condition, so its objective names no source.
+slice/public-read NotAnAdministrator - | The caller does not administer: the call's sight says so.
+slice/public-read WarningUnshown - | The administrator was not shown that those the team examines will see what it says.
+slice/registers SourceUnread D | The source could not be asked, or gave nothing that could be read: the detail carries `intake/fetch`'s code, or `no_rows` where what came holds no rows.
+slice/registers StatementMalformed D | Something said of the register is blank or too long, a heading is repeated, the key names a column not kept, two columns are the same part of one name, two files have one name, a limit states no words, or a file of an open register has no address; the detail names the field.
+slice/registers ColumnIsContact D | A column said to be kept reads, by its heading, as a telephone number, or as a street address while it is said to hold something else; the detail names it. The first is left out of every import, and the second is kept only as a column that holds an `address`. Cells are judged one by one as they arrive, whatever their column.
+slice/registers RegisterListed D | A register is listed already at that address; the detail names it.
+slice/registers RegisterKnown - | The register comes from the profiles, and no member changes what it says.
+slice/registers FilterMalformed D | A list is empty or too long, an entry blank or too long, a number holds no digit or, where several registers are asked, states no space, a bound is no amount or day, or the first bound is after the second; the detail names the field.
+slice/registers FilterUnanswerable D | The register keeps no column of the kind the field asks; the detail names the field. It is refused, since no row would ever meet it and "none" would mislead.
+slice/registers PartUnknown D | The register has no part of that key; the detail names it.
+slice/registers ColumnsUnsaid - | Nobody has said how the register's rows are read or what its columns hold; or its key names a column that is left out, so that no row would be known again.
+slice/registers PlanStale - | What the register says of itself has changed since the plan was made: plan it again.
+slice/registers Unwatchable D | The import cannot be watched; the detail says why, as `NotWatched` does.
+slice/registers RowRemovedAlready D | The row was removed, and a mark stands in its place; the detail says on what ground and when. *  A row is removed by `removeRow`; or with the last document that kept it, when that is expunged through `intake/capture`. Either way the mark keeps what the row was known by, as a digest alone, and no reading, of whatever import, brings the row in again: it is passed over, and nothing reopens it. A row that stood in an exp
+slice/restore CopyMisfits - | The copy was taken from a Civicsmith whose tables cannot all be put back into this one; `readCopy` names them.
+slice/steps TextMalformed - | A text is blank, longer than its bound, or not one a document can carry. It is never cut.
+slice/steps AlikeUnweighed - | Steps that `alikeSteps` answers do this work or work like it, and the member has not said that theirs is another. The items name each. The member refers the question to one of them instead (`referStep`), or says it again with each named in `apart`, and it is written.
+slice/steps StepUnderWay - | Somebody is doing the step already; the step's own read names who.
+slice/steps SubjectRefused - | What was looked for is not a subject the log takes, or names something the call may not see.
+slice/steps TieRecorded - | The act that made it said which step it was for, so the tie says where it came from, and only that act's own package takes it back (`productWithdrawn`).
+slice/steps ProposalUnknown - | The proposal is not held, was decided on already, or names something the call may not see; all alike.
+slice/understanding (paper) TextMalformed - | A text is blank, longer than its bound, or not one the record can carry. It is never cut.
+slice/understanding (paper) ProposalUnknown - | The proposal is not held, or names something the call may not see; or, to an act, was decided on already, as far as the call may see; all alike.
+slice/web-search EngineUnready - | The engine is not set up: this copy has not what reaches it, or what reaches it says that it is not set up as it must be; no key was given; or the one held is not honored.
+substrate/analysis TextMalformed D | A question, terms, a reason, a note or a label is blank or past its limit; the detail names it.
+substrate/analysis VocabularyUnknown D | A kind, role, field type, finding, outcome or lint kind is not one of its list; the detail names the list.
+substrate/analysis PassageUnknown D | A passage lies in no document the call's sight may see; or its document does not hold it, and then the detail names the document, and what the passage is outside, with the figure (`outside`).
+substrate/analysis DocumentNotInUse D | A document newly cited is not released for use, or nothing in it can be cited now, whether for a passage, as the capture a table or workbook is read from or money facts are written from, as a visit's testimony or exhibit, or as an id frozen in a set; the detail names it, and where it names that one alone, says why (`heldFor`). What rested on it before its release was withdrawn stays held and read.
+substrate/analysis HypothesisCited D | The act names a hypothesis; the detail names it.
+substrate/analysis PortRefused D | A foundation port or the capture reader refused; the detail carries its code.
+substrate/analysis TableOver D | The table is over its size bound; the detail names its size and the bound.
+substrate/analysis SchemaRefused D | The declared header or columns do not match the cells read, a role is declared twice, or a resolved role names no way to resolve; the detail says which.
+substrate/analysis BindingRolesRefused D | A role is not a money role, names a column not declared with it, or a required role (amount, payer, payee, kind, phase, basis, currency, period) is missing; or money cannot read a value given for every row. The detail names the role.
+substrate/analysis ReasonMissing - | Taking every row names no reason.
+substrate/analysis CalculationUnknown - | No calculation has that id, or the call may not see every input it names, or it was made in a project fenced from the caller: a hidden one is answered exactly as an absent one.
+substrate/analysis InputUnknown D | An input named is not held, or the call's sight may not see it; the detail names the input.
+substrate/analysis RecipeRefused D | The recipe is not in the closed grammar, or the evaluation refused; the detail carries `found/calc`'s code, the step and the faults.
+substrate/analysis ThresholdRefused D | A threshold rests on a norm whose text is not held or the caller may not read, or one not in force for the calculation's period; the detail names its held state or in-force answer.
+substrate/analysis RankingRefused - | A ranking orders people by a combined measure, or names no quantity or formula, scope and period; or a combined measure has no stated formula, an uncited input, or crosses different kinds of link.
+substrate/analysis RecomputeDiffers D | The recompute at acceptance differs from what is stored; the detail names the differing result. Nothing is written.
+substrate/analysis ExportRefused D | The calculation is a workbook, too large to export, or stale (an input no longer reads as it was computed over, so the file could not recompute to the stored results); the detail says which and names the bound.
+substrate/analysis DrawRefused D | The sample is larger than the set, or the seed is empty; the detail carries `found/calc`'s code.
+substrate/analysis WorkbookOver D | The workbook is over its size bound in bytes or cells; the detail names its size and the bound.
+substrate/analysis ProposalUnknown - | No proposal of that id is held, it is already taken up or set aside, it names something the caller may not see, the caller's own suggestions are off, or another member sent it.
+substrate/calendar StagesMalformed - | A stage is not of its shape, names one that does not exist or presupposes itself, two share a key, or the stages presuppose one another in a loop.
+substrate/calendar DocumentNotInUse D | The document placed is not released for use; the detail names it.
+substrate/calendar VenueUnknown - | The active profiles hold no action kind of that name, so it names no venue. A kind they hold with no venue stated is answered undetermined.
+substrate/calendar FactUnknown - | The path names no local fact the profiles hold.
+substrate/contracts PassageUnknown - | A passage lies in no captured document the call's sight may see. Every passage contracts holds lies in a captured document, so none names a hypothesis, which no world fact may reference (`chgaaz`).
+substrate/contracts DocumentNotInUse D | The passage lies in a document that is held and that the call may see, and that is not released for use, or that no passage can be cited from now, so nothing new is cited from it; the detail names the document (`items`) and says why (`heldFor`). It is asked again as the act writes, so a document put out of use while the act waited is refused too. A fact already held on it is still read.
+substrate/contracts PassageOutside D | The passage's extent lies outside its document, as the record's passage reader judges it; the detail names the document (`items`), and what the passage is outside, with the figure (`outside`).
+substrate/contracts InstrumentKeyUnresolved - | The instrument's key cannot be composed from the profiles and the citation, for one of the reasons `found/passages`' `InstrumentKeyUndetermined` names, and the citation is not of a body whose number is unpublished at source.
+substrate/entities DocumentNotInUse D | The document is held and the call may see it, and it is not released for use, or no passage of it can be cited now, so nothing new cites it; the detail names it, and where it names that one alone, says why (`heldFor`). A fact already held on it is read as before.
+substrate/entities PassageOutside D | The passage's extent does not lie inside its document; the detail names the document, and what the passage is outside, with the figure (`outside`).
+substrate/entities PassagesUnreadable - | Nothing can say whether a passage lies inside its document, since the reader that says it is not registered.
+substrate/entities IdentifierHeld D | Another entity holds that identifier over a period that meets the one given; the detail names it.
+substrate/judgments NotAJudgment D | The norm a link or a treatment starts from, or a treatment's earlier decision, or the decision asked of, is not a judgment; the detail names which.
+substrate/judgments PortionRequired - | A link names the whole of the norm it reaches, not a portion of it.
+substrate/judgments TreatmentPathRefused D | A path was given on the earlier decision for a treatment other than a modification, or none for a modification; the detail names which.
+substrate/money TextMalformed D | A reason, a label or words as written are blank or past their limit, or a detector's label, denominator or derivation uses a word no result says; the detail names it.
+substrate/money FigureMalformed D | The figure is not one `found/calc` reads, or carries no currency; the detail carries its fault.
+substrate/money VocabularyUnknown D | A kind, phase, stage, basis, debt part, fund type, balance class or set purpose is not one of its list; the detail names the axis.
+substrate/money PeriodMalformed D | The period is not a real date or band, its zone is unknown, or its fiscal label is malformed (it carries no four-digit year, or names no period in the fiscal year read for it, or names a span other than the date-time stated beside it); the detail says which. A label whose fiscal year cannot be read is not refused: it is held undetermined (`FiscalYearUnread`).
+substrate/money DocumentNotInUse D | The passage lies in a document that is held and that the call may see, and that is not released for use, or that no passage can be cited from now, so nothing new is cited from it; the detail names the document (`items`) and says why (`heldFor`). It is asked again as the act writes, so a document put out of use while the act waited is refused too. A fact already held on it is still read.
+substrate/money PassageOutside D | The passage's extent lies outside its document, as the record's passage reader judges it; the detail names the document (`items`), and what the passage is outside, with the figure (`outside`).
+substrate/money ConcernsObligation - | The fact names an obligation among what it concerns: the link lives on the obligation.
+substrate/money HypothesisCited D | The act names a hypothesis; the detail names it.
+substrate/money NotAContract - | An attribution names no contract, or one that is not of kind `contract`.
+substrate/money RecipeMalformed D | The condition is not a recipe in the closed grammar; the detail carries `found/calc`'s faults.
+substrate/money PopulationRefused - | The population names a person, or a kind or phase not of its list.
+substrate/money ProposalUnknown - | No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not see.
+substrate/norms TextMalformed D | A citation, reason, statement or search place is blank or past its limit, or a citation is not on one line; the detail names it.
+substrate/norms NormUnknown - | No norm has that id, or the call's sight may not see it. A restricted norm is, to a caller who may not see it, absent everywhere: refused exactly so where named, and every row of the core's that names it (a relation, an override by it, an adoption whose act it is, a supersession link, a version of an instrument, a proposal's `adoptedAs`) is neither answered, applied nor counted by any read or act here, each answer co
+substrate/norms PassageOutsideDocument D | The passage lies outside its document, as the record's passage reader judges it; the detail names the document (`items`), and what the passage is outside, with the figure (`outside`).
+substrate/norms DetailRefused D | A layer's validator refused the detail; the detail carries the layer's code (`layerCode`) where the item's answer has a place for one (an op's refusal names documents, bounds and holds, and has none for a layer's code).
+substrate/norms DetailNotTaken D | A detail was given for a fact whose layer takes none.
+substrate/norms HeldMalformed - | The held state and what it rests on disagree: text held with no passage or more than `PASSAGES_MAX`, a cited or not-found entry naming text, a cited entry with no citing passage, or a not-found entry with no place searched.
+substrate/norms RestrictionRefused D | A restriction was asked for a kind that keeps team-wide sight; or a passage the act names (a declaration's text, citing passage, copy, period bounds, basis or detail; a portion's passage or requirements; a force's citation or detail; a known-through source) lies in a document held in, or restricted to, a hidden project that the member sees and the norm's restriction (none, for a team-wide norm or declaration) does no
+substrate/norms PortionNotInText D | A passage is not part of the text it must lie in: a portion's passage, or a requirement's, not part of the norm's held text (the detail names which, where the item's answer carries one); a force's citation not part of its provision's own passage; or an imposition's not part of the imposing law's held text, or of the portion named.
+substrate/norms RelationEndsRefused D | An end's kind is not one the kind's registration allows; the detail names which end (`end`).
+substrate/norms RelationUncited D | The passage cited is not part of the "from" norm's held text, or the caller may not read it or a passage the relation's detail names (`NamedDetail`).
+substrate/norms TextUnnamed - | A proposed norm with no captured text cannot be adopted as a measure until a member names its text.
+substrate/obligations TextMalformed D | A reason, a clause's naming, an act's words or a statement is blank or past its limit; the detail names it.
+substrate/obligations VocabularyUnknown D | A modality, source kind, trigger kind, basis kind, state or place is not one of its list; the detail names the list.
+substrate/obligations ObligorRefused D | The obligor may not owe this obligation: it is not an office or a body; a person is named under a source that is not a held law or order, or under one the norms core answers does not bind them (a benchmark declared for them), on a revision too, whatever it changes; or an organisation outside government is named with no line or source tying it to the public body it acts for, or its own policy is the source; the detail
+substrate/obligations EnforcerMissing - | An obligation owed by an organisation outside government names no enforcer.
+substrate/obligations NormUnknown - | A norm named is not held, the call's sight may not see it, or a court's source names a norm of a kind other than `court` or `agency`.
+substrate/obligations PassageUnknown D | A passage lies in no document the call's sight may see; or its document does not hold it, and then the detail names the document, and what the passage is outside, with the figure (`outside`).
+substrate/obligations DocumentNotInUse D | A document newly cited, for a passage or as the matter, is not released for use, or no passage of it can be cited now; the detail names it, and why (`heldFor`). What was cited before its release was withdrawn stays held and read, and a revision may keep it.
+substrate/obligations AmountHeld D | A field holds an amount; the detail names it. A pay obligation cites money facts instead.
+substrate/obligations RecurrenceMalformed D | A recurrence is not one `found/civil-time` expands; the detail carries its code.
+substrate/obligations HypothesisCited D | The act names a hypothesis; the detail names it.
+substrate/obligations FocusRefused - | A project named as focus is one the caller has not joined, whether they see it, as custody or its directory may show it to them, or not. A revision that leaves the focus as it stands names none.
+substrate/obligations OccurrenceUnread D | The occurrence named was not found, and it cannot be said to be none of the obligation's, since what starts them could not all be read; `occurrenceAt`'s detail says what (`unread`).
+substrate/obligations ProposalUnknown - | No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not see.
+substrate/organisations TextMalformed D | A reason, statement, title, name or note is blank or past its limit; the detail names it.
+substrate/organisations VocabularyUnknown D | A kind, capacity, role, sector, attribution, claim kind, fact kind or selector is not one of its list; the detail names which.
+substrate/organisations EntityRefused D | An entity named is unknown, or of a kind the field does not take (a holder not a person, a seat's ends not an office and a body, a proceeding's line not to a proceeding, an office not an office); the detail names the end.
+substrate/organisations DocumentNotInUse D | The passage lies in a document that is held and that the call may see, and that is not released for use, or that no passage can be cited from now, so nothing new is cited from it; the detail names the document (`items`) and says why (`heldFor`). It is asked again as the act writes, so a document put out of use while the act waited is refused too. A fact already held on it is still read.
+substrate/organisations PassageOutside D | The passage's extent lies outside its document, as the record's passage reader judges it; the detail names the document (`items`), and what the passage is outside, with the figure (`outside`).
+substrate/organisations AmountRefused - | The act carries an amount: money given is a money fact.
+substrate/organisations HypothesisCited D | The act names a hypothesis; the detail names it.
+substrate/organisations GradeAboveBasis D | The grade asked is above what the basis earns; the detail names the grade it earns.
+substrate/organisations ProposalUnknown - | No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not see.
+substrate/ties TextMalformed D | A basis, a reason, a name, a test or a note is blank or longer than its limit; the detail names it and the limit.
+substrate/ties DocumentNotInUse D | An end is a document that is not released for use; the detail names it.
+substrate/ties HypothesisCited D | An end names a hypothesis; the detail names it.
+substrate/ties EndNotInSpace D | The value is not recognized in the space at the end named in the detail.
+substrate/ties ValueNotCaptured D | The text of the captured content of the document named in the detail does not hold the value as written.
+substrate/ties TextUnread D | Whether the document named in the detail holds the value cannot be told, its text not having been read; it is never answered as not holding it.
+substrate/ties TextsUnreadable D | The document named in the detail holds captured bytes, and no text reader is registered to read them.
+substrate/time HypothesisCited D | The act cites a hypothesis; the detail names it among its items.
+substrate/time OrderSettled - | A precedes relation names a pair whose dates already settle the order.
+substrate/time ProposalUnknown - | No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not see.
+substrate/traverse KindUnregistered D | A kind asked is not one any owner registered; the detail names it.
+substrate/traverse ChainBroken D | Two consecutive hops whose ends are stated (both derived) share no node; the detail names the second. A hop cited by its id states no ends, so the hops on either side of it are not compared.
+ui/feed ToDoNotMuted D | A to-do is somebody's to do, so it is never muted; the detail names the kinds.
+ui/feed TaskAnothers D | The task is another's to handle, and the caller is no administrator who may see its subject; the detail names whose it is.
+ui/feed CheckTaken D | Somebody has taken the check already; the detail names them.

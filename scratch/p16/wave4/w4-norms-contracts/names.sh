@@ -1,0 +1,3 @@
+# names free?  usage: names.sh NAME...
+cd /home/user/w4-norms-contracts
+for n in "$@"; do echo "$n: $(git grep -lwE "$n" origin/claude/p14-subjects-3 -- 'packages/*.ts' docs | sed 's#origin/claude/p14-subjects-3:##' | head -5 | paste -sd' ')"; done

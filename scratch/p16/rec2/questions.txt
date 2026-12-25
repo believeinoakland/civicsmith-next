@@ -1,0 +1,299 @@
+(node:17576) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+q85w3kpdt question on 12yhgm (`slice/registers`: public registers brought in, searched and cited) by vm:4293: Bringing in an older file of a public register, after a newer one, is refused, because it would turn the rows back.
+
+**Context.** A team can bring in a public register, such as a list of campaign contributions, and bring it in again later to see what changed. Today the software takes any file. If a member brings in the 2024 file after the 2026 one, the old amounts are shown as the latest, rows added since 2024 are marked as gone, and work that cites them is flagged. Nobody is told why. Nothing is built yet: this package is about to be written anew, and the design found it.
+
+**Options.**
+1. Refuse the older file, and say why. The member can still keep it as a document and cite it as one. Cost: its rows can't be searched beside the newer ones.
+2. Take it as an earlier state of the register, so that the rows' history reaches further back. Cost: a good deal more to build, since rows are compared only with the reading before, and more that can go wrong.
+3. Leave it as it is. Cost: old numbers shown as today's.
+
+**What I decided, while you are away (item 494).** Option 1. One limit: where somebody gave the team the file, its true date isn't known, so the day it reached the team is used, and the screen says so.
+
+**How to undo it.** The refusal is one rule. Option 2 can be added later without changing what is held.
+
+Do you agree, Bob?
+qny0exanm question on 331bs0 (`slice/following`: following bodies, registers, portals and policies) by vm:4305: One member can remove for good everything about an address the team follows, and the others aren't sent a notice.
+
+**Context.** A team can follow a web address, for instance a council member's page, and is told when it changes. Sometimes such a follow holds what may not be kept: a private person's name typed into it, or an address a court has ordered removed. Today only its older words can be removed. The address and the name last typed stay, whatever anyone does. That is a fault, and the package is about to be written anew, so it will be possible to remove the whole of a follow. Reading the address then stops for everyone. Two things about it are for you.
+
+**Who may do it.**
+1. Any contributing member who sees the follow, on one of your four grounds, as with other expunging. Cost: one member can stop what a project relies on.
+2. Only those who have joined the project. Cost: a member who finds something that may not be held has to find somebody else first.
+
+**Who is told.**
+- A. Nobody is sent a notice. The follow leaves the list, and its history says that it was removed, by whom and on what ground. Cost: a project may not notice that it follows something no longer.
+- B. The project gets an item. Cost: one more notice, about something that was meant to go quietly.
+
+**What I decided, while you are away (item 494).** 1 and A, since every other expunging works so, and any contributing member can already stop a follow.
+
+**How to undo it.** Each is one rule. The item in B can be added at any time.
+
+Do you agree, Bob?
+q6nvarze9 question on sevvc7 (`slice/determinations`: judging an act against the norm that binds it) by vm:20964: When a team judged that an act broke a rule, and the rule later turns out not to have applied that day, the judgment should read "undetermined" until a member looks again.
+
+**Context.** A determination says, for instance, that a council vote broke the open meetings law. It names the rule and the date. Afterward a member may learn that the rule wasn't in force on that date, or didn't bind that body. Your rules say that nobody may make a determination on such a rule. They don't say what becomes of one already made. As the contract stands, it goes on reading as a breach, while a case can neither state it nor leave it out. Nothing is built yet.
+
+**Options.**
+1. It reads "undetermined", with the reason that its rule has changed, until a member confirms or replaces it. Cost: a finding a team relied on can change its reading without anybody having judged it anew.
+2. It keeps its outcome and is marked for a member to look at. Cost: until somebody does, the team's own record says that a rule was broken which didn't apply.
+
+**What I decided, while you are away (item 494).** Option 1, when this is built, since a claim of wrongdoing should never stand on a rule known not to apply. The first judgment, its author and its date stay in the history.
+
+**How to undo it.** It is one reason among those that already make a determination read "undetermined"; taking it out gives option 2.
+
+Do you agree, Bob?
+qc5c2wp2h question on sjx0qb (`slice/plans`: a plan for a matter and its options) by vm:25965: When does a phase of an action plan start, if nobody says so?
+
+**Context.** A team can lay out a plan in phases: first ask for records, then, "after" that, file a complaint. Each phase can have a checkpoint with a day on which members decide whether it worked. Neither your rulings nor the old requirements say on which day the first phase begins, or when one phase counts as over so that the next begins. The software needs an answer, since checkpoints and reminders are counted from it. Nothing of this is built yet.
+
+**Options.**
+1. By what happens. The first phase starts the day it is laid out. The next starts the day the checkpoint before it was judged, or, without a checkpoint, the day its last step was marked done or declined. Cost: a plan drafted early starts counting before the team means to begin, until somebody lays that phase out again.
+2. By an act. A member presses "start" for the plan, and for each phase if we like. Cost: one more step, which can be forgotten, and then no reminder comes.
+
+**What I decided, while you are away (item 494).** Option 1, for when this is built, since a forgotten button would mean missed reminders without a word.
+
+**How to undo it.** The day a phase starts is worked out in one place. A "start" button can be added there.
+
+Do you agree, Bob?
+q3nxh09s0 question on 9ckwj8 (Read a document's extracted text and ask for a re-read) by Arch #11: Which notes about a document's text should a member see when nothing is missing from it?
+
+**Context.** When Civicsmith reads a document, it may have something to say about the text it got. Where words may be missing, it says so plainly, and that stays. Since 24 December it also shows notes that cost no text, under a heading of their own on the document's page: "What else to know of its text". Some matter, for instance that nobody can tell which words of an old Word file were hidden or deleted: somebody who quotes them should know. Others are routine: many web pages now say that their menus are included. Nothing in your rulings says which of these a member should see. It was built this way without your having been asked.
+
+**Options.**
+1. Show them all, as now. Cost: on most web pages a member reads a note that changes nothing, and learns to pass over the heading, also where it matters.
+2. Show the ones that bear on whether the words can be relied on or quoted, and put the routine ones where a member opens them if they want ("How this text was read"). Cost: somebody has to sort each kind of note once, and one sorted wrongly is seen by fewer.
+3. Show none that cost no text. Cost: a member could quote words that their author had deleted, without a warning.
+
+**Recommendation.** Option 2. A warning is worth something only while it is rare. Until you answer it stays as built, option 1, which hides nothing.
+q7tgj9am9 question on f5684r (A consent covers one entry for one audience) by Arch #11: When somebody takes back a response that is already listed on a case's public docket, does it stay there, or does only a notice stay?
+
+**Context.** You ruled that a response withdrawn before it is listed leaves a notice on the docket: that a response came and was withdrawn, with the day, without name or text (item 546). You wrote: "The subject posted to the docket but then withdrew the post. Okay, we give them that option." That could also mean a response that readers can already see. For that case your canon says something else today: consent is permanent for what was published under it, and a withdrawal binds only what is published later. An entry on the docket is never deleted, only followed by another. So today a listed response stays, with name and text.
+
+**Options.**
+1. It stays, as now. Whoever sends a response is told so before they send. Cost: somebody who regrets it, or has come under pressure, can't get their name and words taken down.
+2. It is taken down, and the notice stays in its place. Cost: readers may have quoted or copied it already, which nobody can call back. The team's case may have been changed because of it, and then a reader can't check why. And it makes an exception to your rule that published things stay.
+3. It stays, and a second entry says that its sender has since withdrawn it, with the day. Cost: the name and words are still there, now with attention drawn to them.
+
+**Recommendation.** Option 3. The docket is a public record that others rely on, so what was shown isn't made to vanish, and readers learn that the sender no longer stands by it. A home address, or what a court orders, can be taken out as before. If your sentence meant listed responses too, the answer is option 2.
+
+Until you answer it stays as the canon has it, option 1. Nothing is built on it: the docket is still to be written anew.
+q21epqkh7 question on vh3ss6 (Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required) by Arch #11: May a member take out of a stage something that another member put there? I decided yes, with a reason, and nothing is erased.
+
+**Context.** Members can describe how something should run, stage by stage, such as a contract: request for bids, award, signing, first payment. They then put the documents and events the team holds in the stages, and Civicsmith tells what is missing or late. A stage that holds one item is full once something is in it. Until now nobody could take an item out again, so a wrong one stayed for good, hid that the right one was missing, and made what is counted from it wrong. A member can now be given an act that takes it out. Your rulings point two ways on whose items. On 22 December you ruled that only the member who made a connection, attached a source or placed material in a theme withdraws it. The same day you ruled that any contributing member may take a teammate's guide out of the team's, with a reason, because it steers everyone's work. You haven't spoken of stages.
+
+**Options.**
+1. Any member who may put items in may take any out, with a reason. The item stays in the record; who put it there, who took it out, when and why can all be read; and it can be put back. *Cost:* a member can undo a teammate's placing without asking, and two who disagree can go back and forth, in the open.
+2. Only the member who put it there may take it out. *Cost:* where that member has left or doesn't answer, a wrong item fills the stage for good, and what Civicsmith says is missing or late stays wrong for everyone.
+3. The member who put it there may take it out, and anyone else only once that member has left the team. *Cost:* a wrong item stays until its member acts, and one more rule to explain.
+
+**What I decided, while you are away (item 494).** Option 1. A stage isn't one member's view, as a connection is: it holds one item for the whole team, and everyone's list of what is missing rests on it, so somebody must be able to correct it. It is written into the design. No code does it yet.
+
+**How to undo it.** Who may take an item out is one rule in one place. Options 2 and 3 change that rule, and lose nothing already recorded.
+
+Do you agree, Bob?
+qd8st048v question on pvj60k (A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition) by Arch #12: When a document is removed from a published edition, are the members told whose work already cites that edition?
+
+**Context.** A team's copy can watch another team's published case. When a new edition appears or the case is withdrawn, the members whose work rests on it are told, through their own team's queue. You approved on 3 October (K1366, "N534 approved as drafted") that nothing else reaches them: any other entry on the watched docket goes only to the member who set the watch. The examples then were responses, reactions and disclosures. A removed document wasn't among them.
+
+On 25 December (item 559) you ruled that a document can be removed from a published edition while its conclusions stay, and that teams who try to build on such an edition should be encouraged to rely on the next one. That covers those about to build on it, and doesn't say whether those who already did are told.
+
+**Options.**
+1. They are told, as for a new edition or a withdrawal: what was removed and why, and that the conclusions weren't changed. Cost: a third kind of entry that reaches people's work, so one more notice now and then.
+2. Only the member who set the watch is told, as the rule now reads. Cost: a finding can go on resting on a document that is gone, and its author hears of it only if that member passes it on.
+
+Either way, nothing is pushed between teams, so a copy that doesn't watch the case learns nothing.
+
+**Recommendation.** Option 1. A removed document can take away the ground a finding stands on, which a response or a reaction doesn't.
+
+**Until you answer,** option 2 holds, since it is the rule as you approved it. Neither is built for removed documents yet.
+qavfr7w14 question on d5kpaf (An expunging leaves a tombstone, never the content) by w4-organisations-contracts: When something about a person is removed for good, who is told that it was removed, and on whose page?
+
+**Context.** Your rules let a named member remove for good what may not be held, and say that the fact of the removal stays: on what ground, by whom and when, but never what was removed. The page of a person or an organization can't show that yet, and the contract of the package that will answer it has just been written. Two things about it are for you.
+
+**Who is told.**
+1. Whoever could have seen the thing while it stood. A limited document stays limited in this too. Cost: a member who couldn't see it isn't told that something was withheld from them.
+2. Every member. Cost: they learn that a limited document said something about that person.
+
+**On whose page.** Much of what is held joins two people or bodies: "A worked for B", or "these two records are the same person".
+- A. On one page alone: that of the one the statement began from, here A. Cost: B's page says nothing of it.
+- B. On both pages. Cost: the same member and the same minute on both would say that the two were joined, which is just what was removed.
+
+**What I decided, while you are away.** 1 and A. And two things are told to nobody on any page: that a member's own declared tie was removed, since few may know that there was one, and that a link from a source to a person was removed, since it would say that somebody was a source. The removal itself is still kept in the record for each.
+
+**How to undo it.** Nothing is built yet. Changing who is told, or A to B, is a small change. If B is chosen later, removals made before then stay on one page, since the other end isn't kept.
+
+Do you agree, Bob?
+qkxjbs7xa question on p8gvwb (A team whose place Civicsmith does not hold yet chooses Other and adds its own) by w4-organisations-contracts: When an administrator "corrects" an office that a member named, what happens to the office?
+
+**Context.** When no listed office fits a records request, a member may name one inside the request. It is kept for the next request and marked as named by a member "until an administrator confirms or corrects it" (your rule). Confirming is plain. Correcting could mean two things, and the contract had neither. An example: a member names "City Clerk's Records Desk", and the office is really the "Office of the City Clerk", which the team may already have on its list.
+
+**Options.**
+1. The administrator says which office it really is. The wrong one is offered no more, and whoever meets it is shown the right one. Requests that already name it stay as they were written. Cost: where the right office isn't on the list yet, the administrator adds it first, and the wrong one stays in the record.
+2. The administrator rewrites the name of the office in place. Cost: what the member named is changed under requests that already used it, and where the right office is already on the list, the team then has it twice.
+
+**What I decided, while you are away.** 1. Either act can be taken back, and each earlier one is kept.
+
+**How to undo it.** Nothing is built yet, so it is a change to the contract alone.
+
+Do you agree, Bob?
+qf4q7t6zg question on f1g411 (Every due date carries its basis kind from the start) by vm:24434: On f1g411: when a report recommends a day by which something should be done, what does the software call that day?
+
+**Context.** Your canon gives a duty's due date one of four kinds: a rule (a law or an order), a commitment ("the body's own stated date"), a dependency, or the team's own window. A grand jury's or an audit's report may recommend a day: "the city should finish the inventory by 1 March". No law sets that day, and the body never promised it. None of the four fits.
+
+**Options.**
+1. Hold it as a commitment, and always say whose day it is. A member reads: "A report recommends this day. It is no deadline the law sets." Cost: the canon's words for a commitment get a little wider: a stated date that no law sets, the body's own, a contract's, or one that a report recommends.
+2. Give it a kind of its own. Cost: the four kinds become five, and every page that tells a due date has to learn the fifth. A member reads nothing they don't read under option 1.
+3. Give the duty no due date from a report. Cost: the day stands only in the quoted passage, and nobody is told when it has passed.
+
+**What I decided, while you are away (item 494).** Option 1. The day is never shown as the law's, nor as the body's own promise, and a search can tell it from both. It is built on a branch, not merged yet.
+
+**How to undo it.** Whose day it is, is kept with each due date, so each day that a report recommends can be found and moved to a kind of its own, or taken out, later.
+
+Do you agree, Bob?
+q9v5vr4zg question on 693q64 (A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why) by Arch #12: When what must be destroyed is in the edition's own words, and not in a document it carries, what becomes of the edition?
+
+**Context.** You decided on 25 December that a document in a published case that must be destroyed goes alone, that the edition stays, and that a whole edition is deleted only for an order that names the whole edition. A document is a file of its own, so it can be taken out. The edition's own words can't. The findings and quotations of an edition are one signed text, and its signature is over all of it. If a finding quotes what a court orders destroyed, or repeats something that is unlawful to possess, those words can't be removed from the signed text without breaking its signature. No reader is shown words that a court order names, whatever you choose. The question is what the team still keeps.
+
+**Options.**
+1. The signed text is destroyed, and the edition stays readable without those words, with a note of what was done and why. Its fingerprint stays. Cost: nobody can check the signature from the team's copy anymore, so a reader has to take the team's word that the rest is unchanged. Whoever holds an earlier copy can still check that one.
+2. The words are only hidden, and the signed text is kept. Cost: the team goes on holding what it was ordered to destroy, or what it is unlawful to possess.
+3. The whole edition goes. Cost: readers lose the entire case over a few words, until the next edition is published. You turned this down for a document.
+
+**Recommendation.** Option 1. It treats words as you decided to treat a document: out, with a note, and the edition stands.
+
+**Until you answer,** words that a court order names are hidden and nothing more. Nothing new is built, and no case has been published yet, so nothing is lost by waiting.
+qkfafhpsp question on 2r71bh (Nothing about a workbook is a gate) by vm:5579: May a member accept a spreadsheet that Civicsmith's own engine found to differ, or couldn't work out again? I decided yes: what was found is kept with the acceptance and shown.
+
+**Context.** A team can add a member's own spreadsheet as a calculation. A second program, the spreadsheet worker, can then work it out again and compare each result with what the file holds. A member can accept a calculation, with a reason. After that it counts as accepted, for instance as evidence that something was done on time. An acceptance is never taken back. Two of your canon's rules, entered from one specification on the same day, say different things of this. `2r71bh`: nothing is refused because a spreadsheet was not worked out again, or differed. `dd3db8`: accepting a calculation works it out again, and it is refused if the result differs. That worker is off until an administrator turns it on. Today a spreadsheet is accepted without being worked out again at all, which is a fault either way. The part that does this is about to be written anew.
+
+**Options.**
+1. Never refuse. Accepting works the spreadsheet out again where the worker is on. What it found (agrees, differs, checked in part, or not worked out here and why) is kept with the acceptance and shown to whoever accepts. Cost: a spreadsheet whose numbers a second program didn't confirm can stand as accepted, though always with that said beside it.
+2. Refuse only one that differs, and accept one that couldn't be worked out, saying so. Cost: a difference that comes from the second program, and not from the spreadsheet, bars the team's own work, against the first rule.
+3. Refuse unless it agrees in full. Cost: until an administrator turns the worker on, no spreadsheet can be accepted at all, and one that uses a single function the worker lacks never can be.
+
+**What I decided, while you are away (item 494).** Option 1. The first rule speaks of spreadsheets by name. The second can be read as being about calculations whose results Civicsmith works out and stores itself; for those it stays as it is. Your rules on published cases also let a spreadsheet that differs be used as long as that is said.
+
+**How to undo it.** The refusal is one rule and can be added at any time. What was found is kept with every acceptance, so those that a stricter rule would have refused can be found then, though the acceptances themselves stand. Nothing is built yet: it is written in the package's contract, on paper.
+
+Do you agree, Bob?
+qpbfggyy6 question on krb8v7 (A published case is revised only as a new edition) by W5 publication contracts: When a team's Civicsmith is put back from an older copy, what may be done with a case that is already published, and what do readers see of it meanwhile?
+
+**Context.** A team can save a copy of its Civicsmith and put it back later, for instance after a disaster. The copy can't know what was published after it was made. Say it was made on Monday. On Tuesday the team published the second edition of a case, and on Wednesday a court ordered a document in it sealed. The copy knows neither. Left alone, it would give "edition 2" to a different text, though readers already hold a second edition. It would also show the sealed document again, since it doesn't know of the order. The same goes for a document deleted because it was unlawful to hold. A finding has numbers of its own too, in every case that uses it.
+
+**Options.**
+1. The case stays readable, with a line saying that something later may be missing. Nothing new is numbered in it until an owner compares it with what the public already has (the old address, another team's copy, a reader's), or says that nothing later was published. Then the order is listed again and the document is hidden again. Where a later edition is lost, its number is never reused, and the team goes on in a new case. Cost: one step by an owner for each case, and once for each older finding before a new version of it is published. Until that step a sealed or unlawful document can be read again.
+2. Hide each such case until an owner has compared it. Nothing sealed is shown again by mistake. Cost: the same steps, and readers lose every published case of the team meanwhile, even those in which nothing changed.
+3. Go on at once. Cost: two different texts may bear the same number, and a sealed document stays readable until somebody notices.
+
+**What I decided, while you are away (item 494).** Option 1, on paper; no code does it yet. Most cases will have changed nothing since the copy was made, and hiding them all punishes every reader. If you would rather never show a sealed document again, even for a day, option 2 is the one to choose.
+
+**How to undo it.** Whether a case has been compared is known in one place. Option 2 adds one check where published pages are read. It is cheapest to choose before the code is written.
+
+Do you agree, Bob?
+qmxtm1q7x question on e7sb3z (A source with no account consents by presenting their secret) by W5 sources contracts: After a team moves to a new Civicsmith, should a source still be known there by their secret?
+
+**Context.** Someone who gives material through the doorbell can keep a secret. With it alone, and no account, they can later take back their consent. Civicsmith never stores the secret, only a scrambled form made with a key of its own. The installer draws that key and shows it to nobody. You settled that neither kind of copy carries a secret, naming passwords, AI sign-ins and signing keys. This key isn't on that list, but it is a secret, so a copy doesn't carry it. A complete copy brings the source back, and their secret then opens nothing: they are told that their answer isn't recognized. Only a copy put back in the same installation still knows them.
+
+**Options.**
+1. Put this one key into the locked part of a complete copy, which only the members who may see sources can open. A source can then withdraw as before, once one of those members has opened their part. Cost: such a member, working outside Civicsmith, could test guesses at the secret of a source they can already see. That is hopeless for a secret that Civicsmith made, and conceivable for a weak one the source chose.
+2. Leave the key out. The page where a source answers says that a team which moved may not know an old secret, and that they should tell a member. Cost: a source who knows no member can't withdraw.
+
+**I recommend option 1.** A withdrawal should not be lost because the team moved.
+
+**What I decided, while you are away (item 494).** Option 2 stands in the plans for now, since option 1 would add an exception to something you settled. Nothing is built yet.
+
+**How to undo it.** Option 1 can be added before or after this is built. It helps only copies made after that.
+
+Do you agree, Bob, that the key should go along, locked?
+qkrdzdmzv question on 5871np (A team's copy is complete with an administrator's signature, and a reduced one without) by W5 sources contracts: Should a team's copy carry files that still wait in the inbox?
+
+**Context.** A file that someone sends through the doorbell waits in the inbox until a member pulls it into the record or discards it. You settled that a complete copy carries the whole record, sources included. A waiting file isn't part of the record yet, and nobody has checked it for harm.
+
+**Options.**
+1. Leave waiting files behind. The new Civicsmith shows that the item came, its note, and that its file stayed behind. Whoever asks for the copy, whoever signs it and the members who may see sources are told first, so that they can pull what should go along. Cost: a file that nobody pulled in time is lost once the old Civicsmith is gone.
+2. Carry them in a complete copy, locked like the rest of what sources gave. Cost: a good deal more to build, and larger copies, since each file would go into the locked part of every member; and unchecked files, some perhaps unlawful to hold, would travel.
+
+**What I decided, while you are away (item 494).** Option 1. Nothing is built yet.
+
+**How to undo it.** Option 2 can be added later. It helps only copies made after that.
+
+Do you agree, Bob?
+q945n7yqb question on j3d8gp (A copy is put back without its source part where nobody opens it, and members are told what is missing) by W5 sources contracts: After a team's copy is put back, should the warning about missing withdrawals ever end?
+
+**Context.** You settled that, where a member states who gave a document or records a consent, the new Civicsmith warns that earlier withdrawals may be missing. The entry says it does so while any locked part is closed, and always after a reduced copy. So the warning would end once every part of a complete copy is open. But something may have stayed out of every part, because no member who could see it chose a passphrase. You also settled that only those members are told so, and everybody else only that it can happen. If the warning ended, the others would take it that nothing is missing. If it stayed only where something is missing, it would tell them so.
+
+**Options.**
+1. The warning stays for good once any copy was put back. Cost: members see it even where nothing is missing, and may stop noticing it.
+2. It ends once every part is open. Cost: a lost withdrawal can go unnoticed. And Civicsmith would have to know how many members chose a passphrase, which those who open a part could then find out.
+
+**What I decided, while you are away (item 494).** Option 1. It warns more than the entry asks, never less. Nothing is built yet.
+
+**How to undo it.** It is one sentence on two screens, but option 2 also needs that number put into the copy when it is made.
+
+Do you agree, Bob?
+qs50tj6m6 question on j69h1r (An export carries every declared table by its export class, naming what travels without rows) by Arch #12: In a complete copy, should words that may name who gave the team something be locked too?
+
+**Context.** On 25 December you ruled that a complete copy of a team's record carries its sources, locked with passphrases held by the members who may see them (item 556, "Record it, locked"). You were told that a copy that goes to another team then "exposes nobody unless the old team hands the passphrase over".
+
+Writing the contracts turned up words that may name such a person and don't stand in the source part, because every member who can open the document reads them today:
+- who gave a document, where a member stated it on the document itself;
+- a note that a stranger sent along with a file;
+- the words that show a document genuine, and an account's words with their signature.
+
+As the contracts stand on paper, a complete copy carries these unlocked, and a reduced copy leaves them out. Their reason is that no passphrase fits words which every reader of the document may see. But then anyone who can read the copy's files reads those names without a passphrase, which isn't what you were told.
+
+**Options.**
+1. Lock them with the source part. Cost: after a move, members see that such words exist but can't read them until a member who holds a passphrase opens that part; if nobody ever does, they stay closed. The contracts written for this have to be changed, before any of it is built.
+2. Carry them unlocked, as the contracts have it. Cost: a copy that is stolen or handed to another team can name somebody who gave the team something. Whoever asks for the copy and whoever signs it would have to be told so.
+3. Leave them out of the complete copy too, saying that they stayed behind. Cost: the new Civicsmith has lost them for good, and you wanted the complete copy to be complete.
+
+**Recommendation.** Option 1. It keeps what you were told when you ruled, and the words are only closed, not lost.
+
+**Until you answer,** no complete copy is made, so nothing leaves. The canon doesn't say yet that these words travel unlocked. The part of the store that would sort them waits for your answer.
+q5n1hj04j question on 4s7mpn (Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act) by vm:17573: On 4s7mpn: may a member confirm a passage against the page when Civicsmith read only part of what stands there? I decided yes: it confirms only the words given, and the page says that something is missing.
+
+**Context.** A member can compare the words Civicsmith holds for a passage with the page itself and confirm that they match. A finding that cites the passage may then claim a B. But a page may have a stamp, a note in the margin or a picture whose words nobody has read. The canon (4s7mpn, 6k9gjx) says what a confirmation covers, and nothing of words that are missing from the passage. The question came up while the contract of the package that keeps passages (`slice/content`) was written.
+
+**Options.**
+1. Allow it, and say beside the passage that more stands there than was read. Cost: a reader may take the B to be for all that stands at that place.
+2. Refuse it until all of it is read, or until the member chooses a smaller part. Cost: many scanned pages have a stamp, so members would be stopped often, for words that nobody relies on.
+3. Allow it, but let it raise nothing. Cost: members do the comparing for no effect.
+
+**Decided while you were away, as recommended:** option 1. What the member vouches for is true as far as it goes, and what is missing is said where the passage is shown.
+
+**To undo it:** one more refusal when a member confirms a passage (`attestText`). It is on paper so far, and nothing is installed.
+
+Do you agree, Bob?
+q1fxfsd33 question on 72kdx3 (A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later) by vm:6875: On 72kdx3: when a document is limited to a project, may the history of a page that its members can't see name who limited it? I decided yes, as for every other automatic change.
+
+**Context.** Suppose Bo limits a document to project B. A captured web page that is limited to project A has a link to that document, which Civicsmith wrote by itself. A link like that must not stop Bo, so Civicsmith takes it out, and Bo is told nothing of the page. But the page's history gets a new entry, and an automatic change is recorded in the name of the member whose act caused it. So the members of project A, who alone see the page, can see that Bo did something that took out the link to that document. The canon says that the record names the actor (ca16ch) and that history is never rewritten (5sa174). It doesn't say whether this hint is acceptable where material was received in confidence.
+
+**Options.**
+1. Keep the name. Cost: that hint reaches the members of the other project.
+2. Name Civicsmith alone, with no member. Cost: an entry in the history that nobody answers for, and a change to how automatic changes are recorded.
+3. Take the link out with no entry in the history. Cost: the history would no longer show everything that changed, which 5sa174 forbids.
+
+**Decided while you were away, as recommended:** option 1. Who caused a change stays on record everywhere, and the hint doesn't tell what the document says or which project it was limited to.
+
+**To undo it:** a small change in the package that keeps the record (`withdrawEdges` of `kernel/record`). Nothing uses it yet, and nothing is installed.
+
+Do you agree, Bob?
+qnasf4bwr question on 1hmeec (`slice/standing-acts`: what every standing act has in common) by w7-operations-contracts: One member can remove for good all of a watch, a request or a sweep, and the others aren't sent a notice.
+
+**Context.** A team can have an address watched, ask for a document, or have listing pages swept for new ones. What was typed there, or the address itself, may be something that may not be kept: a private person's name, or an address a court has ordered removed. Today only the older words can be removed, and the address stays in the list of what was looked at. That is a fault. The contract of the package that will hold these acts has just been written, and by it all of one can be removed. The address then goes from that list too, while each line of it stays, with when the look was made and what came of it. A coded trace that can't be read back is kept for the project, so that a watched investigation doesn't set the same address going again by itself; a member may still ask for it. You were asked the same about following a page (`qny0exanm`). This is about the other three.
+
+**Who may do it.**
+1. Any contributing member who sees it, on one of your four grounds, as with other expunging. Cost: one member can end what a project relies on.
+2. Only those who have joined its project. Cost: a member who finds something that may not be held has to find somebody else first.
+
+**Who is told.**
+- A. Nobody is sent a notice. Its history says that it was removed, by whom and on what ground. Cost: a project may not notice that something is watched no longer.
+- B. The project gets an item. Cost: one more notice, about something that was meant to go quietly.
+
+**Recommendation, and what I decided while you are away.** 1 and A, as was decided for following a page, since every other expunging works so, and any contributing member who sees one can stop it already. Nothing is built yet.
+
+**How to undo it.** Each is one rule. The item in B can be added at any time.
+
+Do you agree, Bob?

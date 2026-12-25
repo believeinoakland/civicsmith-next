@@ -1,0 +1,13 @@
+import {list,get,combine} from "/home/user/p16-instance-lists/packages/found/jurisdictions/contract.ts";
+import {rulesOf,kindsOf} from "/home/user/p16-instance-lists/packages/kernel/instance/src/place-lists.ts";
+const t=(id,name,f)=>{const a=get(id),b={...structuredClone(a),id:"altered"};f(b);const c=combine([a,b]);if(!c.ok)return console.log(name,JSON.stringify(c.errors));return c};
+const D=(c,r)=>rulesOf(c).filter(x=>x.rule===r);
+const e=(b,r)=>b.deadlines.find(x=>x.rule===r);
+let c=t("oakland-alameda","amended basis",b=>{e(b,"records_response").amended.basis="2026-01-01 https://other.example"});
+console.log("amended basis",JSON.stringify(D(c,"records_response")));
+c=t("oakland-alameda","status",b=>{e(b,"anti_slapp_motion").status="ruled"});console.log("status",c&&JSON.stringify(D(c,"anti_slapp_motion")),c&&JSON.stringify(c.conflicts));
+c=t("oakland-alameda","count",b=>{e(b,"anti_slapp_motion").count="business";e(b,"brown_act_cure").citation="X"});console.log("count",JSON.stringify(D(c,"anti_slapp_motion")),JSON.stringify(D(c,"brown_act_cure")));
+c=t("oakland-alameda","two",b=>{e(b,"anti_slapp_motion").applies_to="grand_jury"});console.log("two",JSON.stringify(D(c,"anti_slapp_motion")));
+c=t("oakland-alameda","bodyform",b=>{b.proceeding_kinds[0].label="Other"});console.log(JSON.stringify(kindsOf(c)));
+c=t("oakland-alameda","amend diff",b=>{e(b,"records_response").amended.from="2028-01-01"});console.log("amend diff",JSON.stringify(D(c,"records_response")));
+c=t("oakland-alameda","amend one",b=>{delete e(b,"records_response").amended});console.log("amend one",JSON.stringify(D(c,"records_response")),c.conflicts.length);

@@ -1,0 +1,284 @@
+(node:4700) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+0c6kn6  convention · settled   Purge
+  in: Common ground › The record › Expunging (hh252g): How a record is removed, and what remains of it.
+  why: Clearing stored rows is unlike every other removal, and needs its own name.
+  | A purge clears stored rows, of one bundle or of the whole store.
+
+0gq1va  rule · settled   The region picker offers two honestly worded choices: near me, and keep my data in this region
+  in: The work › Distribution › Service levels, cost and region › Region: where the record is placed (vf98qz): Where a team's record is placed, how the founder chooses, what a region promises and does not, and that the placement is fixed once made.
+  | The region picker offers two choices, worded honestly about the difference: "near me", a location hint for speed only, with no promise where data is kept; and "keep my data in this region", the hosting provider's jurisdiction setting, for the regions it offers, which promises where the record is stored and runs, never where it is read from, and says so beside it. The team's file store takes the same setting at install and never changes. A hint and a jurisdiction setting are never combined.
+
+25dvvb  rule · settled   Material unlawful to possess is met by discovery and action, never by pre-screening
+  in: The work › Intake and capture › Admission (rzm1jd): What the store may hold, and the one exception, law. Admission is by honest provenance; relevance is never a criterion.
+  | The one exception to admission is law: material unlawful to possess. It is met by discovery and then action, never by pre-screening. Good-faith receipt and examination are not the offense; knowing retention after discovery is.
+
+28aawv  rule · settled   The append-only surfaces
+  in: Common ground › The record › One write path and its checks › History (yjdhg2): A published edition pins bytes by hash; the pin is worth something only if what it names is never rewritten. Every earlier version is kept and only added to: what the append-only surfaces are, how the write path protects them, how a wrong sentence is corrected by the read rather than rewritten, and how annotations are answered rather than edited.
+  why: Every surface that records what happened, or what a person said, is only added to.
+  | The append-only surfaces are: state history, the session log, review notes, annotations, history, deletion records and distributions. Review notes are a person's words and are kept verbatim, never summarized or reordered.
+
+2fvj3r  convention · settled   Expunging
+  in: Expunging
+  why: Material that may not be held must be removable without pretending it was never there.
+  | Expunging removes material that may not be held, leaving a tombstone that states the fact and authority of removal and none of the content.
+
+2tmbhk  rule · settled   Expunging reaches history and its manifest, leaving a tombstone
+  in: Expunging
+  | An expunging removes the expunged rows from live state and from history and its manifest, and leaves the tombstone in their place. Past published editions still stand.
+
+3a0xv6  design · provisional   Published: signed editions, pinned by hash and read-only, all the public door reads
+  in: Architecture › Storage and scale › Scopes of the record (b65mjf): The bulk of the record is team-wide and what is strictly per project is small, so the cut the data supports is by kind of data. How the record is divided when it is split across storage objects: by kind of data, into scopes, and how the scopes map to the service levels. The five scopes are a proposal; that the cut is by kind of data, never per project, is settled.
+  why: Keeping it apart means an unauthenticated caller never touches the working record.
+  | The published scope holds signed editions, pinned by hash and read-only, and the team's public face: its name, stake, logo, domain and keys. The public door reads only this scope. The history of who set the public face, and when, stands here too and names administrators; no public answer holds it.
+
+4e3p4d  design · provisional   In corpus export each scope exports its part, and the verifier checks hashes across the whole
+  in: Architecture › Storage and scale › What reaches every scope (df8zpv): What gathers from, or acts on, every scope when the record is split: the members' feed and the observation log, the schedule, purge and expunging, and corpus export. A proposal; the schedule's part is open where the alarm is described.
+  | In corpus export each scope exports its part, and the verifier checks hashes across the whole.
+
+5871np  rule · settled   A team's copy is complete with an administrator's signature, and a reduced one without
+  in: Common ground › The parties › Teams › Export and leaving (z5v5c4): Exit depends on membership: a team that cannot leave is a team that can be held. How a team leaves: a full export of the working record by the root of trust, and a rebuild of the published record by anyone.
+  why: With the old team's permission nothing that it rigorously gathered need be lost. Without it, whoever holds the master credential could expose the team's sources.
+  | There are two kinds of copy of a team's working record. A complete copy carries an administrator's signature and the whole record, sources included: who gave what, their details, consents, withdrawals and read log, all of it locked. A reduced copy needs no signature. It leaves out who a source is and what is held of them, and keeps the marks of a paid service and what shows a document to be genuine, whose words stay behind where they may name somebody. Each copy says which kind it is and what it left out. Neither carries a secret: a password, an AI account's sign-in or a signing key.
+  open questions: 1
+
+5q5z28  rule · settled   A package's tables are private by default; exposing one widens its interface and must be justified
+  in: Architecture › Tables and exposure (pz1dba): Which package owns each table and how others reach it.
+  why: The aim is narrow package interfaces.
+  | The tables a package uses are implementation detail by default. Exposing one outside the package is allowed, but it widens the package's interface, so each exposure must be justified, and the exposure is then part of the interface. An exposed table is a decision, never an accident.
+
+5qbxm3  rule · settled   A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  in: Expunging
+  why: Destroying material under a hold can itself harm the team in court; keeping what may not be held, or what a court orders removed, can harm it more.
+  | While a litigation hold covers the material, an expunging on the ground that it is confidential is refused until the hold is released. An expunging because the material is unlawful to hold, or under a recorded court order or a listed lawful demand, proceeds without the hold's release, and the act records the hold. When the ground is that the material is unlawful to hold, which is a member's own judgment, whoever placed the hold and the administrators are told. What belongs to no document, project, action or case, such as a line, a fact about a person, a link to a source, a lead, the words kept with a look, or an item in the inbox, counts as covered while any hold stands in the team, since the hold cannot be told not to cover it.
+
+5sa174  rule · settled   History is append-only; purge and expunging are its only sanctioned removals
+  in: History
+  why: A published edition pins bytes by hash; that pin is worth something only if the history it names cannot change.
+  | History is append-only. Nothing in it is modified or deleted, save by purge, and by expunging, which removes the expunged rows from history and its manifest and leaves the tombstone in their place.
+
+693q64  rule · settled   A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+  in: The work › Publication and import › After publication › Withdrawal (9q422r): A signed, final notice that the team no longer stands behind an edition: who gives it, what stays readable, what it raises, and how a court order is complied with.
+  why: Nobody should have to break the law to keep an edition, and readers shouldn't lose a whole case over one document.
+  | Where a court order requires that a document in a published edition be destroyed, or where a document there is unlawful to possess, an owner of the project may destroy that document in the team's copy, and it alone. The edition stays readable, with a note of what was done and why, and its conclusions aren't changed. Its fingerprint for that document stays, so that a reader can see that something was there; the edition can never again be checked whole. An order that only seals, redacts or removes from view is no ground for destroying. The captured copy that an entry of the case's docket carries may be destroyed on the same two grounds; the entry itself stays. A signed docket entry gives the ground. Before the owner acts, Civicsmith tells them what goes, and that the edition can't be checked whole afterward. It tells them too that destroying reaches the team's own copy alone, since a published case may already have been copied, imported by other teams, or referred to elsewhere; and that the hosting provider may be able, for a time, to restore what was destroyed.
+  open questions: 1
+
+6f95mq  design · provisional   The head: who is asking, what they may see, and the lists every call needs
+  in: Scopes of the record
+  why: Every call needs it first. It is small and must be fast.
+  | The head holds members, participation and sight; the list of bundles with their type, project and state; the id ledger; settings; the schedule; AI spend; and the members' feed.
+
+6v3f9w  rule · settled   Nothing named in a litigation hold is purged
+  in: Expunging
+  why: Material under a hold must survive whatever else is cleared.
+  | Nothing named in a litigation hold is purged: a whole-store purge is refused while any hold is in place, and a single-bundle purge is refused for material in a held project, an action under a standing hold, or a bundle whose project cannot be determined; if the hold cannot be asked, the purge is refused. A purge is not an expunging, whose own rule under a hold is apart.
+  | 
+  | A case's draft keeps no history in ordinary use: words written over are gone. Once a hold covers the case, the draft as it stands is kept, and so is each saved version after it, until the hold is released.
+
+6zg5ny  rule · settled   A lease is held by a named actor and expires by itself
+  in: Common ground › The record › One write path and its checks › Writers, callers and leases (5kcpsb): A write is trusted only as far as what made it is named and confined. Every write names what produced it; mechanical writers and callers who are not authenticated members are confined; the store enforces its own guarantees; components are built to be stopped at any instant; and a hold on a bundle expires by itself.
+  why: A hold that depended on its holder surviving would lock a bundle forever when the holder died.
+  | A bundle may be leased by one named actor for a stated time. A lease is never held under no actor, expires by itself when its time runs out, and while it is live another actor is refused and told who holds it. No lease depends on its holder surviving to release it.
+
+7jqj2r  rule · settled   An expunging reaches live state and what comes after, not past editions
+  in: Expunging
+  why: A published edition pins what it published; a correction is stated by a later edition.
+  | An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There are two exceptions, each for cause. A document that a court orders destroyed, or that is unlawful to possess, is destroyed in the published edition, and the edition stays. An edition is deleted where a court order names the whole edition and requires that it be deleted.
+
+9vk4q9  rule · settled   Expunging is a named member's act on one of four grounds
+  in: Expunging
+  why: Expunging is the one exception to the accretive store, so it is narrow, authored and stated.
+  | Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+
+a19qth  rule · settled   Purge clears declared tables only, and names the store it clears
+  in: Expunging
+  why: A purge is the one clearing of stored rows, so what it may reach is fixed and confirmed.
+  | Purge clears stored rows of declared tables only: the whole store, or only the rows keyed to one bundle. It never clears the id counter, the ledger of issued ids, or a table its owner declared exempt (such as the instance's identity and its settings), and it never removes a tombstone. It reports which form ran and a count for every declared table. A purge must name, as its confirmation, the store it would clear, or nothing is read or written.
+
+amzw46  rule · settled   A claim carries its time and expires by itself
+  in: The work › Operations and scheduling › Recovery from interruption, and overlapping runs (5mwm51): Every platform worth using stops a routine mid-flight; a system that needs its cleanup code to run will lose or duplicate work. How every part that runs unattended survives being stopped at any instant, and how overlapping runs avoid creating anything twice. The common ground states the base rule, that every off-kernel component may be stopped at any instant and recovers by the ordinary path; this holds how it is met.
+  | A claim carries its time and expires by itself, after longer than the platform would let its holder run. No claim depends on its holder surviving to release it.
+
+bj5zn3  rule · settled   An id is unique within one instance and never reissued
+  in: Common ground › The record › One write path and its checks › Identity (9d70sm): Everything that points at an object points at its id, so an id that changed or was reused would break every reference. Every bundle's canonical id: how it is assigned, what it is, what its parts promise, and what may never be done with it.
+  why: A reissued id would make an old reference silently name a different object.
+  | An id is unique within one instance and is never reissued, whether or not the store has since been purged.
+
+c4p7nt  rule · settled   Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  in: Recovery from interruption, and overlapping runs
+  | Overlapping executions are normal. An operation that can create something first takes a self-expiring claim. The execution that loses records that it yielded, and the next run retries. Read-only operations are never serialized.
+
+cwtj5p  rule · settled   The write path refuses a history key the bundle already holds
+  in: History
+  why: An overwritten history row is a lost version.
+  | The write path refuses a history key the bundle already holds, before anything is written. A byte-identical re-send is a no-op.
+
+d5kpaf  rule · settled   An expunging leaves a tombstone, never the content
+  in: Expunging
+  why: The fact and authority of a removal must stay visible even though the material is gone.
+  | An expunging leaves a tombstone carrying what was affected (table and key), the ground, the order or demand kind where the ground needs one, the member, and the instant, and never the content. Tombstones are append-only and are never removed by purge or by another expunging. A gap in history with no tombstone remains a violation.
+  open questions: 1
+
+d6fmy1  design · provisional   The id ledger stays in the head, and an id is minted before the commit that uses it
+  in: Architecture › Storage and scale › Sight and ids across scopes (00cpvd): How a member's sight and the record's ids work when the record is split. A proposal; how one search runs across scopes is open where search is described.
+  | Ids stay unique across the record, encode no project and are never reissued, which already suits a split. The id ledger stays in the head; an id is minted before the commit that uses it; and the head's list of bundles says which scope an id lives in. That list is regenerable by scan, never authoritative. If the scopes are adopted, a promotion still lands whole or not at all within the scope that owns it, but a creation refused after its id was minted leaves an unused id in the head's ledger. Until the scopes are adopted, the rule that a refused creation leaves the id counter and ledger unchanged stands as written.
+
+ddhejm  design · provisional   Three storage roles: the record, blobs and bulk
+  in: Architecture › Storage and scale › The engine and the storage roles (v1984v): Anticipating a second engine is cheap if it is done in the contract and expensive if it is done in the code. Which engine holds the record, the three roles storage plays (the record, blobs and bulk), and what is decided about them before anything is measured.
+  why: Packages that ask for a role, not an engine, keep the door open to a later engine at almost no cost.
+  | The kernel's storage contract names three roles: the record (transactional), blobs (stored by digest) and bulk (append, scan and aggregate; answers may be slow). A package asks for a role, not an engine. Level 1 implements the first two; the third can be left unbuilt. The record is held in SQLite in storage objects; blobs, such as captured files, are objects in R2 by digest, one bucket at every level; bulk, optional, is Parquet or Iceberg in R2.
+
+f0tttn  convention · settled   Lease
+  in: Writers, callers and leases
+  why: An actor sometimes needs a bundle to itself, without the hold outliving it.
+  | A lease is a named actor's hold on a bundle for a stated time, which expires by itself.
+
+fxd85v  design · provisional   Another package's handle may join a transaction open in the same scope
+  in: Architecture › Storage and scale › What the split asks of the kernel contracts (azre2v): The store, the record and authority each promise something about scope; if those promises are written for one database, every package built on them is reopened when level 2 arrives. What the kernel's contracts promise so that the record can be split without any package noticing. The package entries implement these.
+  | A transaction open on one package's handle may be joined by another package's handle in the same scope, and for a project scope the same project, so the owner's writes, the record's bundle and provenance's register land in one commit. Each package still writes only its own tables through it, and a handle in another scope cannot join.
+
+h6t7f0  rule · settled   Every change to a package's tables ships with its migration
+  in: Engineering › The coding standard (8d8r8x): The coding standard.
+  why: Installed teams hold data in the old shape; without a migration a change merges cleanly and fails at an upgrade.
+  | A change to a package's tables ships with a forward-only migration in the owning package, run through `kernel/store` and tested against the previous shape of the data. An exposed table's declared columns change only as a contract change, so their readers are notified.
+
+hsyvbz  convention · provisional   Scope, of the record
+  in: Scopes of the record
+  | A scope is one of the parts the record is divided into by kind of data: the head, the corpus, meaning, a project (one per project) and published. Every package lives in exactly one scope. Several scopes may share one storage object, and no package can tell whether they do.
+
+hv0erp  rule · settled   An export carries its own manifest and is checked on both sides
+  in: Common ground › The parties › Teams › Export and leaving › What an export carries, and how it is checked (k3t5xz): What a full export of the working record takes and leaves out, how it travels in pages with its own manifest, how each side checks it, and how it can be rendered in open standards.
+  why: The receiving copy trusts nothing the sending copy asserts.
+  | An export carries its own manifest and is checked on both sides. The receiving side re-derives every file's hash and every item's history chain, compares every registered capture byte for byte, and trusts nothing the sending copy asserts.
+
+j328nb  rule · settled   This dimension's sensitive tables carry export classes, a design constraint against a dossier
+  in: The dimensions › Organizations and people › Sight, export and sharing (f87aj1): The record could become a dossier under legal process or seizure; sight, export classes and removal are how that is kept a design constraint, not a limit on what is held. Who sees what this dimension holds, what the assistant may read of it, how its sensitive tables are exported, and how what it holds about people travels to another team.
+  | This dimension's sensitive tables carry export classes. With sight and removal, they are how the warning that the record could become a dossier under legal process or seizure is kept: as a design constraint, not a limit on what is held.
+
+j3d8gp  rule · settled   A copy is put back without its source part where nobody opens it, and members are told what is missing
+  in: Export and leaving
+  why: A source's withdrawal must not be lost without anybody noticing.
+  | A complete copy can be put back without the passphrases of its source part. All else comes back; the source part stays closed in the new Civicsmith, and each member can open there, later too, what they may see. Members are shown what is missing. While any of it is closed, and always after a reduced copy, the place where a member states who gave a document, or records a consent, says that earlier withdrawals may be missing and must be recorded again first. Where a part that is opened holds a withdrawal, and a consent was recorded again meanwhile, the member is asked which holds, and until then the name isn't published.
+  open questions: 1
+
+j69h1r  rule · settled   An export carries every declared table by its export class, naming what travels without rows
+  in: What an export carries, and how it is checked
+  | The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  open questions: 1
+
+k297kf  rule · settled   Of two promotions at the same instant, the first written is the earlier
+  in: History
+  why: A caller-chosen key is not a clock.
+  | Where two promotions carry the same creation instant, the earlier is the one written first. A caller-chosen key is not a clock.
+
+kgdkx4  design · provisional   The corpus: captures, their text and the text index, team-wide and append-only
+  in: Scopes of the record
+  why: It is the bulk of the record, and it grows with capture, not with project work.
+  | The corpus holds receipts, held files and their history, extracted text, readings, content and the full-text index. It is team-wide and append-only.
+
+kr2j97  rule · settled   Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  in: The coding standard
+  why: Workers reuse an isolate across requests and drop unawaited work when a response ends; a clock and randomness passed in make tests deterministic, which keeps tests free of load; foundations built without Workers types stay pure by construction.
+  | No mutable module-level state outlives a request. Every promise is awaited or handed to `waitUntil`. Code reads the clock and draws randomness only through interfaces it is given. Foundations compile without the Workers types.
+
+m86wyg  rule · settled   A write names the version of the component that produced it
+  in: Writers, callers and leases
+  why: A fault found later can be traced to what produced it.
+  | A write names the version of the component that produced it.
+
+m99y27  rule · settled   A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  in: Common ground › The parties › People who are not members, and the inbox › Consent and the protection of a source (jgdprv): The team is never the first to make a detail about a source more public. What may be shown about a source, how a source consents or withdraws, how what is held of a source is locked in a team's copy, and what is never logged.
+  why: A copy that leaves the team is out of the reach of every rule that protects a source, so what is in it stays closed to whoever makes, signs, steals or receives it.
+  | A source's disclosures, stored details, consents, withdrawals and read log, and the link from a source to a person, leave the team only in a complete copy, and there only locked. Each member who may see any of it chooses a passphrase for the copy, in their own session, and it opens what that member may see and nothing more. Neither whoever makes the copy nor the administrator who signs it holds one. What nobody who may see it has locked by the day the administrator named stays out: its members are told so themselves, and everybody else only that this can happen. A lost passphrase can't be replaced. The marks of a paid service travel in every copy.
+
+mtb4xp  rule · settled   A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  in: Withdrawal
+  why: A court may order a publication deleted for cause.
+  | An owner of the project may delete a whole published edition from the team's copy only where a court order names the whole edition and requires that it be deleted. An order that names one document in it is no ground for that, nor is material in it that is unlawful to possess: the document alone is destroyed, and the edition stays. An order that only seals, redacts or removes something from view is no ground for deleting anything. A signed docket entry gives the ground, and the edition's number and fingerprint stay with a stamp saying that it was deleted and why. Each edition is deleted by an entry of its own. A later edition without what the order names can be published, and it can refer to the deleted one and discuss the reason. Before the owner acts, Civicsmith tells them that the whole edition goes and what a later edition could restore. It tells them too that deleting reaches the team's own copy alone, since a published case may already have been copied, imported by other teams, or referred to in other publications and filings; and that the hosting provider may be able, for a time, to restore what was deleted.
+
+mxqax7  rule · settled   No package issues SQL directly; storage is reached only through the store's handle
+  in: The coding standard
+  why: A handle that can name only a package's own tables and those declared exposed makes a scan for undeclared SQL unnecessary.
+  | A package reaches storage only through the handle `kernel/store` gives it. The handle names the package's own tables and the tables other packages have declared exposed, and nothing else can be named. A package writes its statements in SQLite's own terms, through the handle: a table is named only by its declaration or an exposure, never by text, and every value is bound, never spliced in; the store refuses a statement that names a table the handle cannot reach or a column an exposure does not promise.
+
+nh7zae  rule · settled   A stored digest is of the stored bytes
+  in: Common ground › The record › One write path and its checks › The one write path (ppw3we): The record cannot claim more than it supports only if one path enforces that at every write. Every change goes through one path that lands whole or not at all, computes what it can rather than trusting the caller, records the real instant, and never silently applies a write over a stale base.
+  why: A published edition pins bytes by hash; a digest the caller supplied would make that pin worth nothing.
+  | A stored digest is of the stored bytes. The write path computes each inline file's digest and refuses a supplied value that names another; a large file's supplied digest must name its content address. An inline file's stored size is computed, not taken from the caller. A large file's size is not judged at the write; it is checked at ratification.
+
+p3qz7g  rule · settled   Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+  in: What an export carries, and how it is checked
+  | Rows travel in pages, each with its own fingerprint, so a page can be fetched, checked and resumed alone.
+
+p832q6  rule · provisional   No transaction spans two scopes
+  in: Architecture › Storage and scale › Rules across scopes (s6ss6b): What holds wherever two scopes meet: transactions, references, gathering, the order of a call, and what crosses on its own initiative. A proposal, except that the extra hop it costs at level 2 is accepted.
+  | No transaction spans two scopes.
+
+pnfpzw  rule · settled   The raw bytes as served are the primary evidence, and every derived file says it is derived
+  in: The work › Intake and capture › What every submission carries (agzv4n): What a submission carries, the one path by which it is admitted, and the routes by which a document arrives.
+  | The raw bytes as served are the primary evidence. They are hashed at receipt and never rewritten. Every derived file says it is derived.
+
+pz0s2d  rule · settled   A row removed as unlawful to hold is not exported; a marker travels in its place
+  in: What an export carries, and how it is checked
+  | A row removed as unlawful to hold is not carried; a marker travels in its place, with none of the removed content.
+
+r1vgyv  rule · settled   A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
+  in: Region: where the record is placed
+  | A level 1 team's placement cannot be changed once its record is created. A level 1 team that must move makes a new copy by export and import, and the install screen says so before the region is chosen.
+
+rzqj80  rule · settled   Every use of another package names an item of its contract
+  in: The coding standard
+  why: Every cross-package use is then visible in the source, so the index of uses is complete by construction and needs no check to find what it missed.
+  | Calling an op, subscribing to an event, registering, and reading an exposed table each take the provider's typed handle as a required parameter, never a name. A handle exists only where the owning package declares the item in its contract, and a package gets one only by importing that contract. The parameter is the contract item, never a canon key: the handle says what is used; a citation says why. No cast to a handle type, no `any` and no `@ts-ignore` around a handle (the lint bans them on changed files). At startup the kernel binds each package's access to its identity and refuses a handle from a package it has not declared as a dependency.
+  | 
+  | One exception: a screen that runs in the member's browser asks for an op by its name, since the handle would bring the main program into every page. What the op takes and answers still comes from its owner's contract as a type, and a test in each package of screens checks the name.
+
+sp4px8  rule · settled   The text index is kept inside the protected store
+  in: The work › Finding › Full-text search › The text index (cn8n77): Where the index of documents' text is kept, what it holds, and when it changes.
+  why: An index held elsewhere is a second copy that has left the fence.
+  | The text index is kept inside the protected store. An index held elsewhere is a second copy that has left the fence.
+
+t036mr  rule · settled   An imported case is read-only, and its findings are confirmed on import
+  in: Common ground › The record › Evidence and provenance (zs27f9): What counts as evidence and how its origin is kept.
+  why: Credibility is demonstrated by the work, so what another team published is inherited as a fact of publication, never as credibility.
+  | A case from another team is imported read-only and may be an evidentiary basis for further work; each of its findings is confirmed on import before anything rests on it. What is inherited is the fact of publication, disclosed in the provenance chain with the grade adjusted accordingly, never the credibility of the content. A file of the imported case has the letter its publishers gave it, B at most, and C where they gave none.
+
+t2p8sy  rule · settled   A binding names the instance being installed, never a name fixed in a file
+  in: The work › Distribution › The fleet › What a fleet member is (9wk9w4): A member's one job, its binding, its own version, and how it reaches a team.
+  | A binding names the instance being installed, never a name fixed in a file.
+
+thky7q  rule · settled   What the scheduler remembers is one value beside the alarm, kept by the store and reached through its handle
+  in: The work › Operations and scheduling › The one alarm › The alarm and its registry (sha05k): The one alarm, what a consumer declares, how a consumer joins the registry, and what the scheduler itself never holds. Every cadence is its consumer's owner's.
+  why: The scheduler must re-derive its state each run, and storage is reached only through the store's handle.
+  | What the scheduler remembers between firings (which consumers are held and in flight, where the next firing starts, when each consumer's work began, and the watchdog's and the firings' marks) is kept as one value beside the alarm. `kernel/store` keeps its backing and the scheduler reaches it only through the handle the store gives it. It is the alarm's own bookkeeping: it holds no record content and is not a table.
+
+vkf4bz  design · provisional   A project scope, one per project, holds the project's own thinking
+  in: Scopes of the record
+  why: A project's own thinking is private to its participants, small, and busy while the project is active.
+  | Each project has its own scope, holding its stance on each question, its working material, milestones and drafts, and its selection of what bears on its objective, by reference. Plans, workbooks, determinations, actions, filings and escalations are records of the team, stored in a team-wide scope, each naming the project it was made in as its focus.
+
+x5344y  design · provisional   Every package declares its scope, and the store hands out handles by scope
+  in: What the split asks of the kernel contracts
+  | Every package declares its scope in its contract (head, corpus, meaning, project or published) and lives in exactly one, except `kernel/record`, which keeps bundle tables in every scope. `kernel/store` hands out handles by scope: a package cannot name another scope's tables, and cannot tell whether two scopes share an object.
+
+xvmk0h  rule · settled   A source's records are exempt from purge and never leak
+  in: Consent and the protection of a source
+  why: The link from a source to a person is the most dangerous fact the team can hold.
+  | The tables holding a source's disclosures, stored details, read log and paid-service marks are exempt from purge. A detail's value is never written to a log, an error or a notice to another part of the system. The link from a source to a person leaves the team only locked, in a complete copy.
+
+y3v11t  rule · settled   A canonical id is assigned at creation and never changes
+  in: Identity
+  why: An id that changed would break every reference and every published pin that names it.
+  | Every bundle has a canonical id, assigned at creation and immutable for the life of the object, including after retirement.
+
+ye16js  rule · settled   No instance shares another's file stores
+  in: The work › Distribution › Several instances in one account › Isolation by structure (1xz8sh): Every resource named from the instance's short name, no shared file stores, and older copies left as they are.
+  why: A shared published store would break the publication fence between teams.
+  | No instance shares another's file stores.
+
+zhpgtn  design · provisional   Meaning: the dimensions, the norms, and the questions and findings projects share
+  in: Scopes of the record
+  why: It is team-wide and cross-referenced, and it is where traversal happens.
+  | Meaning holds the dimensions, the norms, and the questions and findings that projects share, global with the rest of the record through to understanding.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record; p3t6zb Shared rules

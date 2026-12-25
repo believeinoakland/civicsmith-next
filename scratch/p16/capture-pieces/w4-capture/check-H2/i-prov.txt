@@ -1,0 +1,341 @@
+#### recordReceipt
+==== kernel/provenance
+
+The contract of `kernel/provenance`: the register (which documents are the homes of each captured byte sequence),
+receipts (each arrival of a capture, with the chain of hops the system builds), and the authority of a captured
+document. It adds the register check to the gate and the audit through the record's seam.
+Every write joins the caller's open transaction with provenance's own handle, beside the promotion of the document it
+concerns, and so is made only in provenance's scope.
+
+/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the call's
+ *  context, the capture's digest, the document it belongs to (a home of the capture, registered by `registerBytes`
+ *  before it), its evidence class and what the capturing component observed; builds the chain of hops from the
+ *  observation; assigns the content authority where it can be determined mechanically (the host the document's address
+ *  names, when that host alone served and supplied a direct capture, or a page's part, from an address of its own) and
+ *  otherwise records it undetermined with its dated basis, naming every other origin that served or supplied it, marked
+ *  for a member to determine, writing in the same transaction the row that raises its task (see `undeterminedRaised`);
+ *  and records the receipt with the real instant, or, where the document has a receipt of that very millisecond, the next
+ *  at which it has none, so that a document and an instant name one receipt; and returns it; or refuses. An unpacked
+ *  capture's depth is bounded by `found/runtime-limits`' archive depth. It works only when the caller's transaction is
+ *  open in provenance's scope: a transaction in any other scope cannot be joined, and passing one is a defect and
+ *  throws. */
+// canon: p832q6, y0cd3w, dxxr73, z9awmb, 3z3f4w, 1ar7x7, jar177
+export const recordReceipt: (
+  provenance: Provenance,
+  tx: Transaction,
+  ctx: CallContext,
+  capture: Sha256Hex,
+  document: Id<string>,
+  evidence: EvidenceClass,
+  observed: Observation,
+) => Outcome<
+  Receipt,
+  | AssistantCapture
+  | ObservationMalformed
+  | CapturerAsSource
+  | DocumentUnknown
+  | CaptureUnhomed
+  | ContainerUnregistered
+  | ContainerRestricted
+  | ContainerTooDeep
+  | ParentUnregistered
+  | ParentRestricted
+>;
+
+---- what they refer to
+
+/** Provenance's handle: its own tables and its hold on the record. Made once at startup, and given by the
+ *  composition root to the packages that depend on provenance. */
+export type Provenance = Branded<object, "Provenance">;
+
+/** What kind of evidence a capture is. */
+export type EvidenceClass = RecordingEvidence | WitnessAccount | DocumentEvidence;
+
+/** What the capturing component observed of one arrival: the route and its facts. The hops are built from it. */
+export type Observation =
+  | FetchedDirect
+  | FetchedViaArchive
+  | Received
+  | Unpacked
+  | ServedWithPage
+  | Redacted
+  | InPerson
+  | ImportedEdition
+  | PartOfRegister;
+
+/** One arrival of a capture, as provenance recorded it: the capture's digest, the document it belongs to and the route;
+ *  whether it was fetched; how the fetch was made (`null` when it was not fetched); where received material came from
+ *  (`null` when it was not received); the chain of hops the system built; the instant of receipt, which proves the
+ *  bytes existed then; the actor that captured it and its class; the kind of evidence; and the content authority
+ *  assigned at capture. `addressCut` says that the address the capture came at was cut back since (`cutReceiptAddress`):
+ *  its locators and `retrievedFrom` then state the shorter one, which says where it came from and names no one document.
+ *  A file cut from a container has its container's `fetched`, `fetch` and `source`, and a page's
+ *  part its page's fetch. A record made in person has neither `fetch` nor `source`, and nor has a redacted copy, or a file
+ *  of another team's case that was given as files. In a
+ *  team's copy put back, a receipt recorded before says that its giver, its custody notes and the words of a member's
+ *  attestation were not carried, and all else as it did. Every
+ *  item that answers a receipt answers it as the call may see it: what directed its fetch is withheld as
+ *  `registerActReader` says. */
+export type Receipt = {
+  readonly capture: Sha256Hex;
+  readonly document: Id<string>;
+  readonly route: Observation["route"];
+  readonly fetched: boolean;
+  readonly fetch: FetchSeen | null;
+  readonly source: ReceivedSource | GiverNotCarried | null;
+  readonly hops: readonly Hop[];
+  readonly at: Instant;
+  readonly by: Actor;
+  readonly class: CallerClass;
+  readonly evidence: EvidenceClass;
+  readonly authority: ContentAuthority;
+  readonly addressCut: boolean;
+};
+
+/** The caller is of the assistant's class, which performs no capture. What the assistant asked for is captured by the
+ *  system in a call of its own, with the run or the request as the act that directed it. */
+export type AssistantCapture = "assistant_capture";
+
+/** The observation cannot be what happened: an address or a name it gives (who served or archived the bytes, another
+ *  origin, the publishing team, an inner path, the giver, a knock's receipt, the member a fetch was made for, the act
+ *  that directed it) is empty or only spaces; an address, a server, an archive or an origin holds a control character,
+ *  or carries a user name or a password, its own or that of an address within it; a fetch names no member it was made
+ *  for, or a name that is none; a fetch no act directed was not made for the member whose own call this is; or a fetch
+ *  signed in anywhere was directed by a sweep, something followed, an import or a register's bringing in, or is neither
+ *  that member's own call nor one of the scheduler's class recording what a run directed; or a fetch in a member's own
+ *  browser is recorded in a call that is no member's own, does not say that its connection was unprotected where its address is one over http or says so
+ *  where it is not, or states a copy as `CopyStated` could not be; or a file of an imported case that was given as files
+ *  is recorded in a call that is neither a member's own nor of the scheduler's class; or a page's part says when an archive took it where no archive served that arrival of the page,
+ *  or does not where one did; or a redacted copy is its original's own bytes, names no removal, or one with no class or no reason.
+ *  A member's own call is one of the interface's class whose caller is the member. */
+export type ObservationMalformed = "observation_malformed";
+
+/** The giver stated, or the receipt given for an unnamed sender, is the handle of the caller, who brought the material
+ *  in; an at sign before it, letter case and spaces around it are set aside. */
+export type CapturerAsSource = "capturer_as_source";
+
+/** The document is not one the caller may see, or not held. */
+export type DocumentUnknown = "document_unknown";
+
+/** The register does not home the capture at the document: it is unregistered, or only other documents are its
+ *  homes. */
+export type CaptureUnhomed = "capture_unhomed";
+
+/** The document given for the unpacked capture's container is no home of the container, or has no receipt of it the
+ *  caller may see to build the chain from. */
+export type ContainerUnregistered = "container_unregistered";
+
+/** The document given for the unpacked capture is seen by callers who may not see its container's: that one's sight is
+ *  limited to projects, and the document's is not limited to those or fewer of them. */
+export type ContainerRestricted = "container_restricted";
+
+/** The unpacked capture lies deeper in nested containers than the read depth allows. */
+export type ContainerTooDeep = "container_too_deep";
+
+/** The document given for the page or the original is no home of it, or has no receipt of it the caller may see; or the
+ *  arrival named for a page is not one receipt the caller may see of a fetch from its source or an archive, or is
+ *  several that differ in how they were made, and which of them served the part is never guessed. */
+export type ParentUnregistered = "parent_unregistered";
+
+/** The document given for a page's part is seen by callers who may not see the page's document, whose fetch the part's
+ *  receipt states. */
+export type ParentRestricted = "parent_restricted";
+
+not shown, of this contract: RecordingEvidence, WitnessAccount, DocumentEvidence, FetchedDirect, FetchedViaArchive, Received, Unpacked, ServedWithPage, Redacted, InPerson, ImportedEdition, PartOfRegister, FetchSeen, ReceivedSource, GiverNotCarried, Hop, ContentAuthority
+of other contracts: kernel/store Transaction Actor, kernel/ops CallContext CallerClass, kernel/grammar Sha256Hex Id Outcome Branded Instant
+#### registerBytes
+==== kernel/provenance
+
+The contract of `kernel/provenance`: the register (which documents are the homes of each captured byte sequence),
+receipts (each arrival of a capture, with the chain of hops the system builds), and the authority of a captured
+document. It adds the register check to the gate and the audit through the record's seam.
+Every write joins the caller's open transaction with provenance's own handle, beside the promotion of the document it
+concerns, and so is made only in provenance's scope.
+
+/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the call's
+ *  context, a capture's digest, the document registering it, its parts (none for bytes held whole) and, where the call
+ *  is not that member's own, the member who brought the bytes in; and registers the document as a home of the bytes, or
+ *  answers that it already is; or refuses. The same bytes have one home open to the team and, limited to projects, one
+ *  for each set of projects and each member who brought them in, so that nobody's material tells of another's; a second
+ *  of one sight is refused. The sight is each document's as it stands at the registration, so one opened since counts
+ *  as open and one limited since as limited; homes that were opened, or limited, to one sight stand side by side. To
+ *  register a limited document in a call that is no member's own, naming no member, is a defect and throws.
+ *
+ *  The parts given at each registration by a home, when they differ from those that home last gave, are the parts read
+ *  of it. Bytes whose home was purged, or its rows expunged, register afresh. A grade upgrade is an add: the new
+ *  capture lands beside the old in the register, which is never replaced or regraded. It works only when the caller's
+ *  transaction is open in provenance's scope: a transaction in any other scope cannot be joined, and passing one is a
+ *  defect and throws. */
+// canon: h8jrre, p832q6, aax7vk, jar177, 72kdx3, tm1shf
+export const registerBytes: (
+  provenance: Provenance,
+  tx: Transaction,
+  ctx: CallContext,
+  capture: Sha256Hex,
+  document: Id<string>,
+  parts: readonly Part[],
+  broughtBy?: Actor,
+) => Outcome<NewHome | SameHome, HomeHeld | DocumentUnknown | PartsMalformed, { readonly holder?: Id<string> }>;
+
+---- what they refer to
+
+/** Provenance's handle: its own tables and its hold on the record. Made once at startup, and given by the
+ *  composition root to the packages that depend on provenance. */
+export type Provenance = Branded<object, "Provenance">;
+
+/** One part of a capture held in parts: its digest, its size in bytes and its order in the whole. */
+export type Part = { readonly sha256: Sha256Hex; readonly bytes: number; readonly index: number };
+
+/** The document was registered as a home of the bytes: their first, or their first of its sight. */
+export type NewHome = { readonly registered: "home" };
+
+/** The document is already a home of the bytes: the same document registered again, not refused, and never a new
+ *  capture of an address. */
+export type SameHome = { readonly registered: "revision" };
+
+/** The bytes are already registered under another document of the same sight: both open to the team, or both limited to
+ *  the same projects and brought in by the same member. The detail names it only when the caller may see it. That a
+ *  document of another sight holds the bytes is never told. */
+export type HomeHeld = "home_held";
+
+/** The document is not one the caller may see, or not held. */
+export type DocumentUnknown = "document_unknown";
+
+/** The parts given are not numbered 0, 1, 2 and so on without a gap, or one has no bytes. */
+export type PartsMalformed = "parts_malformed";
+
+of other contracts: kernel/store Transaction Actor, kernel/ops CallContext, kernel/grammar Sha256Hex Id Outcome Branded
+#### expungeDocument
+==== kernel/provenance
+
+The contract of `kernel/provenance`: the register (which documents are the homes of each captured byte sequence),
+receipts (each arrival of a capture, with the chain of hops the system builds), and the authority of a captured
+document. It adds the register check to the gate and the audit through the record's seam.
+Every write joins the caller's open transaction with provenance's own handle, beside the promotion of the document it
+concerns, and so is made only in provenance's scope.
+
+/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the call's
+ *  context and an expunging, and removes, in that transaction, every row provenance holds of the document, which a
+ *  gated deletion has already removed from the live record: its register rows, the parts they were stated in, its
+ *  receipts with their givers and directing acts, its determinations and what it raised, leaving a tombstone for each
+ *  table, which names the document alone; or refuses, and writes nothing. The caller's own op admits the act and asks
+ *  the litigation hold of the document, inside whose answer it opens the transaction; an answer asked of another
+ *  document is a defect and throws. Under a hold, or where it cannot be told whether one stands, the confidential
+ *  ground is refused; the other three proceed, and each tombstone says what was answered, from which the package that
+ *  keeps the holds tells those owed word of it (`kernel/store`'s `expunge`): neither this nor the caller's op does. A
+ *  file cut from the document as a container is a document of its own: its receipts, which state the container's hops
+ *  and giver, go only when it is expunged itself, and the answer names it. A redacted copy of the document stays, and
+ *  states the original's digest. Another document of the same bytes stays with its own rows, and beside each that is a
+ *  home of them it is kept that they were removed elsewhere, on what ground and when, and never from which document
+ *  (`removedElsewhere`); on the confidential ground, also which projects that document was limited to. A number a removed row
+ *  held is given to no later one, so a reader of the pages and the feed misses nothing. It works only when the caller's
+ *  transaction is open in provenance's scope: a transaction in any other scope cannot be joined, and passing one is a
+ *  defect and throws. */
+// canon: 2tmbhk, d5kpaf, 9vk4q9, 5qbxm3, p832q6
+export const expungeDocument: (
+  provenance: Provenance,
+  tx: Transaction,
+  ctx: CallContext,
+  expunging: DocumentExpunging,
+) => Outcome<
+  DocumentExpunged,
+  ExpungingUnauthored | DocumentUnheld | DocumentLive | GroundIncomplete | HoldInPlace | HoldUnknown
+>;
+
+---- what they refer to
+
+/** Provenance's handle: its own tables and its hold on the record. Made once at startup, and given by the
+ *  composition root to the packages that depend on provenance. */
+export type Provenance = Branded<object, "Provenance">;
+
+/** An expunging of what provenance holds of a document asked for: the document, the ground, and what the litigation
+ *  hold's check answered of that document (`kernel/store`'s `askHold`). */
+export type DocumentExpunging = {
+  readonly document: Id<string>;
+  readonly ground: ExpungeGround;
+  readonly hold: HoldAnswer;
+};
+
+/** What an expunging answers: the digests of the captures and the parts its rows named that no row left names, whose
+ *  bytes the caller then removes from the store of captured files (`kernel/store`'s `deleteFile`), so that bytes
+ *  another document is a home of stay, which an answer to the member says only as far as they may see that one; and the
+ *  documents cut from it, directly or through a container inside it, whose receipts still state its hops and its giver,
+ *  each to be expunged itself where those may not be held either. Only those the caller may see are named: one it may
+ *  not see is not mentioned, so an empty list says that the caller sees none. `removals` has one number for each capture
+ *  of the document that other documents are homes of still, whoever may see those (`removalHolders`): it is for the
+ *  calling package alone. */
+export type DocumentExpunged = {
+  readonly expunged: "document";
+  readonly bytes: readonly Sha256Hex[];
+  readonly cutFrom: readonly Id<string>[];
+  readonly removals: readonly RemovalNumber[];
+};
+
+/** The expunging is not a member's own act, in their own session. */
+export type ExpungingUnauthored = "expunging_unauthored";
+
+/** Provenance holds no row of the document that the caller may see. */
+export type DocumentUnheld = "document_unheld";
+
+/** The document is still in the live record: its register row is what keeps its bytes from a second home of its sight,
+ *  so it goes only with the document. */
+export type DocumentLive = "document_live";
+
+not shown, of this contract: RemovalNumber
+of other contracts: kernel/store Transaction GroundIncomplete HoldInPlace HoldUnknown ExpungeGround HoldAnswer, kernel/ops CallContext, kernel/grammar Outcome Branded Id Sha256Hex
+#### cutReceiptAddress
+==== kernel/provenance
+
+The contract of `kernel/provenance`: the register (which documents are the homes of each captured byte sequence),
+receipts (each arrival of a capture, with the chain of hops the system builds), and the authority of a captured
+document. It adds the register check to the gate and the audit through the record's seam.
+Every write joins the caller's open transaction with provenance's own handle, beside the promotion of the document it
+concerns, and so is made only in provenance's scope.
+
+/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the context of
+ *  the member's own call and a cut, and puts the shorter address in the place of the longer in each receipt given, and
+ *  in each receipt of a file cut from it that was built from this arrival's receipt, at any depth, one cut back by itself
+ *  before included, unless what that one was left is shorter still: in the locators of its hops, where a file's inner
+ *  path still follows it, where an address that names no host stands whole as an origin's name, and as the address actually fetched, whatever that was, since where the longer
+ *  led may hold the same words. What says from which address a run made the longer one goes too, since the two differ
+ *  by a date or a number alone. All else a receipt states stays, its number too; or refuses, writing nothing. Every
+ *  other receipt keeps its address, another arrival of the same document or of the same bytes included: which arrivals
+ *  a mark reaches is the caller's to say. One given that has no receipt, or whose receipt states no address, is passed
+ *  over, and a second cut may cut further. A file whose container is gone is given itself. The address a page's part
+ *  came at is its own arrival's, never its page's. Where the shorter address is the receipt's own already, only what it
+ *  was fetched from is cut, and it stays at its address.
+ *
+ *  The longer address is destroyed as an expunging on the confidential ground destroys, so while a hold stands, or it
+ *  cannot be told whether one does, it is refused; and it is made through the store's `expunge`, so a tombstone of that
+ *  ground names each receipt by its number, beside the row that took its place. A shorter address that is not the
+ *  receipt's own cut back (`isCutBack`) is a defect and throws, so nothing lengthens one already cut; and so is an answer
+ *  asked of one bundle when a receipt of another is given.
+ *  Internal: it applies no sight, and answers nothing of what it reached. It works only when the caller's transaction is
+ *  open in provenance's scope: passing any other is a defect and throws. */
+// canon: pv4be6, 5qbxm3, 5sa174, p832q6
+export const cutReceiptAddress: (
+  provenance: Provenance,
+  tx: Transaction,
+  ctx: CallContext,
+  cut: ReceiptCut,
+) => Outcome<true, CutUnauthored | HoldInPlace | HoldUnknown>;
+
+---- what they refer to
+
+/** Provenance's handle: its own tables and its hold on the record. Made once at startup, and given by the
+ *  composition root to the packages that depend on provenance. */
+export type Provenance = Branded<object, "Provenance">;
+
+/** An address to cut back: the arrivals that came at it, each by its document and the instant of its receipt, the
+ *  shorter address they are kept under from now on, and what the litigation hold's check answered of the whole store
+ *  (`kernel/store`'s `askHold`), since one act may reach several documents. */
+export type ReceiptCut = {
+  readonly arrivals: readonly { readonly document: Id<string>; readonly at: Instant }[];
+  readonly kept: string;
+  readonly hold: HoldAnswer;
+};
+
+/** The act is not a member's own: the context's class is not the interface's. */
+export type CutUnauthored = "cut_unauthored";
+
+of other contracts: kernel/store Transaction HoldInPlace HoldUnknown HoldAnswer, kernel/ops CallContext, kernel/grammar Outcome Branded Id Instant

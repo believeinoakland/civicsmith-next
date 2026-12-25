@@ -1,0 +1,32 @@
+==== intake/captured-files
+
+The contract of `intake/captured-files`: the bytes of what is captured. It keeps each file under its digest, whole or
+as its parts come; says what a file is and holds it to its kind's limit; keeps the one index of who names a file, by
+which one is kept, cleared or found again; and gives every file taken in to be judged for safety.
+
+It alone holds the captured files, and knows a document by its id and nothing of it. Their bytes leave it by two ways
+only: `rawFiles`, given to `intake/file-safety`, which says whether a file may be used; and `keptFiles`, given to the
+packages that bring files in and work on them. It lives in the corpus.
+
+**The keeping rule.** An item that takes `FileHold` is for `intake/capture`, `intake/gathering`, `intake/review` and
+`intake/withholding` alone, which are given it and no other package is. It is internal: it applies no sight, and what
+it answers is told to nobody by itself. One that takes a transaction joins the caller's, open in the corpus, with
+this package's own store handle, awaits nothing, and what it wrote goes with that transaction where it is undone.
+Once such a transaction has committed the caller has the alarm armed, by `armCapture` of `intake/capture`.
+
+/** The hold on the captured files, by which the items of the keeping rule (in the head) are called. */
+export type FileHold = Branded<object, "FileHold">;
+
+/** Takes the handle, and returns the hold. The composition root gives it to `intake/capture`, `intake/gathering`,
+ *  `intake/review` and `intake/withholding`, and to no other: whoever has it can read a file that is out of use, and
+ *  says by it which files are kept. */
+// canon: 81qzj2
+export const fileHold: (keeping: FileKeeping) => FileHold;
+
+---- what they refer to
+
+/** This package's handle, given by the composition root to `intake/file-safety`; the four packages of the keeping rule
+ *  are given the hold in its place (`fileHold`). */
+export type FileKeeping = Branded<object, "FileKeeping">;
+
+of other contracts: kernel/grammar Branded

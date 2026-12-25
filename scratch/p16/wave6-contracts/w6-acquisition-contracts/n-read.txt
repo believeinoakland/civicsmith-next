@@ -1,0 +1,138 @@
+##### intake/acquisition
+ndm92jdry  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/intake/acquisition/contract.ts ((file)), packages/intake/acquisition/src/readings.ts ((file)), packages/intake/acquisition/test/declared.test.ts (what waits, what a machine proposed and what a part was interpreted for never leave; all else does)
+
+nr3kac6vw  flaw  contentOf  (open)
+  from: report by Arch #12 2026-12-25T05:11:02.621Z
+      What goes wrong: a person's telephone number that an agenda, minutes or a staff report prints beside a name is kept in the label or facts of what the document names (`Named`, which `contentOf`, `contentRead` and `documentsNaming` answer), and goes into the team's exports. Nothing here or in the readers of those three kinds looks for a number (`found/recognisers`' meeting-agenda, meeting-minutes and staff-report); only a staff directory's entries are looked through. This contract says nothing of numbers.
+      
+      What it breaks: vkn739: "No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people." Streets in these lists are no fault: Bob keeps them (harvest map §6 item 596).
+      
+      How sure: seen in the code; not run.
+      
+      Who mends it, and when: wave 6 of splits/ORDER.md, by the contract job of acquisition and the job that writes `intake/interpretation` anew (items 530 and 531). See docs/engineering/slices/port/owed/rulings-596-598.md.
+
+nes5dysmw  requirement  ybn987  Capture and acquisition are two halves of one intake family of packages  (open)
+  change c9np3wkax: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 618 (a session, under Bob's delegation). The family of sources, by its contracts on paper (pull request #552): the entries say what intake/inbox and intake/sources each hold, and which entries each implements; intake/source-parts and found/part-locks, which lock and open the source part of a team's copy (item 556, Bob, 25 December 2026), have entries of their own. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox` and `intake/sources`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.
+    body now:
+      Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox`, `intake/sources` and `intake/source-parts`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.
+  cited at: packages/intake/acquisition/CLAUDE.md (package)
+
+nnht6tt7j  flaw  PlaceOutside  (open)
+  from: report by vm:20890 2026-12-25T06:44:13.652Z
+      What goes wrong: the contract promises that a refusal names or carries a detail (which text, which field, what limit), and an op's caller doesn't get it: the code gives it under a name that `kernel/ops` drops, or doesn't give it. The refusals: `PlaceMalformed`, `CellsUnreadable`, `MeasurementMalformed`, `PassageOver`, and `table_malformed` of `ContentRefused` (the cell). `PlaceOutside` gives its finding as `bounds`, and is to give it as `outside`.
+      
+      What it breaks: ktanx7: "A refusal names what is wrong and why, in the member's own terms." The member reads that something is malformed, and not what.
+      
+      How sure: seen in the code, not run.
+      
+      Who mends it and when: this package's own next job. A refusal has a place for such details once the pull request of claude/p16-refusal-facts is in (it closes nhn74j751 on `kernel/ops`): `facts` of `RefusedWhy` (`RefusalFact`), and `outside` for what a passage lies outside. The names that have words and how to choose between a code and a value: docs/engineering/slices/port/owed/p16-refusal-facts.md, "Owed by others". One notice for the package: it stands on PlaceOutside and covers every refusal named above.
+##### intake/interpretation
+nf9yehsb4  requirement  ybn987  Capture and acquisition are two halves of one intake family of packages  (open)
+  change ceck3fjvy: Harvest map §6 items 528 and 529 (Bob, 24 December 2026): the packages over 100 KB are split before the first installation. Fetch's family, by its contracts on paper (pull request #485): the entries say what each package holds, intake/addresses gets one, and the entries they implement are divided as the four contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  change c9np3wkax: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 618 (a session, under Bob's delegation). The family of sources, by its contracts on paper (pull request #552): the entries say what intake/inbox and intake/sources each hold, and which entries each implements; intake/source-parts and found/part-locks, which lock and open the source part of a team's copy (item 556, Bob, 25 December 2026), have entries of their own. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of five packages, each with its own contract: on the capture side `intake/fetch`, `intake/capture`, `intake/file-safety` and `intake/sources`; on the other `intake/acquisition`.
+    body now:
+      Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox`, `intake/sources` and `intake/source-parts`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.
+  cited at: packages/intake/interpretation/CLAUDE.md (package)
+##### intake/text
+nkjmwtz1a  requirement  ybn987  Capture and acquisition are two halves of one intake family of packages  (open)
+  change ceck3fjvy: Harvest map §6 items 528 and 529 (Bob, 24 December 2026): the packages over 100 KB are split before the first installation. Fetch's family, by its contracts on paper (pull request #485): the entries say what each package holds, intake/addresses gets one, and the entries they implement are divided as the four contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  change c9np3wkax: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 618 (a session, under Bob's delegation). The family of sources, by its contracts on paper (pull request #552): the entries say what intake/inbox and intake/sources each hold, and which entries each implements; intake/source-parts and found/part-locks, which lock and open the source part of a team's copy (item 556, Bob, 25 December 2026), have entries of their own. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of five packages, each with its own contract: on the capture side `intake/fetch`, `intake/capture`, `intake/file-safety` and `intake/sources`; on the other `intake/acquisition`.
+    body now:
+      Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox`, `intake/sources` and `intake/source-parts`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.
+  cited at: packages/intake/text/CLAUDE.md (package)
+##### intake/captured-files
+nab2b77w9  requirement  ybn987  Capture and acquisition are two halves of one intake family of packages  (open)
+  change c9np3wkax: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 618 (a session, under Bob's delegation). The family of sources, by its contracts on paper (pull request #552): the entries say what intake/inbox and intake/sources each hold, and which entries each implements; intake/source-parts and found/part-locks, which lock and open the source part of a team's copy (item 556, Bob, 25 December 2026), have entries of their own. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox` and `intake/sources`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.
+    body now:
+      Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox`, `intake/sources` and `intake/source-parts`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.
+  cited at: packages/intake/captured-files/CLAUDE.md (package)
+
+nzb7vvby1  flaw  KeptFiles  (open)
+  from: report by vm:30653 2026-12-25T07:02:34.791Z
+      What goes wrong: a file that was sound when it was taken in, and whose stored bytes were altered since, has no way back that this contract promises. "The same bytes kept again are kept once", so a member who brings the very file again mends nothing: the altered bytes stay in the store. Only a file whose parts did not make its digest as it was taken in (`FileArrived.sound`) is put again from the next arrival of the same bytes (`filesArrived`).
+      
+      What it breaks: e7qaa1 has what can't be established told as undetermined, with its reason; `intake/file-safety` does that (`file_altered`), but the document then stays out of use for good, though the captured bytes are in hand again.
+      
+      What should stand: a file that `intake/file-safety` holds for `file_altered` is put again from the next arrival of the same bytes too, and is then given again to be judged.
+      
+      How sure: read in the contract; not run.
+      
+      Who mends it, and when: a job of its own in `intake/captured-files`. The code of wave 6's family of `intake/acquisition` doesn't wait for it, since each document stays held, and says why, meanwhile.
+##### found/reading
+nc94tqyb9  flaw  PageUnread  (open)
+  from: report by vm:4654 2026-12-25T06:41:06.185Z
+      What goes wrong: this contract has no way to say that the PDF worker was asked for a page of an unencrypted PDF and failed for a cause that may pass (it could not be reached, or ended). `worker-failed` speaks of that worker only for an encrypted document; for any other its failure "leaves tier 1's text standing", so the page is `undecoded`, which `unreadStands` holds as settled. Such a page is then told as one that no later reading may read better.
+      
+      What it breaks: `owed` of `UnreadItem` in `intake/acquisition` ("whether a later reading may read it"), and by its likeness cacyfj: with the worker absent the same page is listed for a later read; with the worker broken for an hour it isn't.
+      
+      How sure: read in the contract, and stated by the unit that built pull request 405; not run.
+      
+      Who mends it, and when: a job of its own in `found/reading`. The code of wave 6 doesn't wait for it: a member who asks for the whole document again has the worker asked anew.
+
+ne0rqxjts  flaw  ReadPart  (open)
+  from: report by vm:30693 2026-12-25T07:02:35.435Z
+      What goes wrong: of the ways a page can be read, `ReadPart` gives an OCR engine's part its letter and its calibration (`cap`, `calibration`), and a model's none. So a page transcribed by a model whose accuracy has been measured still carries no letter, and its cap stays undetermined for good.
+      
+      What it breaks: t9nges, text the AI read from a picture of a page is graded undetermined "until its accuracy is measured"; bfr9fv, by which such a step carries a letter with a calibration behind it; and `recordCalibration` of `intake/acquisition`, "what is read from then on carries it".
+      
+      What should stand: the caller is asked for the live calibration of the model and version that answered, as it is of an OCR engine, and the model's part names its letter and that calibration.
+      
+      How sure: read in the contract; not run.
+      
+      Who mends it, and when: a job of its own in `found/reading`, before `slice/assistant` fills `registerTranscriber`. Until then no page is transcribed, so no text is without its letter.
+##### found/readers-civic
+nkbysawzf  requirement  vkn739  No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases  (open)
+  change chh8ns34c: Harvest map §6 item 596 (Bob, 25 December 2026, "Option 2" on q7d14h1n7): the streets stay in the lists of what agendas, minutes and staff reports name.
+    body before:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not. The street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A member may keep a home address or phone number in their own private notes. Home addresses and phone numbers are never published, with two exceptions. A home address printed in a document that a published case carries may be left visible there by a member who gives a reason. Otherwise it is covered in the copy the case carries. A person's phone number printed in such a document is covered in that copy too, and is not left visible. In a response to a published case, the sender's own home address is published as they sent it, once they were told so; a response with anyone else's is listed as received, and the sender is asked to send it again without the address. A town or a neighborhood is not an address in this sense.
+      
+      A captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.
+    body now:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A member may keep a home address or phone number in their own private notes. Home addresses and phone numbers are never published, with two exceptions. A home address printed in a document that a published case carries may be left visible there by a member who gives a reason. Otherwise it is covered in the copy the case carries. A person's phone number printed in such a document is covered in that copy too, and is not left visible. In a response to a published case, the sender's own home address is published as they sent it, once they were told so; a response with anyone else's is listed as received, and the sender is asked to send it again without the address. A town or a neighborhood is not an address in this sense.
+      
+      A captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.
+  cited at: packages/found/readers-civic/contract.ts ((file)), packages/found/readers-civic/contract.ts (LegistarRow), packages/found/readers-civic/contract.ts ((file)), packages/found/readers-civic/contract.ts ((file)), packages/found/readers-civic/contract.ts ((file)), packages/found/readers-civic/contract.ts ((file)), packages/found/readers-civic/src/legistar.ts ((file)), packages/found/readers-civic/src/legistar.ts (localitiesBy), packages/found/readers-civic/src/legistar.ts (scrub), packages/found/readers-civic/src/roster/lines.ts (withoutContacts), packages/found/readers-civic/src/roster/tables.ts (readRosterTable), packages/found/readers-civic/test/legistar.test.ts (of each address of a person, its town, postal code, neighborhood and district are kept, and nothing of the street), packages/found/readers-civic/test/legistar.test.ts (no row carries a contact field: every named field and any field naming an e-mail, phone, fax, street or web address), packages/found/readers-civic/test/legistar.test.ts (a fact nested as deep as JSON allows is read and compared, its contact fields dropped at every depth, never a stack overflow), packages/found/readers-civic/test/roster.test.ts (neither reader reads or emits a phone number, street address or e-mail address; a row carrying one is read without it), packages/found/readers-civic/test/roster.test.ts (a header's columns are named from the jurisdiction's header words, contact columns as contact, and no row is read), packages/found/readers-civic/test/roster.test.ts (a held roster table is read through its columns' roles in place: a contact or unnamed column is never read), packages/found/readers-civic/test/roster.test.ts (of a roster's address its town, postal code, neighborhood and district are kept, and nothing of the street),
+
+nwnserc6t  flaw  readStaffRoster  (open)
+  from: report by vm:4572 2026-12-25T06:41:05.657Z
+      What goes wrong: where a roster's line sets the title off by a comma, the comma stays in the name. "Bo Birch, Harbour Master" is read as the name "Bo Birch," with the title "Harbour Master". One such line in the same roster ("Cy Cedar, Clerk") isn't divided at all.
+      
+      What it breaks: jcjkvd, a reference is carried as it appears: the document's name is "Bo Birch". `intake/interpretation` gives the name on to be resolved to a person, and searches by it.
+      
+      How sure: run once on `main` at 03f8704a7, with the two profiles held and a roster of five made-up lines: the three divided at a comma all kept it. First met by the unit that built pull request 405.
+      
+      Who mends it, and when: a job of its own in `found/readers-civic`. The code of wave 6's `intake/interpretation` doesn't wait for it.
+##### intake/file-safety
+negpjgnty  flaw  56px7a  (open)
+  from: report by vm:20581 2026-12-25T00:33:57.191Z
+      What goes wrong: a case of this package's tests fails when the machine is loaded, and passes alone. `test/workers/grade.cases.ts`, "a mail message is low only where it carries nothing but its words, whatever its boundary is said to be", answered other reasons for `Content-Type: message/external-body; access-type=URL` than it states (line 351).
+      
+      What it breaks: 56px7a. A red there says nothing of the code, and costs a run.
+      
+      How sure: seen once, on 25 December 2026, on the branch claude/w2-members, which changes of this package only which starts its test world makes. The whole check ran 95 tasks side by side, and the case took 9.1 seconds. Run alone at once afterward on the same code, the file passed whole, the case in 3.7 seconds. The cause is not proven. A likely one: `test/workers/time.ts` ends every timer after 20 milliseconds of real time (`WORK`) in which no wait it counts is open, so that work it doesn't count, slowed by load, loses to a wait of seconds that takes no time there.
+      
+      What mends it: a test world whose timers end only once nothing is left to do, whatever the machine's load.
+
+n58cx2a6h  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/intake/file-safety/contract.ts ((file)), packages/intake/file-safety/src/readings.ts ((file)), packages/intake/file-safety/test/declared.test.ts (notes and holds are exported, and nothing else is)

@@ -1,0 +1,447 @@
+(node:3306) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:3332) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every table whose rows travel in an export has a reading, and no other does
+ok 1 - every table whose rows travel in an export has a reading, and no other does
+  ---
+  duration_ms: 18.987698
+  type: 'test'
+  ...
+# (node:3333) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: each op the assistant may call takes every form of the arguments it states
+ok 2 - each op the assistant may call takes every form of the arguments it states
+  ---
+  duration_ms: 24.919386
+  type: 'test'
+  ...
+# (node:3335) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:3335) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: start.cases.ts
+    # Subtest: the commitments slot takes one reader, and closes at the first call served
+    ok 1 - the commitments slot takes one reader, and closes at the first call served
+      ---
+      duration_ms: 545.606197
+      type: 'test'
+      ...
+    # Subtest: a call served closes the commitments slot
+    ok 2 - a call served closes the commitments slot
+      ---
+      duration_ms: 458.749114
+      type: 'test'
+      ...
+    1..2
+ok 3 - start.cases.ts
+  ---
+  duration_ms: 3214.582648
+  type: 'test'
+  ...
+# (node:3335) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: facts.cases.ts
+    # Subtest: an adoption by a held norm takes its body from the act's issuer; by an event, from the body named
+    ok 1 - an adoption by a held norm takes its body from the act's issuer; by an event, from the body named
+      ---
+      duration_ms: 642.448182
+      type: 'test'
+      ...
+    # Subtest: an adoption is refused on each of its grounds
+    ok 2 - an adoption is refused on each of its grounds
+      ---
+      duration_ms: 418.405867
+      type: 'test'
+      ...
+    # Subtest: a held law imposes a norm on a body, citing its own passage; a policy or a law with no text imposes nothing
+    ok 3 - a held law imposes a norm on a body, citing its own passage; a policy or a law with no text imposes nothing
+      ---
+      duration_ms: 343.5893
+      type: 'test'
+      ...
+    # Subtest: a member declares a norm a benchmark for a body
+    ok 4 - a member declares a norm a benchmark for a body
+      ---
+      duration_ms: 278.215103
+      type: 'test'
+      ...
+    # Subtest: an imposition cites its portion's words, never another provision's
+    ok 5 - an imposition cites its portion's words, never another provision's
+      ---
+      duration_ms: 253.934533
+      type: 'test'
+      ...
+    # Subtest: a withdrawal is refused for a fact unknown or unseen, a blank reason, and a caller not a member
+    ok 6 - a withdrawal is refused for a fact unknown or unseen, a blank reason, and a caller not a member
+      ---
+      duration_ms: 251.527211
+      type: 'test'
+      ...
+    1..6
+ok 4 - facts.cases.ts
+  ---
+  duration_ms: 3612.235384
+  type: 'test'
+  ...
+# (node:3335) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: binding.cases.ts
+    # Subtest: a norm binds the body that issued it while it is in force; another body by its kind's default
+    ok 1 - a norm binds the body that issued it while it is in force; another body by its kind's default
+      ---
+      duration_ms: 549.582452
+      type: 'test'
+      ...
+    # Subtest: unbound, a policy is a benchmark by its kind; a law only by a member's declaration, which never makes it bind
+    ok 2 - unbound, a policy is a benchmark by its kind; a law only by a member's declaration, which never makes it bind
+      ---
+      duration_ms: 272.890458
+      type: 'test'
+      ...
+    # Subtest: an adoption binds from its start while the version is in force; before it, the kind's default; an undated start is undetermined
+    ok 3 - an adoption binds from its start while the version is in force; before it, the kind's default; an undated start is undetermined
+      ---
+      duration_ms: 252.347666
+      type: 'test'
+      ...
+    # Subtest: an adoption from a meeting that was put off or canceled binds from no day until the meeting's day is known
+    ok 4 - an adoption from a meeting that was put off or canceled binds from no day until the meeting's day is known
+      ---
+      duration_ms: 406.40108
+      type: 'test'
+      ...
+    # Subtest: an adoption stated to start on a day binds from it only while the meeting that adopts is not put off
+    ok 5 - an adoption stated to start on a day binds from it only while the meeting that adopts is not put off
+      ---
+      duration_ms: 311.420576
+      type: 'test'
+      ...
+    # Subtest: an imposition binds while both the imposing law and the norm are in force
+    ok 6 - an imposition binds while both the imposing law and the norm are in force
+      ---
+      duration_ms: 306.421891
+      type: 'test'
+      ...
+    # Subtest: a norm incorporated by a norm that binds the body binds it while its own version is in force
+    ok 7 - a norm incorporated by a norm that binds the body binds it while its own version is in force
+      ---
+      duration_ms: 258.296458
+      type: 'test'
+      ...
+    # Subtest: binds and bindsAt refuse an unknown norm, an unknown body and a malformed date
+    ok 8 - binds and bindsAt refuse an unknown norm, an unknown body and a malformed date
+      ---
+      duration_ms: 243.606113
+      type: 'test'
+      ...
+    # Subtest: whom a norm binds lists its adoptions, impositions and benchmarks, and commitments unread until the slot is filled
+    ok 9 - whom a norm binds lists its adoptions, impositions and benchmarks, and commitments unread until the slot is filled
+      ---
+      duration_ms: 249.566437
+      type: 'test'
+      ...
+    # Subtest: commitments are read through the registered reader, its refusal answered as refused
+    ok 10 - commitments are read through the registered reader, its refusal answered as refused
+      ---
+      duration_ms: 298.689806
+      type: 'test'
+      ...
+    # Subtest: an adoption whose act is a norm the viewer may not see is neither read nor listed
+    ok 11 - an adoption whose act is a norm the viewer may not see is neither read nor listed
+      ---
+      duration_ms: 283.217381
+      type: 'test'
+      ...
+    # Subtest: a norm reached by two ways binds by either, whichever is read first, and its own basis is named once
+    ok 12 - a norm reached by two ways binds by either, whichever is read first, and its own basis is named once
+      ---
+      duration_ms: 287.011088
+      type: 'test'
+      ...
+    # Subtest: a norm out of force on the day binds nobody, whatever adoption, law or incorporating norm can't be told
+    ok 13 - a norm out of force on the day binds nobody, whatever adoption, law or incorporating norm can't be told
+      ---
+      duration_ms: 296.026001
+      type: 'test'
+      ...
+    # Subtest: norms that incorporate one another bind only by what stands outside the circle, and each names its basis once
+    ok 14 - norms that incorporate one another bind only by what stands outside the circle, and each names its basis once
+      ---
+      duration_ms: 266.732987
+      type: 'test'
+      ...
+    1..14
+ok 5 - binding.cases.ts
+  ---
+  duration_ms: 5346.958961
+  type: 'test'
+  ...
+# (node:3335) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: proposals.cases.ts
+    # Subtest: a machine's proposal is held apart, labeled as machine work, and is no norm
+    ok 1 - a machine's proposal is held apart, labeled as machine work, and is no norm
+      ---
+      duration_ms: 457.511672
+      type: 'test'
+      ...
+    # Subtest: a member takes a proposed norm up with their own reason, at most once; the norm names the proposal
+    ok 2 - a member takes a proposed norm up with their own reason, at most once; the norm names the proposal
+      ---
+      duration_ms: 332.662049
+      type: 'test'
+      ...
+    # Subtest: a proposal a member sets aside is kept with who, when and why, listed apart, and never taken up
+    ok 3 - a proposal a member sets aside is kept with who, when and why, listed apart, and never taken up
+      ---
+      duration_ms: 270.779422
+      type: 'test'
+      ...
+    # Subtest: proposals of one request, or of none, are each held under their own id, whoever makes them, and none changes another
+    ok 4 - proposals of one request, or of none, are each held under their own id, whoever makes them, and none changes another
+      ---
+      duration_ms: 238.275168
+      type: 'test'
+      ...
+    # Subtest: a norm names the proposal it was adopted from only to a viewer who may fully see the proposal's project
+    ok 5 - a norm names the proposal it was adopted from only to a viewer who may fully see the proposal's project
+      ---
+      duration_ms: 232.237286
+      type: 'test'
+      ...
+    # Subtest: a proposal's uptake commits with its act: a failure at any step leaves both undone or both done
+    ok 6 - a proposal's uptake commits with its act: a failure at any step leaves both undone or both done
+      ---
+      duration_ms: 316.733422
+      type: 'test'
+      ...
+    # Subtest: a proposal with no text is adopted only once a member names its text, or adopts it as cited
+    ok 7 - a proposal with no text is adopted only once a member names its text, or adopts it as cited
+      ---
+      duration_ms: 233.948417
+      type: 'test'
+      ...
+    # Subtest: an edited proposal is taken up as edited; a refused act leaves the proposal open
+    ok 8 - an edited proposal is taken up as edited; a refused act leaves the proposal open
+      ---
+      duration_ms: 215.226312
+      type: 'test'
+      ...
+    # Subtest: a force, a relation, an adoption and an imposition proposed are each taken up through the act they propose
+    ok 9 - a force, a relation, an adoption and an imposition proposed are each taken up through the act they propose
+      ---
+      duration_ms: 284.632461
+      type: 'test'
+      ...
+    # Subtest: a proposal is refused on each of its grounds
+    ok 10 - a proposal is refused on each of its grounds
+      ---
+      duration_ms: 230.144683
+      type: 'test'
+      ...
+    # Subtest: taking a proposal up is refused to a caller not a member, for an unknown proposal, and without a reason
+    ok 11 - taking a proposal up is refused to a caller not a member, for an unknown proposal, and without a reason
+      ---
+      duration_ms: 233.290652
+      type: 'test'
+      ...
+    # Subtest: a project's proposals are listed only to a viewer who may fully see it, by state, paged
+    ok 12 - a project's proposals are listed only to a viewer who may fully see it, by state, paged
+      ---
+      duration_ms: 228.29027
+      type: 'test'
+      ...
+    1..12
+ok 6 - proposals.cases.ts
+  ---
+  duration_ms: 4472.784642
+  type: 'test'
+  ...
+# (node:3335) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: cited.cases.ts
+    # Subtest: an adoption, an imposition and a proposal are refused where the document is not in use, or the passage is not in it
+    ok 1 - an adoption, an imposition and a proposal are refused where the document is not in use, or the passage is not in it
+      ---
+      duration_ms: 425.026907
+      type: 'test'
+      ...
+    # Subtest: each read states the passages whose place could not be told when an adoption, an imposition or a proposal cited them
+    ok 2 - each read states the passages whose place could not be told when an adoption, an imposition or a proposal cited them
+      ---
+      duration_ms: 339.702234
+      type: 'test'
+      ...
+    # Subtest: of two members taking a proposal up at once, one makes the norm and the other is told it is adopted
+    ok 3 - of two members taking a proposal up at once, one makes the norm and the other is told it is adopted
+      ---
+      duration_ms: 318.637887
+      type: 'test'
+      ...
+    # Subtest: of two members taking up at once a proposal whose norm supersedes another, the second is told it is adopted
+    ok 4 - of two members taking up at once a proposal whose norm supersedes another, the second is told it is adopted
+      ---
+      duration_ms: 232.207944
+      type: 'test'
+      ...
+    # Subtest: a proposal is taken up only while its passages may be cited, and is judged anew
+    ok 5 - a proposal is taken up only while its passages may be cited, and is judged anew
+      ---
+      duration_ms: 235.517415
+      type: 'test'
+      ...
+    1..5
+ok 7 - cited.cases.ts
+  ---
+  duration_ms: 2463.252368
+  type: 'test'
+  ...
+# (node:3335) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: named.cases.ts
+    # Subtest: a proposed norm or force taken up with a detail naming an unseen or a hidden project's passage is refused
+    ok 1 - a proposed norm or force taken up with a detail naming an unseen or a hidden project's passage is refused
+      ---
+      duration_ms: 381.297828
+      type: 'test'
+      ...
+    # Subtest: an adoption's validator is shown the adopted norm's detail as the caller may read it
+    ok 2 - an adoption's validator is shown the adopted norm's detail as the caller may read it
+      ---
+      duration_ms: 353.016588
+      type: 'test'
+      ...
+    1..2
+ok 8 - named.cases.ts
+  ---
+  duration_ms: 1760.731045
+  type: 'test'
+  ...
+# (node:3335) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: named-relations.cases.ts
+    # Subtest: a relation proposed is held with the parts its detail names, and answered only to a viewer who may see them all
+    ok 1 - a relation proposed is held with the parts its detail names, and answered only to a viewer who may see them all
+      ---
+      duration_ms: 508.959535
+      type: 'test'
+      ...
+    # Subtest: a relation proposed is refused where its layer refuses its detail or it names a passage the proposer may not see
+    ok 2 - a relation proposed is refused where its layer refuses its detail or it names a passage the proposer may not see
+      ---
+      duration_ms: 244.313611
+      type: 'test'
+      ...
+    1..2
+ok 9 - named-relations.cases.ts
+  ---
+  duration_ms: 1957.968763
+  type: 'test'
+  ...
+# (node:3335) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: file.cases.ts
+    # Subtest: a norm adopted from a proposal made for a project out of sight is withheld
+    ok 1 - a norm adopted from a proposal made for a project out of sight is withheld
+      ---
+      duration_ms: 398.725633
+      type: 'test'
+      ...
+    1..1
+ok 10 - file.cases.ts
+  ---
+  duration_ms: 1357.877128
+  type: 'test'
+  ...
+# (node:3335) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: find.cases.ts
+    # Subtest: a search finds a norm by a body it was declared a benchmark for, or imposed on
+    ok 1 - a search finds a norm by a body it was declared a benchmark for, or imposed on
+      ---
+      duration_ms: 508.658588
+      type: 'test'
+      ...
+    # Subtest: what is recorded at a passage names the norm adopted and who recorded it, but to whoever may not see the act
+    ok 2 - what is recorded at a passage names the norm adopted and who recorded it, but to whoever may not see the act
+      ---
+      duration_ms: 481.45969
+      type: 'test'
+      ...
+    1..2
+ok 11 - find.cases.ts
+  ---
+  duration_ms: 2201.503599
+  type: 'test'
+  ...
+# (node:3335) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: reads.cases.ts
+    # Subtest: readNorm answers the norm with its portions, forces and whom it binds; the assistant reads it too
+    ok 1 - readNorm answers the norm with its portions, forces and whom it binds; the assistant reads it too
+      ---
+      duration_ms: 468.473477
+      type: 'test'
+      ...
+    1..1
+ok 12 - reads.cases.ts
+  ---
+  duration_ms: 1572.6232
+  type: 'test'
+  ...
+# (node:3335) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: sight.cases.ts
+    # Subtest: an adoption resting on an event the viewer may not see is not held to them, read or withdrawn by them
+    ok 1 - an adoption resting on an event the viewer may not see is not held to them, read or withdrawn by them
+      ---
+      duration_ms: 517.905908
+      type: 'test'
+      ...
+    1..1
+ok 13 - sight.cases.ts
+  ---
+  duration_ms: 1898.496451
+  type: 'test'
+  ...
+# (node:3335) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: resting.cases.ts
+    # Subtest: a norm rests on a document by its adoption, imposition or adopting meeting, seen outside the projects, until withdrawn
+    ok 1 - a norm rests on a document by its adoption, imposition or adopting meeting, seen outside the projects, until withdrawn
+      ---
+      duration_ms: 587.565256
+      type: 'test'
+      ...
+    1..1
+ok 14 - resting.cases.ts
+  ---
+  duration_ms: 1424.571426
+  type: 'test'
+  ...
+# (node:3335) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: feed.cases.ts
+    # Subtest: what was recorded of whom a norm binds is told in order, by ids, at positions that only increase; a proposal is not
+    ok 1 - what was recorded of whom a norm binds is told in order, by ids, at positions that only increase; a proposal is not
+      ---
+      duration_ms: 418.226604
+      type: 'test'
+      ...
+    1..1
+ok 15 - feed.cases.ts
+  ---
+  duration_ms: 1447.435594
+  type: 'test'
+  ...
+1..15
+# tests 65
+# suites 0
+# pass 65
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35636.845794

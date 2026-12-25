@@ -1,0 +1,175 @@
+#### substrate/norms
+nq7rqpe67  flaw  BindingBasis  (open)
+  from: report by a11-notices 2026-12-24T23:16:04.160Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 36).
+      
+      What goes wrong: The comment promises, for a norm that incorporates this one, "its own answer's basis". The type has only the relation and the norm, and `binds` gives no more.
+      
+      What it breaks: Its own promise; np67qm.
+      
+      How sure: Stated in the contract, and seen in the code.
+      
+      Who mends it, and when: Wave 4 of splits/ORDER.md, by the job that moves norms (one of the nine of item 532). Pull request 396 has the mend.
+
+nh928y9xq  flaw  binds  (open)
+  from: report by vm:30858 2026-12-25T05:09:38.858Z
+      Whether a rule binds a body can come out wrong in two cases.
+      
+      What goes wrong: (1) `groundsOf` in src/binding.ts keeps one set of the norms it has met for the whole answer, and passes over each it has met before, though that is needed only for one on the way it was reached by. Say that a law binds a body and is taken in by two others, and that both of these take in a code; one of the two was no longer in force on the day. If that one is read first, the law counts as met, so the second way, which does bind, finds nothing: the code reads as a benchmark, "not binding on" the body. In the other order it binds. (2) An adoption with no date that can be told, an imposing law or an incorporating norm that can't be told, leaves the answer undetermined even where the norm itself was, by a stated bound, not in force on the day, so that none of them is needed to decide.
+      
+      What it breaks: `m2h4y2` (a norm that binds the body incorporates it), and `ajxk3v` with the comment of `BindingUndetermined`: undetermined where a date or an adoption needed to decide is.
+      
+      How sure: seen in the code. Not run.
+      
+      Who mends it, and when: wave 4 of splits/ORDER.md, by the job that moves norms. The comment of `binds` in splits/contracts/substrate-norm-binding.ts says both. A norm is passed over only where it is on the way to itself; what an answer has worked out of a norm may be kept for the rest of that one answer where no way was cut short in it.
+
+nz7s7ft7h  flaw  acceptNormsProposal  (open)
+  from: report by vm:30869 2026-12-25T05:09:39.297Z
+      Taking up a proposed relation is refused without what the refusal should name, and one refusal is told to somebody who can't see why.
+      
+      What goes wrong: (1) `acceptNormsProposalRun` in src/proposals.ts answers a relation's refusal by its code alone (`refuse(written.code)`), where a norm's, a force's, an adoption's and an imposition's keep what comes with it. So a cited document that isn't released for use, or a passage outside its document, is refused without naming the document, why it is held, or the figure. (2) The comment of `NormUnknown` says that what a hidden norm changes is told nowhere, but for `supersession_refused`. A proposal taken up as a norm the caller may not see is listed to them as open, and yet refused `proposal_adopted`.
+      
+      What it breaks: (1) the promise of `CitationRefused` ("the detail naming it and why"), and `5fyehr`. (2) The contract's words alone: a proposal is adopted at most once (`dt3xpm`), so the refusal has to stand, as the other exception does.
+      
+      How sure: seen in the code and in the contract. Not run.
+      
+      Who mends it, and when: wave 4 of splits/ORDER.md, by the job that moves norms. The papers in splits/contracts/ say both: `takeUpInNorms` and `acceptNormsProposal` name what the act names, and `NormUnknown` and `ProposalAdopted` tell the exception.
+
+nea4jgh47  requirement  xcrk91  `substrate/norms`: the shape all four norms share  (open)
+  change cws8c4b7q: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 604 (a session, under Bob's delegation). Norms' family, by its contracts on paper (pull request #538): the entries say what substrate/norms and substrate/norm-binding each hold, where they stand in the substrate's levels, and which entries each implements. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Owns the shape all four norms share and its storage: identity, citation, issuer, period, what was in force on a date, per-provision force, proposals and adoption, and whether a norm binds a body. It alone registers the norms' dimension with `kernel/dimension` and owns every norm table: the shared shape is held in named columns, and each kind's own detail as one value that the layer registering the kind validates. It answers the kind-blind questions its consumers ask: read, in force, binds. The four thin packages register their kinds with it and write through it. The composition root registers with `substrate/calendar` its read of what was in force, and `substrate/obligations` registers with it the read of commitments made under contracts.
+    body now:
+      Owns the shape all four norms share and its storage: identity, citation, issuer, period, what was in force on a date, per-provision force, relations and overrides. It alone registers the norms' dimension with `kernel/dimension` and holds every norm: the shared shape in named columns, and each kind's own detail as one value that the layer registering the kind validates. It answers the kind-blind questions its consumers ask of a norm itself: read, in force. The four thin packages register their kinds with it and write through it. Whom a norm binds, and what is proposed of norms, is `substrate/norm-binding`'s, which takes a proposed norm, force or relation up through it, in one commit. The composition root registers with `substrate/calendar` its read of what was in force.
+  cited at: packages/substrate/norms/CLAUDE.md (package)
+
+nrk73m5m0  requirement  5zrp9d  Whether a norm binds a body  (open)
+  change cws8c4b7q: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 604 (a session, under Bob's delegation). Norms' family, by its contracts on paper (pull request #538): the entries say what substrate/norms and substrate/norm-binding each hold, where they stand in the substrate's levels, and which entries each implements. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+njvk2213z  flaw  DetailRefused  (open)
+  from: report by vm:21210 2026-12-25T06:44:17.269Z
+      What goes wrong: the contract promises that a refusal names or carries a detail (which text, which field, what limit), and an op's caller doesn't get it: the code gives it under a name that `kernel/ops` drops, or doesn't give it. The refusals: `TextMalformed`, `DetailRefused` (whose comment says that an op's refusal has no place for a layer's code: it has one now), `PortionNotInText`, `RelationEndsRefused`.
+      
+      What it breaks: ktanx7: "A refusal names what is wrong and why, in the member's own terms." The member reads that something is malformed, and not what.
+      
+      How sure: seen in the code, not run.
+      
+      Who mends it and when: this package's own next job. A refusal has a place for such details once the pull request of claude/p16-refusal-facts is in (it closes nhn74j751 on `kernel/ops`): `facts` of `RefusedWhy` (`RefusalFact`), and `outside` for what a passage lies outside. The names that have words and how to choose between a code and a value: docs/engineering/slices/port/owed/p16-refusal-facts.md, "Owed by others". One notice for the package: it stands on DetailRefused and covers every refusal named above.
+#### substrate/norm-binding
+nqx561bc3  requirement  vq90gy  `substrate/norm-binding`: whom a norm binds  (open)
+  change cws8c4b7q: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 604 (a session, under Bob's delegation). Norms' family, by its contracts on paper (pull request #538): the entries say what substrate/norms and substrate/norm-binding each hold, where they stand in the substrate's levels, and which entries each implements. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Whether a norm binds a body: its adoptions, what was imposed, the benchmarks declared, and the commitments made under contracts; and what is proposed of norms. The norm, its words and when it was in force are `substrate/norms`'. Until `substrate/norms` is split, this package only passes on items of that one, and implements the same entries.
+    body now:
+      Whether a norm binds a body: its adoptions, what was imposed, the benchmarks declared, and the commitments made under contracts; and what is proposed of norms. The norm, its words and when it was in force are `substrate/norms`'. It fills the norms core's slot for what stands beside a norm, and `substrate/obligations` registers with it the read of commitments made under contracts.
+  cited at: packages/substrate/norm-binding/CLAUDE.md (package)
+#### substrate/obligations
+nsara9n7a  flaw  TextMalformed  (open)
+  from: report by vm:21257 2026-12-25T06:44:17.964Z
+      What goes wrong: the contract promises that a refusal names or carries a detail (which text, which field, what limit), and an op's caller doesn't get it: the code gives it under a name that `kernel/ops` drops, or doesn't give it. The refusals: `TextMalformed`, `VocabularyUnknown`, `ObligorRefused`, `AmountHeld`, `RecurrenceMalformed`.
+      
+      What it breaks: ktanx7: "A refusal names what is wrong and why, in the member's own terms." The member reads that something is malformed, and not what.
+      
+      How sure: seen in the code, not run.
+      
+      Who mends it and when: this package's own next job. A refusal has a place for such details once the pull request of claude/p16-refusal-facts is in (it closes nhn74j751 on `kernel/ops`): `facts` of `RefusedWhy` (`RefusalFact`), and `outside` for what a passage lies outside. The names that have words and how to choose between a code and a value: docs/engineering/slices/port/owed/p16-refusal-facts.md, "Owed by others". One notice for the package: it stands on TextMalformed and covers every refusal named above.
+#### substrate/standards
+(no open notices)
+#### substrate/time
+n43kgk34e  flaw  mergeEvents  (open)
+  from: report by vm:24096 2026-12-25T05:21:34.656Z
+      What goes wrong: when two events that both concern the same entity are merged, the kept event keeps one statement of that concern alone, its own. Where its own rests on a document limited to some projects and the absorbed event's was open, whoever is outside those projects read that the absorbed event concerned the entity, and reads after the merge that the kept one concerns nothing, though they see the attestation that said so among its attestations.
+      
+      What it breaks: `p80hn5` (a fact is no more hidden than the document it was read from) and `Event`, whose `concerns` are what the call may see said.
+      
+      How sure: seen by running it through the contract, in a case of `substrate/interest-checks`: an event held by a limited dated fact with `concerns: [firm]`, another held by a member's testimony with the same, `mergeEvents` keeping the first; `eventOf` as an outsider then answers `concerns: []`, with both attestations' event under it.
+      
+      What it does above: an interest check that matched by that concern is no longer shown to the outsider. And since `Event` names no attestation for what it concerns, as it does for a participant, `substrate/interest-checks` can only tell the latest instant that a merged event's concern may have been read by what the reader sees (`Joined` in its `src/told.ts`). Were each concern answered with the attestations that state it, that would be exact.
+      
+      Who mends it: whoever next changes `substrate/time`: keep each attestation's own statement of a concern through a merge, with a case for it.
+#### ui/subjects
+n6g23efsd  requirement  mhz15q  A spot-check: freeze a set, draw with a recorded seed, visit, and estimate over the visits  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+    body before:
+      A member freezes a set, draws a sample with a recorded seed, and states the question each item is judged by. Members visit the drawn items and record what they saw. The estimate over the visits states the share judged yes, the exact interval for the whole set, what was counted apart, and its assumption.
+    body now:
+      A member freezes a set, or takes a declared table, draws a sample with a recorded seed, and states the question each item is judged by. Members visit the drawn items and record what they saw. The estimate over the visits states the share judged yes, the exact interval for the whole set, what was counted apart, and its assumption.
+  cited at: packages/ui/subjects/src/calculation-spot.ts (drawing), packages/ui/subjects/src/calculation-spot.ts (counting), packages/ui/subjects/test/subjects.test.ts (a sample is drawn from the set as it is frozen by the same press, with the seed the member wrote)
+
+netzz0wfn  flaw  person  (open)
+  from: report by vm:32324 2026-12-25T06:33:34.642Z
+      What goes wrong: The list of what is followed about a person or a body (src/person-follow.ts, followRow) says that a follow runs, and how often, though each of its last readings reached nothing: it doesn't show Follow.failing nor why.
+      
+      What it breaks: mz962p: a follow that is not being read says so, with the reason, wherever follows are listed.
+      
+      How sure: Seen in the code; no run was made.
+      
+      Who mends it, and when: A session on the package, after claude/w4-capture-users-watch has merged. `Follow.failing` of slice/following already gives how many readings in a row reached nothing, since when, and in `heldBack` those held back by the team's own pacing or stopped by its own browser or copy; the item FOLLOW_UNREAD gives the reason in one code.
+#### slice/following
+n115fsra4  flaw  expungeFollowWords  (open)
+  from: report by a11-notices 2026-12-24T23:15:56.664Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 16).
+      
+      What goes wrong: The address and the identifier that a follow reads can't be expunged by any act. The contract says that they "are not reached here", though a court order may ask it.
+      
+      What it breaks: 9vk4q9, 2tmbhk.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, A.
+
+n78qx3m7p  flaw  followWordsExpungedUnderHold  (open)
+  from: report by a11-notices 2026-12-24T23:15:57.010Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 17).
+      
+      What goes wrong: An expunging under a hold is told with its project alone, not with what the hold was asked of. Of an item flagged it gives nothing, so the hold's placer can't be found and told.
+      
+      What it breaks: 5qbxm3: whoever placed the hold is told.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, B.
+
+nakhwgshs  flaw  SecondLook  (open)
+  from: report by a11-notices 2026-12-24T23:15:57.335Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 18).
+      
+      What goes wrong: A note that was removed for good reads as an empty note, without saying that it was removed, by whom, or on what ground.
+      
+      What it breaks: 2fvj3r: a tombstone states the fact and the authority of a removal.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, C.
+
+nvxazjeqv  flaw  FollowReading  (open)
+  from: report by a11-notices 2026-12-24T23:15:57.676Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 3).
+      
+      What goes wrong: Where a file was held from use when it was looked at, and a member releases it later, the look stays "undetermined". The next look then finds the same bytes as the last one served (`servedBefore`, src/counting.ts) and says that nothing changed. So the change is never told.
+      
+      What it breaks: e7asd4 and vxyv0j: a change raises a flag for a member.
+      
+      How sure: Seen in the code of main.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, F.
+
+npsqh258p  flaw  acceptFollow  (open)
+  from: report by a11-notices 2026-12-24T23:15:58.031Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 3).
+      
+      What goes wrong: A member may take up a proposal made to the whole team with an edit that names a hidden project (`judgeAsked` asks only that they have joined it). The proposal then leaves everybody's list, and how it was taken up stands only in the history of a follow that they can't see.
+      
+      What it breaks: b386fv: the record keeps how a proposal was taken up. The contract is silent.
+      
+      How sure: Seen in the code of main.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, K: such an edit is refused.
+#### slice/basis
+(no open notices)
+#### app/plane
+(no open notices)
+#### edge/words
+(no open notices)

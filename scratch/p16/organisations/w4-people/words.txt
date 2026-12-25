@@ -1,0 +1,1150 @@
+(node:16132) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:16138) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the ops and the kinds of item of the packages with code are found
+ok 1 - the ops and the kinds of item of the packages with code are found
+  ---
+  duration_ms: 0.932537
+  type: 'test'
+  ...
+# Subtest: every act has a name and a sentence of what it does, and no words are left of an act that is gone
+ok 2 - every act has a name and a sentence of what it does, and no words are left of an act that is gone
+  ---
+  duration_ms: 2.579245
+  type: 'test'
+  ...
+# Subtest: what an act does is protected exactly where the act is signed, final, irreversible or outward
+ok 3 - what an act does is protected exactly where the act is signed, final, irreversible or outward
+  ---
+  duration_ms: 9.627775
+  type: 'test'
+  ...
+# Subtest: no act is said to be beyond undoing that isn't protected
+ok 4 - no act is said to be beyond undoing that isn't protected
+  ---
+  duration_ms: 0.49948
+  type: 'test'
+  ...
+# Subtest: every kind of item has a name and a sentence for each code it says, and for no other
+ok 5 - every kind of item has a name and a sentence for each code it says, and for no other
+  ---
+  duration_ms: 1.34144
+  type: 'test'
+  ...
+# Subtest: every package is a dependency, so that one given its code is tested here before it merges
+ok 6 - every package is a dependency, so that one given its code is tested here before it merges
+  ---
+  duration_ms: 0.521125
+  type: 'test'
+  ...
+# Subtest: an edge package is none of those worded here, wherever its folder lies, but the feed
+ok 7 - an edge package is none of those worded here, wherever its folder lies, but the feed
+  ---
+  duration_ms: 0.392799
+  type: 'test'
+  ...
+# Subtest: every type and every op's answer that writes codes has words for them, or is listed with why nobody meets it
+not ok 8 - every type and every op's answer that writes codes has words for them, or is listed with why nobody meets it
+  ---
+  duration_ms: 1712.436582
+  type: 'test'
+  location: '/home/user/w4-people/packages/edge/words/test/bound.test.ts:199:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    write their words in src/words/codes and name the type in `Met`; or list the type in test/read.ts with whose words it has, or in test/unmet-types.ts with why nobody meets it
+    + actual - expected
+    
+    + [
+    +   'substrate/organisations Binding: obligor, obligee',
+    +   'substrate/organisations RemovedForGood: line, identity_claim, person_fact',
+    +   'substrate/organisations ExpungedDespiteHold: in_place, unknown'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'substrate/organisations Binding: obligor, obligee'
+    1: 'substrate/organisations RemovedForGood: line, identity_claim, person_fact'
+    2: 'substrate/organisations ExpungedDespiteHold: in_place, unknown'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/w4-people/packages/edge/words/test/bound.test.ts:207:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a new code is found though its text is another package's code, or it stands in an answer or an unexported type
+ok 9 - a new code is found though its text is another package's code, or it stands in an answer or an unexported type
+  ---
+  duration_ms: 13.952954
+  type: 'test'
+  ...
+# Subtest: a type read as another's words has them there for each of its codes
+ok 10 - a type read as another's words has them there for each of its codes
+  ---
+  duration_ms: 73.63033
+  type: 'test'
+  ...
+# Subtest: a refusal that several packages declare was read in each: one condition, or words of the package's own
+not ok 11 - a refusal that several packages declare was read in each: one condition, or words of the package's own
+  ---
+  duration_ms: 1290.721111
+  type: 'test'
+  location: '/home/user/w4-people/packages/edge/words/test/bound.test.ts:264:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    read the code's comment in each package named: where it is the condition its sentence says, add the package in test/read.ts; where it means something else, write the package's own words in OWNERS_REFUSALS
+    + actual - expected
+    ... Skipped lines
+    
+      {
+        act_required: [
+          'slice/following',
+          'slice/registers'
+        ],
+    ...
+          'intake/sources',
+    +     'substrate/people'
+    -     'substrate/organisations'
+        ],
+        standing_unknown: [
+          'slice/standing'
+        ],
+        street_address_in_text: [
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    act_required:
+      0: 'slice/following'
+      1: 'slice/registers'
+    act_standing:
+      0: 'slice/operations'
+      1: 'substrate/money'
+      2: 'substrate/obligations'
+    arguments_malformed:
+      0: 'kernel/credentials'
+      1: 'kernel/instance'
+      2: 'kernel/members'
+      3: 'slice/ai-catalog'
+      4: 'slice/bias'
+      5: 'slice/export'
+      6: 'slice/guides'
+      7: 'slice/looks'
+      8: 'slice/public-read'
+      9: 'substrate/analysis'
+      10: 'substrate/contracts'
+      11: 'substrate/entities'
+      12: 'substrate/money'
+      13: 'substrate/norms'
+      14: 'substrate/obligations'
+      15: 'substrate/organisations'
+      16: 'substrate/ties'
+      17: 'substrate/time'
+      18: 'substrate/traverse'
+    capability_missing:
+      0: 'kernel/members'
+      1: 'slice/guides'
+    capture_unknown:
+      0: 'kernel/provenance'
+    changed_first:
+      0: 'slice/case-drafts'
+      1: 'slice/inquiry'
+    check_unknown:
+      0: 'slice/ai-catalog'
+    clause_unknown:
+      0: 'substrate/contracts'
+      1: 'substrate/obligations'
+    counsel_matter:
+      0: 'slice/case-drafts'
+      1: 'slice/docket'
+    cover_absent:
+      0: 'slice/case-drafts'
+      1: 'substrate/organisations'
+    date_malformed:
+      0: 'substrate/analysis'
+      1: 'substrate/norms'
+      2: 'substrate/obligations'
+      3: 'substrate/organisations'
+      4: 'substrate/time'
+    day_malformed:
+      0: 'slice/case-drafts'
+      1: 'slice/inquiry'
+      2: 'slice/steps'
+    demand_kind_unlisted:
+      0: 'intake/capture'
+      1: 'kernel/members'
+      2: 'slice/case-drafts'
+      3: 'slice/content'
+      4: 'slice/contradiction'
+      5: 'slice/docket'
+      6: 'slice/guides'
+      7: 'slice/inquiry'
+      8: 'slice/looks'
+      9: 'slice/steps'
+      10: 'substrate/organisations'
+    document_limited:
+      0: 'slice/following'
+      1: 'slice/operations'
+    document_not_in_use:
+      0: 'intake/capture'
+      1: 'substrate/analysis'
+      2: 'substrate/calendar'
+      3: 'substrate/contracts'
+      4: 'substrate/entities'
+      5: 'substrate/money'
+      6: 'substrate/obligations'
+      7: 'substrate/organisations'
+      8: 'substrate/ties'
+    document_unknown:
+      0: 'intake/capture'
+      1: 'intake/file-safety'
+      2: 'kernel/provenance'
+      3: 'slice/docket'
+      4: 'substrate/analysis'
+      5: 'substrate/entities'
+    entity_unknown:
+      0: 'slice/following'
+      1: 'substrate/analysis'
+      2: 'substrate/entities'
+      3: 'substrate/money'
+      4: 'substrate/norms'
+      5: 'substrate/obligations'
+      6: 'substrate/time'
+    entry_unknown:
+      0: 'intake/sources'
+    event_unknown:
+      0: 'substrate/money'
+      1: 'substrate/norms'
+      2: 'substrate/obligations'
+      3: 'substrate/organisations'
+      4: 'substrate/time'
+    fact_unknown:
+      0: 'substrate/money'
+      1: 'substrate/obligations'
+    fact_withdrawn:
+      0: 'substrate/money'
+      1: 'substrate/norms'
+    filed_already:
+      0: 'slice/import'
+    focus_refused:
+      0: 'substrate/analysis'
+      1: 'substrate/obligations'
+    gate_malformed:
+      0: 'substrate/analysis'
+      1: 'substrate/interest-checks'
+      2: 'substrate/money'
+    hypotheses_unreadable:
+      0: 'substrate/analysis'
+      1: 'substrate/money'
+      2: 'substrate/obligations'
+      3: 'substrate/organisations'
+      4: 'substrate/ties'
+      5: 'substrate/time'
+    hypothesis_cited:
+      0: 'substrate/analysis'
+      1: 'substrate/money'
+      2: 'substrate/obligations'
+      3: 'substrate/organisations'
+      4: 'substrate/ties'
+      5: 'substrate/time'
+    identifier_unnamed:
+      0: 'slice/following'
+    ids_over:
+      0: 'substrate/entities'
+    import_unknown:
+      0: 'slice/import'
+    inquiry_unseen:
+      0: 'substrate/money'
+      1: 'substrate/norms'
+    instance_unknown:
+      0: 'slice/inquiry'
+      1: 'substrate/money'
+    item_standing:
+      0: 'intake/file-safety'
+      1: 'intake/sources'
+    item_unknown:
+      0: 'intake/file-safety'
+      1: 'intake/sources'
+      2: 'slice/following'
+      3: 'ui/feed'
+    key_malformed:
+      0: 'kernel/credentials'
+    kind_unknown:
+      0: 'slice/find'
+      1: 'substrate/contracts'
+      2: 'substrate/entities'
+      3: 'ui/feed'
+    kind_unregistered:
+      0: 'substrate/norms'
+      1: 'substrate/traverse'
+    language_malformed:
+      0: 'kernel/instance'
+      1: 'kernel/members'
+      2: 'slice/content'
+    letter_malformed:
+      0: 'intake/acquisition'
+    level_unknown:
+      0: 'slice/looks'
+      1: 'slice/steps'
+    limits_not_told:
+      0: 'slice/ai-catalog'
+      1: 'slice/web-search'
+    line_unknown:
+      0: 'substrate/money'
+    link_unknown:
+      0: 'substrate/judgments'
+    matter_unknown:
+      0: 'slice/following'
+    norm_unknown:
+      0: 'substrate/norms'
+      1: 'substrate/obligations'
+    not_a_contract:
+      0: 'substrate/contracts'
+      1: 'substrate/money'
+    not_a_contributor:
+      0: 'substrate/analysis'
+      1: 'substrate/interest-checks'
+      2: 'substrate/money'
+    not_a_member:
+      0: 'slice/bias'
+      1: 'substrate/analysis'
+      2: 'substrate/money'
+      3: 'substrate/norms'
+      4: 'substrate/obligations'
+      5: 'substrate/organisations'
+      6: 'substrate/ties'
+      7: 'substrate/time'
+    not_an_administrator:
+      0: 'kernel/instance'
+      1: 'kernel/members'
+      2: 'slice/bias'
+      3: 'slice/export'
+      4: 'slice/network'
+      5: 'slice/public-read'
+      6: 'substrate/analysis'
+      7: 'substrate/money'
+      8: 'substrate/organisations'
+    not_an_owner:
+      0: 'kernel/authority'
+    not_asked:
+      0: 'slice/contradiction'
+    not_the_author:
+      0: 'slice/content'
+      1: 'slice/looks'
+    nothing_there:
+      0: 'slice/case-drafts'
+      1: 'slice/contradiction'
+      2: 'slice/docket'
+      3: 'slice/inquiry'
+      4: 'slice/steps'
+    nothing_to_expunge:
+      0: 'slice/following'
+      1: 'slice/guides'
+      2: 'slice/looks'
+      3: 'slice/operations'
+    nothing_to_reopen:
+      0: 'slice/contradiction'
+    part_unknown:
+      0: 'substrate/time'
+    passage_outside_document:
+      0: 'substrate/contracts'
+      1: 'substrate/money'
+      2: 'substrate/norms'
+      3: 'substrate/organisations'
+    passage_unknown:
+      0: 'substrate/analysis'
+      1: 'substrate/contracts'
+      2: 'substrate/money'
+      3: 'substrate/norms'
+      4: 'substrate/obligations'
+      5: 'substrate/organisations'
+      6: 'substrate/ties'
+      7: 'substrate/time'
+    passages_unreadable:
+      0: 'substrate/analysis'
+      1: 'substrate/contracts'
+      2: 'substrate/entities'
+      3: 'substrate/money'
+      4: 'substrate/obligations'
+      5: 'substrate/organisations'
+    period_inverted:
+      0: 'substrate/contracts'
+      1: 'substrate/norms'
+    period_malformed:
+      0: 'slice/following'
+      1: 'substrate/money'
+    phone_in_text:
+      0: 'substrate/entities'
+      1: 'substrate/money'
+      2: 'substrate/organisations'
+    place_malformed:
+      0: 'intake/acquisition'
+      1: 'slice/content'
+    place_outside:
+      0: 'intake/acquisition'
+      1: 'slice/content'
+    plan_unknown:
+    policy_over:
+      0: 'slice/bias'
+    portion_unknown:
+      0: 'substrate/norms'
+      1: 'substrate/obligations'
+    position_malformed:
+      0: 'intake/capture'
+      1: 'intake/file-safety'
+      2: 'slice/case-drafts'
+      3: 'slice/contradiction'
+      4: 'slice/docket'
+      5: 'slice/find'
+      6: 'slice/guides'
+      7: 'slice/import'
+      8: 'slice/inquiry'
+      9: 'slice/looks'
+      10: 'slice/operations'
+      11: 'slice/steps'
+      12: 'substrate/entities'
+      13: 'ui/feed'
+    positions_unreadable:
+      0: 'substrate/interest-checks'
+      1: 'substrate/money'
+    project_not_joined:
+      0: 'intake/acquisition'
+      1: 'slice/content'
+      2: 'slice/looks'
+    project_unknown:
+      0: 'slice/case-drafts'
+      1: 'slice/find'
+      2: 'slice/following'
+      3: 'slice/operations'
+      4: 'substrate/organisations'
+    proposal_set_aside:
+      0: 'substrate/norms'
+    proposal_unknown:
+      0: 'intake/acquisition'
+      1: 'slice/bias'
+      2: 'slice/following'
+      3: 'slice/guides'
+      4: 'slice/operations'
+      5: 'slice/registers'
+      6: 'slice/steps'
+      7: 'substrate/analysis'
+      8: 'substrate/money'
+      9: 'substrate/norms'
+      10: 'substrate/obligations'
+      11: 'substrate/organisations'
+      12: 'substrate/ties'
+      13: 'substrate/time'
+    question_unknown:
+      0: 'slice/case-drafts'
+      1: 'slice/inquiry'
+    quote_absent:
+      0: 'slice/content'
+      1: 'slice/contradiction'
+    reading_under_way:
+      0: 'intake/acquisition'
+    reading_unknown:
+      0: 'slice/case-drafts'
+    reason_malformed:
+      0: 'kernel/instance'
+      1: 'slice/export'
+      2: 'slice/operations'
+    reason_missing:
+      0: 'slice/ai-catalog'
+      1: 'slice/bias'
+      2: 'substrate/analysis'
+    recurrence_malformed:
+      0: 'substrate/calendar'
+      1: 'substrate/obligations'
+    relation_self:
+      0: 'substrate/entities'
+      1: 'substrate/norms'
+    relation_unknown:
+      0: 'substrate/entities'
+      1: 'substrate/ties'
+    rows_over:
+      0: 'substrate/money'
+      1: 'substrate/organisations'
+    rule_unknown:
+      0: 'substrate/calendar'
+      1: 'substrate/obligations'
+    secrets_unready:
+      0: 'intake/file-safety'
+      1: 'kernel/members'
+    set_unknown:
+      0: 'slice/bias'
+    sign_in_paused:
+      0: 'kernel/credentials'
+      1: 'kernel/members'
+    source_unknown:
+      0: 'intake/sources'
+      1: 'substrate/organisations'
+    standing_unknown:
+      0: 'slice/standing'
+    street_address_in_text:
+      0: 'substrate/entities'
+      1: 'substrate/money'
+      2: 'substrate/organisations'
+    suggestion_unknown:
+      0: 'intake/capture'
+      1: 'slice/docket'
+      2: 'slice/inquiry'
+    task_anothers:
+      0: 'kernel/provenance'
+      1: 'ui/feed'
+    term_malformed:
+      0: 'kernel/credentials'
+      1: 'kernel/members'
+    text_malformed:
+      0: 'slice/case-drafts'
+      1: 'slice/contradiction'
+      2: 'slice/guides'
+      3: 'slice/import'
+      4: 'slice/inquiry'
+      5: 'slice/looks'
+      6: 'slice/steps'
+      7: 'substrate/analysis'
+      8: 'substrate/contracts'
+      9: 'substrate/entities'
+      10: 'substrate/money'
+      11: 'substrate/norms'
+      12: 'substrate/obligations'
+      13: 'substrate/organisations'
+      14: 'substrate/ties'
+      15: 'substrate/time'
+      16: 'ui/feed'
+    version_unknown:
+      0: 'slice/inquiry'
+      1: 'slice/operations'
+      2: 'substrate/contracts'
+    vocabulary_unknown:
+      0: 'substrate/analysis'
+      1: 'substrate/money'
+      2: 'substrate/obligations'
+      3: 'substrate/organisations'
+      4: 'substrate/time'
+    words_malformed:
+      0: 'intake/capture'
+      1: 'intake/file-safety'
+    words_missing:
+      0: 'slice/ai-catalog'
+  actual:
+    act_required:
+      0: 'slice/following'
+      1: 'slice/registers'
+    act_standing:
+      0: 'slice/operations'
+      1: 'substrate/money'
+      2: 'substrate/obligations'
+    arguments_malformed:
+      0: 'kernel/credentials'
+      1: 'kernel/instance'
+      2: 'kernel/members'
+      3: 'slice/ai-catalog'
+      4: 'slice/bias'
+      5: 'slice/export'
+      6: 'slice/guides'
+      7: 'slice/looks'
+      8: 'slice/public-read'
+      9: 'substrate/analysis'
+      10: 'substrate/contracts'
+      11: 'substrate/entities'
+      12: 'substrate/money'
+      13: 'substrate/norms'
+      14: 'substrate/obligations'
+      15: 'substrate/organisations'
+      16: 'substrate/ties'
+      17: 'substrate/time'
+      18: 'substrate/traverse'
+    capability_missing:
+      0: 'kernel/members'
+      1: 'slice/guides'
+    capture_unknown:
+      0: 'kernel/provenance'
+    changed_first:
+      0: 'slice/case-drafts'
+      1: 'slice/inquiry'
+    check_unknown:
+      0: 'slice/ai-catalog'
+    clause_unknown:
+      0: 'substrate/contracts'
+      1: 'substrate/obligations'
+    counsel_matter:
+      0: 'slice/case-drafts'
+      1: 'slice/docket'
+    cover_absent:
+      0: 'slice/case-drafts'
+      1: 'substrate/organisations'
+    date_malformed:
+      0: 'substrate/analysis'
+      1: 'substrate/norms'
+      2: 'substrate/obligations'
+      3: 'substrate/organisations'
+      4: 'substrate/time'
+    day_malformed:
+      0: 'slice/case-drafts'
+      1: 'slice/inquiry'
+      2: 'slice/steps'
+    demand_kind_unlisted:
+      0: 'intake/capture'
+      1: 'kernel/members'
+      2: 'slice/case-drafts'
+      3: 'slice/content'
+      4: 'slice/contradiction'
+      5: 'slice/docket'
+      6: 'slice/guides'
+      7: 'slice/inquiry'
+      8: 'slice/looks'
+      9: 'slice/steps'
+      10: 'substrate/organisations'
+    document_limited:
+      0: 'slice/following'
+      1: 'slice/operations'
+    document_not_in_use:
+      0: 'intake/capture'
+      1: 'substrate/analysis'
+      2: 'substrate/calendar'
+      3: 'substrate/contracts'
+      4: 'substrate/entities'
+      5: 'substrate/money'
+      6: 'substrate/obligations'
+      7: 'substrate/organisations'
+      8: 'substrate/ties'
+    document_unknown:
+      0: 'intake/capture'
+      1: 'intake/file-safety'
+      2: 'kernel/provenance'
+      3: 'slice/docket'
+      4: 'substrate/analysis'
+      5: 'substrate/entities'
+    entity_unknown:
+      0: 'slice/following'
+      1: 'substrate/analysis'
+      2: 'substrate/entities'
+      3: 'substrate/money'
+      4: 'substrate/norms'
+      5: 'substrate/obligations'
+      6: 'substrate/time'
+    entry_unknown:
+      0: 'intake/sources'
+    event_unknown:
+      0: 'substrate/money'
+      1: 'substrate/norms'
+      2: 'substrate/obligations'
+      3: 'substrate/organisations'
+      4: 'substrate/time'
+    fact_unknown:
+      0: 'substrate/money'
+      1: 'substrate/obligations'
+    fact_withdrawn:
+      0: 'substrate/money'
+      1: 'substrate/norms'
+    filed_already:
+      0: 'slice/import'
+    focus_refused:
+      0: 'substrate/analysis'
+      1: 'substrate/obligations'
+    gate_malformed:
+      0: 'substrate/analysis'
+      1: 'substrate/interest-checks'
+      2: 'substrate/money'
+    hypotheses_unreadable:
+      0: 'substrate/analysis'
+      1: 'substrate/money'
+      2: 'substrate/obligations'
+      3: 'substrate/organisations'
+      4: 'substrate/ties'
+      5: 'substrate/time'
+    hypothesis_cited:
+      0: 'substrate/analysis'
+      1: 'substrate/money'
+      2: 'substrate/obligations'
+      3: 'substrate/organisations'
+      4: 'substrate/ties'
+      5: 'substrate/time'
+    identifier_unnamed:
+      0: 'slice/following'
+    ids_over:
+      0: 'substrate/entities'
+    import_unknown:
+      0: 'slice/import'
+    inquiry_unseen:
+      0: 'substrate/money'
+      1: 'substrate/norms'
+    instance_unknown:
+      0: 'slice/inquiry'
+      1: 'substrate/money'
+    item_standing:
+      0: 'intake/file-safety'
+      1: 'intake/sources'
+    item_unknown:
+      0: 'intake/file-safety'
+      1: 'intake/sources'
+      2: 'slice/following'
+      3: 'ui/feed'
+    key_malformed:
+      0: 'kernel/credentials'
+    kind_unknown:
+      0: 'slice/find'
+      1: 'substrate/contracts'
+      2: 'substrate/entities'
+      3: 'ui/feed'
+    kind_unregistered:
+      0: 'substrate/norms'
+      1: 'substrate/traverse'
+    language_malformed:
+      0: 'kernel/instance'
+      1: 'kernel/members'
+      2: 'slice/content'
+    letter_malformed:
+      0: 'intake/acquisition'
+    level_unknown:
+      0: 'slice/looks'
+      1: 'slice/steps'
+    limits_not_told:
+      0: 'slice/ai-catalog'
+      1: 'slice/web-search'
+    line_unknown:
+      0: 'substrate/money'
+    link_unknown:
+      0: 'substrate/judgments'
+    matter_unknown:
+      0: 'slice/following'
+    norm_unknown:
+      0: 'substrate/norms'
+      1: 'substrate/obligations'
+    not_a_contract:
+      0: 'substrate/contracts'
+      1: 'substrate/money'
+    not_a_contributor:
+      0: 'substrate/analysis'
+      1: 'substrate/interest-checks'
+      2: 'substrate/money'
+    not_a_member:
+      0: 'slice/bias'
+      1: 'substrate/analysis'
+      2: 'substrate/money'
+      3: 'substrate/norms'
+      4: 'substrate/obligations'
+      5: 'substrate/organisations'
+      6: 'substrate/ties'
+      7: 'substrate/time'
+    not_an_administrator:
+      0: 'kernel/instance'
+      1: 'kernel/members'
+      2: 'slice/bias'
+      3: 'slice/export'
+      4: 'slice/network'
+      5: 'slice/public-read'
+      6: 'substrate/analysis'
+      7: 'substrate/money'
+      8: 'substrate/organisations'
+    not_an_owner:
+      0: 'kernel/authority'
+    not_asked:
+      0: 'slice/contradiction'
+    not_the_author:
+      0: 'slice/content'
+      1: 'slice/looks'
+    nothing_there:
+      0: 'slice/case-drafts'
+      1: 'slice/contradiction'
+      2: 'slice/docket'
+      3: 'slice/inquiry'
+      4: 'slice/steps'
+    nothing_to_expunge:
+      0: 'slice/following'
+      1: 'slice/guides'
+      2: 'slice/looks'
+      3: 'slice/operations'
+    nothing_to_reopen:
+      0: 'slice/contradiction'
+    part_unknown:
+      0: 'substrate/time'
+    passage_outside_document:
+      0: 'substrate/contracts'
+      1: 'substrate/money'
+      2: 'substrate/norms'
+      3: 'substrate/organisations'
+    passage_unknown:
+      0: 'substrate/analysis'
+      1: 'substrate/contracts'
+      2: 'substrate/money'
+      3: 'substrate/norms'
+      4: 'substrate/obligations'
+      5: 'substrate/organisations'
+      6: 'substrate/ties'
+      7: 'substrate/time'
+    passages_unreadable:
+      0: 'substrate/analysis'
+      1: 'substrate/contracts'
+      2: 'substrate/entities'
+      3: 'substrate/money'
+      4: 'substrate/obligations'
+      5: 'substrate/organisations'
+    period_inverted:
+      0: 'substrate/contracts'
+      1: 'substrate/norms'
+    period_malformed:
+      0: 'slice/following'
+      1: 'substrate/money'
+    phone_in_text:
+      0: 'substrate/entities'
+      1: 'substrate/money'
+      2: 'substrate/organisations'
+    place_malformed:
+      0: 'intake/acquisition'
+      1: 'slice/content'
+    place_outside:
+      0: 'intake/acquisition'
+      1: 'slice/content'
+    plan_unknown:
+    policy_over:
+      0: 'slice/bias'
+    portion_unknown:
+      0: 'substrate/norms'
+      1: 'substrate/obligations'
+    position_malformed:
+      0: 'intake/capture'
+      1: 'intake/file-safety'
+      2: 'slice/case-drafts'
+      3: 'slice/contradiction'
+      4: 'slice/docket'
+      5: 'slice/find'
+      6: 'slice/guides'
+      7: 'slice/import'
+      8: 'slice/inquiry'
+      9: 'slice/looks'
+      10: 'slice/operations'
+      11: 'slice/steps'
+      12: 'substrate/entities'
+      13: 'ui/feed'
+    positions_unreadable:
+      0: 'substrate/interest-checks'
+      1: 'substrate/money'
+    project_not_joined:
+      0: 'intake/acquisition'
+      1: 'slice/content'
+      2: 'slice/looks'
+    project_unknown:
+      0: 'slice/case-drafts'
+      1: 'slice/find'
+      2: 'slice/following'
+      3: 'slice/operations'
+      4: 'substrate/organisations'
+    proposal_set_aside:
+      0: 'substrate/norms'
+    proposal_unknown:
+      0: 'intake/acquisition'
+      1: 'slice/bias'
+      2: 'slice/following'
+      3: 'slice/guides'
+      4: 'slice/operations'
+      5: 'slice/registers'
+      6: 'slice/steps'
+      7: 'substrate/analysis'
+      8: 'substrate/money'
+      9: 'substrate/norms'
+      10: 'substrate/obligations'
+      11: 'substrate/organisations'
+      12: 'substrate/ties'
+      13: 'substrate/time'
+    question_unknown:
+      0: 'slice/case-drafts'
+      1: 'slice/inquiry'
+    quote_absent:
+      0: 'slice/content'
+      1: 'slice/contradiction'
+    reading_under_way:
+      0: 'intake/acquisition'
+    reading_unknown:
+      0: 'slice/case-drafts'
+    reason_malformed:
+      0: 'kernel/instance'
+      1: 'slice/export'
+      2: 'slice/operations'
+    reason_missing:
+      0: 'slice/ai-catalog'
+      1: 'slice/bias'
+      2: 'substrate/analysis'
+    recurrence_malformed:
+      0: 'substrate/calendar'
+      1: 'substrate/obligations'
+    relation_self:
+      0: 'substrate/entities'
+      1: 'substrate/norms'
+    relation_unknown:
+      0: 'substrate/entities'
+      1: 'substrate/ties'
+    rows_over:
+      0: 'substrate/money'
+      1: 'substrate/organisations'
+    rule_unknown:
+      0: 'substrate/calendar'
+      1: 'substrate/obligations'
+    secrets_unready:
+      0: 'intake/file-safety'
+      1: 'kernel/members'
+    set_unknown:
+      0: 'slice/bias'
+    sign_in_paused:
+      0: 'kernel/credentials'
+      1: 'kernel/members'
+    source_unknown:
+      0: 'intake/sources'
+      1: 'substrate/people'
+    standing_unknown:
+      0: 'slice/standing'
+    street_address_in_text:
+      0: 'substrate/entities'
+      1: 'substrate/money'
+      2: 'substrate/organisations'
+    suggestion_unknown:
+      0: 'intake/capture'
+      1: 'slice/docket'
+      2: 'slice/inquiry'
+    task_anothers:
+      0: 'kernel/provenance'
+      1: 'ui/feed'
+    term_malformed:
+      0: 'kernel/credentials'
+      1: 'kernel/members'
+    text_malformed:
+      0: 'slice/case-drafts'
+      1: 'slice/contradiction'
+      2: 'slice/guides'
+      3: 'slice/import'
+      4: 'slice/inquiry'
+      5: 'slice/looks'
+      6: 'slice/steps'
+      7: 'substrate/analysis'
+      8: 'substrate/contracts'
+      9: 'substrate/entities'
+      10: 'substrate/money'
+      11: 'substrate/norms'
+      12: 'substrate/obligations'
+      13: 'substrate/organisations'
+      14: 'substrate/ties'
+      15: 'substrate/time'
+      16: 'ui/feed'
+    version_unknown:
+      0: 'slice/inquiry'
+      1: 'slice/operations'
+      2: 'substrate/contracts'
+    vocabulary_unknown:
+      0: 'substrate/analysis'
+      1: 'substrate/money'
+      2: 'substrate/obligations'
+      3: 'substrate/organisations'
+      4: 'substrate/time'
+    words_malformed:
+      0: 'intake/capture'
+      1: 'intake/file-safety'
+    words_missing:
+      0: 'slice/ai-catalog'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/w4-people/packages/edge/words/test/bound.test.ts:277:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: an act's own recommendation is for a code the act may refuse with
+ok 12 - an act's own recommendation is for a code the act may refuse with
+  ---
+  duration_ms: 0.727377
+  type: 'test'
+  ...
+# Subtest: the ops the compiler finds are those that run, with their codes
+ok 13 - the ops the compiler finds are those that run, with their codes
+  ---
+  duration_ms: 0.80792
+  type: 'test'
+  ...
+# (node:16139) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every key is dotted, names a word once, and its English is one line that is not blank
+ok 14 - every key is dotted, names a word once, and its English is one line that is not blank
+  ---
+  duration_ms: 51.132542
+  type: 'test'
+  ...
+# Subtest: a key the list has not is answered null
+ok 15 - a key the list has not is answered null
+  ---
+  duration_ms: 0.251389
+  type: 'test'
+  ...
+# Subtest: the grades, the scales, the gaps, the origins, the weights, the queue's kinds and the path are protected, each with its meaning
+ok 16 - the grades, the scales, the gaps, the origins, the weights, the queue's kinds and the path are protected, each with its meaning
+  ---
+  duration_ms: 3.10246
+  type: 'test'
+  ...
+# Subtest: a package's code for a fixed term leads to the one word held for it, unless it is listed as meaning something else
+ok 17 - a package's code for a fixed term leads to the one word held for it, unless it is listed as meaning something else
+  ---
+  duration_ms: 18.448409
+  type: 'test'
+  ...
+# Subtest: what says who can see something, or warns of what leaves the team, is protected
+ok 18 - what says who can see something, or warns of what leaves the team, is protected
+  ---
+  duration_ms: 0.166008
+  type: 'test'
+  ...
+# Subtest: no word uses an exclamation mark, the words Civicsmith avoids, or British English
+ok 19 - no word uses an exclamation mark, the words Civicsmith avoids, or British English
+  ---
+  duration_ms: 48.090014
+  type: 'test'
+  ...
+# Subtest: what strangers read says nothing of a claim
+ok 20 - what strangers read says nothing of a claim
+  ---
+  duration_ms: 2.009924
+  type: 'test'
+  ...
+# Subtest: a norm, a standard and a case that cites one are read in the same words
+ok 21 - a norm, a standard and a case that cites one are read in the same words
+  ---
+  duration_ms: 0.917578
+  type: 'test'
+  ...
+# Subtest: each placeholder is filled with its value, a number as it is written, and a brace in a value is left alone
+ok 22 - each placeholder is filled with its value, a number as it is written, and a brace in a value is left alone
+  ---
+  duration_ms: 0.3891
+  type: 'test'
+  ...
+# Subtest: a value may itself be something said, and is said in the same language
+ok 23 - a value may itself be something said, and is said in the same language
+  ---
+  duration_ms: 0.421749
+  type: 'test'
+  ...
+# Subtest: a word is said in the member's language where it is translated, and in English otherwise, word by word
+ok 24 - a word is said in the member's language where it is translated, and in English otherwise, word by word
+  ---
+  duration_ms: 6.371135
+  type: 'test'
+  ...
+# Subtest: a key the list has not, and a placeholder with no value, are defects and throw
+ok 25 - a key the list has not, and a placeholder with no value, are defects and throw
+  ---
+  duration_ms: 0.543227
+  type: 'test'
+  ...
+# Subtest: the placeholders of a text are its names, each once, in their order
+ok 26 - the placeholders of a text are its names, each once, in their order
+  ---
+  duration_ms: 0.090045
+  type: 'test'
+  ...
+# Subtest: every code of every vocabulary leads to a word, its own or the one the vocabulary says has it
+ok 27 - every code of every vocabulary leads to a word, its own or the one the vocabulary says has it
+  ---
+  duration_ms: 22.551345
+  type: 'test'
+  ...
+# Subtest: a code that means something else in one type has that type's words there
+ok 28 - a code that means something else in one type has that type's words there
+  ---
+  duration_ms: 0.108329
+  type: 'test'
+  ...
+# Subtest: a code carried as text finds its owner's words, then the refusal's, then none
+ok 29 - a code carried as text finds its owner's words, then the refusal's, then none
+  ---
+  duration_ms: 0.202191
+  type: 'test'
+  ...
+# Subtest: every refusal has its sentence and what to do next, and one a package means otherwise has that package's
+ok 30 - every refusal has its sentence and what to do next, and one a package means otherwise has that package's
+  ---
+  duration_ms: 11.523151
+  type: 'test'
+  ...
+# Subtest: an act with a recommendation of its own gives it, after the same sentence
+ok 31 - an act with a recommendation of its own gives it, after the same sentence
+  ---
+  duration_ms: 0.394671
+  type: 'test'
+  ...
+# Subtest: a refusal carries the word that nothing was changed, and its own sentences leave that to it
+ok 32 - a refusal carries the word that nothing was changed, and its own sentences leave that to it
+  ---
+  duration_ms: 10.379317
+  type: 'test'
+  ...
+# Subtest: a code the list has no words for is said by its code, never hidden
+ok 33 - a code the list has no words for is said by its code, never hidden
+  ---
+  duration_ms: 0.180254
+  type: 'test'
+  ...
+# Subtest: no refusal's words need a value, since a refusal carries none but the items it names
+ok 34 - no refusal's words need a value, since a refusal carries none but the items it names
+  ---
+  duration_ms: 17.771393
+  type: 'test'
+  ...
+# Subtest: a sentence of an item asks only for the values its package gives with that code
+ok 35 - a sentence of an item asks only for the values its package gives with that code
+  ---
+  duration_ms: 0.642566
+  type: 'test'
+  ...
+# Subtest: the programs' words are in the list, and each asks only for what its contract says fills it
+ok 36 - the programs' words are in the list, and each asks only for what its contract says fills it
+  ---
+  duration_ms: 0.81047
+  type: 'test'
+  ...
+# Subtest: a page begins with what somebody outside the team can meet, is told of any word it lacks, and says it once it has come
+ok 37 - a page begins with what somebody outside the team can meet, is told of any word it lacks, and says it once it has come
+  ---
+  duration_ms: 659.702865
+  type: 'test'
+  ...
+# (node:16141) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a code with no words, and words for no code, do not compile
+ok 38 - a code with no words, and words for no code, do not compile
+  ---
+  duration_ms: 1.226185
+  type: 'test'
+  ...
+# Subtest: text that is not listed is no code, and a list's items are
+ok 39 - text that is not listed is no code, and a list's items are
+  ---
+  duration_ms: 0.124012
+  type: 'test'
+  ...
+# Subtest: a screen asks only for a code its vocabulary has, and for a sentence by a key that is held
+ok 40 - a screen asks only for a code its vocabulary has, and for a sentence by a key that is held
+  ---
+  duration_ms: 0.437496
+  type: 'test'
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 38
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14407.417737

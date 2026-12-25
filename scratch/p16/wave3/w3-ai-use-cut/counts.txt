@@ -1,0 +1,58 @@
+// ---- counts of calls ----
+
+const sharesCounts = (state: AiState): boolean =>
+  state.given.reach.send !== null && setting(state, TEAM, "counts")?.value === true;
+
+/** Once a day, while a team shares its counts. */
+// canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
+export const countsConsumer = (state: AiState): ConsumerSpec =>
+  consumer(
+    state,
+    "ai-counts",
+    "counts_ran",
+    (_, ran) => (sharesCounts(state) ? (ran ?? -DAY_MS) + DAY_MS : null),
+    async () => {
+      if (sharesCounts(state)) await sendCounts(state);
+    },
+  );
+
+/** Sends the counts of each UTC day that has ended since the team chose to share them, and remembers the last day the
+ *  service received, so a day is sent again until it is received and not after. */
+async function sendCounts(state: AiState): Promise<void> {
+  const { send } = state.given.reach;
+  const chosen = setting(state, TEAM, "counts");
+  if (send === null || chosen === null) return;
+  const through = mark(state, "counts_through");
+  const today = Date.parse(utcDay(state.nowMs()));
+  const from = Math.max(
+    Date.parse(chosen.at),
+    through === null ? 0 : Date.parse(through) + DAY_MS,
+    today - COUNT_DAYS * DAY_MS,
+  );
+  const ends = Math.min(today, from + COUNT_DAYS * DAY_MS);
+  if (from >= ends) return;
+  await state.catalog.ready();
+  const catalog = state.catalog.now();
+  // A team's own AI is not on the list, and its id would tell the service only that the team has one.
+  const isListed = (id: string): boolean => {
+    const ai = catalog.ai(id as Catalog.AiId);
+    return ai !== null && "standing" in ai;
+  };
+  const counts = state
+    .rows(
+      sql`SELECT ai, ms / ${DAY_MS} AS day, COUNT(*) AS calls, SUM(ended = ${"failed"}) AS errors, SUM(ended = ${"refused"}) AS refusals, SUM(other_model) AS others
+        FROM ${AI_CALL} WHERE ms >= ${from} AND ms < ${ends} GROUP BY ai, day ORDER BY day, ai`,
+    )
+    .filter((row) => isListed(String(row.ai)))
+    .map((row) => ({
+      ai: row.ai as Catalog.AiId,
+      day: utcDay(Number(row.day) * DAY_MS),
+      calls: Number(row.calls),
+      errors: Number(row.errors),
+      refusals: Number(row.refusals),
+      otherModel: Number(row.others),
+    }));
+  if (counts.length === 0 || (await send({ what: "counts", counts })))
+    setMark(state, "counts_through", utcDay(ends - DAY_MS));
+}
+

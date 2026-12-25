@@ -1,0 +1,49 @@
+(node:4182) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+sb2bzx  group · settled   Tests
+  in: Engineering (nbjq1g): So that code anyone writes reads as if one hand wrote it, and every constraint can be traced to the canon. How code is written: the coding standard, the commenting and citation standard, tests, and words as codes.
+  | What tests prove and how.
+
+2nzkzj  rule · settled   A test is written only when it proves something nothing else proves
+  in: Tests
+  why: Tests cost to write, run and keep; one that proves what the compiler, the contract or another test already proves costs without informing.
+  | A test is necessary when it proves a requirement it cites, a promise its package's contract makes, or the fix to a defect that happened. A test is unnecessary when it proves something the compiler proves, a package's private workings rather than its contract, or what another test already proves.
+
+6arkxn  rule · settled   A test that has passed is not run again until one of its inputs changes
+  in: Tests
+  why: A pass stays valid while nothing it depended on has changed; rerunning it costs and informs nothing. Where the items a package uses are unchanged and their own package's tests pass, that is proof enough.
+  | A record of passes, keyed on a hash of a test's inputs, decides what runs: its package's code, tests, data and declared inputs; the items the package uses of the contracts beneath it, without their comments, and with what they refer to, at any depth, or the whole of a contract where it can't be told which of its items are used; the lockfile, and the toolchain and runtime versions. A change to an item a package doesn't use, to a contract's comments alone, or to the code behind a contract, does not run that package's tests. A session or CI that finds a matching pass does not run the test. Before a release, and when asked, every package's tests are run on all the code beneath them as it stands. Turborepo keeps the record, its cache in the team's own Cloudflare account.
+
+z0v3vz  rule · settled   Each package is tested alone; one end-to-end package proves only the wiring
+  in: Tests
+  why: Small inputs per test mean a change reruns little, and a package's tests that touch only its contract survive changes to others' insides.
+  | Each package is tested alone, setting up other packages' state only through their contracts; tests run in the Workers runtime where the package runs there, and in plain Node for the foundations. One end-to-end package at the top proves that the parts are wired, and nothing more. The walk of the whole program is made once every package is built and merged with every notice settled, first on a trial installation, and before a release, or whenever Bob asks for one; no change and no pull request runs it.
+
+athkpj  rule · settled   Every test, check, measurement and deployment is worth its cost
+  in: Tests
+  | Each produces some additional, necessary and demonstrated value that justifies what it costs to make, run and keep. A measurement expected to give clear, valuable, actionable and previously unavailable data worth its cost is put to Bob for approval before it is made, and stops when its cost grows or its value ends.
+
+j8vryq  rule · settled   Real AI providers are tried once the full installation stands and its walk is clean, first by registering them and then by a representative investigation
+  in: Tests
+  | Until the full installation stands and a complete walk has found no new flaw, every walk's AI steps are answered by a stand-in. Then two to five AI providers are registered by a person in Civicsmith's own screens, to show that somebody who isn't technical can do it. After that an AI-assisted investigation is walked, in scenarios that together meet each kind of account (a team's, a project's and a member's), budgets, and a change from one AI to another midway, at least once each. Flaws go round as in the walks of the trial installation.
+
+hdbs8j  rule · settled   The trial installation is walked in rounds until a complete walk finds no new flaw, and only then is the full installation made
+  in: Tests
+  | The first walk of the trial installation covers everything. Each flaw it finds becomes a notice on the package at fault, or on two where two are. Once the notices are settled, the journeys that a mend could have changed are walked again. The rounds end with one complete walk that finds nothing new, and the full installation follows it. A flaw that is really a question of what the product should do is put to Bob.
+
+56px7a  rule · settled   No test depends on load, and load on a copy never causes an error
+  in: Tests
+  why: An error that only the test environment causes leaves doubt about every red; an error that load on a copy brings on is a real failure.
+  | Where the test environment itself might cause errors, the environment is changed so that it never does: no test is load-dependent. An error brought on by a copy being heavily loaded is a real failure of the product: the load of a copy causes no error.
+
+gjgwft  rule · settled   A package's tests are kept current with its code and with the contracts they rest on, and never read another package's code
+  in: Tests
+  why: A test left behind by the code it tests, or by the contract it rests on, can pass while testing nothing, and the failure is found later, where it costs far more to fix. A test that reads another package's code breaks whenever that code changes, though nothing it was promised has.
+  | A package's tests are kept up to date as its own code changes and as the contract items they use or stand in for change, and their fixtures are complete at the package's level, so that its tests catch what would otherwise be found only by an end-to-end test or a walk. A test takes what it needs of another package from that package's contract alone, and never reads its code; what a contract does not state is a gap to mend there, or not that test's business.
+
+jfr22y  rule · settled   A test checks a word's key, never its English
+  in: Tests
+  why: A test that checks the English fails on every change of wording; checking the key makes tests far less fragile.
+  | Where a test checks a word a person reads, it checks the word's key, not the English.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles

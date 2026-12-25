@@ -1,0 +1,178 @@
+0x2dz0  rule · settled   Being a source stays protected; a source's public facts as a person are ordinary
+  in: The dimensions › Organizations and people › People › People, members and sources (rwestm): The people a case is about, the team's own people and those who gave it material need opposite protections, so they are never one register. People, members and sources are three regimes, kept apart and joined only where a rule says so. A member is defined in the common ground (The parties › Teams), and a source in The parties › People who are not members, and the inbox.
+  | Being a source stays protected. A source's public facts as a person are ordinary.
+
+13fwm1  rule · settled   The tally is bounded and publishes its bound
+  in: The work › Finding › Full-text search › The tally on a passage answer (9q8thz): The counts every passage answer carries of the scope's captures by content-axis state, so an answer says what in its scope was never read.
+  why: "A number that looks like a census and is a sample is worse than a smaller number that says what it is."
+  | The tally is bounded and publishes its bound.
+
+282yp2  rule · settled   People are held fully: the record holds what cited documents state
+  in: People, members and sources
+  | People are held fully. The record holds what cited documents state.
+
+2g99j3  design · settled   A person's page gathers what each owner holds, copying nothing
+  in: The dimensions › Organizations and people › People › Where each fact about a person lives (rxc5xy): A fact with two homes drifts; a person's page gathers each fact from its one owner instead of copying it. Which owner holds each kind of fact about a person, what person facts are, and how a government act's actors are recorded. The one-owner rule itself is in Shared rules.
+  | A person's page gathers what their owners hold: positions and career from lines, statements and acts from events, money from money facts, names and life facts from person facts. Nothing is copied to make the page.
+
+3h8fv8  rule · settled   Every fact carries its basis and a grade that says how it was established, never truth
+  in: The dimensions › Shared rules › A dimension's facts (kxjqs9): Every dimension holds facts read out of the record; what each fact must carry is the same in all of them. What every fact in a dimension carries and how it is held: its basis and grade, the one of the record's own scales it is graded on, its one owner checked at the record's gate, the profile data it is read through, and who may see it. The record's own rules on grades, undetermined answers and absence lie over these.
+  why: A grade that claimed truth would let a fact be asserted into being; the grade reports only how the evidence was established.
+  | Every fact in a dimension carries its basis and a grade. The grade says how the fact was established, never that it is true.
+
+3jyfzs  rule · settled   The link from a source to a person the record examines is protected, at its own narrowest visibility
+  in: People, members and sources
+  | The link from a source to a person the record examines is protected. It takes its own narrowest visibility.
+
+3yeakw  rule · settled   The registry of people is team-wide
+  in: The dimensions › Organizations and people › Sight, export and sharing (f87aj1): The record could become a dossier under legal process or seizure; sight, export classes and removal are how that is kept a design constraint, not a limit on what is held. Who sees what this dimension holds, what the assistant may read of it, how its sensitive tables are exported, and how what it holds about people travels to another team.
+  | The registry of people is team-wide.
+
+4nb9x3  rule · settled   People, members and sources are three regimes, kept apart
+  in: People, members and sources
+  | People, members and sources are three regimes, kept apart and joined only where a rule says so.
+
+5qbxm3  rule · settled   A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  in: Common ground › The record › Expunging (hh252g): How a record is removed, and what remains of it.
+  why: Destroying material under a hold can itself harm the team in court; keeping what may not be held, or what a court orders removed, can harm it more.
+  | While a litigation hold covers the material, an expunging on the ground that it is confidential is refused until the hold is released. An expunging because the material is unlawful to hold, or under a recorded court order or a listed lawful demand, proceeds without the hold's release, and the act records the hold. When the ground is that the material is unlawful to hold, which is a member's own judgment, whoever placed the hold and the administrators are told. What belongs to no document, project, action or case, such as a line, a fact about a person, a link to a source, a lead, the words kept with a look, or an item in the inbox, counts as covered while any hold stands in the team, since the hold cannot be told not to cover it.
+
+72kdx3  rule · settled   A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  in: Common ground › The record › Sight, confidentiality and the fence › The shared evidence and a project's thinking (cn14h7): Compartmenting the evidence would fracture the thing the record exists to be. The record is global and a project is a focus on it: the evidence stays shared, and what a project fences is its thinking.
+  | A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may open it to the team later; nobody else can. Material fetched from a public source is never limited this way.
+
+96be7r  rule · settled   A possible match is explained field by field, never with a probability
+  in: The dimensions › Organizations and people › People › One person, one record, never merged (32ys7n): Misidentification is the first harm a register of people can do; records are linked by graded claims a member decides, never merged. One entity per person across every role and source; identity claims that link records and never merge them; what earns each claim's grade; and the identity cluster derived from them.
+  | A possible match is explained field by field, never with a probability.
+
+9vk4q9  rule · settled   Expunging is a named member's act on one of four grounds
+  in: Expunging
+  why: Expunging is the one exception to the accretive store, so it is narrow, authored and stated.
+  | Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+
+a345cf  rule · settled   Identity resolution never passes through a relation
+  in: One person, one record, never merged
+  | Identity resolution never passes through a relation.
+
+b2hfhj  rule · settled   There is one entity per person across every role and every source
+  in: One person, one record, never merged
+  | There is one entity per person across every role and every source. A person is never created again per source or per role.
+
+b9k6ym  convention · settled   Person fact
+  in: Where each fact about a person lives
+  | A dated, cited fact about a person: a name, a birth, a death, a locality.
+
+c5jc81  rule · settled   A dimension's fact is graded on the capture, connection or testimony scale
+  in: A dimension's facts
+  why: These are strength's three axes; a fact a member witnessed needs a scale of its own, not another's.
+  | A dimension's fact is graded on one of three scales: capture, for a fact read from a document; connection, for a relationship; and testimony, for a member's firsthand account, always graded D and labeled with its author. Subject match is retrieval's, and a derivation cap bounds a grade without being one.
+
+chgaaz  rule · settled   No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
+  in: The dimensions › Time and events › Relations, cause and sequence › Cause (1ehcpr): Cause is stated by a source or evidenced, never inferred: how a source's stated cause, a member's hypothesis and the machine's suggestion are each held.
+  | No world fact references a hypothesis. A check at the store refuses a hypothesis in a leg, a total, a check or an absence level.
+
+cm48q0  rule · settled   Civicsmith says "claimed the same person, grade B, because …", never "is the same person"
+  in: One person, one record, never merged
+  | Civicsmith's own words are "claimed the same person, grade B, because …". Never "is the same person".
+
+d5kpaf  rule · settled   An expunging leaves a tombstone, never the content
+  in: Expunging
+  why: The fact and authority of a removal must stay visible even though the material is gone.
+  | An expunging leaves a tombstone carrying what was affected (table and key), the ground, the order or demand kind where the ground needs one, the member, and the instant, and never the content. Tombstones are append-only and are never removed by purge or by another expunging. A gap in history with no tombstone remains a violation.
+  open questions: 1
+
+dk21v7  rule · settled   Identity claims link records and never merge them
+  in: One person, one record, never merged
+  | Identity claims link records and never merge them: "same as", "not the same as", "unsure".
+
+etn4a5  rule · settled   Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  in: The work › Intake and capture › Release, set-aside and redaction › Redaction and expunging (veadnc): How a redaction is made and the original kept, and who acts when material that may not be held is discovered.
+  | Expunge is a named member's act, under the same authority as release and redaction. On discovery, the authorized member takes prompt recorded action, including any legally required reporting. Silent retention is never the answer.
+
+f85s4t  rule · settled   Every fact about a person lives with its one owner
+  in: Where each fact about a person lives
+  | Every fact lives with its one owner:
+  | 
+  | | Fact | Owner |
+  | |---|---|
+  | | Posts, careers, memberships, education, credentials, interests, ties | Lines |
+  | | Statements and acts, including who decided, authored, signed or carried out an act | Events, as participants |
+  | | Money given and received | Money facts, with the person as payer or payee |
+  | | Dated names and life facts | Person facts |
+  | | A filer's or registrant's duty | An obligation with a person as obligor |
+
+ff5qgg  rule · settled   What earns an identity claim's grade
+  in: One person, one record, never merged
+  | A claim's grade is earned as follows:
+  | 
+  | | Grade | Earned by |
+  | |---|---|
+  | | A | An identifier at both ends |
+  | | B | A name corroborated by a cited fact true at both documents' dates: the same post, license or filer number |
+  | | C | A name alone |
+  | | D | A member's word alone, with no captured document to check it against |
+
+fr0bs2  convention · settled   Identity claim
+  in: One person, one record, never merged
+  | A graded claim that two person records are the same person, are not, or that it is unsure.
+
+gg6zb4  rule · settled   Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
+  in: Sight, export and sharing
+  | Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read when it answers a question.
+
+gjfcpz  convention · settled   Identity cluster
+  in: One person, one record, never merged
+  | The set of records the identity claims link. Derived, never stored as a merge.
+
+gmza1f  rule · settled   Each fact about a person travels to another team with its citation
+  in: Sight, export and sharing
+  | When structure, or what a pack holds about people, is shared between teams, each fact about a person travels with its citation.
+
+hv0erp  rule · settled   An export carries its own manifest and is checked on both sides
+  in: Common ground › The parties › Teams › Export and leaving › What an export carries, and how it is checked (k3t5xz): What a full export of the working record takes and leaves out, how it travels in pages with its own manifest, how each side checks it, and how it can be rendered in open standards.
+  why: The receiving copy trusts nothing the sending copy asserts.
+  | An export carries its own manifest and is checked on both sides. The receiving side re-derives every file's hash and every item's history chain, compares every registered capture byte for byte, and trusts nothing the sending copy asserts.
+
+j328nb  rule · settled   This dimension's sensitive tables carry export classes, a design constraint against a dossier
+  in: Sight, export and sharing
+  | This dimension's sensitive tables carry export classes. With sight and removal, they are how the warning that the record could become a dossier under legal process or seizure is kept: as a design constraint, not a limit on what is held.
+
+j69h1r  rule · settled   An export carries every declared table by its export class, naming what travels without rows
+  in: What an export carries, and how it is checked
+  | The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+
+k8hng6  rule · settled   A member decides each identity claim and its grade, never above what its basis earns
+  in: One person, one record, never merged
+  | A member decides each identity claim and its grade, never above what its basis earns under the grades for identity claims.
+
+n9s455  rule · settled   Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+  in: Where each fact about a person lives
+  | Person facts are dated names, birth, death, locality, and a contact as a document states it, other than a phone number. A locality is a town, a ZIP code or a neighborhood, never a street address. It may support a connection between people beside other evidence, and is none by itself.
+
+p80hn5  rule · settled   A fact from a public document follows that document's visibility
+  in: A dimension's facts
+  why: A fact can be no more hidden, and no more open, than the document it was read from.
+  | A fact read from a public document follows that document's visibility. What a hidden project holds of testimony and hypotheses stays fenced and uncounted, as the record's rules on the shared evidence say.
+
+ry51qt  rule · settled   A name from a staff directory matches a person only at grade C
+  in: One person, one record, never merged
+  | A name read from a staff directory can match a person only at grade C. The directory stays keyed by address.
+
+t27rzp  rule · settled   No free-text biography and no second home for one fact; a gift is never also a line
+  in: Where each fact about a person lives
+  | There is no free-text biography field and no second home for one fact. A gift is never also a line.
+
+v2aghh  design · settled   A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+  in: Architecture › Tables and exposure (pz1dba): Which package owns each table and how others reach it.
+  why: Sight stays where it is judged, in the owner; an index over hidden facts would be a second path to them.
+  | Each dimension declares what a search may ask of it, by words, entities, documents, dates and its own fields, and answers with its records as this caller may see them. A record resting on anything the caller may not see is left out whole and never counted; one whose field is undetermined is shown as undetermined, not dropped. Until a dimension declares this, a search names it as not searched. An event rests on each document that states it by itself, so it is found through any the caller may see. How a dimension is asked is `kernel/dimension`'s, and how its answer is judged is `found/query`'s.
+
+wj58gn  rule · settled   The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+  in: What an export carries, and how it is checked
+  | The export can also be rendered in open standards for events, people and money. Each rendered item carries the record id and citation it comes from. A field the record does not hold is omitted, never filled. Home addresses and phone numbers are never rendered.
+
+yg3g45  rule · settled   The identity cluster is derived, rebuilt whenever a claim changes
+  in: One person, one record, never merged
+  | The identity cluster is derived and rebuilt whenever a claim changes. It is transitive within a component, and undetermined where a "not the same as" sits inside it.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record

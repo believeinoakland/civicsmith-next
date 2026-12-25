@@ -1,0 +1,284 @@
+## gathering
+nqars87gr  requirement  ybn987  Capture and acquisition are two halves of one intake family of packages  (open)
+  change ceck3fjvy: Harvest map §6 items 528 and 529 (Bob, 24 December 2026): the packages over 100 KB are split before the first installation. Fetch's family, by its contracts on paper (pull request #485): the entries say what each package holds, intake/addresses gets one, and the entries they implement are divided as the four contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of five packages, each with its own contract: on the capture side `intake/fetch`, `intake/capture`, `intake/file-safety` and `intake/sources`; on the other `intake/acquisition`.
+    body now:
+      Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox` and `intake/sources`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.
+  cited at: packages/intake/gathering/CLAUDE.md (package)
+
+n5vv9hhyn  requirement  8fe7av  Showing a link's version by a web archive's copy is not built  (open)
+  change cf7zm6my7: Harvest map §6 item 558 (b) (Bob, 25 December 2026, "As recommended." on q9hz3kaad): how near in time a web archive's copy must be to show which version a link pointed at.
+  new entry:
+    title:
+      Showing a link's version by a web archive's copy is not built
+    kind:
+      rule
+    standing:
+      open
+    status:
+      current
+    body:
+      Showing by a web archive's copy which version a link pointed at is ruled and not built, since Civicsmith doesn't keep which copy an archive held on which day. Until it does, no link gets an answer in this way; the other three routes work.
+  cited at: (nowhere in this package)
+
+nv2rxb2e6  requirement  c3bj1m  Contemporaneity is established by four routes, strongest first  (open)
+  change cf7zm6my7: Harvest map §6 item 558 (b) (Bob, 25 December 2026, "As recommended." on q9hz3kaad): how near in time a web archive's copy must be to show which version a link pointed at.
+    body before:
+      Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.
+    body now:
+      Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date, which is a copy of that same day, in UTC, with the same bytes as the version held; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.
+  cited at: (nowhere in this package)
+
+nbgj34bwg  requirement  n1rbbn  Volatile regions  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+ndp984gtz  requirement  sh2gpe  Re-capture and duplicates  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+ne1v1kaa0  requirement  1a42tc  The intake package keeps a capture as evidence at once, and releases it to use only after a verdict  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nkjpk5yhj  requirement  d5mrpb  Release, set-aside and redaction  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nnqqa1ak4  requirement  39fkyd  `intake/gathering`: how documents are brought in  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      The routes by which a document arrives: requests to capture and their life, uploads, a page's plan and its parts, an archive and its entries, and files that are pulled, imported or taken from a register. The document, its files and its arrivals are kept by `intake/capture`. Until `intake/capture` is split, this package only passes on items of that one, and implements the same entries.
+    body now:
+      The routes by which a document arrives: requests to capture and their life, uploads, a page's plan and its parts, an archive and its entries, and files that are pulled, imported or taken from a register. The document and its arrivals are kept by `intake/capture`, and its files by `intake/captured-files`.
+  cited at: packages/intake/gathering/CLAUDE.md (package)
+
+nv4gvbcw7  requirement  f40kxj  Regions and digests  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nw1s6k8he  requirement  08pw87  Only an authenticated member releases an item, in their own signed-in session  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nfzqbqfc9  requirement  vkn739  No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases  (open)
+  change chh8ns34c: Harvest map §6 item 596 (Bob, 25 December 2026, "Option 2" on q7d14h1n7): the streets stay in the lists of what agendas, minutes and staff reports name.
+    body before:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not. The street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A member may keep a home address or phone number in their own private notes. Home addresses and phone numbers are never published, with two exceptions. A home address printed in a document that a published case carries may be left visible there by a member who gives a reason. Otherwise it is covered in the copy the case carries. A person's phone number printed in such a document is covered in that copy too, and is not left visible. In a response to a published case, the sender's own home address is published as they sent it, once they were told so; a response with anyone else's is listed as received, and the sender is asked to send it again without the address. A town or a neighborhood is not an address in this sense.
+      
+      A captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.
+    body now:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A member may keep a home address or phone number in their own private notes. Home addresses and phone numbers are never published, with two exceptions. A home address printed in a document that a published case carries may be left visible there by a member who gives a reason. Otherwise it is covered in the copy the case carries. A person's phone number printed in such a document is covered in that copy too, and is not left visible. In a response to a published case, the sender's own home address is published as they sent it, once they were told so; a response with anyone else's is listed as received, and the sender is asked to send it again without the address. A town or a neighborhood is not an address in this sense.
+      
+      A captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.
+  cited at: (nowhere in this package)
+## review
+nd8btyb3h  requirement  ybn987  Capture and acquisition are two halves of one intake family of packages  (open)
+  change ceck3fjvy: Harvest map §6 items 528 and 529 (Bob, 24 December 2026): the packages over 100 KB are split before the first installation. Fetch's family, by its contracts on paper (pull request #485): the entries say what each package holds, intake/addresses gets one, and the entries they implement are divided as the four contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of five packages, each with its own contract: on the capture side `intake/fetch`, `intake/capture`, `intake/file-safety` and `intake/sources`; on the other `intake/acquisition`.
+    body now:
+      Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox` and `intake/sources`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.
+  cited at: packages/intake/review/CLAUDE.md (package)
+
+n0p1h86ra  requirement  8fe7av  Showing a link's version by a web archive's copy is not built  (open)
+  change cf7zm6my7: Harvest map §6 item 558 (b) (Bob, 25 December 2026, "As recommended." on q9hz3kaad): how near in time a web archive's copy must be to show which version a link pointed at.
+  new entry:
+    title:
+      Showing a link's version by a web archive's copy is not built
+    kind:
+      rule
+    standing:
+      open
+    status:
+      current
+    body:
+      Showing by a web archive's copy which version a link pointed at is ruled and not built, since Civicsmith doesn't keep which copy an archive held on which day. Until it does, no link gets an answer in this way; the other three routes work.
+  cited at: (nowhere in this package)
+
+nvqsn9tdr  requirement  c3bj1m  Contemporaneity is established by four routes, strongest first  (open)
+  change cf7zm6my7: Harvest map §6 item 558 (b) (Bob, 25 December 2026, "As recommended." on q9hz3kaad): how near in time a web archive's copy must be to show which version a link pointed at.
+    body before:
+      Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.
+    body now:
+      Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date, which is a copy of that same day, in UTC, with the same bytes as the version held; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.
+  cited at: (nowhere in this package)
+
+n4q8g5hac  requirement  bva6ac  Fidelity of a rendition  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nabg0rvfx  requirement  rzm1jd  Admission  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+ne63t3z6y  requirement  hcfqvy  `intake/review`: reading a captured document over, and releasing it  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      What is worked out of a held copy: repeats, the page as it looked, its links and its folders; and what members do on reading it over: set it aside, declare its origin, give a signed account, take up a suggestion, release it for use. It gives the whole view of a document. Until `intake/capture` is split, this package only passes on items of that one, and implements the same entries.
+    body now:
+      What is worked out of a held copy: repeats, the page as it looked, its links and its folders; and what members do on reading it over: set it aside, declare its origin, give a signed account, take up a suggestion, release it for use or retire it, and who did what to it. It gives the whole view of a document.
+  cited at: packages/intake/review/CLAUDE.md (package)
+
+nh3gmwymc  requirement  nrp3hh  Uploads  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nkj7dnmgt  requirement  agzv4n  What every submission carries  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nrdxwxz3c  requirement  1a42tc  The intake package keeps a capture as evidence at once, and releases it to use only after a verdict  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nv3x7khb4  requirement  rrsk3k  A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nw6g5v7be  requirement  5gt6dr  Files inside a captured archive  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nyxqnfacd  requirement  qq843j  The items this construct generates  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+## withholding
+n5bngaqsy  requirement  ybn987  Capture and acquisition are two halves of one intake family of packages  (open)
+  change ceck3fjvy: Harvest map §6 items 528 and 529 (Bob, 24 December 2026): the packages over 100 KB are split before the first installation. Fetch's family, by its contracts on paper (pull request #485): the entries say what each package holds, intake/addresses gets one, and the entries they implement are divided as the four contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of five packages, each with its own contract: on the capture side `intake/fetch`, `intake/capture`, `intake/file-safety` and `intake/sources`; on the other `intake/acquisition`.
+    body now:
+      Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox` and `intake/sources`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.
+  cited at: packages/intake/withholding/CLAUDE.md (package)
+
+neq1dy5wh  requirement  8fe7av  Showing a link's version by a web archive's copy is not built  (open)
+  change cf7zm6my7: Harvest map §6 item 558 (b) (Bob, 25 December 2026, "As recommended." on q9hz3kaad): how near in time a web archive's copy must be to show which version a link pointed at.
+  new entry:
+    title:
+      Showing a link's version by a web archive's copy is not built
+    kind:
+      rule
+    standing:
+      open
+    status:
+      current
+    body:
+      Showing by a web archive's copy which version a link pointed at is ruled and not built, since Civicsmith doesn't keep which copy an archive held on which day. Until it does, no link gets an answer in this way; the other three routes work.
+  cited at: (nowhere in this package)
+
+nz76n9gkq  requirement  c3bj1m  Contemporaneity is established by four routes, strongest first  (open)
+  change cf7zm6my7: Harvest map §6 item 558 (b) (Bob, 25 December 2026, "As recommended." on q9hz3kaad): how near in time a web archive's copy must be to show which version a link pointed at.
+    body before:
+      Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.
+    body now:
+      Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date, which is a copy of that same day, in UTC, with the same bytes as the version held; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.
+  cited at: (nowhere in this package)
+
+n0wztkcqj  requirement  nrp3hh  Uploads  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+n1srf6e95  requirement  d9hd76  A consumer's work: its order, its cost and what it shows  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+n2hqwnxaf  requirement  n1rbbn  Volatile regions  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+n872d22h4  requirement  xaq6ek  A captured page: its links and its display  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+n8cxt6071  requirement  agzv4n  What every submission carries  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+n99nnmjbh  requirement  bva6ac  Fidelity of a rendition  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+n9hzjsc2r  requirement  h3rj9m  `intake/withholding`: limiting, redacting and removing what is held  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Redactions and flagged places, the acts that limit who sees a document, open it again or hand it over, and what was removed, with who still holds it. The document itself is kept by `intake/capture`. Until `intake/capture` is split, this package only passes on items of that one, and implements the same entries.
+    body now:
+      Redactions and flagged places, the acts that limit who sees a document, open it again or hand it over, and what was removed, with who still holds it. It also cuts back the address of a paid result. The document itself is kept by `intake/capture`.
+  cited at: packages/intake/withholding/CLAUDE.md (package)
+
+nbc7thadx  requirement  sg21ja  Capture grades  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+ng362v1tg  requirement  f40kxj  Regions and digests  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+ng9mzt3c8  requirement  rrsk3k  A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nkhm0zpay  requirement  08pw87  Only an authenticated member releases an item, in their own signed-in session  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nn49nyew1  requirement  sh2gpe  Re-capture and duplicates  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+npbyv91w2  requirement  qq843j  The items this construct generates  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nthm1vrza  requirement  5gt6dr  Files inside a captured archive  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nvx5mzhvt  requirement  1a42tc  The intake package keeps a capture as evidence at once, and releases it to use only after a verdict  (open)
+  change cgge8dx1b: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nqhxxws2v  requirement  vkn739  No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases  (open)
+  change chh8ns34c: Harvest map §6 item 596 (Bob, 25 December 2026, "Option 2" on q7d14h1n7): the streets stay in the lists of what agendas, minutes and staff reports name.
+    body before:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not. The street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A member may keep a home address or phone number in their own private notes. Home addresses and phone numbers are never published, with two exceptions. A home address printed in a document that a published case carries may be left visible there by a member who gives a reason. Otherwise it is covered in the copy the case carries. A person's phone number printed in such a document is covered in that copy too, and is not left visible. In a response to a published case, the sender's own home address is published as they sent it, once they were told so; a response with anyone else's is listed as received, and the sender is asked to send it again without the address. A town or a neighborhood is not an address in this sense.
+      
+      A captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.
+    body now:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A member may keep a home address or phone number in their own private notes. Home addresses and phone numbers are never published, with two exceptions. A home address printed in a document that a published case carries may be left visible there by a member who gives a reason. Otherwise it is covered in the copy the case carries. A person's phone number printed in such a document is covered in that copy too, and is not left visible. In a response to a published case, the sender's own home address is published as they sent it, once they were told so; a response with anyone else's is listed as received, and the sender is asked to send it again without the address. A town or a neighborhood is not an address in this sense.
+      
+      A captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.
+  cited at: (nowhere in this package)

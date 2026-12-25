@@ -1,0 +1,41 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": ["$TURBO_EXTENDS$", "!test/**/{apart,evidence,reaching,standing}.{test,cases}.ts"]
+    },
+    "test:reaching": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{alerts,apart,assisted,bringing,contacts,declared,evidence,filtering,index,naming,reading,registers,shapes,standing,stopped}.{test,cases}.ts"
+      ]
+    },
+    "test:apart": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{alerts,assisted,bringing,contacts,declared,evidence,filtering,index,naming,reaching,reading,registers,shapes,standing,stopped}.{test,cases}.ts"
+      ]
+    },
+    "test:evidence": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{alerts,apart,assisted,bringing,contacts,declared,filtering,index,naming,reaching,reading,registers,shapes,standing,stopped}.{test,cases}.ts"
+      ]
+    },
+    "test:standing": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{alerts,apart,assisted,bringing,contacts,declared,evidence,filtering,index,naming,reaching,reading,registers,shapes,stopped}.{test,cases}.ts"
+      ]
+    }
+  }
+}

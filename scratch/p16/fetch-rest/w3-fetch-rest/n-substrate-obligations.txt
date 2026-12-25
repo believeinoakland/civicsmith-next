@@ -1,0 +1,21 @@
+n1f8brdc2  flaw  DueBasis  (open)
+  from: report by vm:21398 2026-12-25T03:15:06.138Z
+      No due basis takes a day that an order states itself.
+      
+      What goes wrong: `DueBasis` has a rule only as a key of the places' deadlines (`rule`), and else the body's own stated date (`commitment`), the team's own date (`window`) or a lead (`dependency`). A duty held from a court's order or decree, or from a report's recommendation, with the day that the order or the report states, can only be held as `commitment`. It is then told as the body's own commitment, and `lawSet` is false, in `Derivation` and in every reader of an occurrence's due date.
+      
+      What it breaks: f1g411, which puts an order, cited, under Rule, and a body's own stated date alone under Commitment; 008vds, whose exception is an order; w3rmsn and hyr2sg, whose duties these are.
+      
+      How sure: seen in the code. `Proceeding` of `ui/subjects` holds such a duty so (`anOrder`, packages/ui/subjects/src/proceeding-forms.ts), and only `How this date was worked out` says, from the duty's source, that the decision or the report states the day.
+      
+      What should stand: `DueBasis` takes a day that an order states, cited, as a rule: `lawSet` is then true. A day that a report recommends is told apart from it, and from the body's commitment, and sets no law.
+      
+      The mend: `DueQuery`, `DueAnswer` and `BasisKind` of `found/civil-time` first (its own notice), then `DueAsk` of the calendar's part of `substrate/time`, then `DueBasis` here, and last `anOrder` and `statedBy` of `ui/subjects`, which declare and tell it so. It couldn't be made with the screens: `found/` and the calendar's code were held by other running units.
+
+nbw6646jg  requirement  k7jj2s  `substrate/obligations`: the obligations dimension  (open)
+  change cws8c4b7q: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 604 (a session, under Bob's delegation). Norms' family, by its contracts on paper (pull request #538): the entries say what substrate/norms and substrate/norm-binding each hold, where they stand in the substrate's levels, and which entries each implements. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      One dimension package for obligations, prohibitions and powers: who owes what, to whom, by when, under which authority. The obligation is held once, and every other dimension attaches to it. Its sources include a court's order, measured practice and a dependency as well as a law, so it may rest on any of the four norms or on none. It reads the norms core for an obligation's authority, organizations for its obligor and obligee, the calendar for its due date and money for what is owed, each through what those packages publish, and reads none of their tables. `substrate/people` asks it through a registered read, so the two packages do not import each other. A contract's clause is a fifth source kind for an obligation; an obligation under a contract cites the contract through the contract's entity.
+    body now:
+      One dimension package for obligations, prohibitions and powers: who owes what, to whom, by when, under which authority. The obligation is held once, and every other dimension attaches to it. Its sources include a court's order, measured practice and a dependency as well as a law, so it may rest on any of the four norms or on none. It reads the norms core for an obligation's authority and `substrate/norm-binding` for whom it binds, organizations for its obligor and obligee, the calendar for its due date and money for what is owed, each through what those packages publish, and reads none of their tables. `substrate/people` asks it through a registered read, so the two packages do not import each other. A contract's clause is a fifth source kind for an obligation; an obligation under a contract cites the contract through the contract's entity.
+  cited at: packages/substrate/obligations/CLAUDE.md (package)

@@ -1,0 +1,156 @@
+n2n9ej6c5  requirement  xt1he5  A percentage is never an amount, and a currency mark in a cell wins over its column's  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+n44apypv8  requirement  h3d8hy  Each input states the fingerprint of the bytes it was computed over  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+n46wqw990  requirement  883tks  Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+n6tjmc8wr  requirement  gp7mzk  Counts over the record, draws and spot-checks  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+n78rwdxzc  requirement  p80hn5  A fact from a public document follows that document's visibility  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+n8cqkrfzw  requirement  r4txre  Rows that could not be written are listed with their reasons, and taking every row needs a stated reason  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+n979vfyja  requirement  ygwm1a  A join runs only through an identifier space or a captured crosswalk, never on a name alone  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+na9vnnxyt  requirement  705rzq  `substrate/datasets`: what is counted  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+    body before:
+      The tables a team declares and their rows, the money read from them, and the sets frozen for counting, with their draws, visits and estimates. What is computed from them is `substrate/analysis`'s. Until `substrate/analysis` is split, this package only passes on items of that one, and implements the same entries.
+    body now:
+      The tables a team declares and their rows, the money read from them, the sets frozen for counting, and the draws from sets and tables, with their visits and estimates. What is computed from them is `substrate/analysis`'s.
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+nayx4t236  requirement  xn3q5q  A figure two locales would read differently, with no locale stated, is undetermined  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+nb2cdt3b2  requirement  77a2gt  A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+nb986j06m  requirement  3r1jr9  Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+nbcwhmfn3  requirement  fahg3b  The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+nbr4ys1fq  requirement  4x1he7  Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+ncsj2p48f  requirement  480316  Tables  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+nfpwtpw27  requirement  bqt7qs  Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+ngcm603sk  requirement  mhz15q  A spot-check: freeze a set, draw with a recorded seed, visit, and estimate over the visits  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+    body before:
+      A member freezes a set, draws a sample with a recorded seed, and states the question each item is judged by. Members visit the drawn items and record what they saw. The estimate over the visits states the share judged yes, the exact interval for the whole set, what was counted apart, and its assumption.
+    body now:
+      A member freezes a set, or takes a declared table, draws a sample with a recorded seed, and states the question each item is judged by. Members visit the drawn items and record what they saw. The estimate over the visits states the share judged yes, the exact interval for the whole set, what was counted apart, and its assumption.
+  cited at: (nowhere in this package)
+
+ngw53zsdm  requirement  t9qem8  Money facts written from a table are attributed to the machine, and no row is written twice  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+nhbd0thkh  requirement  3xddsj  Periodic work runs on the one scheduler alarm, and what it marks is idempotent  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+nj3kqzbch  requirement  w57fr8  A table is held as canonical bytes with its schema and declared header, identified by their fingerprint  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+    body before:
+      A table is held as canonical bytes with its schema and a declared header, identified by the fingerprint of those bytes. One table has one fingerprint whatever delimiter the source used.
+    body now:
+      A table is held as canonical bytes with its schema, a declared header and the number its sheet gave each row, identified by the fingerprint of those bytes. One table has one fingerprint whatever delimiter the source used.
+  cited at: (nowhere in this package)
+
+nm2t2rxy9  requirement  tn6c9t  Analysis  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nng103gfx  requirement  ygbqxy  No input and no threshold of a calculation may name a hypothesis  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+npy4f8wne  requirement  p3t6zb  Shared rules  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nqd81bggp  requirement  r2pxqg  When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+nr75k3ggb  requirement  b0fwqj  A relationship column that is empty reads "none held", never "none"  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+nsyt1bsdt  requirement  2pb6vf  A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+nt2bbcdet  requirement  jxc94a  Policy against what an office does holds the provision at its version beside the measured rate, never storing practice as a norm  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+nty1n0r68  requirement  rw0sg1  Nothing in a dimension may slow members' everyday reads and acts  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)
+
+nyzbget3m  requirement  hrrzmc  Frozen set  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+    body before:
+      The ids a saved query answered at one moment, kept with a fingerprint so a count over the record can be reproduced.
+    body now:
+      What a count or a draw is made over, fixed and kept with a fingerprint so that it can be reproduced: the ids a saved query answered at one moment, or the rows of a declared table, which never change, each named by its table and its row.
+  cited at: (nowhere in this package)
+
+nzdr2s013  requirement  j5jjrt  Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus  (open)
+  change cw6hxpd69: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 609 (a session, under Bob's delegation). Analysis's family, by its contracts on paper (pull request #548): the entries say what substrate/datasets, substrate/analysis and the new substrate/patterns each hold, where they stand in the substrate's levels, and which entries each implements; a sample is drawn from a declared table's rows too, and a row's sheet number is part of a table's canonical bytes. Decided under items 208 and 243.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/datasets/CLAUDE.md (package)

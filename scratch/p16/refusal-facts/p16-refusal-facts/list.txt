@@ -1,0 +1,10 @@
+intake/acquisition PlaceOutside
+slice/content PlaceOutside
+slice/registers StatementMalformed
+substrate/analysis TextMalformed
+substrate/judgments NotAJudgment
+substrate/money TextMalformed
+substrate/norms DetailRefused
+substrate/obligations TextMalformed
+substrate/organisations TextMalformed
+substrate/ties TextMalformed

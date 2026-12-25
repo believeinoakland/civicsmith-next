@@ -1,0 +1,488 @@
+######## slice/inquiry
+nwzbapbnm  flaw  concludeQuestion  (open)
+  from: report by a11-notices 2026-12-24T23:15:58.384Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, rows 20 and 22).
+      
+      What goes wrong: 1. A question opened on a conflict that went with an expunged document can never be concluded, only set aside: `ConcludedElsewhere` has no end, and nothing hands the question back.
+      2. A question that nobody asked can be concluded, or divided, and then never opened to the team, since nobody is its asker.
+      
+      What it breaks: Its own promise that a member concludes a question; 3b8zze.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C2 and C1.
+
+nwn652cc4  flaw  makeTeamQuestion  (open)
+  from: report by a11-notices 2026-12-24T23:15:58.734Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 22).
+      
+      What goes wrong: A question that was surfaced and then concluded or divided before anybody asked it can't be opened to the team: this act is admitted "to nobody while nobody has asked it", and `takeUpForTeam` takes only one still surfaced.
+      
+      What it breaks: 3b8zze: a member opens the question to the team by one act.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C1.
+
+nmrthqe10  flaw  writeVersion  (open)
+  from: report by a11-notices 2026-12-24T23:15:59.091Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 21).
+      
+      What goes wrong: "Each leg comes as it stands there": a leg that was cited plainly in an older version and is held as a hunch since comes out of that version as an ordinary leg, and counts as evidence.
+      
+      What it breaks: crekvg: a hunch counts for nothing until it is cleared. `acceptSuggestedVersion` forbids just this.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C4.
+
+n0x4kyta4  flaw  QuestionAct  (open)
+  from: report by a11-notices 2026-12-24T23:15:59.428Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 23).
+      
+      What goes wrong: A reason that was expunged reads as if none was given (`null`), and no read gives the ground of the removal. `HunchClearedShown.reason` can't be empty at all.
+      
+      What it breaks: d5kpaf, 2fvj3r: the fact and the authority of a removal stay visible.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C7.
+
+nsebscrpg  flaw  QuestionOrigin  (open)
+  from: report by a11-notices 2026-12-24T23:15:59.773Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 24).
+      
+      What goes wrong: A question that the machine raised through another package reads `package` with that package's name for it, and nothing of the machine: not the run, from what and why, nor who took it up.
+      
+      What it breaks: 0m0wv0: a machine-surfaced question looks like one wherever it is shown; b386fv.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C3.
+
+nh6bnf90p  flaw  LegUncitable  (open)
+  from: report by a11-notices 2026-12-24T23:16:00.113Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 25).
+      
+      What goes wrong: A version whose document was limited to a project meanwhile is written, or taken up again, without a word: no code here names a limit, and `writeVersion` has no way to say that it is cited knowingly, as `citeLeg` and `openFor` have.
+      
+      What it breaks: 72kdx3, and the rule of `TargetLimited` in this contract.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C5.
+
+nc31fb0qs  flaw  RequirementHeld  (open)
+  from: report by a11-notices 2026-12-24T23:16:00.440Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 26).
+      
+      What goes wrong: A requirement whose question was divided can never be asked about again: a divided question is closed for good and its parts name no requirement, yet it still counts as the one that asks (src/asking.ts takes every question there is).
+      
+      What it breaks: 3k3wbp.
+      
+      How sure: Seen in the code of main.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C6.
+
+nb2csc3hn  flaw  drawingsMovedAfter  (open)
+  from: report by a11-notices 2026-12-24T23:16:00.780Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 27).
+      
+      What goes wrong: In a copy put back this feed starts below what its readers have read, since its rows leave with no export and inquiry offers slice/restore no rebuild. So conflicts between projects' conclusions go unseen.
+      
+      What it breaks: The promise that positions only increase; tkdmtt.
+      
+      How sure: Seen in the code of main.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C8.
+
+nv84d3xgn  flaw  acceptSuggestedVersion  (open)
+  from: report by a11-notices 2026-12-24T23:16:01.132Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 3).
+      
+      What goes wrong: Taking up an account that was suggested in a run over a hidden project makes it the team's for good, without the project, and the act says nothing of that. Its rung is "reversible", but what everybody has read can't be hidden again.
+      
+      What it breaks: 3b8zze: an account suggested there is seen by those who see the project, and opening is an act that says it is for good and asks for a reason; jzwjqt.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C11.
+
+nhcsqv9qm  flaw  LegMoved  (open)
+  from: report by a11-notices 2026-12-24T23:16:01.465Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 3).
+      
+      What goes wrong: Whether a leg was changed since the member read it is judged by its instant alone (src/citing.ts). Of two changes within one millisecond the second is taken for the one that was read, and is written over.
+      
+      What it breaks: 343836: a write over a stale base is never silently applied.
+      
+      How sure: Seen in the code of main.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C10.
+
+n67v3w6ae  flaw  BasisShown  (open)
+  from: report by vm:2937 2026-12-24T23:38:28.348Z
+      What goes wrong: in a copy put back, a leg that names a purged document is shown to a member, with the purged thing's id. On the first copy it is withheld from every member, because `kernel/record`'s `purgedBundle` answers `true`. The ids that a purge cleared never leave with an export (`RECORD_PACKAGE`), so in a copy put back `purgedBundle` answers `false` and `wholeRestriction` answers `null`, as of a thing never held, and the leg counts as one the caller may see.
+      
+      What it breaks: arfayn: what names a purged item is withheld from every member, whoever could see the item before.
+      
+      How sure: seen in the code (`#hides` in src/sight.ts, and what the record's contract says of the two items); no run was made. It needs a purge of one document and then a copy put back.
+      
+      Who mends it, and when: the contract job of inquiry in wave 8 of splits/ORDER.md, in the design's F1 (docs/engineering/slices/contracts/inquiry-build.md): the kept limit of a leg must hold a third word, purged, written while `purgedBundle` still answers it, so that it travels with the leg. The record can't mend it: an id that a purge cleared is named to no one.
+
+ne3wdazfm  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/inquiry/contract.ts ((file)), packages/slice/inquiry/src/readings.ts ((file)), packages/slice/inquiry/test/declared.test.ts (no row that names a hidden project or a member's own reminder leaves, and every table that travels has a reading)
+
+ne355a6s9  requirement  t5w5rx  What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it  (open)
+  change c0fh9v5cb: Harvest map §6 item 559 (Bob, 25 December 2026, on qw3xp18ne): a document that must go from a published case is removed there with a note of what was done and why; the edition's conclusions aren't changed, copies elsewhere aren't reclaimed, and other teams are encouraged to rely on the next edition. That a removed document is refused when it is brought again, points (1) and (2), is the session's decision under item 494, not Bob's words.
+  change c0mgmem2q: Harvest map §6 item 606 (Bob, 25 December 2026, "As recommended." on qxfnvpth5): a document in a published case that must be destroyed is destroyed alone, and the edition stays; a whole edition is deleted only for an order that names the whole edition.
+    body before:
+      What a court order removes, redacts, seals or requires deleted is no longer shown to readers: in the edition it names, in every other published edition that carries the same document or the same words, and in the docket. An order that names a whole edition and nothing more particular reaches that edition, and what a later edition repeats of it; other cases and docket entries that use the same documents or words stay readable, unless the owner names a document, a sentence or an entry in the order's docket entry. Each edition reached keeps its number, its fingerprint and its stamps, is stamped with the order, and says which order it was. The bytes are withheld from readers, not destroyed
+    body now:
+      What a court order removes, redacts, seals or requires deleted is no longer shown to readers: in the edition it names, in every other published edition that carries the same document or the same words, and in the docket. A document is the same in whichever form it is carried, sealed or plain, so an order that names one form reaches the other. An order that names a whole edition and nothing more particular reaches that edition, and what a later edition repeats of it; other cases and docket entries that use the same documents or words stay readable, unless the owner names a document, a sentence or an entry in the order's docket entry. Each edition reached keeps its number, its fingerprin
+  cited at: packages/slice/inquiry/contract.ts (LegConditionCode), packages/slice/inquiry/src/earned.ts (Reading.#edition), packages/slice/inquiry/test/workers/published.cases.ts (Cases.a leg on an edition counts as that froze it once withdrawn, and is undetermined once withheld or deleted)
+
+n967ph92p  requirement  7jqj2r  An expunging reaches live state and what comes after, not past editions  (open)
+  change c0mgmem2q: Harvest map §6 item 606 (Bob, 25 December 2026, "As recommended." on qxfnvpth5): a document in a published case that must be destroyed is destroyed alone, and the edition stays; a whole edition is deleted only for an order that names the whole edition.
+    body before:
+      An expunging reaches live state, future exports and future editions. "Past published editions stand and a late######## slice/following
+n115fsra4  flaw  expungeFollowWords  (open)
+  from: report by a11-notices 2026-12-24T23:15:56.664Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 16).
+      
+      What goes wrong: The address and the identifier that a follow reads can't be expunged by any act. The contract says that they "are not reached here", though a court order may ask it.
+      
+      What it breaks: 9vk4q9, 2tmbhk.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, A.
+
+n78qx3m7p  flaw  followWordsExpungedUnderHold  (open)
+  from: report by a11-notices 2026-12-24T23:15:57.010Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 17).
+      
+      What goes wrong: An expunging under a hold is told with its project alone, not with what the hold was asked of. Of an item flagged it gives nothing, so the hold's placer can't be found and told.
+      
+      What it breaks: 5qbxm3: whoever placed the hold is told.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, B.
+
+nakhwgshs  flaw  SecondLook  (open)
+  from: report by a11-notices 2026-12-24T23:15:57.335Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 18).
+      
+      What goes wrong: A note that was removed for good reads as an empty note, without saying that it was removed, by whom, or on what ground.
+      
+      What it breaks: 2fvj3r: a tombstone states the fact and the authority of a removal.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, C.
+
+nvxazjeqv  flaw  FollowReading  (open)
+  from: report by a11-notices 2026-12-24T23:15:57.676Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 3).
+      
+      What goes wrong: Where a file was held from use when it was looked at, and a member releases it later, the look stays "undetermined". The next look then finds the same bytes as the last one served (`servedBefore`, src/counting.ts) and says that nothing changed. So the change is never told.
+      
+      What it breaks: e7asd4 and vxyv0j: a change raises a flag for a member.
+      
+      How sure: Seen in the code of main.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, F.
+
+npsqh258p  flaw  acceptFollow  (open)
+  from: report by a11-notices 2026-12-24T23:15:58.031Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 3).
+      
+      What goes wrong: A member may take up a proposal made to the whole team with an edit that names a hidden project (`judgeAsked` asks only that they have joined it). The proposal then leaves everybody's list, and how it was taken up stands only in the history of a follow that they can't see.
+      
+      What it breaks: b386fv: the record keeps how a proposal was taken up. The contract is silent.
+      
+      How sure: Seen in the code of main.
+      
+      Who mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, K: such an edit is refused.
+######## slice/looks
+njkw330j4  flaw  SubjectSeen  (open)
+  from: report by a11-notices 2026-12-24T23:15:53.534Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 6).
+      
+      What goes wrong: A name that a document mentioned (`reference`) stays in the log of looks after that document is expunged. Nothing calls the log as a document goes: the words leave only if a member asks for it by `expungeWords`, naming what was removed.
+      
+      What it breaks: 2tmbhk: an expunging reaches history. The comment too says that a reference's words are its document's.
+      
+      How sure: Seen in the code of main.
+      
+      Who mends it, and when: Wave 4 of splits/ORDER.md, when pull request 403, which has the mend, lands (one of the nine of item 532).
+
+n2mks7crd  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/looks/contract.ts ((file)), packages/slice/looks/src/readings.ts ((file)), packages/slice/looks/test/declared.test.ts (every table whose rows travel in an export has a reading, and no other does)
+
+n6c1xqkwh  requirement  v0y95w  A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The operator may put a team's full export back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.
+    body now:
+      The operator may put a team's copy, complete or reduced, back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.
+  cited at: packages/slice/looks/src/tables.ts ((file))
+
+nj5mye2b5  requirement  5d3t3q  A log row is never updated, and only purging the whole store deletes from the log  (open)
+  change cekr3fp9k: Harvest map §6 item 558 (c) and (d) (Bob, 25 December 2026, "As recommended." on q2dh28qmq and q7n0rvg5d): what stays in the log of looks when a document is expunged, and what becomes of a sheet's name.
+    body before:
+      A row is never updated. Nothing is deleted from the log except by purging the whole store. Expunging removes the words kept with a row, such as a lead's or a looker's, and never the row. The address of a paid result, once cut back, is taken out of its row, which otherwise stays as it was, in its place.
+    body now:
+      A row is never updated. Nothing is deleted from the log except by purging the whole store. Expunging removes the words kept with a row, such as a lead's or a looker's, and never the row. The address the team visited to capture a document stays when the document is expunged: it is what the team did, not what the document said. The place in the document that a look examined stays too. The address of a paid result, once cut back, is taken out of its row, which otherwise stays as it was, in its place.
+  cited at: packages/slice/looks/contract.ts ((file)), packages/slice/looks/contract.ts ((file)), packages/slice/looks/contract.ts ((file)), packages/slice/looks/src/cut.ts (cutLookAddress), packages/slice/looks/src/tables.ts ((file)), packages/slice/looks/test/declared.test.ts (no table names a bundle, so only a purge of the whole store clears a look, and each table of looks is append-only), packages/slice/looks/test/workers/cut.cases.ts (Cases.every look at the address, however it spells it, and every look that found something there keeps the shorter alone, and all else it said), packages/slice/looks/test/workers/cut.cases.ts (Cases.a cut moves no look: of those made at one instant the lat
+######## slice/contradiction
+n0febwv3y  flaw  CandidateShown  (open)
+  from: report by a11-notices 2026-12-24T23:16:04.486Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 44).
+      
+      What goes wrong: A member's first act on what a run over a hidden project found opens it to everybody who sees both sides, and the member isn't told. The warning is written (`screen.contradictions.first-act`, in edge/words) and no screen uses it: the page is ui/document's. It can't happen until the assistant judges pairs.
+      
+      What it breaks: jzwjqt, 3b8zze.
+      
+      How sure: Seen in the code of main.
+      
+      Who mends it, and when: Wave 9 of splits/ORDER.md, by the job that divides contradiction (one of the nine of item 532), with ui/document. No branch has a mend.
+
+nftb6qz2c  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/src/readings.ts ((file)), packages/slice/contradiction/test/declared.test.ts (the run a candidate came from travels for administrators alone, and what pairs are formed from as its rule), packages/slice/contradiction/test/workers/leaving.cases.ts (Cases.what pairs are formed from travels as its rule and is worked out again from the feeds)
+
+np4yqcjs2  flaw  startContradiction  (open)
+  from: report by vm:17519 2026-12-25T07:44:23.753Z
+      What goes wrong: when a member's observation is expunged (`expungeObservation` of `slice/content`), what was said of a contradiction one side of which is a passage of it stays: the reasons, quotations, recommendations, askings and responses, any of which may repeat its words. For a document expunged this package removes all of that by itself. Its consumer reads the feed of documents gone and nothing that tells of an observation gone.
+      
+      What it breaks: 2tmbhk ("An expunging removes the expunged rows from live state"), as this contract itself applies it to a document ("since any may repeat it").
+      
+      How sure: seen in the code (src/expunge.ts, src/consumer.ts: nothing there reads of an observation), not run. A member can still remove each of the words by an act of their own, one by one, where they know of them.
+      
+      Who mends it and when: the job that divides this package (wave 9 of splits/ORDER.md), by `observationsChangedAfter`, the feed that `slice/content` promises on paper (docs/engineering/slices/splits/contracts/slice-content.ts) and has from wave 7.
+######## slice/content
+n0fy78zga  requirement  v0y95w  A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The operator may put a team's full export back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.
+    body now:
+      The operator may put a team's copy, complete or reduced, back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.
+  cited at: packages/slice/content/contract.ts ((file)), packages/slice/content/test/workers/leaving.cases.ts (Cases.in a copy put back the feed goes on past the last position given, and the copies are made again)
+
+nz4zhhww6  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/content/contract.ts ((file)), packages/slice/content/src/readings.ts ((file)), packages/slice/content/test/declared.test.ts (what waits to be made and the record of copies never leave, and every table that travels has a reading)
+
+nef1zrp7e  requirement  vkn739  No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases  (open)
+  change chh8ns34c: Harvest map §6 item 596 (Bob, 25 December 2026, "Option 2" on q7d14h1n7): the streets stay in the lists of what agendas, minutes and staff reports name.
+    body before:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not. The street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A member may keep a home address or phone number in their own private notes. Home addresses and phone numbers are never published, with two exceptions. A home address printe
+      
+      A captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.
+    body now:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a per
+      
+      A captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.
+  cited at: packages/slice/content/contract.ts ((file)), packages/slice/content/src/covering.ts ((file)), packages/slice/content/src/covering.ts ((file))
+
+nc9mbjwqb  flaw  PlaceOutside  (open)
+  from: report by vm:20947 2026-12-25T06:44:14.291Z
+      What goes wrong: the contract promises that a refusal names or carries a detail (which text, which field, what limit), and an op's caller doesn't get it: the code gives it under a name that `kernel/ops` drops, or doesn't give it. The refusals: `PlaceMalformed`. `PlaceOutside` gives its finding as `bounds`, and is to give it as `outside`.
+      
+      What it breaks: ktanx7: "A refusal names what is wrong and why, in the member's own terms." The member reads that something is malformed, and not what.
+      
+      How sure: seen in the code, not run.
+      
+      Who mends it and when: this package's own next job. A refusal has a place for such details once the pull request of claude/p16-refusal-facts is in (it closes nhn74j751 on `kernel/ops`): `facts` of `RefusedWhy` (`RefusalFact`), and `outside` for what a passage lies outside. The names that have words and how to choose between a code and a value: docs/engineering/slices/port/owed/p16-refusal-facts.md, "Owed by others". One notice for the package: it stands on PlaceOutside and covers every refusal named above.
+
+nnvqx8dy3  flaw  coverDocument  (open)
+  from: report by vm:2139 2026-12-25T07:30:21.464Z
+      What goes wrong: a covered copy is made while the call waits (the file is read, redacted, cleaned and put), and then its row is written without asking again whether the document is still held. Where the document is expunged meanwhile, a row for it is written after its rows were removed: the copy's digest, and the letters of the address or number that was covered. It names a document that nothing will ever expunge again, so its file is never cleared either. In the same way `markPhoto` writes a mark, with its reasons, and asks for a copy, after waiting for the photo; and what an archive holds is written after its list was waited for (`carry`, `howItTravels`). And two calls that cover the
+      
+      What it breaks: 2tmbhk ("An expunging removes the expunged rows from live state"), and what a copy answered promises: "or finds the one made of the same places".
+      
+      How sure: seen in the code (src/covering.ts, src/marks.ts, src/copies.ts claimCopy, src/carrying.ts insideOf), not run. It takes an expunging in the seconds a copy is being made.
+      
+      Who mends it and when: the unit that moves these items into slice/renditions (wave 7), whose contract on paper promises it: each write after a wait asks in the same turn whether the document is held, seen and in use, as `cite` and `markCitable` do (`asRead` of src/making.ts), and a copy made meanwhile is the one answered.
+
+n1jxr3j7h  requirement  k8jkfx  A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/content/CLAUDE.md (package), packages/slice/content/contract.ts (PhotoShown), packages/slice/content/contract.ts (PhotoCopy), packages/slice/content/contract.ts ((file)), packages/slice/content/contract.ts (ContainerCarried), packages/slice/content/contract.ts (Carried), packages/slice/content/contract.ts ((file)), packages/slice/content/contract.ts ((file)), packages/slice/content/contract.ts ((file)), packages/slice/content/contract.ts ((file)), packages/slice/content/src/carrying.ts (filesRefused), packages/slice/content/src/copies.ts (madeOf), packages/slice/content/src/copies.ts ((file)), packages/slice/content/src/covering.ts (makeCover), packages/slice/conte
+
+n4e454wrt  requirement  660qhs  Narrowing  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/content/CLAUDE.md (package)
+
+n6hvpf8t4  requirement  wzpvt6  Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/content/CLAUDE.md (package), packages/slice/content/contract.ts (CopyUnmade), packages/slice/content/contract.ts (StaffReasonMissing), packages/slice/content/src/marks.ts (areasRefused), packages/slice/content/test/workers/travelling.cases.ts (Cases.a mark is refused by name, and a photo no cover is made of keeps its mark and says why), packages/slice/content/test/workers/travelling.cases.ts (Cases.a phone's photo, larger than can be held and stored on its side, is covered where it was marked)
+
+nd6nyqjsr  requirement  razm7v  A cited register row travels as a labeled extract, with the register file's fingerprint and date  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/content/CLAUDE.md (package), packages/slice/content/contract.ts (Carried), packages/slice/content/src/carrying.ts (carriedOf), packages/slice/content/test/workers/searching.cases.ts (Cases.a register's row is cited by its cells, carries the law's notice and travels as an extract; a document of such rows travels whole)
+
+nn2qw49e3  requirement  2kkwjm  `slice/content`: the unit everything cites  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Content, the unit everything cites. Its contract is small and sharp: the content address, the check, registered with `kernel/passages`, that an extent resolves, and the renditions of a passage, among them the covered photo and the cleaned document a published case carries. The extent's type and canonical form are `found/passages`'.
+    body now:
+      Content, the unit everything cites: the pieces, each at its content address, with the words kept of them, typings, attestations and what a new reading made stale; the check, registered with `kernel/passages`, that an extent resolves; what a leg on a piece may earn; whether a passage survives into another copy; and members' firsthand observations. The extent's type and canonical form are `found/passages`'. What is made from a document and is no evidence is `slice/renditions`'.
+  cited at: packages/slice/content/CLAUDE.md (package)
+
+nxtgz9jy1  requirement  v61dms  A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased  (open)
+  change c2zjx0jrk: Ha######## slice/renditions
+n2f3eaxjk  requirement  zk136v  Extent  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/renditions/CLAUDE.md (package)
+
+n96btrkz8  requirement  edp59j  Identity and lifetime  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/renditions/CLAUDE.md (package)
+
+nad84j5ae  requirement  9z1tka  A member's transcription  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/renditions/CLAUDE.md (package)
+
+ncxb8e1dp  requirement  jg5gxb  Grades on the content axis  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/renditions/CLAUDE.md (package)
+
+nd8k721aw  requirement  thpndn  A member's own knowledge  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/renditions/CLAUDE.md (package)
+
+nfafq4zzx  requirement  77db6r  `slice/renditions`: what is made from a document and is never evidence  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      What is made from a document and is never evidence itself: the picture of a part, a translation, a covered photo, and the copies that travel in a published case, with what a covered copy covers and the secret that seals its original. The pieces that everything cites are `slice/content`'s. Until `slice/content` is split, this package only passes on items of that one, and implements the same entries.
+    body now:
+      What is made from a document and is never evidence itself: the picture of a part, a translation, a covered photo, and the copies that travel in a published case, with what a covered copy covers and the secret that seals its original. The pieces that everything cites are `slice/content`'s, which this package asks and which asks it nothing.
+  cited at: packages/slice/renditions/CLAUDE.md (package)
+
+nfardqpwj  requirement  t8dwf6  A portion means only that portion  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/renditions/CLAUDE.md (package)
+
+ng8nan3r8  requirement  660qhs  Narrowing  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/renditions/CLAUDE.md (package)
+
+nnqaqqxfy  requirement  r1a66b  When the document changes  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/renditions/CLAUDE.md (package)
+
+ntey0m35a  requirement  r1czn0  The machine's part  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/renditions/CLAUDE.md (package)
+
+nw843f4dd  requirement  x6yftd  What content is  (open)
+  change c2zjx0jrk: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 623 (a session, under Bob's delegation). Content's family, by its contracts on paper (pull request #571): the entries say what slice/content and slice/renditions each hold, and the entries that the two implemented alike are divided as the contracts cite them. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/renditions/CLAUDE.md (package)
+######## slice/operations
+n3np5ve7y  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/operations/contract.ts ((file)), packages/slice/operations/src/readings.ts ((file)), packages/slice/operations/test/declared.test.ts (proposals and what is under way never leave, closed addresses go to administrators alone, and every table that travels has a reading), packages/slice/operations/test/workers/rebuilt.cases.ts (Cases.in a copy put back every act stands as it stood, and what waited for a capture is let go of and gone on with)
+
+nb9q994hh  requirement  v0y95w  A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The operator may put a team's full export back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.
+    body now:
+      The operator may put a team's copy, complete or reduced, back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.
+  cited at: packages/slice/operations/test/workers/rebuilt.cases.ts (Cases.in a copy put back every act stands as it stood, and what waited for a capture is let go of and gone on with)
+
+n59vp8q4c  requirement  c3bj1m  Contemporaneity is established by four routes, strongest first  (open)
+  change cf7zm6my7: Harvest map §6 item 558 (b) (Bob, 25 December 2026, "As recommended." on q9hz3kaad): how near in time a web archive's copy must be to show which version a link pointed at.
+    body before:
+      Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.
+    body now:
+      Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date, which is a copy of that same day, in UTC, with the same bytes as the version held; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.
+  cited at: packages/slice/operations/contract.ts ((file)), packages/slice/operations/src/readers.ts ((file)), packages/slice/operations/test/workers/closing.cases.ts (Cases.only the team's own watch says that an address was watched without a break)
+
+n5ae0wmy8  flaw  StandingWordsItem  (open)
+  from: report by w7-operations-contracts 2026-12-25T07:50:40.697Z
+      What goes wrong: a watch, a request or a sweep can't be expunged whole. `expungeStandingWords` leaves what the act says now, and the addresses stay in its looks, its runs and the log of `slice/looks`; a watch's own address can't be taken out at all. An address that a court ordered removed, or a private person's name typed into one, therefore stays.
+      
+      What it breaks: 2tmbhk and 9vk4q9, by which what may not be held is expunged, its history with it. The same was said of a follow in n115fsra4.
+      
+      How sure: stated in the contract, and seen in src/expunge.ts (`saying`, `wordsOfAct`); not run.
+      
+      Who mends it and when: the job that moves this code into `slice/standing-acts` (wave 7), by `{ whole }` of `StandingWordsItem`, on paper already in docs/engineering/slices/splits/contracts/slice-standing-acts.ts, in the pull request "The contracts of slice/standing-acts, slice/operations and slice/sweeps, on paper". It needs `forgetLookWords` of `slice/looks` (403) first.
+
+npecr7ev7  flaw  standingWordsExpungedUnderHold  (open)
+  from: report by w7-operations-contracts 2026-12-25T07:50:41.263Z
+      What goes wrong: the feed of words expunged under a litigation hold tells the project, the ground, who and when, but not what the hold was asked over. An act of no project reads the same as any hold in the team, so the package that keeps the holds can't tell whose hold it was, nor whom to tell.
+      
+      What it breaks: 5qbxm3, by which an expunging under a hold is told to the hold's placer and the administrators. The same was said of a follow in n78qx3m7p.
+      
+      How sure: seen in src/expunge.ts (`tell` writes no `over`); not run.
+      
+      Who mends it and when: the job that moves this code into `slice/standing-acts` (wave 7), by `over` in the answer, on paper already in docs/engineering/slices/splits/contracts/slice-standing-acts.ts, in the pull request "The contracts of slice/standing-acts, slice/operations and slice/sweeps, on paper".
+
+nka9vbk56  flaw  ActEntry  (open)
+  from: report by w7-operations-contracts 2026-12-25T07:50:41.794Z
+      What goes wrong: turns that passed with no look are written to an act's history only where the alarm takes its next turn. When a member looks first, by `checkNow`, the next turn is counted from that look, and the turns missed before it are told nowhere.
+      
+      What it breaks: sygewt, and what `ActEntry` promises of `not_run`: "so that no gap in its looks or runs goes unexplained".
+      
+      How sure: seen in the code (`noteMissed` is called in src/consuming.ts alone, while `finish` of src/looking.ts sets `looked_ms` after any look); not run.
+      
+      Who mends it and when: the job that moves this code into `slice/standing-acts` (wave 7), whose `noteTurn` writes them at every turn taken, on paper already in docs/engineering/slices/splits/contracts/slice-standing-acts.ts, in the pull request "The contracts of slice/standing-acts, slice/operations and slice/sweeps, on paper".
+
+nhdkf31v4  flaw  acceptStanding  (open)
+  from: report by w7-operations-contracts 2026-12-25T07:50:42.366Z
+      What goes wrong, two things. (1) A proposal to watch what is watched already leaves no line in the act's history when a member takes it up, unless the watch stood for an investigation: `askWatch` answers the standing watch and writes nothing. (2) A proposal made to the whole team may be taken up with an edit that names another project, one hidden from the others too. It then leaves everybody's list, and how it was taken up stands only where they can't see it.
+      
+      What it breaks: b386fv ("the record keeps how it was taken up"), and what `acceptStanding` promises: "the uptake is kept in its history". The second was said of a follow in npsqh258p.
+      
+      How sure: seen in the code (`askWatch` of src/watching.ts; `acceptStanding` of src/proposing.ts, which compares the kind and never the project); not run.
+      
+      Who mends it and when: the first, the job that moves this code into `slice/standing-acts`, by `standAsked`; the second, the job of `slice/sweeps`, which refuses another project `project_unknown` (both wave 7), on paper already in docs/engineering/slices/splits/contracts/, in the pull request "The contracts of slice/standing-acts, slice/operations and slice/sweeps, on paper".
+
+naj2pg6qt  flaw  NotRunning  (open)
+  from: report by w7-operations-contracts 2026-12-25T07:50:42.854Z
+      What goes wrong: the outcome of a turn is written on the act without asking whether the act still stands as it did when the turn began. Where it was stopped and set going again, or taken over by another member, while the look went on, the new standing's first turn is put off by a whole interval, or the act is said not to run for want of a browser (`browser_unread`) that was the former member's.
+      
+      What it breaks: what `NotRunning` promises, why an act doesn't run now, and 4ktzmr: an act set going looks as its new member asked.
+      
+      How sure: seen in the code (`finish` of src/looking.ts updates the row by the act's id alone, after its fetches were waited for); not run. It takes a stop or a taking over in the seconds a look lasts.
+      
+      Who mends it and when: the job that moves this code into `slice/standing-acts` (wave 7), whose `noteTurn` takes whose turn it was (`TurnOf`), on paper already in docs/engineering/slices/splits/contracts/slice-standing-acts.ts, in the pull request "The contracts of slice/standing-acts, slice/operations and slice/sweeps, on paper".

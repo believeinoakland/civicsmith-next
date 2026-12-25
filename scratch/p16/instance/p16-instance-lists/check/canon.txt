@@ -1,0 +1,72 @@
+(node:9257) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+43wr4h  screen · settled   How this date was worked out
+  in: Experience › Screens › Working frame › Documents and the record's subjects (vdqea7): One document and two in tension, and the screens of the record's subjects: people, events, money, calculations, proceedings, due dates and standards.
+  | A due date's basis and counting; confirm it; download it.
+  | 
+  | **Acts:** Work out the due date; Confirm the due date; Remind me.
+
+ss9p66  screen · settled   Proceeding
+  in: Documents and the record's subjects
+  | A court case or regulatory proceeding: parties, register, orders and their dates.
+  | 
+  | **Acts:** Register the proceeding; Add a party by role; Follow its register; Hold an order as obligations; Link a decision to what it interprets.
+
+g518jn  rule · settled   A fact the profile does not supply is answered undetermined, never by a default
+  in: The dimensions › Norms › Shared core › Issuer, citation, kind and the profile (twvmnp): Every declaration names a citation, a kind and an issuer. The citation is matched against the sources the team's profiles describe; the profile informs and never decides what a team may hold its government to.
+  | A fact the profile does not supply is answered undetermined, never by a default.
+
+e9s7mm  rule · settled   Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
+  in: The work › Action › Jurisdiction, risk and counsel › Jurisdiction lives in data (1613vb): Kinds, venues, templates, offices, deadlines and stages come from a jurisdiction profile; the product's own kinds are only those whose rules it enforces.
+  why: A team relies on these rules for its dates and must see how current each one is, never take it for a guarantee.
+  | Every entry of a layer Civicsmith ships shows how current it is (where it was read from, on what date, and how far its calendars reach) behind an information mark beside the entry, with one for the page as a whole. A count past a calendar's reach is "not known", never guessed. Civicsmith promises the date it read, not that the law is unchanged, and says "not legal advice". Updates come with releases, and an administrator is told once which rules changed.
+
+0qst79  rule · settled   A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+  in: Jurisdiction lives in data
+  | A team's active profiles are read as one view, in the order the team chose them. Their lists are joined, and an entry two profiles give alike is kept once with each one's basis. A fact that holds one value is kept only where every profile giving it agrees. Where they disagree, the fact is withheld and reads "undetermined", and the disagreement is reported with each profile's value; no profile's value is chosen. Two different profiles under one name are refused.
+
+vkm3zt  package · settled   `kernel/instance`: which team, which profiles, and the team's time zone and fiscal year
+  in: Architecture › Packages and their contracts › Kernel packages (hx5g53): The kernel's small contract packages. Each entry states what the package owns, its contract as the harvest map gives it, and the canon entries it implements.
+  | Owns which team an instance is, which profiles it uses, and the team's own time zone and fiscal year. It also keeps what the team says of itself: what kind of team it is, its focus and why it exists, and who sees that.
+  properties: tier=kernel (from hx5g53)
+
+xsghym  rule · settled   A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+  in: The dimensions › Money › The axes of an amount (210bak): A budget is a plan and an audited statement is a report. Once the two are held as one "amount" they can never be told apart again, and every comparison built on them is false. The separate, closed axes every amount names: kind, phase or stage, basis, currency and period. Totals and reconciling (a later subject) rest on them.
+  | A body's fiscal year is read from the jurisdiction profile that holds the body, and a fiscal label naming a body is placed by that body's year whatever the team states. Where a team states its own fiscal year, the statement is kept with the team's own settings, beside its time zone: the founder may state it at setup, and an administrator states, corrects or withdraws it after. The team's statement places a fiscal label that names no body. With no statement, such a label is placed by the fiscal year the team's profiles give where they agree. Where no year can be read (a named body's profile gives none; or, for a label naming no body, the profiles give none or disagree), the fact is held with its period undetermined, stating why and citing each profile's year, and the member may name the body, or the profile or the team state the year.
+
+pzvntd  use-case · settled   Declare the evidence bar for a project; set the team's default
+  in: Experience › Audiences and use cases › Use cases: analyzing what is held › The bar and the declared lens (5de9ap): The evidence bar, bias sets, the lens in force, outside policies, and bias debt.
+  | **Who:** a project owner, an administrator.
+  | 
+  | **When:** Project setup or audience change.
+  | 
+  | **Goal:** State the standard of evidence the project's productions are held to.
+  | 
+  | **Outcome:** A declared bar beside the strength reached, never a gate on the pair.
+  | 
+  | **Acts:** Declare the project's strength bar; Set the team's default bar.
+
+skk2f5  group · settled   The sovereign instance
+  in: The work › Distribution (n8qhmv): The distribution model is the product. An instance is installed by a stranger into an account its makers never see; every rule here exists so that such an instance behaves as described and can prove it. Distribution is how Civicsmith reaches a team and stays honest once it is there. A team, as small as one person, installs its own instance into its own hosting account, and from then on holds its own record, its own captured files and its own published cases under its own credentials.  The construct covers the release (what a version is and how a team can know it is authentic), the installer, updates, the fleet of helper programs that run beside the main program, several instances in one account, the network's own site, and what a team is told about cost, limits, region and service levels. The stewards are in Common ground › The parties › The stewards.
+  | What an instance is and what it holds: one team's own running Civicsmith, in the team's own account, holding the team's record, captured bytes and published cases under the team's own credentials, and telling the truth about itself.
+    288y4g  convention  settled     Instance, a team's running Civicsmith
+    cd3frs  convention  settled     Sovereign
+    qret81  convention  settled     Main program
+    e27gck  rule        settled     A team installs its own instance into its own hosting account; there is no hosted service and no central record
+    4gxvgr  rule        settled     An instance holds its own record, captured bytes and published cases under the team's own credentials
+    367jtg  rule        settled     An instance keeps its own record current unattended, and tells the truth about what it is and what it can do
+    cwnwzn  rule        settled     An instance reports which build each part serves and whether its bindings are healthy
+    c80kf8  design      settled     What an instance is made of
+    0hq402  rule        open        Interchange of web archives, and the custody of captured bytes at scale, are not designed
+
+xvg0vd  rule · settled   The store's recorded producing team governs
+  in: Common ground › The record › One write path and its checks › Front matter and the producing team (fp2rre): Checks read the front matter mechanically, so its names and layout must be exact; the producing team is in signed bytes. The structured fields at the head of every bundle: the core set every type carries, their canonical names and layout, the literal prose headings, and the producing team, recorded once per instance.
+  why: The producing team is in signed bytes, so it must come from one recorded value, not from whoever calls.
+  | The producing team is one recorded value per instance, written once, and never a literal in code or a deploy-time value. A document the system creates carries the store's recorded producing team, whatever a caller wrote. Only where the store records none is a caller's own statement of its team kept; a creation stating none is then refused. A revision keeps the team its creation wrote.
+
+p8gvwb  rule · settled   A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  in: Experience › Screens › Working frame › The team's settings (xxcvcq): Who the team is and its settings, its places and offices, translations, its wizard library, updates and security.
+  | Places are researched rule sets, each with its sources. A team whose place Civicsmith does not hold yet chooses "Other", names its place and adds its offices itself, and is told when an update brings its place. Places come in layers (federal, state, county, city): the layers Civicsmith ships come filled in and read-only. The layers a team uses follow where its work is focused, never where the team is located, and its footprint may be any set of places at any level: state-wide, a region, several counties, one city, or none below the state. A team adds only the layers it lacks, as its own research, each rule with its source, marked as the team's own and serving only that team. When no listed office fits a records request, including a federal office, a member names the office inside the request; the office is kept for the team's next request and marked as named by a member until an administrator confirms or corrects it. Federal records offices are to come built in later, as time allows.
+  open questions: 1
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record; p3t6zb Shared rules

@@ -1,0 +1,182 @@
+The contract of `kernel/record-declared`: what packages tell the record as it starts. Their bundle types with each
+type's states, their kinds of edge and of row, their checks and mechanical operations, the readers and judges the
+record asks, and the projectors; with the words of a bundle that a declaration and the record share, and the codes a
+write is refused with. It keeps no table and has no handle on the store: whatever is written, read or committed is
+`kernel/record`'s.
+Whatever is declared or registered here to a record kernel or through a hold, and the opening of a projector, belongs
+to startup: once the record has served a read or a write, it is a defect and throws. `declareBundleType` alone is
+pure: it tells no record anything, and may be called at any time. It is `kernel/record` that asks what is declared
+and calls the readers and judges, but for the passage reader, which `kernel/passages` takes and calls. A name in a
+comment that this contract doesn't declare is an item of `kernel/record`, but for `projectStore`, which is
+`kernel/store`'s. `kernel/record` passes on every item here save those of the last section, which are for it and
+`kernel/passages`; other packages take them from there.
+---- the record kernel and a package's hold
+RecordKernel  type  The record kernel: every package's bundle types, checks and edge kinds as they are declared here, by which `kernel/record` runs its gate.
+RecordHold  type  A package's hold on the record: it writes bundles of the package's own types, registers the package's checks and edge kinds, and reads bundles in the package's scope.
+RecordPackageBound  type  A package of that name is already bound to the record.
+TypeTaken  type  A bundle type the package declares is already declared by another package; the detail names it.
+TypeDuplicated  type  Two of the package's bundle types share a name.
+KindNotDeclared  type  A bundle type's id kind is not one the package declares to the store.
+onProject  function  Takes a package's hold and a project's id, and returns the hold on that project's scope, as `projectStore` opens a handle: every read and write through it reaches that project's bundles, and every …
+---- the producing team
+TeamReader  type  Reads the producing team the instance has recorded, answering `null` while none is recorded.
+TeamReaderRegistered  type  A team reader is already registered.
+registerTeamReader  function  Takes the record kernel and the reader `kernel/instance` offers, and registers it; there is one.
+---- the projects
+ProjectReader  type  Reads a project as it stands when asked: its owners, or `null` when the id names no project.
+ProjectReaderRegistered  type  A project reader is already registered.
+registerProjectReader  function  Takes the record kernel and the reader the package that keeps the projects offers, and registers it; there is one.
+EveryProjectReader  type  Answers the id of every project there is, hidden and closed ones included.
+registerEveryProjectReader  function  Takes the record kernel and the reader of every project the package that keeps the projects offers, and registers it; there is one.
+---- use
+UseReleased  type  The document is released for use: each file asked about has a clear verdict.
+UseHeld  type  The document is held out of use, and why: a code the reader's owner declares, lower-case words of `[a-z0-9]` joined by underscores.
+UseReader  type  Answers whether a held document is released for use, given the bundle that holds it and the digest of each large file of the version asked about, each digest once.
+UseReaderRegistered  type  A use reader is already registered.
+UsesUnreadable  type  Whether the document is released for use cannot be read: no use reader is registered, or it threw or gave no answer of the shape it promises.
+registerUseReader  function  Takes the record kernel and the reader the package that keeps files' verdicts offers (`intake/file-safety`), and registers it; there is one.
+---- passages
+PassageRef  type  A passage as it is asked about: the document, named by the id of the bundle that holds it, and the extent within it, which `kernel/record` never reads and `kernel/passages` passes to its passage …
+---- bundle types and their state machines
+StateName  type  A state's name as front matter writes it: lower-case words of `[a-z0-9]` joined by underscores.
+Transition  type  One legal edge of a state machine: the state it leaves, the state it enters, and whether it binds (verifying, retiring, closing, severing, expunging), in which case only a member's own authored act …
+StateMachine  type  A type's state machine under one schema version: the states a bundle may enter; the states no longer enterable, read only when judging bytes written while they were; the legal transitions; the …
+TypeSchema  type  One schema version of a type: its version number, the literal headings its state surface carries, and its state machine.
+BundleType  type  A bundle type as its owner declares it: its name, the id kind its bundles are named by, and every schema version it has had, oldest first.
+StateMalformed  type  A state's name is not lower-case words of `[a-z0-9]` joined by underscores.
+StateUnlisted  type  A transition, a retired state or the lowest state names a state the machine does not list.
+SchemasOutOfOrder  type  Schema versions do not run 1, 2, 3 and so on without a gap.
+declareBundleType  function  Takes a type's name, its id kind and its schema versions, and returns the bundle type, or refuses it.
+---- edges
+EdgeKind  type  A kind of edge, registered by the reviewed package that adds it, with its meaning: lower-case words of `[a-z0-9]` joined by underscores.
+CITES  const  The kind `cites`: the citing object depends on the target as evidence.
+EdgeStatus  type  An edge's status.
+Edge  type  An edge as the dependent bundle's front matter holds it: its kind, its target (a bundle, or a row of a registered row kind, `registerRowKind`), its status and its note.
+EdgeKindMalformed  type  The kind's name is not lower-case words of `[a-z0-9]` joined by underscores, or its meaning is empty.
+EdgeKindTaken  type  Another package, or the record itself, already registered a kind of that name; the detail names it.
+registerEdgeKind  function  Takes a package's hold, a kind's name and its meaning, and registers the kind, returning it; or refuses.
+---- facts held as rows
+RowResolver  type  Answers whether a row of its owner's id kind is held under the id and may be seen under the context given: the caller's at the gate, in judging, in a cascade and in `heldAndVisible`, and the …
+RowKindTaken  type  The kind is already registered as a row kind, or a bundle type's bundles are named by it.
+registerRowKind  function  Takes a package's hold, one of the id kinds the package declares to the store whose facts it holds as rows of its own tables, not bundles (an event, a money fact, a calculation), and the resolver of …
+---- what a bundle holds, and the views read from it
+VersionKey  type  A version of a bundle, as a write names the version it started from.
+InlineFile  type  A file held inline: its path within the bundle, its digest and its size in bytes, both computed by the record.
+LargeFile  type  A large file, named by its content address and the size its writer stated.
+HeldFile  type  A file of a bundle's live version.
+BundleView  type  A bundle as a reader starts from it: its id, type, schema stamp, current state, the project it is recorded under (or `null`), its live version and when that version was promoted, its front matter …
+FileReference  type  One thing a file names that a caller must see to be given the file: a passage, seen with its document; or, by its id, a document, any other bundle, or a row of a registered row kind.
+FileAsked  type  An inline file as its references are asked for: the bundle and the live version that hold it, its path and its text.
+FileReferencesReader  type  Answers every passage, document and row an inline file of its owner's bundles names, for the call given; none for a file that names none.
+FileReferencesRegistered  type  A reader of that type's files' references is already registered.
+registerFileReferences  function  Takes a package's hold, one of its own bundle types and the reader of what that type's files name, and registers it; there is one for each type.
+Revision  type  One revision of a bundle, as its history holds it: the version, the version it replaced (or `null` at creation), how it was written, its actor and the actor's class, its instant, its files, and the …
+StateEntry  type  One entry of a bundle's state history: the instant, the states left and entered, the author, and the one sentence saying why.
+ReleaseEntry  type  A restricted bundle's release to the team: the bundle, the projects its sight was restricted to, the one of them the releasing owner owns (`null` where the owner of its type judged who may release …
+RestrictionEntry  type  A restriction of a bundle already held (`restrictBundles`): the bundle, the projects its sight was restricted to, who restricted it, the instant and the reason.
+Branch  type  A version kept as a diverged branch: it was written over a base that no longer matched, and is not live.
+ExpungedEntry  type  An expunging of a bundle's history (`expungeHistory`), as its tombstone holds it: the version removed (`null` for every version), the ground, the member and the instant; never the content.
+---- focus
+FocusUnknown  type  The owner cannot say now which projects the bundle belongs to: its reader refused, threw or gave no answer of the shape promised; or the bundle's type is no longer held.
+FocusUnregistered  type  The owner of the bundle's type registered no focus reader, so no later asking answers either while the program runs.
+FocusReader  type  Answers the projects a hold on which covers a team-wide bundle of its owner's, or refuses when it cannot say: the one the bundle names as its focus, and each whose confidential material it was …
+FocusReaderRegistered  type  A focus reader is already registered for that type.
+FocusMisplaced  type  The hold's bundles are kept in a project's scope, where each is recorded under its project and names no other.
+registerFocusReader  function  Takes the hold of a package whose bundles are team-wide, one of its own bundle types and the reader of the projects a hold on which covers each of that type's bundles, and registers it; there is one …
+---- the gate: checks and their registration
+Invariant  type  A numbered invariant of the record, which a check decides.
+CheckId  type  A check's stable identity, unique in the catalog.
+FindingCode  type  A code a check's finding carries: one of the codes its check declared, which the edge maps to words.
+ErrorSeverity  type  The finding stops the write: nothing is delivered.
+WarningSeverity  type  The finding is reported and the write goes on.
+Finding  type  One thing a check found: the check, its invariant, the check's own code, its severity, and the path of the file it concerns (or `null` for the bundle as a whole).
+CheckSubject  type  A bundle as a check reads it: as the write would leave it, or as it is held when the audit reads it.
+CheckReader  type  What a check may read beyond its subject: another bundle's state surface by id, in the scopes the check declared it relies on, as the record holds it (or `null`).
+EveryStamp  type  A check applies to every type and every schema version, such as one that judges ids or front matter.
+CheckSpec  type  A check as its owner declares it: its name (unique within the owner), its invariant, the schema stamps it applies to (each type at each version listed, or every stamp), the scopes whose writes it …
+CheckMalformed  type  The check's name or one of its codes is not lower-case words of `[a-z0-9]` joined by underscores, or it declares no code.
+CheckTaken  type  A check of that name is already in the catalog; a check is added, never replaced.
+ScopesEmpty  type  The check names no scope to judge, or the projector none to read.
+registerCheck  function  Takes a package's hold and a check, and adds the check to the catalog under the package's name, returning its identity; or refuses.
+---- the one write path
+AuthoredWriter  type  The write is a member's or another caller's authored act.
+MechanicalWriter  type  The write is mechanical, a scheduled or system operation that is no member's act: it names an operation its package declared, changes only that operation's fields, and a creation it makes lands at …
+Writer  type  How a write was made.
+FieldName  type  A front matter field's name, as an operation declares it may change it: lower-case words of `[a-z0-9]` joined by underscores.
+MechanicalOperation  type  A mechanical operation: its owner, its name and the front matter fields it may change.
+OperationMalformed  type  The operation's name or a field's name is not lower-case words of `[a-z0-9]` joined by underscores, or it names no field.
+OperationTaken  type  The package already declared an operation of that name.
+declareMechanicalOperation  function  Takes a package's hold, an operation's name and the fields it may change, and registers the operation, returning it; or refuses.
+TypeNotOwned  type  The write names a type the package does not own, or a bundle of such a type.
+DocumentMissing  type  The write carries no `bundle.md`.
+DocumentUnreadable  type  The document's front matter cannot be read: a finding the gate cannot repair; the detail carries the findings.
+DigestMismatch  type  A file's given digest names other bytes than those given; the detail names the paths.
+PathMalformed  type  Two files share a path, or a path is empty, absolute, or holds an empty, `.` or `..` segment or a backslash.
+FileOversize  type  An inline file is larger than one file may be held inline (`INLINE_MAX` bytes of UTF-8); the detail names the paths.
+BranchUnknown  type  The write names a resolved branch that is not one of this bundle's kept branches.
+BaseUnknown  type  A revision or a migration names a base that is not a version of its bundle.
+CaptureUnknown  type  The new version holds no large file at the path of its captured original, as the write states it or as the version it starts from did.
+CaptureMoved  type  The migration names another file as the captured original, or gives that file other bytes: a migration captures nothing.
+NotAccretive  type  The accretive write changes or removes something already held, or names another file as the captured original.
+FieldsUndeclared  type  The mechanical write changes a field its operation does not declare, or which file is the captured original (`capture`); the detail names the fields.
+StampChanged  type  A revision changes the bundle's schema stamp, or a migration names a version that is not newer than the bundle's or not one its type declares.
+CreationNotLowest  type  A mechanical creation names a state other than its type's lowest.
+CorrectionUnauthored  type  An authored revision or migration of a bundle a member has authored (any live version of it, whatever writes came after) is made by a call that is not a member's own: the context's class is not the …
+IdUnallocated  type  The id could not be allocated; the detail carries the store's code.
+IdHeld  type  A replayed creation names an id already held.
+TeamUnreadable  type  No team reader is registered, so the producing team cannot be read; nothing is created or revised.
+TeamUnstated  type  A creation was asked while the instance records no producing team, and its document states none.
+RestrictionMisplaced  type  A creation asks its bundle restricted, or names what it was captured from, while the hold is on a project: a project's bundle is already seen only by the project's participants.
+RestrictionMalformed  type  The projects a creation restricts its bundle to are not a list of at least one project's id, each a non-empty string without surrounding space, named once; or what it was captured from is not a list …
+RestrictionUnseen  type  A creation restricts its bundle to an id its caller's sight does not hold as a project it sees: a project it does not see (a skeleton included) or an id that is no project, which a narrower sight …
+RestrictionNotProject  type  A creation by a caller who sees every project restricts its bundle to an id the project reader names as no project.
+ProjectsUnreadable  type  No project reader is registered, so a project cannot be read: a restricted creation by a caller who sees every project, or a release, is refused.
+ReplayUnsighted  type  A replayed creation is asked by a caller whose sight is not every project.
+ChecksFailed  type  A check found an error in what the write would leave; nothing was written.
+---- restricting what is held
+RestrictionJudge  type  Answers whether the member whose own call it is may restrict a held bundle, given its id.
+RestrictionJudgeRegistered  type  The type already has a judge of its restrictions.
+RestrictionJudgeMisplaced  type  The type's bundles are held in projects' scopes, where none is restricted.
+registerRestrictionJudge  function  Takes a package's hold, one of its team-wide bundle types and the judge of who may restrict its bundles once they are held, and registers it; there is one for each type.
+---- releasing a restriction
+ReleaseJudge  type  Answers whether the member whose own call it is may release a bundle, given its id and every project it is restricted to, whichever of them the call sees.
+ReleaseJudgeRegistered  type  The type already has a judge of its releases.
+ReleaseJudgeMisplaced  type  The type's bundles are held in projects' scopes, where none is restricted.
+registerReleaseJudge  function  Takes a package's hold, one of its team-wide bundle types and the judge of who may release its restricted bundles, and registers it; there is one for each type.
+---- the cascade
+GatedDeletion  type  A gated deletion of the source.
+SourceStatus  type  A change in the source's status: its publisher's or the record's own word on it, a document's release for use withdrawn (a threat found in a file already cited), or a firmer identity of the source …
+UpstreamRetraction  type  The retraction or re-issue of something published upstream: an edition superseded or withdrawn, the team's own or another team's, included.
+SubstantiveAnnotation  type  An annotation on the source addressed with a substantive change.
+DateMoved  type  The source, an event, was moved in time: when the record places it changed.
+ParticipantCorrected  type  A participant of the source, an event, was resolved again to a different entity.
+CascadeEvent  type  What sets off a cascade: the event's cause and what it happened to, a bundle or a row of a registered row kind.
+---- the change feed
+FeedPosition  type  A change's position in a scope's change feed, as the read that gave it shows it.
+ChangeKind  type  What a change did to its bundle.
+Change  type  One row of the change feed, written in the same commit as the change it reports: its position, the bundle, its type, what changed, the version, how it was written, the actor and the actor's class, …
+---- the projector
+Projector  type  The hold of a consumer that gathers what several scopes hold into something of its own, such as find's index or the weekly seal: it reads the scopes it was opened on, whole.
+ProjectorTaken  type  That consumer's projector is already open.
+openProjector  function  Takes the record kernel, the package that is to read and the scopes it reads (the project scope standing for every project's), and returns its projector, or refuses; each package has one.
+ProjectorPlace  type  Where a projector reads: a team-wide scope, or one project's.
+---- the audit
+BytesProbe  type  What an audit check may ask beyond what the record holds: whether bytes exist under a content address, answering `null` when it cannot tell.
+AuditCheckSpec  type  An audit check as its owner declares it: like a gate check, but run only by the audit, and able to ask whether bytes exist, which no write asks.
+registerAuditCheck  function  Takes a package's hold and an audit check, and adds it to the catalog under the package's name, returning its identity; or refuses as `registerCheck` does.
+---- what the record and `kernel/passages` ask of what is declared
+RecordPlace  type  A place in every record, for what one package is given for that record as it starts and needs at each call: the readers registered with it, the handles it is bound with.
+recordPlace  function  Returns a new place, empty in every record.
+startingAt  function  Takes the record kernel and a place, and returns what is kept there, `null` for nothing, while startup lasts.
+keepAt  function  Takes the record kernel, a place and what is to be kept there.
+keptAt  function  Takes a record kernel, a hold or a projector, and a place, and returns what is kept there for its record, `null` for nothing.
+openDeclarations  function  Takes the record's own name, under which the kind of edge it registers itself is held (`CITES`), and returns a record kernel in which nothing else is declared.
+declarePackage  function  Takes the record kernel, what a package declares to the store of its name, its scope and its id kinds, and the bundle types it owns, and returns the package's hold, or refuses.
+HoldDeclared  type  What a hold is: its package, that package's scope, and the project it was opened on (`onProject`; `null` for a team-wide package's, and for one not opened yet).
+holdDeclared  function  Takes a package's hold and returns what it is.
+projectorScopes  function  Takes a projector and returns the scopes it was opened on.
+rowKinds  function  Takes a package's hold and returns every row kind registered with its record so far (`registerRowKind`), by which an id is told to be a row's and of which kind.
+DeclaredType  type  A bundle type with the package that owns it and what its owner registered for it: the reader of what its files name, the reader of its focus, and the judges of its restrictions and of its releases, …
+DeclaredCheck  type  A check of the catalog as its owner declared it, with its identity: one the gate runs, and the audit after it, or one the audit alone runs.
+Declared  type  What is declared in a record, for the record alone to ask.
+declaredIn  function  Takes the record kernel, ends its startup and returns what was declared. `kernel/record` calls it at every read and write it serves, so nothing is judged by a declaration made after another was.

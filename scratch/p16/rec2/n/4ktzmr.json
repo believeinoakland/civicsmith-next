@@ -1,0 +1,787 @@
+[
+  {
+    "id": "n3np5ve7y",
+    "package": "4ktzmr",
+    "kind": "requirement",
+    "subject": "j69h1r",
+    "since": "c6b88sc25",
+    "sources": [
+      "c6b88sc25"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:46:22.110Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c6b88sc25",
+    "diff": {
+      "before": {
+        "key": "j69h1r",
+        "parent": "k3t5xz",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An export carries every declared table by its export class, naming what travels without rows",
+        "why": "",
+        "body": "The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.",
+        "status": "current"
+      },
+      "after": {
+        "key": "j69h1r",
+        "parent": "k3t5xz",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An export carries every declared table by its export class, naming what travels without rows",
+        "why": "",
+        "body": "The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c6b88sc25",
+          "reason": "Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/operations/contract.ts",
+          "line": 196,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/operations/src/readings.ts",
+          "line": 9,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/operations/test/declared.test.ts",
+          "line": 16,
+          "declaration": "proposals and what is under way never leave, closed addresses go to administrators alone, and every table that travels has a reading"
+        },
+        {
+          "path": "packages/slice/operations/test/workers/rebuilt.cases.ts",
+          "line": 35,
+          "declaration": "Cases.in a copy put back every act stands as it stood, and what waited for a capture is let go of and gone on with"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nb9q994hh",
+    "package": "4ktzmr",
+    "kind": "requirement",
+    "subject": "v0y95w",
+    "since": "c6b88sc25",
+    "sources": [
+      "c6b88sc25"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:46:22.110Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c6b88sc25",
+    "diff": {
+      "before": {
+        "key": "v0y95w",
+        "parent": "z5v5c4",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there",
+        "why": "",
+        "body": "The operator may put a team's full export back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.",
+        "status": "current"
+      },
+      "after": {
+        "key": "v0y95w",
+        "parent": "z5v5c4",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there",
+        "why": "",
+        "body": "The operator may put a team's copy, complete or reduced, back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c6b88sc25",
+          "reason": "Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/operations/test/workers/rebuilt.cases.ts",
+          "line": 34,
+          "declaration": "Cases.in a copy put back every act stands as it stood, and what waited for a capture is let go of and gone on with"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n59vp8q4c",
+    "package": "4ktzmr",
+    "kind": "requirement",
+    "subject": "c3bj1m",
+    "since": "cf7zm6my7",
+    "sources": [
+      "cf7zm6my7"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T02:47:07.293Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cf7zm6my7",
+    "diff": {
+      "before": {
+        "key": "c3bj1m",
+        "parent": "cs5frs",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Contemporaneity is established by four routes, strongest first",
+        "why": "",
+        "body": "Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.",
+        "status": "current"
+      },
+      "after": {
+        "key": "c3bj1m",
+        "parent": "cs5frs",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Contemporaneity is established by four routes, strongest first",
+        "why": "",
+        "body": "Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date, which is a copy of that same day, in UTC, with the same bytes as the version held; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cf7zm6my7",
+          "reason": "Harvest map §6 item 558 (b) (Bob, 25 December 2026, \"As recommended.\" on q9hz3kaad): how near in time a web archive's copy must be to show which version a link pointed at."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/operations/contract.ts",
+          "line": 1991,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/operations/src/readers.ts",
+          "line": 143,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/operations/test/workers/closing.cases.ts",
+          "line": 154,
+          "declaration": "Cases.only the team's own watch says that an address was watched without a break"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n5ae0wmy8",
+    "package": "4ktzmr",
+    "kind": "flaw",
+    "subject": "StandingWordsItem",
+    "since": "report by w7-operations-contracts 2026-12-25T07:50:40.697Z",
+    "sources": [
+      "report by w7-operations-contracts 2026-12-25T07:50:40.697Z"
+    ],
+    "detail": "What goes wrong: a watch, a request or a sweep can't be expunged whole. `expungeStandingWords` leaves what the act says now, and the addresses stay in its looks, its runs and the log of `slice/looks`; a watch's own address can't be taken out at all. An address that a court ordered removed, or a private person's name typed into one, therefore stays.\n\nWhat it breaks: 2tmbhk and 9vk4q9, by which what may not be held is expunged, its history with it. The same was said of a follow in n115fsra4.\n\nHow sure: stated in the contract, and seen in src/expunge.ts (`saying`, `wordsOfAct`); not run.\n\nWho mends it and when: the job that moves this code into `slice/standing-acts` (wave 7), by `{ whole }` of `StandingWordsItem`, on paper already in docs/engineering/slices/splits/contracts/slice-standing-acts.ts, in the pull request \"The contracts of slice/standing-acts, slice/operations and slice/sweeps, on paper\". It needs `forgetLookWords` of `slice/looks` (403) first.",
+    "state": "open",
+    "at": "2026-12-25T07:50:40.697Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "4ktzmr"
+  },
+  {
+    "id": "npecr7ev7",
+    "package": "4ktzmr",
+    "kind": "flaw",
+    "subject": "standingWordsExpungedUnderHold",
+    "since": "report by w7-operations-contracts 2026-12-25T07:50:41.263Z",
+    "sources": [
+      "report by w7-operations-contracts 2026-12-25T07:50:41.263Z"
+    ],
+    "detail": "What goes wrong: the feed of words expunged under a litigation hold tells the project, the ground, who and when, but not what the hold was asked over. An act of no project reads the same as any hold in the team, so the package that keeps the holds can't tell whose hold it was, nor whom to tell.\n\nWhat it breaks: 5qbxm3, by which an expunging under a hold is told to the hold's placer and the administrators. The same was said of a follow in n78qx3m7p.\n\nHow sure: seen in src/expunge.ts (`tell` writes no `over`); not run.\n\nWho mends it and when: the job that moves this code into `slice/standing-acts` (wave 7), by `over` in the answer, on paper already in docs/engineering/slices/splits/contracts/slice-standing-acts.ts, in the pull request \"The contracts of slice/standing-acts, slice/operations and slice/sweeps, on paper\".",
+    "state": "open",
+    "at": "2026-12-25T07:50:41.263Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "4ktzmr"
+  },
+  {
+    "id": "nka9vbk56",
+    "package": "4ktzmr",
+    "kind": "flaw",
+    "subject": "ActEntry",
+    "since": "report by w7-operations-contracts 2026-12-25T07:50:41.794Z",
+    "sources": [
+      "report by w7-operations-contracts 2026-12-25T07:50:41.794Z"
+    ],
+    "detail": "What goes wrong: turns that passed with no look are written to an act's history only where the alarm takes its next turn. When a member looks first, by `checkNow`, the next turn is counted from that look, and the turns missed before it are told nowhere.\n\nWhat it breaks: sygewt, and what `ActEntry` promises of `not_run`: \"so that no gap in its looks or runs goes unexplained\".\n\nHow sure: seen in the code (`noteMissed` is called in src/consuming.ts alone, while `finish` of src/looking.ts sets `looked_ms` after any look); not run.\n\nWho mends it and when: the job that moves this code into `slice/standing-acts` (wave 7), whose `noteTurn` writes them at every turn taken, on paper already in docs/engineering/slices/splits/contracts/slice-standing-acts.ts, in the pull request \"The contracts of slice/standing-acts, slice/operations and slice/sweeps, on paper\".",
+    "state": "open",
+    "at": "2026-12-25T07:50:41.794Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "4ktzmr"
+  },
+  {
+    "id": "nhdkf31v4",
+    "package": "4ktzmr",
+    "kind": "flaw",
+    "subject": "acceptStanding",
+    "since": "report by w7-operations-contracts 2026-12-25T07:50:42.366Z",
+    "sources": [
+      "report by w7-operations-contracts 2026-12-25T07:50:42.366Z"
+    ],
+    "detail": "What goes wrong, two things. (1) A proposal to watch what is watched already leaves no line in the act's history when a member takes it up, unless the watch stood for an investigation: `askWatch` answers the standing watch and writes nothing. (2) A proposal made to the whole team may be taken up with an edit that names another project, one hidden from the others too. It then leaves everybody's list, and how it was taken up stands only where they can't see it.\n\nWhat it breaks: b386fv (\"the record keeps how it was taken up\"), and what `acceptStanding` promises: \"the uptake is kept in its history\". The second was said of a follow in npsqh258p.\n\nHow sure: seen in the code (`askWatch` of src/watching.ts; `acceptStanding` of src/proposing.ts, which compares the kind and never the project); not run.\n\nWho mends it and when: the first, the job that moves this code into `slice/standing-acts`, by `standAsked`; the second, the job of `slice/sweeps`, which refuses another project `project_unknown` (both wave 7), on paper already in docs/engineering/slices/splits/contracts/, in the pull request \"The contracts of slice/standing-acts, slice/operations and slice/sweeps, on paper\".",
+    "state": "open",
+    "at": "2026-12-25T07:50:42.366Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "4ktzmr"
+  },
+  {
+    "id": "naj2pg6qt",
+    "package": "4ktzmr",
+    "kind": "flaw",
+    "subject": "NotRunning",
+    "since": "report by w7-operations-contracts 2026-12-25T07:50:42.854Z",
+    "sources": [
+      "report by w7-operations-contracts 2026-12-25T07:50:42.854Z"
+    ],
+    "detail": "What goes wrong: the outcome of a turn is written on the act without asking whether the act still stands as it did when the turn began. Where it was stopped and set going again, or taken over by another member, while the look went on, the new standing's first turn is put off by a whole interval, or the act is said not to run for want of a browser (`browser_unread`) that was the former member's.\n\nWhat it breaks: what `NotRunning` promises, why an act doesn't run now, and 4ktzmr: an act set going looks as its new member asked.\n\nHow sure: seen in the code (`finish` of src/looking.ts updates the row by the act's id alone, after its fetches were waited for); not run. It takes a stop or a taking over in the seconds a look lasts.\n\nWho mends it and when: the job that moves this code into `slice/standing-acts` (wave 7), whose `noteTurn` takes whose turn it was (`TurnOf`), on paper already in docs/engineering/slices/splits/contracts/slice-standing-acts.ts, in the pull request \"The contracts of slice/standing-acts, slice/operations and slice/sweeps, on paper\".",
+    "state": "open",
+    "at": "2026-12-25T07:50:42.854Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "4ktzmr"
+  },
+  {
+    "id": "n62a6ha0b",
+    "package": "4ktzmr",
+    "kind": "requirement",
+    "subject": "d9hd76",
+    "since": "c2spkwej8",
+    "sources": [
+      "c2spkwej8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:58:15.926Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2spkwej8",
+    "diff": {
+      "before": {
+        "key": "d9hd76",
+        "parent": "qwqfex",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A consumer's work: its order, its cost and what it shows",
+        "why": "",
+        "body": "How a consumer orders work that exceeds its batch, what a consumer may never pretend, what its running shows and to whom, which clocks hang on the alarm, and what a consumer costs a team.",
+        "status": "current"
+      },
+      "after": {
+        "key": "d9hd76",
+        "parent": "qwqfex",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A consumer's work: its order, its cost and what it shows",
+        "why": "",
+        "body": "How a consumer orders work that exceeds its batch, what a consumer may never pretend, what its running shows and to whom, which clocks hang on the alarm, and what a consumer costs a team.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2spkwej8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 624 (a session, under Bob's delegation). Operations' family, by its contracts on paper (pull request #573): the entries say what slice/standing-acts, slice/operations and slice/sweeps each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nbdxxkz0a",
+    "package": "4ktzmr",
+    "kind": "requirement",
+    "subject": "p4vkeh",
+    "since": "c2spkwej8",
+    "sources": [
+      "c2spkwej8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:58:15.926Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2spkwej8",
+    "diff": {
+      "before": {
+        "key": "p4vkeh",
+        "parent": "b4pppj",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A sweep's run",
+        "why": "",
+        "body": "How far a sweep reaches, when it does not run, what a run does, and what a member can read of its runs.",
+        "status": "current"
+      },
+      "after": {
+        "key": "p4vkeh",
+        "parent": "b4pppj",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A sweep's run",
+        "why": "",
+        "body": "How far a sweep reaches, when it does not run, what a run does, and what a member can read of its runs.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2spkwej8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 624 (a session, under Bob's delegation). Operations' family, by its contracts on paper (pull request #573): the entries say what slice/standing-acts, slice/operations and slice/sweeps each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "ndhgz3kmj",
+    "package": "4ktzmr",
+    "kind": "requirement",
+    "subject": "p6zpr9",
+    "since": "c2spkwej8",
+    "sources": [
+      "c2spkwej8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:58:15.926Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2spkwej8",
+    "diff": {
+      "before": {
+        "key": "p6zpr9",
+        "parent": "b4pppj",
+        "pos": 3,
+        "kind": "group",
+        "standing": "settled",
+        "title": "What a sweep is, and who puts it in force",
+        "why": "",
+        "body": "What a sweep names, where what it brings in lands, and the doors by which it is ratified, changed and taken out of force.",
+        "status": "current"
+      },
+      "after": {
+        "key": "p6zpr9",
+        "parent": "b4pppj",
+        "pos": 3,
+        "kind": "group",
+        "standing": "settled",
+        "title": "What a sweep is, and who puts it in force",
+        "why": "",
+        "body": "What a sweep names, where what it brings in lands, and the doors by which it is ratified, changed and taken out of force.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2spkwej8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 624 (a session, under Bob's delegation). Operations' family, by its contracts on paper (pull request #573): the entries say what slice/standing-acts, slice/operations and slice/sweeps each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nmf4hxn43",
+    "package": "4ktzmr",
+    "kind": "requirement",
+    "subject": "tc3xdf",
+    "since": "c2spkwej8",
+    "sources": [
+      "c2spkwej8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:58:15.926Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2spkwej8",
+    "diff": {
+      "before": {
+        "key": "tc3xdf",
+        "parent": "h5045t",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Every field of a request or sweep has a bounded grammar, and a field a member reads is shown only as quoted data",
+        "why": "",
+        "body": "Every field of a request or sweep has a bounded grammar checked at the write. A field a member reads is shown only as quoted data, so a record can never carry text that a screen or an exported slate would treat as an instruction.",
+        "status": "current"
+      },
+      "after": {
+        "key": "tc3xdf",
+        "parent": "h5045t",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Every field of a request or sweep has a bounded grammar, and a field a member reads is shown only as quoted data",
+        "why": "",
+        "body": "Every field of a request or sweep has a bounded grammar checked at the write. A field a member reads is shown only as quoted data, so a record can never carry text that a screen or an exported slate would treat as an instruction.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2spkwej8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 624 (a session, under Bob's delegation). Operations' family, by its contracts on paper (pull request #573): the entries say what slice/standing-acts, slice/operations and slice/sweeps each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/operations/CLAUDE.md",
+          "line": 16,
+          "declaration": "package"
+        },
+        {
+          "path": "packages/slice/operations/contract.ts",
+          "line": 957,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/operations/contract.ts",
+          "line": 976,
+          "declaration": "FieldFault"
+        },
+        {
+          "path": "packages/slice/operations/contract.ts",
+          "line": 1015,
+          "declaration": "FieldsRefused"
+        },
+        {
+          "path": "packages/slice/operations/contract.ts",
+          "line": 1020,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/operations/contract.ts",
+          "line": 1040,
+          "declaration": "RequestFields"
+        },
+        {
+          "path": "packages/slice/operations/contract.ts",
+          "line": 1145,
+          "declaration": "SweepFields"
+        },
+        {
+          "path": "packages/slice/operations/contract.ts",
+          "line": 1664,
+          "declaration": "DueAct"
+        },
+        {
+          "path": "packages/slice/operations/src/fields.ts",
+          "line": 89,
+          "declaration": "requestFaults"
+        },
+        {
+          "path": "packages/slice/operations/src/fields.ts",
+          "line": 112,
+          "declaration": "sweepFaults"
+        },
+        {
+          "path": "packages/slice/operations/test/workers/requesting.cases.ts",
+          "line": 171,
+          "declaration": "Cases.every fault of a request's fields is told, each by its field and place, and nothing is planted"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nmwjpwrxa",
+    "package": "4ktzmr",
+    "kind": "requirement",
+    "subject": "dmsfv8",
+    "since": "c2spkwej8",
+    "sources": [
+      "c2spkwej8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:58:15.926Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2spkwej8",
+    "diff": {
+      "before": {
+        "key": "dmsfv8",
+        "parent": "h5045t",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A request's addresses and a sweep's source constraints are explicit allowlists of origins",
+        "why": "",
+        "body": "The addresses of a named request and the source constraints of a sweep are explicit allowlists of origins, on public hosts only. An address given in either scheme, http or https, names both.",
+        "status": "current"
+      },
+      "after": {
+        "key": "dmsfv8",
+        "parent": "h5045t",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A request's addresses and a sweep's source constraints are explicit allowlists of origins",
+        "why": "",
+        "body": "The addresses of a named request and the source constraints of a sweep are explicit allowlists of origins, on public hosts only. An address given in either scheme, http or https, names both.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2spkwej8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 624 (a session, under Bob's delegation). Operations' family, by its contracts on paper (pull request #573): the entries say what slice/standing-acts, slice/operations and slice/sweeps each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/operations/CLAUDE.md",
+          "line": 13,
+          "declaration": "package"
+        },
+        {
+          "path": "packages/slice/operations/contract.ts",
+          "line": 228,
+          "declaration": "ActId"
+        },
+        {
+          "path": "packages/slice/operations/contract.ts",
+          "line": 233,
+          "declaration": "ActId"
+        },
+        {
+          "path": "packages/slice/operations/contract.ts",
+          "line": 988,
+          "declaration": "FieldFault"
+        },
+        {
+          "path": "packages/slice/operations/contract.ts",
+          "line": 1039,
+          "declaration": "RequestFields"
+        },
+        {
+          "path": "packages/slice/operations/contract.ts",
+          "line": 1144,
+          "declaration": "SweepFields"
+        },
+        {
+          "path": "packages/slice/operations/src/address.ts",
+          "line": 13,
+          "declaration": "keyOf"
+        },
+        {
+          "path": "packages/slice/operations/src/fields.ts",
+          "line": 64,
+          "declaration": "Faults.addresses"
+        },
+        {
+          "path": "packages/slice/operations/src/readers.ts",
+          "line": 35,
+          "declaration": "coversOf"
+        },
+        {
+          "path": "packages/slice/operations/test/workers/requesting.cases.ts",
+          "line": 116,
+          "declaration": "Cases.a redirect off a request's hosts is not followed, and its target is shown"
+        }
+      ]
+    }
+  },
+  {
+    "id": "npkjmhp06",
+    "package": "4ktzmr",
+    "kind": "requirement",
+    "subject": "h5045t",
+    "since": "c2spkwej8",
+    "sources": [
+      "c2spkwej8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:58:15.926Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2spkwej8",
+    "diff": {
+      "before": {
+        "key": "h5045t",
+        "parent": "b4pppj",
+        "pos": 5,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Constraints that are security controls",
+        "why": "",
+        "body": "The constraints on requests and sweeps that are security controls: allowlists of origins, the breadth budget and backlog ceiling, bounded fields, and collected material read only as data.",
+        "status": "current"
+      },
+      "after": {
+        "key": "h5045t",
+        "parent": "b4pppj",
+        "pos": 5,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Constraints that are security controls",
+        "why": "",
+        "body": "The constraints on requests and sweeps that are security controls: allowlists of origins, the breadth budget and backlog ceiling, bounded fields, and collected material read only as data.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2spkwej8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 624 (a session, under Bob's delegation). Operations' family, by its contracts on paper (pull request #573): the entries say what slice/standing-acts, slice/operations and slice/sweeps each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nr2m970fa",
+    "package": "4ktzmr",
+    "kind": "requirement",
+    "subject": "4ktzmr",
+    "since": "c2spkwej8",
+    "sources": [
+      "c2spkwej8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:58:15.926Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2spkwej8",
+    "diff": {
+      "before": {
+        "key": "4ktzmr",
+        "parent": "hdn4pz",
+        "pos": 4,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/operations`: standing intake: monitoring and sweeps",
+        "why": "",
+        "body": "Standing intake: monitoring addresses the team relies on, named requests, and sweeping listing pages, a sweep put in force by a project owner; and the pause that stops every unattended fetch. It is how documents keep arriving for every dimension.",
+        "status": "current"
+      },
+      "after": {
+        "key": "4ktzmr",
+        "parent": "hdn4pz",
+        "pos": 4,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/operations`: watched addresses and named requests",
+        "why": "",
+        "body": "Monitoring addresses the team relies on, and named requests: which addresses an act asks, each look and what it found, and what is news. It proposes for watching the sources that nobody watches, and watches those of an investigation. It is how documents keep arriving for every dimension. That an act stands and runs, and the pause, are `slice/standing-acts`'.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2spkwej8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 624 (a session, under Bob's delegation). Operations' family, by its contracts on paper (pull request #573): the entries say what slice/standing-acts, slice/operations and slice/sweeps each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/operations/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nsyap5815",
+    "package": "4ktzmr",
+    "kind": "requirement",
+    "subject": "xnzykp",
+    "since": "c2spkwej8",
+    "sources": [
+      "c2spkwej8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:58:15.926Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c2spkwej8",
+    "diff": {
+      "before": {
+        "key": "xnzykp",
+        "parent": "b4pppj",
+        "pos": 1,
+        "kind": "group",
+        "standing": "settled",
+        "title": "What may be fetched unattended",
+        "why": "",
+        "body": "What authorizes the instance to fetch when nobody is asking, the two forms of standing intent, what unattended work may create, and who may pause it.",
+        "status": "current"
+      },
+      "after": {
+        "key": "xnzykp",
+        "parent": "b4pppj",
+        "pos": 1,
+        "kind": "group",
+        "standing": "settled",
+        "title": "What may be fetched unattended",
+        "why": "",
+        "body": "What authorizes the instance to fetch when nobody is asking, the two forms of standing intent, what unattended work may create, and who may pause it.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c2spkwej8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 624 (a session, under Bob's delegation). Operations' family, by its contracts on paper (pull request #573): the entries say what slice/standing-acts, slice/operations and slice/sweeps each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  }
+]

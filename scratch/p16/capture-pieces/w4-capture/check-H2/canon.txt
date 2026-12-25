@@ -1,0 +1,275 @@
+047g5p  rule · settled   Re-capturing a held document creates an observation, not a new document
+  in: The work › Intake and capture › One capture, one home › Re-capture and duplicates (sh2gpe): What re-capturing a held document produces, how duplicates are detected, and how corroboration is counted.
+  | Re-capturing a document the record already holds is the normal case. It creates no new document and no new register entry. It creates an observation.
+
+0904w6  rule · settled   A fetch from an alternative source counts as a re-fetch for monitoring
+  in: The work › Intake and capture › Fetching › The archive fallback (kt9tqa): When the system falls back to a web archive, what an archive's copy attests, and how it is recorded.
+  | A fetch from an alternative source counts as a re-fetch for monitoring.
+
+1a42tc  design · settled   The intake package keeps a capture as evidence at once, and releases it to use only after a verdict
+  in: Architecture › The capture boundary (1815qk): What crosses into the record at capture, and how.
+  why: A malicious file sent to a team is itself evidence, and a scanner outage must not stop all intake; the old order was right about evidence and wrong about use.
+  | A source feeds capture, which hashes and stores the bytes and writes a receipt to the provenance register at once. The receipt queues a file safety scan. Only a clear verdict releases the document across a gate to acquisition, where it is read and comes into use as content, in search and in cases. A threat found, or no verdict, leaves the bytes held as evidence and out of use. No scan deletes anything. The cost is latency between capture and first use.
+
+1aq6vs  rule · settled   The address is stored in normalized form beside the raw form, never in place of it
+  in: The work › Intake and capture › A captured page: its links and its display › Outbound links (dxvfy8): How each outbound link of a captured page is classified, kept and resolved.
+  | The address is stored in normalized form beside the raw form, never in place of it.
+
+1zj258  rule · settled   Captures still held are listed per member and per project, each with its age, and never notified
+  in: The work › Intake and capture › Release, set-aside and redaction › Captures still held, and the list members work from (rnb7d1): The list of captures still held, what a member may do from it, and a set-aside that another member's question depends on.
+  | Captures still held are listed per member and per project, showing only what the viewer may see, each with its age. Nothing about them is ever notified. What a capture was made for, a question or a project, is kept apart from the document and told only to a caller who may see that question or project.
+
+25dvvb  rule · settled   Material unlawful to possess is met by discovery and action, never by pre-screening
+  in: The work › Intake and capture › Admission (rzm1jd): What the store may hold, and the one exception, law. Admission is by honest provenance; relevance is never a criterion.
+  | The one exception to admission is law: material unlawful to possess. It is met by discovery and then action, never by pre-screening. Good-faith receipt and examination are not the offense; knowing retention after discovery is.
+
+2kmeh7  rule · provisional   Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
+  in: The work › Intake and capture › File safety › The capture gate (rz2dje): Capture is unconditional; use waits for a file safety verdict.
+  | Nothing captured is profiled, digested beyond its identity hash, read or extracted until it has a clear file safety verdict. The identity hash is part of capture itself and is computed at once. Completing the capture is not use: finding a page's parts so they can be fetched, cutting an archive into its files, choosing which part of a public register's file to keep, and file safety's own checks run before the verdict and give out no content.
+
+2tmbhk  rule · settled   Expunging reaches history and its manifest, leaving a tombstone
+  in: Common ground › The record › Expunging (hh252g): How a record is removed, and what remains of it.
+  | An expunging removes the expunged rows from live state and from history and its manifest, and leaves the tombstone in their place. Past published editions still stand.
+
+2x4bv8  design · settled   Why the evidence is shared and the thinking is not
+  in: Common ground › The record › Sight, confidentiality and the fence › The shared evidence and a project's thinking (cn14h7): Compartmenting the evidence would fracture the thing the record exists to be. The record is global and a project is a focus on it: the evidence stays shared, and what a project fences is its thinking.
+  why: Hiding the evidence would break the record; hiding the looking protects the project.
+  | A capture, a passage or a reading produced inside a hidden project stays in the shared record and in every count of it. What is withheld from outsiders is the fact that the project looked: the attribution, the project's references and anything that would let a member infer the project from a number or a gap.
+
+32mpwv  rule · settled   A publisher's withdrawal is a separate axis from the lifecycle state
+  in: Common ground › The record › One write path and its checks › State (n8p526): A state a machine cannot check, or one that walks back, would let the record claim more than it supports. Each type's state is a legal value of its state machine; transitions are recorded with their reasons, one-way where the machine says so, and authored by a member where they bind. Retirement ends citability; a publisher's withdrawal does not.
+  why: That a publisher withdrew or changed a document is itself evidence, and does not undo what the team holds.
+  | A publisher's withdrawal or change of a document is a separate axis from the team's lifecycle state. It is recorded beside the state, both versions are kept, and the item stays citable.
+
+3d7khy  rule · settled   When bytes are removed from one home, what another home's readers are told depends on the ground
+  in: The work › Intake and capture › Release, set-aside and redaction › Redaction and expunging (veadnc): How a redaction is made and the original kept, and who acts when material that may not be held is discovered.
+  why: Material that may not be held must not stay in silence in another home; a confidence must not be told by the notice of its removal.
+  | The same bytes may be held in more than one home. When they are removed from one on the confidential ground, only those who could see the removed document are told that it was removed. On the other three grounds, whoever may act on a document that still holds the bytes is told the ground and the date, and nothing else of the removed document: not that it was limited, to which projects, or who brought it in or removed it.
+
+3ztv17  rule · settled   The system creates a capture record only from named standing intent, and only as held
+  in: The work › Intake and capture › What every submission carries (agzv4n): What a submission carries, the one path by which it is admitted, and the routes by which a document arrives.
+  | The system creates a capture record only from named standing intent, always held, never anything else and never higher. Unattended, that standing intent is a named request or a ratified sweep, a member's follow or watch, or the team's standing watch of each policy it holds whose text came from a public address. Elevation, release, disposition and distribution are member acts, whatever surface records them. No actor class creates an action mechanically; an action begins as a member's decision.
+
+4wqggq  rule · settled   A captured page that is only an application shell is "looked, indeterminate", never present
+  in: The work › Finding › Absence and looks › What a look may record (c5a5rz): It is what lets a look that found nothing count as a finding, and stops a silence that cost nothing from being read as one. What a look must carry to be recorded, the states it may and may not claim, and what stays open about them.
+  | A captured page that is only an application shell is "looked, indeterminate". It never reads as present.
+
+57kkxv  rule · settled   An upload is one capture under the digest of the whole file
+  in: The work › Intake and capture › Received material: uploads and the doorbell › Uploads (nrp3hh): What an upload requires, and how it is named and recorded.
+  | An upload is one capture under the digest of the whole file, however many parts it is held in.
+
+61jach  rule · provisional   A rendered capture's completeness is stated apart from its grade
+  in: The work › Intake and capture › A captured page: its links and its display › Capturing a page so it can be shown (9ya2x2): How a page's supporting files are captured, and the derived copy that shows it as it looked.
+  | Completeness of a rendered capture is stated apart from its grade.
+
+72kdx3  rule · settled   A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  in: The shared evidence and a project's thinking
+  | A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may open it to the team later; nobody else can. Material fetched from a public source is never limited this way.
+
+78jct7  rule · settled   A new capture of the same address is a new document, and its passages are new content
+  in: The work › Content and extraction › Content: the unit the record points at › Identity and lifetime (edp59j): How a piece of content gets its identity, when it comes into being, and what happens to it when its capture is read again or captured anew.
+  | A new capture of the same address with different bytes is a new document, and its passages are new content. The documents captured at one address are its versions, and whether a newer one is held is read from the address's history, never from a later version of one document. "The same passage across versions" is a derived relation between two pieces of content. Whether the new copy differs in more than its machinery is judged afterwards, by the stable digest; one that does not is marked as repeating the earlier document, and is not counted as newer.
+
+8399w9  convention · settled   Capture grade
+  in: The work › Intake and capture › Capture grades (sg21ja): The capture grade: how faithfully the team obtained its copy, what each grade permits, and how a grade changes. The grades of the record as a whole, and their ceilings, are in the common ground.
+  | The capture grade is how faithfully and verifiably the team obtained its copy: A, B or C. It grades the copy, never the source and never the information.
+
+8rmqvz  rule · settled   The unredacted original stays in the team as it is, and only the redacted copy leaves
+  in: Redaction and expunging
+  why: It is the rule already held for photos and members' files, and it never makes a team destroy its own evidence.
+  | When a document is redacted, the original stays in the team's copy as it is, seen by whoever could already see it. Only the redacted copy leaves the team. The private detail can still be read inside the team, and it goes along in a full copy of the team's record. Material that may not be held at all can still be removed for good. The redacted copy is an ordinary capture with its own hash and a derivation record in its provenance.
+
+9vj5qy  rule · settled   A pacing refusal is a fact about the team's copy, never about the source
+  in: The work › Intake and capture › Fetching › Who fetches, and how a fetch presents itself (pjbs0x): What directs a fetch, how each fetch presents as the act of the member behind it, pacing, and what a refusal means.
+  | A pacing refusal is a fact about the team's copy, never about the source. "Unreachable" is a property of a host and a route together.
+
+ah7554  rule · settled   A shell with stable bytes and absent content is "unwatchable", and a check on a shell grades no change
+  in: The work › Content and extraction › Document profile and extraction › Change between captures (dwprqp): How the record assesses change between two captures of one address: one entry point in layers, the trail, confirmations, how an outcome is graded, and the shared catalog of change kinds. Monitoring itself, and what ages an expectation, belong to Standing intent and monitoring.
+  | A shell whose bytes are stable and whose content is absent is "unwatchable", and the record says so. A check on a shell grades no change, whether its bytes moved or not. A shell address that is gone still reads as removed.
+
+b1pq6n  rule · settled   A threat found, or no verdict, leaves the bytes held as evidence and out of use
+  in: The capture gate
+  | A threat found, or no verdict, leaves the bytes held as evidence and out of use. When there is no verdict, including when the scanner is down, the member is told why.
+
+ceh9dm  rule · settled   A question the viewer may not see is withheld whole from the list
+  in: Captures still held, and the list members work from
+  | A question the viewer may not see is withheld whole from that list: no title, no asker, no count.
+
+d5fzkw  convention · settled   Source and disclosure
+  in: Common ground › The parties › People who are not members, and the inbox › A source's history (856vn7): A source's identity is not a setting: it is a ladder read from who has learned what, and how. The person behind material given to the team, and the dated history of what is known about them.
+  why: Names the person behind a given capture, and the unit of what is known of them.
+  | A source is the person behind a capture that was given to the team, not fetched. A disclosure is one dated entry in a source's history: what was revealed, how, to whom it is known, with its evidence.
+
+d5kpaf  rule · settled   An expunging leaves a tombstone, never the content
+  in: Expunging
+  why: The fact and authority of a removal must stay visible even though the material is gone.
+  | An expunging leaves a tombstone carrying what was affected (table and key), the ground, the order or demand kind where the ground needs one, the member, and the instant, and never the content. Tombstones are append-only and are never removed by purge or by another expunging. A gap in history with no tombstone remains a violation.
+  open questions: 1
+
+d69vjg  rule · settled   Bytes the record already holds produce no new document; the upload is a second sighting
+  in: Uploads
+  | Bytes the record already holds produce no new document. The upload is recorded as a second sighting.
+
+dcw5xt  rule · settled   An id carries no count and is never issued again
+  in: Common ground › The record › Sight, confidentiality and the fence › What a count, an id or a link may disclose (804c3j): A number or a gap can disclose a hidden project as surely as its name. Counts, ids and reverse links are taken through the caller's own sight.
+  why: A sequential id would let a caller count what they cannot see.
+  | An id for anything some caller may be refused sight of (a project, a case, a draft, a review copy, a task) carries no count. It is drawn at random, and once drawn is never issued again, whatever is later purged.
+
+djfzcv  rule · settled   Structured content travels as a normalized dataset with that dataset's content hash
+  in: What every submission carries
+  | Where a document yields structured content, the submission carries the normalized dataset with its content hash. The hash is over the normalized dataset, never the raw capture. A document with no structured content hashes its canonical text extraction.
+
+e395cv  design · settled   An information item's source status
+  in: Re-capture and duplicates
+  why: A source that changes or disappears is itself evidence, kept on its own axis.
+  | A second axis, kept by change detection: unchanged, modified, removed. Removed is set after a confirmation window and flagged as possible concealment.
+
+e7qaa1  rule · settled   What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  in: The work › Intake and capture › One capture, one home › The register (0ccn8m): How bytes are registered to one home, and what is said when held bytes cannot be established.
+  | What cannot be established about held bytes is stated as undetermined with its reason. It is never answered "new" or "missing", and never repaired by guess.
+
+eamk94  rule · provisional   A paid-service result is capped one rank below a public capture of the same page
+  in: Common ground › The parties › People who are not members, and the inbox › Consent and the protection of a source (jgdprv): The team is never the first to make a detail about a source more public. What may be shown about a source, how a source consents or withdraws, how what is held of a source is locked in a team's copy, and what is never logged.
+  why: The rule that such a result is cited at a lower grade needs a size, and one rank is the least that keeps it.
+  | A result from a paid or account-gated service is capped one rank below the grade a public capture of the same page would have. At the lowest grade it stays there.
+
+ebkgzt  rule · settled   Redaction produces a derived document that removes data, logged by class and reason
+  in: Redaction and expunging
+  | Redaction produces a derived document, never an edit in place. It removes data and does not mask it. Every redaction is logged by class and reason, so the released document declares what was withheld and why.
+
+etn4a5  rule · settled   Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  in: Redaction and expunging
+  | Expunge is a named member's act, under the same authority as release and redaction. On discovery, the authorized member takes prompt recorded action, including any legally required reporting. Silent retention is never the answer.
+
+f79d4s  rule · settled   Fetches are of public hosts, over https wherever the site offers it
+  in: Who fetches, and how a fetch presents itself
+  why: Some public bodies' older sites offer only http, and an honest, lower-graded copy serves a member better than none.
+  | Fetches are of public hosts only, and over https wherever the site offers it. Where a site offers only http, the system fetches it so, and the capture states that the connection was unprotected: anyone between the site and the system could have changed the page unseen. Such a capture is graded no higher than a public archive's copy. Asking a timestamp authority is not a fetch: it sends a digest and nothing else, and the answer is a signed token checked against that digest, so an authority that offers no https may be asked without it.
+
+g38qjw  rule · provisional   The change feed is emitted from the first version
+  in: Architecture › Storage and scale › What the split asks of the kernel contracts (azre2v): The store, the record and authority each promise something about scope; if those promises are written for one database, every package built on them is reopened when level 2 arrives. What the kernel's contracts promise so that the record can be split without any package noticing. The package entries implement these.
+  why: It is the only thing a later engine, of any kind, can be fed from.
+  | The change feed is emitted from the first version.
+
+h8jsex  rule · settled   A capture with receipts by more than one route takes the strongest grade among them
+  in: Capture grades
+  | When a capture has receipts by more than one route, its grade is the strongest of them. A later fetch of bytes first received by upload writes its own receipt beside the first.
+
+hdw49z  rule · settled   The wait for a scan has no promised length, and the document says that it is waiting and since when
+  in: The capture gate
+  | A capture's scan is queued at capture and starts at the next firing. No length is promised for the wait; the document says that it is waiting for its check and how long it has waited.
+
+j2vacr  rule · settled   A detected change or removal sets the source's status and flags everything that cites the document
+  in: The work › Standing intent and monitoring › What monitoring finds: a change, a removal or a move (5p0ksf): What a detected change sets off, how a removal is confirmed and a move recorded, how change is detected by kind of source, and the remedy for a shell captured in place of a document.
+  | A detected change or removal sets the source's status and raises a re-evaluation flag on everything that cites the document.
+
+j59hcx  rule · settled   A capture's grade note is shown whole, once, when the capture completes
+  in: Captures still held, and the list members work from
+  why: A member forms a belief about a capture when it arrives, so its grade is told then, at the act, once.
+  | When a capture completes, its grade note is shown whole, once. A capture that completes later and unattended, such as a bulk capture or one the assistant requested, carries the note on the completed capture and on its queue item.
+
+jgsbj4  rule · settled   The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+  in: The work › Intake and capture › Received material: uploads and the doorbell › The doorbell: knocks and pulling (qfhazf): The one route in that needs no account, what a knock may change, and how a member pulls one into the record.
+  | The knocker's note travels with the capture, labeled as the knocker's words and never as evidence of its truth. The knocker's contact detail stays in the inbox, readable by members, and never enters the record or any publication.
+
+jv4qyf  rule · settled   Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
+  in: Change between captures
+  why: This layer produces most of the record's evidence about a watched source.
+  | Identical bytes are recorded as a confirmation. This layer is not a shortcut; it produces most of the record's evidence about a watched source. "Nothing changed" is dated first-party evidence and is stored.
+
+kdt899  rule · settled   What arrives at the doorbell is material, never an act
+  in: The doorbell: knocks and pulling
+  | What arrives is material, never an act. A knock writes one inbox row and its bytes, and changes nothing else. Its worst case is by construction a full inbox.
+
+m3nb22  rule · settled   A count is a disclosure
+  in: What a count, an id or a link may disclose
+  why: Creating or changing a hidden project must leave an outsider's answers unchanged.
+  | A count is a disclosure. Every count, ranking, page limit and tally served to a member is taken through that member's own sight, so creating or changing a hidden project leaves an outsider's answers unchanged. One thing is told whole: that a budget the whole team shares is spent, to whoever asks to use it, and never what spent it.
+
+mqs8ht  rule · settled   A failed supporting file is recorded as failed
+  in: Capturing a page so it can be shown
+  | A failed supporting file is recorded as failed. It is part of what the source served that day.
+
+mxjzg3  rule · settled   A load-bearing Grade B whose co-attestation failed is never refused outright
+  in: Capture grades
+  | A load-bearing Grade B whose co-attestation failed is never refused outright. Co-attestation is a timestamp, and an archive's copy where the document came from an address; it failed where either one is missing. Before signing, the system retries; an archive is asked again only where the member or the team's setting asked for one. If it is still missing, the owner proceeds only by an attributed acknowledgment with a reason, the case marks the document "self-attested only", and the capturing member may add a signed account of the capture.
+
+n6erg1  rule · settled   The formats: SHA-256, RFC 3161 timestamps, WARC or WACZ, public archives and documented plain JSON
+  in: The work › Intake and capture › Attestation and independent verifiability (q08nmn): What the team's own receipt and hash prove, the two co-attestations it requests at capture, and how anyone verifies a distributed work product without Civicsmith's tools.
+  | Hashes are SHA-256. Timestamps are RFC 3161 tokens. Grade A web captures are WARC or WACZ. Co-archives are public archives anyone can visit. Manifests and provenance are documented plain JSON.
+
+p8n46s  rule · settled   Verifying a captured item is a named member's act
+  in: State
+  why: Derived things inform; authored acts bind. Only a member can vouch for an item.
+  | Moving a captured item to verified is a named member's authored act, never a system or AI identity. Material taken in by a sweep lands at the lowest state and no higher; a member ratifies it document by document.
+
+pv4be6  rule · settled   A paid or account-gated result is marked only by its capturer
+  in: Consent and the protection of a source
+  why: No machine may take such material, and what a member searched for is not recorded.
+  | A result from a paid or account-gated service is marked only by the member who captured it, on their own account. No machine may mark one, nothing is taken in bulk, and what the member searched for is not recorded. Such a result is cited at a lower grade than a public capture of the same page. So the address of such a result is kept without what follows the path, and where the path itself holds the words searched for, the member cuts it back; a mark made after the capture takes them out of every place that kept the address for an arrival that was the member's own or came signed in. A lead, a reason or a looker's words are such a place where they are the address and nothing more; a sentence a member wrote that holds it stays until its author expunges it. Another member's public capture of the same address keeps it, and the member who marks is told. A result whose address was cut back is not saved to a public archive, and says why.
+
+rwrmga  rule · settled   Every submission carries its classification and its criticality
+  in: What every submission carries
+  | Every submission carries its classification (fact, analysis or judgment) and its criticality (crucial or supporting). A work product received from another team is analysis by rule, never fact.
+
+s4ekap  rule · settled   Byte-identical content is corroboration on the one entry, never a second review item
+  in: Re-capture and duplicates
+  | Byte-identical content is corroboration on the one entry, never a second review item.
+
+s4na5x  rule · settled   A file inside a captured archive is part of that archive, not derived from it
+  in: The work › Intake and capture › Files inside a captured archive (5gt6dr): How the files inside a captured archive are filed, graded and held.
+  | A file inside a captured archive is part of that archive, not derived from it.
+
+tkead5  rule · settled   Every submission carries the bytes as obtained and, per document, its provenance
+  in: What every submission carries
+  | Every submission, from the system or a member, carries the bytes as obtained, and per document: the locator, the authority, the instant of retrieval in UTC, the capture method, and the capturing actor's class.
+
+v4374t  rule · settled   A shell is recognized and not captured as evidence
+  in: The work › Content and extraction › Document profile and extraction › Fidelity of a rendition (bva6ac): What the record can claim about showing a capture, who judges which parts a render needs, and the client-rendered shell, which any stack can serve.
+  | A shell is recognized and not captured as evidence. Capture judges it and asks for the page to be rendered. Content rendered in a browser is the content and must be captured at the same grade. A page that could not be rendered is recorded as looked at and indeterminate.
+
+vpss8v  rule · settled   Capture is unconditional: the bytes are hashed, stored and receipted at once
+  in: The capture gate
+  why: A hostile file sent to a team is itself evidence.
+  | Capture is unconditional. The bytes are hashed, stored and receipted at once, whatever a scan may later find.
+
+vxq35y  rule · settled   A capture from the publisher and a capture through an archive are versions of one document
+  in: The archive fallback
+  | A capture from the publisher and a capture through an archive are versions of one document. Each capture records the document's address and the address actually fetched, and each observation records which source it came through.
+
+wb1a0r  convention · settled   Observation
+  in: Re-capture and duplicates
+  | An observation is a dated note that a source was still serving the same bytes. It is not a second capture. The word is used in other senses elsewhere.
+
+xpn043  rule · settled   A member is told in one sentence that the document is already held, and never asked to adjudicate it
+  in: Re-capture and duplicates
+  | The member is told in one sentence that the document is already in the record and the source is still publishing the same thing. They are never asked to adjudicate it.
+
+xrm1nx  rule · settled   On every change both versions are kept, and a newer copy never replaces an earlier one
+  in: What monitoring finds: a change, a removal or a move
+  | On every change both versions are kept as evidence. A newer copy is filed beside every earlier one and never replaces it. Raw bytes are never rewritten.
+
+xxbrrr  rule · settled   Every capture is queued for scanning from its receipt, each file cut from an archive as its own
+  in: The work › Intake and capture › File safety › What file safety never changes (sg8dbs): What a scan may never touch, what is scanned, and how a verdict is recorded and read.
+  | Every capture is queued for scanning from its receipt, including each file cut from an archive, which is scanned, graded, held and released as its own file.
+
+y3v11t  rule · settled   A canonical id is assigned at creation and never changes
+  in: Common ground › The record › One write path and its checks › Identity (9d70sm): Everything that points at an object points at its id, so an id that changed or was reused would break every reference. Every bundle's canonical id: how it is assigned, what it is, what its parts promise, and what may never be done with it.
+  why: An id that changed would break every reference and every published pin that names it.
+  | Every bundle has a canonical id, assigned at creation and immutable for the life of the object, including after retirement.
+
+yyjr09  use-case · settled   Classify material as fact, analysis or judgment
+  in: Experience › Audiences and use cases › Use cases: analyzing what is held › Concluding, setting aside and hunches (stpjxv): Concluding with a falsifier, withdrawing, reopening, setting aside, hunches, and the classification of material.
+  | **Who:** a member.
+  | 
+  | **When:** During analysis, before publication.
+  | 
+  | **Goal:** Keep facts, analysis and judgment separate so each is treated correctly.
+  | 
+  | **Outcome:** A classification that travels with the data.
+
+zefg95  rule · settled   Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
+  in: The doorbell: knocks and pulling
+  | A knock is not a capture. Nothing leaves the inbox except by a signed-in member, who pulls it, discards it or returns it to new, recorded with when and by whom. Where the team has turned the gatekeeper on, it may discard, and only discard; what it discards is kept and may be returned as any other.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record

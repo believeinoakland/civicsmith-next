@@ -1,0 +1,347 @@
+==== kernel/record-declared
+
+The contract of `kernel/record-declared`: what packages tell the record as it starts. Their bundle types with each
+type's states, their kinds of edge and of row, their checks and mechanical operations, the readers and judges the
+record asks, and the projectors; with the words of a bundle that a declaration and the record share, and the codes a
+write is refused with. It keeps no table and has no handle on the store: whatever is written, read or committed is
+`kernel/record`'s.
+
+Whatever is declared or registered here to a record kernel or through a hold, and the opening of a projector, belongs
+to startup: once the record has served a read or a write, it is a defect and throws. `declareBundleType` alone is
+pure: it tells no record anything, and may be called at any time. It is `kernel/record` that asks what is declared
+and calls the readers and judges, but for the passage reader, which `kernel/passages` takes and calls. A name in a
+comment that this contract doesn't declare is an item of `kernel/record`, but for `projectStore`, which is
+`kernel/store`'s. `kernel/record` passes on every item here save those of the last section, which are for it and
+`kernel/passages`; other packages take them from there.
+
+/** A bundle type as its owner declares it: its name, the id kind its bundles are named by, and every schema version
+ *  it has had, oldest first. A new version is added; an existing one is never changed. */
+// canon: w090xd
+export type BundleType = Branded<
+  {
+    readonly name: ObjectTypeName;
+    readonly kind: IdKind<string>;
+    readonly schemas: readonly TypeSchema[];
+  },
+  "BundleType"
+>;
+
+/** One schema version of a type: its version number, the literal headings its state surface carries, and its state
+ *  machine. A bundle is judged by the version its stamp declares. */
+// canon: 9dh0gq
+export type TypeSchema = {
+  readonly version: number;
+  readonly headings: readonly Heading[];
+  readonly machine: StateMachine;
+};
+
+/** A type's state machine under one schema version: the states a bundle may enter; the states no longer enterable,
+ *  read only when judging bytes written while they were; the legal transitions; the retired states, from which the
+ *  bundle is not citable; and the lowest state, where material taken in by a sweep lands. */
+// canon: c9dcdt, k0shae, k5td4z, 1zq178, p8n46s
+export type StateMachine = {
+  readonly states: readonly StateName[];
+  readonly legacyStates: readonly StateName[];
+  readonly transitions: readonly Transition[];
+  readonly retired: readonly StateName[];
+  readonly lowest: StateName;
+};
+
+/** Answers whether the member whose own call it is may release a bundle, given its id and every project it is
+ *  restricted to, whichever of them the call sees. It judges who, and the record the rest: that the call is a member's
+ *  own and sees the bundle, that it is still restricted, and the reason. Anything but `true` lets nobody release it,
+ *  and so does a throw. */
+// canon: 72kdx3
+export type ReleaseJudge = (ctx: CallContext, bundle: Id<string>, restrictedTo: readonly Id<string>[]) => boolean;
+
+/** Takes a package's hold, one of its team-wide bundle types and the judge of who may release its restricted bundles,
+ *  and registers it; there is one for each type. Called at startup, before the record serves a call. A type whose owner
+ *  registers none is released by an owner of one of the bundle's projects, as the project reader reads them. */
+// canon: 72kdx3
+export const registerReleaseJudge: (
+  hold: RecordHold,
+  type: ObjectTypeName,
+  judge: ReleaseJudge,
+) => Outcome<true, TypeNotOwned | ReleaseJudgeRegistered | ReleaseJudgeMisplaced>;
+
+/** Answers whether the member whose own call it is may restrict a held bundle, given its id. It judges who and of
+ *  which bundles, and the record the rest. Anything but `true` lets nobody restrict it, and so does a throw. */
+// canon: 72kdx3
+export type RestrictionJudge = (ctx: CallContext, bundle: Id<string>) => boolean;
+
+/** Takes a package's hold, one of its team-wide bundle types and the judge of who may restrict its bundles once they
+ *  are held, and registers it; there is one for each type. Called at startup, before the record serves a call. A bundle
+ *  of a type whose owner registers none is restricted at its creation or never. */
+// canon: 72kdx3
+export const registerRestrictionJudge: (
+  hold: RecordHold,
+  type: ObjectTypeName,
+  judge: RestrictionJudge,
+) => Outcome<true, TypeNotOwned | RestrictionJudgeRegistered | RestrictionJudgeMisplaced>;
+
+/** A mechanical operation: its owner, its name and the front matter fields it may change. Made only by
+ *  `declareMechanicalOperation`. */
+export type MechanicalOperation = Branded<
+  { readonly owner: PackageName; readonly name: string; readonly fields: readonly FieldName[] },
+  "MechanicalOperation"
+>;
+
+/** Takes a package's hold, an operation's name and the fields it may change, and registers the operation, returning
+ *  it; or refuses. Called at startup; an operation's fields are never changed afterwards. */
+// canon: 9gqj2n, ja743p
+export const declareMechanicalOperation: (
+  hold: RecordHold,
+  name: string,
+  fields: readonly string[],
+) => Outcome<MechanicalOperation, OperationMalformed | OperationTaken>;
+
+/** Takes a package's hold and a check, and adds the check to the catalog under the package's name, returning its
+ *  identity; or refuses. Called at startup. The gate runs every check that applies to a write's stamp and scope; the
+ *  record imports no package that registers one. */
+// canon: 2psv4g, 39sxw1
+export const registerCheck: <C extends string>(
+  hold: RecordHold,
+  check: CheckSpec<C>,
+) => Outcome<CheckId, CheckMalformed | CheckTaken | ScopesEmpty>;
+
+/** A check as its owner declares it: its name (unique within the owner), its invariant, the schema stamps it applies
+ *  to (each type at each version listed, or every stamp), the scopes whose writes it judges, the other scopes it reads
+ *  across, the codes its findings carry, and its predicate, which reads only what it is given, and its own package's
+ *  tables. A check may read its owner's tables through the owner's handle, which it closes over: the gate and the audit
+ *  run the same check through the same handle, so it is fed the same input wherever it runs. When the scopes are split,
+ *  such reads stay in the owner's scope. */
+// canon: 6xqrws, 9dh0gq, ta5ckm
+export type CheckSpec<C extends string> = {
+  readonly name: string;
+  readonly invariant: Invariant;
+  readonly appliesTo: readonly SchemaStamp[] | EveryStamp;
+  readonly scopes: readonly Scope[];
+  readonly readsAcross: readonly Scope[];
+  readonly codes: readonly C[];
+  readonly judge: (
+    subject: CheckSubject,
+    read: CheckReader,
+  ) => readonly {
+    readonly code: C;
+    readonly severity: ErrorSeverity | WarningSeverity;
+    readonly path: string | null;
+  }[];
+};
+
+/** A bundle as a check reads it: as the write would leave it, or as it is held when the audit reads it. Its id,
+ *  type and stamp, how the write was made, its author and the author's class (of the write, or of the live version
+ *  when the audit reads it), its parsed front matter with what reading it found, its body, its edges and files, the
+ *  text of an inline file by path (or `null`), the live version it replaces (or `null`), and whether its sight is
+ *  restricted to named projects, which the projects themselves are not told with. */
+// canon: 6xqrws
+export type CheckSubject = {
+  readonly id: Id<string>;
+  readonly writer: Writer;
+  readonly by: Actor;
+  readonly class: CallerClass;
+  readonly type: ObjectTypeName;
+  readonly stamp: SchemaStamp;
+  readonly fields: FrontMatterFields;
+  readonly frontMatterFindings: readonly FrontMatterFinding[];
+  readonly body: string;
+  readonly edges: readonly Edge[];
+  readonly files: readonly HeldFile[];
+  readonly text: (path: string) => string | null;
+  readonly replaces: BundleView | null;
+  readonly limited: boolean;
+};
+
+/** A bundle as a reader starts from it: its id, type, schema stamp, current state, the project it is recorded under (or
+ *  `null`), its live version and when that version was promoted, its front matter fields and the body of its state
+ *  surface, its edges, the files of its live version, the path of the one of them stated to be the captured original
+ *  (or `null`), the count of its pending annotations as its last write left it (writing an annotation does not refresh
+ *  it; the bundle's next write does), and the projects its sight is restricted to that the reader sees (every one, to a
+ *  reader who sees every project), or `null` when it is not restricted or its restriction was released. */
+// canon: 8zs8ab, wa7b0w, frq7dw
+export type BundleView = {
+  readonly id: Id<string>;
+  readonly type: ObjectTypeName;
+  readonly stamp: SchemaStamp;
+  readonly state: StateName;
+  readonly project: Id<string> | null;
+  readonly version: VersionKey;
+  readonly promotedAt: Instant;
+  readonly fields: FrontMatterFields;
+  readonly body: string;
+  readonly edges: readonly Edge[];
+  readonly files: readonly HeldFile[];
+  readonly capture: string | null;
+  readonly openAnnotations: number;
+  readonly restrictedTo: readonly Id<string>[] | null;
+};
+
+/** An edge as the dependent bundle's front matter holds it: its kind, its target (a bundle, or a row of a registered
+ *  row kind, `registerRowKind`), its status and its note. */
+// canon: b09rhd, qa6me6
+export type Edge = {
+  readonly kind: EdgeKind;
+  readonly target: Id<string>;
+  readonly status: EdgeStatus;
+  readonly note: string;
+};
+
+/** A kind of edge, registered by the reviewed package that adds it, with its meaning: lower-case words of `[a-z0-9]`
+ *  joined by underscores. Made only by `registerEdgeKind`, but for the record's own (`CITES`). */
+// canon: 8cyw13
+export type EdgeKind = Branded<string, "EdgeKind">;
+
+/** Takes a type's name, its id kind and its schema versions, and returns the bundle type, or refuses it. Pure: it
+ *  registers nothing; the owner passes the result to `bindRecordPackage`. */
+export const declareBundleType: (
+  name: ObjectTypeName,
+  kind: IdKind<string>,
+  schemas: readonly {
+    readonly version: number;
+    readonly headings: readonly Heading[];
+    readonly machine: {
+      readonly states: readonly string[];
+      readonly legacyStates: readonly string[];
+      readonly transitions: readonly { readonly from: string; readonly to: string; readonly binds: boolean }[];
+      readonly retired: readonly string[];
+      readonly lowest: string;
+    };
+  }[],
+) => Outcome<BundleType, StateMalformed | StateUnlisted | SchemasOutOfOrder>;
+
+/** The projects a creation restricts its bundle to are not a list of at least one project's id, each a non-empty
+ *  string without surrounding space, named once; or what it was captured from is not a list of ids. */
+// canon: jppjc8
+export type RestrictionMalformed = "restriction_malformed";
+
+/** A creation restricts its bundle to an id its caller's sight does not hold as a project it sees: a project it does
+ *  not see (a skeleton included) or an id that is no project, which a narrower sight does not tell apart. Its creator
+ *  could not read it. Or it names, as what it was captured from, an id that is no team-wide bundle its caller sees. */
+// canon: jppjc8
+export type RestrictionUnseen = "restriction_unseen";
+
+/** A creation by a caller who sees every project restricts its bundle to an id the project reader names as no
+ *  project. */
+// canon: jppjc8
+export type RestrictionNotProject = "restriction_not_project";
+
+/** No project reader is registered, so a project cannot be read: a restricted creation by a caller who sees every
+ *  project, or a release, is refused. */
+export type ProjectsUnreadable = "projects_unreadable";
+
+/** Answers whether a held document is released for use, given the bundle that holds it and the digest of each large
+ *  file of the version asked about, each digest once. The answer can be withdrawn, so it is asked for at each use and
+ *  never kept, by the record or by a caller. It is read from its owner's own tables; it never asks the record about the
+ *  document it is judging. Any other answer, and a throw, is read as held (`uses_unreadable`). */
+// canon: 81qzj2
+export type UseReader = (document: Id<string>, files: readonly Sha256Hex[]) => UseReleased | UseHeld;
+
+/** How a write was made. */
+export type Writer = AuthoredWriter | MechanicalWriter;
+
+/** A creation asks its bundle restricted, or names what it was captured from, while the hold is on a project: a
+ *  project's bundle is already seen only by the project's participants. */
+// canon: hkb7fs
+export type RestrictionMisplaced = "restriction_misplaced";
+
+/** A front matter field's name, as an operation declares it may change it: lower-case words of `[a-z0-9]` joined by
+ *  underscores. Made only by `declareMechanicalOperation`. */
+export type FieldName = Branded<string, "FieldName">;
+
+---- what they refer to
+
+/** A state's name as front matter writes it: lower-case words of `[a-z0-9]` joined by underscores. */
+export type StateName = Branded<string, "StateName">;
+
+/** One legal edge of a state machine: the state it leaves, the state it enters, and whether it binds (verifying,
+ *  retiring, closing, severing, expunging), in which case only a member's own authored act may fire it. */
+export type Transition = { readonly from: StateName; readonly to: StateName; readonly binds: boolean };
+
+/** A package's hold on the record: it writes bundles of the package's own types, registers the package's checks and
+ *  edge kinds, and reads bundles in the package's scope. Held by that package alone. */
+export type RecordHold = Branded<object, "RecordHold">;
+
+/** The write names a type the package does not own, or a bundle of such a type. */
+export type TypeNotOwned = "type_not_owned";
+
+/** The type already has a judge of its releases. */
+export type ReleaseJudgeRegistered = "release_judge_registered";
+
+/** The type's bundles are held in projects' scopes, where none is restricted. */
+export type ReleaseJudgeMisplaced = "release_judge_misplaced";
+
+/** The type already has a judge of its restrictions. */
+export type RestrictionJudgeRegistered = "restriction_judge_registered";
+
+/** The type's bundles are held in projects' scopes, where none is restricted. */
+export type RestrictionJudgeMisplaced = "restriction_judge_misplaced";
+
+/** The operation's name or a field's name is not lower-case words of `[a-z0-9]` joined by underscores, or it names no
+ *  field. */
+export type OperationMalformed = "operation_malformed";
+
+/** The package already declared an operation of that name. */
+export type OperationTaken = "operation_taken";
+
+/** A check's stable identity, unique in the catalog. Made only by `registerCheck`. */
+export type CheckId = Branded<string, "CheckId">;
+
+/** The check's name or one of its codes is not lower-case words of `[a-z0-9]` joined by underscores, or it declares
+ *  no code. */
+export type CheckMalformed = "check_malformed";
+
+/** A check of that name is already in the catalog; a check is added, never replaced. */
+export type CheckTaken = "check_taken";
+
+/** The check names no scope to judge, or the projector none to read. */
+export type ScopesEmpty = "scopes_empty";
+
+/** A numbered invariant of the record, which a check decides. Slot 16 belonged to a retired queue and is not used. */
+export type Invariant = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 17 | 18 | 19 | 20;
+
+/** A check applies to every type and every schema version, such as one that judges ids or front matter. */
+export type EveryStamp = "every";
+
+/** What a check may read beyond its subject: another bundle's state surface by id, in the scopes the check declared
+ *  it relies on, as the record holds it (or `null`). The same reader is given wherever the check runs. */
+export type CheckReader = (bundle: Id<string>) => BundleView | null;
+
+/** The finding stops the write: nothing is delivered. */
+export type ErrorSeverity = "error";
+
+/** The finding is reported and the write goes on. */
+export type WarningSeverity = "warning";
+
+/** A file of a bundle's live version. */
+export type HeldFile = InlineFile | LargeFile;
+
+/** A version of a bundle, as a write names the version it started from. Made only by the record. */
+export type VersionKey = Branded<string, "VersionKey">;
+
+/** An edge's status. A severed edge discharges support and keeps the connection. */
+export type EdgeStatus = "proposed" | "confirmed" | "severed";
+
+/** A state's name is not lower-case words of `[a-z0-9]` joined by underscores. */
+export type StateMalformed = "state_malformed";
+
+/** A transition, a retired state or the lowest state names a state the machine does not list. */
+export type StateUnlisted = "state_unlisted";
+
+/** Schema versions do not run 1, 2, 3 and so on without a gap. */
+export type SchemasOutOfOrder = "schemas_out_of_order";
+
+/** The document is released for use: each file asked about has a clear verdict. */
+export type UseReleased = { readonly use: "released" };
+
+/** The document is held out of use, and why: a code the reader's owner declares, lower-case words of `[a-z0-9]` joined
+ *  by underscores. */
+export type UseHeld = { readonly use: "held"; readonly code: ForeignCode };
+
+/** The write is a member's or another caller's authored act. */
+export type AuthoredWriter = { readonly writer: "authored" };
+
+/** The write is mechanical, a scheduled or system operation that is no member's act: it names an operation its package
+ *  declared, changes only that operation's fields, and a creation it makes lands at its type's lowest state. */
+export type MechanicalWriter = { readonly writer: "mechanical"; readonly operation: MechanicalOperation };
+
+not shown, of this contract: InlineFile, LargeFile
+of other contracts: kernel/grammar Branded ObjectTypeName IdKind Heading Id Outcome SchemaStamp FrontMatterFields FrontMatterFinding Instant Sha256Hex, kernel/ops CallContext CallerClass ForeignCode, kernel/store PackageName Scope Actor

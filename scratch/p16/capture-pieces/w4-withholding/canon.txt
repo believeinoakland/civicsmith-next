@@ -1,0 +1,201 @@
+(node:8216) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+00hq97  rule · settled   Lawful but confidential material found on examination may be redacted or expunged
+  in: The work › Intake and capture › Admission (rzm1jd): What the store may hold, and the one exception, law. Admission is by honest provenance; relevance is never a criterion.
+  | Lawful but confidential material found on examination may be redacted, or expunged on the confidential ground, under the same authority.
+
+25dvvb  rule · settled   Material unlawful to possess is met by discovery and action, never by pre-screening
+  in: Admission
+  | The one exception to admission is law: material unlawful to possess. It is met by discovery and then action, never by pre-screening. Good-faith receipt and examination are not the offense; knowing retention after discovery is.
+
+2tmbhk  rule · settled   Expunging reaches history and its manifest, leaving a tombstone
+  in: Common ground › The record › Expunging (hh252g): How a record is removed, and what remains of it.
+  | An expunging removes the expunged rows from live state and from history and its manifest, and leaves the tombstone in their place. Past published editions still stand.
+
+3d7khy  rule · settled   When bytes are removed from one home, what another home's readers are told depends on the ground
+  in: The work › Intake and capture › Release, set-aside and redaction › Redaction and expunging (veadnc): How a redaction is made and the original kept, and who acts when material that may not be held is discovered.
+  why: Material that may not be held must not stay in silence in another home; a confidence must not be told by the notice of its removal.
+  | The same bytes may be held in more than one home. When they are removed from one on the confidential ground, only those who could see the removed document are told that it was removed. On the other three grounds, whoever may act on a document that still holds the bytes is told the ground and the date, and nothing else of the removed document: not that it was limited, to which projects, or who brought it in or removed it.
+
+3m9ae9  rule · settled   A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
+  in: Redaction and expunging
+  why: Data is removed, never left by accident, and the member who redacts judges what is to go.
+  | When a passage marked for removal also stands elsewhere in the document where a reader would see it, no redacted copy is made, and the member is shown each place. They mark those places too, or say that the passage may stay there.
+
+5mwm51  group · settled   Recovery from interruption, and overlapping runs
+  in: The work › Operations and scheduling (yzp8kg): Each team runs its own copy in its own account, most on a free tier where every invocation is budgeted, and every platform worth using stops a routine mid-flight; the instance must keep its record current unattended at no cost when idle, and recover without its cleanup code running. The scheduler is the one clock by which a team's copy of Civicsmith does its own periodic work. Operations is what goes with it: recovering from being stopped at any instant, pacing the instance's requests to other parties' servers, the inbox of work the system routes to members, and audit.  Its purpose: the instance keeps its own record current unattended, and recovers from any signal loss by state, never by signal. Capture, file safety, monitoring, following, AI runs, publication at a set time and the feed all hang their clocks on this one. The doorbell belongs to intake, and what the instance does on its clocks belongs to standing intent and monitoring.
+  why: Every platform worth using stops a routine mid-flight; a system that needs its cleanup code to run will lose or duplicate work.
+  | How every part that runs unattended survives being stopped at any instant, and how overlapping runs avoid creating anything twice. The common ground states the base rule, that every off-kernel component may be stopped at any instant and recovers by the ordinary path; this holds how it is met.
+    jcha8j  convention  settled     Claim, on a piece of work
+    18rb1g  rule        settled     The marker that says a piece of work is complete is written last
+    rmtktn  rule        settled     The consequences of a change are written before the record of the change
+    amzw46  rule        settled     A claim carries its time and expires by itself
+    6vd4ys  rule        settled     The instance recovers from the loss of any signal by state, never by signal
+    f354y7  rule        settled     An edition whose publishing time passed while no alarm fired is taken at the next firing, never early
+    3n1hvc  rule        settled     An assistant run waiting on an expiring request is woken once, on the alarm that expires it
+    c4p7nt  rule        settled     Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+    mbqj1b  design      settled     The interruption model
+
+5qbxm3  rule · settled   A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  in: Expunging
+  why: Destroying material under a hold can itself harm the team in court; keeping what may not be held, or what a court orders removed, can harm it more.
+  | While a litigation hold covers the material, an expunging on the ground that it is confidential is refused until the hold is released. An expunging because the material is unlawful to hold, or under a recorded court order or a listed lawful demand, proceeds without the hold's release, and the act records the hold. When the ground is that the material is unlawful to hold, which is a member's own judgment, whoever placed the hold and the administrators are told. What belongs to no document, project, action or case, such as a line, a fact about a person, a link to a source, a lead, the words kept with a look, or an item in the inbox, counts as covered while any hold stands in the team, since the hold cannot be told not to cover it.
+
+693q64  rule · settled   A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+  in: The work › Publication and import › After publication › Withdrawal (9q422r): A signed, final notice that the team no longer stands behind an edition: who gives it, what stays readable, what it raises, and how a court order is complied with.
+  why: Nobody should have to break the law to keep an edition, and readers shouldn't lose a whole case over one document.
+  | Where a court order requires that a document in a published edition be destroyed, or where a document there is unlawful to possess, an owner of the project may destroy that document in the team's copy, and it alone. The edition stays readable, with a note of what was done and why, and its conclusions aren't changed. Its fingerprint for that document stays, so that a reader can see that something was there; the edition can never again be checked whole. An order that only seals, redacts or removes from view is no ground for destroying. The captured copy that an entry of the case's docket carries may be destroyed on the same two grounds; the entry itself stays. A signed docket entry gives the ground. Before the owner acts, Civicsmith tells them what goes, and that the edition can't be checked whole afterward. It tells them too that destroying reaches the team's own copy alone, since a published case may already have been copied, imported by other teams, or referred to elsewhere; and that the hosting provider may be able, for a time, to restore what was destroyed.
+  open questions: 1
+
+72kdx3  rule · settled   A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  in: Common ground › The record › Sight, confidentiality and the fence › The shared evidence and a project's thinking (cn14h7): Compartmenting the evidence would fracture the thing the record exists to be. The record is global and a project is a focus on it: the evidence stays shared, and what a project fences is its thinking.
+  | A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may open it to the team later; nobody else can. Material fetched from a public source is never limited this way.
+  open questions: 1
+
+81qzj2  rule · settled   Nothing captured is read, searched, cited or published until it has a file safety verdict
+  in: The work › Intake and capture › File safety › The capture gate (rz2dje): Capture is unconditional; use waits for a file safety verdict.
+  | Nothing captured is read, searched, cited or published until it has a file safety verdict.
+
+8rmqvz  rule · settled   The unredacted original stays in the team as it is, and only the redacted copy leaves
+  in: Redaction and expunging
+  why: It is the rule already held for photos and members' files, and it never makes a team destroy its own evidence.
+  | When a document is redacted, the original stays in the team's copy as it is, seen by whoever could already see it. Only the redacted copy leaves the team. The private detail can still be read inside the team, and it goes along in a full copy of the team's record. Material that may not be held at all can still be removed for good. The redacted copy is an ordinary capture with its own hash and a derivation record in its provenance.
+
+9vk4q9  rule · settled   Expunging is a named member's act on one of four grounds
+  in: Expunging
+  why: Expunging is the one exception to the accretive store, so it is narrow, authored and stated.
+  | Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+
+d5kpaf  rule · settled   An expunging leaves a tombstone, never the content
+  in: Expunging
+  why: The fact and authority of a removal must stay visible even though the material is gone.
+  | An expunging leaves a tombstone carrying what was affected (table and key), the ground, the order or demand kind where the ground needs one, the member, and the instant, and never the content. Tombstones are append-only and are never removed by purge or by another expunging. A gap in history with no tombstone remains a violation.
+  open questions: 1
+
+d5mrpb  group · settled   Release, set-aside and redaction
+  in: The work › Intake and capture (ah1kjt): It is the record's trust root: every citation, grade and published case rests on a capture and its provenance. It is also where the record can first claim more than it can support: a copy called the publisher's that came from an archive, a duplicate counted as corroboration, a link that walks a reader out of the verified record. Intake is how material enters a team's record. Capture is the act that takes a document's bytes into the store with proof of what they are, where they came from and when. Provenance is that proof, kept per document and never rewritten.  This construct decides what may be admitted, how faithfully a copy was obtained, who obtained it, and what the record may honestly claim about it afterwards. It also keeps every captured file safe to open without ever touching its bytes. The record's rules govern a bundle's shape; this construct governs admission to the store.
+  | What a release asserts, material held for a stated reason, and how redaction and expunging are carried out on captured material. That release is a named member's act, and the rules of expunging, are in the common ground.
+    veadnc  group       settled     Redaction and expunging  (9)
+    8cxadx  group       settled     Release  (8)
+    mm1tqq  group       settled     Material held for a stated reason  (4)
+    rnb7d1  group       settled     Captures still held, and the list members work from  (6)
+
+ebkgzt  rule · settled   Redaction produces a derived document that removes data, logged by class and reason
+  in: Redaction and expunging
+  | Redaction produces a derived document, never an edit in place. It removes data and does not mask it. Every redaction is logged by class and reason, so the released document declares what was withheld and why.
+
+etn4a5  rule · settled   Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  in: Redaction and expunging
+  | Expunge is a named member's act, under the same authority as release and redaction. On discovery, the authorized member takes prompt recorded action, including any legally required reporting. Silent retention is never the answer.
+
+f36f29  rule · settled   Material limited to named projects goes to an outside security company only by the member who could open it to the team
+  in: The work › Intake and capture › File safety › Safe views and opening a file (2vs03c): The inert rendering a member sees first, when the original may be opened, and what the scanner and outside tools may touch.
+  why: The one who gave their word decides whether the file leaves.
+  | Where a member has limited confidential material to named projects, a deeper check or a safe copy that would send the file to an outside company can be asked for only by the person who could open that material to the whole team: the member who brought it in, or the one they handed it to. Another member of those projects is told whom to ask, or that nobody can. The team's own scanner checks the file as it does any other. A tool on the organization's own servers, whose catalog statement names no company that receives the file, is not an outside company's; a tool whose recipient is stated in an administrator's own words always counts as one. The weekly scan passes this material over with an outside company's tool. A check asked for while the material was open sends nothing once it is limited.
+
+f37tfh  rule · provisional   Releasing a scan hold returns the file to use as well as to opening
+  in: The work › Intake and capture › File safety › Scan holds (dmjn3b): What a finding places on a file, who is told, and how a hold is released.
+  why: A hold is what kept the file out; a release that left it unusable would do nothing.
+  | When a scan hold is released, by two members or by a second engine that finds the file clean, the file returns to use, and the release and its reasons are shown beside it wherever it is used. In a team of one only a second engine can release a hold.
+
+grd3vj  rule · settled   The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+  in: Redaction and expunging
+  why: A member can't mark what they can't see, and refusing every picture would leave no scan that could be redacted.
+  | Hidden parts of a file that nobody marked, such as attachments and macros, are left out of a redacted copy, and the member is told which. A page or picture that may show words the program could not read does not stop the copy: the member is told where it is, so that a person looks before approving the copy.
+
+h3rj9m  package · settled   `intake/withholding`: limiting, redacting and removing what is held
+  in: Architecture › Packages and their contracts › Slice packages › Intake and content (ywmjnp): How documents arrive and become content. One family of packages for intake (fetching, capture, file safety, the inbox, sources and the source part of a copy, acquisition), and content, the unit everything cites.
+  why: Together with `intake/capture` it passes the size that a contract is held to.
+  | Redactions and flagged places, the acts that limit who sees a document, open it again or hand it over, and what was removed, with who still holds it. It also cuts back the address of a paid result. The document itself is kept by `intake/capture`.
+  properties: tier=slices (from hdn4pz)
+
+j69h1r  rule · settled   An export carries every declared table by its export class, naming what travels without rows
+  in: Common ground › The parties › Teams › Export and leaving › What an export carries, and how it is checked (k3t5xz): What a full export of the working record takes and leaves out, how it travels in pages with its own manifest, how each side checks it, and how it can be rendered in open standards.
+  | The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+  open questions: 1
+
+jar177  rule · settled   The register is keyed by the bytes, and a capture has one home for each circle of readers
+  in: The work › Intake and capture › One capture, one home › The register (0ccn8m): How bytes are registered to one home, and what is said when held bytes cannot be established.
+  | The register is keyed by the bytes. Within one circle of readers a capture has one home: the document that first registered it. The same bytes have one home among what the whole team may see, and one more for each member and each set of named projects they limited them to. No home tells of another to a caller who may not see it, but for the ground and date of a removal on a ground other than confidentiality. Homes opened to the team later stand side by side, the later marked as repeating the earlier.
+
+jgsbj4  rule · settled   The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+  in: The work › Intake and capture › Received material: uploads and the doorbell › The doorbell: knocks and pulling (qfhazf): The one route in that needs no account, what a knock may change, and how a member pulls one into the record.
+  | The knocker's note travels with the capture, labeled as the knocker's words and never as evidence of its truth. The knocker's contact detail stays in the inbox, readable by members, and never enters the record or any publication.
+
+jppjc8  rule · settled   A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  in: The dimensions › Norms › Policies › Policies from confidential material (m84at6): The one exception to a norm's team-wide sight: a policy captured from confidential material keeps that material's sight until an owner releases it, or until a published case carries it.
+  | A policy whose text was captured from confidential material (a hidden project, a source's material) keeps that material's sight: where the material is limited to several projects, so is the policy, those its capturer can't see included, and the capturer is not told of them. To any other viewer it is answered exactly as an absent norm, and is counted nowhere. An owner of that project may release it to the team, with a reason; a release is never undone.
+
+jxjkb9  rule · settled   A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
+  in: Redaction and expunging
+  | A machine may flag candidates for redaction. Carrying it out and approving it are a member's acts.
+
+kgdkx4  design · provisional   The corpus: captures, their text and the text index, team-wide and append-only
+  in: Architecture › Storage and scale › Scopes of the record (b65mjf): The bulk of the record is team-wide and what is strictly per project is small, so the cut the data supports is by kind of data. How the record is divided when it is split across storage objects: by kind of data, into scopes, and how the scopes map to the service levels. The five scopes are a proposal; that the cut is by kind of data, never per project, is settled.
+  why: It is the bulk of the record, and it grows with capture, not with project work.
+  | The corpus holds receipts, held files and their history, extracted text, readings, content and the full-text index. It is team-wide and append-only.
+
+kr2j97  rule · settled   Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  in: Engineering › The coding standard (8d8r8x): The coding standard.
+  why: Workers reuse an isolate across requests and drop unawaited work when a response ends; a clock and randomness passed in make tests deterministic, which keeps tests free of load; foundations built without Workers types stay pure by construction.
+  | No mutable module-level state outlives a request. Every promise is awaited or handed to `waitUntil`. Code reads the clock and draws randomness only through interfaces it is given. Foundations compile without the Workers types.
+
+p5p0rd  rule · settled   Every part of the system that runs unattended assumes it can be stopped at any instant
+  in: Recovery from interruption, and overlapping runs
+  why: Every platform worth using stops a routine mid-flight. A system that needs its cleanup code to run will lose or duplicate work.
+  | Every part of the system that runs unattended assumes it can be stopped at any instant, with no cleanup code running.
+
+pv4be6  rule · settled   A paid or account-gated result is marked only by its capturer
+  in: Common ground › The parties › People who are not members, and the inbox › Consent and the protection of a source (jgdprv): The team is never the first to make a detail about a source more public. What may be shown about a source, how a source consents or withdraws, how what is held of a source is locked in a team's copy, and what is never logged.
+  why: No machine may take such material, and what a member searched for is not recorded.
+  | A result from a paid or account-gated service is marked only by the member who captured it, on their own account. No machine may mark one, nothing is taken in bulk, and what the member searched for is not recorded. Such a result is cited at a lower grade than a public capture of the same page. So the address of such a result is kept without what follows the path, and where the path itself holds the words searched for, the member cuts it back; a mark made after the capture takes them out of every place that kept the address for an arrival that was the member's own or came signed in. A lead, a reason or a looker's words are such a place where they are the address and nothing more; a sentence a member wrote that holds it stays until its author expunges it. Another member's public capture of the same address keeps it, and the member who marks is told. A result whose address was cut back is not saved to a public archive, and says why.
+
+rzm1jd  group · settled   Admission
+  in: Intake and capture
+  | What the store may hold, and the one exception, law. Admission is by honest provenance; relevance is never a criterion.
+    vf1q2f  rule        settled     Material that serves no request and no live investigation is still admissible
+    229tgk  rule        settled     What limits the system's own fetching limits nothing about what the store may contain
+    vkn739  rule        settled     No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+    0tz3ns  rule        settled     No bias statement changes what may be captured or released
+    5kyz6b  rule        settled     Nothing is staged before admission: material is held out of use from the start, and a problem found late is met by expunging
+    1ad2pz  rule        open        What the team chooses not to hold, as editorial restraint
+    2rncgy  rule        settled     A team's search for records reaches far beyond its own city's website
+
+sdgnch  rule · settled   Each consumer's wake and due are asked afresh at every firing, every arming and every start
+  in: Recovery from interruption, and overlapping runs
+  | Each consumer's wake and due are asked afresh at every firing, every arming and every start, from its owner's durable state.
+
+sqnf2v  principle · settled   No jurisdiction in the product's code
+  in: Foundation › Principles › The design doctrine › The product's boundaries (p1bnwx): These hold whatever is built. What the product always does, and never does, whatever the feature.
+  why: The framework is location-neutral.
+  | No jurisdiction is written into the product's code. What is particular to a place is data.
+
+t6kyg6  rule · settled   Outstanding conditions are re-derived from durable state at the next run
+  in: Recovery from interruption, and overlapping runs
+  | Recovery is the same path as normal operation. Outstanding conditions are re-derived from durable state at the next run. "Nothing needs a repair mode."
+
+tnxf4b  rule · settled   The removal of cited material is never silent
+  in: Common ground › The record › One write path and its checks › The cascade (e7h6gf): The removal or change of cited material is never silent, so nothing goes on resting on what no longer holds. When something a record depends on changes, every direct dependent is flagged for re-evaluation; the flag says what set it, clears only by a recorded re-evaluation, and becomes a finding if it ages.
+  why: What rests on removed material must know it.
+  | The removal of cited material is never silent.
+
+wtjztg  rule · settled   The evidence stays shared, with named exceptions
+  in: The shared evidence and a project's thinking
+  why: A member working on one project must be able to see material another project already gathered.
+  | The evidence stays shared. Captured material and questions are visible to the team's members generally. The exceptions: testimony, identity claims, interest checks and hypotheses held in a hidden project stay fenced and uncounted; a question asked in a member's own private matter is seen only there until the member makes it a team question; a question the assistant surfaced in a run over a hidden project is seen only there until a member opens it to the team; policy text captured from a hidden project's confidential material answers as absent; and material a member received in confidence and limited to named projects is seen only by their members until it is opened to the team. Once a hidden project is made discoverable, a hypothesis held in it shows to everyone who sees its question, and the screen that opens the project says so.
+
+xq84nv  rule · settled   Unredacted originals need no restricted tier of their own
+  in: Redaction and expunging
+  | Confidential sources and projects are supported inside the record until publication. That makes no restricted tier for unredacted originals: an original stays as it is, seen by whoever could already see it.
+
+ybn987  design · settled   Capture and acquisition are two halves of one intake family of packages
+  in: Architecture › The capture boundary (1815qk): What crosses into the record at capture, and how.
+  why: The two halves together are past any sensible size for a single package, and a package publishes exactly one contract.
+  | Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox`, `intake/sources` and `intake/source-parts`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.
+
+zfxwwe  rule · settled   A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+  in: Common ground › The parties › Members and their roles › What an administrator may do (98z183): Sight and authority are separate: the custodial role may audit what it is allowed to see and direct nothing. The closed list of an administrator's powers, and what stays outside them.
+  why: The one who gave their word chooses who keeps it.
+  | A member who has limited confidential material to named projects can hand it to another member of those projects, who then stands in their place: that member alone can open it to the team, or let it go to an outside security company. A member who is leaving the team, or a project the material is limited to, hands off what they hold before they go. If they leave without doing so, the members of the named projects still read the material, and nobody can open it any further. Whoever removes a member is first shown how many pieces of confidential material that member holds, as a count alone.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record; p3t6zb Shared rules

@@ -1,0 +1,555 @@
+[
+  {
+    "id": "npjqhxfv2",
+    "package": "x6f6q1",
+    "kind": "requirement",
+    "subject": "9gnsh8",
+    "since": "c0fh9v5cb",
+    "sources": [
+      "c0fh9v5cb"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T02:47:09.053Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c0fh9v5cb",
+    "diff": {
+      "before": null,
+      "after": {
+        "key": "9gnsh8",
+        "parent": "34qcye",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition",
+        "why": "A published edition's conclusions stay as they were, even where the evidence for them is gone.",
+        "body": "Another team that would build its own case on a published edition from which a document was removed is told that it was removed, and why. It is told that the edition's conclusions weren't changed, though it may no longer be able to support them from what the edition still carries. It is encouraged to rely instead on the next edition, which may have come to different conclusions without the document.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c0fh9v5cb",
+          "reason": "Harvest map §6 item 559 (Bob, 25 December 2026, on qw3xp18ne): a document that must go from a published case is removed there with a note of what was done and why; the edition's conclusions aren't changed, copies elsewhere aren't reclaimed, and other teams are encouraged to rely on the next edition. That a removed document is refused when it is brought again, points (1) and (2), is the session's decision under item 494, not Bob's words."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "n6xpdrayy",
+    "package": "x6f6q1",
+    "kind": "requirement",
+    "subject": "rmtktn",
+    "since": "cd51af6ta",
+    "sources": [
+      "cd51af6ta"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T06:25:35.607Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cd51af6ta",
+    "diff": {
+      "before": {
+        "key": "rmtktn",
+        "parent": "5mwm51",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "The consequences of a change are written before the record of the change",
+        "why": "",
+        "body": "The consequences of a change are written before the record of the change. If the instance is stopped between them, the next look detects the change again and re-runs the consequences, which are idempotent.",
+        "status": "current"
+      },
+      "after": {
+        "key": "rmtktn",
+        "parent": "5mwm51",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "The consequences of a change are written before the record of the change",
+        "why": "",
+        "body": "The consequences of a change are written before the record of the change. If the instance is stopped between them, the next look detects the change again and re-runs the consequences, which are idempotent.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cd51af6ta",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/public-docket/CLAUDE.md",
+          "line": 13,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n8gypw6h2",
+    "package": "x6f6q1",
+    "kind": "requirement",
+    "subject": "x6f6q1",
+    "since": "cd51af6ta",
+    "sources": [
+      "cd51af6ta"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T06:25:35.607Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cd51af6ta",
+    "diff": {
+      "before": {
+        "key": "x6f6q1",
+        "parent": "z5e3v3",
+        "pos": 2,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/public-docket`: what happened to a published case",
+        "why": "Together with `slice/publication` it passes the size that a contract is held to.",
+        "body": "The entries of a published case's docket and all that an entry does: the stamps it puts, what it withdraws, what a court's order withholds and when that ended, and what was unlawful to hold. The published editions and their files are `slice/publication`'s. Until `slice/publication` is split, this package only passes on items of that one, and implements the same entries.",
+        "status": "current"
+      },
+      "after": {
+        "key": "x6f6q1",
+        "parent": "z5e3v3",
+        "pos": 2,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/public-docket`: what happened to a published case",
+        "why": "Together with `slice/publication` it passes the size that a contract is held to.",
+        "body": "The entries of a published case's docket and all that an entry does: the stamps it puts, what it withdraws, what a court's order withholds and when that ended, what was deleted for cause, and which documents an order names or were unlawful to hold. Editions and entries are both judged by it. No signature covers three things it keeps beside the entries, and it shows them to no reader: which document an entry brings, of which bytes a published document is and which archives hold them, and that an owner let one in again. The published editions and their files are `slice/publication`'s.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cd51af6ta",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/public-docket/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n924j4j3c",
+    "package": "x6f6q1",
+    "kind": "requirement",
+    "subject": "d9hd76",
+    "since": "cd51af6ta",
+    "sources": [
+      "cd51af6ta"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T06:25:35.607Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cd51af6ta",
+    "diff": {
+      "before": {
+        "key": "d9hd76",
+        "parent": "qwqfex",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A consumer's work: its order, its cost and what it shows",
+        "why": "",
+        "body": "How a consumer orders work that exceeds its batch, what a consumer may never pretend, what its running shows and to whom, which clocks hang on the alarm, and what a consumer costs a team.",
+        "status": "current"
+      },
+      "after": {
+        "key": "d9hd76",
+        "parent": "qwqfex",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A consumer's work: its order, its cost and what it shows",
+        "why": "",
+        "body": "How a consumer orders work that exceeds its batch, what a consumer may never pretend, what its running shows and to whom, which clocks hang on the alarm, and what a consumer costs a team.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cd51af6ta",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "n99131cye",
+    "package": "x6f6q1",
+    "kind": "requirement",
+    "subject": "fp4kz9",
+    "since": "cd51af6ta",
+    "sources": [
+      "cd51af6ta"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T06:25:35.607Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cd51af6ta",
+    "diff": {
+      "before": {
+        "key": "fp4kz9",
+        "parent": "0htb0r",
+        "pos": 8,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "What the case file holds",
+        "why": "",
+        "body": "The case file holds the complete edition; every document and observation a conclusion rests on; the findings' chains (questions, supports, passages); the attestations, and every signature, those over documents, observations and the chain's questions included; what each calculation needs to be made again (its inputs, its results, the settings it was computed under, and for a workbook its file and what its cells are tied to); and the versions of the grading method and the publication checks.",
+        "status": "current"
+      },
+      "after": {
+        "key": "fp4kz9",
+        "parent": "0htb0r",
+        "pos": 8,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "What the case file holds",
+        "why": "",
+        "body": "The case file holds the complete edition; every document and observation a conclusion rests on; the findings' chains (questions, supports, passages); the attestations, and every signature, those over documents, observations and the chain's questions included; what each calculation needs to be made again (its inputs, its results, the settings it was computed under, and for a workbook its file and what its cells are tied to); and the versions of the grading method and the publication checks.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cd51af6ta",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nbthb9zfe",
+    "package": "x6f6q1",
+    "kind": "requirement",
+    "subject": "yp24rn",
+    "since": "cd51af6ta",
+    "sources": [
+      "cd51af6ta"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T06:25:35.607Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cd51af6ta",
+    "diff": {
+      "before": {
+        "key": "yp24rn",
+        "parent": "6jnfrx",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Publication is one-way, and what crosses",
+        "why": "Publication is the point where the record's trustworthiness becomes public and irreversible.",
+        "body": "What publishing makes permanent and how a published case is revised, who publishes and what crosses to the public with a case, and the fence publication sits on.",
+        "status": "current"
+      },
+      "after": {
+        "key": "yp24rn",
+        "parent": "6jnfrx",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Publication is one-way, and what crosses",
+        "why": "Publication is the point where the record's trustworthiness becomes public and irreversible.",
+        "body": "What publishing makes permanent and how a published case is revised, who publishes and what crosses to the public with a case, and the fence publication sits on.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cd51af6ta",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "ne2ryfg5h",
+    "package": "x6f6q1",
+    "kind": "requirement",
+    "subject": "9q422r",
+    "since": "cd51af6ta",
+    "sources": [
+      "cd51af6ta"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T06:25:35.607Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cd51af6ta",
+    "diff": {
+      "before": {
+        "key": "9q422r",
+        "parent": "56sarz",
+        "pos": 3,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Withdrawal",
+        "why": "",
+        "body": "A signed, final notice that the team no longer stands behind an edition: who gives it, what stays readable, what it raises, and how a court order is complied with.",
+        "status": "current"
+      },
+      "after": {
+        "key": "9q422r",
+        "parent": "56sarz",
+        "pos": 3,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Withdrawal",
+        "why": "",
+        "body": "A signed, final notice that the team no longer stands behind an edition: who gives it, what stays readable, what it raises, and how a court order is complied with.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cd51af6ta",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/public-docket/CLAUDE.md",
+          "line": 14,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ne6jft954",
+    "package": "x6f6q1",
+    "kind": "requirement",
+    "subject": "34qcye",
+    "since": "cd51af6ta",
+    "sources": [
+      "cd51af6ta"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T06:25:35.607Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cd51af6ta",
+    "diff": {
+      "before": {
+        "key": "34qcye",
+        "parent": "yp24rn",
+        "pos": 1,
+        "kind": "group",
+        "standing": "settled",
+        "title": "One-way publication and editions",
+        "why": "A correction moves forward, never back.",
+        "body": "Publication cannot be undone. A published case is revised only as a new edition; what may change between editions is everything, and what may not is the history.",
+        "status": "current"
+      },
+      "after": {
+        "key": "34qcye",
+        "parent": "yp24rn",
+        "pos": 1,
+        "kind": "group",
+        "standing": "settled",
+        "title": "One-way publication and editions",
+        "why": "A correction moves forward, never back.",
+        "body": "Publication cannot be undone. A published case is revised only as a new edition; what may change between editions is everything, and what may not is the history.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cd51af6ta",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/public-docket/CLAUDE.md",
+          "line": 12,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nfrw68r1t",
+    "package": "x6f6q1",
+    "kind": "requirement",
+    "subject": "5mwm51",
+    "since": "cd51af6ta",
+    "sources": [
+      "cd51af6ta"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T06:25:35.607Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cd51af6ta",
+    "diff": {
+      "before": {
+        "key": "5mwm51",
+        "parent": "yzp8kg",
+        "pos": 2,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Recovery from interruption, and overlapping runs",
+        "why": "Every platform worth using stops a routine mid-flight; a system that needs its cleanup code to run will lose or duplicate work.",
+        "body": "How every part that runs unattended survives being stopped at any instant, and how overlapping runs avoid creating anything twice. The common ground states the base rule, that every off-kernel component may be stopped at any instant and recovers by the ordinary path; this holds how it is met.",
+        "status": "current"
+      },
+      "after": {
+        "key": "5mwm51",
+        "parent": "yzp8kg",
+        "pos": 2,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Recovery from interruption, and overlapping runs",
+        "why": "Every platform worth using stops a routine mid-flight; a system that needs its cleanup code to run will lose or duplicate work.",
+        "body": "How every part that runs unattended survives being stopped at any instant, and how overlapping runs avoid creating anything twice. The common ground states the base rule, that every off-kernel component may be stopped at any instant and recovers by the ordinary path; this holds how it is met.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cd51af6ta",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nq36z96t9",
+    "package": "x6f6q1",
+    "kind": "requirement",
+    "subject": "22ezgr",
+    "since": "cd51af6ta",
+    "sources": [
+      "cd51af6ta"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T06:25:35.607Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cd51af6ta",
+    "diff": {
+      "before": {
+        "key": "22ezgr",
+        "parent": "sg1b1j",
+        "pos": 1,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A case and its findings",
+        "why": "",
+        "body": "What a case is, what it is made of, and whom it addresses.",
+        "status": "current"
+      },
+      "after": {
+        "key": "22ezgr",
+        "parent": "sg1b1j",
+        "pos": 1,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A case and its findings",
+        "why": "",
+        "body": "What a case is, what it is made of, and whom it addresses.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cd51af6ta",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nysb1r2bp",
+    "package": "x6f6q1",
+    "kind": "requirement",
+    "subject": "m6fqwb",
+    "since": "cd51af6ta",
+    "sources": [
+      "cd51af6ta"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T06:25:35.607Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cd51af6ta",
+    "diff": {
+      "before": {
+        "key": "m6fqwb",
+        "parent": "0htb0r",
+        "pos": 9,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A large case file is split into fingerprinted parts, never trimmed",
+        "why": "",
+        "body": "A large case file is split into parts, each fingerprinted. It is never trimmed.",
+        "status": "current"
+      },
+      "after": {
+        "key": "m6fqwb",
+        "parent": "0htb0r",
+        "pos": 9,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A large case file is split into fingerprinted parts, never trimmed",
+        "why": "",
+        "body": "A large case file is split into parts, each fingerprinted. It is never trimmed.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cd51af6ta",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 616 (a session, under Bob's delegation). Publication's family, by its contracts on paper (pull request #549): the entries say what slice/public-docket and slice/publication each hold, and which entries each implements, in keeping with item 606 (Bob, 25 December 2026: a document that must be destroyed goes alone, and the edition stays). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  }
+]
