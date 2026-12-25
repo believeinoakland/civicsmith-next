@@ -16,6 +16,9 @@ Worktree /home/user/w2p-members, branch claude/w2-members (committed, not pushed
 - substrate/money's test world starts members in place of authority, of which it used only `contributeReader`.
 - edge/words' tests: an op passed on is counted under its owner alone (test/bound.test.ts, test/compiled.ts). No assertion is weaker.
 
+## Checks
+`pnpm check` of the 14 changed packages, tools/template and tools/world: all pass. Two failed in the last whole run (load 27, other agents at work) and passed when run by themselves at once after: file-safety, as below, and slice/restore, whose object the runtime reset for a storage timeout. The whole workspace type-checks; biome is clean on the changed files.
+
 ## Contract changes against the paper
 - `MemberFacts`, `memberFacts`, `ownFacts`: a member is given their own cover in their own session. Reason: 0mywrp changed on 25 December (item 543, Bob's answer to qdsff45df), as the paper's page foresaw. Users: ui/settings must act; slice/contradiction (sharing one's cover in a response) and ui/document (offering it) now do what they promise.
 
@@ -27,7 +30,7 @@ Worktree /home/user/w2p-members, branch claude/w2-members (committed, not pushed
 nff7mmk7k (xr1qja), n44x1xgev (0mywrp), nqpdcgc5e (5eypw9), ntbtedhy6 (0p9vnr), all on kernel/authority.
 
 ## A flaw raised, which stands in the way of landing
-negpjgnty on intake/file-safety (56px7a): under the load of the first whole check, one case of test/workers/grade.cases.ts failed, and the file passed whole when run alone on the same code. The cause is not proven; `test/workers/time.ts` ends timers after 20 ms of real time, which is likely it. This unit changes only the lines that start that test world. By item 440 the notice is open on a package the unit changes, so whoever lands this decides: mend it first, or take it as none of this unit's.
+negpjgnty on intake/file-safety (56px7a): one case of test/workers/grade.cases.ts failed in both whole checks, at a different row each time, with the machine loaded, and passed when the package was run with less beside it, on the same code. The cause is not proven; `test/workers/time.ts` ends timers after 20 ms of real time, which is likely it. This unit changes only the lines that start that test world. By item 440 the notice is open on a package the unit changes, so whoever lands this decides: mend it first, or take it as none of this unit's.
 
 ## Must act (docs/engineering/slices/port/owed/w2-members.md; the dry run raises these two and no other)
 - ui/settings: Your account tells from the cover whether the pairing is published. Until it reads `membership`, it would tell every member that the two may be published together, which is false for most. Take it before anybody installs from main.
