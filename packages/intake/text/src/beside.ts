@@ -1,16 +1,19 @@
 // What a document holds beside its text, as its reader listed it, a kind of thing at a time; and whether things of a kind
 // were looked for in all of it.
-import type { DocumentProperties, StructureLists } from "@civicsmith/found-formats";
-import type { Extent } from "@civicsmith/found-passages";
+import type { DocumentProperties } from "@civicsmith/found-formats";
+import type { SheetFacts } from "@civicsmith/found-passages";
+import type { StructureRead } from "@civicsmith/found-reading";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { keyAfter, type Listed, type PageAsked, pageOf, textFor } from "./asking.ts";
+import { factsKept } from "./cited.ts";
 import { pagesIn, says } from "./held.ts";
-import { formatOf, isLookedFor, type Key, WORKBOOKS } from "./missing.ts";
+import { formatOf, isLookedFor, type Key } from "./missing.ts";
+import { placeOfHidden } from "./places.ts";
 import { type Body, State } from "./state.ts";
-import { BESIDE, UNIT } from "./tables.ts";
+import { BESIDE } from "./tables.ts";
 import { accept, unpacked } from "./values.ts";
 
 type What = C.BesideItem["of"];
@@ -22,8 +25,10 @@ const LISTS = {
   link: "links",
   envelope: "envelope",
   active: "active",
-} as const satisfies Readonly<Record<What, keyof StructureLists>>;
-type ItemOf<W extends What> = NonNullable<StructureLists[(typeof LISTS)[W]]>[number];
+} as const satisfies Readonly<Record<What, keyof StructureRead["lists"]>>;
+type ItemOf<W extends What> = StructureRead["lists"][(typeof LISTS)[W]][number];
+/** What is known of each sheet of a workbook. */
+type Sheets = ReadonlyMap<string, SheetFacts> | null;
 
 // ---- one thing, as it is told ----
 
@@ -34,8 +39,9 @@ function linkShown(link: ItemOf<"link">): C.BesideItem {
     switch (link.partition) {
       case "anchor":
         return { ...none, target: link.name, to: link.to };
+      // A file attached to a PDF may have no name.
       case "intra":
-        return { ...none, target: link.name };
+        return { ...none, target: link.name === "" ? null : link.name };
       case "undetermined":
         return { ...none, target: link.target, why: link.why };
       default:
@@ -49,18 +55,24 @@ function activeShown(active: ItemOf<"active">): C.BesideItem {
   const { kind } = active;
   if (active.kind === "external") return { of: "active", kind, part: active.link.part, unread: false };
   const unread = active.kind === "unread" || (active.kind === "macros" && active.macros.unread.length > 0);
-  return { of: "active", kind, part: active.part, unread };
+  // Of a PDF, what was not examined has no place.
+  return { of: "active", kind, part: active.part === "" ? null : active.part, unread };
 }
-const SHOWN: { readonly [W in What]: (item: ItemOf<W>) => C.BesideItem } = {
+// canon:vkfdk1 — What the envelope adds
+function envelopeShown(read: ItemOf<"envelope">, sheets: Sheets): C.BesideItem {
+  const { place, author, date, text } = read;
+  const item = read.item === "hidden-part" ? (`hidden-${read.hidden.what}` as const) : read.item;
+  const change = read.item === "tracked-change" ? read.change : null;
+  const at = read.item === "hidden-part" ? placeOfHidden(read.hidden, sheets?.get(read.hidden.sheet) ?? null) : read.at;
+  return { of: "envelope", item, change, place, at, author, date, text } as C.BesideItem;
+}
+const SHOWN: { readonly [W in What]: (item: ItemOf<W>, sheets: Sheets) => C.BesideItem } = {
   table: ({ place, rows, columns }) => ({ of: "table", place, rows, columns }) as C.BesideItem,
   image: ({ ref, part }) =>
     ({ of: "image", place: { kind: "image", ref, part }, digest: part }) as unknown as C.BesideItem,
   name: ({ name, place }) => ({ of: "name", name, place }) as C.BesideItem,
   link: linkShown,
-  envelope: ({ item, place, at, author, date, text, ...more }) => {
-    const change = "change" in more ? more.change : null;
-    return { of: "envelope", item, change, place, at, author, date, text } as C.BesideItem;
-  },
+  envelope: envelopeShown,
   active: activeShown,
 };
 /** What a thing says that the document says: its names, its addresses and its words. */
@@ -81,8 +93,9 @@ function* listed(state: State, body: Body, what: What, after: Key | null): Gener
     const rows = state.rows(
       sql`SELECT n, item FROM ${BESIDE[body.side]} WHERE body = ${body.body} AND list = ${LISTS[what]} AND n > ${second} ORDER BY n`,
     );
-    for (const { n, item } of rows)
-      yield one([0, Number(n)], (SHOWN[what] as (item: unknown) => C.BesideItem)(unpacked(String(item))));
+    const sheets = what === "envelope" ? factsKept(state, body).sheets : null;
+    const shown = SHOWN[what] as (item: unknown, sheets: Sheets) => C.BesideItem;
+    for (const { n, item } of rows) yield one([0, Number(n)], shown(unpacked(String(item)), sheets));
   }
   if (what === "image" && format === "pdf")
     for (const { record } of pagesIn(state, body, Math.max(0, first - 1)))
@@ -91,25 +104,6 @@ function* listed(state: State, body: Body, what: What, after: Key | null): Gener
         const place = { kind: "image", ref: `image on page ${page + 1}`, page, rect, space: "user" };
         yield one([page + 1, i], { of: "image", place, digest: null } as unknown as C.BesideItem);
       }
-  if (what === "envelope" && WORKBOOKS.includes(format)) yield* hiddenSheets(state, body, one);
-}
-/** The sheets a workbook hides, as far as their rows say so. */
-function* hiddenSheets(
-  state: State,
-  body: Body,
-  one: (key: Key, item: C.BesideItem) => Listed<C.BesideItem>,
-): Generator<Listed<C.BesideItem>> {
-  const rows = state.rows(
-    sql`SELECT min(seq) AS seq, place FROM ${UNIT[body.side]} WHERE body = ${body.body} AND kind = 'sheet-rows' AND hidden = 1 GROUP BY place ->> '$.sheet' ORDER BY min(seq)`,
-  );
-  const none = { change: null, place: null, author: null, date: null, text: null };
-  for (const { seq, place } of rows)
-    yield one([1, Number(seq)], {
-      of: "envelope",
-      item: "hidden-sheet",
-      ...none,
-      at: unpacked(String(place)) as Extent,
-    } as C.BesideItem);
 }
 
 export const besideOf: typeof C.besideOf = (text, ctx, document, what) => {

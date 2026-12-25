@@ -1,5 +1,6 @@
 // Places in a document, one against another. Pure.
-import { type Extent, extentRelation, type Rect } from "@civicsmith/found-passages";
+import type { HiddenPart } from "@civicsmith/found-formats";
+import { type Extent, extentRelation, type Rect, type SheetFacts } from "@civicsmith/found-passages";
 
 /** The page a place is on, `null` for one of a document without pages. */
 export const pageOf = (place: Extent): number | null =>
@@ -30,6 +31,26 @@ function gridOf(written: string): Rect {
   });
   const [columns, rows] = [at.map(({ column }) => column), at.map(({ row }) => row)];
   return [Math.min(...columns), Math.min(...rows), Math.max(...columns) + 1, Math.max(...rows) + 1];
+}
+/** The letters of a column by its number, from 1. */
+const columnName = (column: number): string =>
+  column <= 26
+    ? String.fromCharCode(64 + column)
+    : columnName(Math.floor((column - 1) / 26)) + columnName(((column - 1) % 26) + 1);
+/** Where a part that a workbook hides lies: its sheet as far as it is used, or, of one that holds nothing, as far as its
+ *  format goes, where that is fixed, and else its first cells. No place names a whole sheet, row or column, so what it is
+ *  read as does. */
+export function placeOfHidden(part: HiddenPart, facts: SheetFacts | null): Extent {
+  const { sheet } = part;
+  const used = facts?.usedRange == null ? null : gridOf(facts.usedRange);
+  const columns = used === null ? (facts?.formatColumns ?? 1) : used[2] - 1;
+  const rows = used === null ? (facts?.formatRows ?? 1) : used[3] - 1;
+  const at = (range: string, ref: string): Extent => ({ kind: "sheet-range", ref, sheet, range });
+  if (part.what === "sheet") return at(`A1:${columnName(columns)}${rows}`, sheet);
+  const { first, last } = part;
+  if (part.what === "rows") return at(`A${first}:${columnName(columns)}${last}`, `${sheet}!${first}:${last}`);
+  const [from, to] = [columnName(first), columnName(last)];
+  return at(`${from}1:${to}${rows}`, `${sheet}!${from}:${to}`);
 }
 
 /** Whether two places of one document share any of it. `extentRelation` tells of one inside another alone, and says of
