@@ -6,7 +6,7 @@ import { readPublicAddress } from "@civicsmith/intake-addresses";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { AddressCode, AddressNotCovered, FetchRefusal, OwnHost, PublicAddress } from "../contract.ts";
 import { heldOwn, hostOf, isOfSite, isUnprotected, overHttp, overHttps, shownAddress, siteOf } from "./address.ts";
-import { ARCHIVE, type Copy, copyAt, rawCopy } from "./memento.ts";
+import { ARCHIVE, type Copy, copyAt, rawCopy, stampInstant } from "./memento.ts";
 import { refuse } from "./outcome.ts";
 import { admit, cooling, type Held, heard, heldRefusal } from "./pace.ts";
 import type { Sends, Sent } from "./sends.ts";
@@ -66,6 +66,10 @@ export type Rules = {
 
 const STOP: Ruling = { go: false };
 
+/** One part of an archived page asked for and not handed over yet: when the archive took the copy it last led it to, and
+ *  whether all it was led to is known to be its own. */
+type Loading = { readonly address: string; at: Instant | "not_told"; sure: boolean };
+
 /** What the browser refuses a visit with only once a host answered. That no answer began in time is not among them: of
  *  a visit the browser doesn't say, as it does of a plain request, that the host was connected to. */
 const ANSWERED: ReadonlySet<NotVisited["code"]> = new Set<NotVisited["code"]>([
@@ -84,12 +88,15 @@ export class Overseer implements Oversight {
   readonly #over = new Map<string, string>();
   /** Whether each site asked about offers https. */
   readonly #offered = new Map<string, Promise<boolean>>();
+  readonly #loading: Loading[] = [];
   #moves = 0;
   /** The last request let go of what the visit is of, the document or the one part. What a document loads is not noted:
    *  it is asked for only once the document came, which is then known to have been asked for. */
   #sent: Sent | null = null;
   /** The address the document was last let go to. */
   landed: string;
+  /** The archive's address the document was last asked at, for a page an archive served. */
+  copy: PublicAddress | null = null;
   /** Why the document was not let where it was led, or its host is held. */
   astray: LedAstray | null = null;
   held: Held | null = null;
@@ -134,6 +141,34 @@ export class Overseer implements Oversight {
   /** Where the document's request for an address went: in the other scheme, for some. */
   wentTo(address: string): string {
     return this.#over.get(address) ?? address;
+  }
+
+  /** Told of a part of an archived page as it is handed over, and answers when the archive took it, as far as the
+   *  archive said so of that part. */
+  // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
+  handedOver(address: string): Instant | "not_told" {
+    const same = this.#loading.filter((one) => one.address === address);
+    // Which of two asked for alike this is can't be known.
+    if (same.length > 1) for (const one of same) one.sure = false;
+    const [first] = same;
+    if (first === undefined) return "not_told";
+    this.#loading.splice(this.#loading.indexOf(first), 1);
+    return first.sure ? first.at : "not_told";
+  }
+
+  /** Notes where the archive leads a part. The browser doesn't say which part a redirect is of, and an archive repeats
+   *  old redirects from one address to another, so it is known only while a single part is being loaded. */
+  #loads(address: string, by: Leaving["by"]): void {
+    if (by !== "redirect") {
+      this.#loading.push({ address, at: "not_told", sure: true });
+      return;
+    }
+    const at = stampInstant(copyAt(address)?.stamp ?? "") ?? "not_told";
+    const isOne = this.#loading.length === 1;
+    for (const one of this.#loading) {
+      one.at = at;
+      one.sure &&= isOne;
+    }
   }
 
   /** The refusal that stands behind a request of the document's stopped here. */
@@ -224,7 +259,10 @@ export class Overseer implements Oversight {
   }
 
   async #part({ address, by }: Leaving): Promise<Ruling> {
-    if (this.#rules.archive !== null) return this.#fromArchive(address, false);
+    if (this.#rules.archive !== null) {
+      this.#loads(address, by);
+      return this.#fromArchive(address, false);
+    }
     const led = ledTo(this.#state, address, () => true);
     // The one part a visit is of is told of as a document is.
     const own = this.#rules.of === "part" && (by === "asked" || by === "redirect");
@@ -261,7 +299,10 @@ export class Overseer implements Oversight {
     const copy = this.#rules.archive?.answers(address) ?? null;
     if (copy === null) return STOP;
     const url = rawCopy(copy);
-    if (document) this.#notes(url);
+    if (document) {
+      this.copy = url;
+      this.#notes(url);
+    }
     return { go: true, to: url === address ? null : url };
   }
 }
