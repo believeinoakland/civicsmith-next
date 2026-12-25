@@ -92,9 +92,13 @@ export class Shelf {
     return this.rows(statement)[0] ?? null;
   }
 
-  /** Runs the work as one transaction, attributed to the actor; a refusal it returns undoes it. */
-  transact<T, C extends string>(actor: Actor | null, work: (tx: Transaction) => Outcome<T, C>): Outcome<T, C> {
-    return transact(this.store, { producedBy: PRODUCED_BY, actor: actor ?? ITSELF }, work);
+  /** Runs the work as one transaction, attributed to the actor; a refusal it returns, whose detail is kept, undoes it. */
+  transact<T, C extends string, D extends object = Record<never, never>>(
+    actor: Actor | null,
+    work: (tx: Transaction) => Outcome<T, C, D>,
+  ): Outcome<T, C, D> {
+    const done: Outcome<T, C> = transact(this.store, { producedBy: PRODUCED_BY, actor: actor ?? ITSELF }, work);
+    return done as Outcome<T, C, D>;
   }
   /** Runs work that refuses nothing as one transaction. */
   write<T>(actor: Actor | null, work: (tx: Transaction) => T): T {

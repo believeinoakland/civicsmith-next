@@ -1,6 +1,6 @@
 // The world the cases run in: every package case-drafts depends on, bound over the case's own object and started as the
-// composition root starts them; callers known by name; a composer that stands in for `slice/case-preparation`, whose
-// answers a case sets; and case-drafts started over them, last.
+// composition root starts them; callers known by name; a composer that stands in for `slice/case-checks`, whose
+// answers a case sets; and case-drafts started over them, with review-copies over it, last.
 import assert from "node:assert/strict";
 import { keepTime, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
@@ -131,13 +131,16 @@ import { SOURCES_FAMILY, startSourcesFamily } from "@civicsmith/world-sources";
 import {
   CASE_DRAFTS_ITEMS,
   CASE_DRAFTS_PACKAGE,
-  type CaseDraftsStart,
+  copiesResting,
   DRAFTING_WORK,
   draftsResting,
+  REVIEW_COPIES_PACKAGE,
+  type ReviewCopiesStart,
   registerDraftComposer,
   registerDraftHolds,
   startCaseDrafts,
-} from "../../contract.ts";
+  startReviewCopies,
+} from "./both.ts";
 import { type Composing, composerOf } from "./composer.ts";
 
 export * from "@civicsmith/clock";
@@ -166,6 +169,7 @@ export const ABOVE: PackageDeclaration<"meaning"> = {
   idKinds: [],
   dependsOn: [
     CASE_DRAFTS_PACKAGE,
+    REVIEW_COPIES_PACKAGE,
     ...QUESTION_FAMILY,
     CONTENT_PACKAGE,
     MONEY_PACKAGE,
@@ -186,13 +190,13 @@ export const ABOVE: PackageDeclaration<"meaning"> = {
   ].map(({ name }) => name),
 };
 
-/** One that prepares cases in a project's scope, which shares its commits with case-drafts. */
+/** One that prepares cases in a project's scope, which shares its commits with a draft. */
 export const PREPARING: PackageDeclaration<"project"> = {
   name: pkg("slice-preparing"),
   scope: "project",
   tables: [],
   idKinds: [],
-  dependsOn: [CASE_DRAFTS_PACKAGE.name],
+  dependsOn: [CASE_DRAFTS_PACKAGE.name, REVIEW_COPIES_PACKAGE.name],
 };
 
 const session = (name: string): ResolvedCaller => ({
@@ -282,12 +286,8 @@ const viewOf = () => {
   return { view: made.view, conflicts: made.conflicts };
 };
 
-/** What a case may change of what case-drafts is given, and whether a composer and a reader of holds are registered. */
-export type Options = {
-  readonly start?: Partial<CaseDraftsStart>;
-  readonly composer?: boolean;
-  readonly holds?: boolean;
-};
+/** Whether a composer is registered. */
+export type Options = { readonly composer?: boolean };
 
 export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {
   const clock = keepTime(START);
@@ -598,7 +598,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     redactor: null,
     largeArchives: null,
     forgetters: [FILE_SAFETY_PACKAGE.name, ...ACQUISITION_FAMILY_FORGETTERS, CONTENT_PACKAGE.name],
-    resting: [...QUESTION_FAMILY_RESTING, CASE_DRAFTS_PACKAGE.name],
+    resting: [...QUESTION_FAMILY_RESTING, CASE_DRAFTS_PACKAGE.name, REVIEW_COPIES_PACKAGE.name],
     clock,
     randomness,
   });
@@ -934,17 +934,36 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       checker: {} as never,
     }),
   );
-  const draftsStart: CaseDraftsStart = {
-    store: value(bindPackage(store, CASE_DRAFTS_PACKAGE)),
-    ops: holdOf(CASE_DRAFTS_PACKAGE),
-    scheduler: schedulerOf(CASE_DRAFTS_PACKAGE),
-    work: workOf(CASE_DRAFTS_PACKAGE, [DRAFTING_WORK]),
-    items: value(bindItemPackage(catalog, CASE_DRAFTS_PACKAGE.name, [...CASE_DRAFTS_ITEMS])),
+  const caseDrafts = value(
+    startCaseDrafts({
+      store: value(bindPackage(store, CASE_DRAFTS_PACKAGE)),
+      ops: holdOf(CASE_DRAFTS_PACKAGE),
+      scheduler: schedulerOf(CASE_DRAFTS_PACKAGE),
+      work: workOf(CASE_DRAFTS_PACKAGE, [DRAFTING_WORK]),
+      inquiries,
+      bias,
+      publication,
+      contribute,
+      position,
+      projects: () => PROJECTS as never,
+      jurisdiction,
+      clock,
+      randomness,
+    }),
+  );
+  value(registerRestingReader(withholding, CASE_DRAFTS_PACKAGE.name, draftsResting(caseDrafts)));
+  value(registerDraftHolds(caseDrafts, (project, of) => here.holdOn(project, of)));
+  const copiesStart: ReviewCopiesStart = {
+    drafts: caseDrafts,
+    store: value(bindPackage(store, REVIEW_COPIES_PACKAGE)),
+    ops: holdOf(REVIEW_COPIES_PACKAGE),
+    scheduler: schedulerOf(REVIEW_COPIES_PACKAGE),
+    items: value(bindItemPackage(catalog, REVIEW_COPIES_PACKAGE.name, [...CASE_DRAFTS_ITEMS])),
     withholding,
     inbox,
     sources,
     inquiries,
-    bias,
+    docket: publicDocket,
     publication,
     publicRead,
     contribute,
@@ -956,14 +975,19 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     demandKinds: () => ["records_act_order"],
     clock,
     randomness,
-    ...options.start,
   };
-  const caseDrafts = value(startCaseDrafts(draftsStart));
-  value(registerRestingReader(withholding, CASE_DRAFTS_PACKAGE.name, draftsResting(caseDrafts)));
+  const reviewCopies = value(startReviewCopies(copiesStart));
+  value(registerRestingReader(withholding, REVIEW_COPIES_PACKAGE.name, copiesResting(reviewCopies)));
   /** What the composer answers, which a case sets. */
-  const composing: Composing = { hidden: new Set(), stands: true, evidence: {}, wait: null, asked: [] };
-  if (options.holds !== false) value(registerDraftHolds(caseDrafts, (project, of) => here.holdOn(project, of)));
-  if (options.composer !== false) value(registerDraftComposer(caseDrafts, composerOf(composing)));
+  const composing: Composing = {
+    hidden: new Set(),
+    barred: new Set(),
+    stands: true,
+    evidence: {},
+    wait: null,
+    asked: [],
+  };
+  if (options.composer !== false) value(registerDraftComposer(reviewCopies, composerOf(composing)));
   whole.ctx = value(await admitCaller(ops, "scheduler"));
   await startScheduler(scheduler);
 
@@ -976,9 +1000,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     above,
     clock,
     here,
-    draftsStart,
+    copiesStart,
     caseDrafts,
+    reviewCopies,
     composing,
+    inbox,
     /** A package above in a project's scope, as the one that prepares cases is. */
     preparing: value(bindPackage(store, PREPARING)),
     inquiries,

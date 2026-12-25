@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { exportTombstones, nameExporter, parseStoreName, purge } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import * as C from "../../contract.ts";
+import * as C from "./both.ts";
 import { newCase, publish } from "./editions.ts";
 import { id, leftOut, MINUTE, says, TIPS, value, type World, world } from "./support.ts";
 
@@ -82,7 +82,7 @@ export const Cases = casesObject({
     // No row and no tombstone holds a word of it.
     const { sql } = state.storage;
     for (const { name } of sql.exec(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%case_drafts%'",
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'project\\_\\_slice\\_%' ESCAPE '\\'",
     ))
       for (const word of ["Vera Holt", "Rosa Lind"])
         assert.equal(JSON.stringify(sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(word), false, String(name));
@@ -136,7 +136,17 @@ export const Cases = casesObject({
     assert.equal(await refused({ ground: { ...demand, demandKind: "a_letter" } }), "demand_kind_unlisted");
     assert.equal(await refused({ reason: "" }), "text_malformed");
     assert.equal(await refused({}, "bo", []), "arguments_malformed");
-    assert.equal(await refused({}, "bo", [place, { at: "comment", comment: "comment-0" }]), "nothing_there");
+    // Which of the places is at fault is told by its number among those given, wherever its words are held.
+    for (const [wrong, code] of [
+      [{ at: "comment", comment: "comment-0" }, "nothing_there"],
+      [{ at: "kept_version", version: "none" }, "nothing_there"],
+      [{ at: "part", part: "left_out" }, "changed_first"],
+    ] as const)
+      assert.deepEqual(await w.ask("bo", C.expungeFromDraft, expunging(draft, [place, wrong])), {
+        ok: false,
+        code,
+        facts: [{ name: "place", value: 1 }],
+      });
     assert.equal(await refused({}, "cy"), "draft_unknown");
     w.here.idle.add("bo");
     assert.equal(await refused({}), "capability_missing");
@@ -161,18 +171,21 @@ export const Cases = casesObject({
     assert.equal(last?.at, at);
     assert.equal(await refused(confidential, "bo", [{ at: "comment", comment: last?.comment }]), "accepted");
     // The package that keeps the holds is told of each that went on under one, in order, and of no other.
-    const feed = C.draftsExpungedUnderHold(w.caseDrafts, TIPS, null, 1);
+    const feed = C.draftsExpungedUnderHold(w.reviewCopies, TIPS, null, 1);
     assert.deepEqual(
       feed.expunged.map((one) => [one.draft, one.ground, one.by, one.hold]),
       [[draft, "lawful_demand", "bo", "unknown"]],
     );
-    const more = C.draftsExpungedUnderHold(w.caseDrafts, TIPS, feed.next, 10);
+    const more = C.draftsExpungedUnderHold(w.reviewCopies, TIPS, feed.next, 10);
     assert.deepEqual(
       more.expunged.map((one) => [one.ground, one.hold]),
       [["court_order", "in_place"]],
     );
-    assert.deepEqual(C.draftsExpungedUnderHold(w.caseDrafts, TIPS, more.next, 10), { expunged: [], next: more.next });
-    assert.deepEqual(C.draftsExpungedUnderHold(w.caseDrafts, id("PROJ-2026-bbbbbbbbbbbbbbbb"), null, 10).expunged, []);
+    assert.deepEqual(C.draftsExpungedUnderHold(w.reviewCopies, TIPS, more.next, 10), { expunged: [], next: more.next });
+    assert.deepEqual(
+      C.draftsExpungedUnderHold(w.reviewCopies, id("PROJ-2026-bbbbbbbbbbbbbbbb"), null, 10).expunged,
+      [],
+    );
   },
 
   "what is expunged takes the evidence with it, which is drawn again for whoever did it": async (state, env) => {
@@ -204,12 +217,12 @@ export const Cases = casesObject({
 
   "it does not start where a package it registers with refuses, and says which": async (state, env) => {
     const w = await world(state, env);
-    const again = C.startCaseDrafts(w.draftsStart);
+    const again = C.startReviewCopies(w.copiesStart);
     assert.deepEqual(again, {
       ok: false,
       code: "registration_refused",
-      package: "intake/inbox",
-      packageCode: "inbox_kind_taken",
+      package: "slice/case-drafts",
+      packageCode: "copy_keeper_registered",
     });
   },
 });

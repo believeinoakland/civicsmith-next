@@ -13,3 +13,5 @@ export const COPIES_A_FIRING = 100;
 export const ASK_AGAIN = 60 * 60_000;
 /** The most characters of a long text one row holds, so that whatever they are its bytes stay within a row's limit. */
 export const PIECE = 400_000;
+/** The most links one call ends once a team's copy is put back. */
+export const REBUILT_A_CALL = 100;

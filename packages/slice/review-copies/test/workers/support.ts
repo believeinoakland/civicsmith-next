@@ -15,7 +15,7 @@ import { openQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion as readQuestionOp } from "@civicsmith/slice-question-reading";
 import { createEntity } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import * as C from "../../contract.ts";
+import * as C from "./both.ts";
 import { type CallerName, type Options, PREPARING, TIPS, value, world as wire } from "./world.ts";
 
 export * from "@civicsmith/clock";
@@ -158,7 +158,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   /** Has ann name a draft for an edition, as it now stands. */
   async function name(draft: string, as_: Parameters<typeof C.nameDraft>[6], who: CallerName = "ann") {
     const ctx = await as(who);
-    const { seen } = value(C.draftFor(w.caseDrafts, ctx, TIPS, draft));
+    const { seen } = value(C.draftFor(w.reviewCopies, ctx, TIPS, draft));
     return above_((tx) => C.nameDraft(w.caseDrafts, tx, ctx, TIPS, draft as C.CaseDraftId, seen, as_));
   }
 
@@ -214,10 +214,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   }
   const readQuestion = (question: string) => done("ann", readQuestionOp, { question });
 
-  /** What case-drafts puts before a member now. */
+  /** What review-copies puts before a member now. */
   async function items(who: CallerName = "ann", limit = 100): Promise<readonly ReadItem[]> {
     const { producers } = value(await readItems(itemReader(w.catalog), await as(who), limit, new Promise(() => {})));
-    const read = producers.find((one) => one.producer.owner === C.CASE_DRAFTS_PACKAGE.name);
+    const read = producers.find((one) => one.producer.owner === C.REVIEW_COPIES_PACKAGE.name);
     if (read?.answered !== true) assert.fail(`not answered: ${JSON.stringify(read)}`);
     return read.items;
   }

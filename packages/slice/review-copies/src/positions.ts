@@ -1,7 +1,7 @@
 // The opaque positions of lists whose every row their reader may see: a place in the list's order, marked with which list
 // it is of, so that one given to another is told.
 import { canonicalJson, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
-import type { PositionMalformed } from "../contract.ts";
+import type { PositionMalformed } from "@civicsmith/slice-case-drafts";
 import { accept, refuse } from "./outcome.ts";
 
 const markOf = (list: JsonValue): string => sha256(canonicalJson(list)).slice(0, 8);

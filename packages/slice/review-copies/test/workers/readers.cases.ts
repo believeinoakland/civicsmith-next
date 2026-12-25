@@ -1,7 +1,7 @@
 // Readers: links made and ended, the door they open, what is sent through one, and how a member records it.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import * as C from "../../contract.ts";
+import * as C from "./both.ts";
 import { newCase, publish } from "./editions.ts";
 import { DAY, DUES, HOUR, id, LEAVES, leftOut, MINUTE, SECOND, TIPS, type World, world } from "./support.ts";
 
@@ -111,7 +111,7 @@ export const Cases = casesObject({
     // No row holds the secret itself.
     const { sql } = state.storage;
     for (const { name } of sql.exec(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%case_drafts%'",
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'project\\_\\_slice\\_%' ESCAPE '\\'",
     ))
       assert.equal(
         JSON.stringify(sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(link.secret),
@@ -143,7 +143,13 @@ export const Cases = casesObject({
     };
     const never = await work({ ...second, secret: "0".repeat(64) });
     assert.equal(never[0], JSON.stringify(NOTHING));
-    assert.ok(never.length > 1);
+    // The grant with its digest, what the draft was named for, and whether one edition is published.
+    assert.deepEqual(
+      never
+        .slice(1)
+        .map((one) => /project__slice_(?:review_copies__secret|case_drafts__naming)|slice_publication/.exec(one)?.[0]),
+      ["project__slice_review_copies__secret", "project__slice_case_drafts__naming", "slice_publication"],
+    );
     assert.ok((await work(lapsing)).length > never.length);
     w.clock.advance(DAY);
     assert.deepEqual(await work(lapsing), never);

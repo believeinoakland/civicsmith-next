@@ -1,14 +1,16 @@
-// A composer that stands in for the package that prepares cases: it states the findings chosen that the member sees, with
+// A composer that stands in for the package that checks cases: it states the findings chosen that the member sees, with
 // the project's bar, and answers what a case sets of the rest.
 import type { Id, JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Cite } from "@civicsmith/slice-case-document";
-import type { Composed, CopyEvidence, DraftCite, DraftComposer, DraftWhole, EvidencePart } from "../../contract.ts";
+import type { Composed, CopyEvidence, DraftCite, DraftComposer, DraftWhole, EvidencePart } from "./both.ts";
 
 /** What a case sets of what is composed, and what the composer was asked. */
 export type Composing = {
   /** The ids of what no caller may see. */
   readonly hidden: Set<string>;
+  /** The ids of what may be shown to nobody outside; or that it can't be told. */
+  barred: Set<string> | "throws";
   /** Whether what a copy rests on may still be shown; or that it can't be told. */
   stands: boolean | "throws";
   /** Parts of the evidence put in place of what is made. */
@@ -96,6 +98,8 @@ function madeOf(composing: Composing, draft: DraftWhole): Composed {
   };
 }
 
+const isAmong = (ids: ReadonlySet<string>, cite: DraftCite): boolean => [...ids].some((id) => idIn(cite).includes(id));
+
 export const composerOf = (composing: Composing): DraftComposer => ({
   compose: async (ctx: CallContext, draft) => {
     composing.asked.push({ by: ctx.caller, draft });
@@ -109,5 +113,10 @@ export const composerOf = (composing: Composing): DraftComposer => ({
     if (composing.stands === "throws") throw new Error("it can't be told");
     return composing.stands;
   },
-  sees: (_ctx, _project, cites) => cites.map((cite) => ![...composing.hidden].some((id) => idIn(cite).includes(id))),
+  sees: (_ctx, _project, cites) => cites.map((cite) => !isAmong(composing.hidden, cite)),
+  mayShow: (_project, cites) => {
+    const { barred } = composing;
+    if (barred === "throws") throw new Error("it can't be told");
+    return cites.map((cite) => !isAmong(barred, cite));
+  },
 });

@@ -6681,12 +6681,6 @@ importers:
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
-      '@civicsmith/kernel-work':
-        specifier: workspace:*
-        version: link:../../kernel/work
-      '@civicsmith/slice-bias':
-        specifier: workspace:*
-        version: link:../bias
       '@civicsmith/slice-case-document':
         specifier: workspace:*
         version: link:../case-document
@@ -6718,18 +6712,9 @@ importers:
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
         version: link:../../fleet/file-scanner
-      '@civicsmith/found-query':
-        specifier: workspace:*
-        version: link:../../found/query
-      '@civicsmith/found-text-chain':
-        specifier: workspace:*
-        version: link:../../found/text-chain
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations
-      '@civicsmith/intake-capture':
-        specifier: workspace:*
-        version: link:../../intake/capture
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../intake/fetch
@@ -6763,6 +6748,12 @@ importers:
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../kernel/work
+      '@civicsmith/slice-bias':
+        specifier: workspace:*
+        version: link:../bias
       '@civicsmith/slice-content':
         specifier: workspace:*
         version: link:../content

@@ -3,49 +3,58 @@
 import { receiveItem } from "@civicsmith/intake-inbox";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
+import {
+  type CaseDraftId,
+  type DraftHeld,
+  type DraftPart,
+  draftHeld,
+  draftNaming,
+  textKept,
+} from "@civicsmith/slice-case-drafts";
 import { isPublished } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type About, written } from "./about.ts";
 import { copyOf } from "./copy.ts";
-import { type Draft, endOf, entered, isSession, readDraft, saidBy } from "./drafts.ts";
+import { coverOf } from "./cover.ts";
 import { digestOf } from "./grants.ts";
-import { DRAFT_LIMITS } from "./limits.ts";
+import { endOf, saidBy } from "./links.ts";
 import { accept, refuse } from "./outcome.ts";
-import { partsOf } from "./parts.ts";
+import { entered, isSession } from "./reach.ts";
 import { standingReadings } from "./reads.ts";
 import type { RunOf } from "./runs.ts";
-import type { DraftsState, Shelf } from "./state.ts";
-import { COMMENT, GRANT, NAMING, SECRET } from "./tables.ts";
-import { idOf, textOrNull, wordsOf } from "./values.ts";
+import type { CopiesState, Shelf } from "./state.ts";
+import { COMMENT, GRANT, SECRET } from "./tables.ts";
+import { idOf, textOrNull } from "./values.ts";
 
 /** What stands in for a project and an edition where a link names none, so that the same is read either way. */
 const NONE = { project: idOf("PROJ-0000-none"), edition: { case: "CASE-0000-none" as Id<"CASE">, edition: 1 } };
 
-type Opened = { readonly shelf: Shelf; readonly grant: Row; readonly draft: Draft };
+type Opened = { readonly shelf: Shelf; readonly grant: Row; readonly draft: DraftHeld };
 
 /** What a link opens, or `null`: for a secret that never was, one that ended, however it did, and a project, a grant or
- *  a draft that is not held alike. Whatever is wrong with a link, the same statements are run before it is answered: a
- *  grant whose day has passed is not found, as one that never was, and one edition is asked of for every link, the
- *  grant's or a stand-in. Nothing more is read until none of these shuts it. */
+ *  a draft that is not held alike. Whatever is wrong with a link, the same three reads are made before it is
+ *  answered: the grant with its digest, where one whose day has passed is not found, as one that never was; what the
+ *  draft was named for, asked for no draft too; and whether one edition is published, the grant's or a stand-in.
+ *  Nothing more is read until none of these shuts it. */
 // canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
-function opened(state: DraftsState, link: C.LinkPresented): Opened | null {
-  const { projects, counselMatter, publication } = state.given;
+function opened(state: CopiesState, link: C.LinkPresented): Opened | null {
+  const { drafts, projects, counselMatter, publication } = state.given;
   const isHeld = projects().some((project) => project === link.project);
   const shelf = state.shelf(isHeld ? idOf(link.project) : NONE.project);
   const grant = shelf.row(
-    sql`SELECT g.*, coalesce(g.case_id, n.case_id) AS for_case, CASE WHEN g.case_id IS NULL THEN n.edition ELSE g.edition END AS for_edition FROM ${GRANT} AS g JOIN ${SECRET} AS s ON s.project = g.project AND s.grant_id = g.grant_id LEFT JOIN ${NAMING} AS n ON n.project = g.project AND n.draft = g.draft WHERE g.project = ${shelf.project} AND g.grant_id = ${link.grant} AND s.digest = ${digestOf(link)} AND g.ended IS NULL AND (g.ends_ms IS NULL OR g.ends_ms > ${state.now()})`,
+    sql`SELECT g.* FROM ${GRANT} AS g JOIN ${SECRET} AS s ON s.project = g.project AND s.grant_id = g.grant_id WHERE g.project = ${shelf.project} AND g.grant_id = ${link.grant} AND s.digest = ${digestOf(link)} AND g.ended IS NULL AND (g.ends_ms IS NULL OR g.ends_ms > ${state.now()})`,
   );
-  const of = textOrNull<Id<"CASE">>(grant?.for_case);
-  const isOver = isPublished(
-    publication,
-    of === null ? NONE.edition : { case: of, edition: Number(grant?.for_edition) },
-  );
+  const naming = draftNaming(drafts, shelf.project, textOrNull<CaseDraftId>(grant?.draft));
+  // A link for a case's first edition is for whichever case the draft was since named for.
+  const of = textOrNull<Id<"CASE">>(grant?.case_id);
+  const its = of === null ? naming?.as : { case: of, edition: Number(grant?.edition) };
+  const isOver = isPublished(publication, its ?? NONE.edition);
   // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
   const isShut = counselMatter(shelf.project);
   if (grant === null || isOver || isShut) return null;
-  const draft = readDraft(shelf, String(grant.draft));
-  if (draft === null || draft.isAside) return null;
+  const draft = draftHeld(drafts, shelf.project, String(grant.draft));
+  if (draft === null || draft.aside) return null;
   return endOf(shelf, grant, draft.stands) === null ? { shelf, grant, draft } : null;
 }
 
@@ -55,20 +64,20 @@ export const openRun: RunOf<typeof C.openReviewCopy> = async (state, _ctx, args)
   if (open === null) return refuse("link_unknown");
   const { shelf, grant, draft } = open;
   const id = String(grant.grant_id);
-  const { left_out: statement } = partsOf(shelf, draft.id);
+  const { stamp } = draft.parts.left_out;
   const theirs = shelf.rows(
-    sql`SELECT * FROM ${COMMENT} WHERE project = ${shelf.project} AND draft = ${draft.id} AND grant_id = ${id} ORDER BY n`,
+    sql`SELECT * FROM ${COMMENT} WHERE project = ${shelf.project} AND draft = ${draft.draft} AND grant_id = ${id} ORDER BY n`,
   );
   return accept({
     recipient: saidBy(shelf, id),
     lastDay: textOrNull(grant.last_day),
-    copy: copyOf(shelf, draft, "readers"),
+    copy: copyOf(shelf, draft, "outside"),
     comments: theirs.flatMap((row) => {
       const text = saidBy(shelf, String(row.comment));
-      const on = textOrNull<C.DraftPart>(row.on_part);
+      const on = textOrNull<DraftPart>(row.on_part);
       return text === null ? [] : [{ text, on, at: String(row.at) as Instant }];
     }),
-    acknowledged: standingReadings(shelf, draft.id, statement).some((row) => row.grant_id === id),
+    acknowledged: standingReadings(shelf, draft.draft, stamp).some((row) => row.grant_id === id),
     leftOut: "comments_by_others" as const,
     told: "may_be_published_by_name" as const,
   });
@@ -84,16 +93,19 @@ export const sendRun: RunOf<typeof C.sendReading> = async (state, ctx, args) => 
   if (isSession(ctx) && entered(state, ctx, shelf.project) !== null) return refuse("reader_has_joined");
   const { sent } = args;
   if (sent.is === "acknowledgment") {
-    const { left_out: statement } = partsOf(shelf, draft.id);
+    const { left_out: statement } = draft.parts;
     if (statement.words === null) return refuse("statement_missing");
     if (statement.stamp !== sent.statement) return refuse("draft_moved");
     if (isSession(ctx) && statement.by === ctx.caller) return refuse("own_statement");
+    // Nobody could say that they read what they weren't shown.
+    const isShort = coverOf(state, draft).covered.some(({ part, why }) => part === "left_out" && why !== "contact");
+    if (isShort) return refuse("statement_covered");
   }
-  const words = wordsOf(sent.is === "comment" ? sent.text : sent.words, DRAFT_LIMITS.comment);
-  if (words === null) return refuse("text_malformed");
+  const words = textKept(state.given.drafts, sent.is === "comment" ? sent.text : sent.words, "words");
+  if (!words.ok) return words;
   const through = {
     project: shelf.project,
-    draft: draft.id,
+    draft: draft.draft,
     grant: String(grant.grant_id) as C.GrantId,
   };
   const about: About =
@@ -105,7 +117,7 @@ export const sendRun: RunOf<typeof C.sendReading> = async (state, ctx, args) => 
     state.inbox,
     ctx,
     written(about),
-    { words, contact: null, file: null },
+    { words: words.value, contact: null, file: null },
     { sender: through.grant, whole: through.draft },
   );
   if (received.ok) return accept({ receipt: received.value.receipt, at: received.value.received });

@@ -3,22 +3,9 @@
 import assert from "node:assert/strict";
 import { needs } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import * as C from "../../contract.ts";
-import { type About, deleteEdition, newCase, publish, seal } from "./editions.ts";
-import {
-  type CallerName,
-  DUES,
-  id,
-  LEAVES,
-  leftOut,
-  onFinding,
-  SECOND,
-  says,
-  TIPS,
-  value,
-  type World,
-  world,
-} from "./support.ts";
+import * as C from "./both.ts";
+import { type About, newCase, publish } from "./editions.ts";
+import { type CallerName, id, LEAVES, leftOut, SECOND, says, TIPS, value, type World, world } from "./support.ts";
 
 const PAPER = id("INFO-2026-aaaaaaaaaaaaaaaa");
 const about = async (w: World): Promise<About> => ({
@@ -28,6 +15,8 @@ const about = async (w: World): Promise<About> => ({
 });
 const PAGE = { after: null, limit: 10 };
 const NEW = { as: "new_case" } as const;
+/** The two packages whose acts are on a draft. */
+const OWNERS = [C.CASE_DRAFTS_PACKAGE.name, C.REVIEW_COPIES_PACKAGE.name];
 
 export const Cases = casesObject({
   // canon:f70rm2 — An acknowledgment binds to one case, and an edited statement starts with none
@@ -186,7 +175,7 @@ export const Cases = casesObject({
     const item = await w.send(link, { is: "comment", on: null, text: "So." });
     const of = async (who: CallerName, kind: string, on: string) => {
       const answered = await needs(w.above, await w.as(who), { kind: kind as never, id: id(on) });
-      const mine = answered.filter(({ op }) => op.owner === C.CASE_DRAFTS_PACKAGE.name);
+      const mine = answered.filter(({ op }) => OWNERS.includes(op.owner));
       return Object.fromEntries(mine.map(({ op, refusals }) => [op.name, refusals.map((one) => String(one.code))]));
     };
     const free = { write_case_draft: [], grant_review: ["not_an_owner"], comment_on_case_draft: [] };
@@ -242,7 +231,7 @@ export const Cases = casesObject({
     };
     const needsOf = async (who: CallerName) => {
       const answered = await needs(w.above, await w.as(who), { kind: "case_draft" as never, id: id(draft) });
-      const mine = answered.filter(({ op }) => op.owner === C.CASE_DRAFTS_PACKAGE.name);
+      const mine = answered.filter(({ op }) => OWNERS.includes(op.owner));
       return Object.fromEntries(mine.map(({ op, refusals }) => [String(op.name), refusals.map(({ code }) => code)]));
     };
     /** Holds what is published to what each act answers, and answers the first refusal of those that have one. An act
@@ -291,7 +280,7 @@ export const Cases = casesObject({
       const { sentences, exclusions } = leftOut(text, what);
       const statement = { sentences, exclusions } as never;
       const by = named === null ? null : { draft: named as C.CaseDraftId, as };
-      return C.statementFacts(w.caseDrafts, { project: TIPS, statement, named: by, publisher: "ann" as never });
+      return C.statementFacts(w.reviewCopies, { project: TIPS, statement, named: by, publisher: "ann" as never });
     };
     const none = { writer: 0, publisher: 0, undetermined: 0 };
     const publishing = { by: "ann", from: "publishing" };

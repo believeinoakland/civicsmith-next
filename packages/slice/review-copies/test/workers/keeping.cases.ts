@@ -1,9 +1,9 @@
 // The versions of a draft kept while a litigation hold covers its case: what is kept, who reads it, and that it goes.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import * as C from "../../contract.ts";
+import * as C from "./both.ts";
 import { newCase, publish } from "./editions.ts";
-import { id, leftOut, says, TIPS, value, type World, world } from "./support.ts";
+import { id, leftOut, MINUTE, TIPS, value, type World, world } from "./support.ts";
 
 const page = { project: TIPS, after: null, limit: 50 };
 const kept = async (w: World, draft: string, who: "bo" | "dee" = "bo") =>
@@ -12,7 +12,11 @@ const titles = async (w: World, draft: string) => (await kept(w, draft)).items.m
 /** Every row of the package that holds a word. */
 const holding = (state: DurableObjectState, word: string): readonly string[] => {
   const { sql } = state.storage;
-  return [...sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%case_drafts%'")]
+  return [
+    ...sql.exec(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'project\\_\\_slice\\_%' ESCAPE '\\'",
+    ),
+  ]
     .map(({ name }) => String(name))
     .filter((name) => JSON.stringify(sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(word));
 };
@@ -21,30 +25,26 @@ const expunging = (draft: string, places: readonly object[], ground = "unlawful_
 
 export const Cases = casesObject({
   // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
-  "which drafts a member worked on is told in order, once for each day, and a grant and a reading of one is no work":
+  "making a link is no work on a draft, and recording an acknowledgment of an earlier statement is, though nothing joins":
     async (state, env) => {
       const w = await world(state, env);
-      const [first, second] = [await w.start({ title: "First" }), await w.start({ title: "Second" })];
-      const told = (after: number | null = null) => C.draftsWorkedAfter(w.caseDrafts, TIPS, after as never, 50);
-      const { worked, next } = told();
-      assert.deepEqual(worked.map(({ draft }) => draft).sort(), [first, second].sort());
-      await w.write(first, { title: "First words" }, "dee");
+      const draft = await w.start({ title: "First" });
+      await w.write(draft, { left_out: leftOut("We left out the minutes.") });
+      const worked = (after: number | null = null) => C.draftsWorkedAfter(w.caseDrafts, TIPS, after as never, 50);
+      const { next } = worked();
+      const link = await w.link(draft);
+      const statement = (await w.shown(draft)).parts.left_out.stamp;
+      const sent = await w.send(link, { is: "acknowledgment", statement, words: "I read it." });
+      assert.deepEqual(worked(next).worked, []);
+      await w.write(draft, { left_out: leftOut("We left out the ledger.") });
+      const [since, { lastChange }] = [worked().next, await w.copy(draft)];
+      w.clock.advance(MINUTE);
+      assert.equal((await w.record(sent)).counts, false);
       assert.deepEqual(
-        told(next).worked.map(({ draft }) => draft),
-        [first],
+        worked(since).worked.map((one) => one.draft),
+        [draft],
       );
-      assert.equal(told().worked.length, 2);
-      const since = told().next;
-      await w.link(first);
-      await w.shown(first);
-      assert.deepEqual(told(since), { worked: [], next: since });
-      w.clock.advance(24 * 60 * 60_000);
-      await w.done("bo", C.setDraftAside, { project: TIPS, draft: second } as never);
-      assert.deepEqual(
-        told(since).worked.map(({ draft }) => draft),
-        [second],
-      );
-      assert.equal(told().worked.length, 3);
+      assert.deepEqual((await w.copy(draft)).lastChange, lastChange);
     },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -70,8 +70,8 @@ export const Cases = casesObject({
       (await kept(w, draft)).items.map(({ version }) => version),
       [rosa.version],
     );
-    const [told] = C.draftsExpungedUnderHold(w.caseDrafts, TIPS, null, 10).expunged;
-    assert.deepEqual([told?.draft, told?.hold], [draft, "in_place"]);
+    const [told] = C.draftsExpungedUnderHold(w.reviewCopies, TIPS, null, 10).expunged;
+    assert.deepEqual([told?.draft, told?.hold, told?.over], [draft, "in_place", TIPS]);
 
     const as = { case: newCase(w), edition: 1 };
     value(await w.name(draft, as));
@@ -92,7 +92,7 @@ export const Cases = casesObject({
     const said = (await w.shown(draft)).parts.left_out.words;
     await w.write(draft, { left_out: leftOut("We left out the ledger.") });
     assert.equal((await kept(w, draft)).items.length, 1);
-    const facts = C.statementFacts(w.caseDrafts, {
+    const facts = C.statementFacts(w.reviewCopies, {
       project: TIPS,
       named: null,
       statement: said,

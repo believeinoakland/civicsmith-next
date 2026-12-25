@@ -1,5 +1,6 @@
-// Removing for good what a draft may not hold: a comment's words, an acknowledgment's, a reader's name, a proposal, or a
-// part of a draft a case was published from. Each leaves a tombstone, and that it was done where it stood.
+// Removing for good what a draft or its copy may not hold: a comment's words, an acknowledgment's and a reader's name,
+// which stand here, and what the draft itself holds, which `slice/case-drafts` takes out in the same commit. Each leaves
+// a tombstone, and that it was done where it stood.
 
 import type { InboxId, Removed } from "@civicsmith/intake-inbox";
 import { inboxItem } from "@civicsmith/intake-inbox";
@@ -14,54 +15,50 @@ import {
   type HoldAnswer,
   type Row,
   sql,
-  type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import type * as C from "../contract.ts";
-import { EDITS, type Reached, reach, touch } from "./drafts.ts";
-import { beginDrawing, draw } from "./drawing.ts";
-import { grantRow } from "./grants.ts";
-import { citesIn, heldProposal } from "./held-proposals.ts";
-import { dropKept, keptOfPart, keptVersion } from "./keeping.ts";
-import { DRAFT_LIMITS, DRAFTS_PAGE_MAX } from "./limits.ts";
-import { accept, refuse } from "./outcome.ts";
-import { newStamp, partsOf, putPart, wordsKeyed } from "./parts.ts";
-import type { RunOf } from "./runs.ts";
-import { Eyes } from "./sight.ts";
-import { DraftsState, runIn, type Shelf } from "./state.ts";
 import {
-  COMMENT,
-  DECIDED,
-  DECIDED_WORDS,
-  EXPUNGING,
-  GRANT,
-  KEPT_WORDS,
-  PART_WORDS,
-  PROPOSAL,
-  PROPOSAL_WORDS,
-  READING,
-  SAID,
-} from "./tables.ts";
-import { idOf, json, keyOf, limitOf, wordsOf } from "./values.ts";
+  type CaseDraftId,
+  type ChangedFirst,
+  copyJoined,
+  DRAFTS_PAGE_MAX,
+  type DraftFeedPosition,
+  type NothingThere,
+  takeOutWords,
+  textKept,
+  type WordsPlace,
+} from "@civicsmith/slice-case-drafts";
+import type * as C from "../contract.ts";
+import { draw, takeAway } from "./drawing.ts";
+import { grantRow } from "./grants.ts";
+import { accept, refuse } from "./outcome.ts";
+import { EDITS, type Reached, reach } from "./reach.ts";
+import type { RunOf } from "./runs.ts";
+import { CopiesState, runIn, type Shelf } from "./state.ts";
+import { COMMENT, EXPUNGING, GRANT, READING, SAID } from "./tables.ts";
+import { placedAs, placeTold, type Told, tells } from "./told.ts";
+import { idOf, json, keyOf, limitOf } from "./values.ts";
 
-/** One thing to go: the row that holds its words, what then says that they went, and the inbox item that may still
- *  hold the same. */
+/** One thing said that is to go: the row that holds its words, what then says that they went, and the inbox item that may
+ *  still hold the same. */
 type Going = {
-  readonly table: TableDeclaration;
   readonly key: Row;
   readonly item: string | null;
   readonly mark: (tx: Transaction, removed: Removed) => void;
 };
 
-/** What a place names in the draft, or `null` where it holds nothing there that the call may see. */
-function goingAt(ctx: CallContext, { shelf, draft }: Reached, place: C.ExpungedPlace): readonly Going[] {
+/** Whether a place is one of the draft's own words. */
+const isWords = (place: C.ExpungedPlace): place is WordsPlace =>
+  place.at === "proposal" || place.at === "part" || place.at === "kept_version";
+
+/** What a place names of what was said of a draft, or nothing where none stands there. */
+function goingAt(shelf: Shelf, draft: string, place: Exclude<C.ExpungedPlace, WordsPlace>): readonly Going[] {
   const { project } = shelf;
   const said = (row: Row | null, id: string, mark: Going["mark"]): readonly Going[] =>
     row === null || row.removed !== null
       ? []
       : [
           {
-            table: SAID,
             key: { project, said: id },
             item: row.item === undefined ? null : (row.item as string | null),
             mark,
@@ -71,7 +68,7 @@ function goingAt(ctx: CallContext, { shelf, draft }: Reached, place: C.ExpungedP
     case "comment": {
       const id = place.comment;
       const row = shelf.row(
-        sql`SELECT * FROM ${COMMENT} WHERE project = ${project} AND draft = ${draft.id} AND comment = ${id}`,
+        sql`SELECT * FROM ${COMMENT} WHERE project = ${project} AND draft = ${draft} AND comment = ${id}`,
       );
       return said(row, id, (tx, removed) => {
         runIn(
@@ -83,7 +80,7 @@ function goingAt(ctx: CallContext, { shelf, draft }: Reached, place: C.ExpungedP
     case "acknowledgment": {
       const [member, grant] = "member" in place.by ? [place.by.member, null] : [null, place.by.grant];
       const rows = shelf.rows(
-        sql`SELECT * FROM ${READING} WHERE project = ${project} AND draft = ${draft.id} AND at = ${place.when} AND (member = ${member} OR grant_id = ${grant})`,
+        sql`SELECT * FROM ${READING} WHERE project = ${project} AND draft = ${draft} AND at = ${place.when} AND (member = ${member} OR grant_id = ${grant})`,
       );
       return rows.flatMap((row) => {
         const id = String(row.reading);
@@ -98,71 +95,15 @@ function goingAt(ctx: CallContext, { shelf, draft }: Reached, place: C.ExpungedP
     case "recipient": {
       const id = place.grant;
       const row = grantRow(shelf, id);
-      return said(row !== null && row.draft === draft.id ? row : null, id, (tx, removed) => {
+      return said(row !== null && row.draft === draft ? row : null, id, (tx, removed) => {
         runIn(tx, sql`UPDATE ${GRANT} SET removed = ${keyOf(removed)} WHERE project = ${project} AND grant_id = ${id}`);
       });
     }
-    case "proposal":
-      return proposalAt(ctx, shelf, draft.id, place.proposal);
-    case "part": {
-      const { part } = place;
-      const held = partsOf(shelf, draft.id)[part];
-      const kept = keptOfPart(shelf, draft.id, part).map((version) => keptGoing(shelf, version));
-      if (held.words === null) return kept;
-      const mark = (tx: Transaction, removed: Removed) =>
-        putPart(tx, shelf, draft.id, part, { ...held, words: null, removed, stamp: newStamp(shelf), began: null });
-      const words = { table: PART_WORDS, key: wordsKeyed(shelf, draft.id, part), item: null, mark };
-      return part === "account" ? [words, ...kept, ...flagsOf(ctx, shelf, draft.id)] : [words, ...kept];
-    }
-    case "kept_version":
-      return keptVersion(shelf, draft.id, place.version) === null ? [] : [keptGoing(shelf, place.version)];
   }
-}
-
-/** A version kept under a hold, which goes whole. */
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-const keptGoing = (shelf: Shelf, version: string): Going => ({
-  table: KEPT_WORDS,
-  key: { project: shelf.project, owner: version },
-  item: null,
-  mark: (tx) => dropKept(tx, shelf, version),
-});
-
-/** Every proposal that flags sentences of the account, open or decided: with the account gone each names a sentence that
- *  is not there, and says why in words that may repeat it. */
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-function flagsOf(ctx: CallContext, shelf: Shelf, draft: string): readonly Going[] {
-  const { project } = shelf;
-  return shelf
-    .rows(
-      sql`SELECT proposal FROM ${PROPOSAL} WHERE project = ${project} AND draft = ${draft} AND proposes = 'flags' UNION ALL SELECT proposal FROM ${DECIDED} WHERE project = ${project} AND draft = ${draft} AND proposes = 'flags'`,
-    )
-    .flatMap(({ proposal }) => proposalAt(ctx, shelf, draft, String(proposal)));
-}
-
-/** A proposal, open or decided, which goes whole. */
-function proposalAt(ctx: CallContext, shelf: Shelf, draft: string, id: string): readonly Going[] {
-  const { project } = shelf;
-  const held = heldProposal(shelf, id);
-  if (held !== null) {
-    if (held.draft !== draft || new Eyes(shelf, ctx).sees(citesIn(held.proposal)).includes(false)) return [];
-    const mark = (tx: Transaction) => {
-      runIn(tx, sql`DELETE FROM ${PROPOSAL} WHERE project = ${project} AND proposal = ${id}`);
-    };
-    return [{ table: PROPOSAL_WORDS, key: { project, owner: id }, item: null, mark }];
-  }
-  const row = shelf.row(
-    sql`SELECT d.proposal FROM ${DECIDED} AS d JOIN ${DECIDED_WORDS} AS w ON w.project = d.project AND w.owner = d.proposal WHERE d.project = ${project} AND d.draft = ${draft} AND d.proposal = ${id} LIMIT 1`,
-  );
-  // Why it was set aside may quote it, and goes with it.
-  const mark = (tx: Transaction) => {
-    runIn(tx, sql`UPDATE ${DECIDED} SET reason = NULL WHERE project = ${project} AND proposal = ${id}`);
-  };
-  return row === null ? [] : [{ table: DECIDED_WORDS, key: { project, owner: id }, item: null, mark }];
 }
 
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-function groundRefused(state: DraftsState, ground: ExpungeGround): "ground_incomplete" | C.DemandKindUnlisted | null {
+function groundRefused(state: CopiesState, ground: ExpungeGround): "ground_incomplete" | C.DemandKindUnlisted | null {
   if (ground.ground === "court_order" && ground.order.trim() === "") return "ground_incomplete";
   if (ground.ground !== "lawful_demand") return null;
   if (ground.demand.trim() === "" || ground.demandKind.trim() === "") return "ground_incomplete";
@@ -181,52 +122,58 @@ export const expungeRun: RunOf<typeof C.expungeFromDraft> = async (state, ctx, a
   const ground = args.ground as ExpungeGround;
   const wrong = groundRefused(state, ground);
   if (wrong !== null) return refuse(wrong);
-  const reason = wordsOf(args.reason, DRAFT_LIMITS.comment);
-  if (reason === null) return refuse("text_malformed");
+  const reason = textKept(state.given.drafts, args.reason, "words");
+  if (!reason.ok) return reason;
   const done = await askHold(shelf.store, { form: "bundle", bundle: shelf.project }, (hold) =>
     shelf.transact(ctx.caller, (tx) => {
       const now = reach(state, ctx, args.project, args.draft, EDITS);
       if (!now.ok) return now;
-      return expungeIn(tx, ctx, now.value, places, { ground, reason, hold });
+      return expungeIn(tx, ctx, now.value, places, { ground, reason: reason.value, hold });
     }),
   );
   if (!done.ok) return done;
-  await draw(shelf, ctx, draft.id);
+  await draw(shelf, ctx, draft.draft);
   const stillInInbox: InboxId[] = [];
   for (const item of new Set(done.value)) {
     const read = await call(state.given.ops, ctx, inboxItem, { item });
     if (read.ok && read.value.words !== null) stillInInbox.push(read.value.item);
   }
-  return accept({ draft: draft.id, stillInInbox });
+  return accept({ draft: draft.draft, stillInInbox });
 };
 
 type Why = { readonly ground: ExpungeGround; readonly reason: string; readonly hold: HoldAnswer };
 
+/** Clears what stands at each place, here and in the draft's own words, and answers the inbox items that may still hold
+ *  the same. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 function expungeIn(
   tx: Transaction,
   ctx: CallContext,
-  reached: Reached,
+  { shelf, draft }: Reached,
   places: readonly C.ExpungedPlace[],
   { ground, reason, hold }: Why,
 ): Outcome<
   readonly string[],
-  C.NothingThere | C.ChangedFirst | "ground_incomplete" | "hold_in_place" | "hold_unknown"
+  NothingThere | ChangedFirst | "ground_incomplete" | "hold_in_place" | "hold_unknown",
+  Told
 > {
-  const { shelf, draft } = reached;
-  const isPart = places.some(({ at }) => at === "part");
-  if (isPart && draft.stands.as !== "published") return refuse("changed_first");
+  const { drafts } = shelf.state.given;
   const going = new Map<string, Going>();
-  for (const place of places) {
-    const found = goingAt(ctx, reached, place);
-    if (found.length === 0) return refuse("nothing_there");
+  const words: { readonly place: WordsPlace; readonly at: number }[] = [];
+  for (const [at, place] of places.entries()) {
+    if (isWords(place)) {
+      words.push({ place, at });
+      continue;
+    }
+    const found = goingAt(shelf, draft.draft, place);
+    if (found.length === 0) return refuse("nothing_there", tells(placeTold(at)));
     for (const one of found) going.set(keyOf(one.key), one);
   }
   const at = shelf.state.instant();
-  for (const { table, key, mark } of going.values()) {
-    const gone = expunge(tx, table, key, ground, ctx.caller, hold);
+  for (const { key, mark } of going.values()) {
+    const gone = expunge(tx, SAID, key, ground, ctx.caller, hold);
     if (!gone.ok) {
       if (gone.code === "ground_incomplete" || gone.code === "hold_in_place" || gone.code === "hold_unknown")
         return refuse(gone.code);
@@ -235,26 +182,41 @@ function expungeIn(
     mark(tx, { ground, by: ctx.caller, at });
   }
   const { project } = shelf;
+  if (words.length > 0) {
+    const asked = words.map(({ place }) => place);
+    const out = takeOutWords(drafts, tx, ctx, project, draft.draft, asked, { ground, hold });
+    if (!out.ok)
+      return refuse(
+        out.code,
+        placedAs(
+          out,
+          words.map((one) => one.at),
+        ),
+      );
+  }
   const [last] = runIn(tx, sql`SELECT max(position) AS position FROM ${EXPUNGING} WHERE project = ${project}`);
   const position = Math.max(Number(last?.position ?? 0) + 1, shelf.state.now());
   const found = hold.stands === false ? "none" : hold.stands === null ? "unknown" : "in_place";
   runIn(
     tx,
-    sql`INSERT INTO ${EXPUNGING} (project, position, draft, places, ground, reason, by_actor, at, hold) VALUES (${project}, ${position}, ${draft.id}, ${keyOf(places.map((one) => one.at))}, ${keyOf(ground)}, ${reason}, ${ctx.caller}, ${at}, ${found})`,
+    sql`INSERT INTO ${EXPUNGING} (project, position, draft, places, ground, reason, by_actor, at, hold) VALUES (${project}, ${position}, ${draft.draft}, ${keyOf(places.map((one) => one.at))}, ${keyOf(ground)}, ${reason}, ${ctx.caller}, ${at}, ${found})`,
   );
-  touch(tx, shelf, draft.id, isPart ? "words" : "evidence", ctx.caller);
-  beginDrawing(tx, shelf, draft.id);
+  // Where a part went, the copy is dated by that.
+  if (!places.some((one) => one.at === "part"))
+    copyJoined(drafts, tx, project, draft.draft, { what: "evidence", by: ctx.caller, over: null });
+  takeAway(tx, shelf, draft.draft);
   return accept([...going.values()].flatMap(({ item }) => (item === null ? [] : [item])));
 }
 
-export const draftsExpungedUnderHold: typeof C.draftsExpungedUnderHold = (drafts, project, after, limit) => {
-  const shelf = DraftsState.of(drafts).shelf(project);
+export const draftsExpungedUnderHold: typeof C.draftsExpungedUnderHold = (copies, project, after, limit) => {
+  const shelf = CopiesState.of(copies).shelf(project);
   const rows = shelf.rows(
     sql`SELECT * FROM ${EXPUNGING} WHERE project = ${project} AND hold <> 'none' AND position > ${after ?? 0} ORDER BY position LIMIT ${limitOf(limit, DRAFTS_PAGE_MAX)}`,
   );
   const expunged = rows.map((row) => ({
-    position: Number(row.position) as C.DraftFeedPosition,
-    draft: idOf(row.draft) as C.CaseDraftId,
+    position: Number(row.position) as DraftFeedPosition,
+    draft: idOf(row.draft) as CaseDraftId,
+    over: project,
     ground: json<ExpungeGround>(row.ground).ground,
     by: String(row.by_actor) as Actor,
     at: String(row.at) as Instant,

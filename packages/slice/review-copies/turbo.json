@@ -29,7 +29,7 @@
         "$TURBO_ROOT$/tools/world-questions/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{review-copies,declared,keeping,moving,readers,removing}.{test,cases}.ts"
+        "!test/**/{review-copies,covering,declared,keeping,moving,readers,removing,states}.{test,cases}.ts"
       ]
     },
     "test:readers": {
@@ -45,7 +45,7 @@
         "$TURBO_ROOT$/tools/world-questions/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{review-copies,copies,declared,keeping,moving,removing}.{test,cases}.ts"
+        "!test/**/{review-copies,copies,covering,declared,keeping,moving,removing,states}.{test,cases}.ts"
       ]
     },
     "test:moving": {
@@ -61,7 +61,7 @@
         "$TURBO_ROOT$/tools/world-questions/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{review-copies,copies,declared,keeping,readers,removing}.{test,cases}.ts"
+        "!test/**/{review-copies,copies,covering,declared,keeping,readers,removing,states}.{test,cases}.ts"
       ]
     }
   }

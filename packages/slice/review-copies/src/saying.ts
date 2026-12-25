@@ -5,18 +5,25 @@ import { type InboxItem, inboxItem, itemRecorded } from "@civicsmith/intake-inbo
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import {
+  type CaseDraftId,
+  type CommentId,
+  copyJoined,
+  DRAFTS_PAGE_MAX,
+  type DraftPart,
+  draftHeld,
+  textKept,
+} from "@civicsmith/slice-case-drafts";
 import type * as C from "../contract.ts";
 import { type About, aboutOf } from "./about.ts";
-import { entered, isSession, reach, readDraft, touch } from "./drafts.ts";
-import { commentShown } from "./drawing.ts";
-import { DRAFT_LIMITS, DRAFTS_PAGE_MAX } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
-import { partsOf } from "./parts.ts";
 import { afterIn, positionIn } from "./positions.ts";
+import { entered, isSession, reach } from "./reach.ts";
 import type { RunOf } from "./runs.ts";
-import { type DraftsState, runIn, type Shelf } from "./state.ts";
+import { commentShown } from "./said.ts";
+import { type CopiesState, runIn, type Shelf } from "./state.ts";
 import { COMMENT, READING, SAID } from "./tables.ts";
-import { limitOf, wordsOf } from "./values.ts";
+import { limitOf } from "./values.ts";
 
 /** Who said something, and how it came: a member here, or a reader through a grant, recorded from an inbox item. */
 type Said =
@@ -35,12 +42,12 @@ const after = (row: Row | undefined): number => Number(row?.n ?? 0) + 1;
 function addComment(
   tx: Transaction,
   shelf: Shelf,
-  draft: string,
-  on: C.DraftPart | null,
+  draft: CaseDraftId,
+  on: DraftPart | null,
   text: string,
   by: Said,
-): C.CommentId {
-  const id = `comment-${shelf.state.draw(16)}` as C.CommentId;
+): CommentId {
+  const id = `comment-${shelf.state.draw(16)}` as CommentId;
   const { actor, member, grant, recordedBy, item, at } = placed(by);
   const now = shelf.state.instant();
   const [last] = runIn(tx, sql`SELECT max(n) AS n FROM ${COMMENT} WHERE project = ${shelf.project}`);
@@ -49,14 +56,14 @@ function addComment(
     sql`INSERT INTO ${COMMENT} (project, comment, draft, n, on_part, member, grant_id, recorded_by, at, joined, item) VALUES (${shelf.project}, ${id}, ${draft}, ${after(last)}, ${on}, ${member}, ${grant}, ${recordedBy}, ${at ?? now}, ${now}, ${item})`,
   );
   keep(tx, shelf, id, text);
-  touch(tx, shelf, draft, "comment", actor, grant);
+  copyJoined(shelf.state.given.drafts, tx, shelf.project, draft, { what: "comment", by: actor, through: grant });
   return id;
 }
 
 function addReading(
   tx: Transaction,
   shelf: Shelf,
-  draft: string,
+  draft: CaseDraftId,
   stamp: string,
   counts: boolean,
   words: string,
@@ -71,9 +78,10 @@ function addReading(
     sql`INSERT INTO ${READING} (project, reading, draft, n, stamp, counted, member, grant_id, recorded_by, at, item) VALUES (${shelf.project}, ${id}, ${draft}, ${after(last)}, ${stamp}, ${counts ? 1 : 0}, ${member}, ${grant}, ${recordedBy}, ${when}, ${item})`,
   );
   keep(tx, shelf, id, words);
-  // One that is of an earlier statement joins nothing, so it moves no date.
+  // One that is of an earlier statement joins nothing, so it moves no date, though whoever recorded it worked on this.
   // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
-  if (counts) touch(tx, shelf, draft, "acknowledgment", actor, grant);
+  const joined = counts ? ({ what: "acknowledgment", by: actor, through: grant } as const) : null;
+  copyJoined(shelf.state.given.drafts, tx, shelf.project, draft, joined ?? { what: "nothing", by: actor });
   return when;
 }
 
@@ -86,10 +94,12 @@ export const ACKNOWLEDGES = [...SAYS, "statement", "anothers"] as const;
 export const commentRun: RunOf<typeof C.commentOnDraft> = async (state, ctx, args) => {
   const reached = reach(state, ctx, args.project, args.draft, SAYS);
   if (!reached.ok) return reached;
-  const text = wordsOf(args.text, DRAFT_LIMITS.comment);
-  if (text === null) return refuse("text_malformed");
+  const text = textKept(state.given.drafts, args.text, "words");
+  if (!text.ok) return text;
   const { shelf, draft } = reached.value;
-  const id = shelf.write(ctx.caller, (tx) => addComment(tx, shelf, draft.id, args.on, text, { member: ctx.caller }));
+  const id = shelf.write(ctx.caller, (tx) =>
+    addComment(tx, shelf, draft.draft, args.on, text.value, { member: ctx.caller }),
+  );
   const row = shelf.row(sql`SELECT * FROM ${COMMENT} WHERE project = ${shelf.project} AND comment = ${id}`);
   if (row === null) throw new TypeError("review-copies: a comment made is not held");
   return accept(commentShown(shelf, row, new Set()));
@@ -99,16 +109,16 @@ export const commentsRun: RunOf<typeof C.commentsOnDraft> = async (state, ctx, a
   const reached = reach(state, ctx, args.project, args.draft, ["session"]);
   if (!reached.ok) return reached;
   const { shelf, draft } = reached.value;
-  const list = ["comments", shelf.project, draft.id];
+  const list = ["comments", shelf.project, draft.draft];
   const from = afterIn(list, args.after);
   if (!from.ok) return from;
   const most = limitOf(args.limit, DRAFTS_PAGE_MAX);
   const rows = shelf.rows(
-    sql`SELECT * FROM ${COMMENT} WHERE project = ${shelf.project} AND draft = ${draft.id} AND n > ${from.value ?? 0} ORDER BY n LIMIT ${most + 1}`,
+    sql`SELECT * FROM ${COMMENT} WHERE project = ${shelf.project} AND draft = ${draft.draft} AND n > ${from.value ?? 0} ORDER BY n LIMIT ${most + 1}`,
   );
   const page = rows.slice(0, most);
   const last = rows.length > most ? page.at(-1) : undefined;
-  const carried = new Set<string>(partsOf(shelf, draft.id).comments.words ?? []);
+  const carried = new Set<string>(draft.parts.comments.words ?? []);
   return accept({
     items: page.map((row) => commentShown(shelf, row, carried)),
     next: last === undefined ? null : positionIn(list, Number(last.n)),
@@ -121,25 +131,25 @@ export const acknowledgeRun: RunOf<typeof C.acknowledgeStatement> = async (state
   const reached = reach(state, ctx, args.project, args.draft, ACKNOWLEDGES);
   if (!reached.ok) return reached;
   const { shelf, draft } = reached.value;
-  const { left_out: statement } = partsOf(shelf, draft.id);
+  const { left_out: statement } = draft.parts;
   if (statement.stamp !== args.statement) return refuse("draft_moved");
-  const words = wordsOf(args.words, DRAFT_LIMITS.comment);
-  if (words === null) return refuse("text_malformed");
+  const words = textKept(state.given.drafts, args.words, "words");
+  if (!words.ok) return words;
   const had = shelf.row(
-    sql`SELECT at FROM ${READING} WHERE project = ${shelf.project} AND draft = ${draft.id} AND stamp = ${statement.stamp} AND member = ${ctx.caller} ORDER BY n LIMIT 1`,
+    sql`SELECT at FROM ${READING} WHERE project = ${shelf.project} AND draft = ${draft.draft} AND stamp = ${statement.stamp} AND member = ${ctx.caller} ORDER BY n LIMIT 1`,
   );
-  if (had !== null) return accept({ draft: draft.id, at: String(had.at) as Instant });
+  if (had !== null) return accept({ draft: draft.draft, at: String(had.at) as Instant });
   const at = shelf.write(ctx.caller, (tx) =>
-    addReading(tx, shelf, draft.id, statement.stamp, true, words, { member: ctx.caller }),
+    addReading(tx, shelf, draft.draft, statement.stamp, true, words.value, { member: ctx.caller }),
   );
-  return accept({ draft: draft.id, at });
+  return accept({ draft: draft.draft, at });
 };
 
 // ---- recording what a reader sent ----
 
 type Recorded = {
-  readonly draft: C.CaseDraftId;
-  readonly comment: C.CommentId | null;
+  readonly draft: CaseDraftId;
+  readonly comment: CommentId | null;
   readonly counts: boolean | null;
 };
 
@@ -150,20 +160,20 @@ function recordedAs(shelf: Shelf, item: string): Recorded | null {
   );
   if (comment !== null)
     return {
-      draft: String(comment.draft) as C.CaseDraftId,
-      comment: String(comment.comment) as C.CommentId,
+      draft: String(comment.draft) as CaseDraftId,
+      comment: String(comment.comment) as CommentId,
       counts: null,
     };
   const reading = shelf.row(
     sql`SELECT draft, counted FROM ${READING} WHERE project = ${shelf.project} AND item = ${item}`,
   );
   if (reading === null) return null;
-  return { draft: String(reading.draft) as C.CaseDraftId, comment: null, counts: Number(reading.counted) === 1 };
+  return { draft: String(reading.draft) as CaseDraftId, comment: null, counts: Number(reading.counted) === 1 };
 }
 
 /** An inbox item a reader sent, as this call may see it, with what it is about; or `null` for any other. */
 export async function readingItem(
-  state: DraftsState,
+  state: CopiesState,
   ctx: CallContext,
   item: string,
 ): Promise<{ readonly item: InboxItem; readonly about: About } | null> {
@@ -190,18 +200,18 @@ export const recordRun: RunOf<typeof C.recordReading> = async (state, ctx, args)
 
 function recordIn(shelf: Shelf, by: Actor, item: InboxItem, about: About): Outcome<Recorded, C.ReadingGone> {
   const { words } = item;
-  const draft = readDraft(shelf, about.draft);
+  const draft = draftHeld(shelf.state.given.drafts, shelf.project, about.draft);
   if (item.status !== "new" || words === null || draft === null) return refuse("reading_gone");
   const said: Said = { grant: about.grant, recordedBy: by, item: item.item, at: item.received };
   return shelf.transact(by, (tx) => {
     if (about.is === "comment") {
-      const comment = addComment(tx, shelf, draft.id, about.on, words, said);
-      return accept<Recorded>({ draft: draft.id, comment, counts: null });
+      const comment = addComment(tx, shelf, draft.draft, about.on, words, said);
+      return accept<Recorded>({ draft: draft.draft, comment, counts: null });
     }
     // canon:f70rm2 — An acknowledgment binds to one case, and an edited statement starts with none
-    const { left_out: statement } = partsOf(shelf, draft.id);
+    const { left_out: statement } = draft.parts;
     const counts = statement.words !== null && statement.stamp === about.statement;
-    addReading(tx, shelf, draft.id, about.statement, counts, words, said);
-    return accept<Recorded>({ draft: draft.id, comment: null, counts });
+    addReading(tx, shelf, draft.draft, about.statement, counts, words, said);
+    return accept<Recorded>({ draft: draft.draft, comment: null, counts });
   });
 }

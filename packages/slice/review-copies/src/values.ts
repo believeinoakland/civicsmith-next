@@ -1,29 +1,12 @@
 // Readers of values from outside and from rows. Pure.
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 
-export type Loose = { readonly [key: string]: unknown };
+type Loose = { readonly [key: string]: unknown };
 export const isObject = (value: unknown): value is Loose =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Whether a value is text that can be held and read back as sent: half of a surrogate pair has no UTF-8 form. */
 export const isText = (value: unknown): value is string => typeof value === "string" && !/\p{Cs}/u.test(value);
-
-const shows = (text: string): boolean => /[^\s\p{Cc}\p{Cf}]/u.test(text);
-const isWithin = (text: string, most: number): boolean =>
-  text.length <= most || (text.length <= 2 * most && [...text].length <= most);
-
-/** A text as it is kept, the space around it dropped; or `null` for one that is blank, longer than its bound in
- *  characters, or holds a control character other than a tab or a line break. It is never cut. */
-export function wordsOf(value: string, most: number): string | null {
-  const text = value.trim();
-  return isText(text) && shows(text) && isWithin(text, most) && !/[^\P{Cc}\t\n\r]/u.test(text) ? text : null;
-}
-
-/** As `wordsOf`, for a text on one line. */
-export function lineOf(value: string, most: number): string | null {
-  const text = wordsOf(value, most);
-  return text === null || /[\n\r\u2028\u2029]/.test(text) ? null : text;
-}
 
 /** A page's limit: a larger one is read as the most, and one that is no positive whole number as 1. */
 export const limitOf = (value: number, most: number): number =>

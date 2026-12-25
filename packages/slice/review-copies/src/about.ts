@@ -3,7 +3,8 @@
 // words are the item's, never here.
 import type { InboxItem } from "@civicsmith/intake-inbox";
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { CaseDraftId, DraftPart, GrantId } from "../contract.ts";
+import type { CaseDraftId, DraftPart } from "@civicsmith/slice-case-drafts";
+import type { GrantId } from "../contract.ts";
 import { isObject, keyOf } from "./values.ts";
 
 /** The name of the kind. */
