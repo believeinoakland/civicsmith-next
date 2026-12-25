@@ -7,9 +7,10 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import { appendLook, carryLook, type LookGiven } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
+import { ownAddress } from "./attempt.ts";
 import type { Work } from "./consumers.ts";
 import { GATHERING_PACKAGE } from "./declare.ts";
-import { type Request, requestsOf, write } from "./requests.ts";
+import { type Request, requestsOf, type Source, write } from "./requests.ts";
 import { rowsIn, type State } from "./state.ts";
 import { REQUEST } from "./tables.ts";
 import { accept, must } from "./values.ts";
@@ -40,7 +41,7 @@ function lookOf(state: State, r: Request, said: C.NotCaptured, at: Instant): Fou
       return { ...unsure("source_unreachable") };
     case "source_refused": {
       if (reason !== "not_found") return unsure(reason ?? why);
-      const wasThere = servedBefore(state, r.address).length > 0;
+      const wasThere = servedBefore(state, r.address).length > 0 || broughtBefore(state, r) !== null;
       return { ...given, state: "looked_absent", change: wasThere ? "gone" : null };
     }
     default:
@@ -65,6 +66,26 @@ const unfinished = (at: Instant): Found => ({
 export const servedBefore = (state: State, address: string) =>
   addressServings(state.given.captureHold, { address }).filter(({ by }) => by !== "stated");
 
+/** The document that the last request of the same address brought in before this one, `null` for none. By that alone is
+ *  it known what came of an archive's address, since such a copy is filed under the address of the page it is of. */
+function broughtBefore(state: State, r: Request): string | null {
+  const [last] = state.rows(
+    sql`SELECT document FROM ${REQUEST} WHERE address = ${r.address} AND request <> ${r.request} AND document IS NOT NULL ORDER BY n DESC LIMIT 1`,
+  );
+  return last === undefined ? null : String(last.document);
+}
+/** The document that an address was last seen to have before a file that now came from there, `null` for none. */
+export function seenBefore(state: State, r: Request, source: Pick<Source, "through" | "observed">): string | null {
+  const own = ownAddress(r, source);
+  const servings = servedBefore(state, own);
+  if (own === r.address) return servings[0]?.document ?? null;
+  const { through } = source;
+  // The same archive's copy of the same instant is one copy, whoever asked for it.
+  const isIt = ({ by, at }: (typeof servings)[number]) =>
+    by === "archive" && through.route === "archive" && at === through.archivedAt;
+  return broughtBefore(state, r) ?? servings.find(isIt)?.document ?? null;
+}
+
 /** What the log is given of a look at the request's address, but for what it found. */
 const about = (r: Request, authority: LookGiven["authority"]) =>
   ({ level: "internet", authority, subject: { kind: "address", address: normalizeAddress(r.address) } }) as const;
@@ -75,24 +96,26 @@ function authorityOf(r: Request): LookGiven["authority"] {
   return { kind: "capture", document: null, project: r.purpose.project };
 }
 
-/** Records that a capture brought a document in, or found it held. */
+/** Records that a capture brought a document in, or found it held: `at` is when the source was asked for it, and
+ *  `before` the document the address had until then. */
 export function lookFiled(
   state: State,
   tx: Transaction,
   ctx: CallContext,
   r: Request,
   filed: Captured | AlreadyHeld,
-  before: ReturnType<typeof servedBefore>,
+  at: Instant,
+  before: string | null,
 ): void {
-  const [last] = before;
-  const change = last === undefined ? "first" : last.document === filed.document ? "unchanged" : "changed";
+  const change = before === null ? "first" : before === filed.document ? "unchanged" : "changed";
   const under = r.by === "member" ? ({ kind: "capture", document: filed.document } as const) : authorityOf(r);
   const result = { kind: "capture", capture: filed.capture } as const;
-  const found: Found = { ...NOTHING, at: state.instant(), state: "present", result, change };
+  const found: Found = { ...NOTHING, at, state: "present", result, change };
   must(appendLook(state.given.looks, tx, ctx, { ...about(r, under), ...found }), "a look");
 }
-/** Records what came of the last attempt of a request that ended with nothing in: `said`, or `null` where it came to no
- *  end before the request did. A request of which nothing was tried leaves none. */
+/** Records what came of the last attempt of a request that ended with nothing in: what it `said`, and when it was made;
+ *  or `null` where it came to no end before the request did, and then the last that may have asked the source is told
+ *  of. A request of which nothing was tried leaves none. */
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 // canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
 export function lookEnded(
@@ -100,10 +123,15 @@ export function lookEnded(
   tx: Transaction,
   ctx: CallContext | null,
   r: Request,
-  said: C.NotCaptured | null,
+  came: { readonly said: C.NotCaptured; readonly at: Instant } | null,
 ): void {
   if (r.attempted === null || r.document !== null) return;
-  const found = said === null ? unfinished(r.attempted) : lookOf(state, r, said, r.attempted);
+  const { refusal } = r;
+  // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
+  const isHeldBack =
+    !r.mayHaveAsked && r.browser === null && typeof refusal === "object" && refusal?.why === "host_held";
+  const ended = came ?? (isHeldBack ? { said: refusal, at: r.attempted } : null);
+  const found = ended === null ? unfinished(r.attempted) : lookOf(state, r, ended.said, ended.at);
   const isTheirs =
     ctx !== null && (r.by === "member" ? ctx.caller === r.member : r.run === null || ctx.class !== "interface");
   if (isTheirs) must(appendLook(state.given.looks, tx, ctx, { ...about(r, authorityOf(r)), ...found }), "a look");

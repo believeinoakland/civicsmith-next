@@ -7,10 +7,11 @@ import { expunge, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { forgetArchive } from "./archives.ts";
 import { pageCame } from "./filed.ts";
-import { cutNorm, type ServedWith, settleToCome } from "./pages.ts";
+import { cutNorm, keepPlanNoMore, type ServedWith, settleToCome } from "./pages.ts";
 import { come, hostOf, isOpen, type Request, requestOf, requestsOf } from "./requests.ts";
 import { ended, isBrought, rowsIn, runIn, State } from "./state.ts";
 import { PAGE, PART, PLAN, REQUEST } from "./tables.ts";
+import { runsSeen } from "./told.ts";
 import { end } from "./working.ts";
 
 /** Brings a request that had its document to `captured`: nothing of it is to be done any more. */
@@ -52,8 +53,15 @@ export const cutGathered: typeof C.cutGathered = (handle, open, ctx, { address: 
       .filter(({ cut }) => !cut)
       .map(({ document }) => document),
   );
-  const isTheirs = (r: Request): boolean =>
-    r.wasSigned || (r.by === "member" && (r.member === ctx.caller || r.firstMember === ctx.caller));
+  const memberOf = runsSeen(state, ctx);
+  /** Whether a request may be that member's: whose act another package keeps can't be told here, nor whose run is one
+   *  that the call may not see. */
+  const isTheirs = ({ wasSigned, by, member, firstMember, run }: Request): boolean => {
+    if (wasSigned || by === "act") return true;
+    if (by === "member") return member === ctx.caller || firstMember === ctx.caller;
+    const their = run === null ? null : memberOf(run);
+    return their === null || their === ctx.caller;
+  };
   const found = requestsOf(
     runIn(tx, sql`SELECT * FROM ${REQUEST} WHERE instr(lower(address), ${host}) > 0 ORDER BY n`),
   );
@@ -67,7 +75,7 @@ export const cutGathered: typeof C.cutGathered = (handle, open, ctx, { address: 
     r.visit = null;
     if (r.served !== null) r.served = { ...r.served, from: kept };
     if (r.refusal !== null && typeof r.refusal !== "string") r.refusal = { ...r.refusal, target: null };
-    if (r.document === null && isOpen(r)) end(state, tx, ctx, r, "withdrawn");
+    if (r.document === null && isOpen(r)) end(state, tx, r.by === "member" ? ctx : null, r, "withdrawn");
     else rest(state, tx, r);
     if (r.document !== null) pages.add(r.document);
   }
@@ -79,10 +87,26 @@ export const cutGathered: typeof C.cutGathered = (handle, open, ctx, { address: 
   for (const document of documents)
     if (!whole.has(document)) {
       const [page] = runIn(tx, sql`SELECT base FROM ${PAGE} WHERE document = ${document}`);
-      if (isIt(page?.base)) runIn(tx, sql`UPDATE ${PAGE} SET base = ${kept} WHERE document = ${document}`);
+      if (!isIt(page?.base)) continue;
+      const base = baseElsewhere(tx, document) ?? kept;
+      runIn(tx, sql`UPDATE ${PAGE} SET base = ${base} WHERE document = ${document}`);
+      keepPlanNoMore(tx, document);
     }
   cutParts(state, tx, isIt, host, kept);
 };
+
+/** The address that a page's own are relative to where another request still brings in what is to come of it: the one it
+ *  has by that. */
+function baseElsewhere(tx: Transaction, document: string): string | null {
+  const [r] = requestsOf(
+    runIn(
+      tx,
+      sql`SELECT * FROM ${REQUEST} WHERE document = ${document} AND address_cut = 0 AND state NOT IN ('refused', 'expired', 'withdrawn') ORDER BY n LIMIT 1`,
+    ),
+  );
+  if (r === undefined) return null;
+  return r.served === null || r.served.route === "archive" ? r.address : r.served.from;
+}
 
 /** Cuts back the address of each part, of whatever page, that is the one cut, with what was observed of its fetch. */
 function cutParts(state: State, tx: Transaction, isIt: (text: unknown) => boolean, host: string, kept: string): void {
@@ -105,6 +129,7 @@ function cutParts(state: State, tx: Transaction, isIt: (text: unknown) => boolea
         why = ${isToCome ? "address_cut_back" : (row.why ?? null)}, served = ${served === null ? null : JSON.stringify(cutServed(served, isIt, kept))}
         WHERE document = ${document} AND n = ${Number(n)}`,
     );
+    if (isNamed) keepPlanNoMore(tx, document);
     if (!isToCome) continue;
     ended(tx, document, `part:${Number(n)}`);
     restIfWhole(state, tx, document);

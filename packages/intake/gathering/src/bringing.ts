@@ -38,6 +38,7 @@ import type { Work } from "./consumers.ts";
 import { pageCame } from "./filed.ts";
 import { BROWSER_WAITS, LARGEST } from "./nothing.ts";
 import {
+  AGAIN,
   addParts,
   comingOf,
   cutNorm,
@@ -47,6 +48,7 @@ import {
   namedBy,
   namePart,
   type PartFile,
+  planFor,
   planOf,
   type ServedAs,
   type ServedWith,
@@ -119,9 +121,7 @@ export async function bringParts(state: State, call: Call, r: Request): Promise<
   });
   if (!claimed.ok) return claimed.code === "nothing" ? NOTHING : MORE;
   if (claimed.value === null) return NOTHING;
-  const read = readPlan(JSON.parse(claimed.value.plan));
-  if (!read.ok) throw new TypeError(`gathering: a page's plan can't be read back (${read.code})`);
-  const round = new Round(state, call, r, document, until, claimed.value.page, read.plan);
+  const round = new Round(state, call, r, document, until, claimed.value.page, claimed.value.plan);
   const left = await round.run();
   state.transact(actor, (tx) => {
     if (round.isMine(tx)) ended(tx, document, "parts");
@@ -146,27 +146,20 @@ class Round {
   readonly #document: Id<string>;
   readonly #until: Instant;
   readonly #page: Row;
-  readonly #plan: CapturePlan;
+  readonly #kept: string;
+  #plan!: CapturePlan;
   #visit: Visit | null;
   #isAsked = false;
   #html = "";
 
-  constructor(
-    state: State,
-    call: Call,
-    r: Request,
-    document: Id<string>,
-    until: Instant,
-    page: Row,
-    plan: CapturePlan,
-  ) {
+  constructor(state: State, call: Call, r: Request, document: Id<string>, until: Instant, page: Row, kept: string) {
     this.#state = state;
     this.#call = call;
     this.#r = r;
     this.#document = document;
     this.#until = until;
     this.#page = page;
-    this.#plan = plan;
+    this.#kept = kept;
     this.#visit = r.visit;
   }
 
@@ -199,6 +192,7 @@ class Round {
       return NOTHING;
     }
     this.#html = markup.value;
+    this.#plan = this.#kept === AGAIN ? planFor(this.#html, orNull(this.#page.base)) : planBack(JSON.parse(this.#kept));
     must(resumeCapture(this.#plan, { platformCeiling: null, alreadySpent: 0 }) as never, "a plan taken up again");
     while (this.#coming > 0) {
       if (state.now() >= this.#call.stop) return MORE;
@@ -231,10 +225,17 @@ class Round {
       const part = { place: Number.MAX_SAFE_INTEGER, address, kind: reference.kind, why: null, file: null };
       return this.#write((tx) => addParts(state, tx, document, [part])) ? null : MORE;
     }
-    if (row.capture !== null || row.why !== null) return this.#known(step, row);
+    if (isSettled(row)) return this.#known(step, row);
+    /** The part's row, where it was settled meanwhile: its address may have been cut back. */
+    const settled = (): Row | null => {
+      const now = this.#rowOf(step);
+      return now !== undefined && isSettled(now) ? now : null;
+    };
     const earlier = this.#earlier(step);
     if (earlier !== null) {
       const bytes = await this.#bytesOf(step, earlier.file);
+      const over = settled();
+      if (over !== null) return this.#known(step, over);
       if (bytes !== "unavailable") {
         settleFetch(this.#plan, { outcome: "reused", known: { ...earlier.known }, ...(bytes && { bytes }) });
         return this.#hold(step, row, earlier);
@@ -251,6 +252,8 @@ class Round {
     // Its third taking up was cut off, with no word of why.
     if (times > TIMES) return this.#lack(row, "capture_stopped");
     const got = await this.#ask();
+    let over = settled();
+    if (over !== null) return this.#known(step, over);
     if ("why" in got) return this.#lack(row, got.why);
     if ("stopped" in got) {
       if (times >= TIMES) return this.#lack(row, got.stopped);
@@ -262,6 +265,8 @@ class Round {
     }
     const { part, bytes } = got;
     const kept = await keptFiles(state.given.fileHold).keep(once(bytes), null);
+    over = settled();
+    if (over !== null) return this.#known(step, over);
     if (!kept.ok && kept.code === "files_unavailable") {
       if (times >= TIMES) return this.#lack(row, "capture_stopped");
       return this.#later(null);
@@ -375,6 +380,8 @@ class Round {
     pageCame(this.#state, tx, this.#document);
   }
   #keepPlan(tx: Transaction): void {
+    // Of a page that names an address cut back, none is kept, though it was cut back while this call was at it.
+    if (planOf(rowsIn(tx), this.#document) === AGAIN) return;
     keepPlan(tx, this.#document, JSON.stringify(planJson(this.#plan)));
   }
 
@@ -382,15 +389,14 @@ class Round {
   #namedIn(step: FetchStep) {
     if (step.reference.kind !== "stylesheet") return null;
     // Asked of a copy of the plan, since to name everything it takes up everything.
-    const copy = readPlan(JSON.parse(JSON.stringify(planJson(this.#plan))));
-    if (!copy.ok) throw new TypeError("gathering: a plan can't be read back");
-    must(resumeCapture(copy.plan, NO_REQUEST) as never, "a copy of a plan");
+    const copy = planBack(JSON.parse(JSON.stringify(planJson(this.#plan))));
+    must(resumeCapture(copy, NO_REQUEST) as never, "a copy of a plan");
     const held = new Set(
       this.#state
         .rows(sql`SELECT norm FROM ${PART} WHERE document = ${this.#document}`)
         .map(({ norm }) => String(norm)),
     );
-    const records = namedBy(this.#state, copy.plan, this.#html, String(this.#page.capture)).filter(
+    const records = namedBy(this.#state, copy, this.#html, String(this.#page.capture)).filter(
       ({ addressNorm }) => !held.has(addressNorm) && !held.has(cutNorm(addressNorm)),
     );
     const named = new Map(records.map((record) => [record.addressNorm, record]));
@@ -403,8 +409,11 @@ class Round {
     const records = namedBy(this.#state, this.#plan, this.#html, String(this.#page.capture));
     const whys = new Map(records.map((record) => [record.addressNorm, whyOf(record)]));
     const isWritten = this.#write((tx) => {
+      const isAgain = planOf(rowsIn(tx), this.#document) === AGAIN;
       settleToCome(tx, this.#document, (norm) => {
         const why = whys.get(norm) ?? null;
+        // The page named it by an address of its own that was cut back since, and names it so no more.
+        if (why === null && isAgain) return "address_cut_back";
         if (why === null) throw new TypeError("gathering: a plan asks for nothing, and says nothing of a part to come");
         return why;
       });
@@ -572,6 +581,13 @@ class Round {
     return { file, served: last.served, isReused: true, member: null, known };
   }
 }
+const isSettled = ({ capture, why }: Row): boolean => capture !== null || why !== null;
+/** A plan read back from what is kept of it. */
+function planBack(kept: unknown): CapturePlan {
+  const read = readPlan(kept);
+  if (!read.ok) throw new TypeError(`gathering: a page's plan can't be read back (${read.code})`);
+  return read.plan;
+}
 type Refusal =
   | { readonly code: "host_held" | "browser_full"; readonly until: string }
   | { readonly code: "browser_down"; readonly fault: BrowserFault }
@@ -595,11 +611,9 @@ type Refusal =
     };
 const fileOf = ({ capture, bytes }: FileKept) => ({ capture, bytes });
 
-/** Keeps what the browser said, with each request whose page waits for that. */
-function noteBrowser(tx: Transaction, document: string, browser: Request["browser"]): void {
-  const waiting = sql`SELECT * FROM ${REQUEST} WHERE document = ${document} AND state = 'captured' AND browser IS NOT ${browser}`;
-  for (const r of requestsOf(runIn(tx, waiting))) write(tx, Object.assign(r, { browser }));
-}
+/** Keeps what the browser said with the wait of the page's parts, which is every request's that brings them in. */
+const noteBrowser = (tx: Transaction, document: string, browser: Request["browser"]): void =>
+  void runIn(tx, sql`UPDATE ${BEGUN} SET browser = ${browser} WHERE document = ${document} AND work = 'wait'`);
 
 // ---- what is due ----
 

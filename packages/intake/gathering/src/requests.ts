@@ -30,26 +30,30 @@ import { must } from "./values.ts";
 /** Where a file came from, as fetch says it. */
 export type Source = Pick<Served, "through" | "observed" | "made">;
 /** A page as the browser showed it, with its files kept. */
-export type Shown = Pick<Rendered, "servedFrom" | "hostAlone" | "otherOrigins" | "unprotected" | "made"> & {
+export type Shown = Pick<Rendered, "servedFrom" | "hostAlone" | "otherOrigins" | "unprotected" | "made" | "at"> & {
   readonly file: FileKept;
   readonly kept: RenderKept;
 };
-/** What a request holds that is not filed yet. */
+/** What a request holds that is not filed yet. `isOver` marks what came otherwise than the call at the request now asks
+ *  for it: that call goes on from nothing, and it is let go as that call ends, or is held as before where nothing was
+ *  asked. */
 export type Held =
   /** The first parts of a file; all of them where only its whole is still to be made. */
-  | {
-      readonly held: "parts";
-      readonly source: Source;
-      readonly begun: FileBegun;
-      readonly parts: number;
-      readonly bytes: number;
-      readonly etag: string | null;
-      readonly all: boolean;
-    }
-  /** A page as it was served, to be rendered. */
-  | { readonly held: "page"; readonly source: Source; readonly file: FileKept }
-  /** What is to be filed: as it was served, or as it was rendered. */
-  | { readonly held: "ready"; readonly source: Source; readonly file: FileKept; readonly shown: Shown | null };
+  (
+    | {
+        readonly held: "parts";
+        readonly source: Source;
+        readonly begun: FileBegun;
+        readonly parts: number;
+        readonly bytes: number;
+        readonly etag: string | null;
+        readonly all: boolean;
+      }
+    /** A page as it was served, to be rendered. */
+    | { readonly held: "page"; readonly source: Source; readonly file: FileKept }
+    /** What is to be filed: as it was served, or as it was rendered. */
+    | { readonly held: "ready"; readonly source: Source; readonly file: FileKept; readonly shown: Shown | null }
+  ) & { readonly isOver?: true };
 
 export type Request = {
   readonly request: C.CaptureRequestId;
@@ -67,7 +71,6 @@ export type Request = {
   readonly archiveSave: ArchiveSaveChoice;
   readonly formats: readonly string[] | null;
   readonly archives: C.StandingOrder["archives"] | null;
-  readonly expires: Instant | null;
   /** Whom it presents as, a member's alone; and who asked first, where it was taken over. */
   member: Actor | null;
   firstMember: Actor | null;
@@ -87,6 +90,8 @@ export type Request = {
   confirmed: AlreadyHeld["confirmed"] | null;
   served: CopyServed | null;
   refusal: C.CaptureRequest["refusal"];
+  /** When a run's runs out; `null` for any other. */
+  expires: Instant | null;
   ended: number | null;
   looks: readonly LookOwed[];
   toldByItem: boolean;
@@ -196,7 +201,7 @@ export function write(tx: Transaction, r: Request): void {
       place_whose = ${r.place?.whose ?? null}, state = ${r.state}, since = ${r.since}, until = ${r.until}, doing = ${r.doing},
       browser = ${r.browser}, failures = ${r.failures}, stops = ${r.stops}, may_have_asked = ${r.mayHaveAsked ? 1 : 0},
       attempted = ${r.attempted}, file = ${json(r.held)}, visit = ${r.visit}, document = ${r.document}, confirmed = ${r.confirmed},
-      served = ${json(r.served)}, refusal = ${json(r.refusal)}, ended = ${r.ended},
+      served = ${json(r.served)}, refusal = ${json(r.refusal)}, expires = ${r.expires}, ended = ${r.ended},
       looks = ${r.looks.length === 0 ? null : json(r.looks)}, told_by_item = ${r.toldByItem ? 1 : 0},
       arrival = ${r.arrival}, was_signed = ${r.wasSigned || r.place !== null ? 1 : 0} WHERE request = ${r.request}`,
   );
@@ -222,11 +227,14 @@ export function come(state: State, tx: Transaction, r: Request, to: C.RequestSta
     hold(state, tx, r, null);
     r.visit = isGivenUp ? null : r.visit;
   }
-  if (to !== "waiting" && to !== "needs_login" && !isGivenUp) r.browser = null;
+  // What it waited for is told of one that ran out while it did, and of no other that ended.
+  if (to !== "waiting" && to !== "needs_login" && to !== "expired") r.browser = null;
   write(tx, r);
   if (isGivenUp && r.document !== null) giveUpParts(tx, r.document);
 }
 
+/** What a call at a request goes on from. */
+export const heldFor = ({ held }: Request): Held | null => (held?.isOver === true ? null : held);
 export const work = (r: Pick<Request, "request">): string => `request:${r.request}`;
 /** Puts what a request holds in place of what it held, its files named by it until they are filed. */
 export function hold(state: State, tx: Transaction, r: Request, held: Held | null): void {
@@ -248,11 +256,13 @@ const shownFiles = (held: Extract<Held, { readonly file: FileKept }>) =>
  *  it may have. */
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 export function noteAsked(state: State, r: Request, source: SourceAsked): void {
-  if (source.asked !== "no") {
-    r.mayHaveAsked = true;
-    r.attempted = source.at;
-  } else if (!r.mayHaveAsked) r.attempted = state.instant();
+  if (source.asked !== "no") r.mayHaveAsked = true;
+  else if (r.mayHaveAsked) return;
+  r.attempted = attemptedAt(state, source);
 }
+/** When an attempt was made that has just come to its end. */
+export const attemptedAt = (state: State, source: SourceAsked): Instant =>
+  source.asked === "no" ? state.instant() : source.at;
 /** Puts a request back to how it stands before anything was tried of it, as an act takes it up. */
 export function afresh(r: Request): void {
   Object.assign(r, { failures: 0, stops: 0, refusal: null, browser: null, doing: "fetching", toldByItem: false });

@@ -3,7 +3,7 @@
 // that the rest is of the same file.
 import { type FileBegun, type FileKept, keptFiles } from "@civicsmith/intake-captured-files";
 import type { Served } from "@civicsmith/intake-fetch";
-import { browserDown, type Came, LARGEST, nothing, overLimit } from "./nothing.ts";
+import { BY_HAND, browserDown, type Came, LARGEST, nothing, overLimit, stoppedHere, triedBy } from "./nothing.ts";
 import type { Held, Source } from "./requests.ts";
 import type { State } from "./state.ts";
 
@@ -13,7 +13,8 @@ export type TakenIn = { readonly file: FileKept } | { readonly came: Came };
 
 /** The size of a part but the last, which is held in memory until it is whole. */
 const PART = 8 * 1024 * 1024;
-/** How long a file is read whose rest can't be asked for by itself: past it the capture is given up as our own stop. */
+/** How long a file is read whose rest can't be asked for by itself, or of which this call has kept no part yet: past it
+ *  the capture is given up as our own stop. */
 const WHOLE = 10 * 60_000;
 
 /** The tag by which the rest of a file can be asked for: a weak one doesn't say that the bytes are the same. */
@@ -35,7 +36,7 @@ export function joined(pieces: readonly Uint8Array[], size: number): Uint8Array 
   return all;
 }
 const stopped = (why: "files_unavailable" | "capture_stopped", held: Held | null): TakenIn => ({
-  came: { came: "stopped", said: nothing(why), held },
+  came: { came: "stopped", said: stoppedHere(why), held },
 });
 
 /** Reads what a source serves and keeps it, on from `before` where that is what the source goes on from. `stop` is when
@@ -66,7 +67,10 @@ export async function takeIn(
   const drop = async (): Promise<void> => {
     if (begun !== null) await files.drop(begun);
   };
-  const last = etag === null && !isShort ? state.now() + WHOLE : stop;
+  const most = state.now() + WHOLE;
+  const from = parts;
+  /** Whether this call kept a part that a later one goes on from. */
+  const isFurther = (): boolean => etag !== null && parts > from;
   let pieces: Uint8Array[] = [];
   let size = 0;
   /** Keeps what came since the last part as the next; answers what ends the taking in, `null` for nothing. */
@@ -75,7 +79,7 @@ export async function takeIn(
     const put = await files.part(begun, parts, joined(pieces, size));
     if (!put.ok) {
       if (put.code === "files_unavailable") return stopped(put.code, kept());
-      return { came: { came: "nothing", said: overLimit(put.code, bytes + size, observed.statedBytes) } };
+      return { came: { came: "nothing", said: overLimit(put.code, source, bytes + size, observed.statedBytes) } };
     }
     if (put.value === null) throw new TypeError("gathering: a file's next part was not taken as its next");
     ({ parts, bytes } = put.value);
@@ -84,25 +88,32 @@ export async function takeIn(
     return null;
   };
   for (;;) {
-    if (state.now() >= last) {
+    if (state.now() >= (isShort || isFurther() ? stop : most)) {
       await body.stop();
       const held = kept();
       if (held === null) await drop();
-      if (held === null && !isShort) return stopped("capture_stopped", null);
-      return { came: { came: "more", doing: "fetching", held, isFurther: held !== null } };
+      if (!isShort && !isFurther()) return stopped("capture_stopped", held);
+      return { came: { came: "more", doing: "fetching", held, isFurther: isFurther() } };
     }
     const next = await body.next();
     if (!next.ok) {
       const held = next.code === "body_too_large" ? null : kept();
       if (held === null) await drop();
-      if (next.code === "browser_down") return { came: browserDown(state, next.fault, held) };
+      if (next.code === "browser_down") return { came: browserDown(state, next.fault, held, []) };
       if (next.code === "body_interrupted") {
         // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
-        const said = nothing("source_failed", { reason: "unreachable", status: observed.status });
+        const tried = triedBy(source, "source_failed");
+        const { status } = observed;
+        const said = nothing("source_failed", { reason: "unreachable", status, tried, next: BY_HAND });
         return { came: { came: "failed", said, held } };
       }
       const { statedBytes, limitBytes } = next;
-      return { came: { came: "nothing", said: nothing(`over_limit_${LARGEST}`, { statedBytes, limitBytes }) } };
+      return {
+        came: {
+          came: "nothing",
+          said: nothing(`over_limit_${LARGEST}`, { statedBytes, limitBytes, tried: triedBy(source, "body_too_large") }),
+        },
+      };
     }
     if (next.value === null) break;
     pieces.push(next.value);
@@ -119,7 +130,7 @@ export async function takeIn(
     if (file.ok) return { file: file.value };
     if (file.code === "files_unavailable") return stopped(file.code, null);
     if (file.code === "digest_mismatch") throw new TypeError("gathering: a file was held to a digest nobody gave");
-    return { came: { came: "nothing", said: overLimit(file.code, size, size) } };
+    return { came: { came: "nothing", said: overLimit(file.code, source, size, size) } };
   }
   const ended = size === 0 ? null : await keep();
   if (ended !== null) return ended;
@@ -137,7 +148,7 @@ export async function whole(state: State, held: Parts, stop: number): Promise<Ta
     // Its parts are held no more: it is asked for anew.
     if (made.code === "file_absent" || made.code === "digest_mismatch")
       return { came: { came: "more", doing: "fetching", held: null, isFurther: false } };
-    return { came: { came: "nothing", said: overLimit(made.code, held.bytes, held.bytes) } };
+    return { came: { came: "nothing", said: overLimit(made.code, held.source, held.bytes, held.bytes) } };
   } while (state.now() < stop);
   return { came: { came: "more", doing: "keeping", held, isFurther: true } };
 }

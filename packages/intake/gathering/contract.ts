@@ -324,8 +324,8 @@ export type NotCapturedReason =
 
 /** The attempt came to no end before its request did: whoever asked withdrew it, its day was over, its address was cut
  *  back or no right to ask was left, while the source, a browser or the team's files were still to answer, or once the
- *  call that was at it was cut off. It says nothing of the source. Only the log of looks has it: the request itself
- *  says how that ended, and no act answers it. */
+ *  call that was at it was cut off. It says nothing of the source. The log of looks has it, and it is what a call that
+ *  is still at a request answers once another call ended that; the request itself says how it ended. */
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 export type CaptureUnfinished = "capture_unfinished";
 
@@ -522,14 +522,17 @@ export type AskedBy =
 
 /** Where a request stands, and what moves it on; nothing else does.
  *
- *  From `waiting`: to `working` as its turn comes. From `working`: to `captured` in the transaction that files its
- *  document; back to `waiting` where a host holds it, the browser is down or full, the source failed or the team's own
- *  copy stopped; to `needs_login`; or to `refused`. From `needs_login`: on by an act of its asker's
- *  (`retryCaptureRequest`, `requestCapture`); and to `captured` once nothing of its page is left to come, whichever
- *  request brought that in. From `refused`: on by the same acts, a run's only signed in. From `captured`, while
- *  something is still to come: to `needs_login`. From any with something still to be done: to `withdrawn`; a member's
- *  or another package's act's to `paused`; and a run's to `expired`. From `paused`: to `waiting`, a member's once it is
- *  taken over, and another package's act's as that act goes on. From `withdrawn` and `expired` nothing moves it.
+ *  From `waiting`: to `working` as its turn comes; and where its document is in already, to `captured` or
+ *  `needs_login`. From `working`: to `captured` in the transaction that files its document; back to `waiting` where a
+ *  host holds it, the browser is down or full, the source failed or the team's own copy stopped; to `needs_login`; or
+ *  to `refused`. From `needs_login`: on by an act of its asker's (`retryCaptureRequest`, `requestCapture`). From
+ *  `refused`: on by the same acts, a run's only signed in. From `captured`, while something is still to come: to
+ *  `needs_login`. From any with something still to be done: to `withdrawn`; a member's or another package's act's to
+ *  `paused`; and a run's to `expired`. From `paused`: to `waiting`, a member's once it is taken over, and another
+ *  package's act's as that act goes on; and that one to `refused` where its act is over and it brought nothing in.
+ *  From each of these but `refused`, with its document in: to `captured` once nothing of that is left to come,
+ *  whichever request brought it in, or once the document is removed or its address cut back. From `withdrawn` and
+ *  `expired` nothing moves it.
  *
  *  That a request ended is told at the first of `captured`, `refused`, `expired` and `withdrawn` that it comes to,
  *  though parts are then still to come, and what follows `captured` is told no more; one that a run took up again from

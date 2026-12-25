@@ -9,7 +9,7 @@ import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { AnswerOf, ArgsOf } from "./declare.ts";
 import { sees } from "./entries.ts";
-import { outstandingOf } from "./pages.ts";
+import { browserOf, outstandingOf } from "./pages.ts";
 import type { OwnRequests } from "./readers.ts";
 import { isOpen, isSame, type Request, requestOf, requestsOf } from "./requests.ts";
 import { orderAfter, positionAt, type Rows, State } from "./state.ts";
@@ -29,7 +29,7 @@ export const purposeSeen = (state: State, ctx: CallContext, { question, project 
 });
 
 /** The member a run works for, where the call may see that run; each run is asked of once. */
-function runsSeen(state: State, ctx: CallContext) {
+export function runsSeen(state: State, ctx: CallContext) {
   const known = new Map<RunId, Actor | null>();
   return (run: RunId): Actor | null => {
     if (!known.has(run)) known.set(run, state.runs?.(ctx, run)?.member ?? null);
@@ -46,6 +46,8 @@ export function isSeenPaused(state: State, ctx: CallContext, r: Request): boolea
   return (r.purpose.question === null && r.purpose.project === null) || question !== null || project !== null;
 }
 
+const isSeen = (state: State, ctx: CallContext | null, document: string): boolean =>
+  ctx === null || sees(state, ctx, document);
 /** A request as it is told: to a call, by its sight; or, with `null`, to a package that shows it to those who may see
  *  it. */
 export function tell(
@@ -56,8 +58,11 @@ export function tell(
 ): C.CaptureRequest {
   const at = paused ? "paused" : r.state;
   const isEnded = at === "refused" || at === "withdrawn" || at === "expired";
-  const count = r.document === null ? null : outstandingOf(state.rows, r.document);
-  const isTold = r.document !== null && (ctx === null || sees(state, ctx, r.document));
+  // canon:m3nb22 — A count is a disclosure
+  const isTold = r.document !== null && isSeen(state, ctx, r.document);
+  const count = isTold && r.document !== null ? outstandingOf(state.rows, r.document) : null;
+  // What the browser said of its page's parts is the page's, whichever request asked.
+  const isPages = at === "captured" && count !== null && r.document !== null;
   const askedBy: C.AskedBy =
     r.by === "member"
       ? { by: "member", member: r.member as Actor }
@@ -73,7 +78,7 @@ export function tell(
     purpose: ctx === null ? r.purpose : purposeSeen(state, ctx, r.purpose),
     state: at,
     until: (at === "waiting" || at === "needs_login") && r.until !== null && r.until > r.since ? r.until : null,
-    browser: r.browser,
+    browser: isPages && count.parts > 0 ? browserOf(state.rows, String(r.document)) : r.browser,
     document: isTold ? r.document : null,
     outstanding: count === null ? 0 : count.parts + count.files,
     refusal: isEnded && r.document === null ? r.refusal : null,
@@ -189,6 +194,8 @@ export async function listRun(
     );
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
   const told = (r: Request): C.CaptureRequest | null => {
+    // That something of a document is outstanding is told to nobody who may not see it.
+    if (which === "open" && r.state === "captured" && !isSeen(state, ctx, r.document ?? "")) return null;
     if (r.by === "run") return isAssistant || memberOf(r.run as RunId) !== null ? tell(state, ctx, r) : null;
     const isToDo = r.state !== "captured" || (r.document !== null && outstandingOf(state.rows, r.document).parts > 0);
     const paused = isToDo && !["refused", "withdrawn"].includes(r.state) && isPaused(r, left);

@@ -14,7 +14,13 @@ import {
 import { stackRegistry } from "@civicsmith/found-recognisers";
 import type { Completeness, PartNotHeld, Transport } from "@civicsmith/intake-capture";
 import { type FileKept, keptFiles, nameFile } from "@civicsmith/intake-captured-files";
-import { fenceOf, type RenderLoad, type SourcePlace } from "@civicsmith/intake-fetch";
+import {
+  type BrowserDown,
+  type BrowserFull,
+  fenceOf,
+  type RenderLoad,
+  type SourcePlace,
+} from "@civicsmith/intake-fetch";
 import { type Id, type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -119,12 +125,9 @@ export async function readPage(
   const html = markup.value;
   const scan = scanPage(html);
   if (!scan.ok) return { page: "unreadable", why: scan.code, named: scan.code === "page_too_large" ? null : scan.size };
-  const begun = [base ?? NOWHERE, NOWHERE]
-    .map((at) => beginCapture({ html, base: at }, NO_REQUEST))
-    .find((one) => one.ok);
-  if (begun?.ok !== true) throw new TypeError("gathering: a page that was scanned could not be planned");
-  const plan = JSON.stringify(planJson(begun.plan));
-  const records = namedBy(state, begun.plan, html, file.capture);
+  const begun = planFor(html, base);
+  const plan = JSON.stringify(planJson(begun));
+  const records = namedBy(state, begun, html, file.capture);
   const places = new Map<string, number>();
   for (const [place, { ref }] of scan.references.entries()) if (!places.has(ref)) places.set(ref, place);
   // One held back is written for each place that names it, and is asked for once: an address is one part.
@@ -144,6 +147,15 @@ export async function readPage(
   return { page: "read", shell, plan, parts: [...parts.values()].sort((a, b) => a.place - b.place) };
 }
 
+/** The plan of a page that can be read, with nothing asked for yet. */
+export function planFor(html: string, base: string | null): CapturePlan {
+  const begun = [base ?? NOWHERE, NOWHERE]
+    .map((at) => beginCapture({ html, base: at }, NO_REQUEST))
+    .find((one) => one.ok);
+  if (begun?.ok !== true) throw new TypeError("gathering: a page that was scanned could not be planned");
+  return begun.plan;
+}
+
 // ---- writing what a page names ----
 
 /** No longer than a value of a row may be, whatever its text: a character is three bytes of UTF-8 at most. */
@@ -157,6 +169,18 @@ export function keepPlan(tx: Transaction, document: string, plan: string): void 
       sql`INSERT INTO ${PLAN} (document, piece, text) VALUES (${document}, ${piece}, ${plan.slice(piece * PIECE, (piece + 1) * PIECE)})`,
     );
 }
+/** What stands in the place of a plan that would name an address that was cut back: the plan is made anew from the page's
+ *  own bytes by each call that needs it, and what it asks for that is settled already, the rows of the parts say. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const AGAIN = "again";
+/** Has a page's plan kept no more, where anything is still to be asked for. */
+export function keepPlanNoMore(tx: Transaction, document: string): void {
+  if ((planOf(rowsIn(tx), document) ?? "") !== "") keepPlan(tx, document, AGAIN);
+}
+/** Whether an address that a page names was cut back. */
+export const isNamedCut = (rows: Rows, document: string): boolean =>
+  rows(sql`SELECT 1 FROM ${PART} WHERE document = ${document} AND substr(norm, 1, 4) = 'cut:' LIMIT 1`).length > 0;
+
 /** What is kept of a page's plan; `null` where the page was not read here. */
 export function planOf(rows: Rows, document: string): string | null {
   const pieces = rows(sql`SELECT text FROM ${PLAN} WHERE document = ${document} ORDER BY piece`);
@@ -324,6 +348,12 @@ export function wholeness(rows: Rows, document: string, brought = false): Comple
     shell,
   };
 }
+
+/** What the browser said, where the parts of a page wait for that. */
+export const browserOf = (rows: Rows, document: string): BrowserDown | BrowserFull | null =>
+  orNull(
+    rows(sql`SELECT browser FROM ${BEGUN} WHERE document = ${document} AND work = 'wait'`)[0]?.browser,
+  ) as ReturnType<typeof browserOf>;
 
 /** How many parts of a page, and files of an archive, are still to come: an archive not listed yet, and a page not read
  *  yet, count one. */

@@ -104,6 +104,8 @@ export const Cases = casesObject({
     const rest = await w.done("cy", partsOf, { document: page.document, after: first.next, limit: 3 });
     assert.deepEqual([first.items.length, rest.items.map(({ address }) => address), rest.next], [3, [GONE], null]);
     assert.deepEqual(w.naming(png("seal").body), [{ document: page.document, as: "part" }]);
+    // Its parts ride the leave it was served with: the page itself is asked for once.
+    assert.equal(w.sent.filter(({ address }) => address === PAGE).length, 1);
     const other = await captured(w, SEAL);
     assert.equal(pageParts(w.gathering, other.document), null);
     assert.deepEqual(await partsTold(w, other.document), []);
@@ -200,6 +202,10 @@ export const Cases = casesObject({
     await w.settle();
     // To come: it waits for the browser, which its request says.
     assert.deepEqual([(await only(w)).browser, (await only(w)).outstanding], ["browser_full", 3]);
+    // So does one that meets the page only now.
+    w.pages.set(PAGE, { ...pageOf(`<img src="back.png"><img src="seal.png"><img src="gone.png">`) });
+    assert.equal((await w.done("bo", captureAddress, asking(PAGE))).outcome, "already_held");
+    assert.equal((await only(w, "bo")).browser, "browser_full");
     w.pages.set(BACK, png("back"));
     await w.pass(60_000);
     // To come to held; and one that stops the browser is asked for twice more.
