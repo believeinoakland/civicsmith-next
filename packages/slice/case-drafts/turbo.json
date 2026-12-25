@@ -3,12 +3,17 @@
   "extends": ["//"],
   "tasks": {
     "test": {
-      "inputs": ["$TURBO_EXTENDS$", "!test/**/{copies,moving,readers,writing}.{test,cases}.ts"]
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
+        "!test/**/{copies,moving,readers,writing}.{test,cases}.ts"
+      ]
     },
     "test:writing": {
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{case-drafts,copies,declared,keeping,moving,proposals,readers,removing,shapes}.{test,cases}.ts"
       ]
@@ -17,6 +22,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{case-drafts,declared,keeping,moving,proposals,readers,removing,shapes,writing}.{test,cases}.ts"
       ]
@@ -25,6 +31,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{case-drafts,copies,declared,keeping,moving,proposals,removing,shapes,writing}.{test,cases}.ts"
       ]
@@ -33,6 +40,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{case-drafts,copies,declared,keeping,proposals,readers,removing,shapes,writing}.{test,cases}.ts"
       ]

@@ -62,9 +62,6 @@
       "path": "../../../../substrate/contracts"
     },
     {
-      "path": "../../../../substrate/norm-binding"
-    },
-    {
       "path": "../../../../substrate/obligations"
     },
     {
@@ -81,6 +78,9 @@
     },
     {
       "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../../../../../tools/world-norms"
     }
   ]
 }

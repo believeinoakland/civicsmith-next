@@ -21,6 +21,7 @@ import {
 import type { WorkHold } from "@civicsmith/kernel-work";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { ContributeReader, Money } from "@civicsmith/substrate-money";
+import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
@@ -42,6 +43,7 @@ export class AnalysisState {
   readonly organisations: Organisations;
   readonly obligations: Obligations;
   readonly norms: Norms;
+  readonly bindings: NormBindings;
   readonly policies: Policies;
   readonly #jurisdiction: () => Jurisdiction;
   readonly contribute: ContributeReader;
@@ -68,6 +70,7 @@ export class AnalysisState {
     this.organisations = given.organisations;
     this.obligations = given.obligations;
     this.norms = given.norms;
+    this.bindings = given.bindings;
     this.policies = given.policies;
     this.#jurisdiction = given.jurisdiction;
     this.contribute = given.contribute;

@@ -1,5 +1,7 @@
 # How `substrate/analysis` is split
 
+> **Three pieces, not two.** The contracts are in [`contracts/`](contracts/), and they hold where this drawing says otherwise: `datasets` 55 KB, `analysis` 69, `patterns` 13. The machine's patterns became `substrate/patterns`, and six tests' worlds change, in two jobs before the code: see [`w5-analysis-contracts.md`](../port/owed/w5-analysis-contracts.md).
+
 > **Mended on reading all the drawings together, 24 December 2026.** Drawn from `main`. Pull request 396 brings the contract to 109,192 bytes and the assigned part of `analysis` to 71.7 KB, of `datasets` to 31.8; its one new item, `EstimateOver`, goes with `spotCheck` to `datasets`. `analysis` then comes to about 77 KB: two checkers, or the patterns go out as well.
 
 *Paper only, 24 December 2026, under ruling 528. Measured from `contract.ts` (105,386 bytes), item by item, by script. The whole contract was read, and which source file reads which table.*

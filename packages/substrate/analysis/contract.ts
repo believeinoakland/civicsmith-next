@@ -68,7 +68,7 @@ import type {
   PositionMalformed,
 } from "@civicsmith/substrate-entities";
 import type { BindingResolver, ContributeReader, Money, MoneyFactId, RowWritten } from "@civicsmith/substrate-money";
-import type { BindingUndetermined } from "@civicsmith/substrate-norm-binding";
+import type { BindingUndetermined, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type {
   ObligationId,
@@ -262,12 +262,12 @@ export const ANALYSIS_READINGS: OwnerReadings = ANALYSIS_READINGSImpl;
 export type Analysis = Branded<object, "Analysis">;
 
 /** What analysis is given at startup: its store handle; its holds on ops, the dimension registry, the record, the
- *  scheduler and work; the handles of entities, time, money, organisations, obligations, the norms core and policies;
- *  the jurisdiction reader; the contribute reader; the reader of a caller's position in a project, which alone says who
- *  has joined one; the fence, which says whether what was made in a project may be shown to a caller; the capture
- *  reader; the spreadsheet worker, or `null`; and the clock. What names a project as its focus is answered, listed,
- *  counted and used as an input only for a caller to whom the fence holds that project open; to any other it is absent.
- *  */
+ *  scheduler and work; the handles of entities, time, money, organisations, obligations, the norms core,
+ *  `substrate/norm-binding` and policies; the jurisdiction reader; the contribute reader; the reader of a caller's
+ *  position in a project, which alone says who has joined one; the fence, which says whether what was made in a project
+ *  may be shown to a caller; the capture reader; the spreadsheet worker, or `null`; and the clock. What names a project
+ *  as its focus is answered, listed, counted and used as an input only for a caller to whom the fence holds that project
+ *  open; to any other it is absent. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 export type AnalysisStart = {
@@ -283,6 +283,7 @@ export type AnalysisStart = {
   readonly organisations: Organisations;
   readonly obligations: Obligations;
   readonly norms: Norms;
+  readonly bindings: NormBindings;
   readonly policies: Policies;
   readonly jurisdiction: JurisdictionReader;
   readonly contribute: ContributeReader;

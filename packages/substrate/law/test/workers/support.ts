@@ -92,22 +92,17 @@ import {
   type EntityId,
   startEntities,
 } from "@civicsmith/substrate-entities";
-import { NORMS_WORK_KIND } from "@civicsmith/substrate-norm-binding";
 import {
   declareNorm,
   holdPortion,
   type KindRegistration,
   type LayerHold,
   type LayerRegistration,
-  NORM_BUNDLE,
-  NORMS_PACKAGE,
   type Norm,
   type Norms,
-  type NormsStart,
   openNorms,
   registerLayer,
   releaseNorm,
-  startNorms,
 } from "@civicsmith/substrate-norms";
 import {
   type Event,
@@ -119,6 +114,7 @@ import {
   TIME_WORK_KIND,
   type Time,
 } from "@civicsmith/substrate-time";
+import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
 import { LAW_PACKAGE, type Law, startLaw } from "../../contract.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
@@ -292,14 +288,13 @@ export type World = {
   readonly ctx: Contexts;
   /** Whether the record answers that a document holds a passage, and that a captured document is released for use. */
   readonly passages: { holds: boolean | null; inUse: boolean };
-  readonly start: NormsStart;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
 };
 
 export type Options = {
-  /** Runs before law starts, given the core, what it was started with and the ops kernel, which still binds. */
-  readonly before?: (norms: Norms, start: NormsStart, ops: Ops<"credential_unknown", never>) => void;
+  /** Runs before law starts, given the core and the ops kernel, which still binds. */
+  readonly before?: (norms: Norms, ops: Ops<"credential_unknown", never>) => void;
   /** Leaves law unstarted: the world's `law` is then not a handle. */
   readonly withoutLaw?: boolean;
 };
@@ -401,20 +396,19 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     }),
   );
   value(registerHypothesisTest(time, () => false));
-  const start: NormsStart = {
-    store: value(bindPackage(store, NORMS_PACKAGE)),
-    ops: value(bindOpsPackage(ops, NORMS_PACKAGE)),
-    record: value(bindRecordPackage(kernel, stores.meaning, NORMS_PACKAGE, [NORM_BUNDLE])),
-    dimension: value(bindDimensionPackage(dimensions, NORMS_PACKAGE)),
-    work: value(bindWorkPackage(work, NORMS_PACKAGE.name, [NORMS_WORK_KIND as never])),
+  const { norms } = startNormsFamily({
+    storeOf: (of) => value(bindPackage(store, of)),
+    opsOf: (of) => value(bindOpsPackage(ops, of)),
+    recordOf: (of, bundles) => value(bindRecordPackage(kernel, stores.meaning, of, bundles)),
+    dimensionOf: (of) => value(bindDimensionPackage(dimensions, of)),
+    workOf: (of, kinds) => value(bindWorkPackage(work, of.name, kinds)),
     provenance,
     entities,
     time,
     jurisdiction: () => current,
     clock,
-  };
-  const norms = value(startNorms(start));
-  options.before?.(norms, start, ops);
+  });
+  options.before?.(norms, ops);
   const law =
     options.withoutLaw === true
       ? ({} as Law)
@@ -431,7 +425,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       scope: "meaning",
       tables: [],
       idKinds: [],
-      dependsOn: [LAW_PACKAGE.name, NORMS_PACKAGE.name, TIME_PACKAGE.name, ENTITIES_PACKAGE.name],
+      dependsOn: [LAW_PACKAGE, ...NORMS_FAMILY, TIME_PACKAGE, ENTITIES_PACKAGE].map(({ name }) => name),
     }),
   );
   const ctx: Contexts = {
@@ -455,7 +449,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     inquiry: { store: inquiryStore, hold: inquiryHold },
     ctx,
     passages,
-    start,
     setJurisdiction(j) {
       current = j;
     },
