@@ -47,6 +47,7 @@ import { currentRule } from "./rules.ts";
 import { documentId, heldBound, isObject, keyOf, memberText, PROSE_MAX, passage } from "./shapes.ts";
 import { isMember, runIn, type TiesState, text } from "./state.ts";
 import { CONNECTION, FILE_JUDGMENT, SHARED } from "./tables.ts";
+import { textTold } from "./told.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -377,7 +378,7 @@ export async function judgeFileRun(
   if (args.verdict !== "confirmed" && args.verdict !== "rejected") return refuse("verdict_unknown");
   const verdict = args.verdict;
   const reason = memberText(args.reason, PROSE_MAX);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return refuse("text_malformed", textTold("reason", args.reason));
   return transact(state.store, state.attribution(ctx), (tx) => {
     const [count] = runIn(tx, sql`SELECT count(*) AS n FROM ${FILE_JUDGMENT} WHERE connection = ${held.id}`);
     const at = state.now();
