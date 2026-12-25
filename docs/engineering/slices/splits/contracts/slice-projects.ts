@@ -313,16 +313,19 @@ type OwnerRefused = ArgumentsMalformed | NotASession | NotForYou | NotAnOwner;
 //   closed here                      authority    reads        what leads on
 //   no                               active       open         `closeProject`
 //   resolved, superseded             active       closed so    `reopenProject`; authority's own deactivation
-//   abandoned, not landed            active       open         the act repeated, which lands it; another closing
+//   abandoned, not landed            active       open, and    the act repeated, which lands it; another closing
+//                                                 watched
+//                                                 as before
 //   any or no                        deactivated  abandoned    `reopenProject`; authority's reactivation, which leaves
 //                                                              one resolved or superseded standing
 //   abandoned, landed                active       open         the same as no; the closing stays in the history
 //   reopened, not landed             deactivated  abandoned    the act repeated, which lands it
 //
-// Closing goes in this order: the gaps are worked out; the closing is written here; the project's watches end; for one
-// abandoned, authority is called last. Reopening is written here first, and authority is called last. Each step
-// repeated changes nothing. Whether a deactivation is the one a closing here asked for is told by who made it and when:
-// a closing that never landed lends its words and its gaps to nobody else's.
+// Closing goes in this order: the gaps are worked out; the closing is written here; for one abandoned, authority is
+// called; and the project's watches end last, so that none ends in a project that stays open. Stopped before that, the
+// project is closed and its watches still go on, which `readProject` says, until the act is repeated. Reopening is
+// written here first, and authority is called last. Each step repeated changes nothing. Whether a deactivation is the one a closing here asked
+// for is told by who made it and when: a closing that never landed lends its words and its gaps to nobody else's.
 
 /** Why a project is closed: its matter was resolved; another took its place; or it was abandoned. */
 // canon:tg3dnr — A project's states
@@ -369,11 +372,11 @@ export type Life =
  *  `readProject` tells an owner before.
  *
  *  There is one closed state. `abandoned` is authority's deactivation, which this act makes through authority's own op
- *  once what is kept here is written; the project is closed when that lands, and not before. `resolved` and
- *  `superseded` are kept here. The owner's words are kept here alone and never given to authority, so that they can be
- *  expunged. A project deactivated by authority's own act has kept no gaps, and its watches go on: closed as
- *  `abandoned` by this one, which then calls nothing of authority, both are made good. That is refused,
- *  `lifecycle_unchanged`, once nothing of it is left to do.
+ *  once what is kept here is written; the project is closed when that lands, and not before, and until then its work is
+ *  watched as it was. `resolved` and `superseded` are kept here. The owner's words are kept here alone and never given
+ *  to authority, so that they can be expunged. A project deactivated by authority's own act has kept no gaps, and its
+ *  watches go on: closed as `abandoned` by this one, which then calls nothing of authority, both are made good. That is
+ *  refused, `lifecycle_unchanged`, once nothing of it is left to do.
  *
  *  What closing stops: the project's sweeps (`standingReader`); the watching of its work, with the watches that stand
  *  for its sake alone; what it is told of a quiet spell, of gaps, of milestones overdue, and of conclusions to look at
@@ -561,8 +564,10 @@ export type AmountWanted = {
  *  for.
  *  - `flow`: that the instances of a declared flow are held whole. Whose: an entity itself, or those that stand in a
  *    relation to it, and of those, `null` for any, the ones of a kind or coming to an amount. Each is to hold the
- *    stages named (the table under "progress and the gaps" says which count as held), and its connections a letter at
- *    least that given, or any for `null`. What share of them is enough, a whole number of hundredths from 1 to 100.
+ *    stages named: present; skipped with the document that makes that lawful, or owing nothing
+ *    (`InstanceRead.discharged`); or answered, to a records request, that there is no such record (`NoneExistsReader`).
+ *    Its connections are to have a letter at least that given, or any for `null`. What share of them is enough, a whole
+ *    number of hundredths from 1 to 100.
  *  - `evidence`: that what bears on a question reaches a letter on capture, on connection, or both. The version the
  *    project stands on is read, or, while it stands on none, the live basis. Whether it was concluded, and what it
  *    claims, is no part of it. */
@@ -961,13 +966,17 @@ export type WorkGoesOn = {
 
 /** What a project comes to, for its page: its objective and condition, or `null` for each it has not; how far the
  *  record has come; its bar, `null` for none; the last act on each of the three, one that took it away among them,
- *  `null` where there never was one, which the next act on it names (`Moved`); its stage and life; whether anything
- *  here was changed since it was closed; what goes on; whether it is watched; whether a flag the caller may see stands
- *  on it (`flagsOn`); how many of its questions stand where, of those the caller may see; and whether any is withheld
- *  from them. Its name, owners, sight, kinds of work and stake are `kernel/authority`'s, its lens `slice/bias`', its
- *  aspirations `slice/aspirations`' and its plans `slice/plans`'. */
+ *  `null` where there never was one, which the next act on it names (`Moved` of `slice/project-stances`); its stage and
+ *  life; whether anything here was changed since it was closed; what goes on; whether it is watched; whether a flag the
+ *  caller may see stands on it (`flagsOn`); the project its work was begun from (`startFrom`), which is given only
+ *  where that one too is in the caller's sight, as `projectOrigin` of `kernel/authority` gives a clone's, and is `null`
+ *  alike for none and for any other, so that it never tells that there is one; how many of its questions stand where,
+ *  of those the caller may see; and whether any is withheld from them. Its name, owners, sight, kinds of work and stake
+ *  are `kernel/authority`'s, its lens `slice/bias`', its aspirations `slice/aspirations`' and its plans `slice/plans`'.
+ */
 // canon:2dqpv4 — The project's page always shows the objective, its condition and where the evidence stands
 // canon:e7r034 — Project
+// canon:8q1yq0 — A fork does not disclose the original
 export type ProjectShown = {
   readonly objective: Objective | null;
   readonly condition: Condition | null;
@@ -983,11 +992,12 @@ export type ProjectShown = {
   readonly work: WorkGoesOn;
   readonly watched: Watched | null;
   readonly flagged: boolean;
+  readonly begunFrom: Id<string> | null;
   readonly questions: Readonly<Record<StanceState, number>>;
   readonly withheld: boolean;
 };
-/** Takes a project, and answers it. The evidence is `whereEvidenceStands`', and what is missing `gapsOf`'s: a page shows
- *  the three together. */
+/** Takes a project, and answers it. The evidence is `whereEvidenceStands`' of `slice/project-stances`, and what is
+ *  missing `gapsOf`'s: a page shows the three together. */
 // canon:2dqpv4 — The project's page always shows the objective, its condition and where the evidence stands
 // canon:m3nb22 — A count is a disclosure
 export declare const readProject: Op<
@@ -1006,8 +1016,8 @@ export declare const readProject: Op<
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:tnxf4b — The removal of cited material is never silent
 export type FlagShown = { readonly on: "work" | "selection" | "milestones" | AccountId | StanceId } & FlagStands;
-/** Takes a project, a position (or `null`) and a limit, and answers the flags that stand on it, a flag of whose causes
- *  the caller may see none left out, and the page saying so (rule: one page of three packages). */
+/** Takes a project, a position (or `null`) and a limit, and answers the flags that stand on it, a flag whose every
+ *  cause is withheld from the caller left out, and the page saying so (rule: one page of three packages). */
 // canon:tnxf4b — The removal of cited material is never silent
 export declare const flagsOn: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
@@ -1047,13 +1057,15 @@ export type NotEmpty = "not_empty";
  *
  *  Not brought: a conclusion, since each project concludes for itself; what was set aside or left; reports, interviews,
  *  claims and shared notes, which are other members' words, given to that project alone; reminders and the watch. What
- *  the caller may not see is not brought, and the answer says that something was not (`withheld`). Nor is what only
- *  those who joined the second project could see: a step taken in it, with a milestone that would be left with nothing
- *  to wait for, and a question, a document or anything else limited to it alone. In the first project each would read
- *  as withheld to every other member, and hint at a project they may not know of; the caller is told that something was
- *  left there for that (`keptThere`), and nobody else is. Which project it was begun from no read here says:
- *  `projectOrigin` of `kernel/authority` does, to whoever sees both. The second is told nothing. Given again after an
- *  interruption it goes on where it stopped. An owner's act of the first. Rung: reversible. */
+ *  members wrote in the first meanwhile is not written over, and what that leaves no room for is not brought, which the
+ *  answer says (`noRoom`). What the caller may not see is not brought either, and the answer says that something was
+ *  not (`withheld`). Nor is what only those who joined the second project could see: a step taken in it, with a
+ *  milestone that would be left with nothing to wait for, and a question, a document or anything else limited to it
+ *  alone. In the first project each would read as withheld to every other member, and hint at a project they may not
+ *  know of; the caller is told that something was left there for that (`keptThere`), and nobody else is. Which project
+ *  it was begun from `readProject` says, to whoever sees that one too (`ProjectShown.begunFrom`), whether or not the
+ *  first is its fork. The second is told nothing. Given again after an interruption it goes on where it stopped. An
+ *  owner's act of the first. Rung: reversible. */
 // canon:qywyxp — A joined participant with create-projects may fork a project
 // canon:8q1yq0 — A fork does not disclose the original
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance

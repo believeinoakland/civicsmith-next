@@ -18,7 +18,9 @@
 // Rule: a member's own words that were checked. They are given to their writer alone, by `ownWords`, while the writer
 // is in the project, and whoever else asks is answered in everything exactly as if there were none: no list, count,
 // refusal, item, feed, search or export tells of them, neither whether a project is empty, what a member who leaves
-// leaves behind, nor what was not brought into another project.
+// leaves behind, nor what was not brought into another project. One thing alone is told besides, since whoever placed a
+// litigation hold and the administrators must hear of it: that words were removed from the project as unlawful to hold
+// while the hold stood, and never which (`journalExpungedUnderHold`).
 //
 // Rule: two acts that meet. An act reads and judges, waits for what must be waited for, and in the transaction that
 // writes, which waits for nothing, asks the gate again and reads again the last act on what it changes. So of two acts
@@ -369,13 +371,13 @@ export declare const MILESTONE_NEARS_DAYS: 7;
 // canon:psdvea — Deferred, dismissed or set-aside work is not done, and a milestone never reads met when the work was dropped
 // canon:a796a9 — A step is done when it has ended, and a member may take a stuck item off a milestone, on the record
 export type WaitsForShown = WaitsFor & { readonly stands: "done" | "not_yet" | "stuck" };
-/** A milestone: its name; the last act on it, which the next one names (`Moved`); what the project calls it, its day;
- *  what it waits for, of what the caller may see; how it stands; how its day looks; who set it and when; what was taken
- *  off it, by whom, when and why, of what the caller may see; and whether something it waits for, or that was taken off,
- *  is withheld from the caller. It is `stuck` where anything shown is; else `undetermined` where something is withheld,
- *  however that stands; else `met` when all is done, and `open` when not. Its day reads `overdue` only while something
- *  shown is not done, and `looks` is `null` once it is met, or its day is past and nothing shown is left to do. It is
- *  the project's own date and says nothing of any public body. */
+/** A milestone: its name; the last act on it, which the next one names (`Moved` of `slice/project-stances`); what the
+ *  project calls it, its day; what it waits for, of what the caller may see; how it stands; how its day looks; who set
+ *  it and when; what was taken off it, by whom, when and why, of what the caller may see; and whether something it
+ *  waits for, or that was taken off, is withheld from the caller. It is `stuck` where anything shown is; else
+ *  `undetermined` where something is withheld, however that stands; else `met` when all is done, and `open` when not.
+ *  Its day reads `overdue` only while something shown is not done, and `looks` is `null` once it is met, or its day is
+ *  past and nothing shown is left to do. It is the project's own date and says nothing of any public body. */
 // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
 // canon:twv1mv — Milestone
 // canon:apz22m — A milestone is set by one project and never shared, and a question is done for it only when this project has concluded on it
@@ -553,18 +555,21 @@ export declare const INTERVIEW_QUESTIONS: readonly [
 /** One of them. */
 export type InterviewQuestion = (typeof INTERVIEW_QUESTIONS)[number];
 /** An interview as a member kept it: their answers, each in their own words, one not given left out; the step it was
- *  done as, or `null`; the one it corrects, and whether it was withdrawn since. It is narrative: it says where to look,
- *  and is never evidence, a leg or what a public body said. What the member saw or heard firsthand is evidence once they
- *  record it as testimony, by `slice/content`'s `recordObservation`, which a screen offers beside such an answer; the
- *  observation is then what a leg cites, and may be tied to a claim as what was found. */
+ *  done as, or `null`; whether that step is withheld from the caller, `null` in its place; the one it corrects, and
+ *  whether it was withdrawn since. It is narrative: it says where to look, and is never evidence, a leg or what a
+ *  public body said. What the member saw or heard firsthand is evidence once they record it as testimony, by
+ *  `slice/content`'s `recordObservation`, which a screen offers beside such an answer; the observation is then what a
+ *  leg cites, and may be tied to a claim as what was found. */
 // canon:9xnnhg — What a member saw or heard firsthand may be recorded as testimony
 // canon:1kymdt — The intake interview asks the same questions with or without the assistant
 // canon:t21bmk — What a member recalls of what others said or did is narrative, kept in the member's words and never evidence
+// canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
 export type Interview = {
   readonly interview: AccountId;
   readonly is: "as_recalled";
   readonly answers: readonly { readonly to: InterviewQuestion; readonly answer: Written }[];
   readonly step: StepId | null;
+  readonly withheld: boolean;
   readonly corrects: AccountId | null;
   readonly by: Actor;
   readonly at: Instant;
@@ -638,11 +643,15 @@ export declare const withdrawAccount: Op<
 /** A claim in what a member recalls, about what a public body said or did: its words, in the member's own; the
  *  interview or shared note it is quoted from, or `null`, whose words they then stay, gone when those go; which body,
  *  or `null`; and how it stands. `as_recalled` until a member ties what was found, whatever a step came upon: then
- *  whether anyone has looked, by the steps taken to find it, and what they found at the last. `found`: what the record
- *  holds of it, `null` where the caller may not see that, by whom it was tied and when; the claim stays the member's
- *  words, and what is found speaks for itself. */
+ *  whether anyone has looked, by the steps taken to find it, and what they found at the last: `looking` where a step
+ *  shown is planned or under way, whatever else there is, and `undetermined` where none is and a step is withheld,
+ *  however that stands. `found`: what the record holds of it, `null` where the caller may not see that, by whom it was
+ *  tied and when; the claim stays the member's words, and what is found speaks for itself. `withheld` says that the
+ *  body, a step or what was found is withheld from the caller, which `null` in the place of one doesn't tell apart from
+ *  none. */
 // canon:4395sy — A claim in the narrative becomes something to find, shown until then as the member recalls it
 // canon:2gckj4 — In an answer, each baseline names what it rests on, and whether anyone has looked
+// canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
 export type RecalledClaim = {
   readonly claim: AccountId;
   readonly text: Written;
@@ -650,8 +659,9 @@ export type RecalledClaim = {
   readonly body: EntityId | null;
   readonly steps: readonly { readonly step: StepId; readonly state: StepState }[];
   readonly stands:
-    | { readonly is: "as_recalled"; readonly looked: "not_yet" | "looking" | "looked_not_found" }
+    | { readonly is: "as_recalled"; readonly looked: "not_yet" | "looking" | "looked_not_found" | "undetermined" }
     | { readonly is: "found"; readonly found: Selected | null; readonly by: Actor; readonly at: Instant };
+  readonly withheld: boolean;
   readonly by: Actor;
   readonly at: Instant;
   readonly withdrawn: { readonly by: Actor; readonly at: Instant } | null;
@@ -752,11 +762,13 @@ export type OwnWords = {
  *
  *  They are the member's and never the team's act. They are read by `ownWords` alone, by their writer alone, also once
  *  somebody else joins the project or it is made discoverable or opened (`registerOpened` of `slice/project-stances`),
- *  and by nobody once the writer has left it. No case, search, export, feed, item, count or other read of this package
- *  holds or tells of them. So this package tells the one that limits a document nothing of a text that cites it, though
- *  one may: that would tell of the words. Every id in a cite is asked of `thingsSeen` at each reading in its place, and
- *  a cite with one that is withheld is left out. What may not be held is removed by `expungeFromProject` of
- *  `slice/projects`, at their writer's own act alone. Rung: reversible: it commits nobody to anything. */
+ *  and by nobody once the writer has left it. No case, search, export, item, count or other read of this package holds
+ *  or tells of them, but that some words, never that they were these, were removed under a hold
+ *  (`journalExpungedUnderHold`). So this package tells the one that limits a document nothing of a text that cites it,
+ *  though one may: that would tell of the words. Every id in a cite is asked of `thingsSeen` at each reading in its
+ *  place, and a cite with one that is withheld or untold is left out. What may not be held is removed by
+ *  `expungeFromProject` of `slice/projects`, at their writer's own act alone. Rung: reversible: it commits nobody to
+ *  anything. */
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
 export declare const keepOwnWords: Op<
   {
@@ -913,8 +925,8 @@ export declare const lastReport: (
 ) => Instant | null;
 
 /** Takes the hold, the call's context, a project the caller may read, a position (or `null`) and a limit, and returns
- *  the flags on what this package keeps: on the selection, on the milestones, and on each account. One of whose causes
- *  the caller may see none is left out, and `withheld` says so. */
+ *  the flags on what this package keeps: on the selection, on the milestones, and on each account. One whose every
+ *  cause is withheld from the caller is left out, and `withheld` says so. */
 // canon:tnxf4b — The removal of cited material is never silent
 export declare const journalFlags: (
   joining: JournalForProjects,
@@ -980,8 +992,8 @@ export declare const askJournalWords: (
 
 /** Takes the same with why, and the acts answered as held, and removes their words, as `expungeStanceWords` of
  *  `slice/project-stances` does of its own: a claim quoted from an account goes before the account, so that a stop
- *  between leaves no quotation of what is gone. That a member's own words went is recorded nowhere but in the store's
- *  own tombstone. */
+ *  between leaves no quotation of what is gone. That a member's own words went is recorded in the store's own
+ *  tombstone, and told only as `journalExpungedUnderHold` says. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export declare const expungeJournalWords: (
@@ -1004,8 +1016,11 @@ export declare const journalChangedSince: (joining: JournalForProjects, project:
 /** Takes the hold, the context of an owner's own act, a project, another they have joined, and why, and brings from the
  *  second into the first, each in one commit, its selection, and the milestones that stand there, with their names and
  *  days, each waiting for what it waited for of the questions the first draws on by now and of the steps; and answers
- *  what was not brought. It is a part of `startFrom` of `slice/projects`, which says what is brought and what isn't,
- *  and what was brought once it doesn't bring again. */
+ *  what was not brought. Where what members wrote meanwhile leaves no room for it all under `SELECTION_MAX` and
+ *  `MILESTONES_MAX`, it brings what there is room for, of the selection the newest first and of the milestones by their
+ *  day, and says so (`noRoom`): neither bound is passed, and nothing of theirs is taken off. It is a part of
+ *  `startFrom` of `slice/projects`, which says what is brought and what isn't, and what was brought once it doesn't
+ *  bring again. */
 // canon:8q1yq0 — A fork does not disclose the original
 // canon:apz22m — A milestone is set by one project and never shared, and a question is done for it only when this project has concluded on it
 export declare const bringJournal: (
@@ -1028,9 +1043,10 @@ export declare const bringJournal: (
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export declare const PROJECT_JOURNAL_TEAM_TEXTS: readonly TeamText[];
 /** Takes the handle, and returns the projects' lane of the timeline (`substrate/time`'s `registerTimelineSource`): for
- *  entities, each conclusion on a question about one of them and each milestone of a project about one, on its day,
- *  among what the team did, for a call that the gate lets read the project and that may see the question. The
- *  conclusions are `stancesNow`'s of `slice/project-stances`. A milestone's day is never beside a public body's own. */
+ *  entities, each conclusion on a question about one of them, one taken back or replaced since among them, and each
+ *  milestone of a project about one, on its day, among what the team did, for a call that the gate lets read the
+ *  project and that may see the question. The conclusions are those of `stancesNow` of `slice/project-stances`
+ *  (`StanceNow.everConcluded`). A milestone's day is never beside a public body's own. */
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
 // canon:d36gem — A milestone, like every date of the team's own, is never a finding about government
 export declare const projectsTimeline: (journal: ProjectJournal) => TimelineSource;
@@ -1082,9 +1098,10 @@ export declare const journalChangedAfter: (
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the expungings
  *  of words kept here in it that went on while a litigation hold covered them, or could not be asked, in order, for the
  *  package that keeps the holds, which tells the hold's placer and the administrators. `over` is what the hold was
- *  asked of, by which its placers are found: the project. That a member removed their own words that were checked is
- *  not among them, since that would tell of the words: what the hold's check answered of it stands on the store's
- *  tombstone alone. Internal: it applies no sight. */
+ *  asked of, by which its placers are found: the project. Words of a member's own that were checked are among them
+ *  where they went as unlawful to hold, the one ground of which somebody is told, and nothing in the entry says that
+ *  they were such words; on any other ground the hold's answer stands on the store's tombstone alone. Internal: it
+ *  applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const journalExpungedUnderHold: (
   journal: ProjectJournal,
