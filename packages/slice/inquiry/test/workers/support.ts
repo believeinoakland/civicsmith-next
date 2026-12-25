@@ -406,7 +406,7 @@ export const statute = (document: string, over: object = {}) => ({
 
 export const MEMBER = (member: string) => ({ by: "member", member }) as const;
 /** A paragraph of a plain text, the first 0, as a place. */
-export const PARA = (para: number): JsonValue => ({ kind: "doc-para", ref: `¶${para + 1}`, para });
+export const PARA = (para: number) => ({ kind: "doc-para" as const, ref: `¶${para + 1}`, para });
 export const text = (...paragraphs: readonly string[]): string => `${paragraphs.join("\n\n")}\n`;
 export const inDocument = (document: string, place: JsonValue | null = null): Rests => ({ document, place });
 export const onQuestion = (inquiry: string): Rests => ({ target: { kind: "inquiry", inquiry } });
