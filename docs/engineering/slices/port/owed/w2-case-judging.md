@@ -10,12 +10,12 @@ Its blind check found more of what moved, mended here too: a claim denied in ano
 
 ## Must act
 
-- `slice/case-document` `recordsNamed` -> `slice/publication`, `tool/case-checker`: the comments of `Naming` and of `RecordNotInCase` say that it is `slice/case-document`'s; it is `slice/case-judging`'s.
-- `slice/case-document` `checkSentences` -> `slice/filings`: the comment of `SentenceContradictedHeld` says that it is `slice/case-document`'s; it is `slice/case-judging`'s.
-- `slice/case-document` `DocumentCheck` -> `slice/determinations`: the comment of `CauseOfNoBreach` says that `determination_overstated` is `slice/case-document`'s; it is `slice/case-judging`'s.
-- `slice/case-document` `CheckFault` -> `slice/case-preparation`: the contract's head gives `slice/case-document` the checks anybody can run on a case, and the comment of `FaultPlace` says that a fault's place is as `slice/case-document` says it; both are `slice/case-judging`'s.
-- `slice/case-document` `caseFilePath` -> `slice/inquiry`: the comment of `SIGNED_TEXT` in `src/earned.ts` says that `slice/case-document` lays a case file out; `slice/case-judging` does.
-- `slice/case-document` `checkPassages`, `caseFilePath`, `DocumentCheck` -> `tool/case-checker`: the comment of `caseFileSpecification`, the head of `src/specification.ts` and `CLAUDE.md` in three places (what each check says, the reading for passages, what `specification.ts` says) name `slice/case-document` alone; the checks, the reading for passages and the case file's layout are `slice/case-judging`'s.
-- `slice/case-judging` `DocumentCheck` -> `tool/case-checker`: `src/specification.ts` says of `hour_told` that a time of day in words is one by a clock, an hour, as in `at two`, or a part of the day, as in `that evening`; which of the publisher's own words are judged, as the item now lists them; and that a time told in any other way, or in four digits that may be a day's year, only a reader can judge. Of `sentence_contradicted` it says that a claim is denied in any tense, but not by what will or would be.
-- `slice/case-document` * -> none: the other items that left it are taken from `slice/case-judging` by all their users since the new names, and those that stay are unchanged.
-- `slice/case-judging` * -> none: each other item is the same under the same name; it is now declared here and not passed on. `SentenceContradicted` says besides that a denial of what will be denies nothing of what was, which asks nothing of its users.
+- `slice/case-document` `caseFilePath` -> `slice/inquiry`: the comment of `SIGNED_TEXT` in `src/earned.ts` says that `slice/case-document` lays a case file out; `slice/case-judging` does. A running unit holds that package, so it isn't mended here.
+- `slice/case-document` * -> none: the other items that left it are taken from `slice/case-judging` by all their users since the new names, and those that stay are unchanged. The comments of other packages that named the old holder are mended in this pull request.
+- `slice/case-judging` * -> none: each item is the same under the same name; it is now declared here and not passed on. `DocumentCheck` says more of `hour_told`, and `SentenceContradicted` says that a denial of what will be denies nothing of what was: `tool/case-checker`'s specification says both in this pull request, and neither asks anything of another user.
+- `slice/publication` * -> none: the comment of `Naming` names `slice/case-judging` as the holder of `recordsNamed`.
+- `slice/filings` * -> none: the comment of `SentenceContradictedHeld` names `slice/case-judging` as the holder of `checkSentences`.
+- `slice/determinations` * -> none: the comment of `CauseOfNoBreach` names `slice/case-judging` as the holder of `determination_overstated`.
+- `slice/case-preparation` * -> none: the head and the comment of `FaultPlace` name `slice/case-judging` as the holder of the checks.
+- `slice/case-signing` * -> none: one comment names `slice/case-facts` as the holder of `dayOf`.
+- `tool/case-checker` * -> none: two comments name `slice/case-judging` beside, or in place of, `slice/case-document`.

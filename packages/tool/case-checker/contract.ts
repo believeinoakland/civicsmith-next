@@ -841,7 +841,7 @@ export const reweigh: (
 /** The opening is of another team, case, edition or project than the case document given beside it. */
 export type OpeningOtherCase = "opening_other_case";
 /** The signed case does not name the line's record; the detail numbers the line from zero. What a case names is what
- *  `slice/case-document`'s `recordsNamed` gives, by which `slice/publication` answers and a week is opened, but for the
+ *  `slice/case-judging`'s `recordsNamed` gives, by which `slice/publication` answers and a week is opened, but for the
  *  project's own id, since no line of a seal names the project. */
 export type RecordNotInCase = "record_not_in_case";
 
@@ -903,7 +903,7 @@ export const checkSeals: (document: CaseDocument, openings: readonly Opening[]) 
 /** Takes a format and returns its open specification: a document in plain English and Markdown that states every path,
  *  field, digest and signed statement of a case file and every publication check, in enough detail that anyone can
  *  write a checker of their own. It is published with the format and versioned with it, and says what
- *  `slice/case-document` does under that version. */
+ *  `slice/case-document` and `slice/case-judging` do under that version. */
 // canon:ndm7nh — The case file's format is published and versioned, under an open specification
 export const caseFileSpecification: (format: CaseFormat) => string = caseFileSpecificationImpl;
 
