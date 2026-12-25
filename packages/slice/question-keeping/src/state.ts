@@ -21,6 +21,7 @@ import {
 } from "@civicsmith/kernel-record";
 import {
   type Actor,
+  joinTransaction,
   type PackageName,
   type Row,
   read,
@@ -93,6 +94,8 @@ export class Writing {
   }
 }
 
+/** This package's part of the transaction that another opened: a handle writes its own tables alone. */
+export const joined = (state: State, open: Transaction): Transaction => joinTransaction(open, state.given.store);
 /** Runs a statement in a transaction. */
 export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => must(run(tx, statement), "a statement");
 export const keep = (tx: Transaction, name: string, value: string): void =>

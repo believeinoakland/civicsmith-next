@@ -20,7 +20,7 @@ import { tellOwed } from "./flag.ts";
 import { never } from "./judge.ts";
 import { surfacedAs } from "./open.ts";
 import { planned, type Standing } from "./rows.ts";
-import { heldOf, isEarlier, runIn, type State, shaped, versionNumber, viewOf, Writing } from "./state.ts";
+import { heldOf, isEarlier, joined, runIn, type State, shaped, versionNumber, viewOf, Writing } from "./state.ts";
 import { EXPUNGING, STATES, toldBy } from "./states.ts";
 import { ACT, ACT_WORDS, LEG, LEG_NAMES, SURFACED, VERSION, WAIT } from "./tables.ts";
 import { targetSeen } from "./targets.ts";
@@ -193,8 +193,9 @@ function without(question: Standing, places: readonly C.ExpungedPlace[]): Standi
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export const expungeHeld: typeof C.expungeHeld = (writing, tx, ctx, before, asked) => {
+export const expungeHeld: typeof C.expungeHeld = (writing, open, ctx, before, asked) => {
   const state = Writing.of(writing);
+  const tx = joined(state, open);
   const { places, ground, reason, hold, over } = asked;
   const view = viewOf(state, ctx, before.id);
   if (view === null) return refuse("question_moved");
