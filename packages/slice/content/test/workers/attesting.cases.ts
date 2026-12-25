@@ -241,6 +241,7 @@ export const Cases = casesObject({
     assert.equal(await w.refused("run", attestText, { ...named(piece), shown, compared: "x" }), "assistant_fenced");
   },
   // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   "a withdrawn attestation stays readable, raises nothing, and is its author's alone to withdraw": async (
     state,
     env,
@@ -252,6 +253,8 @@ export const Cases = casesObject({
     const asked = { attestation: String(made?.attestation), reason: "I had the wrong page" };
     assert.equal(await w.refused("ann", withdrawAttestation, asked), "attestation_unknown");
     assert.equal(await w.refused("bo", withdrawAttestation, { ...asked, reason: "" }), "words_malformed");
+    const paid = { ...asked, reason: "https://db.example.com/?q=jane doe" };
+    assert.equal(await w.refused("bo", withdrawAttestation, paid), "words_malformed");
     const withdrawn = await w.done("bo", withdrawAttestation, asked);
     assert.equal(withdrawn.withdrawn?.reason, asked.reason);
     assert.equal(await w.refused("bo", withdrawAttestation, asked), "attestation_withdrawn");

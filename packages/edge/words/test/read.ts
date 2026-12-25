@@ -137,9 +137,6 @@ export const READ_AS: Readonly<
     ],
     refusal: ["CaptureUnseen", "CapturerAsSource", "ObservationMalformed"],
   },
-  "kernel/record": {
-    refusal: ["ReasonMissing", "ReleaseNotOwner", "ReleaseUnrestricted", "RetirementCited"],
-  },
   "kernel/record-declared": {
     refusal: [
       "DigestMismatch",
@@ -148,6 +145,9 @@ export const READ_AS: Readonly<
       "RestrictionNotProject",
       "RestrictionUnseen",
     ],
+  },
+  "kernel/record-forms": {
+    refusal: ["ReasonMissing", "ReleaseNotOwner", "ReleaseUnrestricted", "RetirementCited"],
   },
   "kernel/store": {
     refusal: [

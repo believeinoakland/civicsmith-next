@@ -22,9 +22,9 @@ import {
   proposedShape,
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
-import { CLEANED_MAX, NAMES_MAX, PACKAGE_NAME, PARTS_MAX, TABLE_CELLS_MAX } from "./declare.ts";
+import { CLEANED_MAX, DATA_MAX, NAMES_MAX, PACKAGE_NAME, PARTS_MAX, TABLE_CELLS_MAX } from "./declare.ts";
 import { wordsOf } from "./names.ts";
-import { isPurposed, purpose } from "./proposed.ts";
+import { isPurposed, PERIOD_UNITS, purpose, STANDINGS, SUBJECTS_MAX } from "./proposed.ts";
 import { type Check, isObject, json, must, number, orNull, parser, text } from "./values.ts";
 
 type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
@@ -80,12 +80,17 @@ const names: Check = (value) => {
   return text(label) && wordsOf(label as string).length > 0;
 };
 
-const SEEKS: readonly unknown[] = ["names", "table", "cleaned", "parts"] satisfies C.ReadingWork["seeks"][];
+const SEEKS: readonly unknown[] = ["names", "data", "table", "cleaned", "parts"] satisfies C.ReadingWork["seeks"][];
 /** What an ask for work holds, what parts to interpret are for among it. */
 const parseWork = (input: unknown): Outcome<C.ReadingWork, "arguments_malformed"> => {
   const seeks: Check = (value) => SEEKS.includes(value);
   const work = parser<C.ReadingWork>({ document: text, part: json, seeks, for: orNull(purpose) })(input);
   return work.ok && !isPurposed(work.value) ? { ok: false, code: "arguments_malformed" } : work;
+};
+/** What a member states of a document: what it names, or what it says of its data. */
+const parseStated = (input: unknown): Outcome<ArgsOf<typeof C.stateReading>, "arguments_malformed"> => {
+  const says = isObject(input) && "data" in input ? "data" : "names";
+  return parser<ArgsOf<typeof C.stateReading>>({ document: text, [says]: json, justification: text })(input);
 };
 /** What a read of open proposals is asked: what the work kernel's shape holds, with a document beside it. */
 const parseOpen = (input: unknown): Outcome<ArgsOf<typeof C.openReadingProposals>, "arguments_malformed"> => {
@@ -114,7 +119,7 @@ export const PARSE = {
   openReadingProposals: parseOpen,
   acceptReading: parseAcceptance<C.ReadingProposal>,
   declineReading: parseSettingAside,
-  stateReading: parser<ArgsOf<typeof C.stateReading>>({ document: text, names: json, justification: text }),
+  stateReading: parseStated,
   withdrawStated: parser<ArgsOf<typeof C.withdrawStated>>({ stated: text, reason: text }),
   statedReadings: parser<ArgsOf<typeof C.statedReadings>>({ document: text, after: orNull(text), limit: number }),
 };
@@ -188,6 +193,10 @@ export const cellsIn: typeof C.cellsIn = look("cells_in", PARSE.cellsIn, {
 const REVERSIBLE = { rung: "reversible" } as const;
 const REASONED = { rung: "reasoned" } as const;
 const place = (what: string) => shapes.json(`The place of ${what}, exactly as a read of the document answered it.`);
+const SAID_AT = {
+  place: place("the words that say so"),
+  quote: said("The words there, letter for letter as the document has them."),
+};
 const PROPOSES = shapes.either("What the document says beyond what its readers found, or which parts to interpret.", [
   shapes.record("Things it names.", {
     of: shapes.word("Always names.", ["names"]),
@@ -204,6 +213,44 @@ const PROPOSES = shapes.either("What the document says beyond what its readers f
         ),
       }),
       { least: 1, most: NAMES_MAX },
+    ),
+  }),
+  shapes.record("What it says of the data it holds, such as a table of results.", {
+    of: shapes.word("Always data.", ["data"]),
+    data: shapes.list(
+      "The data, each thing measured of each period by itself.",
+      shapes.record("One of them. What the document doesn't say is null, and is never guessed.", {
+        part: shapes.json("The place of the part that holds it, or null for the whole document."),
+        measures: shapes.orNull(
+          shapes.record("What it measures, or null.", {
+            what: said("What is counted, in a few words, such as votes cast. Use the same words for the same thing."),
+            of: shapes.list(
+              "Whom or what it is of, or where.",
+              shapes.either("One of them.", [
+                shapes.record("By its id.", { entity: said("The id of the entity in the registry.") }),
+                shapes.record("By its name.", { name: said("A name it goes by in the registry.") }),
+              ]),
+              { least: 1, most: SUBJECTS_MAX },
+            ),
+            ...SAID_AT,
+          }),
+        ),
+        period: shapes.orNull(
+          shapes.record("Its period, by whole days, or null.", {
+            unit: shapes.word("What it is a period of; named for one known by its two days alone.", PERIOD_UNITS),
+            start: said("Its first day, as YYYY-MM-DD."),
+            end: said("Its last day, as YYYY-MM-DD."),
+            ...SAID_AT,
+          }),
+        ),
+        standing: shapes.orNull(
+          shapes.record("How settled the document says it is, or null where it doesn't say.", {
+            is: shapes.word("What its words come to.", STANDINGS),
+            ...SAID_AT,
+          }),
+        ),
+      }),
+      { least: 1, most: DATA_MAX },
     ),
   }),
   shapes.record("How the text in a rectangle of a page stands as a table.", {

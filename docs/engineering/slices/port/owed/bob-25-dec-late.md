@@ -27,7 +27,7 @@ Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rul
 | `q7mcpz6dz`, 769 (e): a reason that begins with a web address | nothing on `main`: built so. Two papers say it now | `slice/registers`, `slice/register-imports`; the flaw `n0bhe129h`, below | with their code |
 | `qk9pwfqd5`, `q04xw76cs`, `qrydrr2dx`, `q8vg3sxr5`, `qtwdp4caf`, `qjpmgrm8r`, 769 | nothing: built so | | |
 | `q8mcrynqk`, `qt1a9dbw8`, 774 | nothing: the first stays as it is, the second is built | `slice/content` | |
-| 776, no answer of his: a preliminary count dated after the certified one | **code**: pull request 739 is mended so that a reason is asked for wherever the document that is held is the more final | `intake/interpretation` | with 739, or right after it |
+| 776, no answer of his: a preliminary count dated after the certified one | built with pull request 739: the document that is held is told as the more final, whatever the dates | `intake/interpretation` | done |
 | `qe501ws1r`, `qz33zdg6k`, 773: two amounts for one payment, and a preliminary count beside the final one | nothing: the papers have both | `slice/contradiction`, `slice/contradiction-acts` | with their code |
 
 ## Owed by others
@@ -60,8 +60,11 @@ Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rul
   - A withdrawn match has to be told somewhere, since "the record keeps who recorded it, who withdrew it, when and why": the edge's versions have it. If no read of the package gives them, say so and add the least that does.
 - `ui/document` (`src/keeping.ts`, `src/ops.ts`): the act beside each match shown, with its reason.
 - `edge/words`: the act's words and the new code.
+- Met by pull request 752: [`bl-match-withdrawn.md`](bl-match-withdrawn.md).
 
 ### A removed link's fingerprint (757, 758)
+
+**Met** by the pull request of `claude/bl-link-fingerprint`: [`bl-link-fingerprint.md`](bl-link-fingerprint.md).
 
 Built on what `substrate/people` has: `source_link_removed` keeps of each removed link its own opaque id (`version`) and whom it named (`sight`).
 

@@ -27,13 +27,15 @@ import { isOverHttp } from "./chain.ts";
 import { withheldAct } from "./direction.ts";
 import { DIRECTIONS, GIVERS } from "./tables.ts";
 
-/** A receipt as its row holds it: the receipt, its number, the project its document is recorded under, and how many
+/** A receipt as its row holds it: the receipt, its number, the number of the one whose giver it repeats (its own where it
+ *  repeats none), the project its document is recorded under, and how many
  *  containers it lies inside, with the document of each, the innermost first, and the document of the page whose fetch
  *  it states, if any. How it was fetched is kept apart from the
  *  receipt, naming the act that directed it, so no held receipt is answered to a caller before `receiptSeen` has judged
  *  that act. */
 export type HeldReceipt = {
   readonly seq: number;
+  readonly giverReceipt: number;
   readonly project: Id<string> | null;
   readonly depth: number;
   readonly cutFrom: readonly Id<string>[];
@@ -49,7 +51,8 @@ export const text = (row: Row, column: string): string => {
   return value;
 };
 
-const textOrNull = (row: Row, column: string): string | null => (row[column] === null ? null : text(row, column));
+export const textOrNull = (row: Row, column: string): string | null =>
+  row[column] === null ? null : text(row, column);
 
 const whole = (row: Row, column: string): number => {
   const value = row[column];
@@ -131,7 +134,8 @@ export function withholding(held: {
     evidence: isAttested(hop) ? ATTESTED : hop.evidence,
   }));
   const custody = inHand === undefined || inHand.custody === "" ? null : inHand.custody;
-  const attested = hops.find(isAttested)?.evidence ?? null;
+  // A file cut from a container whose giver isn't here repeats the bare kind, and so holds no words.
+  const attested = hops.find((hop) => isAttested(hop) && hop.evidence !== ATTESTED)?.evidence ?? null;
   return {
     kept: {
       fetch: fetchKept as JsonValue,
@@ -147,7 +151,8 @@ export function withholding(held: {
 }
 
 // The giver's name, the custody notes and the member's attestation put back into the hops `withholding` took them from.
-// Only a hop with notes has them withheld, so none held here means that no export carried them.
+// Only a hop with notes has them withheld, so none held here means that they came with no copy, or are locked in a
+// part that nobody has opened.
 function hopsWhole(hops: readonly Hop[], giver: Withheld["giver"]): readonly Hop[] {
   if (giver === null) return hops;
   return hops.map((hop, i) => ({
@@ -156,6 +161,27 @@ function hopsWhole(hops: readonly Hop[], giver: Withheld["giver"]): readonly Hop
     asserts: isInHand(hop) ? { ...hop.asserts, locator: { locator: "in_hand", custody: giver.custody } } : hop.asserts,
     evidence: giver.attested !== null && isAttested(hop) ? giver.attested : hop.evidence,
   }));
+}
+
+/** Which of what may name whoever gave the material a receipt's row says it withholds. */
+export function givenWithheld(row: Row): Readonly<Record<"name" | "custody" | "attested", boolean>> {
+  const hops = JSON.parse(text(row, "hops")) as readonly Hop[];
+  const source = jsonOrNull(row, "source") as { readonly source: string } | null;
+  return {
+    name: source?.source === "stated" || source?.source === "unnamed_sender",
+    custody: hops.some(({ asserts: { locator } }) => locator.locator === "in_hand" && locator.custody === null),
+    attested: hops.some(isAttested),
+  };
+}
+
+/** Whether a text is the evidence of a member's attestation, with the member's own words. */
+export function isAttestation(evidence: string): boolean {
+  try {
+    const { kind, ...words } = JSON.parse(evidence) as { readonly kind?: unknown };
+    return kind === "member_attestation" && Object.keys(words).length > 0;
+  } catch {
+    return false;
+  }
 }
 
 /** What a row keeps of a fetch in a member's own browser: one recorded before the last two were asked has neither. */
@@ -170,9 +196,9 @@ export function browserWhole(kept: BrowserKept, hops: readonly Hop[]): OwnBrowse
   return { ...kept, unprotected: kept.unprotected ?? isUnprotected, copy: kept.copy ?? null };
 }
 
-// A receipt is recorded only with who gave the material, and leaves the store whole, so a giver not held is one that no
-// export carries, in a copy put back.
-// canon:xvmk0h — A source's records are exempt from purge and never leak
+// A receipt is recorded only with who gave the material, and leaves the store whole, so a giver not held is, in a copy
+// put back, one that stayed behind or is locked in a part that nobody has opened.
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 function sourceWhole(kept: ReceivedSource | null, giver: Withheld["giver"], hops: readonly Hop[]): Receipt["source"] {
   if (kept === null) return null;
   if (kept.source === "own_browser") return browserWhole(kept, hops);
@@ -197,8 +223,10 @@ export const isAddressCut = (held: { readonly address: string | null; readonly h
 /** Reads a receipt's row with what it withholds. */
 function receiptOf(row: Row, { giver, direction }: Withheld): HeldReceipt {
   const hops = JSON.parse(text(row, "hops")) as Hop[];
+  const seq = whole(row, "seq");
   return {
-    seq: whole(row, "seq"),
+    seq,
+    giverReceipt: row.giver_receipt === null ? seq : whole(row, "giver_receipt"),
     project: projectOf(row),
     depth: whole(row, "depth"),
     cutFrom: Object.freeze((jsonOrNull(row, "cut_from") as Id<string>[] | null) ?? []),

@@ -74,12 +74,14 @@ type Owned = Pick<
     | "looksFor"
     | "namedRequests"
     | "plantRequest"
+    | "readNamedRequest"
+    | "readWatch"
     | "resumeRequest"
     | "setFrequency"
     | "setWatchEnd"
     | "watches"
   > &
-  Pick<typeof sweeps, "draftSweep" | "dueSlate" | "ratifySweep" | "sweepRuns" | "sweeps"> &
+  Pick<typeof sweeps, "draftSweep" | "dueSlate" | "ratifySweep" | "readSweep" | "sweepRuns" | "sweeps"> &
   Pick<typeof standingActs, "fetchingPauses" | "pauseFetching" | "resumeFetching" | "stopAct" | "takeOverAct"> &
   Pick<
     typeof sources,
@@ -175,7 +177,10 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   readDetail: opRef("read_detail"),
   readFollowNow: opRef("read_follow_now"),
   readLead: opRef("read_lead"),
+  readNamedRequest: opRef("read_named_request"),
   readQuestion: opRef("read_question"),
+  readSweep: opRef("read_sweep"),
+  readWatch: opRef("read_watch"),
   recordAnswer: opRef("record_answer"),
   recordConsent: opRef("record_consent"),
   recordDisclosure: opRef("record_disclosure"),

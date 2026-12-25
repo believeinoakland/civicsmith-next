@@ -1,18 +1,22 @@
 // What is proposed or stated of a document, judged before it is held and again as it is taken up: its form, its places,
 // its words against the document's own, and what is left out of all that is named.
+import { type FigureStanding, figureStandings } from "@civicsmith/found-calc";
+import { type CivilPeriodUnit, civilPeriod, civilPeriodUnits, namedPeriod, span } from "@civicsmith/found-civil-time";
 import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
 import { appendStep, type Cap, type Chain, derivationCap } from "@civicsmith/found-text-chain";
 import type { Purpose } from "@civicsmith/intake-capture";
 import { citedFacts, type NoText, type PlaceRefused, type TextHeld } from "@civicsmith/intake-text";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
+import { entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { placeGiven, typeOf } from "./asking.ts";
 import { Contacts } from "./contacts.ts";
-import { CLEANED_MAX, NAMES_MAX, PARTS_MAX, TABLE_CELLS_MAX } from "./declare.ts";
+import { CLEANED_MAX, DATA_MAX, NAMES_MAX, PARTS_MAX, TABLE_CELLS_MAX } from "./declare.ts";
 import { foundLast } from "./found.ts";
+import { saidOf } from "./measured.ts";
 import { type State, seesPurpose, textStands } from "./state.ts";
-import { digestAt, quotesAt, stillStands } from "./stated.ts";
+import { digestAt, quotesAt, quotesStand, stillStands } from "./stated.ts";
 import {
   accept,
   type Check,
@@ -68,6 +72,25 @@ const all =
   (one: (value: unknown) => { readonly ok: boolean }): Check =>
   (value) =>
     Array.isArray(value) && value.every((item) => one(item).ok);
+/** The most subjects that data is of. */
+export const SUBJECTS_MAX = 20;
+export const PERIOD_UNITS: readonly CivilPeriodUnit[] = [...civilPeriodUnits, "named"];
+type Stated = Exclude<FigureStanding, "undetermined">;
+export const STANDINGS: readonly Stated[] = figureStandings.filter((one): one is Stated => one !== "undetermined");
+const oneOf =
+  (list: readonly unknown[]): Check =>
+  (value) =>
+    list.includes(value);
+const said = (fields: Readonly<Record<string, Check>>): Check =>
+  orNull((value) => parser({ ...fields, place: json, quote: text })(value).ok);
+const isSubject = (value: unknown) =>
+  parser(isObject(value) && "entity" in value ? { entity: text } : { name: text })(value);
+const DATA = parser<C.DataStated>({
+  part: json,
+  measures: said({ what: text, of: all(isSubject) }),
+  period: said({ unit: oneOf(PERIOD_UNITS), start: text, end: text }),
+  standing: said({ is: oneOf(STANDINGS) }),
+});
 const OF: Readonly<Record<string, Check>> = {
   table: (value) => parser({ of: text, place: json, rows: number, columns: number, cells: all(CELL) })(value).ok,
   cleaned: (value) => parser({ of: text, place: json, text })(value).ok,
@@ -76,14 +99,18 @@ const OF: Readonly<Record<string, Check>> = {
 /** Whether a grade is offered for what is proposed. A fact that a document states may be called anything. */
 const offersGrade = (value: unknown): boolean => isObject(value) && ("grade" in value || "grades" in value);
 
-/** The form of names, as they came from outside. */
+/** The form of a list of things said of a document, as they came from outside. */
 // canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
-export function namesForm(names: unknown): Form {
-  if (!Array.isArray(names)) return refuse("arguments_malformed");
-  const graded = names.findIndex(offersGrade);
-  if (graded !== -1) return refuse("grade_offered", { facts: [nth(graded)] });
-  return names.every((name) => NAME(name).ok) ? accept(true) : refuse("arguments_malformed");
-}
+const listForm =
+  (one: (value: unknown) => { readonly ok: boolean }) =>
+  (list: unknown): Form => {
+    if (!Array.isArray(list)) return refuse("arguments_malformed");
+    const graded = list.findIndex(offersGrade);
+    if (graded !== -1) return refuse("grade_offered", { facts: [nth(graded)] });
+    return all(one)(list) ? accept(true) : refuse("arguments_malformed");
+  };
+export const namesForm = listForm(NAME);
+export const dataForm = listForm(DATA);
 /** The form of a proposal, as it came from outside. */
 export function proposalForm(value: unknown): Form {
   if (!isObject(value)) return refuse("arguments_malformed");
@@ -94,6 +121,8 @@ export function proposalForm(value: unknown): Form {
   if (!isObject(proposes)) return refuse("arguments_malformed");
   if (proposes.of === "names")
     return parser({ of: text, names: json })(proposes).ok ? namesForm(proposes.names) : refuse("arguments_malformed");
+  if (proposes.of === "data")
+    return parser({ of: text, data: json })(proposes).ok ? dataForm(proposes.data) : refuse("arguments_malformed");
   const isOf = typeof proposes.of === "string" && Object.hasOwn(OF, proposes.of) ? OF[proposes.of] : undefined;
   return isOf?.(proposes) ? accept(true) : refuse("arguments_malformed");
 }
@@ -210,6 +239,86 @@ export function judgeNames(of: Of, names: readonly C.NameStated[]): Judged<C.Nam
   return accept(true);
 }
 
+/** The days from one local day to another. */
+function daysTo(start: string, end: string): number | null {
+  const days = span(`${start}T00:00:00Z`, `${end}T00:00:00Z`, { unit: "days" });
+  return "min" in days ? days.min : null;
+}
+/** Whether a period is one of its unit. On which day a week or a fiscal year begins is its body's to say, and not asked;
+ *  that the one has seven days, and the other ends on the day before the date it began on a year earlier, is the same
+ *  for all. */
+function isPeriod({ unit, start, end }: NonNullable<C.DataStated["period"]>): boolean {
+  if ("refused" in namedPeriod(start, end)) return false;
+  if (unit === "named") return true;
+  if (unit === "week") return daysTo(start, end) === 6;
+  if (unit === "fiscal_year")
+    return daysTo(end, `${String(Number(start.slice(0, 4)) + 1).padStart(4, "0")}${start.slice(4)}`) === 1;
+  const whole = civilPeriod({ date: start, unit });
+  return "end" in whole && whole.start === start && whole.end === end;
+}
+/** The texts of what data measures, each with the field it is in: they aren't the document's own words. */
+const measuredTexts = ({ measures }: C.DataStated): readonly { readonly field: string; readonly words: string }[] => {
+  if (measures === null) return [];
+  const names = measures.of.flatMap((one) => ("name" in one ? [{ field: "of", words: one.name }] : []));
+  return [{ field: "what", words: measures.what }, ...names];
+};
+/** Judges what a document is proposed or stated to say of its data. */
+// canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
+export function judgeData(
+  of: Of,
+  data: readonly C.DataStated[],
+): Judged<C.NamesRefused | C.DataRefused | PlaceRefused> {
+  const { state, ctx, document } = of;
+  if (data.length === 0 || data.length > DATA_MAX)
+    return refuse("data_malformed", { facts: over(data.length, DATA_MAX) });
+  const about = (n: number, says: string, field: string | null = null): readonly RefusalFact[] => [
+    nth(n),
+    { name: "said", code: says },
+    ...(field === null ? [] : [fieldOf(field)]),
+  ];
+  for (const [n, one] of data.entries()) {
+    const said = saidOf(one);
+    if (said.length === 0) return refuse("data_malformed", { facts: [nth(n)] });
+    const texts = [
+      ...measuredTexts(one).map(({ field, words }) => ({ which: about(n, "measures", field), words })),
+      ...said.map(({ says, quote }) => ({ which: about(n, says, "quote"), words: quote })),
+    ];
+    for (const { which, words } of texts) {
+      const size = lengthOf(words);
+      if (shows(words) && size <= TEXT_MAX) continue;
+      return refuse("data_malformed", { facts: [...which, ...(size > TEXT_MAX ? over(size, TEXT_MAX) : [])] });
+    }
+    const subjects = one.measures?.of ?? [];
+    if (one.measures !== null && (subjects.length === 0 || subjects.length > SUBJECTS_MAX))
+      return refuse("data_malformed", {
+        facts: [...about(n, "measures", "of"), ...over(subjects.length, SUBJECTS_MAX)],
+      });
+    if (one.period !== null && !isPeriod(one.period)) return refuse("data_malformed", { facts: about(n, "period") });
+    for (const subject of subjects) {
+      if (!("entity" in subject) || state.dimensions === null) continue;
+      if (!entityOf(state.dimensions.entities, ctx, subject.entity).ok)
+        return refuse("entity_unknown", { facts: about(n, "measures", "of") });
+    }
+    const placed = [...(one.part === null ? [] : [{ says: "part", place: one.part }]), ...said];
+    for (const { says, place: given } of placed) {
+      const place = placeGiven(state, ctx, document, given);
+      if (!place.ok) return at(about(n, says), place);
+    }
+  }
+  const contactIn = contactsOf(of);
+  for (const [n, one] of data.entries()) {
+    const said = saidOf(one);
+    const stand = quotesStand(state, ctx, document, said);
+    for (const [i, { says }] of said.entries())
+      if (stand[i] !== true) return refuse("quote_not_there", { facts: about(n, says) });
+    for (const { field, words } of measuredTexts(one)) {
+      const contact = contactIn(null, words);
+      if (contact !== null) return refuse(contact, { facts: about(n, "measures", field) });
+    }
+  }
+  return accept(true);
+}
+
 const isCount = (value: number): boolean => Number.isSafeInteger(value) && value >= 1;
 type Table = Extract<Proposes, { readonly of: "table" }>;
 const cellAt = ({ row, column }: C.TableCellStated): readonly RefusalFact[] => [
@@ -296,6 +405,7 @@ export function judgeProposed(
   machine: Machine,
 ): Judged<C.ContentRefused | PlaceRefused | "purpose_unknown"> {
   if (proposes.of === "names") return judgeNames(of, proposes.names);
+  if (proposes.of === "data") return judgeData(of, proposes.data);
   if (proposes.of === "table") return judgeTable(of, proposes, machine);
   return proposes.of === "cleaned" ? judgeCleaned(of, proposes) : judgeParts(of, proposes);
 }

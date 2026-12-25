@@ -1,0 +1,24 @@
+{
+ "reason": "Harvest map §6 item 776: pull request #739 built, for a document, what it says of the data it holds and which other documents hold the same data in another state; one entry said that none of it is built.",
+ "source": "docs/engineering/slices/port/owed/fg-interpretation.md",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "nj9e72",
+   "body": "A table says how settled its data as a whole is, its period and its natural resolution. A document says the period and the standing of the data it holds, and which other documents hold the same data in a later or an earlier state. That a fact of a dimension, a money fact among them, has a standing, that the earlier and later states of its figure are linked, that which standing counts is chosen for a calculation, and that figures are combined at a resolution a member asks for or accepts, is ruled and not built. The code adds amounts only of equal periods, groups rows only by the exact value of a cell, and counts and adds up only. Two readings of one amount can be added together.",
+   "note": "Item 776, pull request #739: untrue of a document's data as a whole; it stands for the figures of a dimension."
+  },
+  {
+   "op": "source",
+   "key": "nj9e72",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 776"
+  },
+  {
+   "op": "source",
+   "key": "nj9e72",
+   "document": "docs/engineering/slices/port/owed/fg-interpretation.md",
+   "locator": "For the canon"
+  }
+ ]
+}

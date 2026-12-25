@@ -267,6 +267,10 @@ export const REFUSALS = {
     "No name is given, there are too many at once, or one of them is blank or too long.",
     "Give each name with the passage it stands in.",
   ],
+  data_malformed: [
+    "Something said of the document's figures is missing, too long or doesn't fit, or there is too much at once.",
+    "Say what they measure, of whom and for which days, each with the words of the document that say so.",
+  ],
   grade_offered: [
     "A proposal cannot grade itself. Civicsmith works out grades from what a proposal cites.",
     "Set the proposal aside, or ask for it again without a grade.",
@@ -393,6 +397,10 @@ export const REFUSALS = {
   not_in_hand: [
     "This wasn't given to you or obtained in person.",
     "Use this only for something a person gave you or you collected yourself.",
+  ],
+  not_matched: [
+    "No match of these two documents stands.",
+    "Open either document to see its matches, and who took one back.",
   ],
   not_posted: [
     "The posted copy did not come from its publisher or an archive, is limited to certain projects, was retired, or is this same document.",
@@ -2021,7 +2029,7 @@ export const REFUSALS = {
     "This is already so, or has moved past the point where that can be done.",
     "Open it to see where it stands.",
   ],
-  act_unknown: ["There is no such request or watch that you can see.", "Go back to the list."],
+  act_unknown: ["There is no such watched address, request or sweep that you can see.", "Go back to the list."],
   address_closed: [
     "A document at this address was removed from the record, and nobody has asked for the address since.",
     "If your team still needs it, capture the page yourself first.",
@@ -3079,6 +3087,10 @@ export const OWNERS_REFUSALS = {
       "The member who wrote this has left, so only an owner of its project can do this now.",
       "Ask one of the project's owners.",
     ],
+    words_malformed: [
+      "The text is empty, longer than fits here, or is a reason that begins with a web address.",
+      "Write something, shorten it, or say why before you give the address.",
+    ],
   },
   contradiction: {
     hunch_uncleared: [
@@ -3150,6 +3162,12 @@ export const OWNERS_REFUSALS = {
   "interest-checks": {
     check_unknown: ["There is no such check, or no such version of it.", "Choose one from the list of checks."],
   },
+  interpretation: {
+    words_malformed: [
+      "The reason is empty, longer than fits here, or begins with a web address.",
+      "Write something, shorten it, or say why before you give the address.",
+    ],
+  },
   looks: {
     part_unknown: ["That is not a part of the list of places nobody has looked.", "Choose one of the parts offered."],
   },
@@ -3174,6 +3192,12 @@ export const OWNERS_REFUSALS = {
   },
   people: {
     fact_unknown: ["There is no such fact about this person that you can see.", "Open the person's page."],
+  },
+  policies: {
+    text_malformed: [
+      "The text is empty, longer than fits, has more lines than it may, or is a reason for opening a policy to the team that begins with a web address.",
+      "Write something, shorten it, or say why before you give the address. Nothing is ever cut off for you.",
+    ],
   },
   "public-docket": {
     entry_unknown: [
@@ -3252,6 +3276,7 @@ export const OWNERS_REFUSALS = {
   import: OwnRefusals<typeof Import>;
   inquiry: OwnRefusals<typeof Inquiry>;
   "interest-checks": OwnRefusals<typeof InterestChecks>;
+  interpretation: OwnRefusals<typeof Interpretation>;
   looks: OwnRefusals<typeof Looks>;
   money: OwnRefusals<typeof Money>;
   "norm-binding": OwnRefusals<typeof NormBinding>;
@@ -3259,6 +3284,7 @@ export const OWNERS_REFUSALS = {
   obligations: OwnRefusals<typeof Obligations>;
   organisations: OwnRefusals<typeof Organisations>;
   people: OwnRefusals<typeof People>;
+  policies: OwnRefusals<typeof Policies>;
   "public-docket": OwnRefusals<typeof PublicDocket>;
   registers: OwnRefusals<typeof Registers>;
   review: OwnRefusals<typeof Review>;

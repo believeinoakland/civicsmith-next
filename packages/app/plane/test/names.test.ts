@@ -13,6 +13,7 @@ const TIERS = ["kernel", "intake", "substrate", "slice"] as const;
 const LIBRARIES = [
   "kernel/grammar",
   "kernel/passages",
+  "kernel/record-forms",
   "intake/addresses",
   "slice/basis",
   "slice/case-document",

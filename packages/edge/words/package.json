@@ -69,6 +69,7 @@
     "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-record-declared": "workspace:*",
+    "@civicsmith/kernel-record-forms": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
     "@civicsmith/slice-action": "workspace:*",
