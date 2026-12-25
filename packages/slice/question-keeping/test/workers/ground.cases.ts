@@ -2,15 +2,17 @@ import assert from "node:assert/strict";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { type LegStood, personsHeld, type TargetLimit, targetLimit, targetsSeen } from "../../contract.ts";
+import { asked, on } from "./support.ts";
 import { DUES, id, TIPS, world } from "./world.ts";
 
 const content = (document: string) => ({ kind: "content", document, address: {} }) as unknown as LegTarget;
 const EVENT = "EVT-2026-aaaaaaaaaaaaaaaa";
 const OTHER = "EVT-2026-bbbbbbbbbbbbbbbb";
+const THIRD = "EVT-2026-cccccccccccccccc";
 const connection = (from: string, to: string) =>
   ({
     kind: "derived_connection",
-    id: "x",
+    id: "b".repeat(64),
     relationship: "met_by",
     from,
     to,
@@ -64,23 +66,50 @@ export const Cases = casesObject({
     const cy = await w.as("cy");
     const bo = await w.as("bo");
     const both = connection(EVENT, OTHER);
-    const asked = (limit: TargetLimit) => [{ target: both, stood: stood(limit) }];
+    const kept = (limit: TargetLimit) => [{ target: both, stood: stood(limit) }];
     // While both ends are held, what is kept says nothing.
-    assert.deepEqual(targetsSeen(w.held, cy, asked([TIPS])), ["seen"]);
-    assert.deepEqual(targetsSeen(w.held, bo, asked(null)), ["withheld"]);
+    assert.deepEqual(targetsSeen(w.held, cy, kept([TIPS])), ["seen"]);
+    assert.deepEqual(targetsSeen(w.held, bo, kept(null)), ["withheld"]);
     w.rows.clear();
-    assert.deepEqual(targetsSeen(w.held, cy, asked([DUES])), ["seen"]);
-    assert.deepEqual(targetsSeen(w.held, bo, asked([DUES])), ["withheld"]);
-    assert.deepEqual(targetsSeen(w.held, bo, asked("purged")), ["withheld"]);
+    assert.deepEqual(targetsSeen(w.held, cy, kept([DUES])), ["seen"]);
+    assert.deepEqual(targetsSeen(w.held, bo, kept([DUES])), ["withheld"]);
+    assert.deepEqual(targetsSeen(w.held, bo, kept("purged")), ["withheld"]);
     assert.deepEqual(targetsSeen(w.held, cy, [{ target: both, stood: null }]), ["withheld"]);
+  },
+
+  // canon:wtjztg — The evidence stays shared, with named exceptions
+  "a row is limited to the projects each of which sees both ends; where that can't be told, or it is gone, to none":
+    async (state, env) => {
+      const w = await world(state, env);
+      const limit = (from: string, to = from) => targetLimit(w.held, connection(from, to));
+      w.rows.set(EVENT, null).set(OTHER, [DUES, TIPS]).set(THIRD, [TIPS]);
+      assert.deepEqual([limit(EVENT), limit(EVENT, OTHER), limit(OTHER, THIRD)], [null, [TIPS, DUES], [TIPS]]);
+      w.untold.add(EVENT);
+      w.rows.delete(OTHER);
+      assert.deepEqual([limit(EVENT), limit(OTHER), limit(EVENT, THIRD)], [[], [], []]);
+    },
+
+  // canon:rhreac — A line reaches a finding as a derived connection, counted at the weaker of its assertion and its weaker end
+  "a question rests on a connection between two entities, which everybody sees and the record holds no edge to": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const ann = await w.as("ann");
+    const ends = [await w.entity("person", "Rosa Park"), await w.entity("office", "Office of the Mayor")] as const;
+    const target = connection(...ends);
+    const question = asked(w, ann, { legs: [on(target)] });
+    assert.deepEqual([question.live.legs[0]?.target, w.edges(question.id)], [target, []]);
+    assert.deepEqual(targetsSeen(w.held, ann, [{ target, stood: null }]), ["seen"]);
+    assert.equal(targetLimit(w.held, target), null);
   },
 
   "a thing is withheld with the event that started it, though the call sees its target": async (state, env) => {
     const w = await world(state, env);
     w.rows.set(EVENT, null).set(OTHER, [DUES]);
-    const asked = [{ target: connection(EVENT, EVENT), stood: stood(null, OTHER) }];
-    assert.deepEqual(targetsSeen(w.held, await w.as("cy"), asked), ["seen"]);
-    assert.deepEqual(targetsSeen(w.held, await w.as("bo"), asked), ["withheld"]);
+    const started = [{ target: connection(EVENT, EVENT), stood: stood(null, OTHER) }];
+    assert.deepEqual(targetsSeen(w.held, await w.as("cy"), started), ["seen"]);
+    assert.deepEqual(targetsSeen(w.held, await w.as("bo"), started), ["withheld"]);
   },
 
   // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides

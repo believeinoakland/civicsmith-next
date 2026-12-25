@@ -35,7 +35,7 @@ Rules a change must keep:
 
 ## How it is built
 
-- `src/states.ts`: the tables of what an act may do and sets off, and of how a version counts.
+- `src/states.ts`: the tables of what a state is, of what an act may do and sets off, and of how a version counts.
 - `src/tables.ts`: the storage, and why each table is one.
 - `src/document.ts`: a question's document, `bundle.md` with `held.json` beside it, and the edges it owes.
 - `src/rows.ts`: `planned` answers what the document is to hold and the statements that write the rows beside it, and writes nothing.
@@ -50,6 +50,12 @@ The consumer reads two feeds of cascades. Those of the corpus it replays. Those 
 
 An event under a flag names a case and no edition. The record gives the event its instant, which is read from the flag as the cascade is set off, so that `heldFlag` finds the edition by case and instant.
 
+A retirement flags what rests on a question by an event of the record's own, which reaches no edge severed since. Where there is one, this package sets off a second, which reaches all. So `heldFlag` reads two events of one question at one instant as one.
+
+What travels with a copy says what was done already: `edition_moved` of a move set off for, and `change.set_off` of a question told of for another package's cascade. `question.asked_apart` says that a project was asked in which a copy no longer names, and the reader of the focus then refuses.
+
+The key of every stamp stands in a table that no purge clears, since a read may stand in a transaction and can't draw one.
+
 The deferral the system makes is a mechanical write, which may change the state alone. So who set a question aside, when and why is read from its history, and which package concludes it stands in a row.
 
 A document of the earlier types `focus` and `problem`, and one held as `published`, is read, and an act on it throws.
@@ -58,4 +64,4 @@ The record's gate takes a revision of a question whose leg names something gone,
 
 ## Dependencies
 
-`kernel/record`, `kernel/store`: the document, its edges, its flag, the cascades and the tables. `kernel/scheduler`: the consumer. `kernel/dimension`, `substrate/entities`: whether a person named holds a public role. `kernel/passages`, `substrate/analysis`, `substrate/obligations`: to whom a calculation or an obligation is limited. `slice/publication`: whether a question is a finding of a published case, and which editions moved. `slice/basis`: the form of a leg and a version. For types alone: `kernel/authority`, `kernel/ops`, `kernel/work`, `slice/bias`, `slice/public-docket`. `kernel/grammar` for ids, digests and what a document carries. No third-party dependency.
+`kernel/record`, `kernel/store`: the document, its edges, its flag, the cascades and the tables. `kernel/scheduler`: the consumer. `kernel/dimension`, `substrate/entities`: whether a person named holds a public role; and that an end of a connection is an entity, to which the record holds no edge. `slice/publication`: whether a question is a finding of a published case, and which editions moved. `slice/basis`: the form of a leg and a version. For types alone: `kernel/authority`, `kernel/ops`, `kernel/passages` (the root's reader of to whom a row is limited), `kernel/work`, `slice/bias`, `slice/public-docket`. `kernel/grammar` for ids, digests and what a document carries. No third-party dependency.

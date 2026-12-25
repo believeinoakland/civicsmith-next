@@ -9,6 +9,7 @@ import {
 import { type BundleType, declareBundleType } from "@civicsmith/kernel-record";
 import { type MeaningScope, type PackageDeclaration, parseActor, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { STATES } from "./states.ts";
 import { TABLES } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
 
@@ -46,7 +47,7 @@ const INQUIRY_SCHEMA: Schema = {
       ...moves("dismissed", ["open", "deferred"]),
       ...moves("concluded", ["open", "divided"]),
     ],
-    retired: ["dismissed", "divided"],
+    retired: (Object.keys(STATES) as C.QuestionState[]).filter((state) => STATES[state].retired),
     lowest: "surfaced",
   },
 };
@@ -88,11 +89,8 @@ export const QUESTION_KEEPING_PACKAGE: PackageDeclaration<MeaningScope> = Object
       "kernel-record",
       "kernel-scheduler",
       "kernel-dimension",
-      "kernel-passages",
       "slice-publication",
-      "substrate-analysis",
       "substrate-entities",
-      "substrate-obligations",
     ].map(nameOf),
   ),
 }) as PackageDeclaration<MeaningScope>;

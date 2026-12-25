@@ -31,6 +31,7 @@ import {
   registerSourceKey,
   serve,
 } from "@civicsmith/kernel-ops";
+import { type OutsideReader, standsOutside } from "@civicsmith/kernel-passages";
 import {
   bindRecordPackage,
   cascade,
@@ -276,6 +277,15 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const { docket, publication } = family;
 
   let whole: CallContext | null = null;
+  /** The rows whose owner can't tell how they stand. */
+  const untold = new Set<string>();
+  const stands: OutsideReader = (asked) =>
+    standsOutside(own.record, {
+      EVT:
+        ({ within }) =>
+        (row) =>
+          untold.has(row) ? null : rows.get(row)?.every((one) => within.includes(one)) ? "hidden" : "apart",
+    })(asked);
   const own = {
     store: value(bindPackage(store, QUESTION_KEEPING_PACKAGE)),
     record: value(bindRecordPackage(record, scopes.meaning, QUESTION_KEEPING_PACKAGE, INQUIRY_TYPES)),
@@ -286,9 +296,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     dimensions: dimensionsReader(dimensions),
     entities,
     publication,
-    // No leg of these cases names a calculation or an obligation.
-    obligations: {} as never,
-    analysis: {} as never,
+    stands,
+    everyProject: () => Object.keys(PROJECTS).map(id) as never,
     fence: (ctx, project) => (sees(ctx, [project]) ? "open" : "fenced"),
     hidden: (project) => (project in PROJECTS ? { hidden: true, lastHidden: null } : null),
     owners,
@@ -324,6 +333,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     as,
     law,
     rows,
+    untold,
     lines,
     HOLDS,
     EDUCATED,
@@ -412,8 +422,9 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
         ),
       );
     },
-    async purge(document: Id<string>): Promise<void> {
-      value(await purge(store, name, { form: "bundle", bundle: document }));
+    /** Purges a document, or everything. */
+    async purge(document: Id<string> | null): Promise<void> {
+      value(await purge(store, name, document === null ? { form: "whole" } : { form: "bundle", bundle: document }));
     },
     async entity(kind: string, label: string): Promise<string> {
       const answer = await serve(ops, {

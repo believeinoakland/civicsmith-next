@@ -20,6 +20,7 @@ import { never } from "./judge.ts";
 import { surfacedAs } from "./open.ts";
 import { planned, type Standing } from "./rows.ts";
 import { heldOf, runIn, type State, shaped, versionNumber, viewOf, Writing } from "./state.ts";
+import { STATES } from "./states.ts";
 import { ACT, ACT_WORDS, LEG, LEG_NAMES, SURFACED, VERSION, WAIT } from "./tables.ts";
 import { targetSeen } from "./targets.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -45,7 +46,7 @@ const whyOf = (question: C.HeldQuestion): string | null => {
   return origin.from === "machine" ? origin.why : origin.from === "package" ? (origin.raised?.why ?? null) : null;
 };
 function judged(state: State, ctx: CallContext, question: C.HeldQuestion, place: C.ExpungedPlace): Judged {
-  const divided = question.state === "divided";
+  const { closed } = STATES[question.state];
   switch (place.at) {
     case "version":
       return {
@@ -66,17 +67,17 @@ function judged(state: State, ctx: CallContext, question: C.HeldQuestion, place:
         changedFirst: false,
       };
     case "words":
-      return { fact: { name: "place", code: place.at, owner: PACKAGE_NAME }, holds: true, changedFirst: !divided };
+      return { fact: { name: "place", code: place.at, owner: PACKAGE_NAME }, holds: true, changedFirst: !closed };
     case "note": {
       const legs = [...question.live.legs, ...[...question.withdrawn, ...question.cleared].map(({ leg }) => leg)];
       const holds = legs.some(
         (leg) => leg.leg === place.leg && leg.note !== null && targetSeen(state, ctx, leg.target, leg.stood) === "seen",
       );
-      return { fact: { name: "leg", value: place.leg }, holds, changedFirst: !divided };
+      return { fact: { name: "leg", value: place.leg }, holds, changedFirst: !closed };
     }
     case "ground": {
       const holds = question.live.grounds.some(({ label, statement }) => label === place.label && statement !== null);
-      return { fact: { name: "ground", value: place.label }, holds, changedFirst: !divided };
+      return { fact: { name: "ground", value: place.label }, holds, changedFirst: !closed };
     }
   }
 }
@@ -104,7 +105,9 @@ function emptyActs(state: State, tx: Transaction, ctx: CallContext, question: C.
 }
 
 /** The versions go. Each leaves its number, by which whatever names it still says that there was one; and its name while
- *  a version that stands was derived from it, since a name is not given again. */
+ *  a version that stands was derived from it. Where none does, the name goes too: it is a member's words, and holding it
+ *  so as not to give it again would keep what was to be removed. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
 function emptyVersions(
   state: State,
   tx: Transaction,

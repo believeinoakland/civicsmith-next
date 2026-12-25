@@ -145,6 +145,7 @@ export function tell(
   what: C.QuestionChanged["what"],
   v: number | null,
   at: Instant,
+  setOff: string | null = null,
 ): void {
   const [row] = runIn(
     tx,
@@ -152,7 +153,7 @@ export function tell(
   );
   runIn(
     tx,
-    sql`INSERT INTO ${CHANGE} (position, question, what, v, at) VALUES (${Number(row?.position)}, ${question}, ${what}, ${v}, ${at})`,
+    sql`INSERT INTO ${CHANGE} (position, question, what, v, at, set_off) VALUES (${Number(row?.position)}, ${question}, ${what}, ${v}, ${at}, ${setOff})`,
   );
 }
 
@@ -165,7 +166,8 @@ export function restingOn(state: State, question: C.QuestionId, ctx: CallContext
 }
 /** Sets the record's flag on each question that rests on this one, by an edge severed since too, and tells of each. A
  *  retirement is an event of the record's own already, by which it flagged whatever still cites the question unseen by
- *  the caller; it is set off here only for what that didn't reach. */
+ *  the caller. It is set off here where something rests by a severed edge, which that didn't reach; the record sets an event
+ *  off for all, so what has both is told of one (`heldFlag`). */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:cqpe2q — A cascade flags every direct dependent
 export function flagOthers(

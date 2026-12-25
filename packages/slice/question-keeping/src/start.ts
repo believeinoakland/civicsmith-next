@@ -12,7 +12,7 @@ import type * as C from "../contract.ts";
 import { registerChecks } from "./checks.ts";
 import { cascadesConsumer } from "./consumer.ts";
 import { INQUIRY_TYPES, ITSELF, PRODUCED_BY } from "./declare.ts";
-import { askedIn, drawStampKey, heldOf, STAMP_KEY, State, takenUpBy, viewOf, Writing } from "./state.ts";
+import { askedApart, askedIn, drawStampKey, heldOf, State, stampKey, takenUpBy, viewOf, Writing } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
 const MEANINGS = {
@@ -59,6 +59,9 @@ export const startQuestionKeeping: typeof C.startQuestionKeeping = (start) => {
     const registered = [
       registerFocusReader(record, name, (question, limited) => {
         const project = askedIn(state, question as C.QuestionId);
+        // A copy put back no longer knows which project it was, and a hold on one can't be told not to cover this.
+        // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+        if (project === null && askedApart(state, question as C.QuestionId)) return refuse("focus_unknown");
         return accept([...new Set([...(project === null ? [] : [project]), ...(limited ?? [])])]);
       }),
       // What `held.json` names is answered name by name, by this package alone.
@@ -75,7 +78,7 @@ export const startQuestionKeeping: typeof C.startQuestionKeeping = (start) => {
   }
   const consumer = registerConsumer(start.scheduler, cascadesConsumer(state));
   if (!consumer.ok) return from("scheduler", consumer.code);
-  if (state.kept(STAMP_KEY) === null)
+  if (stampKey(state) === null)
     transact(start.store, { producedBy: PRODUCED_BY, actor: ITSELF }, (tx) => {
       drawStampKey(state, tx);
       return accept(true);

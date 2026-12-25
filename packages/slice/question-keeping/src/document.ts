@@ -17,7 +17,7 @@ import {
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
 import { VERSIONS } from "./states.ts";
-import { namedBy } from "./targets.ts";
+import { isEntity, namedBy } from "./targets.ts";
 import { must } from "./values.ts";
 
 export const HELD_PATH = "held.json";
@@ -109,7 +109,7 @@ export type EdgeOwed = {
   readonly status: EdgeStatus;
 };
 /** The edges a question owes for what it holds. A thing named by several legs has one, confirmed where any of them
- *  still counts as support. */
+ *  still counts as support. An entity at an end of a connection has none: it is no object of the record. */
 // canon:75741y — Severing an edge discharges support, never connection
 export function edgesOf(
   question: Pick<C.HeldQuestion, "live" | "withdrawn" | "cleared" | "versions">,
@@ -118,12 +118,11 @@ export function edgesOf(
   const rests = new Map<Id<string>, EdgeStatus>();
   const relies = new Set<Id<string>>();
   const add = (leg: C.HeldLeg, status: EdgeStatus) => {
-    for (const id of namedBy(leg.target)) if (rests.get(id) !== "confirmed") rests.set(id, status);
+    for (const id of namedBy(leg.target)) if (!isEntity(id) && rests.get(id) !== "confirmed") rests.set(id, status);
     for (const id of leg.stood?.through ?? []) relies.add(id);
   };
   for (const leg of question.live.legs) add(leg, "confirmed");
-  for (const version of question.versions)
-    for (const leg of version.legs) add(leg, VERSIONS[version.state].stands ? "confirmed" : "severed");
+  for (const version of question.versions) for (const leg of version.legs) add(leg, VERSIONS[version.state].edges);
   for (const { leg } of [...question.withdrawn, ...question.cleared]) add(leg, "severed");
   return [
     ...[...rests].map(([target, status]) => ({ kind: "rests_on", target, status }) as const),

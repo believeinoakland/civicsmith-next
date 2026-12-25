@@ -7,7 +7,7 @@ import type * as C from "../contract.ts";
 import { plainBasis } from "./document.ts";
 import { personsHeld } from "./persons.ts";
 import { limitedTo, type State } from "./state.ts";
-import { VERSIONS } from "./states.ts";
+import { VERSIONS, versionGoes, versionRole } from "./states.ts";
 import { hunchesOf, legKeyOf, readByAll } from "./targets.ts";
 
 /** What no act comes to: it is a defect of whoever calls. */
@@ -76,7 +76,11 @@ export function versionSound(version: C.HeldVersion, taken: ReadonlySet<string>,
   never(taken.has(name), "a version is given a name that is held");
   never((suggested !== null) !== takenUp, "a version is a suggestion taken up exactly where that is the act");
   never(by.by === "machine" && suggested === null, "a machine's version was taken up by no member");
-  never(version.state !== (takenUp ? "accepted" : "considering"), "a version begins at another state");
+  // A suggestion taken up goes on from where it stood; what a member writes begins at the state nobody has moved.
+  const begins = takenUp
+    ? versionGoes("suggested", version.state) && versionRole(version).stands
+    : version.state === "considering";
+  never(!begins, "a version begins at another state");
   const plain = { name, description, claim, derivedFrom, by, at, regrouped, ...plainBasis(version) };
   never(digest !== compositionDigest(plain), "a version has another's digest");
 }

@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { writeDocument } from "@civicsmith/kernel-grammar";
+import { promote, readBundle, readOwnFile } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type HeldAct,
@@ -7,6 +9,7 @@ import {
   type HeldOpening,
   type HeldQuestion,
   type HeldVersion,
+  heldFlag,
   limitWhenMade,
   QUESTION_KEEPING_PACKAGE,
   writeHeld,
@@ -108,6 +111,58 @@ export const Cases = casesObject({
       assert.equal(code(write(w, ann, divided, "reopened")), "question_divided");
       assert.equal(code(write(w, ann, divided, "leg_cited", { live: divided.live })), "question_divided");
     },
+
+  // canon:gse9ge — Retirement is refused while a live edge cites the item
+  // canon:cqpe2q — A cascade flags every direct dependent
+  "a retirement is one event for a question that rests there unseen, and for one that rested there once": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [ann, bo] = [await w.as("ann"), await w.as("bo")];
+    const beneath = asked(w, ann);
+    const legs = [onQuestion(beneath)];
+    const unseen = asked(w, bo, { words: "Who gained by it?", project: MINE, legs });
+    const once = asked(w, ann, { words: "Was it lawful?", legs });
+    wrote(w, ann, once, "leg_withdrawn", {
+      live: { legs: [], grounds: [] },
+      withdrawn: legs.map((leg) => ({ leg, by: "" as never, at: AT })),
+    });
+    wrote(w, ann, beneath, "set_aside", { state: "dismissed" });
+    assert.deepEqual(
+      [unseen, once].map(({ id }) => heldFlag(w.held, id).map(({ cause, source }) => [cause, source])),
+      [[["source_status", beneath.id]], [["source_status", beneath.id]]],
+    );
+  },
+
+  // canon:tkrc1g — A version is frozen once written, and editing makes a new version
+  "a statement of the team's comes off no version, whoever writes the document": async (state, env) => {
+    const w = await world(state, env);
+    const ann = await w.as("ann");
+    const leg = on(content(await w.document(null)), { applied: [statement(null)] });
+    const versions = [versionOf("A", [leg])];
+    const { id } = wrote(w, ann, asked(w, ann), "version_written", { versions });
+    const { record } = w.start;
+    const { version: base, fields, body } = value(readBundle(record, ann, id));
+    const held = value(readOwnFile(record, ann, id, "held.json")).text;
+    const landing = (one: typeof fields) =>
+      w.act(ann, (tx) =>
+        promote(record, tx, ann, {
+          target: { bundle: id, base },
+          writer: { writer: "authored" },
+          files: [
+            { held: "inline", path: "bundle.md", text: writeDocument(one as never, body), sha256: null },
+            { held: "inline", path: "held.json", text: held, sha256: null },
+          ],
+          resolves: [],
+        }),
+      );
+    // The document holds what a statement did to a leg under names of the leg's own.
+    const bare = JSON.parse(JSON.stringify(fields), (key, one) => (key.startsWith("applied_") ? undefined : one));
+    assert.notDeepEqual(bare, fields);
+    assert.equal(code(landing(bare)), "checks_failed");
+    assert.equal(code(landing(fields)), "ok");
+  },
 
   // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
   "what is raised again joins the question raised before, where that is seen and held alike": async (state, env) => {
@@ -213,6 +268,12 @@ export const Cases = casesObject({
         write(w, ann, locked, "leg_withdrawn", without),
         write(w, ann, locked, "set_aside", { state: "deferred" }),
       ].map(code);
+      // An account written beside it can't group the legs otherwise either.
+      const versions = (...legs: readonly HeldLeg[]) => ({ versions: [versionOf("A", legs)] });
+      assert.equal(
+        code(write(w, ann, locked, "version_written", versions({ ...leg, ground: null }, other))),
+        "in_published_case",
+      );
       assert.deepEqual(codes, ["in_published_case", "in_published_case", "in_published_case", "published_finding"]);
       assert.equal(code(write(w, ann, locked, "leg_withdrawn", { live: { legs: [leg], grounds: [ground] } })), "ok");
       const reopened = wrote(w, ann, w.read(ann, grouped.id), "reopened");
@@ -286,6 +347,8 @@ export const Cases = casesObject({
     assert.equal(opened.limitedTo, null);
     const back = opened.versions.map((one) => ({ ...one, state: "considering" as const }));
     assert.equal(code(write(w, bo, opened, "version_moved", { versions: back })), "rests_on_limited");
+    // To conclude on it would accept it.
+    assert.equal(code(write(w, bo, opened, "concluded", concludedOn(version))), "rests_on_limited");
   },
 
   "an act that would make the document longer than the record holds is refused, and leaves nothing": async (

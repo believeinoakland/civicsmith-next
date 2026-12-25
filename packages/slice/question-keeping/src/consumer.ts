@@ -17,7 +17,7 @@ import { INQUIRY_ID, ITSELF, PRODUCED_BY } from "./declare.ts";
 import { tell } from "./effects.ts";
 import { eventsOn, setOffMove } from "./flag.ts";
 import { keep, runIn, type State } from "./state.ts";
-import { ACT, LEG, LEG_NAMES } from "./tables.ts";
+import { ACT, CHANGE, LEG, LEG_NAMES } from "./tables.ts";
 import { namedBy } from "./targets.ts";
 import { accept, must } from "./values.ts";
 
@@ -36,10 +36,15 @@ const inOwn = (state: State, work: (tx: Transaction) => void): void => {
     "a piece of the consumer's work",
   );
 };
-const tellFlagged = (state: State, tx: Transaction, bundles: readonly Id<string>[]): void => {
+const tellFlagged = (
+  state: State,
+  tx: Transaction,
+  bundles: readonly Id<string>[],
+  setOff: string | null = null,
+): void => {
   for (const bundle of bundles) {
     const question = parseId(INQUIRY_ID, bundle);
-    if (question.ok) tell(tx, question.value, "flagged", null, state.instant());
+    if (question.ok) tell(tx, question.value, "flagged", null, state.instant(), setOff);
   }
 };
 
@@ -66,21 +71,26 @@ function replay(state: State, tx: Transaction, ctx: CallContext, one: CascadeSet
   tellFlagged(state, tx, must(replayed, "a cascade replayed").flagged);
 }
 /** Tells of the questions that another package's cascade flagged in this scope, which it does without saying so to
- *  anybody but the record. One whose flag was settled since is told of no more. */
+ *  anybody but the record. One whose flag was settled since is told of no more, nor one that was told of for it before,
+ *  as the feed says in a copy put back too. */
 function tellOf(state: State, tx: Transaction, ctx: CallContext, one: CascadeSetOff): void {
   if (isOwn(one)) return;
   const { cause, source } = one.event;
+  const setOff = JSON.stringify([one.at, cause, source]);
   const naming = state
     .rows(sql`SELECT DISTINCT question FROM ${LEG_NAMES} WHERE name = ${source}`)
     .map(({ question }) => String(question) as C.QuestionId);
   tellFlagged(
     state,
     tx,
-    naming.filter((question) =>
-      eventsOn(state, ctx, question).some(
-        (event) => event.cause === cause && event.source === source && event.at === one.at,
-      ),
+    naming.filter(
+      (question) =>
+        state.rows(sql`SELECT 1 FROM ${CHANGE} WHERE question = ${question} AND set_off = ${setOff}`).length === 0 &&
+        eventsOn(state, ctx, question).some(
+          (event) => event.cause === cause && event.source === source && event.at === one.at,
+        ),
     ),
+    setOff,
   );
 }
 const FEEDS = { corpus: replay, meaning: tellOf } as const;

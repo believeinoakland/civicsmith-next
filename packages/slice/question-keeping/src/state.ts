@@ -35,7 +35,20 @@ import { editionsOfFinding } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { INQUIRY_ID, INQUIRY_TYPES, stateAs } from "./declare.ts";
 import { basisOf, HELD_PATH, type Held, type Marks, readHeld } from "./document.ts";
-import { ACT, ACT_WORDS, ASKED_IN, INSTANCE, KEPT, LEG, QUESTION, SURFACED, VERSION, WAIT } from "./tables.ts";
+import { STATES } from "./states.ts";
+import {
+  ACT,
+  ACT_WORDS,
+  ASKED_IN,
+  INSTANCE,
+  KEPT,
+  LEG,
+  QUESTION,
+  STAMP_KEY,
+  SURFACED,
+  VERSION,
+  WAIT,
+} from "./tables.ts";
 import { legKeyOf } from "./targets.ts";
 import { must, orNull, parsed } from "./values.ts";
 
@@ -87,13 +100,16 @@ export const keep = (tx: Transaction, name: string, value: string): void =>
     tx,
     sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${value}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
   );
-/** The name the key of every stamp is kept under. It is drawn as the package starts, in a copy to be put back too, since a
- *  read may stand in a transaction and can't draw one. */
-export const STAMP_KEY = "stamp key";
+export function stampKey(state: State): string | null {
+  const [row] = state.rows(sql`SELECT value FROM ${STAMP_KEY}`);
+  return row === undefined ? null : String(row.value);
+}
+/** Draws the key of every stamp, as the package starts, in a copy to be put back too: a read may stand in a transaction
+ *  and can't draw one. */
 export function drawStampKey(state: State, tx: Transaction): void {
   const bytes = new Uint8Array(32);
   state.given.randomness.fill(bytes);
-  keep(tx, STAMP_KEY, sha256(bytes));
+  runIn(tx, sql`INSERT INTO ${STAMP_KEY} (one, value) VALUES (1, ${sha256(bytes)})`);
 }
 
 // ---- whose a question is, and who may see it ----
@@ -110,14 +126,21 @@ export function viewOf(state: State, ctx: CallContext, id: unknown): BundleView 
 /** Every project a question is limited to, or `null`; it applies no sight. */
 export const limitedTo = (state: State, question: C.QuestionId): readonly Id<string>[] | null =>
   wholeRestriction(state.given.record, question);
-/** The project a question was asked in, or `null`. */
+/** The project a question was asked in, or `null`; it applies no sight. */
 export function askedIn(state: State, question: C.QuestionId): Id<string> | null {
   const [row] = state.rows(sql`SELECT project FROM ${ASKED_IN} WHERE question = ${question}`);
   return row === undefined ? null : (String(row.project) as Id<string>);
 }
+/** Whether a question was asked in a project that it isn't limited to, which is what the record can't say. */
+export const askedApart = (state: State, question: C.QuestionId): boolean =>
+  state.rows(sql`SELECT 1 FROM ${QUESTION} WHERE question = ${question} AND asked_apart = 1`).length > 0;
 /** Whether the call may learn of a project. */
 const learns = (state: State, ctx: CallContext, project: Id<string>): boolean =>
   state.given.fence(ctx, project) === "open";
+/** A project as the call is told of it: `null` to one that may not learn of it. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+const told = (state: State, ctx: CallContext, project: Id<string> | null): Id<string> | null =>
+  project !== null && learns(state, ctx, project) ? project : null;
 
 /** Who becomes the asker of a question that a call asks and nobody had asked: the member in whose own private matter it
  *  was surfaced, else whoever calls. */
@@ -206,7 +229,7 @@ export function unpacked(state: State, target: C.HeldLeg["target"], text: string
   const version = v === null || target.kind !== "inquiry" ? null : versionName(state, target.inquiry, v);
   return { ...rest, cited: { version, versionExpunged: gone || (v !== null && version === null), strength } };
 }
-const waitsOf = (state: State, question: string): readonly C.HeldWait[] =>
+const waitsOf = (state: State, ctx: CallContext, question: string): readonly C.HeldWait[] =>
   state.rows(sql`SELECT * FROM ${WAIT} WHERE question = ${question} ORDER BY n`).map(
     (row) =>
       ({
@@ -215,7 +238,7 @@ const waitsOf = (state: State, question: string): readonly C.HeldWait[] =>
         from: orNull(row.from_whom),
         by: String(row.due),
         setBy: String(row.set_by),
-        setIn: orNull(row.set_in),
+        setIn: told(state, ctx, orNull(row.set_in) as Id<string> | null),
         looked:
           row.looked_by === null
             ? null
@@ -227,7 +250,7 @@ const waitsOf = (state: State, question: string): readonly C.HeldWait[] =>
 /** Who set a question aside that stands so, when and why, as its history has it: the reason goes with the words of its
  *  past acts, and a deferral of the system's own writes nothing of the document but its state. */
 function asideOf(state: State, question: string, stands: C.QuestionState): C.HeldQuestion["aside"] {
-  if (stands !== "deferred" && stands !== "dismissed") return null;
+  if (!STATES[stands].aside) return null;
   const [row] = state.rows(
     sql`SELECT a.by_actor, a.at, w.reason FROM ${ACT} AS a LEFT JOIN ${ACT_WORDS} AS w ON w.place = a.place WHERE a.question = ${question} AND a.did = 'set_aside' ORDER BY a.place DESC LIMIT 1`,
   );
@@ -249,12 +272,12 @@ function raisedOf(state: State, ctx: CallContext, question: string, asked: Id<st
     if (heldAndVisible(state.given.record, ctx, String(instance) as Id<string>).ok)
       instances.push(String(instance) as Id<string>);
   }
-  const told = row.over_project === 0 || (asked !== null && learns(state, ctx, asked));
+  const learnt = row.over_project === 0 || told(state, ctx, asked) !== null;
   return {
-    run: told ? (orNull(row.run) as C.MachineRaised["run"]) : null,
+    run: learnt ? (orNull(row.run) as C.MachineRaised["run"]) : null,
     instances: instances.slice(0, INSTANCES_SHOWN),
     more: instances.length > INSTANCES_SHOWN,
-    why: told ? orNull(row.why) : null,
+    why: learnt ? orNull(row.why) : null,
     takenUp:
       row.taken_by === null
         ? null
@@ -416,7 +439,7 @@ export function shaped(state: State, ctx: CallContext, view: BundleView): C.Held
     requirement: held.requirement,
     limitedTo: limitedTo(state, question),
     ownMatter: held.ownMatter,
-    askedIn: asked,
+    askedIn: told(state, ctx, asked),
     askedBy: held.askedBy,
     live: basisHeld(basis.live, held.live),
     structure: held.structure,
@@ -431,7 +454,7 @@ export function shaped(state: State, ctx: CallContext, view: BundleView): C.Held
     concludedBy: orNull(row?.concluded_by) as C.HeldQuestion["concludedBy"],
     aside: asideOf(state, question, stateAs(view.state)),
     dividedInto: held.dividedInto,
-    waits: waitsOf(state, question),
+    waits: waitsOf(state, ctx, question),
     published: publishedOf(state, question, held.reopened),
   };
   return { ...whole, seen: stampOf(state, whole) };
@@ -442,7 +465,7 @@ export function shaped(state: State, ctx: CallContext, view: BundleView): C.Held
  *  holds it nothing. */
 // canon:343836 — A write over a stale base is never silently applied
 function stampOf(state: State, question: Omit<C.HeldQuestion, "seen">): C.Seen {
-  const key = state.kept(STAMP_KEY);
+  const key = stampKey(state);
   if (key === null) throw new Error("question-keeping: no key to make a stamp under");
   const { words, state: stands, limitedTo: limited, live, about, versions, conclusion, published } = question;
   const bare = ({ legs, grounds }: C.HeldBasis) => ({ legs: legs.map(({ stood: _, ...leg }) => leg), grounds });

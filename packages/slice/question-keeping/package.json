@@ -23,9 +23,7 @@
     "@civicsmith/slice-bias": "workspace:*",
     "@civicsmith/slice-public-docket": "workspace:*",
     "@civicsmith/slice-publication": "workspace:*",
-    "@civicsmith/substrate-analysis": "workspace:*",
-    "@civicsmith/substrate-entities": "workspace:*",
-    "@civicsmith/substrate-obligations": "workspace:*"
+    "@civicsmith/substrate-entities": "workspace:*"
   },
   "devDependencies": {
     "@civicsmith/clock": "workspace:*",

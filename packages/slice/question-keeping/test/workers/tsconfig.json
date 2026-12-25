@@ -35,6 +35,9 @@
       "path": "../../../../kernel/ops"
     },
     {
+      "path": "../../../../kernel/passages"
+    },
+    {
       "path": "../../../../kernel/record"
     },
     {

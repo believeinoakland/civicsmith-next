@@ -12,7 +12,7 @@ import { basisSound, limitedBeneath, never, same, shown, unacknowledged, version
 import { planned, type Standing } from "./rows.ts";
 import { mayOpen } from "./start.ts";
 import { askerOf, editionsHaving, heldOf, runIn, type State, shaped, versionNumber, viewOf, Writing } from "./state.ts";
-import { ACTS, refusedAs } from "./states.ts";
+import { ACTS, refusedAs, STATES, versionGoes, versionRole } from "./states.ts";
 import { QUESTION, SURFACED } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
 
@@ -68,6 +68,7 @@ function versionsAfter(
     never(version.state !== next.state && mayDiffer !== "state", "an act moves a version that is not its to move");
     never(version.hidden !== next.hidden && mayDiffer !== "hidden", "an act hides a version that is not its to hide");
     if (version.state === next.state) return { ...version, hidden: next.hidden };
+    never(!versionGoes(version.state, next.state), "a version goes where its table doesn't let it");
     changed.push(version.name);
     return { ...version, state: next.state, moved };
   });
@@ -151,8 +152,16 @@ export const writeHeld: typeof C.writeHeld = (writing, tx, ctx, before, next, ac
     throw new Error(`question-keeping: ${did} leads to no such state`);
   const refused = refusedAs(did, was, to);
   if (refused !== null) return refuse(refused);
-  if (was.published === "locked" && next.live !== undefined && regroups(was.live, next.live))
-    return refuse("in_published_case");
+  if (was.published === "locked") {
+    // What a machine proposes groups nothing, and to take it up is no regrouping.
+    const written = (next.versions ?? []).slice(was.versions.length).filter(({ suggested }) => suggested === null);
+    const cameFrom = ({ derivedFrom }: C.HeldVersion) =>
+      derivedFrom === null ? was.live : was.versions.find(({ name }) => name === derivedFrom);
+    const parted =
+      (next.live !== undefined && regroups(was.live, next.live)) ||
+      written.some((version) => regroups(cameFrom(version) ?? was.live, version));
+    if (parted) return refuse("in_published_case");
+  }
 
   const asks = row.asks && was.askedBy === null;
   const askedBy = asks ? askerOf(state, id, by) : was.askedBy;
@@ -205,7 +214,7 @@ export const writeHeld: typeof C.writeHeld = (writing, tx, ctx, before, next, ac
     if (on === undefined || on.digest !== digest)
       throw new Error("question-keeping: a question is concluded on a version it doesn't hold");
     conclusion = { ...next.conclusion, by, at: now };
-    if (on.state !== "accepted") {
+    if (!versionRole(on).stands) {
       const moved = { by, at: now, reason: said.reason ?? null };
       versions = versions.map((version) => (version === on ? { ...version, state: "accepted", moved } : version));
       changed = [name];
@@ -226,12 +235,13 @@ export const writeHeld: typeof C.writeHeld = (writing, tx, ctx, before, next, ac
 
   // ---- what rests on it, and what it rests on ----
   // canon:gse9ge — Retirement is refused while a live edge cites the item
-  const retired = to !== was.state && (to === "dismissed" || to === "divided");
+  const retired = to !== was.state && STATES[to].retired;
   if (retired) {
     const resting = [...restingOn(state, id, ctx)].flatMap(([from, supports]) => (supports ? [from] : []));
     if (resting.length > 0) return refuse("rested_on", { items: resting });
   }
-  if (opens || next.live !== undefined || next.versions !== undefined) {
+  // Every version the act writes or moves is judged, the one it concludes on among them.
+  if (opens || next.live !== undefined || changed.length > 0) {
     const beneath = limitedBeneath(state, limited, { live, versions });
     if (beneath.length > 0) {
       const items = shown(state, ctx, beneath);

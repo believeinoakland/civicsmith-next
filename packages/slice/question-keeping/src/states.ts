@@ -4,7 +4,8 @@
 // Which one place answers each fact:
 //   whom a question is limited to              the record's restriction (`limitedTo` of `state.ts`)
 //   whether a call may see one                 the record (`viewOf` of `state.ts`)
-//   which project it was asked in              the table `asked_in`
+//   which project it was asked in              the table `asked_in`; in a copy put back, `question.asked_apart` says
+//                                              that there was one which nothing there names
 //   its asker; its words, state and support    its document (`document.ts`)
 //   a version's name                           `version.name`; everything else holds its number
 //   how a version counts                       `versionRole`, here
@@ -14,13 +15,29 @@
 //   whether it is a published finding's        `slice/publication`, against the editions kept at the last reopening
 //   why, when and by whom it was set aside    its last line in the history (`asideOf` of `state.ts`)
 //   whether it is flagged, and by what        the record; which edition moved, the table `edition_moved`
+//   what a state is                            `STATES`, here
 //   what an act did, and what was removed      `act`, and whether its `act_words` still stand
 import type * as C from "../contract.ts";
 
 type Did = C.HeldAct["did"] | "asked" | "surfaced" | "expunged";
 type Told = C.QuestionChanged["what"];
-const ANY: readonly C.QuestionState[] = ["surfaced", "open", "deferred", "dismissed", "concluded", "divided"];
-const STANDING = ANY.filter((state) => state !== "divided");
+/** What a state is, beside where an act leads from it: `aside`, that why and by whom is kept; `retired`, that nothing
+ *  newly cites it, and that it is entered only once nothing rests on it; `closed`, that no act writes its document
+ *  again but an expunging, by which alone its words are taken away. */
+// canon:1zq178 — A retired object is not citable by any path
+// canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
+export const STATES: Readonly<
+  Record<C.QuestionState, { readonly aside: boolean; readonly retired: boolean; readonly closed: boolean }>
+> = {
+  surfaced: { aside: false, retired: false, closed: false },
+  open: { aside: false, retired: false, closed: false },
+  deferred: { aside: true, retired: false, closed: false },
+  dismissed: { aside: true, retired: true, closed: false },
+  concluded: { aside: false, retired: false, closed: false },
+  divided: { aside: false, retired: true, closed: true },
+};
+const ANY = Object.keys(STATES) as readonly C.QuestionState[];
+const STANDING = ANY.filter((state) => !STATES[state].closed);
 
 /** What one act may do and sets off. */
 export type ActRow = {
@@ -95,7 +112,6 @@ export const ACTS: Readonly<Record<Did, ActRow>> = {
   subjects_tied: { ...NOTHING, changes: ["about"], tells: { subjects: "always" }, flags: flags("act") },
   made_team_question: {
     ...NOTHING,
-    from: ANY,
     changes: ["limitedTo"],
     tells: { basis: "if_changed" },
     flags: flags("basis"),
@@ -118,8 +134,9 @@ export const ACTS: Readonly<Record<Did, ActRow>> = {
   suggestion_taken_up: VERSION,
   version_moved: VERSION,
   version_hidden: { ...VERSION, tells: {} },
-  cited_copy_kept: NOTHING,
-  suggestion_set_aside: NOTHING,
+  // These two write nothing of the document, so a question that is closed takes them too.
+  cited_copy_kept: { ...NOTHING, from: ANY },
+  suggestion_set_aside: { ...NOTHING, from: ANY },
   concluded: {
     ...NOTHING,
     from: ["surfaced", "open"],
@@ -198,27 +215,22 @@ export function refusedAs(
   return row.published === "locked" && published === "locked" ? "in_published_case" : null;
 }
 
-type Edges = "none" | "severed" | "confirmed" | "gone";
-/** The table at `VersionState`: what may come after each state, the status of its legs' edges, and how it counts. */
+/** The table at `VersionState`: what may come after each state, the status of its legs' edges, and how it counts. It has
+ *  no row for one expunged, which is no version any more: its number alone is kept (`tables.ts`). */
 // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
-export const VERSIONS: Readonly<
-  Record<
-    C.VersionState | "expunged",
-    {
-      readonly to: readonly C.VersionState[];
-      readonly edges: Edges;
-      readonly counts: boolean;
-      readonly stands: boolean;
-    }
-  >
-> = {
-  suggested: { to: ["accepted", "rejected"], edges: "none", counts: false, stands: false },
-  considering: { to: ["accepted", "rejected"], edges: "severed", counts: true, stands: false },
-  accepted: { to: ["considering", "rejected"], edges: "confirmed", counts: true, stands: true },
-  rejected: { to: ["considering", "accepted"], edges: "severed", counts: false, stands: false },
-  expunged: { to: [], edges: "gone", counts: false, stands: false },
-};
+export const VERSIONS = {
+  suggested: { to: ["accepted", "rejected"], edges: null, counts: false },
+  considering: { to: ["accepted", "rejected"], edges: "severed", counts: true },
+  accepted: { to: ["considering", "rejected"], edges: "confirmed", counts: true },
+  rejected: { to: ["considering", "accepted"], edges: "severed", counts: false },
+} as const satisfies Record<
+  C.VersionState,
+  { readonly to: readonly C.VersionState[]; readonly edges: "severed" | "confirmed" | null; readonly counts: boolean }
+>;
 export const versionRole: typeof C.versionRole = ({ state, hidden }) => {
-  const { stands, counts } = VERSIONS[state];
-  return { stands, counts, notices: counts && !hidden };
+  const { edges, counts } = VERSIONS[state];
+  return { stands: edges === "confirmed", counts, notices: counts && !hidden };
 };
+/** Whether a version may go from one state to another. */
+export const versionGoes = (from: C.VersionState, to: C.VersionState): boolean =>
+  (VERSIONS[from].to as readonly C.VersionState[]).includes(to);

@@ -31,11 +31,12 @@ const table = (
 /** What is asked across questions: a question's state, the norm of its requirement, what a package opened it for and
  *  the question it was divided from, each written with the document that holds it. `n` is the order they were made.
  *  `concluded_by` stands here alone: a package hands a question back in a call that is no member's, and such a call
- *  writes no document that a member has written. */
+ *  writes no document that a member has written. `asked_apart`: it was asked in a project that it isn't limited to, so
+ *  that a copy put back, which no longer knows which, says that it can't tell and not that there was none. */
 export const QUESTION = table(
   "question",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, question TEXT NOT NULL UNIQUE, state TEXT NOT NULL, norm TEXT, opened_by TEXT, opened_of TEXT, parent TEXT, concluded_by TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, question TEXT NOT NULL UNIQUE, state TEXT NOT NULL, norm TEXT, opened_by TEXT, opened_of TEXT, parent TEXT, concluded_by TEXT, asked_apart INTEGER NOT NULL DEFAULT 0)`,
     sql`CREATE INDEX ${t}_opened ON ${t} (opened_of, opened_by)`,
     sql`CREATE INDEX ${t}_parent ON ${t} (parent)`,
   ],
@@ -140,11 +141,13 @@ export const ACT_WORDS = table(
   ],
   { key: ["place"] },
 );
-/** The feed of what changed. */
+/** The feed of what changed. `set_off` is what set the flag, where another package did, by which a question isn't told of
+ *  twice for one thing, in a copy put back too, where the cascades are read again from the first. */
 export const CHANGE = table(
   "change",
   (t) => [
-    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, question TEXT NOT NULL, what TEXT NOT NULL, v INTEGER, at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, question TEXT NOT NULL, what TEXT NOT NULL, v INTEGER, at TEXT NOT NULL, set_off TEXT)`,
+    sql`CREATE INDEX ${t}_set_off ON ${t} (question, set_off) WHERE set_off IS NOT NULL`,
   ],
   { key: ["position"] },
 );
@@ -165,12 +168,20 @@ export const EDITION_MOVED = table(
   ],
   { key: ["n"], bundleColumn: null },
 );
-/** How far each feed was read, how far the day's turn over what was purged has come, and the key that stamps are made
- *  under. It never leaves the team. */
+/** How far each feed was read, and how far the day's turn over what was purged has come. It never leaves the team. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   exportClass: "never",
   bundleColumn: null,
 });
+
+/** The key that every stamp is made under, one row. It never leaves the team, and no purge clears it: it is drawn as the
+ *  package starts, and nothing is read without it. */
+// canon:a19qth — Purge clears declared tables only, and names the store it clears
+export const STAMP_KEY = table(
+  "stamp_key",
+  (t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), value TEXT NOT NULL)`],
+  { purge: "exempt", exportClass: "never", bundleColumn: null },
+);
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   QUESTION,
@@ -188,4 +199,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LAST,
   EDITION_MOVED,
   KEPT,
+  STAMP_KEY,
 ]);

@@ -10,6 +10,7 @@ import { doneBy, filesOf, land, line, tell, tooLong } from "./effects.ts";
 import { basisSound, limitedBeneath, never, same, unacknowledged } from "./judge.ts";
 import { planned, type Standing } from "./rows.ts";
 import { askerOf, limitedTo, runIn, State, shaped, viewOf, Writing } from "./state.ts";
+import { STATES } from "./states.ts";
 import { ASKED_IN, INSTANCE, QUESTION, SURFACED } from "./tables.ts";
 import { readByAll } from "./targets.ts";
 import { accept, refuse } from "./values.ts";
@@ -122,7 +123,7 @@ export const openHeld: typeof C.openHeld = (writing, tx, ctx, opening) => {
   if (unheld.length > 0) return refuse("instance_unknown", idsAmong(unheld));
   const already = alreadyMade(state, ctx, opening, limited);
   if (already !== null) {
-    if (already.state !== "divided") addInstances(tx, already.id, surfaced?.instances ?? []);
+    if (!STATES[already.state].closed) addInstances(tx, already.id, surfaced?.instances ?? []);
     return accept({ question: shaped(state, ctx, viewOf(state, ctx, already.id) as never), already: true });
   }
 
@@ -193,7 +194,10 @@ export const openHeld: typeof C.openHeld = (writing, tx, ctx, opening) => {
     files,
   );
   for (const statement of planned(state, { ...question, id }, null, false).statements) runIn(tx, statement);
-  if (project !== null) runIn(tx, sql`INSERT INTO ${ASKED_IN} (question, project) VALUES (${id}, ${project})`);
+  if (project !== null) {
+    runIn(tx, sql`INSERT INTO ${ASKED_IN} (question, project) VALUES (${id}, ${project})`);
+    if (!limited?.includes(project)) runIn(tx, sql`UPDATE ${QUESTION} SET asked_apart = 1 WHERE question = ${id}`);
+  }
   if (surfaced !== null) {
     // Nobody but the project's creator has joined a member's own matter, so its one owner is that member.
     const member = question.ownMatter && project !== null ? (state.given.owners(project)?.owners[0] ?? null) : null;

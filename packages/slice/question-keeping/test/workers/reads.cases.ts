@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { focusOf } from "@civicsmith/kernel-record";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { transact } from "@civicsmith/kernel-store";
 import type { LegTarget } from "@civicsmith/slice-basis";
@@ -136,69 +137,112 @@ export const Cases = casesObject({
 
   // canon:arfayn — Purging one record item leaves its observations, withheld from every member
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-  "in a copy put back what was purged stays hidden, a flag keeps its edition, and no position is given twice": async (
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "in a copy put back what was purged stays hidden, a flag keeps its edition, and nothing is told or numbered twice":
+    async (state, env) => {
+      const w = await world(state, env);
+      const ann = await w.as("ann");
+      const [first, second, gone] = [await w.document(null), await w.document(null), await w.document(null)];
+      const legs = [first, second, gone].map((document) => on(content(document)));
+      const [leg] = legs as [HeldLeg];
+      const opened = asked(w, ann, { legs, project: TIPS });
+      const cites = wrote(
+        w,
+        ann,
+        opened,
+        "cited_copy_kept",
+        {},
+        { said: { on: { leg: leg.leg, target: leg.target, stood: stood() } } },
+      );
+      const of = await w.publish(cites.id);
+      const above = asked(w, ann, { words: "Was it lawful?", legs: [onCase(of, cites)] });
+      await w.publish(cites.id, of);
+      await w.remove(gone);
+      await w.purge(first);
+      // The day's turn takes the legs at one firing and the history at the next.
+      await w.fire();
+      await w.fire();
+      const marks = () => w.read(ann, cites.id).live.legs.map((one) => one.stood?.limited);
+      const line = () => actsHeld(w.held, cites.id, null, 1)[0]?.on?.stood?.limited;
+      assert.deepEqual([marks(), line()], [["purged", null, null], "purged"]);
+      // Purged after the day's turn, so that the word is not written yet as the copy is taken.
+      await w.purge(second);
+      await w.fire();
+      assert.deepEqual(marks(), ["purged", null, null]);
+      assert.equal(heldFlag(w.held, cites.id)[0]?.source, gone);
+      settle(w, ann, cites);
+      // Set off by another package of this scope, and still under the flag as the copy is taken.
+      w.rows.set(EVENT, null);
+      asked(w, ann, {
+        words: "When was it?",
+        legs: [on(content(await w.document(null)), { stood: stood({ through: [id(EVENT)] }) })],
+      });
+      await w.moved(EVENT);
+      await w.fire();
+      const flagOf = heldFlag(w.held, above.id);
+      assert.deepEqual(flagOf[0]?.edition?.became, "superseded");
+      const [read, feed] = [w.read(ann, cites.id), told(w, null)];
+      const last = latest(w);
+
+      const copy = takeCopy(kernelStore, state, w.store, QUESTION_KEEPING_PACKAGE.name);
+      await state.storage.deleteAll();
+      const back = await world(state, env);
+      putBack(kernelStore, back.store, QUESTION_KEEPING_PACKAGE.name, copy);
+      for (const one of back.rebuilds()) rebuilt(one);
+      const ours = (name: string) => name.startsWith("meaning/slice-question-keeping/");
+      assert.deepEqual(differing(state, copy).filter(ours), [
+        "meaning/slice-question-keeping/asked_in",
+        "meaning/slice-question-keeping/kept",
+        "meaning/slice-question-keeping/stamp_key",
+      ]);
+      const eve = await back.as("ann");
+      const now = value(heldQuestion(back.held, eve, cites.id));
+      // The project it was asked in never leaves, and a stamp is this installation's own.
+      assert.deepEqual({ ...now, seen: null }, { ...read, askedIn: null, seen: null });
+      assert.deepEqual(targetsSeen(back.held, eve, now.live.legs), ["withheld", "withheld", "seen"]);
+      assert.deepEqual([heldFlag(back.held, above.id), told(back, null)], [flagOf, feed]);
+      // Which project a hold on it would be a hold on can't be told there, and it isn't said that there was none.
+      assert.deepEqual(focusOf(back.start.record, cites.id), { ok: false, code: "focus_unknown" });
+      // Every feed is read again from its start, and nothing that was brought before is brought again.
+      await back.fire();
+      assert.deepEqual([heldFlag(back.held, above.id), heldFlag(back.held, cites.id)], [flagOf, []]);
+      assert.deepEqual(told(back, null), feed);
+      asked(back, eve, { words: "And then?" });
+      const positions = heldChangesAfter(back.held, last, 1000).changes.map(({ position }) => position);
+      assert.equal(positions.length > 0 && positions.every((position) => position > (last ?? 0)), true);
+    },
+
+  // canon:a19qth — Purge clears declared tables only, and names the store it clears
+  "once everything is purged a question is asked and read as before": async (state, env) => {
+    const w = await world(state, env);
+    const ann = await w.as("ann");
+    asked(w, ann);
+    await w.purge(null);
+    const { id, seen } = asked(w, ann);
+    assert.equal(w.read(ann, id).seen, seen);
+  },
+
+  // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+  "the project a question was asked in, or a wait set in, is told to nobody who may not learn of it": async (
     state,
     env,
   ) => {
     const w = await world(state, env);
-    const ann = await w.as("ann");
-    const [first, second, gone] = [await w.document(null), await w.document(null), await w.document(null)];
-    const legs = [first, second, gone].map((document) => on(content(document)));
-    const [leg] = legs as [HeldLeg];
-    const opened = asked(w, ann, { legs, project: TIPS });
-    const cites = wrote(
-      w,
-      ann,
-      opened,
-      "cited_copy_kept",
-      {},
-      { said: { on: { leg: leg.leg, target: leg.target, stood: stood() } } },
+    const [ann, cy] = [await w.as("ann"), await w.as("cy")];
+    const { id } = wrote(w, ann, asked(w, ann, { project: TIPS }), "wait_set", {
+      waits: [{ ...wait("w1"), setIn: TIPS }],
+    });
+    const told = (ctx: Ctx) => [w.read(ctx, id).askedIn, w.read(ctx, id).waits[0]?.setIn];
+    assert.deepEqual(
+      [told(ann), told(cy)],
+      [
+        [TIPS, TIPS],
+        [null, null],
+      ],
     );
-    const of = await w.publish(cites.id);
-    const above = asked(w, ann, { words: "Was it lawful?", legs: [onCase(of, cites)] });
-    await w.publish(cites.id, of);
-    await w.remove(gone);
-    await w.purge(first);
-    // The day's turn takes the legs at one firing and the history at the next.
-    await w.fire();
-    await w.fire();
-    const marks = () => w.read(ann, cites.id).live.legs.map((one) => one.stood?.limited);
-    const line = () => actsHeld(w.held, cites.id, null, 1)[0]?.on?.stood?.limited;
-    assert.deepEqual([marks(), line()], [["purged", null, null], "purged"]);
-    // Purged after the day's turn, so that the word is not written yet as the copy is taken.
-    await w.purge(second);
-    await w.fire();
-    assert.deepEqual(marks(), ["purged", null, null]);
-    assert.equal(heldFlag(w.held, cites.id)[0]?.source, gone);
-    settle(w, ann, cites);
-    const flagOf = heldFlag(w.held, above.id);
-    assert.deepEqual(flagOf[0]?.edition?.became, "superseded");
-    const [read, feed] = [w.read(ann, cites.id), told(w, null)];
-    const last = latest(w);
-
-    const copy = takeCopy(kernelStore, state, w.store, QUESTION_KEEPING_PACKAGE.name);
-    await state.storage.deleteAll();
-    const back = await world(state, env);
-    putBack(kernelStore, back.store, QUESTION_KEEPING_PACKAGE.name, copy);
-    for (const one of back.rebuilds()) rebuilt(one);
-    const ours = (name: string) => name.startsWith("meaning/slice-question-keeping/");
-    assert.deepEqual(differing(state, copy).filter(ours), [
-      "meaning/slice-question-keeping/asked_in",
-      "meaning/slice-question-keeping/kept",
-    ]);
-    const eve = await back.as("ann");
-    const now = value(heldQuestion(back.held, eve, cites.id));
-    // The project it was asked in never leaves, and a stamp is this installation's own.
-    assert.deepEqual({ ...now, seen: null }, { ...read, askedIn: null, seen: null });
-    assert.deepEqual(targetsSeen(back.held, eve, now.live.legs), ["withheld", "withheld", "seen"]);
-    assert.deepEqual([heldFlag(back.held, above.id), told(back, null)], [flagOf, feed]);
-    // Every feed is read again from its start, and nothing that was brought before is brought again.
-    await back.fire();
-    assert.deepEqual([heldFlag(back.held, above.id), heldFlag(back.held, cites.id)], [flagOf, []]);
-    assert.deepEqual(told(back, null), feed);
-    asked(back, eve, { words: "And then?" });
-    const positions = heldChangesAfter(back.held, last, 1000).changes.map(({ position }) => position);
-    assert.equal(positions.length > 0 && positions.every((position) => position > (last ?? 0)), true);
+    // Whoever is not told of it takes nothing of it away.
+    wrote(w, cy, w.read(cy, id), "wait_answered", { waits: [{ ...wait("w1"), by: "2027-02-01" }] });
+    assert.deepEqual(told(ann), [TIPS, TIPS]);
   },
 
   // canon:75741y — Severing an edge discharges support, never connection

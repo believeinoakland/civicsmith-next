@@ -1,12 +1,10 @@
 // What a leg names: its key, the ids it names, whether a call may see them, and to whom they are limited.
 import { canonicalJson, type Id, type JsonValue, parseId, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type OutsideReader, standsOutside } from "@civicsmith/kernel-passages";
 import { bundleHistory, heldAndVisible, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import { CALCULATION_ID, calculationForCase, calculationsOutside } from "@civicsmith/substrate-analysis";
-import { dutiesOutside, OBLIGATION_ID, obligationOf } from "@civicsmith/substrate-obligations";
+import { ENTITY_ID } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { State } from "./state.ts";
 import { LEG_NAMES } from "./tables.ts";
@@ -28,8 +26,12 @@ export function hunchesOf({
   return (target) => things.size > 0 && things.has(thingOf(target));
 }
 
-/** The ids a target names, each of which the leg has an edge to, and by all of which it is seen: a connection by both
- *  its ends, since its own id names no row; an occurrence by its obligation; a published finding by its case. */
+/** Whether an id is an entity's. It is no object of the record, and every caller is answered it. */
+export const isEntity = (id: Id<string>): boolean => parseId(ENTITY_ID, id).ok;
+
+/** The ids a target names, each of which but an entity the leg has an edge to, and by all of which it is seen: a
+ *  connection by both its ends, since its own id names no row; an occurrence by its obligation; a published finding by
+ *  its case. */
 export function namedBy(target: LegTarget): readonly Id<string>[] {
   switch (target.kind) {
     case "content":
@@ -77,7 +79,7 @@ export function idSeen(
   bundle: boolean,
 ): boolean {
   const { record, whole } = state.given;
-  if (heldAndVisible(record, ctx, id).ok) return true;
+  if (isEntity(id) || heldAndVisible(record, ctx, id).ok) return true;
   // Held, and out of this call's sight.
   if (heldAndVisible(record, whole(), id).ok) return false;
   if (stood?.limited === "purged" || purgedBundle(record, id)) return false;
@@ -112,12 +114,6 @@ export const targetsSeen: typeof C.targetsSeen = (held, ctx, targets) => {
 export const readByAll = (readers: readonly Id<string>[] | null, limited: C.TargetLimit): boolean =>
   limited === null || (limited !== "purged" && readers !== null && readers.every((one) => limited.includes(one)));
 
-/** Every text in an answer that could be an id. */
-function* idsIn(value: unknown): Generator<Id<string>> {
-  if (typeof value === "string") {
-    if (/^[A-Z]{2,}-\d{4}-/.test(value)) yield value as Id<string>;
-  } else if (typeof value === "object" && value !== null) for (const one of Object.values(value)) yield* idsIn(one);
-}
 /** Those who may see each of two things. */
 const both = (a: C.TargetLimit, b: C.TargetLimit): C.TargetLimit => {
   if (a === "purged" || b === "purged") return "purged";
@@ -125,45 +121,30 @@ const both = (a: C.TargetLimit, b: C.TargetLimit): C.TargetLimit => {
   return a.filter((one) => b.includes(one));
 };
 
-/** To whom an id is limited now. The record says it of a bundle. Of a calculation or an obligation, which are rows,
- *  no owner says to which projects, but only how it stands with whoever sees none of some (`OutsideReader`): so the
- *  projects are gathered from what the row names, and the owner is asked whether they do limit it. */
-function idLimit(state: State, id: Id<string>, passed: ReadonlySet<string>): C.TargetLimit {
-  const { record, analysis, obligations, hidden, whole } = state.given;
+/** To whom an id is limited now. The record says it of a bundle, and everybody sees an entity. Of a row its owner is
+ *  asked how it stands with whoever sees none of some projects (`OutsideReader`): whoever sees none at all, and then
+ *  whoever sees one alone. What can't be told, and what is held no longer, is answered with no project at all, so
+ *  that no member is later shown by it what they might not have seen. */
+// canon:wtjztg — The evidence stays shared, with named exceptions
+function idLimit(state: State, id: Id<string>): C.TargetLimit {
+  const { record, whole, stands, everyProject } = state.given;
   if (purgedBundle(record, id)) return "purged";
-  if (hidden(id)?.hidden) return [id];
   const limited = wholeRestriction(record, id);
-  if (limited !== null || passed.has(id)) return limited;
-  const row = parseId(CALCULATION_ID, id).ok
-    ? calculationForCase(analysis, whole(), id)
-    : parseId(OBLIGATION_ID, id).ok
-      ? obligationOf(obligations, whole(), id, state.instant().slice(0, 10))
-      : null;
-  if (row === null || !row.ok) return null;
-  const seen = new Set([...passed, id]);
-  let within: C.TargetLimit = null;
-  const named = new Set<Id<string>>();
-  for (const one of new Set(idsIn(row.value))) {
-    const its = one === id ? null : idLimit(state, one, seen);
-    if (its !== null && its !== "purged") {
-      within = both(within, its);
-      for (const project of its) named.add(project);
-    }
-  }
-  if (within === null) return null;
-  const stands: OutsideReader = (asked) => (one) =>
-    standsOutside(record, {
-      [CALCULATION_ID.prefix]: calculationsOutside(analysis, hidden, stands),
-      [OBLIGATION_ID.prefix]: dutiesOutside(obligations, whole),
-    })(asked)(one);
-  const projects = [...named];
-  const outside = stands({ documents: [], within: projects, projects })(id);
-  // What can't be told is taken as limited: nobody is then shown what they might not have seen.
-  return outside === "hidden" || outside === null ? within : null;
+  if (limited !== null) return limited;
+  if (isEntity(id) || bundleHistory(record, whole(), id, 0, 1).ok) return null;
+  if (!heldAndVisible(record, whole(), id).ok) return [];
+  const projects = everyProject();
+  const seenBy = (within: readonly Id<string>[]): boolean => {
+    const outside = stands({ documents: [], within, projects })(id);
+    return outside !== null && outside !== "hidden";
+  };
+  return seenBy(projects) ? null : projects.filter((one) => seenBy(projects.filter((other) => other !== one)));
 }
-export function limitOfTarget(state: State, target: LegTarget): C.TargetLimit {
-  return namedBy(target)
-    .map((id) => idLimit(state, id, new Set()))
-    .reduce(both, null);
-}
-export const targetLimit: typeof C.targetLimit = (held, target) => limitOfTarget(State.of(held), target);
+/** The kinds of target that every member sees: what another team published, and what this one did. */
+const OPEN: ReadonlySet<LegTarget["kind"]> = new Set(["published_case", "imported_finding"]);
+export const targetLimit: typeof C.targetLimit = (held, target) =>
+  OPEN.has(target.kind)
+    ? null
+    : namedBy(target)
+        .map((id) => idLimit(State.of(held), id))
+        .reduce(both, null);

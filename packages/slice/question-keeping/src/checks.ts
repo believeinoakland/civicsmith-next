@@ -1,11 +1,11 @@
 // What the record judges of a question's document at every write, whoever makes it.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
-import { type CheckId, type CheckSpec, type CheckSubject, registerCheck } from "@civicsmith/kernel-record";
+import { type CheckId, type CheckSpec, type CheckSubject, readOwnFile, registerCheck } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import { type BasisVersion, compositionDigest, type QuestionBasis, readQuestionBasis } from "@civicsmith/slice-basis";
 import type * as C from "../contract.ts";
 import { STAMP } from "./declare.ts";
-import { HELD_PATH, readHeld } from "./document.ts";
+import { HELD_PATH, type Held, readHeld } from "./document.ts";
 import type { State } from "./state.ts";
 import { VERSIONS } from "./states.ts";
 import { LEG, VERSION } from "./tables.ts";
@@ -17,32 +17,34 @@ const basisIn = (question: Id<string>, fields: CheckSubject["fields"]): Question
   return read.ok ? read.value : null;
 };
 
-/** Each version is what it was, but for the one it was derived from once that was expunged, and for the statements that
- *  came off a question which is limited no longer. */
+/** `held.json` as it stands before the write: the version that is replaced is live until the write lands. */
+function heldBefore(state: State, { id }: CheckSubject): Held | null {
+  const file = readOwnFile(state.given.record, state.given.whole(), id, HELD_PATH);
+  return file.ok ? readHeld(file.value.text) : null;
+}
+/** Each version is what it was, but for the one it was derived from once that was expunged, and for the statements of a
+ *  project's lens, which come off as the question is limited no longer. The team's stay, whatever it is. */
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
 function unchanged(state: State, subject: CheckSubject, was: QuestionBasis, is: QuestionBasis): boolean {
   const gone = new Set(
     state.rows(sql`SELECT v FROM ${VERSION} WHERE question = ${subject.id} AND gone = 1`).map(({ v }) => String(v)),
   );
   const now = new Map(is.versions.map((version) => [version.name, version]));
-  const freed = !subject.limited;
-  const same = (before: BasisVersion, after: BasisVersion): boolean => {
+  const marks = subject.limited ? null : heldBefore(state, subject);
+  // The statements on a leg are in the same order in both files.
+  const stays = (version: number, leg: number, applied: number): boolean =>
+    marks === null || (marks.versions[version]?.legs[leg]?.applied[applied]?.project ?? null) === null;
+  const same = (before: BasisVersion, place: number, after: BasisVersion): boolean => {
     const derivedFrom = after.derivedFrom === null && gone.has(before.derivedFrom ?? "") ? null : before.derivedFrom;
-    // One statement may stand twice on a leg, by the team's lens and by the project's, so each that is left counts once.
-    const kept = (applied: BasisVersion["legs"][number]["applied"], at: number) => {
-      const left = after.legs[at]?.applied.map((one) => JSON.stringify(one)) ?? [];
-      return applied.filter((one) => {
-        const place = left.indexOf(JSON.stringify(one));
-        if (place >= 0) left.splice(place, 1);
-        return place >= 0;
-      });
-    };
-    const legs = freed ? before.legs.map((leg, at) => ({ ...leg, applied: kept(leg.applied, at) })) : before.legs;
+    const legs = before.legs.map((leg, at) => ({
+      ...leg,
+      applied: leg.applied.filter((_, one) => stays(place, at, one)),
+    }));
     return compositionDigest({ ...before, derivedFrom, legs }) === compositionDigest(after);
   };
-  return was.versions.every((before) => {
+  return was.versions.every((before, place) => {
     const after = now.get(before.name);
-    return after === undefined ? gone.has(before.name) : same(before, after);
+    return after === undefined ? gone.has(before.name) : same(before, place, after);
   });
 }
 

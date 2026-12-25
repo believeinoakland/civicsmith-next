@@ -16,10 +16,17 @@
 // call may not see, judged by `heldQuestion` and `targetsSeen` alone. Nothing here waits for anything: each item may be
 // asked within an open transaction, and sees what that has written.
 
-import type { ActiveMemberReader, HiddenReader, ProjectFence, ProjectReader } from "@civicsmith/kernel-authority";
+import type {
+  ActiveMemberReader,
+  EveryProjectReader,
+  HiddenReader,
+  ProjectFence,
+  ProjectReader,
+} from "@civicsmith/kernel-authority";
 import type { DimensionsReader } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RunId } from "@civicsmith/kernel-ops";
+import type { OutsideReader } from "@civicsmith/kernel-passages";
 import type { BundleType, CascadeEvent, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -53,9 +60,7 @@ import type {
 import type { LensFingerprint, LensStamp, StatementRef } from "@civicsmith/slice-bias";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import type { Publication } from "@civicsmith/slice-publication";
-import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
-import type { Obligations } from "@civicsmith/substrate-obligations";
 import {
   INQUIRY_ID as INQUIRY_IDImpl,
   INQUIRY_TYPES as INQUIRY_TYPESImpl,
@@ -96,7 +101,8 @@ import { writeHeld as writeHeldImpl } from "./src/write.ts";
  *  dependencies. A question's document holds its words, legs and versions; the tables hold what is read across
  *  questions, such as the legs by what they rest on, what may not stand in a document every member may read, which
  *  is the project it was asked in, and how what a leg names stood when the leg was written. All of it leaves with a
- *  copy of either kind but the project a question was asked in, which never does. None asks who gave the team
+ *  copy of either kind but the project a question was asked in, and what serves this installation alone, which is how
+ *  far it has read each feed and the key `Seen` is made under: those never do. None asks who gave the team
  *  something, so none is a source's. */
 // canon:ws55pr — The question, its legs and its versions are team-wide; a project's stance names the project as its focus
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -132,7 +138,9 @@ export type QuestionId = Id<"INQ">;
 //                                                                                  its conclusion stands no longer
 //   open or concluded, in a    `reopenQuestion`                                  open; may be reworded, grouped and
 //     published case                                                               divided until a later edition has it
-//   divided                    nothing but an expunging                          divided
+//   divided                    an expunging; and what writes none of its         divided
+//                                document: `keepCited`,
+//                                `setAsideSuggestedVersion`, `handBack`
 //
 // Whether it is limited changes once, by `makeTeamQuestion`, or by `takeUpForTeam` while it is unasked. The 30 days
 // count from its surfacing or a member's last act on it, never from an instance added. A wait that ended begins no
@@ -169,11 +177,13 @@ export const INQUIRY_TYPES: readonly BundleType[] = INQUIRY_TYPESImpl;
 export type OwnMatterReader = (project: Id<string>) => boolean;
 
 /** What it is given at startup: its store handle; its holds on the record, bound with `INQUIRY_TYPES`, and on the
- *  scheduler; the handles by which a leg's target is seen or not, and that of the published record; the registries
- *  by which a person's public role is read; authority's readers, with whether a project is hidden and whether it is
- *  a member's own matter; the clock and the randomness; and the scheduler's own context, admitted by the composition
- *  root once the whole Durable Object is started, which sees the whole record, so that a circle is found through any
- *  question, and under which nothing is written and nothing read is shown. */
+ *  scheduler; the registries by which a person's public role is read; the published record's handle; the root's reader
+ *  of how whatever the record names stands with whoever sees none of some projects (`standsOutside` of
+ *  `kernel/passages`), and that of every project, by which it is told to whom a row is limited; authority's readers,
+ *  with whether a project is hidden and whether it is a member's own matter; the clock and the randomness; and the
+ *  scheduler's own context, admitted by the composition root once the whole Durable Object is started, which sees the
+ *  whole record, so that a circle is found through any question, and under which nothing is written and nothing read
+ *  is shown. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type QuestionKeepingStart = {
   readonly store: PackageStore;
@@ -182,8 +192,8 @@ export type QuestionKeepingStart = {
   readonly dimensions: DimensionsReader;
   readonly entities: Entities;
   readonly publication: Publication;
-  readonly obligations: Obligations;
-  readonly analysis: Analysis;
+  readonly stands: OutsideReader;
+  readonly everyProject: EveryProjectReader;
   readonly fence: ProjectFence;
   readonly hidden: HiddenReader;
   readonly owners: ProjectReader;
@@ -204,12 +214,13 @@ export type HeldQuestionsWriter = Branded<object, "HeldQuestionsWriter">;
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what it is given; registers with the record the checks of a question's document, the kinds of edge below,
- *  the reader of the project a question was asked in as its focus, and who may open a limited question; registers
- *  its consumer; and returns the two handles, or refuses. Called once by the composition root, at startup.
+ *  the reader of the project a question was asked in as its focus, which refuses in a copy put back that no longer
+ *  knows which it was, and who may open a limited question; registers its consumer; and returns the two handles, or
+ *  refuses. Called once by the composition root, at startup.
  *
- *  **Edges.** A question holds a `rests_on` edge to what each leg names: confirmed while the leg is in its live
- *  basis or in an accepted version, and severed otherwise, so that what was withdrawn holds nothing back and still
- *  hears of changes; a `relies_on` edge to each row a leg's grade was read through (an event, a money fact, a line,
+ *  **Edges.** A question holds a `rests_on` edge to what each leg names, but an entity at an end of a derived
+ *  connection, which is no object of the record: confirmed while the leg is in its live basis or in an accepted
+ *  version, and severed otherwise, so that what was withdrawn holds nothing back and still hears of changes; a `relies_on` edge to each row a leg's grade was read through (an event, a money fact, a line,
  *  a resolution's document), which is never a leg; and a `divided_from` edge to the question it was divided from.
  *  The last two are severed from the start: they hear of changes and hold nothing back.
  *
@@ -508,7 +519,9 @@ export const targetsSeen: (
 ) => readonly ("seen" | "withheld")[] = targetsSeenImpl;
 
 /** Takes the reading handle and a target, and returns to whom it is limited now, for `LegStood` and for whether it
- *  is limited where a question is not. It applies no sight. */
+ *  is limited where a question is not. A row that is held no longer, or of which it can't be told, is answered as
+ *  limited to no project at all, so that no member is shown by it what they might not have seen. It applies no
+ *  sight. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
 export const targetLimit: (held: HeldQuestions, target: LegTarget) => TargetLimit = targetLimitImpl;
 
@@ -607,9 +620,9 @@ export type ConclusionMade = {
 
 /** A wait's id, opaque. */
 export type WaitId = Branded<string, "WaitId">;
-/** A wait as it is held: what is awaited, from whom, and by which local day; who set it, and in which project; the
- *  last look, with its note; and when it ended, or `null`. That it is due is read from the clock (`WaitState` of
- *  `slice/inquiry`). */
+/** A wait as it is held: what is awaited, from whom, and by which local day; who set it, and in which project, `null`
+ *  to a call that may not learn of it; the last look, with its note; and when it ended, or `null`. That it is due is
+ *  read from the clock (`WaitState` of `slice/inquiry`). */
 // canon:fa7ast — Dated waits on an inquiry, each saying what, from whom and by when
 export type HeldWait = {
   readonly wait: WaitId;
@@ -628,7 +641,7 @@ export type HeldWait = {
  *    document it may not; the requirement it asks about, or `null`;
  *  - `limitedTo`: every project it is limited to, or `null`; `ownMatter`: whether that was a member's own private
  *    matter as the question was made, asked once and never again; `askedIn`: the project it was asked in, or `null`,
- *    which is told to no caller who may not learn of it;
+ *    as it is to a call that may not learn of it;
  *  - `askedBy`: its asker, `null` while nobody has asked it. Whoever first asks it becomes that; but one surfaced in
  *    a member's own private matter has that member for its asker, whoever asks it;
  *  - `live`: its live basis; `structure`: who last said how its legs belong together, `null` while nobody has;
@@ -636,8 +649,8 @@ export type HeldWait = {
  *    withdrawn as a hunch keeps that mark until what it names is cleared (`hunchOwed`);
  *  - `cleared`: each hunch cleared, as it stood, with how, by whom, when and why, `null` once that was expunged. One
  *    cleared as `holds_without` is no leg withdrawn;
- *  - its versions in the order written, less any expunged, and in `namesGone` the names of those, which are not
- *    given again;
+ *  - its versions in the order written, less any expunged, and in `namesGone` the names of those that a
+ *    version held was derived from, which are not given again: any other name goes with its version;
  *  - its own conclusion that stands, or `null`; and `concludedBy`: the package that alone concludes it, or `null`;
  *  - why it was set aside, `null` once that was expunged, by whom, `null` for the system, and when; the questions it
  *    was divided into, with the legs each took; and its waits, oldest first;

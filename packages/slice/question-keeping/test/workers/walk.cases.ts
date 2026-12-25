@@ -102,7 +102,7 @@ const STEPS: readonly Step[] = [
     // The project's statement on its legs comes off.
     did: "made_team_question",
     next: () => ({ limitedTo: null }),
-    comes: comes("stays", { surfaced: "not_the_asker", unasked: "not_the_asker", divided: "stays" }),
+    comes: comes("stays", { surfaced: "not_the_asker", unasked: "not_the_asker" }),
     tells: ["basis"],
     flags: PLACES,
   },
@@ -152,8 +152,8 @@ const STEPS: readonly Step[] = [
     tells: [],
     flags: NOWHERE,
   },
-  { did: "cited_copy_kept", comes: comes("stays"), tells: [], flags: NOWHERE },
-  { did: "suggestion_set_aside", comes: comes("stays"), tells: [], flags: NOWHERE },
+  { did: "cited_copy_kept", comes: comes("stays", { divided: "stays" }), tells: [], flags: NOWHERE },
+  { did: "suggestion_set_aside", comes: comes("stays", { divided: "stays" }), tells: [], flags: NOWHERE },
   {
     did: "concluded",
     next: ({ versions: [one] }) => concludedOn(one as HeldVersion),
@@ -261,6 +261,8 @@ export const Cases = casesObject({
           after = heldChangesAfter(w.held, after, 10_000).next;
           const flags = heldFlag(w.held, above.id).length;
           const lines = actsHeld(w.held, question.id, null, 100).length;
+          // Two events of one question at one instant are read as one.
+          w.clock.advance(1);
           const outcome = (() => {
             if (did !== "divided") return write(w, bo, question, did, step.next?.(question, w));
             try {
