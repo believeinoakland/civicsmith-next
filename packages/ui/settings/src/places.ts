@@ -6,62 +6,42 @@ import {
   type Ask,
   act,
   called,
-  each,
   empty,
   facts,
   field,
   fold,
-  form,
   heading,
   layout,
   link,
   look,
   moment,
   type Phrase,
-  press,
   quiet,
   type Reading,
   row,
   type Screen,
   type ScreenView,
   said,
-  searchBox,
   section,
   state,
   strong,
-  thing,
   together,
-  undetermined,
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
 import { languageName } from "./languages.ts";
+import { entering, OFFICE_MEMORY, type OfficeMemory, type OfficeReads, officeAsks, officesHeld } from "./offices.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, done, line, memberNamed, pageAt, space, type Turned, turning } from "./parts.ts";
+import { AT, done, line, memberNamed, space } from "./parts.ts";
 
-/** Who held an office on a day, and what they are called. */
-type Holding = { readonly given: Answer<"holderAt">; readonly each: readonly Reading<Answer<"labelsOf">>[] };
-type Reads = {
+type Reads = OfficeReads & {
   readonly chosen: Answer<"profiles">;
   readonly held: Answer<"heldPlaces">;
   readonly turnTo: Answer<"placesToTurnTo">;
-  readonly found?: Answer<"subjectsNamed">;
-  readonly holding?: Holding;
   readonly wanted?: Answer<"wantedPlace">;
 };
-type Memory = {
-  /** The words last searched for among the offices. */
-  readonly words: string | null;
-  /** The office whose holder is asked for, and the day that was asked. */
-  readonly asked: { readonly office: string; readonly day: string; readonly zone: string } | null;
-  readonly turned: Turned;
-  readonly filled: { readonly created: number; readonly held: number } | null;
-  /** The offices added on this visit, by their names. */
-  readonly added: readonly string[];
-};
-type Places = ScreenView<Reads, Memory>;
+type Places = ScreenView<Reads, OfficeMemory>;
 
-const PAGE = 25;
 const PLACE_NAME = 200;
 
 // ---- the places ----
@@ -69,19 +49,26 @@ const PLACE_NAME = 200;
 const coverage = ({ name, covers }: Answer<"heldPlaces">[number]): View =>
   together(called(name), covers.length === 0 ? null : quiet(called(` · ${covers.join(", ")}`)));
 
-/** The places Civicsmith holds, those the team follows ticked, saved whole in the order they were chosen. The field's name
- *  turns on what is chosen, so that it begins again from the record once that changes. */
+/** The places Civicsmith holds, those the team follows ticked, saved whole in the order they were chosen. One it follows
+ *  that is held no longer stands among them, since nothing can be saved until it is unticked. The field's name turns on
+ *  what is chosen, so that it begins again from the record once that changes. */
 // canon:zn6py3 — The install offers the jurisdiction profiles held, none preselected, and an update never changes the choice
 function choosing(held: Answer<"heldPlaces">, { profiles }: Answer<"profiles">): View {
   const chosen = profiles as readonly string[];
   const name = `places-${chosen.join("-")}`;
   const offered = held.filter(({ profile, test }) => !test || chosen.includes(profile));
+  const gone = chosen.filter((id) => !held.some(({ profile }) => profile === id));
   return together(
     field({
       name,
       label: "screen.places.places",
       help: "screen.places.places-help",
-      takes: { any: offered.map((one) => ({ value: one.profile, words: coverage(one) })) },
+      takes: {
+        any: [
+          ...offered.map((one) => ({ value: one.profile as string, words: coverage(one) })),
+          ...gone.map((id) => ({ value: id, words: said("screen.places.place-gone") })),
+        ],
+      },
       choices: "plain",
       held: chosen,
     }),
@@ -153,7 +140,7 @@ const following = ({ readings }: Places, administers: boolean): View =>
                   return row({
                     key: id,
                     mark: withIcon("group"),
-                    words: place === undefined ? called(id) : coverage(place),
+                    words: place === undefined ? said("screen.places.place-gone") : coverage(place),
                   });
                 }),
               ),
@@ -234,148 +221,21 @@ const elsewhere = ({ places: chosen, turnTo }: Answer<"placesToTurnTo">, languag
         ),
       );
 
-// ---- offices ----
-
-/** Who holds an office today, or why that can't be told. */
-const holder = ({ given, each: [labels] }: Holding): View => {
-  if (given.holder === null)
-    return given.undetermined === "no_line_covers"
-      ? said("screen.places.no-holder")
-      : together(
-          said("screen.places.held-by"),
-          space,
-          undetermined(said(codeWord("organisations", given.undetermined))),
-        );
-  const id = given.holder;
-  return together(
-    said("screen.places.held-by"),
-    space,
-    state(labels ?? { is: "waiting" }, (names) => {
-      const label = names.find((one) => one.id === id)?.label ?? null;
-      const name = label === null ? said("screen.ties.unnamed") : called(label);
-      return thing({ kind: "entity", id, name, card: [name] });
-    }),
-  );
-};
-
-const today = (now: number): { readonly day: string; readonly zone: string } => ({
-  day: new Intl.DateTimeFormat("en-CA", { dateStyle: "short" }).format(now),
-  zone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
-});
-
-/** An office found; who holds it is asked for one at a time, since each takes reads of its own. */
-// canon:r4ymb1 — An office is an entity distinct from its holder
-const officeRow = (
-  { memory, readings, remember, now }: Places,
-  { id, label }: Answer<"subjectsNamed">["items"][number],
-): View => {
-  const isAsked = memory.asked?.office === id;
-  return row({
-    key: id,
-    mark: withIcon("group"),
-    words: strong(
-      thing({ kind: "entity", id, name: called(label), card: [called(label), said("screen.places.an-office")] }),
-    ),
-    beneath: isAsked ? state((readings.holding ?? { is: "waiting" }) as Reading<Holding>, holder) : null,
-    end: isAsked
-      ? null
-      : press({
-          label: "screen.places.holder",
-          means: "screen.places.holder-means",
-          tone: "quiet",
-          does: () => remember({ asked: { office: id, ...today(now()) } }),
-        }),
-  });
-};
-
-const search = (view: Places): View => {
-  const { memory, readings, remember } = view;
-  return together(
-    searchBox(
-      { name: "office", label: "screen.places.office-find" },
-      press({
-        label: "screen.places.office-look",
-        means: "screen.places.office-look-means",
-        icon: "search",
-        does: ({ typed }) => remember({ words: typed("office").trim() || null, asked: null, turned: [] }),
-      }),
-    ),
-    memory.words === null
-      ? null
-      : state((readings.found ?? { is: "waiting" }) as Reading<Answer<"subjectsNamed">>, ({ items, next }) =>
-          together(
-            items.length === 0
-              ? empty("screen.places.office-none")
-              : layout("sheet", ...items.map((one) => officeRow(view, one))),
-            turning("offices", memory.turned, next, (turned) => remember({ turned })),
-          ),
-        ),
-  );
-};
-
-/** Entering what the places publish, and an office they don't have. Each new one has a field of its own, so that the next
- *  begins blank. */
-// canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
-function entering({ memory, remember }: Places): View {
-  const name = `office-${memory.added.length}`;
-  let adding = "";
-  return together(
-    layout("note", said("screen.places.offices-says")),
-    memory.filled === null
-      ? null
-      : done("screen.places.offices-filled", said({ key: "screen.setup.offices-entered", values: memory.filled })),
-    act(OPS.seedOffices, {
-      label: "screen.places.offices-fill",
-      args: () => ({}),
-      then: ({ written: { created, held } }) => remember({ filled: { created: created.length, held } }),
-    }),
-    memory.added.length === 0
-      ? null
-      : done("screen.places.office-added", line(...memory.added.map((one) => called(one)))),
-    form(
-      field({ name, label: "screen.setup.office", help: "screen.setup.office-help", takes: "line" }),
-      act(OPS.createEntity, {
-        label: "screen.setup.office-add",
-        args: ({ typed }) =>
-          typed(name).trim() === ""
-            ? { missing: "screen.setup.office-needed" }
-            : { kind: "office", label: typed(name).trim(), aliases: [] },
-        first: async (args) => {
-          adding = args.label;
-          return args;
-        },
-        then: () => remember({ added: [...memory.added, adding] }),
-      }),
-    ),
-  );
-}
-
 // ---- the screen ----
 
 // canon:8a58kc — Places and offices
-export const places: Screen<Reads, Memory> = {
+export const places: Screen<Reads, OfficeMemory> = {
   id: "places",
   at: AT.places,
   frame: "working",
   title: "screen.places.title",
   place: "settings",
-  memory: { words: null, asked: null, turned: [], filled: null, added: [] },
-  asks: (_, { words, asked, turned }, me): { readonly [K in keyof Reads]: Ask<Reads[K]> } => ({
+  memory: OFFICE_MEMORY,
+  asks: (_, memory, me): { readonly [K in keyof Reads]: Ask<Reads[K]> } => ({
     chosen: look(OPS.profiles, {}),
     held: look(OPS.heldPlaces, {}),
     turnTo: look(OPS.placesToTurnTo, {}),
-    ...(words !== null && {
-      found: look(OPS.subjectsNamed, { words, kinds: ["office"], after: pageAt(turned), limit: PAGE }),
-    }),
-    ...(asked !== null && {
-      holding: each(
-        look(OPS.holderAt, {
-          office: asked.office,
-          at: { value: asked.day, precision: "day", zone: asked.zone },
-        }),
-        ({ holder: id }) => (id === null ? [] : [look(OPS.labelsOf, { ids: [id] })]),
-      ),
-    }),
+    ...officeAsks(memory),
     ...(me?.administrator === true && { wanted: look(OPS.wantedPlace, {}) }),
   }),
   draw: (view) => {
@@ -391,7 +251,7 @@ export const places: Screen<Reads, Memory> = {
           means: "screen.places.elsewhere-means",
         },
       ),
-      section("screen.places.offices", together(search(view), administers ? entering(view) : null)),
+      section("screen.places.offices", together(officesHeld(view, administers), administers ? entering(view) : null)),
     );
   },
 };
