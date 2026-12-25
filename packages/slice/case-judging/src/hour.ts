@@ -126,6 +126,8 @@ const NOT_OURS: ReadonlySet<string> = new Set([
   "chain[].legs[].passages[].quoted",
   "materials[].travels.rows[].cells[].written",
   "calculations[].results.output.rows[][]",
+  "calculations[].figures[].listed[].period.written",
+  "calculations[].figures[].leftOut.listed[].period.written",
   "calculations[].workbook.results[].value",
 ]);
 

@@ -7,6 +7,7 @@ It starts from [`fg-analysis.md`](fg-analysis.md) and lands after it.
 - [`fg-analysis.md`](fg-analysis.md), "Must act", its line to `ui/subjects`, and "Owed by others", its lines on `ui/subjects` and on `slice/case-facts`, `slice/case-document` and `tool/case-checker`.
 - [`rulings-figures.md`](rulings-figures.md), `edge/words`: what belongs to a calculation's screen, the suggestion among it.
 - [`fg-money-shown.md`](fg-money-shown.md), "Owed by others", its line on a total of a trail's figures: the period, the way of combining and the state that counts are chosen on the Calculation screen for that total too.
+- `slice/case-judging` (`src/hour.ts`): a period's cell as written, counted or left out, is passed over in looking for what tells the hour an unnamed source's material came in, as a table's cells are.
 - `slice/publication` (`src/words.ts`): each new text of a case is judged there as words an order may reach or not, since its table doesn't compile without it: the body whose fiscal year it is and a period's cell as written are, as an office and a table's cells are; names, ids and days aren't.
 
 ## Owed by others
@@ -20,6 +21,5 @@ It starts from [`fg-analysis.md`](fg-analysis.md) and lands after it.
 ## Must act
 
 - `slice/case-facts` `CalculationTerms`, `RecipeCalculation`, `InputFigures`, `FiguresChosen` -> `slice/case-preparation`: state `terms.figures` and `figures` of each calculation by recipe from `Terms.figures` and `Results.figures`, each left out where the record has `null`, and neither of a workbook; of an input that isn't carried, with both `listed` empty.
-- `slice/case-facts` `FigurePeriod` -> `slice/case-judging`: `src/hour.ts` passes over the text at `calculations[].figures[].listed[].period.written` and `calculations[].figures[].leftOut.listed[].period.written`, which is a table's cell as `calculations[].results.output.rows[][]` is.
 - `slice/case-facts` * -> none: what is new may be left out, and a case without it reads, is keyed and judged as it was.
 - `slice/case-document` * -> none: more fixed words, printed of a calculation that states its figures alone, and evidence of them (`caseEvidence`).
