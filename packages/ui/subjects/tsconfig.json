@@ -29,6 +29,9 @@
       "path": "../../kernel/dimension"
     },
     {
+      "path": "../../kernel/instance"
+    },
+    {
       "path": "../../kernel/store"
     },
     {

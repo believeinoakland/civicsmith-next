@@ -1,10 +1,12 @@
 # `intake/sources` split (119 KB, branch `claude/p11-arrivals`)
 
+> **Three pieces, not two:** the locking of a copy's source part stands above both in `intake/source-parts`, which is written, not moved. The contracts are in [`contracts/`](contracts/), and they hold where this drawing says otherwise: `inbox` 67 KB, `sources` 87 (90 bound to its code), `source-parts` 22. What each promises beyond this drawing, and the jobs that go before the code: [`w5-sources-contracts.md`](../port/owed/w5-sources-contracts.md).
+
 > **Moved, not written anew** (item 530, 24 December 2026): pull request 406 changes a package on `main` and rebuilds none. It rests on capture as pull request 400 had it; the capture it will stand on is written anew, behind the contracts drawn in [`capture.md`](capture.md).
 
 > **Mended on reading all the drawings together, 24 December 2026.** The present binding is counted with `inbox`, but its names are not: `SOURCES_PACKAGE`, `Sources`, `SourcesStart` and `startSources` stay with `intake/sources`, and `inbox` writes its own under its own name.
 
-> **To be taken in by the contract job** (item 556, 25 December 2026, Bob): a source's records go into a team's *complete* copy, locked with the passphrases of the members who may see them, and can be opened after it is put back; what shows a document genuine and paid marks go into both kinds of copy. `m99y27` no longer says "never exported". Both pieces keep such rows. It adds promises to `intake/sources`, which stands at 76 KB: measure it.
+> **Taken in by the contract job** (item 556, 25 December 2026, Bob): a source's records go into a team's *complete* copy, locked with the passphrases of the members who may see them, and can be opened after it is put back; what shows a document genuine and paid marks go into both kinds of copy. `m99y27` no longer says "never exported". Both pieces keep such rows. It added some 22 KB, and so the third piece.
 
 **In short**
 - Yes, it can be cut: two packages of about 55 and 76 KB.

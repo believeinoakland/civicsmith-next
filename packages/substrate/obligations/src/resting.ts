@@ -19,7 +19,7 @@ import { clauseAt } from "@civicsmith/substrate-contracts";
 import { factsOutside } from "@civicsmith/substrate-money";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { ObligationFields, Obligations, ObligationsProposal, OccurrenceTrigger } from "../contract.ts";
-import { passagesCited } from "./fields.ts";
+import { normsBeside, passagesCited } from "./fields.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
 import { MATCH, OBLIGATION, PROPOSAL, TRANSITION, USE_LINK, VERSION } from "./tables.ts";
@@ -57,9 +57,7 @@ class Outside {
     const { source, matter } = fields;
     const bundles: (string | null)[] = [
       source.kind === "norm" || source.kind === "court" ? source.norm : null,
-      fields.commitsTo,
-      fields.reviews,
-      fields.delegation?.norm ?? null,
+      ...normsBeside(fields),
       matter !== null && "document" in matter ? matter.document : null,
       ...passagesCited(fields).map((one) => one.document),
     ];

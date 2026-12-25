@@ -1,4 +1,4 @@
-// The consumer that removes the words written on a document that capture expunged. It reads capture's feed by a position
+// The consumer that removes the words written on a document expunged. It reads the feed of `intake/withholding` by a position
 // of its own, does a piece before it marks it done, and may be stopped at any instant or run twice.
 import type { CaptureFeedPosition } from "@civicsmith/intake-capture";
 import { documentsGone } from "@civicsmith/intake-withholding";
@@ -17,18 +17,18 @@ const after = (state: State): CaptureFeedPosition | null => {
   const held = state.kept(FEED);
   return held === null ? null : (Number(held) as CaptureFeedPosition);
 };
-const isOwed = (state: State): boolean => documentsGone(state.given.capturing, after(state), 1).gone.length > 0;
+const isOwed = (state: State): boolean => documentsGone(state.given.withholding, after(state), 1).gone.length > 0;
 
 export const goneConsumer = (state: State): ConsumerSpec => ({
   name: "notes-gone",
-  // After the packages whose feeds it reads: capture's consumers come before it.
+  // After the packages whose feeds it reads: intake's consumers come before it.
   phase: must(parsePhase(6), "the phase"),
   // Both are asked afresh from what is held, never remembered; with nothing owed it wants no alarm.
   wake: (now: Instant) => (isOwed(state) ? now : null),
   due: () => (isOwed(state) ? "every_firing" : null),
   holdsItself: false,
   async run() {
-    const { gone } = documentsGone(state.given.capturing, after(state), BATCH);
+    const { gone } = documentsGone(state.given.withholding, after(state), BATCH);
     for (const one of gone) {
       const over = { form: "bundle", bundle: one.document } as const;
       const done = await askHold(state.given.store, over, (hold) =>

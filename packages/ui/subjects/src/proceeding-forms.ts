@@ -1,7 +1,7 @@
 // What a member records of a proceeding: entering it from its caption, or correcting that; a party in its role; following
 // its register, or giving a copy of one that needs an account; and what a decision makes of a law or rule.
 
-import { codeWord, type WordKey } from "@civicsmith/edge-words";
+import { codeWord } from "@civicsmith/edge-words";
 import type { FollowSettings } from "@civicsmith/slice-follow-readings";
 import type { Follow } from "@civicsmith/slice-following";
 import type { LinkKind, ProceedingFacet } from "@civicsmith/substrate-judgments";
@@ -11,6 +11,7 @@ import {
   called,
   field,
   form,
+  type Given,
   identifier,
   layout,
   link,
@@ -30,6 +31,7 @@ import { chooseSource, chooseWhom, NOWHERE } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, ELSEWHERE, inLine, note, proceedingAt } from "./parts.ts";
 import { everyField, isEvery, settings } from "./person-follow.ts";
+import { chooseKind, kindKept } from "./proceeding-kinds.ts";
 import { FORUMS, type Judged, type ProceedingView, recorded, registerIn, type WhomKey } from "./proceeding-page.ts";
 
 const menu = (name: string, label: Phrase, one: readonly Choice[], help?: Phrase): View =>
@@ -57,19 +59,6 @@ const whomIn = ({ memory, remember, readings }: ProceedingView, key: WhomKey, la
   });
 
 // ---- entering it ----
-
-/** The kinds of proceeding that places commonly have, by the names their rules use; the team's places settle which hold. */
-const KINDS: Readonly<Record<string, WordKey>> = {
-  civil: "screen.proceeding.kind-civil",
-  writ: "screen.proceeding.kind-writ",
-  appeal: "screen.proceeding.kind-appeal",
-  complaint: "screen.proceeding.kind-complaint",
-};
-/** What kind of proceeding it is, in words, or by its place's own name for it. */
-export const kindSaid = (kind: string): View => {
-  const word = KINDS[kind];
-  return word === undefined ? called(kind) : said(word);
-};
 
 /** Entering a new proceeding by a name: its court, number and the rest are entered on its own page, which then opens. */
 export const newProceeding = ({ memory, remember, go }: ProceedingView): View => {
@@ -104,10 +93,10 @@ export const newProceeding = ({ memory, remember, go }: ProceedingView): View =>
 export function registering(view: ProceedingView, proceeding: string, facet: ProceedingFacet | null): View {
   const { memory, remember } = view;
   const { made } = memory;
-  const args = ({ typed, reason }: { readonly typed: (name: string) => string; readonly reason: string }) => {
-    const [number, kind, description] = ["number", "kind", "description"].map((name) =>
-      typed(`${name}-${made}`).trim(),
-    );
+  const kinds = atTimes(view.readings.kinds);
+  const args = ({ typed, reason }: Pick<Given, "typed" | "reason">) => {
+    const [number, description] = ["number", "description"].map((name) => typed(`${name}-${made}`).trim());
+    const kind = memory.kind ?? kindKept(facet, kinds);
     const forum = memory.whom.forum.chosen?.id ?? facet?.forum;
     if (forum === undefined) return { missing: "screen.proceeding.forum-needed" } as const;
     if (!number) return { missing: "screen.proceeding.number-needed" } as const;
@@ -138,14 +127,7 @@ export function registering(view: ProceedingView, proceeding: string, facet: Pro
       facet === null ? "screen.proceeding.forum-help" : "screen.proceeding.forum-stays",
     ),
     field({ name: `number-${made}`, label: "screen.proceeding.number", takes: "line", ...starts(facet?.number) }),
-    field({
-      name: `kind-${made}`,
-      label: "screen.proceeding.kind",
-      help: "screen.proceeding.kind-help",
-      takes: "line",
-      suggests: Object.entries(KINDS).map(([value, words]) => ({ value, words: said(words) })),
-      ...starts(facet?.kind),
-    }),
+    chooseKind(view, facet, kinds, memory.kind, (kind) => remember({ kind })),
     field({
       name: `description-${made}`,
       label: "screen.proceeding.label",

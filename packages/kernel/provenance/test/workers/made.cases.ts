@@ -20,6 +20,7 @@ import {
   type Captured,
   capture,
   createDocument,
+  damaged,
   digest,
   direct,
   id,
@@ -168,11 +169,21 @@ export const Cases = casesObject({
       { by: actor("bo"), at: page.receipt.at },
     ])
       refusedWith(file(w, "seal", partOf(page, { pageArrival })), "parent_unregistered", "no such arrival");
-    value(receive(w, bytes, page.document, signedIn, w.ctx.bo));
-    assert.equal(file(w, "seal", partOf(later)).ok, true, "two at one instant, made alike");
-    const open = direct(PAGE, undefined, { onBehalfOf: actor("bo") });
-    value(receive(w, bytes, page.document, open, w.ctx.bo));
-    refusedWith(file(w, "crest", partOf(later)), "parent_unregistered", "signed in or not cannot be told");
+    // One that comes in the same millisecond has an instant of its own, so each part has its own page's fetch.
+    const open = value(
+      receive(w, bytes, page.document, direct(PAGE, undefined, { onBehalfOf: actor("bo") }), w.ctx.bo),
+    );
+    assert.equal(Date.parse(open.at), Date.parse(later.receipt.at) + 1);
+    assert.equal(value(file(w, "seal", partOf(later))).fetch?.signedInAs, "member");
+    assert.equal(value(file(w, "crest", partOf({ ...page, receipt: open }))).fetch?.signedInAs, null);
+    // Of a row beside it at one instant, which nothing writes any more.
+    const [name] = [
+      ...w.state.storage.sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%provenance%receipts'"),
+    ];
+    const [row] = [...w.state.storage.sql.exec(`SELECT * FROM "${String(name?.name)}" WHERE at = '${open.at}'`)];
+    const { write_order: _, ...held } = row as Record<string, string | number | null>;
+    damaged(w, "receipts", { ...held, seq: 1000, at: later.receipt.at });
+    refusedWith(file(w, "shield", partOf(later)), "parent_unregistered", "signed in or not cannot be told");
   },
 
   // canon:wtjztg — The evidence stays shared, with named exceptions

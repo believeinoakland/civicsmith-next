@@ -10,7 +10,7 @@ import {
 } from "@civicsmith/slice-contradiction";
 import { CONTRADICTION_ITEMS, CONTRADICTION_WORK, flagCandidate } from "@civicsmith/slice-contradiction-acts";
 import { acquiringOf } from "./intake-acquisition.ts";
-import { capturingOf } from "./intake-capture.ts";
+import { capturingOf, reviewingOf, withholdingOf } from "./intake-capture.ts";
 import { dimensionOf } from "./kernel-dimension.ts";
 import { contentsOf } from "./slice-content.ts";
 import { inquiriesOf } from "./slice-inquiry.ts";
@@ -50,8 +50,8 @@ export const contradictionsOf = starter("slice-contradiction", (w) => {
     }),
   );
   if (w.resting.includes(CONTRADICTION_PACKAGE.name))
-    value(registerRestingReader(capturingOf(w), CONTRADICTION_PACKAGE.name, restingReader(contradictions)));
-  value(registerContested(capturingOf(w), contestedReader(contradictions)));
+    value(registerRestingReader(withholdingOf(w), CONTRADICTION_PACKAGE.name, restingReader(contradictions)));
+  value(registerContested(reviewingOf(w), contestedReader(contradictions)));
   return contradictions;
 });
 

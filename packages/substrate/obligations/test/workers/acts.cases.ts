@@ -427,6 +427,66 @@ export const Cases = casesObject({
     assert.ok(!JSON.stringify(read).includes("1,000"));
   },
 
+  // canon:f1g411 — Every due date carries its basis kind from the start
+  // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
+  "a day is held as law's only where a law or an order states it, never by a contract's clause alone, as a report's only under a recommendation, and as a contract's only under a clause":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const n = await norm(w);
+      const order = await norm(w, { kind: "court", citation: "In re Harbour, 2025" });
+      const policy = await norm(w, { kind: "policy", citation: "Clerk's policy 4" });
+      const { contract, clause } = await contractClause(w);
+      const passage = page(captured(w));
+      const law = { basis: "rule", statedBy: "law", norm: null, date: day("2026-04-01"), cites: passage };
+      const report = { basis: "commitment", statedBy: "report", date: day("2026-04-01"), cites: passage };
+      const under = {
+        order: { kind: "court", norm: order.id, path: null },
+        bylaw: { kind: "norm", norm: n.id, path: null },
+        policy: { kind: "norm", norm: policy.id, path: null },
+        clause: { kind: "clause", clause, contract },
+        recommendation: { kind: "recommendation", cites: passage, by: null },
+        practice: { kind: "practice", statement: "it replies", cites: [passage] },
+      };
+      const declare = (source: unknown, due: unknown) =>
+        act(w, declareObligation, { fields: fields(clerk, n, { source, due }), clause: CLAUSE });
+      const taken = async (due: unknown) => {
+        const out: string[] = [];
+        for (const [name, source] of Object.entries(under)) {
+          const answer = await declare(source, due);
+          if (answer.ok) out.push(name);
+          else refusedWith(answer, "stated_day_refused", name);
+        }
+        return out;
+      };
+      assert.deepEqual([await taken(law), await taken(report)], [["order", "bylaw"], ["recommendation"]]);
+      assert.deepEqual(await taken({ ...report, statedBy: "contract" }), ["clause"]);
+      // A law that is named may state the day of any duty: a contract's, or the reply to a report.
+      assert.deepEqual(await taken({ ...law, norm: order.id }), Object.keys(under));
+      assert.deepEqual(await taken({ ...law, norm: policy.id }), []);
+      refusedWith(await declare(under.clause, { ...law, norm: "STD-2026-nothing" }), "norm_unknown");
+      refusedWith(await declare(under.recommendation, { ...report, statedBy: "law" }), "arguments_malformed");
+      const id = value(await declare(under.order, law)).written.obligation;
+      const revise = (changes: unknown) => act(w, reviseObligation, { obligation: id, changes, reason: "read again" });
+      refusedWith(await revise({ source: under.clause }), "stated_day_refused");
+      value(await revise({ source: under.clause, due: { ...report, statedBy: "contract" } }));
+    },
+
+  // canon:f1g411 — Every due date carries its basis kind from the start
+  // canon:0ek1dp — A commitment's amount is a money fact that an obligation cites; an obligation never holds an amount
+  "a lead given as an amount of business days is held, being no amount of money": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const due = { basis: "dependency", lead: { amount: 3, count: "business" }, why: "before the vote" };
+    const id = await declared(w, fields(clerk, await norm(w), { due }));
+    assert.deepEqual((await looked(w, readObligation, { obligation: id, at: "2026-03-01" })).fields.due, due);
+    const paid = { ...due, lead: 3, total: "$5" };
+    refusedWith(
+      await act(w, declareObligation, { fields: fields(clerk, await norm(w), { due: paid }), clause: CLAUSE }),
+      "amount_held",
+    );
+  },
+
   "a revision holds the next version, checked again, every earlier kept": async (s) => {
     const w = await world(s);
     const clerk = await entity(w);

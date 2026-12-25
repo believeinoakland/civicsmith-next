@@ -158,8 +158,8 @@ export function interestMandate(state: FollowingState, ctx: CallContext, interes
   if (whyNot(state, stated).some((why) => why === "project_deactivated")) return null;
   return {
     member: stated.behind.member as Actor,
-    covers: (address, reached) =>
-      !isClosed(state, address) && asked(() => interests.covers(stated.interest, address, reached)) === true,
+    covers: (address, ...how) =>
+      !isClosed(state, address) && asked(() => interests.covers(stated.interest, address, ...how)) === true,
     finishes: false,
     directsLogin: () => false,
   };

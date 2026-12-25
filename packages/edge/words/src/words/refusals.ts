@@ -466,6 +466,10 @@ export const REFUSALS = {
     "There is no request or watch in force that asks for this fetch.",
     "Open the request or watch to see whether it has ended.",
   ],
+  address_in_confidence: [
+    "Only a confidential document holds that address, so visiting it could tell its owner who has the document.",
+    "Decide yourself whether to capture it.",
+  ],
   address_malformed: ["That is not a web address.", "Check the address and enter it again."],
   address_not_covered: ["The request or watch does not name that address.", "Add the address to it first."],
   address_not_https: [
@@ -475,6 +479,10 @@ export const REFUSALS = {
   address_not_public: [
     "That address is not one anybody could open: it names no public site, or carries a sign-in name or password.",
     "Use the page's public address.",
+  ],
+  address_undirected: [
+    "Only you showed the assistant that address, so it may read the page there and not capture it.",
+    "Capture it yourself.",
   ],
   appetite_malformed: [
     "The figure is not above zero, or is higher than Civicsmith lets a site be asked.",
@@ -537,6 +545,10 @@ export const REFUSALS = {
   unattended_paused: [
     "Fetching on its own is paused for your team.",
     "You can still fetch it yourself. An administrator can let fetching go on.",
+  ],
+  varied_spent: [
+    "The assistant has already tried as many addresses made by changing one it found as it may.",
+    "Capture the address yourself, if you think it leads somewhere.",
   ],
   file_unknown: ["The document has no such file.", "Open the document to see its files."],
   hold_released: ["This hold has already been released, or has ended.", "There is nothing more to do."],
@@ -2328,6 +2340,10 @@ export const REFUSALS = {
     "Name who can.",
   ],
   exception_unknown: ["This duty has no such exception now.", "Open the duty to see its exceptions."],
+  stated_day_refused: [
+    "A day is the law's only where a law or an order states it, a report's only where the duty comes of a report's recommendation, and a contract's only where it comes of a clause.",
+    "Name the law or the order that states the day, or say whose day it is.",
+  ],
   matters_over: ["There are too many matters in one request.", "Choose fewer, up to 200."],
   not_a_pay_obligation: ["This is not a duty to pay, so no payments are matched to it.", "Choose a duty to pay."],
   not_a_power: ["This is not a power, something an office may choose to do.", "Choose a power."],
