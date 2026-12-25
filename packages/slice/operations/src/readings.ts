@@ -5,7 +5,7 @@ import type { Found, Operating } from "../contract.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { heldAct } from "./sight.ts";
 import { OperationsState, runIn, setReached } from "./state.ts";
-import { LOOK, NEWS, REACHED, RUN, RUN_LINK, RUN_PAGE, TABLES } from "./tables.ts";
+import { LOOK, NEWS, REACHED, TABLES } from "./tables.ts";
 import { written } from "./values.ts";
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -45,12 +45,6 @@ export function operationsRebuild(operating: Operating): OwnerRebuild {
           if (act !== null) noteTurn(state.hold(act.kind), tx, act, { turn: "put_off", next: state.instant() });
         }
         runIn(tx, sql`UPDATE ${LOOK} SET check_ms = ${now} WHERE settled = 0`);
-        runIn(
-          tx,
-          sql`UPDATE ${RUN_PAGE} SET read = 'not_reached' WHERE read = 'waiting' AND document IS NULL AND EXISTS (SELECT 1 FROM ${RUN} r WHERE r.sweep = ${RUN_PAGE}.sweep AND r.n = ${RUN_PAGE}.n AND r.ended IS NULL)`,
-        );
-        runIn(tx, sql`UPDATE ${RUN_LINK} SET state = 'fetched' WHERE state = 'waiting'`);
-        runIn(tx, sql`UPDATE ${RUN} SET check_ms = ${now} WHERE ended IS NULL`);
       });
       return null;
     },

@@ -8,7 +8,7 @@
         "$TURBO_ROOT$/tools/clock/src/**",
         "$TURBO_ROOT$/tools/world-acquisition/src/**",
         "$TURBO_ROOT$/tools/world-capture/src/**",
-        "!test/**/{judging,looking,matching,sweeping,watching}.{test,cases}.ts"
+        "!test/**/{judging,looking,watching}.{test,cases}.ts"
       ]
     },
     "test:judging": {
@@ -19,18 +19,7 @@
         "$TURBO_ROOT$/tools/world-acquisition/src/**",
         "$TURBO_ROOT$/tools/world-capture/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{closing,declared,enduring,explaining,expunging,looking,matching,operations,proposing,rebuilt,requesting,resting,schedule,shapes,standing,sweeping,telling,term,watching}.{test,cases}.ts"
-      ]
-    },
-    "test:sweeping": {
-      "dependsOn": ["beneath"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tools/clock/src/**",
-        "$TURBO_ROOT$/tools/world-acquisition/src/**",
-        "$TURBO_ROOT$/tools/world-capture/src/**",
-        "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{closing,declared,enduring,explaining,expunging,judging,looking,matching,operations,proposing,rebuilt,requesting,resting,schedule,shapes,standing,telling,term,watching}.{test,cases}.ts"
+        "!test/**/{closing,declared,enduring,explaining,expunging,looking,operations,rebuilt,requesting,resting,schedule,shapes,standing,telling,watching}.{test,cases}.ts"
       ]
     },
     "test:looking": {
@@ -41,18 +30,7 @@
         "$TURBO_ROOT$/tools/world-acquisition/src/**",
         "$TURBO_ROOT$/tools/world-capture/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{closing,declared,enduring,explaining,expunging,judging,matching,operations,proposing,rebuilt,requesting,resting,schedule,shapes,standing,sweeping,telling,term,watching}.{test,cases}.ts"
-      ]
-    },
-    "test:matching": {
-      "dependsOn": ["beneath"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tools/clock/src/**",
-        "$TURBO_ROOT$/tools/world-acquisition/src/**",
-        "$TURBO_ROOT$/tools/world-capture/src/**",
-        "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{closing,declared,enduring,explaining,expunging,judging,looking,operations,proposing,rebuilt,requesting,resting,schedule,shapes,standing,sweeping,telling,term,watching}.{test,cases}.ts"
+        "!test/**/{closing,declared,enduring,explaining,expunging,judging,operations,rebuilt,requesting,resting,schedule,shapes,standing,telling,watching}.{test,cases}.ts"
       ]
     },
     "test:watching": {
@@ -63,7 +41,7 @@
         "$TURBO_ROOT$/tools/world-acquisition/src/**",
         "$TURBO_ROOT$/tools/world-capture/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{closing,declared,enduring,explaining,expunging,judging,looking,matching,operations,proposing,rebuilt,requesting,resting,schedule,shapes,standing,sweeping,telling,term}.{test,cases}.ts"
+        "!test/**/{closing,declared,enduring,explaining,expunging,judging,looking,operations,rebuilt,requesting,resting,schedule,shapes,standing,telling}.{test,cases}.ts"
       ]
     }
   }

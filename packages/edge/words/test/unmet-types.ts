@@ -1263,7 +1263,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/operations": {
     starting: ["RegistrationRefused"],
     names: ["OperationsConsumer"],
-    between_packages: ["StoppedByMember"],
+    between_packages: ["AddressCame", "FoundCounts", "StoppedByMember", "WatchOrRequest"],
+  },
+  "slice/sweeps": {
+    starting: ["RegistrationRefused"],
+    names: ["SweepsConsumer"],
   },
   "slice/standing-acts": {
     starting: ["RegistrationRefused", "SlotFilled"],

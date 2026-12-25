@@ -110,6 +110,7 @@ import {
   standingActsRebuild,
 } from "@civicsmith/slice-standing-acts";
 import { STEPS_PACKAGE, STEPS_READINGS } from "@civicsmith/slice-steps";
+import { SWEEPS_PACKAGE, SWEEPS_READINGS, type Sweeps, sweepsRebuild } from "@civicsmith/slice-sweeps";
 import { WEB_SEARCH_PACKAGE, WEB_SEARCH_READINGS } from "@civicsmith/slice-web-search";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
 import { CALENDAR_PACKAGE, CALENDAR_READINGS, type Calendar, calendarRebuild } from "@civicsmith/substrate-calendar";
@@ -199,6 +200,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   STEPS_PACKAGE,
   STANDING_ACTS_PACKAGE,
   OPERATIONS_PACKAGE,
+  SWEEPS_PACKAGE,
   FOLLOWING_PACKAGE,
   REGISTERS_PACKAGE,
   FIND_PACKAGE,
@@ -273,6 +275,7 @@ export const READINGS: readonly OwnerReadings[] = [
   STEPS_READINGS,
   STANDING_ACTS_READINGS,
   OPERATIONS_READINGS,
+  SWEEPS_READINGS,
   FOLLOWING_READINGS,
   REGISTERS_READINGS,
   IMPORT_READINGS,
@@ -358,6 +361,7 @@ export const rebuildsOf = (made: {
   readonly guides: Guides;
   readonly acts: StandingActs;
   readonly operating: Operating;
+  readonly sweeping: Sweeps;
   readonly following: Following;
   readonly registers: Registers;
   readonly finding: Finding;
@@ -382,6 +386,7 @@ export const rebuildsOf = (made: {
   guidesRebuild(made.guides),
   standingActsRebuild(made.acts),
   operationsRebuild(made.operating),
+  sweepsRebuild(made.sweeping),
   followingRebuild(made.following),
   registersRebuild(made.registers),
   findRebuild(made.finding),
