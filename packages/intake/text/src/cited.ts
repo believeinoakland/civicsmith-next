@@ -19,7 +19,7 @@ import { accept, refuse } from "./values.ts";
 /** What is known of the document a text is of, but for the pictures on its pages, which their accounts have. A text that
  *  nobody finished has what its reader told as it went. */
 // canon:2j973e — A container's extents have three states, and are never zero
-function factsKept(state: State, body: Body): DocumentFacts {
+export function factsKept(state: State, body: Body): DocumentFacts {
   const end = says(state, body, "structureEnd") as { readonly facts: DocumentFacts } | null;
   const kept = says(state, body, "facts") ?? end?.facts ?? null;
   if (kept !== null) return { ...kept, pages: kept.pages ?? body.pages, pageImages: null };

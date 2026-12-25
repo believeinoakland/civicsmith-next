@@ -29,7 +29,7 @@ import {
 } from "./held.ts";
 import { counted, tierOf } from "./missing.ts";
 import { placePictures, settlePictures } from "./pictures.ts";
-import { landUnits, pagesOf, pagesWithout, statedBy } from "./pieces.ts";
+import { landUnits, pagesOf, pagesWithout, sayTried, statedBy } from "./pieces.ts";
 import type { Body, State, Writing } from "./state.ts";
 import { BODY, PAGE, PAGE_PAST, READING, SAYS } from "./tables.ts";
 import { packed, promised, unpacked } from "./values.ts";
@@ -149,10 +149,12 @@ function endPieceInPlace(w: Writing, { body, reading }: Landing, given: C.PieceG
     [...(says(state, body, "stated") ?? []), ...stated].map((one) => [one.kept.record.page, one]),
   );
   if (waiting.size > 0) say(w, body, "stated", [...waiting.values()]);
-  for (const { page, producers, chars, unread } of stated.map(({ kept }) => kept.record)) {
+  sayTried(w, body, piece);
+  for (const { page, producers, chars } of stated.map(({ kept }) => kept.record))
     w.run(
       sql`INSERT OR REPLACE INTO ${PAGE_PAST} (reading, page, document, producers, chars, digest) VALUES (${reading}, ${page}, ${w.document}, ${packed(producers)}, ${chars}, NULL)`,
     );
+  for (const { unread } of [...stated.map(({ kept }) => kept.record), ...piece.stood]) {
     const why = packed({ why: "reader-failed", code: unread ?? "nothing-read" });
     w.run(sql`UPDATE ${READING.held} SET why = coalesce(why, ${why}) WHERE reading = ${reading}`);
   }
@@ -176,7 +178,7 @@ function landStated(w: Writing, body: Body, earlier: C.ReadingId, stated: readon
   w.run(sql`UPDATE ${READING.held} SET counts = ${packed(counts)} WHERE reading = ${body.reading}`);
 }
 const forgetStated = (w: Writing, body: Body): void =>
-  void w.run(sql`DELETE FROM ${SAYS.held} WHERE body = ${body.body} AND what = 'stated'`);
+  void w.run(sql`DELETE FROM ${SAYS.held} WHERE body = ${body.body} AND what IN ('stated', 'tried')`);
 
 // ---- the counts ----
 
@@ -231,6 +233,7 @@ function attemptedInPlace(
   provenance: ReadingProvenance | null,
 ): void {
   const { state } = w;
+  const producers = packed(says(state, body, "tried") ?? []);
   forgetStated(w, body);
   const [row] = w.run(sql`SELECT why, counts FROM ${READING.held} WHERE reading = ${reading}`);
   const counts =
@@ -239,10 +242,6 @@ function attemptedInPlace(
       : { ...finished.counters, written: 0 };
   const stated = finished?.stated ?? cut;
   const why = stated !== null ? packed(stated) : (row?.why ?? packed({ why: "reader-ended" }));
-  const tried = pastPages(state, reading).flatMap(({ producers }) =>
-    (unpacked(String(producers)) as unknown[]).map(packed),
-  );
-  const producers = `[${[...new Set(tried)].join(",")}]`;
   // One that gave no word, and that nobody finished, leaves the text it was to read again as it is.
   const stood = toCompare(state, body);
   const compared = packed(compareProvenance(stood, provenance ?? stood));

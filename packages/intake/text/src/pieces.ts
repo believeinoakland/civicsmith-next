@@ -1,13 +1,13 @@
 // The units of one piece of a reading, as a batch of them lands, whichever text they land in.
 import type { Extent } from "@civicsmith/found-passages";
-import type { PageRecord, ReadingPiece } from "@civicsmith/found-reading";
+import type { PageProducer, PageRecord, ReadingPiece } from "@civicsmith/found-reading";
 import { sql } from "@civicsmith/kernel-store";
 import type { PieceGiven } from "../contract.ts";
 import { dropUnits } from "./clearing.ts";
-import { type Missed, type PageStated, type UnitKept, writePage, writeUnits } from "./held.ts";
+import { type Missed, type PageStated, say, says, type UnitKept, writePage, writeUnits } from "./held.ts";
 import type { Body, Writing } from "./state.ts";
 import { NUMBERED } from "./tables.ts";
-import { promised } from "./values.ts";
+import { packed, promised } from "./values.ts";
 
 /** The page a unit is of, `null` in a document without pages. */
 const pageOfUnit = (place: Extent): number | null => (place.kind === "pdf-page" ? place.page : null);
@@ -87,6 +87,16 @@ export function landWithout(w: Writing, body: Body, given: PieceGiven): void {
     dropUnits(w, body, kept.record.page);
     writePage(w, body, kept, lines);
   }
+}
+/** Keeps who a reading asked for the pages a piece speaks of, those asked for in vain among them. A page kept says who
+ *  an earlier one asked. */
+// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+export function sayTried(w: Writing, body: Body, { pages, kept, stood }: ReadingPiece): void {
+  if (pages.length + kept.length + stood.length === 0) return;
+  const said = says(w.state, body, "tried");
+  const tried = new Map<string, PageProducer>((said ?? []).map((one) => [packed(one), one]));
+  for (const { triedBy } of [...pages, ...stood]) for (const one of triedBy ?? []) tried.set(packed(one), one);
+  if (said === null || tried.size > said.length) say(w, body, "tried", [...tried.values()]);
 }
 /** What a piece's readers stated of the document's text. */
 export const statedBy = (piece: ReadingPiece): readonly Missed[] => [
