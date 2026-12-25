@@ -464,7 +464,7 @@ function compared({ memory, readings, remember }: MoneyView, all: readonly Row[]
               note("screen.money.compared-differ"),
               facts(
                 told.differs.map(({ dimension, a, b }) => [
-                  codeWord("money", dimension),
+                  codeWord("money-sums", dimension),
                   together(valueOf(a), called(" – "), valueOf(b)),
                 ]),
               ),
