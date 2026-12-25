@@ -88,7 +88,7 @@ export function expungeHistory(
   if (type === null || !visible(ctx.sight, reach.project, restrictionOf(reach, bundle))) {
     return refuse("bundle_unknown");
   }
-  if (!hold.pkg.types.has(type)) return refuse("type_not_owned");
+  if (hold.typeOf(type) === null) return refuse("type_not_owned");
   if (ctx.class !== "interface") return refuse("expunging_unauthored");
   if (reach.scope === "published" && !DELETES_EDITIONS.includes(ground.ground)) return refuse("editions_stand");
   const held = versionRows(reach, bundle, writerReader(hold.kernel));

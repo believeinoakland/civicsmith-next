@@ -25,7 +25,7 @@ import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { keepFeedKey, nextPosition } from "./positions.ts";
 import { PAGE_LIMIT } from "./reads.ts";
-import { rowKindOf, rowSeen } from "./row-kinds.ts";
+import { rowSeen } from "./row-kinds.ts";
 import {
   type BundleRow,
   bundleRow,
@@ -154,11 +154,10 @@ export function cascade(
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   const source = typeof event.source === "string" ? event.source : "";
-  const kind = rowKindOf(hold.kernel, source);
   const held =
     visible(ctx.sight, reach.project) &&
     (bundleSeen(hold, ctx.sight, source) !== null ||
-      (kind !== null && kind.owner === hold.pkg.name) ||
+      hold.kernel.declared.rowKind(source)?.owner === hold.owner ||
       rowSeen(hold.kernel, source, ctx) !== null);
   if (!held) return refuse("bundle_unknown");
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
@@ -184,7 +183,7 @@ export function recordReevaluation(
   const reach = writeReach(hold, tx, ctx);
   const live = liveOf(hold, reach, ctx, bundle);
   if (live === null) return refuse("bundle_unknown");
-  if (!hold.pkg.types.has(live.row.type)) return refuse("type_not_owned");
+  if (hold.typeOf(live.row.type) === null) return refuse("type_not_owned");
   if (live.row.flagAt === null) return refuse("not_flagged");
   if (base !== live.row.version) return refuse("base_stale", { live: live.row.version });
   if (!isOneSentence(note)) return refuse("reason_missing");
