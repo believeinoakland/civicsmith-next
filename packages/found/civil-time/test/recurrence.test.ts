@@ -1,6 +1,7 @@
 // Bounded recurrences and fiscal periods, in each profile's zone and on each profile's fiscal-year facts.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { combine, get, type ProfileId } from "@civicsmith/found-jurisdictions";
 import { day, edtf, expandRecurrence, first, fiscalPeriod, HFX, LA, minute, port } from "./support.ts";
 
 const ex = (rrule: string, dtstart: string, zone: string, from: string, to: string) => {
@@ -287,4 +288,22 @@ test("the fiscal period holding a date follows the body's fiscal year with its s
   bad.view.fiscal_year = [{ body: "Odd Body", start: "13-40", named_by: "start" }];
   const form = fiscalPeriod({ date: day("2026-10-05", HFX), body: "Odd Body", jurisdiction: bad });
   assert.deepEqual([form.code, form.why], ["fact_invalid", { code: "fiscal_year_form", fills: { body: "Odd Body" } }]);
+});
+
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+test("a body on whose fiscal year the profiles disagree is undetermined, and never given every body's; one that no profile names is", () => {
+  const HD = "Port Ellery Harbour District";
+  const held: any = get("test-port-ellery" as ProfileId);
+  const years = held.fiscal_year.map((f: any) => (f.body === HD ? { ...f, start: "02-01" } : f));
+  const j: any = combine([held, { ...held, id: "test-port-ellery-two", fiscal_year: years }]);
+  assert.deepEqual(period({ date: "2024-07-05", body: HD, jurisdiction: j }), {
+    undetermined: true,
+    code: "fact_withheld",
+    why: { code: "fiscal_year_withheld", fills: { body: HD, at: `fiscal_year[${HD}]` } },
+  });
+  assert.deepEqual(period({ date: "2024-07-05", body: "any body", jurisdiction: j }), {
+    label: "FY2024-25",
+    start: "2024-04-01",
+    end: "2025-03-31",
+  });
 });
