@@ -29,16 +29,21 @@ const legibleShare = (rated: Rated): number | null =>
 /** Whether what an engine read is partly legible: never said where it rated no word. */
 export const isPartlyLegible = (rated: Rated): boolean => (legibleShare(rated) ?? 1) < LEGIBLE_SHARE;
 
-/** What a page's record is made from: the page as merged; the producers of its text, in chain order; why it has none,
+/** What a page's record is made from: the page as merged; the producers of its text, in chain order; who was asked for it
+ *  and answered; why it has none,
  *  with a worker's refusal code; its pictures' regions; and the words an engine found and rated as read. */
 export interface PageRead {
   readonly page: LadderPage;
   readonly producers: readonly PageProducer[];
+  readonly triedBy: readonly PageProducer[];
   readonly unread: PageUnread | null;
   readonly refusal?: string | null;
   readonly pictures: readonly Rect[] | null;
   readonly legibility?: Rated;
 }
+
+/** Who was asked and answered, as a record says it. */
+export const answeredBy = (tried: readonly PageProducer[]): PageRecord["triedBy"] => (tried.length > 0 ? tried : null);
 
 /** Makes a page's record. A page of no glyph has no producer and no digest, whoever was asked for it. */
 // canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text
@@ -53,6 +58,7 @@ export async function pageRecord(read: PageRead): Promise<PageRecord> {
     chars: text.length,
     glyphs: count,
     textSha256: count > 0 ? await textSha256(text) : null,
+    triedBy: answeredBy(read.triedBy),
     marks: undetermined,
     unread: read.unread,
     refusal: read.refusal ?? null,

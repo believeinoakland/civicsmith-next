@@ -2,6 +2,7 @@
 // and an entity's page; sectors and seeded offices.
 import assert from "node:assert/strict";
 import { cascadesSetOff } from "@civicsmith/kernel-record";
+import type { EntityId } from "@civicsmith/substrate-entities";
 import { attest, chooseGoverning, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -12,6 +13,7 @@ import {
   type Line,
   linesOf,
   type OfficeState,
+  officeReadAs,
   officesAsHeld,
   readLine,
   recordLine,
@@ -654,6 +656,8 @@ export const Cases = casesObject({
       assert.deepEqual([corrected.latest?.correctedTo, corrected.readAs], [clerk, clerk]);
       const [first] = await held(other);
       assert.deepEqual([first?.latest?.correctedTo, first?.readAs], [named, clerk], "read as the last one leads to");
+      const readAs = (office: unknown) => officeReadAs(w.organisations, office as EntityId);
+      assert.deepEqual([other, named, clerk].map(readAs), [clerk, clerk, clerk], "one never corrected is read itself");
       const field = async (asked: ReturnType<typeof correct>) => {
         const answer = await asked;
         return answer.ok ? null : [answer.code, answer.facts];

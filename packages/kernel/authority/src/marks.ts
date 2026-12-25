@@ -10,6 +10,8 @@ import type {
   ProjectMarks,
   Remark,
   Stake,
+  StakeCopied,
+  StakeCopiedRegistered,
   StakeReader,
   StakeWatcher,
   StakeWatcherRegistered,
@@ -66,6 +68,18 @@ export function registerStakeWatcher(
   const auth = Authority.of(root);
   if (auth.stakes !== null) return refuse("stake_watcher_registered");
   auth.stakes = watcher;
+  return accept(true);
+}
+
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export function registerStakeCopied(
+  root: AuthorityRoot,
+  name: string,
+  empty: StakeCopied,
+): Outcome<true, StakeCopiedRegistered> {
+  const { stakeCopies } = Authority.of(root);
+  if (stakeCopies.has(name)) return refuse("stake_copied_registered");
+  stakeCopies.set(name, empty);
   return accept(true);
 }
 

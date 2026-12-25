@@ -14,6 +14,7 @@ const PLAIN = new Set([
   "content-stream-undecodable",
   "text-extraction-error",
   "title-undecodable",
+  "links-unread",
 ]);
 
 type Bare<N = Note> = N extends Note ? Omit<N, "textLost"> : never;
@@ -23,6 +24,7 @@ function toNote(s: string): Bare | null {
   if (PLAIN.has(s)) return { code: s } as Bare;
   const [code, a, b, c] = s.split(":");
   if (code === "pages-missing") return { code, missing: Number(a), declared: Number(b) };
+  if (code === "property-undecodable") return { code, property: a } as Bare;
   if (code === "flate-trailing-bytes") return { code, bytes: Number(a) };
   if (code === "over-bound") return { code, key: `limit.pdf.${a}` as BoundKey, size: Number(b), bound: Number(c) };
   if (code === "stream-over-bound") return { code, key: a as BoundKey };

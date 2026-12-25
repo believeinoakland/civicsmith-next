@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type ProfileId } from "@civicsmith/found-jurisdictions";
+import { partLocks } from "@civicsmith/found-part-locks";
 import { ATTESTATIONS_PACKAGE, ATTESTATIONS_READINGS, startAttestations } from "@civicsmith/intake-attestations";
 import { type Capturing, useJudged } from "@civicsmith/intake-capture";
 import {
@@ -19,6 +20,12 @@ import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-fi
 import { archiveEntries, beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments, type Reviewing } from "@civicsmith/intake-review";
+import {
+  SOURCE_PARTS_ITEMS,
+  SOURCE_PARTS_PACKAGE,
+  SOURCE_PARTS_READINGS,
+  startSourceParts,
+} from "@civicsmith/intake-source-parts";
 import { approveRedaction, redactDocument } from "@civicsmith/intake-withholding";
 import {
   AUTHORITY_PACKAGE,
@@ -44,6 +51,7 @@ import {
   startAuthority,
 } from "@civicsmith/kernel-authority";
 import {
+  awayCredentials,
   CREDENTIALS_PACKAGE,
   CREDENTIALS_READINGS,
   firstEntry,
@@ -63,7 +71,13 @@ import {
   writeDocument,
 } from "@civicsmith/kernel-grammar";
 import { INSTANCE_PACKAGE, INSTANCE_READINGS } from "@civicsmith/kernel-instance";
-import { lastDepartureReader, MEMBERS_PACKAGE, MEMBERS_READINGS, startMembers } from "@civicsmith/kernel-members";
+import {
+  activeMembersReader,
+  lastDepartureReader,
+  MEMBERS_PACKAGE,
+  MEMBERS_READINGS,
+  startMembers,
+} from "@civicsmith/kernel-members";
 import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
 import {
   admitCaller,
@@ -637,6 +651,19 @@ export async function whole(
       clock,
     }),
   );
+  const parts = value(
+    startSourceParts({
+      ...(await bound(SOURCE_PARTS_PACKAGE)),
+      scheduler: value(bindSchedulerPackage(scheduler, SOURCE_PARTS_PACKAGE)),
+      items: value(bindItemPackage(items, SOURCE_PARTS_PACKAGE.name, SOURCE_PARTS_ITEMS)),
+      away: awayCredentials(credentials.root),
+      activeMember: active,
+      activeMembers: activeMembersReader(members.root),
+      locks: partLocks(randomness),
+      clock,
+      randomness,
+    }),
+  );
   const restoring = value(
     startRestore({
       ...(await bound(RESTORE_PACKAGE)),
@@ -644,6 +671,7 @@ export async function whole(
       items: value(bindItemPackage(items, RESTORE_PACKAGE.name, RESTORE_ITEMS)),
       ...files,
       firstEntry: firstEntry(credentials.root, custodyReader(members.root)),
+      sourceParts: parts,
       clock,
     }),
   );
@@ -661,6 +689,7 @@ export async function whole(
     FETCH_READINGS,
     ATTESTATIONS_READINGS,
     ...CAPTURE_FAMILY_READINGS,
+    SOURCE_PARTS_READINGS,
     ENTITIES_READINGS,
     TIME_READINGS,
     BIAS_READINGS,

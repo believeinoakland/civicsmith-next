@@ -1668,6 +1668,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       restorer: kept(nameRestorer(bound.store, RESTORE_PACKAGE.name)),
       items: itemsOf(RESTORE_PACKAGE, RESTORE_ITEMS),
       firstEntry: firstEntry(credentials.root, common.custody),
+      sourceParts: parts,
     }),
   );
   kept(registerLeftOut(exporting, leadsLeftOut(looks)));

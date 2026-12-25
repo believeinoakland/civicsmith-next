@@ -38,14 +38,12 @@ test("a PDFDocEncoding title decodes each byte by that table (0x80 is a bullet, 
   );
 });
 
-test("no /Title, an empty, whitespace-only or non-string /Title has no title key and no note", async () => {
+test("no /Title, an empty, whitespace-only or null /Title has no title key and no note", async () => {
   for (const info of [
     "<< /Producer (W) >>",
     "<< /Title () >>",
     "<< /Title (   ) >>",
-    "<< /Title 12 >>",
-    "<< /Title /Name >>",
-    "<< /Title 99 0 R >>",
+    "<< /Title null >>",
     `<< /Title ${utf16("  ")} >>`,
     "<< /Title <FEFF> >>",
   ]) {
@@ -56,7 +54,7 @@ test("no /Title, an empty, whitespace-only or non-string /Title has no title key
   }
 });
 
-test("an undecodable title is no title and notes title-undecodable, nothing replaced", async () => {
+test("a title undecodable, not found or no text is no title and notes title-undecodable, nothing replaced", async () => {
   for (const info of [
     "<< /Title <FEFF004800> >>",
     "<< /Title <FEFFD83D> >>",
@@ -66,6 +64,9 @@ test("an undecodable title is no title and notes title-undecodable, nothing repl
     `<< /Title ${hex("a\x9fb")} >>`,
     `<< /Title ${hex("a\xadb")} >>`,
     `<< /Title ${hex("a\x01b")} >>`,
+    "<< /Title 12 >>",
+    "<< /Title /Name >>",
+    "<< /Title 99 0 R >>",
   ]) {
     const r = await read(info);
     assert.deepEqual(r.metadata, { source: "/Info" }, info);
@@ -102,4 +103,14 @@ test("never throws on a damaged /Info", async () => {
     const r = await read(info);
     assert.equal(r.ok, true, info);
   }
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("an author or a date that is there and cannot be given is noted by its name", async () => {
+  const r = await read("<< /Author /Clerk /CreationDate 99 0 R /ModDate 12 >>");
+  assert.deepEqual(r.metadata, { source: "/Info" });
+  assert.deepEqual(
+    r.notes.flatMap((note: any) => (note.code === "property-undecodable" ? [note.property] : [])),
+    ["author", "created", "modified"],
+  );
 });

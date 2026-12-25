@@ -383,7 +383,13 @@ test("control: readPdf's metadata, notes and keys are what pdfTitle leaves them"
   pdfTitle(IRS);
   const after = await readPdf(IRS);
   assert.deepEqual(Object.keys(after), Object.keys(before));
-  assert.deepEqual(after.metadata, { title: "2026 Form 1040-ES", source: "/Info" });
+  assert.deepEqual(after.metadata, {
+    title: "2026 Form 1040-ES",
+    author: "W:CAR:MP:FP",
+    created: "D:20260212061745-05'00'",
+    modified: "D:20260213072841-05'00'",
+    source: "/Info",
+  });
   assert.deepEqual(notesOf(after), notesOf(before));
   assert.equal(after.pages, 16);
   const hand = await readPdf(file("<< /Title (Housing Notice) >>", { xmp: packet(lang("XMP only title")) }));
