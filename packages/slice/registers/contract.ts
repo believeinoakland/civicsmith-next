@@ -89,7 +89,7 @@ import type {
 } from "@civicsmith/slice-follow-readings";
 import type { Following } from "@civicsmith/slice-following";
 import type { DemandKindUnlisted, KnownDemand, Looks } from "@civicsmith/slice-looks";
-import type { DayRefused, Operating, WatchEnd } from "@civicsmith/slice-operations";
+import type { DayRefused, WatchEnd } from "@civicsmith/slice-operations";
 import type {
   ActStanding,
   Behind,
@@ -99,6 +99,7 @@ import type {
   ProjectUnknown,
   ReasonMalformed,
   SlotFilled,
+  StandingActs,
 } from "@civicsmith/slice-standing-acts";
 import type { AsJson, Entities, EntityId, EntityUnknown, SpaceUnknown } from "@civicsmith/substrate-entities";
 import {
@@ -280,10 +281,11 @@ export type ListedReader = (view: View) => {
  *  (with `REGISTER_WORK`), the catalog of items (with `REGISTERS_ITEMS`) and sealed secrets (with `ALERT_KEY`); the
  *  handles of fetch, capture, gathering (by which a part of a register is kept), review (the documents held),
  *  withholding (a document that gives way to its copy, or is expunged), file safety, provenance, the log of looks,
- *  operations, content, following and entities; the reader of the active profiles' view, and of the registers they
- *  list; the team's time zone, `null` for none, when days are read in UTC; the readers of the contribute capability, of
- *  a caller's position in a project, of whether a member has joined one, of a project's owners, of whether it is active
- *  and of who is active; whether a kind of lawful demand is one the profiles list; the clock and the randomness. */
+ *  standing acts (which tells whether unattended fetching is paused), content, following and entities; the reader of
+ *  the active profiles' view, and of the registers they list; the team's time zone, `null` for none, when days are read
+ *  in UTC; the readers of the contribute capability, of a caller's position in a project, of whether a member has
+ *  joined one, of a project's owners, of whether it is active and of who is active; whether a kind of lawful demand is
+ *  one the profiles list; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type RegistersStart = {
   readonly store: PackageStore;
@@ -302,7 +304,7 @@ export type RegistersStart = {
   readonly safety: FileSafety;
   readonly provenance: Provenance;
   readonly looks: Looks;
-  readonly operating: Operating;
+  readonly acts: StandingActs;
   readonly contents: Contents;
   readonly following: Following;
   readonly entities: Entities;
