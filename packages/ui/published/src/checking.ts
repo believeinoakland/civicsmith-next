@@ -124,7 +124,7 @@ export function signatureSection(
     together(
       namesWithValues([
         ...(facts === null ? [] : [["screen.published.signed-by", credited(facts.publisher)] as const]),
-        ["screen.published.delivered", said(codeWord("publication", edition.delivered))],
+        ["screen.published.delivered", said(codeWord("public-docket", edition.delivered))],
         ["screen.published.signing-key", identifier(edition.key)],
         ["screen.published.text-digest", identifier(edition.sha256)],
       ]),
@@ -254,7 +254,7 @@ const answerOf = ({ edition }: CasePage, facts: Facts | null, page: FingerprintP
     (one) => "at" in one && one.at.case === edition.case && one.at.edition === edition.edition,
   );
   const held = here.filter((one) => !("fingerprintOnly" in one || "deletedBy" in one));
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   const gone = here.flatMap((one) => ("deletedBy" in one ? [one.deletedBy] : []))[0];
   const rests = facts === null ? null : restingOn(facts, page.sha256);
   const only = page.places.every((one) => "fingerprintOnly" in one);

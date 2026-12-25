@@ -219,6 +219,8 @@ test("a text that is not an entry is refused at the first field that is not as i
   body({ reason: " " }, "body.reason", BODIES.deletion[0]);
   at(entry(BODIES.deletion[0] as EntryBody, { edition: { through: 2 } }), "edition");
   body({ outcome: "won" }, "body.outcome", BODIES.outcome[0]);
+  const uncarried = { ...copy, carried: false, archived: "https://archive.example/1" };
+  body({ captured: uncarried }, "body.captured.archived", order);
   body({ order: { effect: "seal", parts: [] } }, "body.order.parts", order);
   body({ order: { effect: "seal", parts: [{ part: "file", edition: 1 }] } }, "body.order.parts[0].path", order);
   body({ order: { effect: "unseal", parts: null } }, "body.order.order", order);

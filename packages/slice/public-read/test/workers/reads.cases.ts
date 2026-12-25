@@ -14,8 +14,10 @@ import { canonicalJson, type Id, type JsonValue, sha256 } from "@civicsmith/kern
 import { readCaseDocument } from "@civicsmith/slice-case-document";
 import { type Material } from "@civicsmith/slice-case-facts";
 import { checkCaseDocument } from "@civicsmith/slice-case-judging";
+import { numbersOf, publicDocketRebuild } from "@civicsmith/slice-public-docket";
 import { caseFileOf, publishEdition, readyEdition } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { rebuilt } from "@civicsmith/workers-test/copies";
 import {
   type CasesPage,
   PUBLIC_PAGE_BYTES,
@@ -218,6 +220,26 @@ export const Cases = casesObject({
       assert.equal(sha256(text), first.document);
       assert.deepEqual(checkCaseDocument(value(readCaseDocument(text))), []);
     },
+
+  // canon:krb8v7 — A published case is revised only as a new edition
+  "in a copy put back a case, its docket and its feed are read as before, though its numbers aren't settled": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { of } = await published(w);
+    const read = async () => {
+      const one = await page(w, { at: "case", case: of, edition: null });
+      const docket = await page(w, { at: "docket", case: of, after: null });
+      const feed = await page(w, { at: "feed", case: of });
+      return [one.docketEntries, docket.entries, feed.entries];
+    };
+    const before = await read();
+    assert.equal(before[0], 2);
+    rebuilt(publicDocketRebuild(w.docket));
+    assert.equal(numbersOf(w.docket, of).numbers, "to_compare");
+    assert.deepEqual(await read(), before);
+  },
 
   // canon:681g39 — On the public page each finding opens with its role and the project's bar, then its grades against the bar
   // canon:5ph26k — A case has no strength of its own

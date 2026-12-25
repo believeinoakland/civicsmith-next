@@ -99,9 +99,11 @@ import type {
   EntryBody,
   EntryDay,
   EntryFrom,
+  EntryRef,
   EntryRefusal,
   FileNotCarried,
   KeyNotAccepted,
+  OtherForm,
   PublicDocket,
   SignatureRefused,
   TeamDiffers,
@@ -1299,7 +1301,9 @@ export type PrepareRefused =
   | TextMalformed;
 
 /** What an owner is told of an entry before they sign it: the editions it stamps; for an order, every edition of
- *  whatever case it withholds something from, `null` where that could not be worked out; whether it can never be taken
+ *  whatever case it withholds something from, `null` where that could not be worked out, every docket entry it
+ *  withholds, and the other fingerprints under which a document it names stands, which anyone can then see are of one
+ *  document (`OtherForm`); whether it can never be taken
  *  back, as a listing can and a withdrawal, an order, a deletion and standing given cannot; whether it answers a
  *  conflict whose other side not every member may see (`otherLimited`), so that nothing of that side belongs in its
  *  words, which nothing here can judge; and the persons in no public role whom the words the owner wrote may name, with
@@ -1312,6 +1316,8 @@ export type PrepareRefused =
 export type EntryTold = {
   readonly stamps: readonly EditionRef[];
   readonly reaches: readonly EditionRef[] | null;
+  readonly entries: readonly EntryRef[];
+  readonly otherForms: readonly OtherForm[];
   readonly final: boolean;
   readonly otherLimited: boolean;
   readonly persons: readonly PersonNamed[];

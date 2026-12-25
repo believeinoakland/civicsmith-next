@@ -1,6 +1,7 @@
 // Positions in this package's lists: which list, told by a digest of what was asked, then where the item stands in it.
-import { canonicalJson, type JsonValue, type Outcome, parseSha256, sha256 } from "@civicsmith/kernel-grammar";
-import type { PositionUnknown, PublishedList, PublishedPosition } from "../contract.ts";
+import { canonicalJson, type Id, type JsonValue, type Outcome, parseSha256, sha256 } from "@civicsmith/kernel-grammar";
+import type { EntryRef, PositionUnknown, PublishedPosition } from "@civicsmith/slice-public-docket";
+import type { PublishedList } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 
 /** The most items a page holds. */
@@ -8,11 +9,20 @@ const PAGE_MOST = 200;
 
 const tagOf = (list: PublishedList): string => sha256(canonicalJson(list as unknown as JsonValue)).slice(0, 16);
 
+/** An entry of the docket stands by its case and number. */
+export type EntryPlace = EntryRef;
 /** A document the findings rest on stands by its capture and its id; every other item, by a number. */
-export type Place = number | { readonly capture: string; readonly document: string };
+export type Place = number | { readonly capture: string; readonly document: string } | EntryPlace;
 
-const written = (place: Place): string =>
-  typeof place === "number" ? String(place) : `${place.capture}.${place.document}`;
+function written(place: Place): string {
+  if (typeof place === "number") return String(place);
+  return "entry" in place ? `${place.case}.${place.entry}` : `${place.capture}.${place.document}`;
+}
+
+const countOf = (text: string): number | null => {
+  const count = Number(text);
+  return Number.isSafeInteger(count) && count > 0 && String(count) === text ? count : null;
+};
 
 export const positionAt = (list: PublishedList, place: Place): PublishedPosition =>
   `${tagOf(list)}.${written(place)}` as PublishedPosition;
@@ -24,8 +34,11 @@ function placeIn(list: PublishedList, position: string): Place | null {
     return parseSha256(first).ok && second !== undefined && /^[A-Z]{2,}(?:-[a-z0-9]+){2,}$/.test(second)
       ? { capture: first, document: second }
       : null;
-  const place = Number(first);
-  return second === undefined && Number.isSafeInteger(place) && place > 0 && String(place) === first ? place : null;
+  if (list.of === "whereStands" && second !== undefined) {
+    const entry = countOf(second);
+    return entry !== null && /^CASE(?:-[a-z0-9]+){2,}$/.test(first) ? { case: first as Id<"CASE">, entry } : null;
+  }
+  return second === undefined ? countOf(first) : null;
 }
 
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only

@@ -298,6 +298,7 @@ export type Whole = Omit<World, "ctx" | "probe"> & {
   readonly stores: {
     readonly docs: { readonly store: PackageStore; readonly hold: RecordHold };
     readonly notes: { readonly store: ProjectScopes; readonly hold: RecordHold };
+    readonly docket: PackageStore;
     readonly publication: PackageStore;
   };
   readonly provenance: ReturnType<typeof provenanceOf>;
@@ -718,7 +719,7 @@ export async function whole(
     stranger,
     fired: async () => void (await fire(scheduler)),
     installed: () => void value(installClaim(members.root, ONE_TIME)),
-    stores: { docs, notes, publication: published.store },
+    stores: { docs, notes, docket: onTheDocket.store, publication: published.store },
     provenance,
     capturing: captureFamily.capturing,
     reviewing,
@@ -800,7 +801,8 @@ async function letter(w: Whole, ctx: CallContext, words: string, cites: readonly
   });
 }
 
-/** Holds an edition signed elsewhere, as publication's own tables hold one: what it says, and one docket entry. */
+/** Holds an edition signed elsewhere, as publication's own tables hold one, and one entry of its docket, as the docket's
+ *  do. */
 function edition(w: Whole, project: string, document: string, capture: Sha256Hex): void {
   const empty = { looks: [], levels: {} };
   const facts = {
@@ -860,21 +862,23 @@ function edition(w: Whole, project: string, document: string, capture: Sha256Hex
     ...{ format: "civicsmith-docket/1", team: TEAM, case: facts.case, entry: 1, previous: null, date: "2026-12-22" },
     ...{ edition: 1, body: { kind: "disclosure", shelf: "listed", says: "We learned more.", captured: null } },
   };
-  const texts = [signed, "a signature", "a manifest", "a complete edition", canonicalJson(entry as JsonValue)] as const;
-  const [document_, signature, manifest, complete_edition, said] = texts.map((text) => sha256(text)) as [
-    Sha256Hex,
+  const texts = [signed, "a signature", "a manifest", "a complete edition"] as const;
+  const [document_, signature, manifest, complete_edition] = texts.map((text) => sha256(text)) as [
     Sha256Hex,
     Sha256Hex,
     Sha256Hex,
     Sha256Hex,
   ];
+  const said = canonicalJson(entry as JsonValue);
+  const size = (text: string): number => new TextEncoder().encode(text).length;
+  const textRow = (text: string): readonly [string, Row] => {
+    const bytes = size(text);
+    return ["texts", { sha256: sha256(text), piece: 0, starts: 0, bytes, piece_sha256: sha256(text), text }];
+  };
   const at = "2026-12-22T09:30:00.000Z";
   const by = { case_id: facts.case, signing_key: "a key", published_at: at, delivered: "by_signer", signature };
-  const rows: readonly (readonly [string, Row])[] = [
-    ...texts.map((text): readonly [string, Row] => {
-      const bytes = new TextEncoder().encode(text).length;
-      return ["texts", { sha256: sha256(text), piece: 0, starts: 0, bytes, piece_sha256: sha256(text), text }];
-    }),
+  const ofTheEdition: readonly (readonly [string, Row])[] = [
+    ...texts.map(textRow),
     [
       "editions",
       {
@@ -883,23 +887,32 @@ function edition(w: Whole, project: string, document: string, capture: Sha256Hex
         ...{ manifest_bytes: "a manifest".length, complete_edition },
       },
     ],
+    ["signing_keys", { signing_key: "a key" }],
+  ];
+  const ofTheEntry: readonly (readonly [string, Row])[] = [
+    ...[said, "a signature"].map(textRow),
     [
       "entries",
       {
         ...by,
-        ...{ entry: 1, text_sha256: said, text_bytes: new TextEncoder().encode(texts[4]).length, date: "2026-12-22" },
-        ...{ kind: "disclosure", target: null, captured_sha256: null, captured_bytes: null },
+        ...{ entry: 1, text_sha256: sha256(said), text_bytes: size(said), date: "2026-12-22" },
+        ...{ kind: "disclosure", target: null, ground: null },
+        ...{ captured_document: null, captured_named: null, captured_sha256: null, captured_bytes: null },
       },
     ],
     ["signing_keys", { signing_key: "a key" }],
   ];
-  owned(w.stores.publication, (tx) => {
-    for (const [name, row] of rows) {
-      const table = PUBLICATION_PACKAGE.tables.find((one) => one.name === name);
-      assert.ok(table, name);
-      value(append(tx, table, row));
-    }
-  });
+  for (const [store, { tables }, rows] of [
+    [w.stores.publication, PUBLICATION_PACKAGE, ofTheEdition],
+    [w.stores.docket, PUBLIC_DOCKET_PACKAGE, ofTheEntry],
+  ] as const)
+    owned(store, (tx) => {
+      for (const [name, row] of rows) {
+        const table = tables.find((one) => one.name === name);
+        assert.ok(table, name);
+        value(append(tx, table, row));
+      }
+    });
 }
 
 /** An upload of a file somebody handed over, whose bytes are all given; answers it. */
@@ -1013,9 +1026,10 @@ export async function filled(
 
   const brought = await given(w, fay);
   edition(w, project, first.bundle, sha256("the lease of pier one"));
-  // Publishing is not called here, so what an edition's text gives is read by the package from the text.
-  const [publication] = w.rebuilds.filter(({ owner }) => owner === PUBLICATION_PACKAGE.name);
-  for (let after = publication?.rebuild(null) ?? null; after !== null; after = publication?.rebuild(after) ?? null);
+  // Publishing is not called here, so what the texts of an edition and an entry give is read by each package from them.
+  for (const { owner, rebuild } of w.rebuilds)
+    if (owner === PUBLICATION_PACKAGE.name || owner === PUBLIC_DOCKET_PACKAGE.name)
+      for (let after = rebuild(null); after !== null; after = rebuild(after));
   w.clock.advance(WEEK);
   await w.fired();
   const { entries } = value(

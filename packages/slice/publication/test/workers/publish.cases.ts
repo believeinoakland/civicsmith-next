@@ -12,6 +12,7 @@ import { hasFile, parseFileUpload } from "@civicsmith/kernel-store";
 import { type CaseDocument, writeCaseDocument } from "@civicsmith/slice-case-document";
 import { type CaseDay } from "@civicsmith/slice-case-facts";
 import { checkManifest } from "@civicsmith/slice-case-judging";
+import { type EditionsAsked, registerEditions, startPublicDocket } from "@civicsmith/slice-public-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   abandonCarrying,
@@ -50,10 +51,12 @@ import {
   carry,
   caseOf,
   clearing,
+  clearingEntry,
   contentLeg,
   DREDGING_Q,
   device,
   document,
+  entryOf,
   everyRow,
   file,
   finding,
@@ -73,7 +76,9 @@ import {
   PREPARED,
   PROJECT,
   publish,
+  REPLY,
   refused,
+  response,
   revised,
   sign,
   signed,
@@ -626,6 +631,14 @@ export const Cases = casesObject({
         },
         [{ key: "lease" }, { key: "dredging", role: "supporting" }],
       );
+      w.now.bytes.set("INFO-2026-0003-gate-photo", sha256("the photo itself"));
+      refused(
+        await clearing(w, doc),
+        "bytes_unknown",
+        { file: letter },
+        "nobody can tell what an order has against it",
+      );
+      w.now.bytes.set("INFO-2026-0005-letter", sha256("the letter itself"));
       const cleared = value(await clearing(w, doc));
       const owed = filesOwed(cleared).map((one) => one.sha256);
       assert.deepEqual([owed.includes(copy), owed.includes(photo), owed.includes(memo)], [true, false, false]);
@@ -826,6 +839,16 @@ export const Cases = casesObject({
     assert.throws(() => filesOwed(verified as unknown as ClearedEdition), TypeError);
     assert.throws(() => publishEdition(w.publication, cleared as unknown as ReadyEdition), TypeError);
     await assert.rejects(readyEdition(w.publication, w.ctx, verified as unknown as ClearedEdition), TypeError);
+
+    // An entry that another record's docket cleared brings no file here.
+    const of = newCase(w);
+    await publish(w, caseOf(of));
+    const another = startPublicDocket(w.docketGiven);
+    const held = { project: PROJECT, newest: sha256("theirs"), publishedAt: [now(w)] };
+    const theirs = { caseHeld: () => held, carrying: () => [], isGoing: () => false } as unknown as EditionsAsked;
+    value(registerEditions(another, theirs));
+    const entry = value(await clearingEntry({ ...w, docket: another }, entryOf(w, of, response())));
+    await assert.rejects(carryFile(w.publication, entry, file(REPLY), bytesOf(file(REPLY))), TypeError);
   },
 
   "a long text is held in pieces and read by any range of it": async (state, env) => {

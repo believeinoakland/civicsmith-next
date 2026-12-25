@@ -27,6 +27,7 @@ const REBUILDING = [
   "slice-guides",
   "slice-looks",
   "slice-network",
+  "slice-public-docket",
   "slice-public-read",
   "slice-publication",
   "substrate-time",
@@ -78,6 +79,7 @@ const ITS_OWN = [
   "head__slice_restore__log",
   "head__slice_restore__part",
   "head__slice_restore__run",
+  "published__slice_public_docket__put_back",
 ];
 
 export const Cases = casesObject({
