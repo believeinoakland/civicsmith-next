@@ -1870,7 +1870,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const items = itemsOf(FEED_PACKAGE, Object.values(FEED_ITEMS));
   const reads = { record: own, ops: opsOf(PLANE_PACKAGE), reviewing };
   const named = nameReader(reads);
-  const instanceNamed: InstanceNamer = instanceNamer({ ...reads, named, norms, steps, acts });
+  const instanceNamed: InstanceNamer = instanceNamer({
+    ...{ ...reads, named, norms, steps, acts },
+    ...{ publication, entities },
+  });
   kept(
     startFeed({
       ...holds(FEED_PACKAGE),

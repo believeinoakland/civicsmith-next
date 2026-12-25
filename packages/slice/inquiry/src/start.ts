@@ -3,7 +3,8 @@
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
-import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { arm, registerConsumer } from "@civicsmith/kernel-scheduler";
+import { registerQuestionWake } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { ageingConsumer } from "./ageing.ts";
 import * as Aside from "./aside.ts";
@@ -26,6 +27,7 @@ export const startInquiry: typeof C.startInquiry = (start) => {
     const done = register();
     if (!done.ok) return refuse("registration_refused", { package: name, packageCode: done.code });
   }
+  registerQuestionWake(start.held, D.PACKAGE_NAME, async () => void (await arm(start.scheduler)));
   /** Provides an op, its arguments read by its own parser, so that a package's call is held to what a request is. */
   const provide = <A, T extends JsonValue, K extends string, N extends Nature>(
     op: Op<A, T, K, N>,

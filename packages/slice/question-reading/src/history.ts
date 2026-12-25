@@ -29,7 +29,9 @@ import { accept } from "./values.ts";
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 function suggestionSeen(state: State, ctx: CallContext, question: QuestionId, one: SuggestionActed): boolean {
   if (one.over !== null && !readsThinking(ctx, one.over)) return false;
-  return one.stands ? (state.suggested?.(ctx, question, one.proposal) ?? null) !== null : limitSeen(ctx, one.limited);
+  return one.stands
+    ? (state.suggested?.(ctx, question, one.proposal) ?? null) !== null
+    : one.limited.every((limit) => limitSeen(ctx, limit));
 }
 
 /** The next acts after a place, newest first, that the call may see, with the place to go on from. An act on a leg goes

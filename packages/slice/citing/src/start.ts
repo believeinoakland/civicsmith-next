@@ -2,7 +2,8 @@
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
-import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { arm, registerConsumer } from "@civicsmith/kernel-scheduler";
+import { armQuestions, registerQuestionWake } from "@civicsmith/slice-question-keeping";
 import { registerSuggestedVersions } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { hideVersionRun, moveVersionRun, writeVersionRun } from "./accounts.ts";
@@ -27,6 +28,9 @@ import { compareRun, versionRun, versionsRun } from "./versions.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export const armCiting: typeof C.armCiting = (citing) => armQuestions(State.of(citing).given.held);
+
 export const startCiting: typeof C.startCiting = (start) => {
   const state = new State(start);
   const held: object = state;
@@ -41,6 +45,7 @@ export const startCiting: typeof C.startCiting = (start) => {
     const done = register();
     if (!done.ok) return refuse("registration_refused", { package: name, packageCode: done.code });
   }
+  registerQuestionWake(start.held, D.PACKAGE_NAME, async () => void (await arm(start.scheduler)));
   /** Provides an op, its arguments read by its own parser, so that a package's call is held to what a request is. */
   const provide = <A, T extends JsonValue, K extends string, N extends Nature>(
     op: Op<A, T, K, N>,

@@ -6,7 +6,7 @@ import {
   registerFocusReader,
   registerReleaseJudge,
 } from "@civicsmith/kernel-record";
-import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { arm, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { transact } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { registerChecks } from "./checks.ts";
@@ -36,6 +36,18 @@ export function mayOpen(
   if (state.given.activeMember(askedBy)) return askedBy === ctx.caller;
   return limited.some((project) => state.given.owners(project)?.active.includes(ctx.caller) ?? false);
 }
+
+export const registerQuestionWake: typeof C.registerQuestionWake = (held, owner, wake) => {
+  const { wakes } = State.of(held);
+  if (wakes.has(owner)) throw new TypeError(`question-keeping: ${owner} registered its wake already`);
+  wakes.set(owner, wake);
+};
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export const armQuestions: typeof C.armQuestions = async (held) => {
+  const { given, wakes } = State.of(held);
+  await arm(given.scheduler);
+  for (const wake of wakes.values()) await wake();
+};
 
 export const startQuestionKeeping: typeof C.startQuestionKeeping = (start) => {
   const state = new State(start);

@@ -27,7 +27,6 @@
 import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { arm } from "@civicsmith/kernel-scheduler";
 import {
   parseActor,
   type Row,
@@ -40,6 +39,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import {
+  armQuestions,
   type HeldAct,
   type HeldBasis,
   type HeldLeg,
@@ -316,8 +316,8 @@ export function isEarlier(state: State, question: string): boolean {
 }
 
 /** The course of an act on a question: it reads and judges, waiting for what only waiting answers; opens its
- *  transaction; reads again, judges again, and writes once. `judge` may be left out by an act that waits for nothing.
- *  `cites` says that it may have made work for a consumer of this package's. */
+ *  transaction; reads again, judges again, and writes once; and arms the alarm, since whatever changes a question is
+ *  work for whoever reads the feed of them. An act that waits for nothing gives `atOnce` as `judge`. */
 // canon:343836 — A write over a stale base is never silently applied
 export async function course<O extends On, J, M, K1 extends string, K2 extends string, P extends string = never>(
   state: State,
@@ -327,7 +327,6 @@ export async function course<O extends On, J, M, K1 extends string, K2 extends s
     readonly judge: (before: HeldQuestion) => Promise<Step<J, K1>>;
     readonly write: (tx: Transaction, before: HeldQuestion, judged: J) => Step<Writes<M>, K2>;
     readonly passes?: Passes<P>;
-    readonly cites?: boolean;
   },
 ): Promise<Step<Wrote<M>, K1 | K2 | P | Always<O> | Moved<O> | NotASession | CapabilityMissing>> {
   const refused = actRefused(state, ctx);
@@ -341,7 +340,7 @@ export async function course<O extends On, J, M, K1 extends string, K2 extends s
       )
     : judged;
   if (!wrote.ok) return isEarlier(state, on.question) ? refuse("question_earlier") : wrote;
-  if (act.cites === true) await arm(state.given.scheduler);
+  await armQuestions(state.given.held);
   return wrote;
 }
 /** The judging of an act that waits for nothing: all of it is in the transaction. */

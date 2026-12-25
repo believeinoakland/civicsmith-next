@@ -62,6 +62,8 @@ export type Registered = {
 export class State {
   readonly given: C.QuestionKeepingStart;
   registered: Registered | null = null;
+  /** What arms the alarm for the consumers of each package above that reads the feed of questions. */
+  readonly wakes = new Map<PackageName, () => Promise<void>>();
   constructor(given: C.QuestionKeepingStart) {
     this.given = given;
   }

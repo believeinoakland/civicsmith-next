@@ -14,6 +14,7 @@ import {
   type Uptake,
 } from "@civicsmith/kernel-work";
 import {
+  armQuestions,
   type HeldLeg,
   type HeldQuestion,
   heldQuestion,
@@ -329,7 +330,6 @@ async function takeUp(
         });
       },
       passes: { question_over: "versions_over" },
-      cites: true,
     },
   );
   if (!wrote.ok) {
@@ -362,7 +362,7 @@ export async function acceptForTeamRun(state: State, ctx: CallContext, args: Arg
 export async function setAsideRun(state: State, ctx: CallContext, { proposal, reason }: SettingAside) {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
-  return state.transact(ctx, (tx) => {
+  const done = state.transact(ctx, (tx) => {
     const found = undecided(state, ctx, proposal, "set_aside");
     if (!found.ok) return found;
     const { one, question } = found.value;
@@ -380,4 +380,6 @@ export async function setAsideRun(state: State, ctx: CallContext, { proposal, re
     setSuggestedAside(tx, aside);
     return accept(aside);
   });
+  if (done.ok) await armQuestions(state.given.held);
+  return done;
 }

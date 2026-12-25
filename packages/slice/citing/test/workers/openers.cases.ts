@@ -5,6 +5,7 @@ import { markCitable } from "@civicsmith/slice-content";
 import { reopenQuestion } from "@civicsmith/slice-inquiry";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  armCiting,
   bindQuestionOpener,
   concludeFor,
   concludeQuestion,
@@ -13,10 +14,11 @@ import {
   type OpenedFor,
   openFor,
   readyLegs,
+  withdrawLeg,
   writeVersion,
 } from "../../contract.ts";
 import { TO_INTERPRET } from "../../src/tables.ts";
-import { paragraph, REASON, type World, writing } from "./support.ts";
+import { asked, paragraph, REASON, type World, writing } from "./support.ts";
 import { MINE, TIPS, value, world } from "./world.ts";
 
 const LETTER = "The port paid Harbor Freight twice.\n\nHarbor Freight sent one invoice.\n\nNobody asked why.";
@@ -118,6 +120,33 @@ export const Cases = casesObject({
     assert.deepEqual(joined, { question: opened.question, already: true });
     assert.equal((await w.read(opened.question)).live.legs.length, 2, "it is given none");
   },
+
+  // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+  "whatever writes a question leaves the alarm set for those that read of it, a package above by its own asking":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.document(LETTER);
+      const isDue = () => (w.alarm() ?? Number.POSITIVE_INFINITY) <= w.clock.now();
+      const [target] = await passages(w, document);
+      const ann = await w.as("ann");
+      const legs = value(await readyLegs(w.opener, ann, null, [leg(target as LegOpened["target"])]));
+      assert.equal(isDue(), false);
+      const { question } = value(w.above(ann, (tx) => openFor(w.opener, tx, ann, { ...OPENED, legs })));
+      assert.equal(isDue(), false, "a transaction arms nothing");
+      await armCiting(w.citing);
+      assert.equal(isDue(), true);
+      const [cited] = (await w.read(question)).live.legs;
+      const acts = [
+        () => asked(w, "Who approved it?"),
+        () => w.done("ann", withdrawLeg, { question, leg: cited?.leg ?? "", reason: REASON }),
+      ];
+      for (const act of acts) {
+        await w.settle();
+        assert.equal(isDue(), false);
+        await act();
+        assert.equal(isDue(), true);
+      }
+    },
 
   // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
   // canon:g2e3qw — A machine authors no division, no grouping and no leg role

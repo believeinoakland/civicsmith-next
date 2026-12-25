@@ -147,12 +147,16 @@ export const targetLimit: typeof C.targetLimit = (held, target) =>
     : namedBy(target)
         .map((id) => idLimit(State.of(held), id))
         .reduce(both, null);
-export const legsLimit: typeof C.legsLimit = (held, legs) =>
-  legs
+/** Each limit stands by itself: whoever sees one thing by one project and another by a second sees both, though no
+ *  project sees them all. */
+export const legsLimit: typeof C.legsLimit = (held, legs) => {
+  const limits = legs
     .filter(({ target }) => !OPEN.has(target.kind))
     .flatMap(({ target, stood }) =>
       [...namedBy(target), ...(stood?.startedBy ? [stood.startedBy] : [])].map((id) =>
         idLimit(State.of(held), id, stood),
       ),
     )
-    .reduce(both, null);
+    .filter((limit) => limit !== null);
+  return [...new Map(limits.map((limit) => [JSON.stringify(limit), limit])).values()];
+};

@@ -110,7 +110,6 @@ export async function citeRun(state: State, ctx: CallContext, args: ArgsOf<typeo
         });
       },
       passes: { question_over: "legs_over" },
-      cites: true,
     },
   );
   return wrote.ok ? answered(state, ctx, wrote.value.after, wrote.value.more) : wrote;
@@ -211,7 +210,6 @@ export async function restoreRun(state: State, ctx: CallContext, args: ArgsOf<ty
         });
       },
       passes: { question_over: "legs_over" },
-      cites: true,
     },
   );
   return wrote.ok ? answered(state, ctx, wrote.value.after, wrote.value.more) : wrote;

@@ -203,8 +203,8 @@ export const inquiryRebuild: (inquiries: Inquiries) => OwnerRebuild = inquiryReb
 export type DemandKindReader = () => readonly string[];
 
 /** Answers what one of the things a question was raised from is, for its item: its kind, and its title, `null` where it
- *  has none that its id alone leads to; or `null` where the call may see nothing of that id, which the item then leaves
- *  out. It answers for every kind of thing the record holds but a question, which inquiry names by its words. */
+ *  has none; or `null` where the call may see nothing of that id, which the item then leaves out. It answers for every
+ *  kind of thing the record holds but a question, which inquiry names by its words. */
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
 export type InstanceNamer = (
   ctx: CallContext,

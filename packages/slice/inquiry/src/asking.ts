@@ -2,8 +2,8 @@
 // opened to the team. Each act reads, judges and writes within one transaction, and nothing in it waits.
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { arm } from "@civicsmith/kernel-scheduler";
 import {
+  armQuestions,
   type HeldQuestion,
   heldQuestion,
   openHeld,
@@ -63,7 +63,7 @@ function requirementJudged(state: State, ctx: CallContext, asked: C.RequirementA
 
 export async function openRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.openQuestion>) {
   const project = args.project as Id<string> | null;
-  return state.transact(ctx, (tx) => {
+  const opened = state.transact(ctx, (tx) => {
     const refused = actRefused(state, ctx) ?? projectRefused(state, ctx, project);
     if (refused !== null) return refuse(refused);
     const requirement = requirementJudged(state, ctx, args.requirement);
@@ -84,6 +84,8 @@ export async function openRun(state: State, ctx: CallContext, args: ArgsOf<typeo
     const { id, seen, limitedTo } = made.value.question;
     return accept({ question: id, seen, limited: limitedTo !== null });
   });
+  if (opened.ok) await armQuestions(state.given.held);
+  return opened;
 }
 
 /** The project a run is over, or `null`; `undefined` where that can't be told. A run over a question that is limited to a
@@ -119,7 +121,7 @@ export async function surfaceRun(state: State, ctx: CallContext, args: ArgsOf<ty
     if (!surfaced.ok) return neverBy(surfaced, "person_unacknowledged");
     return accept({ question: surfaced.value.question.id, already: surfaced.value.already });
   });
-  if (made.ok && !made.value.already) await arm(state.given.scheduler);
+  if (made.ok && !made.value.already) await armQuestions(state.given.held);
   return made;
 }
 

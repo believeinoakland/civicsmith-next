@@ -2,8 +2,8 @@
 import { type RelationshipKindName, registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
-import { registerConsumer } from "@civicsmith/kernel-scheduler";
-import { INQUIRY_TYPES } from "@civicsmith/slice-question-keeping";
+import { arm, registerConsumer } from "@civicsmith/kernel-scheduler";
+import { INQUIRY_TYPES, registerQuestionWake } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import * as D from "./declare.ts";
 import { drawingsRun } from "./drawings.ts";
@@ -34,6 +34,7 @@ export const startQuestionReading: typeof C.startQuestionReading = (start) => {
     return refuse("registration_refused", { package: "kernel/dimension", packageCode: dimension.code });
   const consumer = registerConsumer(start.scheduler, lettersConsumer(state));
   if (!consumer.ok) return refuse("registration_refused", { package: "kernel/scheduler", packageCode: consumer.code });
+  registerQuestionWake(start.held, D.PACKAGE_NAME, async () => void (await arm(start.scheduler)));
   kind = dimension.value[0] ?? null;
 
   /** Provides an op, its arguments read by its own parser, so that a package's call is held to what a request is. */

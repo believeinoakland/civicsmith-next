@@ -7,7 +7,7 @@ import { stampLens } from "@civicsmith/slice-bias";
 import { type ConclusionMade, type HeldQuestion, type LegKey, textJudged } from "@civicsmith/slice-question-keeping";
 import { conclusionRead, type LegJudged } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
-import { acceptingRefused, judgeCarried, owedOnReturn, placeCarried } from "./accounts.ts";
+import { acceptingRefused, judgeCarried, owedFrom, placeCarried } from "./accounts.ts";
 import type { ArgsOf } from "./declare.ts";
 import { course, type State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -120,7 +120,7 @@ export function concludingWrites(
     did: "concluded" as const,
     said: { version: version.name },
     acknowledged: asked.acknowledged ?? [],
-    also: () => owedOnReturn(state, tx, before, version),
+    also: () => owedFrom(state, tx, before, version, version.legs),
     more: null,
   });
 }
@@ -135,7 +135,6 @@ export async function concludeRun(state: State, ctx: CallContext, args: ArgsOf<t
       judge: (before) => concludingJudged(state, ctx, before, asked, null),
       write: (tx, before, judged) => concludingWrites(state, tx, ctx, before, asked, null, judged),
       passes: CONCLUDING_PASSES,
-      cites: true,
     },
   );
   if (!wrote.ok) return wrote;

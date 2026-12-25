@@ -1137,6 +1137,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
 
   return {
     here,
+    /** When the alarm is set for, in milliseconds, or `null`. */
+    alarm: () => alarm,
     requests,
     own: { name: CITING_PACKAGE.name, store: own.store },
     store,

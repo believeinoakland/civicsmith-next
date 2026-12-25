@@ -1,13 +1,19 @@
 // The consumer that tells whoever cited a passage that a newer copy of its document, or a new reading of it, no longer
 // holds it as it was. What happened is read from the feeds of the packages beneath and kept as pairings to be compared;
 // each is then compared, by `PAIRING` of `states.ts`. Nothing is kept of a comparison but what its holder was told.
-import { documentFacts, documentsAt, factsChanged, filesArrived } from "@civicsmith/intake-capture";
+import { arrivalsOf, documentFacts, documentsAt, factsChanged, filesArrived } from "@civicsmith/intake-capture";
 import { readingsAfter, textsHeld } from "@civicsmith/intake-text";
 import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, DUE_GRACE_MILLISECONDS } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Survival, staleAfter, survivesIn } from "@civicsmith/slice-content";
-import { heldChangesAfter, heldQuestion, legsNaming, versionRole } from "@civicsmith/slice-question-keeping";
+import {
+  type HeldQuestion,
+  heldChangesAfter,
+  heldQuestion,
+  legsNaming,
+  versionRole,
+} from "@civicsmith/slice-question-keeping";
 import { PHASE } from "./citations.ts";
 import { CADENCE, inOrder, WEIGHED_MAX } from "./order.ts";
 import {
@@ -49,15 +55,33 @@ const pairFor = (state: State, { question, leg, document }: Pair): Paired | null
     .rows(sql`SELECT * FROM ${PAIRED} WHERE question = ${question} AND leg = ${leg} AND document = ${document}`)
     .map(pairedOf)[0] ?? null;
 
-/** A copy that came in, or was served again, is newer now than some that are cited at its address. */
+/** When a leg was first cited of those the question holds under its key, in milliseconds. */
+const citedAt = ({ live, versions, withdrawn }: HeldQuestion, key: string): number =>
+  Math.min(
+    ...[live, ...versions]
+      .flatMap(({ legs }) => legs)
+      .concat(withdrawn.map(({ leg }) => leg))
+      .filter(({ leg }) => leg === key)
+      .map(({ at }) => Date.parse(at)),
+  );
+/** A copy that came in, or was served again, is newer now than some that are cited at its address. One that was held
+ *  before a leg was cited is compared with it only where it is the newest, as `changed` has it: a copy put back reads of
+ *  every arrival again. */
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 function served(state: State, tx: Transaction, document: Id<string>): void {
   const address = documentFacts(state.given.capturing, [document])[0]?.address ?? null;
   if (address === null) return;
+  const came = Date.parse(arrivalsOf(state.given.capturing, document).at(-1)?.at ?? "");
   for (const older of documentsAt(state.given.capturing, address)) {
     if (older === document) continue;
     const legs = [...citing(state, older)];
-    if (legs.length === 0 || !newerThan(state, older).includes(document)) continue;
-    for (const { pair } of legs) begun(state, tx, { ...pair, document }, null);
+    const newer = legs.length === 0 ? [] : newerThan(state, older);
+    if (!newer.includes(document)) continue;
+    for (const { pair } of legs) {
+      const question = heldQuestion(state.given.held, state.given.whole(), pair.question);
+      if (question.ok && (newer[0] === document || came >= citedAt(question.value, pair.leg)))
+        begun(state, tx, { ...pair, document }, null);
+    }
   }
 }
 /** A document's own text is another than it was for a passage cited of it, or was cleared. */

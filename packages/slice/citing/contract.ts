@@ -192,7 +192,7 @@ import {
   readyLegs as readyLegsImpl,
 } from "./src/openers.ts";
 import { CITING_READINGS as CITING_READINGSImpl, citingRebuild as citingRebuildImpl } from "./src/readings.ts";
-import { startCiting as startCitingImpl } from "./src/start.ts";
+import { armCiting as armCitingImpl, startCiting as startCitingImpl } from "./src/start.ts";
 import { versionStanding as versionStandingImpl } from "./src/versions.ts";
 
 // ---- passed on from `slice/question-keeping` ----
@@ -287,6 +287,13 @@ export const startCiting: (
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
 > = startCitingImpl;
+
+/** Takes the handle, and leaves the alarm armed at what the consumers want of the four packages of a question's family.
+ *  Called, in no transaction, by a package whose own one has committed that `openFor`, `concludeFor`, `handBack` or
+ *  `acceptOwnVersion` joined; an op here arms by itself. Work never armed for is still found at the next start, at the
+ *  next firing, or at a request. */
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export const armCiting: (citing: Citing) => Promise<void> = armCitingImpl;
 
 /** Takes the handle, and returns what this package does over its own tables once a team's copy is put back: every
  *  part a leg cites, in a live basis or a version that counts, is owed to `intake/interpretation` again, since what

@@ -110,7 +110,6 @@ export async function divideRun(state: State, ctx: CallContext, args: ArgsOf<typ
         rested_on: "rested_on",
         person_unacknowledged: "person_unacknowledged",
       },
-      cites: true,
     },
   );
   if (!wrote.ok) return wrote;

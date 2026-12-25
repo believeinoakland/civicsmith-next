@@ -186,8 +186,8 @@ export type QuestionReading = Branded<object, "QuestionReading">;
  *  jurisdiction, in whose zone a day is read; the clock and the randomness; and the scheduler's own context, admitted by the composition root once the whole Durable Object is
  *  started. That context sees the whole record, so that the letters of one question are the same whoever reads it;
  *  nothing is written under it but those kept for a search, and what is read under it is shown to nobody who may not
- *  see it. Connections and a body's lines are read through the registry of dimensions, since the ops of ties and
- *  organisations refuse that context. */
+ *  see it. A body's lines are read through the registry of dimensions, since the ops of organisations refuse that
+ *  context. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type QuestionReadingStart = {
   readonly store: PackageStore;
@@ -381,10 +381,10 @@ export type LegJudged = Branded<object, "LegJudged">;
  *  `TargetRefused`, the second by those of `LegUncitable` alone. One `standing` cites nothing new and is never
  *  refused: what it earns now is judged. A `limited` that no words of the member's own said is never taken as said.
  *
- *  It is asked before the act opens its transaction, by every act that may wait, since three things can be read only
+ *  It is asked before the act opens its transaction, by every act that may wait, since four things can be read only
  *  by waiting: the cells of a register's kept file (`cite` of `slice/content`), an occurrence (`occurrenceAt` of
- *  `substrate/obligations`), and what a connection earns a passage (`portionEarns` of `slice/content`). All else
- *  answers at once and is read again by `citableStill`. A passage is made content here, before the leg is written. */
+ *  `substrate/obligations`), a document's connections (`connectionsOf` of `substrate/ties`), and what one of them earns
+ *  a passage (`portionEarns` of `slice/content`). All else answers at once and is read again by `citableStill`. A passage is made content here, before the leg is written. */
 // canon:1zq178 — A retired object is not citable by any path
 // canon:qcd0r4 — Nothing the team has retired may be cited
 // canon:sxt8qr — What a leg may rest on, and nothing else

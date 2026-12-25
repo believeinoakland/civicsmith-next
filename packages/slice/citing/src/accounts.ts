@@ -114,13 +114,19 @@ export function placeCarried(
   return accept(placed);
 }
 
-/** Owes the passages of a version that counted for nothing to be interpreted, now that it counts: in a copy put back,
- *  nobody owed them. The transaction may be another package's. */
+/** Owes the passages of legs to be interpreted that come, into what counts, from a version that counted for nothing: in
+ *  a copy put back, nobody owed them. The transaction may be another package's. */
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export function owedOnReturn(state: State, tx: Transaction, question: HeldQuestion, version: HeldVersion): void {
+export function owedFrom(
+  state: State,
+  tx: Transaction,
+  question: HeldQuestion,
+  version: HeldVersion,
+  legs: readonly HeldLeg[],
+): void {
   if (versionRole(version).counts) return;
   const own = joinTransaction(tx, state.given.store);
-  for (const { target } of version.legs) owe(own, question.id, target, state.instant());
+  for (const { target } of legs) owe(own, question.id, target, state.instant());
 }
 
 // ---- writing a version ----
@@ -222,6 +228,10 @@ export async function writeVersionRun(state: State, ctx: CallContext, args: Writ
           next: { versions: [...before.versions, version] },
           did: "version_written",
           said: { version: name },
+          also: () => {
+            const origin = before.versions.find((one) => one.name === derivedFrom);
+            if (origin !== undefined) owedFrom(state, tx, before, origin, version.legs);
+          },
           more: null,
         });
       },
@@ -289,12 +299,11 @@ export async function moveVersionRun(state: State, ctx: CallContext, args: ArgsO
           next: { versions: withVersion(before, version, { state: to, moved }) },
           did: "version_moved",
           said: { version: version.name, reason },
-          also: () => owedOnReturn(state, tx, before, version),
+          also: () => owedFrom(state, tx, before, version, version.legs),
           more: version.name,
         });
       },
       passes: { version_concluded_on: "version_concluded_on" },
-      cites: true,
     },
   );
   if (!wrote.ok) return wrote;
@@ -323,7 +332,6 @@ export async function hideVersionRun(state: State, ctx: CallContext, args: ArgsO
           more: null,
         });
       },
-      cites: true,
     },
   );
   return wrote.ok ? accept({ question: wrote.value.after.id }) : wrote;
@@ -354,7 +362,7 @@ export const acceptOwnVersion: typeof C.acceptOwnVersion = (citing, tx, ctx, que
         next: { versions: withVersion(before, own, { state: "accepted", moved }) },
         did: "version_moved",
         said: { version },
-        also: () => owedOnReturn(state, open, before, own),
+        also: () => owedFrom(state, open, before, own, own.legs),
         more: null,
       });
     });

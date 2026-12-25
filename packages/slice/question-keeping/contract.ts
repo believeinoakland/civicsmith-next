@@ -90,7 +90,11 @@ import {
   legsNaming as legsNamingImpl,
   questionsFrom as questionsFromImpl,
 } from "./src/reads.ts";
-import { startQuestionKeeping as startQuestionKeepingImpl } from "./src/start.ts";
+import {
+  armQuestions as armQuestionsImpl,
+  registerQuestionWake as registerQuestionWakeImpl,
+  startQuestionKeeping as startQuestionKeepingImpl,
+} from "./src/start.ts";
 import { versionRole as versionRoleImpl } from "./src/states.ts";
 import {
   legKeyOf as legKeyOfImpl,
@@ -264,6 +268,16 @@ export const startQuestionKeeping: (
   RegistrationRefused,
   { readonly package?: string; readonly packageCode?: string }
 > = startQuestionKeepingImpl;
+
+/** Takes the reading handle, one of the three packages above, and what arms the alarm for that one's consumers, and
+ *  registers it, as each does at its start; a second for one package throws. */
+export const registerQuestionWake: (held: HeldQuestions, owner: PackageName, wake: () => Promise<void>) => void =
+  registerQuestionWakeImpl;
+/** Takes the reading handle, and leaves the alarm armed at what the consumers want of this package and of those above
+ *  it that read its feed (`registerQuestionWake`). Called, in no transaction, once one has committed that wrote a
+ *  question. Work never armed for is still found at the next start, at the next firing, or at a request. */
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export const armQuestions: (held: HeldQuestions) => Promise<void> = armQuestionsImpl;
 
 /** Takes the reading handle, and returns what this package does over its own tables once a team's copy is put back:
  *  its feed starts past the last position it gave, which leaves with the copy, so that no reader's position is ever
@@ -554,14 +568,15 @@ export const limitSeen: (ctx: CallContext, limited: TargetLimit) => boolean = li
  *  everybody who may see the first may see the second. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
 export const seenByAll: (readers: readonly Id<string>[] | null, limited: TargetLimit) => boolean = seenByAllImpl;
-/** Takes the reading handle and the targets of legs, each with how it stood when it was cited, and returns to whom what
- *  rests on all of them is limited now, the event that started an occurrence among them. A row held no longer is as
- *  limited as it was when it was cited. It applies no sight. */
+/** Takes the reading handle and the targets of legs, each with how it stood when it was cited, and returns to whom each
+ *  thing they name is limited now, the event that started an occurrence among them, each limit once and none for what
+ *  every member may see. Whoever may see what rests on all of them passes every one (`limitSeen`), which may be by
+ *  different projects. A row held no longer is as limited as it was when it was cited. It applies no sight. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
 export const legsLimit: (
   held: HeldQuestions,
   legs: readonly { readonly target: LegTarget; readonly stood: LegStood | null }[],
-) => TargetLimit = legsLimitImpl;
+) => readonly TargetLimit[] = legsLimitImpl;
 
 // ---- a version as it is held ----
 
@@ -894,15 +909,15 @@ export type ActSaid = {
 };
 /** An account suggested and never taken up, as the line of the act that set it aside or expunged it keeps it, so that
  *  the line is told to whoever may see the account and to nobody else. None of it is ever shown. It is: its proposal's
- *  id; `over`, the project of the run it came of, where that alone sees it, else `null`; to whom it was limited by all
- *  that its legs name, as it was set aside or, once it is gone, as it went; and whether it `stands`: while
+ *  id; `over`, the project of the run it came of, where that alone sees it, else `null`; to whom each thing its legs
+ *  name was limited (`legsLimit`), as it was set aside or, once it is gone, as it went; and whether it `stands`: while
  *  `slice/citing` still holds it, that says who sees it now. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export type SuggestionActed = {
   readonly proposal: string;
   readonly over: Id<string> | null;
-  readonly limited: TargetLimit;
+  readonly limited: readonly TargetLimit[];
   readonly stands: boolean;
 };
 /** A line of a question's history: its place; what was done, by whom, `null` for the system, and when; what is said
@@ -1127,7 +1142,7 @@ export type NothingThere = "nothing_there";
  *  this act then removes what they were. Facts name each, as `NothingThere` does. */
 export type ChangedFirst = "changed_first";
 /** Takes the writing handle, the open transaction of the act, which it joins, a question, and the proposal's id of a
- *  suggestion for it that is expunged in that act, with to whom it is limited as it goes (`legsLimit`), and keeps that
+ *  suggestion for it that is expunged in that act, with to whom what it names is limited as it goes (`legsLimit`), and keeps that
  *  with every earlier line about it, since nothing says so once it is gone. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 export const suggestionGone: (
@@ -1135,7 +1150,7 @@ export const suggestionGone: (
   tx: Transaction,
   question: QuestionId,
   proposal: string,
-  limited: TargetLimit,
+  limited: readonly TargetLimit[],
 ) => void = suggestionGoneImpl;
 /** Takes the writing handle, the open transaction of the act, which it joins, the act's context, the question as it
  *  was read, the places to empty, the ground, why, what the litigation hold's check answered, and `suggestion`, or `null`;

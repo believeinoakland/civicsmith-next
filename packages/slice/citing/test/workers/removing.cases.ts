@@ -16,7 +16,7 @@ import {
 } from "../../contract.ts";
 import { PAIRED, SUGGESTED, TABLES, TO_INTERPRET, UNDER_HOLD } from "../../src/tables.ts";
 import { type ArgsOf, asked, cited, paragraph, proposed, REASON, type World, writing } from "./support.ts";
-import { MINE, world } from "./world.ts";
+import { MINE, TIPS, world } from "./world.ts";
 
 const LETTER = "The port paid Harbor Freight twice.\n\nHarbor Freight sent one invoice.\n\nNobody asked why.";
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
@@ -211,15 +211,17 @@ export const Cases = casesObject({
       const secret = await w.document("Told in confidence.", { limitedTo: [MINE] });
       const open = await w.document(LETTER);
       const question = await asked(w, "Was the port billed once?");
-      const suggested = async (document: string, limited: boolean) => {
-        const legs = [{ rests: { document, place: null }, role: "supports", note: null, limited } as const];
+      const suggested = async (documents: readonly string[], limited: boolean) => {
+        const legs = documents.map(
+          (document) => ({ rests: { document, place: null }, role: "supports", note: null, limited }) as const,
+        );
         const { proposal } = await w.done("ai", suggestVersion, proposed(question, legs));
         assert.ok(proposal !== null);
         return proposal;
       };
       const told = async (who: "ann" | "bo") =>
         (await w.done(who, questionHistory, { question, after: null, limit: 10 })).items.map(({ did }) => did);
-      const [apart, shared] = [await suggested(secret, true), await suggested(open, false)];
+      const [apart, shared] = [await suggested([secret], true), await suggested([open], false)];
       for (const proposal of [apart, shared]) await w.done("ann", setAsideSuggestedVersion, { proposal, reason: null });
       assert.deepEqual(await told("ann"), ["suggestion_set_aside", "suggestion_set_aside", "asked"]);
       assert.deepEqual(await told("bo"), ["suggestion_set_aside", "asked"]);
@@ -234,5 +236,15 @@ export const Cases = casesObject({
         "suggestion_set_aside",
         "asked",
       ]);
+
+      // One that rests on things limited to different projects is seen by whoever is of both.
+      const other = await w.document("Told in confidence by another.", { limitedTo: [TIPS] });
+      const both = await suggested([secret, other], true);
+      const before = await told("bo");
+      await w.done("ann", setAsideSuggestedVersion, { proposal: both, reason: null });
+      const place = { at: "version", version: both } as const;
+      await w.done("ann", expungeFromQuestion, await removing(w, question, [place]));
+      assert.deepEqual((await told("ann")).slice(0, 3), ["expunged", "suggestion_set_aside", "expunged"]);
+      assert.deepEqual(await told("bo"), before);
     },
 });

@@ -54,7 +54,13 @@ import type { CapabilityMissing, NotASession, PositionCode } from "@civicsmith/k
 import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { parseActor, type Row, read, run, type Statement, type Transaction, transact } from "@civicsmith/kernel-store";
-import { type HeldQuestion, heldQuestion, type WriteRefused, writeHeld } from "@civicsmith/slice-question-keeping";
+import {
+  armQuestions,
+  type HeldQuestion,
+  heldQuestion,
+  type WriteRefused,
+  writeHeld,
+} from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { ACTS, type ActName, type Gives, type Meets } from "./states.ts";
@@ -151,14 +157,14 @@ const moved = <N extends ActName>() => refuse("question_moved" as MovedBy<N>);
  *  saw it are judged here, and then the act's work, which returns a refusal or what it wrote. Whatever else would
  *  refuse an act on a question in an earlier form, its member is told that it is one. */
 // canon:5w4jtp — A legacy `focus` document's states
-export function actOn<N extends ActName, T, K extends string>(
+export async function actOn<N extends ActName, T, K extends string>(
   state: State,
   ctx: CallContext,
   name: N,
   args: { readonly question: string; readonly seen?: string },
   work: (tx: Transaction, question: HeldQuestion) => Outcome<T, K, OffendingItems>,
-): Outcome<T, K | BeforeTheAct<N>, OffendingItems> {
-  return state.transact<T, K | BeforeTheAct<N>>(ctx, (tx) => {
+): Promise<Outcome<T, K | BeforeTheAct<N>, OffendingItems>> {
+  const acted = state.transact<T, K | BeforeTheAct<N>>(ctx, (tx) => {
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);
     const found = heldQuestion(state.given.held, ctx, args.question);
@@ -167,6 +173,8 @@ export function actOn<N extends ActName, T, K extends string>(
     const done = ACTS[name].seen && args.seen !== question.seen ? moved<N>() : work(tx, question);
     return done.ok || !isEarlier(state, tx, ctx, question) ? done : refuse("question_earlier");
   });
+  if (acted.ok) await armQuestions(state.given.held);
+  return acted;
 }
 
 /** Writes a question by an act of this package, and answers it as it then stands. */

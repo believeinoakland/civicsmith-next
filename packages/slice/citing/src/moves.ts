@@ -22,6 +22,7 @@ import type * as C from "../contract.ts";
 import {
   judgeCarried,
   markCarried,
+  owedFrom,
   placeCarried,
   saidJudged,
   versionMade,
@@ -163,12 +164,12 @@ async function moved(
           also: (after) => {
             alongWith(tx, after, from, to);
             owe(tx, before.id, to.target, at);
+            if (beside !== null) owedFrom(state, tx, before, beside.origin, legs);
           },
           more: to,
         });
       },
       passes: where.in === "version" ? { question_over: "versions_over" } : {},
-      cites: true,
     },
   );
   if (!wrote.ok) return wrote;

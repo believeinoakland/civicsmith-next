@@ -54,7 +54,7 @@ function surfaced(state: State): readonly QuestionId[] {
 // canon:m3nb22 — A count is a disclosure
 function waitingSince(state: State, { id, at, limitedTo }: HeldQuestion): number {
   const isTold = (one: SuggestionActed | null) =>
-    one === null || (one.over === null && seenByAll(limitedTo, one.limited));
+    one === null || (one.over === null && one.limited.every((limit) => seenByAll(limitedTo, limit)));
   for (let after: number | null = null; ; ) {
     const acts: ReturnType<typeof actsHeld> = actsHeld(state.given.held, id, after, AT_ONCE);
     const last = acts.find(({ did, by, suggestion }) => did !== "surfaced" && by !== null && isTold(suggestion));

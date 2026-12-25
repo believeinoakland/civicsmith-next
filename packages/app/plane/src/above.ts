@@ -4,14 +4,18 @@
 import { INFORMATION } from "@civicsmith/intake-capture";
 import { heldDocuments, type Reviewing } from "@civicsmith/intake-review";
 import { type EveryProjectReader, projectStanding } from "@civicsmith/kernel-authority";
-import { type Id, normalizeObjectType } from "@civicsmith/kernel-grammar";
+import { type Id, normalizeObjectType, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type PackageOps } from "@civicsmith/kernel-ops";
 import { changesAfter, dependentsOf, heldAndVisible, onProject, type RecordHold } from "@civicsmith/kernel-record";
 import { readBiasSet } from "@civicsmith/slice-bias";
+import { type FollowSubject, follows, policyWatches } from "@civicsmith/slice-following";
+import { IMPORT_PAGE_MAX, importedCases, importedEditions } from "@civicsmith/slice-import";
 import { INQUIRY_TYPES, type InstanceNamer } from "@civicsmith/slice-inquiry";
+import { editionsOf, type Publication, publishedEdition } from "@civicsmith/slice-publication";
 import { INQUIRY_PAGE_MAX, readQuestion, restingOn } from "@civicsmith/slice-question-reading";
-import { actSeen, type StandingActs } from "@civicsmith/slice-standing-acts";
+import { actSeen, OPERATIONS_PAGE_MAX, type StandingActs } from "@civicsmith/slice-standing-acts";
 import { type Steps, stepOf } from "@civicsmith/slice-steps";
+import { type Entities, entityOf } from "@civicsmith/substrate-entities";
 import { type Norms, normOf } from "@civicsmith/substrate-norms";
 import { readTheme } from "@civicsmith/substrate-ties";
 import type { AboveReader, CaseShown, Named, NameReader } from "@civicsmith/ui-feed";
@@ -77,8 +81,73 @@ const ROW_KINDS: Readonly<Record<string, string>> = {
   THEME: "theme",
 };
 
-/** What a thing of the record but a question is, with the name members gave it where it has one that its id alone leads
- *  to; a title is `null` for the rest, whose kind says what they are. */
+/** The first thing of a list read page by page that answers what is looked for, or `null`; a list that refuses has none. */
+async function amongPages<T, F>(
+  read: (after: string | null) => Promise<Outcome<Paged<T>, string, object>>,
+  sought: (one: T) => F | null | Promise<F | null>,
+): Promise<F | null> {
+  for (let page = await read(null); page.ok; page = await read(page.value.next)) {
+    for (const one of page.value.items) {
+      const found = await sought(one);
+      if (found !== null) return found;
+    }
+    if (page.value.next === null) break;
+  }
+  return null;
+}
+type Paged<T> = { readonly items: readonly T[]; readonly next: string | null };
+
+/** A published case's title, by its newest edition as anyone is shown it. */
+function titleOfCase(publication: Publication, id: Id<"CASE">): string | null {
+  const newest = editionsOf(publication, id).at(-1);
+  const edition = newest && publishedEdition(publication, { case: id, edition: newest.edition });
+  if (!edition?.ok) return null;
+  const { document } = edition.value;
+  const facts = document.shown === "whole" ? document.document : document.shown === "in_part" ? document.facts : null;
+  const title = (facts as { readonly title?: unknown } | null)?.title;
+  return typeof title === "string" ? title : null;
+}
+
+/** An imported edition's title. Its own id names it to no read of `slice/import`, so it is looked for by its case. */
+const titleOfImported = (ops: PackageOps, ctx: CallContext, id: string): Promise<string | null> =>
+  amongPages(
+    (after) => call(ops, ctx, importedCases, { after, limit: IMPORT_PAGE_MAX }),
+    ({ imported }) =>
+      amongPages(
+        (after) => call(ops, ctx, importedEditions, { imported, after, limit: IMPORT_PAGE_MAX }),
+        (edition) => (edition.id === id ? edition.title : null),
+      ),
+  );
+
+/** What a follow is called, as `slice/following` calls it: the address it reads, or the body it follows. */
+function titleOfFollow(entities: Entities, ctx: CallContext, subject: FollowSubject): string | null {
+  if (subject.of === "policy_portal") return subject.listings[0] ?? null;
+  if (subject.of !== "body") return subject.address;
+  const body = entityOf(entities, ctx, subject.body);
+  return body.ok ? body.value.label : null;
+}
+/** The title of something followed, a policy's watch among them. */
+async function titleOfFollowed(
+  { ops, entities }: { readonly ops: PackageOps; readonly entities: Entities },
+  ctx: CallContext,
+  id: string,
+): Promise<string | null> {
+  const all = { which: "all", limit: OPERATIONS_PAGE_MAX } as const;
+  const title = await amongPages(
+    (after) => call(ops, ctx, follows, { ...all, of: null, project: null, about: null, after }),
+    ({ follow, subject }) => (follow === id ? titleOfFollow(entities, ctx, subject) : null),
+  );
+  return (
+    title ??
+    amongPages(
+      (after) => call(ops, ctx, policyWatches, { ...all, policy: null, after }),
+      ({ watch, address }) => (watch === id ? address : null),
+    )
+  );
+}
+
+/** What a thing of the record but a question is, with its title as its owner gives it; `null` is said of the rest, which
+ *  have none, and whose kind says what they are. */
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
 export const instanceNamer =
   (
@@ -87,10 +156,12 @@ export const instanceNamer =
       readonly norms: Norms;
       readonly steps: Steps;
       readonly acts: StandingActs;
+      readonly publication: Publication;
+      readonly entities: Entities;
     },
   ): InstanceNamer =>
   async (ctx, id) => {
-    const { record, ops, named, norms, steps, acts } = reads;
+    const { record, ops, named, norms, steps, acts, publication } = reads;
     const known = await named(ctx, id);
     if (known !== null) return { kind: known.kind, title: known.title };
     const held = heldAndVisible(record, ctx, id as Id<string>);
@@ -98,6 +169,9 @@ export const instanceNamer =
     const kind =
       held.value.held === "bundle" ? normalizeObjectType(held.value.type) : ROW_KINDS[id.slice(0, id.indexOf("-"))];
     if (kind === undefined) return null;
+    if (kind === "published_case") return { kind, title: titleOfCase(publication, id as Id<"CASE">) };
+    if (kind === "imported_edition") return { kind, title: await titleOfImported(ops, ctx, id) };
+    if (kind === "follow") return { kind, title: await titleOfFollowed(reads, ctx, id) };
     const act = actSeen(acts, ctx, id);
     if (act !== null) return { kind, title: act.called };
     const norm = normOf(norms, ctx, id as never);

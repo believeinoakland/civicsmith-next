@@ -3,8 +3,10 @@
 import assert from "node:assert/strict";
 import { DAY } from "@civicsmith/clock";
 import { interpretedParts } from "@civicsmith/intake-interpretation";
+import * as kernelStore from "@civicsmith/kernel-store";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   acceptSuggestedVersion,
   citingRebuild,
@@ -101,6 +103,34 @@ export const Cases = casesObject({
       [[late, first, "told"]],
       "of several held already, the newest alone",
     );
+  },
+
+  // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
+  // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+  "a copy put back tells nobody of a copy that they were not told of before": async (state, env) => {
+    const w = await world(state, env);
+    const first = await w.captured(ADDRESS, LETTER);
+    await w.pass(DAY);
+    await w.captured(ADDRESS, CHANGED);
+    await w.pass(DAY);
+    const third = await w.captured(ADDRESS, `${LETTER}\n\nSigned.`);
+    await w.pass(DAY);
+    const question = await asked(w, "Was the port billed once?");
+    const leg = await cited(w, question, { document: first, place: paragraph(1) });
+    await w.settle();
+    assert.deepEqual(pairs(w), [[leg, third, "unaffected"]]);
+
+    const copy = takeCopy(kernelStore, state, w.store, w.own.name);
+    const stood = w.clock.now();
+    await state.storage.deleteAll();
+    const back = await world(state, env);
+    back.clock.advance(stood + DAY - back.clock.now());
+    putBack(kernelStore, back.store, back.own.name, copy);
+    for (const one of back.rebuilds()) rebuilt(one);
+    await back.settle();
+    assert.deepEqual([pairs(back), await told(back)], [[[leg, third, "unaffected"]], []]);
+    const fourth = await back.captured(ADDRESS, `${CHANGED}\n\nSigned again.`);
+    assert.deepEqual(pairs(back).at(-1), [leg, fourth, "told"], "and is told of each that comes in later");
   },
 
   // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
@@ -260,5 +290,12 @@ export const Cases = casesObject({
     assert.equal(w.rows(TO_INTERPRET).length, 1, "what a leg cites, and nothing withdrawn or rejected");
     await w.done("ann", moveVersion, { question, version: "One", to: "considering", reason: null });
     assert.equal(w.rows(TO_INTERPRET).length, 2, "what counts again is owed from then on");
+
+    await w.done("ann", moveVersion, { question, version: "One", to: "rejected", reason: REASON });
+    await w.settle();
+    assert.equal(rebuild(null), null);
+    assert.equal(w.rows(TO_INTERPRET).length, 1);
+    await w.done("ann", writeVersion, await writing(w, question, "Two", [gone], { derivedFrom: "One" }));
+    assert.equal(w.rows(TO_INTERPRET).length, 2, "and what one that counts takes from one that didn't");
   },
 });

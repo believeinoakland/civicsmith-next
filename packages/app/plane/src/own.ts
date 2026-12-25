@@ -350,6 +350,8 @@ export const PLANE_PACKAGE: PackageDeclaration<"meaning"> = Object.freeze({
   dependsOn: Object.freeze([
     AUTHORITY_PACKAGE.name,
     BIAS_PACKAGE.name,
+    FOLLOWING_PACKAGE.name,
+    IMPORT_PACKAGE.name,
     QUESTION_READING_PACKAGE.name,
     TIES_PACKAGE.name,
   ]),

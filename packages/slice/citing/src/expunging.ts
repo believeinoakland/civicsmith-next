@@ -2,6 +2,7 @@
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { askHold, type ExpungeGround, expunge, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
+  armQuestions,
   type ExpungedPlace,
   expungeHeld,
   type HeldQuestion,
@@ -78,7 +79,9 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
     // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
     const went = suggested.map((one) => ({ ...lineOf(state, one), stands: false }));
     for (const { proposal, limited } of went) suggestionGone(state.given.writing, tx, before.id, proposal, limited);
-    const apart = went.filter(({ over, limited }) => over !== null || !seenByAll(before.limitedTo, limited));
+    const apart = went.filter(
+      ({ over, limited }) => over !== null || !limited.every((limit) => seenByAll(before.limitedTo, limit)),
+    );
     const isOfAll = held.length > 0 || apart.length < suggested.length || places.length === 0;
     let now = before;
     for (const suggestion of [...apart, ...(isOfAll ? [null] : [])]) {
@@ -106,6 +109,7 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
         state.transact(ctx, (tx) => write(tx, hold)),
       )
     : first;
+  if (wrote.ok) await armQuestions(state.given.held);
   if (wrote.ok || wrote.code === "question_unknown") return wrote;
   return isEarlier(state, question) ? refuse("question_earlier") : wrote;
 }
