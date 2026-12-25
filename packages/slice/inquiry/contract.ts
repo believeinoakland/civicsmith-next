@@ -88,20 +88,42 @@ import type {
 import type { Norms } from "@civicsmith/substrate-norms";
 import { personsNamedIn as personsNamedInImpl } from "./src/asking.ts";
 import {
+  answerWait as answerWaitImpl,
   INQUIRY_PACKAGE as INQUIRY_PACKAGEImpl,
   makeTeamQuestion as makeTeamQuestionImpl,
   openQuestion as openQuestionImpl,
   personsNamed as personsNamedImpl,
+  remindMeOfWait as remindMeOfWaitImpl,
+  reopenQuestion as reopenQuestionImpl,
   rewordQuestion as rewordQuestionImpl,
   SURFACED_WAITS_DAYS as SURFACED_WAITS_DAYSImpl,
+  setQuestionAside as setQuestionAsideImpl,
+  setWait as setWaitImpl,
   surfaceQuestion as surfaceQuestionImpl,
   takeUpForTeam as takeUpForTeamImpl,
   takeUpQuestion as takeUpQuestionImpl,
   tieSubjects as tieSubjectsImpl,
 } from "./src/declare.ts";
-import { later } from "./src/later.ts";
+import {
+  drawingsAllTold as drawingsAllToldImpl,
+  drawingsMovedAfter as drawingsMovedAfterImpl,
+  drawingsWillBeTold as drawingsWillBeToldImpl,
+  inquiryRebuild as inquiryRebuildImpl,
+  projectsDrawing as projectsDrawingImpl,
+  questionBegun as questionBegunImpl,
+  questionsDrawnOn as questionsDrawnOnImpl,
+  receiveDrawings as receiveDrawingsImpl,
+} from "./src/drawings.ts";
+import { INQUIRY_ITEMS as INQUIRY_ITEMSImpl } from "./src/items.ts";
 import { INQUIRY_READINGS as INQUIRY_READINGSImpl } from "./src/readings.ts";
+import {
+  questionOf as questionOfImpl,
+  questionsChangedAfter as questionsChangedAfterImpl,
+  registerWorkOrder as registerWorkOrderImpl,
+  servesNow as servesNowImpl,
+} from "./src/reads.ts";
 import { startInquiry as startInquiryImpl } from "./src/start.ts";
+import { waitsOf as waitsOfImpl } from "./src/waits.ts";
 
 // ---- passed on from `slice/question-keeping` ----
 
@@ -171,7 +193,7 @@ export type Inquiries = Branded<object, "Inquiries">;
  *  back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
-export const inquiryRebuild: (inquiries: Inquiries) => OwnerRebuild = later("inquiryRebuild");
+export const inquiryRebuild: (inquiries: Inquiries) => OwnerRebuild = inquiryRebuildImpl;
 
 /** The kinds of lawful demand the team's active profiles list, as they stand at the moment asked; one the profiles
  *  differ on is listed. */
@@ -495,7 +517,7 @@ export const reopenQuestion: Op<
   QuestionJudged,
   ActRefused | QuestionDivided | QuestionMoved | NothingToReopen | PersonUnacknowledged | TextMalformed,
   "authored"
-> = later("reopenQuestion");
+> = reopenQuestionImpl;
 
 /** A project the member may learn of draws on the question, which is each project's own to set aside; the items name
  *  those projects. Whether a hidden project does is never said, and changes nothing. */
@@ -535,7 +557,7 @@ export const setQuestionAside: Op<
   | PublishedFinding
   | TextMalformed,
   "authored"
-> = later("setQuestionAside");
+> = setQuestionAsideImpl;
 
 // ---- what a question waits for ----
 
@@ -594,7 +616,7 @@ export const setWait: Op<
   { readonly wait: WaitShown },
   ActRefused | QuestionDivided | PositionCode | DayMalformed | TextMalformed,
   "authored"
-> = later("setWait");
+> = setWaitImpl;
 /** Takes a question, a wait, what the member found, and what follows: a new day to wait until, that the wait is over,
  *  or `null` for neither; and records that they looked. Any member who may contribute answers a wait. Rung:
  *  reversible. */
@@ -609,7 +631,7 @@ export const answerWait: Op<
   { readonly wait: WaitShown },
   ActRefused | WaitUnknown | WaitEnded | DayMalformed | TextMalformed,
   "authored"
-> = later("answerWait");
+> = answerWaitImpl;
 /** Takes a question, a wait and the day on which the caller would be reminded of it, or `null` for no reminder. It is
  *  seen by them alone, changes nothing of the wait, and goes when the wait ends. It needs no capability. On the ground
  *  of the caller's own settings. */
@@ -619,7 +641,7 @@ export const remindMeOfWait: Op<
   { readonly on: string | null },
   ArgumentsMalformed | NotASession | QuestionUnknown | WaitUnknown | WaitEnded | DayMalformed,
   "authored"
-> = later("remindMeOfWait");
+> = remindMeOfWaitImpl;
 /** Takes the handle, the call's context and a question it may see, and returns its waits as this caller reads them,
  *  oldest first, for the page of the question. */
 // canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
@@ -627,7 +649,7 @@ export const waitsOf: (
   inquiries: Inquiries,
   ctx: CallContext,
   question: Id<string>,
-) => Outcome<readonly WaitShown[], QuestionUnknown> = later("waitsOf");
+) => Outcome<readonly WaitShown[], QuestionUnknown> = waitsOfImpl;
 
 // ---- projects that draw on a question ----
 
@@ -663,17 +685,17 @@ export const receiveDrawings: (
   inquiries: Inquiries,
   ctx: CallContext,
   changes: readonly DrawingChanged[],
-) => Outcome<true, NotTheScheduler> = later("receiveDrawings");
+) => Outcome<true, NotTheScheduler> = receiveDrawingsImpl;
 /** Takes the handle, and takes note that a package tells what projects make of questions and will say, after a copy was
  *  put back, when it has told all (`drawingsAllTold`). `slice/project-stances` calls it, at startup. While nobody has,
  *  no project draws on anything, none is waited for, and nothing is refused as `drawings_untold`. */
-export const drawingsWillBeTold: (inquiries: Inquiries) => void = later("drawingsWillBeTold");
+export const drawingsWillBeTold: (inquiries: Inquiries) => void = drawingsWillBeToldImpl;
 /** Takes the handle and the context of the scheduler's own call, and takes note that `receiveDrawings` has been given
  *  every drawing there is since a copy was put back, which ends `drawings_untold`. Called again, it changes nothing. It
  *  is for `slice/project-stances` alone. */
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export const drawingsAllTold: (inquiries: Inquiries, ctx: CallContext) => Outcome<true, NotTheScheduler> =
-  later("drawingsAllTold");
+  drawingsAllToldImpl;
 
 /** Takes the handle and a question, and returns every project that draws on it, hidden ones included, with what each
  *  last told of its drawing (`receiveDrawings`), and since when it has drawn on it without a break, as this copy heard:
@@ -689,7 +711,7 @@ export const projectsDrawing: (
   readonly project: Id<string>;
   readonly drawing: Omit<Drawing, "draws">;
   readonly since: Instant;
-}[] = later("projectsDrawing");
+}[] = projectsDrawingImpl;
 /** Takes the handle, a project, a place to read after (`null` for the newest) and a limit, and returns the questions
  *  it draws on, the newest question first. Internal: it applies no sight, and `next` is a row's own number, which no
  *  reader is shown. */
@@ -698,7 +720,7 @@ export const questionsDrawnOn: (
   project: Id<string>,
   after: number | null,
   limit: number,
-) => { readonly questions: readonly QuestionId[]; readonly next: number | null } = later("questionsDrawnOn");
+) => { readonly questions: readonly QuestionId[]; readonly next: number | null } = questionsDrawnOnImpl;
 
 /** A position in the feed of what projects make of questions. Positions only increase. */
 export type DrawingPosition = Branded<number, "DrawingPosition">;
@@ -719,7 +741,7 @@ export const drawingsMovedAfter: (
     readonly at: Instant;
   }[];
   readonly next: DrawingPosition | null;
-} = later("drawingsMovedAfter");
+} = drawingsMovedAfterImpl;
 
 // ---- what members are told ----
 
@@ -742,7 +764,7 @@ export type WaitDueCode = "due" | "reminder";
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
 // canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
 // canon:m9b3rh — An overdue date notifies once, a nearing date changes display only, and nothing repeats unless asked
-export const INQUIRY_ITEMS: readonly [ItemKind<SurfacedCode>, ItemKind<WaitDueCode>] = later("INQUIRY_ITEMS");
+export const INQUIRY_ITEMS: readonly [ItemKind<SurfacedCode>, ItemKind<WaitDueCode>] = INQUIRY_ITEMSImpl;
 
 // ---- for the packages above ----
 
@@ -759,11 +781,11 @@ export type Question = {
 };
 /** Takes the handle, the call's context and an id from outside, and returns the question, or refuses. */
 export const questionOf: (inquiries: Inquiries, ctx: CallContext, id: unknown) => Outcome<Question, QuestionUnknown> =
-  later("questionOf");
+  questionOfImpl;
 
 /** Takes the handle and a question, and returns when it was first written in this team's record, or `null` for one
  *  not held: what `slice/publication` asks (`QuestionBegun`). Internal: it applies no sight. */
-export const questionBegun: (inquiries: Inquiries, question: Id<"INQ">) => Instant | null = later("questionBegun");
+export const questionBegun: (inquiries: Inquiries, question: Id<"INQ">) => Instant | null = questionBegunImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the changes since, in
  *  order. Internal: it applies no sight. */
@@ -774,7 +796,7 @@ export const questionsChangedAfter: (
   after: QuestionPosition | null,
   limit: number,
 ) => { readonly changes: readonly QuestionChanged[]; readonly next: QuestionPosition | null } =
-  later("questionsChangedAfter");
+  questionsChangedAfterImpl;
 
 // ---- the order of work ----
 
@@ -786,9 +808,9 @@ export type WorkOrderRegistered = "work_order_registered";
  *  one. Until it is, no question serves either, and what has waited longest goes first. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 export const registerWorkOrder: (inquiries: Inquiries, order: WorkOrder) => Outcome<true, WorkOrderRegistered> =
-  later("registerWorkOrder");
+  registerWorkOrderImpl;
 /** Takes the handle and a question, and returns what work over it serves now, for the consumers of
  *  `slice/question-reading`, `slice/citing`, `slice/understanding` and `slice/reevaluation`; as nothing where no reader
  *  is registered. No answer tells it. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
-export const servesNow: (inquiries: Inquiries, question: QuestionId) => Serves = later("servesNow");
+export const servesNow: (inquiries: Inquiries, question: QuestionId) => Serves = servesNowImpl;

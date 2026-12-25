@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { DAY } from "@civicsmith/clock";
-import { actsHeld } from "@civicsmith/slice-question-keeping";
+import { actsHeld, type QuestionId } from "@civicsmith/slice-question-keeping";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { SURFACED_WAITS_DAYS, takeUpQuestion, tieSubjects } from "../../contract.ts";
+import { registerWorkOrder, SURFACED_WAITS_DAYS, takeUpQuestion, tieSubjects } from "../../contract.ts";
 import { surfaced } from "./support.ts";
-import { world } from "./world.ts";
+import { value, world } from "./world.ts";
 
 export const Cases = casesObject({
   // canon:hn6nna — A machine-surfaced question nobody acts on is deferred with its reason, and never vanishes
@@ -42,5 +42,40 @@ export const Cases = casesObject({
     assert.equal((await w.read("ann", other)).state, "deferred");
     const lines = actsHeld(w.held, published, null, 10).map(({ did }) => did);
     assert.deepEqual(lines, ["surfaced"]);
+  },
+
+  // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+  // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+  "what is due beyond a batch goes by what it serves, after what has waited a whole cadence more": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const raise = async (many: number, what: string) => {
+      const raised: QuestionId[] = [];
+      for (let n = 0; n < many; n += 1) raised.push(await surfaced(w, undefined, `${what} ${n}?`));
+      return raised;
+    };
+    const first = await raise(24, "Who let contract");
+    const serving = new Map<string, "objective_gap" | "aspiration">([
+      [String(first.at(-1)), "objective_gap"],
+      [String(first.at(-2)), "aspiration"],
+    ]);
+    value(registerWorkOrder(w.inquiries, (question) => serving.get(question) ?? null));
+    const left = async (raised: readonly QuestionId[]) => {
+      const states = await Promise.all(raised.map(async (one) => (await w.read("ann", one)).state));
+      return raised.filter((_, at) => states[at] === "surfaced");
+    };
+    // The copy slept past their day, and a firing takes twenty.
+    w.clock.advance((SURFACED_WAITS_DAYS + 1) * DAY);
+    await w.firing();
+    const late = first.slice(18, 22);
+    assert.deepEqual(await left(first), late);
+    // Those left have waited a cadence more once these come due, so they go before them, whatever these serve.
+    const second = await raise(17, "Who paid contract");
+    for (const question of second) serving.set(question, "objective_gap");
+    w.clock.advance((SURFACED_WAITS_DAYS + 1) * DAY);
+    await w.firing();
+    assert.deepEqual([await left(first), await left(second)], [[], second.slice(-1)]);
   },
 });

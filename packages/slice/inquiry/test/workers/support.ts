@@ -38,8 +38,9 @@ export const surfacing = async (w: World, who: Who = AI, question: string = ASKE
 export const surfaced = async (w: World, who: Who = AI, question?: string): Promise<QuestionId> =>
   value(await surfacing(w, who, question)).question;
 
-const legOn = (document: Id<string>): HeldLeg => {
-  const target = { kind: "content", document, address: "a".repeat(64) } as unknown as HeldLeg["target"];
+const contentOf = (document: Id<string>) =>
+  ({ kind: "content", document, address: "a".repeat(64) }) as unknown as HeldLeg["target"];
+const legOn = (target: HeldLeg["target"]): HeldLeg => {
   return {
     target,
     role: "supports",
@@ -55,10 +56,11 @@ const legOn = (document: Id<string>): HeldLeg => {
     stood: { limited: null, startedBy: null, cited: null, through: [], compared: null },
   };
 };
-/** Cites a document on a question, as a member's act of `slice/citing` does. */
-export async function cited(w: World, who: Who, question: Id<string>): Promise<HeldQuestion> {
+/** Cites a document, or another question, on a question, as a member's act of `slice/citing` does. */
+export async function cited(w: World, who: Who, question: Id<string>, on?: QuestionId): Promise<HeldQuestion> {
   const ctx = await w.as(who);
-  const live = { legs: [legOn(await w.document(null))], grounds: [] };
+  const target = on === undefined ? contentOf(await w.document(null)) : { kind: "inquiry" as const, inquiry: on };
+  const live = { legs: [legOn(target)], grounds: [] };
   const act = { did: "leg_cited", said: {}, acknowledged: [] } as const;
   const before = await w.read(who, question);
   return w.act(ctx, (tx) => ({ ok: true, value: value(writeHeld(w.writing, tx, ctx, before, { live }, act)) }));

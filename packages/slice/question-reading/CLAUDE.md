@@ -38,8 +38,21 @@ Rules a change must keep:
 
 ## How it is built
 
-Not written yet. The declaration, the bounds and the readings stand in `src/declare.ts`, `src/tables.ts` and `src/readings.ts`, and no table does. Every other item is bound to `later` of `src/later.ts`, which throws once it is called: whoever writes an item binds it to its code, and the last takes `src/later.ts` away.
+Which one place answers each fact, and what goes through states here, stands at the head of `src/state.ts`.
+
+- `src/now.ts`: how a thing that a leg names stands with its owner, what became of it since, and to whom it is limited. It waits for nothing. `CONDITIONS` is the one table of what each condition takes from what a leg counts for. What a later reading is compared with (`LegStood.compared`) is made and read there alone.
+- `src/earns.ts`: what the thing earns a leg, axis by axis: the only place where something is waited for. `Look` is what one call has read already.
+- `src/legs.ts`: a leg read whole, and the facts `slice/basis` grades it by. `independentOf` is empty there, since it is told of a whole basis.
+- `src/walk.ts`: the findings that one comes to rest on, each at the account it stands on. A version that can't be read is `unread`, and no other is read in its place.
+- `src/judge.ts`: `judgeLeg`, `citableStill`, `lettersJudged`.
+- `src/show.ts`: what a call is shown of a leg and of a basis: the one filter. Everything before it is read under the scheduler's context.
+- `src/hunches.ts`: the hunches to clear, and the hunch as a connection.
+- `src/start.ts`, `src/declare.ts`, `src/tables.ts`, `src/readings.ts`: the start, the ops and the tables.
+
+An item not written yet is bound to `later` of `src/later.ts`, which throws once it is called: whoever writes one binds it to its code, and the last takes `src/later.ts` away.
+
+`test/workers/world.ts` starts everything beneath by the starters of the families, `slice/question-keeping` by itself, and this package; `support.ts` opens and writes questions by the keeper's own writer, since the acts are above. `tools/world` and `tools/world-questions` rest on this package and can't be used here.
 
 ## Dependencies
 
-`slice/question-keeping`: the question as it is held, and which legs a call may see. `slice/inquiry`: what projects make of a question, its waits, and the order of work. `slice/basis`: the form of a leg and the arithmetic of strength. What a leg rests on, or is judged by: `slice/content`, `intake/text` (whether a text was cleared), `intake/capture` (since when a document is out of use), `intake/review` (documents set aside), `intake/sources`, `slice/publication`, `substrate/entities`, `norms`, `obligations`, `analysis`, and by their ops alone `ties` and `organisations`. `kernel/dimension`: the dimension of questions, and a connection derived again. `kernel/record`, for reading. `kernel/store`, `kernel/ops`, `kernel/scheduler`: the tables, the ops and the consumer `question-letters`. `kernel/authority`: the readers of what may be told. For types alone: `found/civil-time`, `intake/file-safety`, `intake/inbox`, `intake/interpretation`, `intake/withholding`, `kernel/credentials`, `kernel/work`. `kernel/grammar` for ids and outcomes. No third-party dependency.
+`slice/question-keeping`: the question as it is held, and which legs a call may see. `slice/inquiry`: what projects make of a question, its waits, and the order of work. `slice/basis`: the form of a leg and the arithmetic of strength. What a leg rests on, or is judged by: `slice/content`, `intake/text` (whether a text was cleared), `intake/capture` (since when a document is out of use), `intake/review` (documents set aside), `intake/sources`, `slice/publication`, `substrate/entities`, `norms`, `obligations`, `analysis`, and by their ops alone `ties` and `organisations`. `kernel/dimension`: the dimension of questions, and a connection derived again. `kernel/record`, for reading. `kernel/store`, `kernel/ops`, `kernel/scheduler`: the tables, the ops and the consumer `question-letters`. `kernel/authority`: the readers of what may be told. `found/passages`: whether a mention lies in a passage. For types alone: `found/civil-time`, `intake/file-safety`, `intake/inbox`, `intake/interpretation`, `intake/withholding`, `kernel/credentials`, `kernel/work`. `kernel/grammar` for ids and outcomes. No third-party dependency.

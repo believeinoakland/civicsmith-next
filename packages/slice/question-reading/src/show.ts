@@ -6,10 +6,11 @@ import type { LegTarget } from "@civicsmith/slice-basis";
 import { type HeldBasis, type HeldLeg, type HeldQuestion, targetsSeen } from "@civicsmith/slice-question-keeping";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import type { LegRead } from "./legs.ts";
+import { Look } from "./earns.ts";
+import { FOR_THE_TEAM, type LegRead } from "./legs.ts";
 import type { Raised } from "./now.ts";
-import type { State } from "./state.ts";
-import { strengthIn, type Walked } from "./walk.ts";
+import { State } from "./state.ts";
+import { basisNamed, strengthIn, type Walked, walk } from "./walk.ts";
 
 /** Of each leg, in order, whether the call may see it. */
 export const legsSeen = (state: State, ctx: CallContext, legs: readonly HeldLeg[]): readonly boolean[] =>
@@ -90,3 +91,15 @@ export function basisShown(
     withheld: seen.includes(false),
   };
 }
+
+/** One leg of a question as the call that wrote it reads it, with what it takes from beneath. */
+export const legRead: typeof C.legRead = async (reading, ctx, question, version, leg) => {
+  const state = State.of(reading);
+  const basis = basisNamed(state, ctx, question, version);
+  const held = basis?.legs.find((one) => one.leg === leg);
+  if (basis === null || held === undefined || legsSeen(state, ctx, [held])[0] !== true)
+    throw new TypeError("question-reading: the question holds no such leg there that the call may see");
+  const alone = { ...basis, legs: [held] };
+  const walked = await walk(new Look(state), { ...FOR_THE_TEAM, question, version, basis: alone, stands: new Map() });
+  return legShown(state, ctx, question, walked, walked.root.legs[0] as LegRead);
+};

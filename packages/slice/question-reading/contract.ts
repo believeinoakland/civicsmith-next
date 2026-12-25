@@ -137,6 +137,7 @@ import {
 } from "./src/judge.ts";
 import { later } from "./src/later.ts";
 import { QUESTION_READING_READINGS as QUESTION_READING_READINGSImpl } from "./src/readings.ts";
+import { legRead as legReadImpl } from "./src/show.ts";
 import { startQuestionReading as startQuestionReadingImpl } from "./src/start.ts";
 
 // ---- binding ----
@@ -804,7 +805,7 @@ export const legRead: (
   question: HeldQuestion,
   version: string | null,
   leg: LegKey,
-) => Promise<LegShown> = later("legRead");
+) => Promise<LegShown> = legReadImpl;
 /** Takes the handle, the call's context, a question as it is held and a basis of it, `live`, one of its versions or
  *  one not written, and answers that basis as it is read, and its strength: what is shown of a version, what a
  *  comparison sets side by side, and what the strength was before and after an act. It reads the question it is

@@ -22,7 +22,14 @@ import {
   type TeamSlug,
   writeDocument,
 } from "@civicsmith/kernel-grammar";
-import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
+import {
+  bindItemPackage,
+  createItemCatalog,
+  itemReader,
+  type ProducerReading,
+  type ReadItem,
+  readItemsAfter,
+} from "@civicsmith/kernel-notice";
 import {
   type Answer,
   admitCaller,
@@ -49,6 +56,7 @@ import {
   heldAndVisible,
   promote,
   RECORD_PACKAGE,
+  recordRebuild,
   registerEveryProjectReader,
   registerFocusReader,
   registerProjectReader,
@@ -80,6 +88,7 @@ import {
   heldQuestion,
   INQUIRY_TYPES,
   QUESTION_KEEPING_PACKAGE,
+  questionKeepingRebuild,
   startQuestionKeeping,
 } from "@civicsmith/slice-question-keeping";
 import { createEntity, ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
@@ -87,9 +96,9 @@ import { declareNorm, holdPortion, openNorms, registerLayer } from "@civicsmith/
 import { registerHypothesisTest, startTime, TIME_PACKAGE, TIME_WORK_KIND } from "@civicsmith/substrate-time";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { startNormsFamily } from "@civicsmith/world-norms";
-import { startPublishedFamily } from "@civicsmith/world-published";
+import { publishedFamilyRebuilds, startPublishedFamily } from "@civicsmith/world-published";
 import { newKey, paperOf, publishCase, soundCase } from "@civicsmith/world-published/publishers";
-import { INQUIRY_PACKAGE, startInquiry } from "../../contract.ts";
+import { INQUIRY_ITEMS, INQUIRY_PACKAGE, inquiryRebuild, startInquiry } from "../../contract.ts";
 
 export function value<T>(
   outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },
@@ -335,7 +344,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     }),
   );
   value(openNorms(norms));
-  const { docket, publication } = startPublishedFamily({
+  const family = startPublishedFamily({
     holds: (of) => ({ store: storeOf(of), ops: opsOf(of), scheduler: schedulerOf(of) }),
     recordOf: (of, types) => value(bindRecordPackage(record, scopes.published, of, types)),
     files: value(
@@ -346,6 +355,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     displayName: () => "Oakland Team",
     projects: owners,
   });
+  const { docket, publication } = family;
 
   // ---- questions ----
 
@@ -388,7 +398,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       writing,
       ops: opsOf(INQUIRY_PACKAGE),
       scheduler: schedulerOf(INQUIRY_PACKAGE),
-      items: value(bindItemPackage(catalog, INQUIRY_PACKAGE.name, [])),
+      items: value(bindItemPackage(catalog, INQUIRY_PACKAGE.name, INQUIRY_ITEMS)),
       norms,
       contribute: (ctx) => ctx.class === "interface" && ctx.session !== null && here.contributes.has(ctx.caller),
       position: (ctx, project) => {
@@ -482,6 +492,27 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       value(transact(own, { ...attributed, actor: who.caller }, work)),
     /** A question as this caller sees it held now. */
     read: async (who: Who, question: Id<string>) => value(heldQuestion(held, await as(who), question)),
+    /** The items this caller is told, read two at a time. */
+    async items(who: Who): Promise<readonly ReadItem[]> {
+      const [ctx, reader] = [await as(who), itemReader(catalog)];
+      const items: ReadItem[] = [];
+      for (let after: string | null = null; ; ) {
+        const read: ProducerReading = value(
+          await readItemsAfter(reader, ctx, "inquiry", after, 2, new Promise(() => {})),
+        );
+        if (!read.answered) assert.fail(`the producer failed: ${read.failure}`);
+        items.push(...read.items);
+        if (read.next === null) return items;
+        after = read.next;
+      }
+    },
+    /** What the packages here do over their tables once a copy is put back in this world. */
+    rebuilds: () => [
+      recordRebuild(scopes, everyProject, randomness),
+      ...publishedFamilyRebuilds(family),
+      questionKeepingRebuild(held),
+      inquiryRebuild(inquiries),
+    ],
     /** Lets time pass, running on the way what falls due. */
     async pass(milliseconds: number): Promise<void> {
       const until = clock.now() + milliseconds;
@@ -496,8 +527,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     /** Says that a person held an elected post. */
     heldPost: (person: string, office: string): void => void lines.push({ from: person, to: office }),
     /** Keeps a document that the members of some projects alone may see, or everybody. */
-    async document(limited: readonly Id<string>[] | null): Promise<Id<string>> {
-      const ann = await as("ann");
+    async document(limited: readonly Id<string>[] | null, by = "ann"): Promise<Id<string>> {
+      const ctx = await as(by);
       const fields = {
         id: "INFO-2026-0000000000000000",
         object_type: "information",
@@ -518,7 +549,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       const restrictedTo = limited === null ? {} : { restrictedTo: limited };
       const landed = value(
         transact(beneath, attributed, (tx) =>
-          promote(papers, tx, ann, {
+          promote(papers, tx, ctx, {
             target: { create: DOCUMENT, year: 2026, slug: null, ...restrictedTo },
             writer: { writer: "authored" },
             files: [{ held: "inline", path: "bundle.md", text: writeDocument(fields, ""), sha256: null }],

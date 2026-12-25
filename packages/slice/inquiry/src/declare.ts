@@ -4,7 +4,7 @@ import { type AuthoredNature, declareOp, type Op, shapes } from "@civicsmith/ker
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
-import { drafted, fields, listOf, must, orNull, parser, subject, text } from "./values.ts";
+import { drafted, fields, listOf, must, oneOf, orNull, parser, subject, text } from "./values.ts";
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("slice-inquiry");
@@ -43,7 +43,7 @@ const base = { owner: PACKAGE_NAME, applies: "one", target: null, dryRun: false 
 const act = <A, T extends JsonValue, K extends string>(
   name: string,
   parse: Parser<A>,
-  rung: "reversible" | "reasoned",
+  rung: "reversible" | "reasoned" | "own_settings",
   neverUndone = false,
 ): Op<A, T, K, AuthoredNature> =>
   must(
@@ -52,7 +52,11 @@ const act = <A, T extends JsonValue, K extends string>(
       name,
       classes: ["interface"],
       nature: "authored",
-      weight: { rung, neverUndone, effectOutside: false },
+      weight: {
+        ...(rung === "own_settings" ? { rung: null, ground: rung } : { rung }),
+        neverUndone,
+        effectOutside: false,
+      },
       asksPassword: false,
       parse: parse as unknown as (input: unknown) => Outcome<A, K>,
     }),
@@ -93,6 +97,24 @@ export const PARSE = {
     fields({ question: text, tie: subjects, untie: subjects, reason: orNull(text), acknowledged }),
   ),
   makeTeamQuestion: parser<ArgsOf<typeof C.makeTeamQuestion>>(fields({ question: text, seen: text, reason: text })),
+  reopenQuestion: parser<ArgsOf<typeof C.reopenQuestion>>(
+    fields({ question: text, seen: text, reason: text, acknowledged }),
+  ),
+  setQuestionAside: parser<ArgsOf<typeof C.setQuestionAside>>(
+    fields({ question: text, seen: text, to: (to) => to === "deferred" || to === "dismissed", reason: text }),
+  ),
+  setWait: parser<ArgsOf<typeof C.setWait>>(
+    fields({ question: text, what: text, from: orNull(text), by: text, project: orNull(text) }),
+  ),
+  answerWait: parser<ArgsOf<typeof C.answerWait>>(
+    fields({
+      question: text,
+      wait: text,
+      note: orNull(text),
+      then: orNull(oneOf(fields({ until: text }), fields({ over: (over) => over === true }))),
+    }),
+  ),
+  remindMeOfWait: parser<ArgsOf<typeof C.remindMeOfWait>>(fields({ question: text, wait: text, on: orNull(text) })),
 };
 
 const said = shapes.text;
@@ -154,3 +176,12 @@ export const makeTeamQuestion: typeof C.makeTeamQuestion = act(
   "reasoned",
   true,
 );
+export const reopenQuestion: typeof C.reopenQuestion = act("reopen_question", PARSE.reopenQuestion, "reasoned");
+export const setQuestionAside: typeof C.setQuestionAside = act(
+  "set_question_aside",
+  PARSE.setQuestionAside,
+  "reasoned",
+);
+export const setWait: typeof C.setWait = act("set_wait", PARSE.setWait, "reversible");
+export const answerWait: typeof C.answerWait = act("answer_wait", PARSE.answerWait, "reversible");
+export const remindMeOfWait: typeof C.remindMeOfWait = act("remind_me_of_wait", PARSE.remindMeOfWait, "own_settings");
