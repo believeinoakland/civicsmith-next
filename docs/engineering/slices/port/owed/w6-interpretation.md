@@ -30,4 +30,5 @@ Written on `claude/w6-interpretation`; it lands with `claude/w6-family`.
 ## Must act
 
 - `intake/review` `linksOf` -> none: it admits one more class, the scheduler, and tells nobody else anything new.
-- `intake/interpretation` * -> none: no item has changed but in what it is bound to.
+- `intake/interpretation` `Named`, `askForReading`, `ReadingProposed` -> none: their comments say what was unsaid, that a number isn't looked through for a telephone's, and that a request whose asking the program's end cut short is told to nobody.
+- `intake/interpretation` * -> none: no other item has changed but in what it is bound to.
