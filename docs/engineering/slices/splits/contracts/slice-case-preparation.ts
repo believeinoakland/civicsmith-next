@@ -699,7 +699,7 @@ export declare const heldFindings: (
 ) => { readonly held: readonly HeldFinding[]; readonly untold: boolean };
 /** Takes the handle, a project and a prepared case, and returns where it stands, `null` for none such. Internal: it
  *  applies no sight, for the package whose record rests on it. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
 export declare const heldStateOf: (
   preparing: Preparing,
@@ -709,7 +709,7 @@ export declare const heldStateOf: (
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the prepared
  *  cases there that came to be void or published since, in order: a determination on one then reads undetermined until a
  *  member looks again, or moves to the edition. Internal: it applies no sight. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
 export declare const heldMovedAfter: (
   preparing: Preparing,

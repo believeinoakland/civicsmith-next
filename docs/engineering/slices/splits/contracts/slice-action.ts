@@ -303,7 +303,7 @@ export type BasisMovedCode = "basis_undetermined" | "basis_superseded" | "breach
  *  action under way whose basis moved, to whoever is told of it (`toldOfAction`), of those who may see what moved.
  *  It leaves by `changeAction`, `changeWithReason` or `moveAction`, or by itself once the determination reads as it
  *  did. Nothing is sent outside the queue. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
 export declare const ACTION_ITEMS: readonly [ItemKind<BasisMovedCode>];

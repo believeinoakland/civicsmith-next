@@ -1,4 +1,4 @@
-// When a watch's, a request's or a sweep's turns come, as each is told to `slice/standing-acts`: how often a watched
+// When a watch's or a request's turns come, as each is told to `slice/standing-acts`: how often a watched
 // address is looked at, when a body next meets, and the days members give.
 import { dayRange, isCalendarDate, localDay } from "@civicsmith/found-civil-time";
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -11,7 +11,7 @@ import {
   INTERVAL_HOURS,
   type StandingAct,
 } from "@civicsmith/slice-standing-acts";
-import type { RequestFields, Schedule, SweepFields } from "../contract.ts";
+import type { RequestFields, Schedule } from "../contract.ts";
 import { type Asking, fieldsOf } from "./sight.ts";
 import { asked, type OperationsState } from "./state.ts";
 import { at, DAY, HOUR, isSet, jsonOrNull, msOf, numberOrNull, QUIET_LOOKS, textOrNull } from "./values.ts";
@@ -99,12 +99,6 @@ function watchedAt(row: Row): Frequency {
   if (schedule.governs === "nothing") throw new TypeError("operations: an address that shows no change has no turns");
   return schedule.governs === "own" ? (schedule.set.frequency ?? "monthly") : schedule.now;
 }
-
-export const sweepPace = (act: StandingAct): ActPace => ({
-  turns: "every",
-  hours: INTERVAL_HOURS[known(fieldsOf<SweepFields>(act).cadence)],
-  ends: null,
-});
 
 // ---- days ----
 

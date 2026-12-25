@@ -373,7 +373,7 @@ export type BasisKept = {
 };
 
 /** The same as it is read; a determination with whether it carries a claim of a breach now. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 export type BasisShown = {
   readonly on:
     | { readonly determination: DeterminationId; readonly breach: BreachStands }
@@ -460,7 +460,7 @@ export type WhoseMove = "ours" | "theirs" | "nobody";
  *  finds a breach the action claims, of anything else `withheld` alone being said; whether any part is withheld; and
  *  who started it, and when. */
 // canon:mydh7q — Action
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:9egx2d — The Action dashboard
 export type ActionBrief = {
   readonly action: ActionId;

@@ -28,7 +28,7 @@ function orderFor(act: StandingAct, address: Row, mayArchive: boolean): Standing
   const fields = fieldsOf<WatchFields & Partial<RequestFields>>(act);
   return {
     address: String(address.address),
-    directedBy: directing(act.act, "request"),
+    directedBy: directing(act.act),
     look: { kind: act.kind === "watch" ? "watch" : "request", act: act.act },
     page: fields.page,
     weighing: fields.weighing ?? null,
@@ -132,9 +132,7 @@ const STOPS: Readonly<Record<string, Stopped>> = {
 export const turnOf = ({ act, standing, behind }: StandingAct): TurnOf => ({ act, standing, behind });
 
 const isOpenAt = (state: OperationsState, act: string, place: number): number | null | undefined => {
-  const row = state.row(
-    sql`SELECT check_ms FROM ${OPEN} WHERE act = ${act} AND place = ${place} AND n IS NULL LIMIT 1`,
-  );
+  const row = state.row(sql`SELECT check_ms FROM ${OPEN} WHERE act = ${act} AND place = ${place} LIMIT 1`);
   return row === null ? undefined : numberOrNull(row.check_ms);
 };
 
@@ -288,7 +286,7 @@ export async function takeUp(state: OperationsState, ctx: CallContext, open: Row
     state.write(null, (tx) => runIn(tx, sql`DELETE FROM ${OPEN} WHERE request = ${String(open.request)}`));
   if (asking === null) return void gone();
   const { act } = asking;
-  const request = requestOf(state, directing(act.act, "request"), String(open.request));
+  const request = requestOf(state, directing(act.act), String(open.request));
   const ended: Came | null =
     request === null
       ? { came: "found", found: { found: "not_sent", why: "act_not_in_force" }, movedTo: null, route: null }

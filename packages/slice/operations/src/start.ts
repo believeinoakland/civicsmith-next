@@ -1,6 +1,5 @@
 // Starting operations: what it registers with the packages below, every op provided, and its handle made.
 
-import { registerMandateReader } from "@civicsmith/intake-fetch";
 import { registerNamedRequests } from "@civicsmith/intake-gathering";
 import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -16,34 +15,23 @@ import {
   type StandingCheck,
   type StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
-import { registerActReader } from "@civicsmith/kernel-provenance";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerAuthority } from "@civicsmith/slice-looks";
-import { type ActKind, haltAct, projectJoined, type SlotFilled } from "@civicsmith/slice-standing-acts";
-import type {
-  MeetingClock,
-  Operating,
-  OperationsStart,
-  RegistrationRefused,
-  takeOutOfForce as TakeOutOfForce,
-} from "../contract.ts";
+import { projectJoined, type SlotFilled } from "@civicsmith/slice-standing-acts";
+import type { MeetingClock, Operating, OperationsStart, RegistrationRefused } from "../contract.ts";
 import { consumersOf } from "./consuming.ts";
 import * as D from "./declare.ts";
-import { requestFaults, sweepFaults } from "./fields.ts";
 import { forgetterOf } from "./forget.ts";
 import { producersOf } from "./items.ts";
 import { registerKinds } from "./kinds.ts";
 import { looksFor } from "./looks.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
-import * as proposing from "./proposing.ts";
-import { requestReaders, sweepMandate, sweepSeen, watchSeen } from "./readers.ts";
+import { requestReaders, watchSeen } from "./readers.ts";
 import * as requesting from "./requesting.ts";
 import { declineWatch, proposedWatches } from "./resting.ts";
 import { heldAct, mayAct, seenAct, stands } from "./sight.ts";
-import { dueSlate } from "./slate.ts";
 import { fill, OperationsState } from "./state.ts";
-import * as sweeping from "./sweeping.ts";
 import * as watching from "./watching.ts";
 
 type Detail = { readonly package?: string; readonly packageCode?: string };
@@ -64,15 +52,11 @@ export function startOperations(
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
 function register(state: OperationsState): Detail | null {
-  const { fetching, gathering, items, looks, provenance, scheduler, withholding } = state.given;
+  const { gathering, items, looks, scheduler, withholding } = state.given;
   const each: readonly (readonly [string, () => Registered])[] = [
     ["slice-standing-acts", () => registerKinds(state)],
-    ["intake-fetch", () => registerMandateReader(fetching, "sweep", sweepMandate(state))],
     ["intake-gathering", () => registerNamedRequests(gathering, requestReaders(state))],
     ["intake-withholding", () => registerDocumentForgetter(withholding, PACKAGE_NAME, forgetterOf(state))],
-    // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
-    ["kernel-provenance", () => registerActReader(provenance, "sweep", sweepSeen(state))],
-    ["slice-looks", () => registerAuthority(looks, "sweep", sweepSeen(state))],
     ["slice-looks", () => registerAuthority(looks, "watch", watchSeen(state))],
     ...consumersOf(state).map((one) => ["kernel-scheduler", () => registerConsumer(scheduler, one)] as const),
     ...producersOf(state).map((one) => ["kernel-notice", () => registerItemProducer(items, one)] as const),
@@ -88,14 +72,6 @@ function register(state: OperationsState): Detail | null {
 
 export const registerMeetingClock = (operating: Operating, clock: MeetingClock): Outcome<true, SlotFilled> =>
   fill(operating, "meetings", clock);
-// ---- a sweep taken out of force ----
-
-// canon:0fbxqg — Anyone, the instance included, may take a sweep out of force, and stopping breadth is never refused
-export function takeOutOfForce(...[operating, tx, ctx, sweep, why]: Parameters<typeof TakeOutOfForce>) {
-  const halted = haltAct(OperationsState.of(operating).hold("sweep"), tx, ctx, sweep, why);
-  return halted.ok ? accept(true as const) : halted;
-}
-
 // ---- the ops ----
 
 /** A guard of an act: whether the call, and the act named, pass, or the code they are refused with. */
@@ -140,7 +116,7 @@ function provide(state: OperationsState): ProvisionCode | null {
   const session: Guard<"not_a_session"> = (ctx) => mayAct(ctx);
   const contributes: Guard<"capability_missing"> = (ctx) => (state.given.contribute(ctx) ? null : "capability_missing");
   const seen =
-    (...kinds: readonly ActKind[]): Guard<"act_unknown"> =>
+    (...kinds: readonly ("watch" | "request")[]): Guard<"act_unknown"> =>
     (ctx, act) =>
       seenAct(state, ctx, act, ...kinds) === null ? "act_unknown" : null;
   // Asked after `seen`, so that the act is held.
@@ -156,7 +132,6 @@ function provide(state: OperationsState): ProvisionCode | null {
   const ofAct = ({ act }: { readonly act: string }): string => act;
   const ofWatch = ({ watch }: { readonly watch: string }): string => watch;
   const ofRequest = ({ request }: { readonly request: string }): string => request;
-  const ofSweep = ({ sweep }: { readonly sweep: string }): string => sweep;
 
   // ---- looks ----
 
@@ -179,9 +154,6 @@ function provide(state: OperationsState): ProvisionCode | null {
   );
   op(D.setFrequency, [session, seen("watch")], ofWatch, (ctx, args) => watching.setFrequency(state, ctx, args));
   op(D.watches, [], null, (ctx, args) => watching.watches(state, ctx, args));
-  op(D.checkStanding, [], null, async (_, { of, fields }) =>
-    accept(of === "request" ? requestFaults(fields) : sweepFaults(fields)),
-  );
 
   // ---- named requests ----
 
@@ -193,28 +165,6 @@ function provide(state: OperationsState): ProvisionCode | null {
     requesting.resumeRequest(state, ctx, args),
   );
   op(D.namedRequests, [], null, (ctx, args) => requesting.namedRequests(state, ctx, args));
-
-  // ---- sweeps ----
-
-  op(D.draftSweep, [session, contributes], null, (ctx, args) => sweeping.draftSweep(state, ctx, args));
-  op(D.changeSweep, [session, contributes, seen("sweep"), joined], ofSweep, (ctx, args) =>
-    sweeping.changeSweep(state, ctx, args),
-  );
-  op(D.ratifySweep, [session, seen("sweep")], ofSweep, (ctx, args) => sweeping.ratifySweep(state, ctx, args));
-  op(D.sweeps, [], null, (ctx, args) => sweeping.sweeps(state, ctx, args));
-  op(D.sweepRuns, [], null, (ctx, args) => sweeping.sweepRuns(state, ctx, args));
-  op(D.sweepPassedOver, [], null, (ctx, args) => sweeping.sweepPassedOver(state, ctx, args));
-
-  // ---- what is due ----
-  op(D.dueSlate, [], null, (ctx, args) => dueSlate(state, ctx, args));
-
-  // ---- proposals ----
-
-  op(D.askForStanding, [session, contributes], null, (ctx, args) => proposing.askForStanding(state, ctx, args));
-  op(D.proposeStanding, [], null, (ctx, args) => proposing.proposeStanding(state, ctx, args));
-  op(D.openStandingProposals, [], null, (ctx, args) => proposing.openStandingProposals(state, ctx, args));
-  op(D.acceptStanding, [session, contributes], null, (ctx, args) => proposing.acceptStanding(state, ctx, args));
-  op(D.declineStanding, [session, contributes], null, (ctx, args) => proposing.declineStanding(state, ctx, args));
 
   // ---- sources nobody watches ----
 

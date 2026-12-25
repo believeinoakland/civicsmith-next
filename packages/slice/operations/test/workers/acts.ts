@@ -1,19 +1,16 @@
-// What the cases do and read by the same few ops: watching a document, planting a request, drafting a sweep, and
-// listing the watches and the looks.
+// What the cases do and read by the same few ops: watching a document, planting a request, and listing the watches and
+// the looks.
 import {
-  draftSweep,
   type Look,
   looksFor,
   type NamedRequest,
   plantRequest,
   type RequestFields,
-  type Sweep,
-  type SweepFields,
   type Watch,
   watchDocument,
   watches,
 } from "../../contract.ts";
-import { type CallerName, request, sweep, TIPS, type World } from "./support.ts";
+import { type CallerName, request, type World } from "./support.ts";
 
 export const watchOf = async (
   w: World,
@@ -33,9 +30,6 @@ export const plant = (
   fields: Partial<RequestFields> = {},
   project: string | null = null,
 ): Promise<NamedRequest> => w.done(who, plantRequest, { fields: request(fields), project });
-
-export const draft = (w: World, who: CallerName, given: Partial<SweepFields> = {}, project = TIPS): Promise<Sweep> =>
-  w.done(who, draftSweep, { fields: sweep(given), project });
 
 export const wanted = (given: {
   readonly which?: "all" | "running" | "due" | "not_running" | "flagged";
