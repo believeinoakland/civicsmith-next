@@ -206,6 +206,13 @@ test("a stray mark takes no line after it along, and a line that has other than 
     ["6", "x", "y"],
   ];
   for (const bytes of [1, 1000]) assert.deepEqual(await rowsOf(asked(lines.join("\n")), bytes), rows);
+  // A row of so many lines is read in no more time than others are.
+  const count = 100_000;
+  const wide = await rowsOf(asked(`a,b\n${'"x\ny",'.repeat(count)}\n1,2`, { piece: 65_536 }), 10_000_000);
+  assert.deepEqual([wide.length, wide[0], wide.at(-1)], [count + 2, "cells_differ", ["1", "2"]]);
+  // One that stands before all that tells how the lines end hides that from none of them.
+  const closed = await rowsOf(asked(`a,b,\n1,"x,\n${"1,2,\n".repeat(count)}`, { piece: 65_536 }));
+  assert.deepEqual([closed.length, closed[0], closed.at(-1)], [count + 1, ["1", '"x'], ["1", "2"]]);
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -262,10 +269,23 @@ test("what can't be read is told as why, and never as no rows", async () => {
     ["JSON cut short before a row", asked('{"rows":[{"a":'), "file_damaged"],
     ["nothing", asked(""), "no_rows"],
     ["a page", asked("<!doctype html><p>We are down</p>"), "no_rows"],
+    ["a page without its first line", asked("<head><title>503</title></head><body>down</body>"), "no_rows"],
+    ["a page that begins with a remark", asked("<!-- x --><p>down, later\n</p>", { headings: ["a", "b"] }), "no_rows"],
+    ["another text in marks", asked("<rows><row>1</row></rows>\n"), "no_rows"],
+    ["a message", asked("Service unavailable\n"), "no_rows"],
+    ["a PDF", asked("%PDF-1.7\n1 0 obj\nendobj\n"), "no_rows"],
+    ["a picture", asked(Buffer.from("89504e470d0a1a0a0000000d49484452", "hex")), "no_rows"],
     ["a list that is empty", asked('{"count":0,"results":[]}'), "no_rows"],
     ["a list of other rows", asked('[{"error":"down"}]', { headings: ["a", "b"] }), "no_rows"],
   ];
   for (const [name, file, code] of cases) assert.deepEqual(await read(file, 1), { code }, name);
+});
+
+// canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
+test("a file whose rows begin too far on is told by that bound, and not as one of no rows", async () => {
+  const text = `{"about":[${'"words",'.repeat(2_200_000)}1],"rows":[{"a":1}]}`;
+  const came = await read(asked(text, { piece: 1_000_000 }));
+  assert.deepEqual(came, { code: "beginning_too_long", bound: 16_777_216, size: text.length });
 });
 
 // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
@@ -277,7 +297,7 @@ test("a row over the bound is told as that, and the row after it is read", async
   }
 });
 
-test("a place is no longer than it may be, however long the headings, and one that wasn't given is a defect", async () => {
+test("a place is no longer than it may be, however long the headings or the name, and one that wasn't given is a defect", async () => {
   const names = Array.from({ length: 2000 }, (_, at) => `${at}${"n".repeat(100)}`);
   const text = `${names}\n${names.map((_, at) => at)}\n${names.map((_, at) => at + 1)}\n`;
   const file = asked(gzipSync(text), { piece: 1000 });
@@ -288,6 +308,12 @@ test("a place is no longer than it may be, however long the headings, and one th
   assert.ok(second.ok);
   assert.deepEqual(second.value.told, first.value.told);
   assert.deepEqual([...first.value.rows, ...second.value.rows].length, 2);
+  const name = "\u0001".repeat(65_000);
+  const named = asked(zipOf([{ name, bytes: bytesOf(many) }]), { piece: 1000 });
+  const cut = await readStretch(named, null, 1);
+  assert.ok(cut.ok && cut.value.next !== null && cut.value.next.length <= READ_FROM_MAX);
+  const rest = await readStretch(named, cut.value.next, 1_000_000);
+  assert.ok(rest.ok && rest.value.next === null && rest.value.told.inside === name);
   await assert.rejects(readStretch(file, first.value.next.replace("1", "2") as ReadFrom, 1), TypeError);
 });
 

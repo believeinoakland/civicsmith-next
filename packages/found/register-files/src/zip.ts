@@ -23,7 +23,8 @@ type Entry = {
   readonly isRead: boolean;
   /** How its bytes pass: `raw`, as they are packed, since they are not read; `stored` or `deflated`. */
   readonly as: "raw" | "stored" | "deflated";
-  /** Its head's place, its name's bytes in hexadecimal, how it is packed, and whether it is locked. */
+  /** Its head's place, its name's SHA-256, how it is packed, and whether it is locked. A name may be longer than a place
+   *  in a file may be, so none is carried. */
   readonly head: number;
   readonly name: string;
   readonly method: number;
@@ -46,8 +47,7 @@ type State = {
   readonly out: number;
   readonly entry: Entry | null;
   readonly inflate: InflateState | null;
-  /** The name asked for, and whether that file has been met. */
-  readonly inside: string | null;
+  /** Whether the file that is read has been met. */
   readonly hasFile: boolean;
   /** How many files passed, and a number over what their heads say of them, in any order; and the same of the list. */
   readonly files: number;
@@ -138,24 +138,29 @@ function added(sums: readonly number[], said: Said): readonly number[] {
   return [0, 8, 16, 24].map((at, one) => ((sums[one] ?? 0) + Number.parseInt(digest.slice(at, at + 8), 16)) % 2 ** 32);
 }
 
-const hexOf = (bytes: Uint8Array): string => Array.from(bytes, (one) => one.toString(16).padStart(2, "0")).join("");
+function digestOf(bytes: Uint8Array): string {
+  const hash = new Sha256();
+  hash.update(bytes);
+  return hash.digest();
+}
 
 export class Zip implements Unpacking {
   readonly #pieces: Pieces;
   readonly #marks = new Marks<State>();
   #s: Omit<State, "at" | "inflate">;
   #inflate: Inflate | null;
-  /** The name of the file read, as it was asked for or as the archive writes it. */
+  /** The name asked for, and that of the file read, as it was asked for or as the archive writes it. */
+  readonly #inside: string | null;
   #name: string;
 
   private constructor(pieces: Pieces, inside: string | null, from: ZipState | null) {
     this.#pieces = pieces;
+    this.#inside = inside;
     this.#name = inside ?? "";
     this.#inflate = inflateFrom(from?.inflate ?? null);
     this.#s = from ?? {
       out: 0,
       entry: null,
-      inside,
       hasFile: false,
       files: 0,
       sums: [0, 0, 0, 0],
@@ -179,8 +184,8 @@ export class Zip implements Unpacking {
     return { file: zip, name: zip.#name, size: zip.#s.entry.unpacked };
   }
 
-  static from(pieces: Pieces, state: ZipState): Zip {
-    return new Zip(pieces, state.inside, state);
+  static from(pieces: Pieces, inside: string | null, state: ZipState): Zip {
+    return new Zip(pieces, inside, state);
   }
 
   async next(): Promise<Uint8Array | null> {
@@ -293,7 +298,7 @@ export class Zip implements Unpacking {
     const flags = view.getUint16(2, true);
     const method = view.getUint16(4, true);
     const bytes = await this.#pieces.whole(view.getUint16(22, true));
-    const name = hexOf(bytes);
+    const name = digestOf(bytes);
     const extra = await this.#pieces.whole(view.getUint16(24, true));
     const [unpacked = 0, packed = 0] = widened(extra, [view.getUint32(18, true), view.getUint32(14, true)]);
     const isLocked = (flags & LOCKED) !== 0;
@@ -301,13 +306,13 @@ export class Zip implements Unpacking {
     const isUnsaid = isFollowed && packed === 0 && unpacked === 0;
     const names = namesOf(bytes);
     const isFolder = names[0]?.endsWith("/") === true;
-    const isRead = this.#s.inside === null ? !isFolder : names.includes(this.#s.inside);
+    const isRead = this.#inside === null ? !isFolder : names.includes(this.#inside);
     if (isRead) {
       // A second one of the name could be the one that another tool gives.
-      if (this.#s.hasFile) throw new Unread(this.#s.inside === null ? "not_in_archive" : "file_damaged");
+      if (this.#s.hasFile) throw new Unread(this.#inside === null ? "not_in_archive" : "file_damaged");
       if (isLocked) throw new Unread("file_locked");
       if (method !== STORED && method !== DEFLATED) throw new Unread("file_damaged");
-      this.#name = this.#s.inside ?? names[0] ?? "";
+      this.#name = this.#inside ?? names[0] ?? "";
     }
     if (isUnsaid && isLocked) throw new Unread("file_locked");
     // Nothing tells where the bytes of a file end that is not packed and whose size stands after it.
@@ -336,7 +341,7 @@ export class Zip implements Unpacking {
   /** Reads what the list says of one file. */
   async #listed(): Promise<void> {
     const view = viewOf(await this.#pieces.whole(42));
-    const name = hexOf(await this.#pieces.whole(view.getUint16(24, true)));
+    const name = digestOf(await this.#pieces.whole(view.getUint16(24, true)));
     const extra = await this.#pieces.whole(view.getUint16(26, true));
     await this.#pieces.whole(view.getUint16(28, true));
     const given = [view.getUint32(20, true), view.getUint32(16, true), view.getUint32(38, true)];

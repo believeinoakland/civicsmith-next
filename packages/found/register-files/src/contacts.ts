@@ -75,6 +75,8 @@ function regionsOf(view: View): readonly RegExp[] {
   });
 }
 
+/** The longest text that says where a street is, in characters, a run of blanks as one. */
+const WHERE_MAX = 200;
 const ENDS = /[\s,;.]+$/;
 const BEGINS = /^[\s,;.]+/;
 
@@ -87,7 +89,9 @@ export function rowCutter(view: View, columns: readonly ColumnCut[]): RowCutter 
 
   /** Whether what follows a street in a cell says where that is, and nothing else. */
   const isOnlyWhere = (after: string, town: string | null): boolean => {
-    let rest = after.replace(ENDS, "");
+    const where = after.replace(/\s+/g, " ");
+    if (where.length > WHERE_MAX) return false;
+    let rest = where.replace(ENDS, "");
     for (let before = ""; before !== rest; ) {
       before = rest;
       const last = /[^\s,;]+$/.exec(rest)?.[0] ?? "";

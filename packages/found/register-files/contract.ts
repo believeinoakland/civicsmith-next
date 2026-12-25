@@ -45,7 +45,9 @@ export const RECORD_CHARS_MAX: 8_000_000 = RECORD_CHARS_MAX_IMPL;
 
 /** How a text is to be parted, which whoever asks says. Delimited: by which mark, and whether a quotation mark that
  *  opens a field encloses it, two of them within it being one. JSON: the records of the first list whose records have
- *  the field `having`, or with `null` of the first list of records there is, a record to a line included. */
+ *  the field `having`, or with `null` of the first list of records there is, a record to a line included. A list is
+ *  looked for the field in as many records as are together no longer than `RECORD_CHARS_MAX`, those longer by themselves
+ *  not counted. */
 export type PartedAs =
   | { readonly as: "delimited"; readonly delimiter: DelimiterName; readonly quoted: boolean }
   | { readonly as: "json"; readonly having: string | null };
@@ -61,7 +63,9 @@ export type TextParting = {
 
 /** Takes how a text is parted and where to go on from (`null` for its start), and parts it into records as its pieces
  *  are given, however long it is. Where the pieces are cut changes nothing. A blank line is no record, and a record
- *  whose one field is an empty pair of quotation marks is one. This is the one place that says where a record and a
+ *  whose one field is an empty pair of quotation marks is one. A quotation mark that no other closes encloses nothing;
+ *  nor does one whose quotation grows longer than `RECORD_CHARS_MAX` where most of the lines after its own are as many
+ *  fields wide as the record before. This is the one place that says where a record and a
  *  field of a text end, for `found/row-changes` too, which asks it from the pull request that brings this package, once
  *  it has told by itself how its text is written. */
 // canon:2nan1z — A CSV is read up to the spreadsheets' limit, and always through the CSV reader's own decode
@@ -88,8 +92,10 @@ export type RegisterForm =
   | { readonly as: "json_rows" };
 
 /** A file's bytes as whoever holds them gives them: how many, `null` where that is not known; and the bytes from a
- *  place on, in pieces of any length. It is asked for the place at which the piece before ended, so that a body still
- *  open may simply go on. A throw of it goes on to the caller. */
+ *  place on, in pieces of any length. To read on, it is asked for a place no later than the one at which its last piece
+ *  ended: that of the row, or of the piece of an archive, which that one cut, so that a body still open goes on with its
+ *  last pieces given once more. Where a `ReadFrom` can't hold what the file tells, its headings or its name being too
+ *  long, it is asked for the first byte again before that. A throw of it goes on to the caller. */
 export type RegisterBytes = {
   readonly size: number | null;
   readonly from: (offset: number) => AsyncIterable<Uint8Array>;
@@ -99,7 +105,9 @@ declare const readFromBrand: unique symbol;
 
 /** A place in a file to read on from: the byte, and all that reading had come to there: what its archive, its encoding,
  *  its rows and its fingerprint carry over. A text of at most `READ_FROM_MAX` characters, which a caller stores and
- *  hands back with the same bytes and says nothing of; one it did not make is a defect and throws. */
+ *  hands back with the same bytes and says nothing of; one it did not make is a defect and throws. Of an archive it holds
+ *  up to 32 KB of the file's own text, uncut, since nothing unpacks from there without them: a caller keeps it where
+ *  nobody reads it, and no longer than until the next is made or the reading ends. */
 export type ReadFrom = string & { readonly [readFromBrand]: true };
 
 /** The longest such text, in characters. */
@@ -127,8 +135,8 @@ export type FileTold = {
   readonly closed: boolean | null;
 };
 
-/** Why a row of a file was not read: its cells are not as many as the headings, or it is longer than
- *  `RECORD_CHARS_MAX`. */
+/** Why a row of a file was not read: its cells are not as many as the headings, one of a sheet's that can't be told
+ *  counting as none; or it is longer than `RECORD_CHARS_MAX`. */
 export type RowUnread = "cells_differ" | "row_too_long";
 
 /** One row of a file: the line it stands on, counted from 1 with the headings, and of a sheet its row there; and its
@@ -153,6 +161,9 @@ export type FileUnread =
   /** It is a spreadsheet larger than one may be. */
   // canon:2nan1z — A CSV is read up to the spreadsheets' limit, and always through the CSV reader's own decode
   | "file_too_large"
+  /** No record ends in its first 16,777,216 bytes, unpacked, which are as many as are held to tell how it is written. */
+  // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
+  | "beginning_too_long"
   /** What came holds no headings, or nothing that reads as rows. */
   | "no_rows";
 
@@ -176,7 +187,9 @@ export type FileStretch = {
  *    as Windows-1252's, that byte alone, so that where stretches end changes no word of any other row.
  *  - **Delimited rows:** a record that has not as many cells as headings is read once more as one line in which no
  *    quotation mark encloses anything; if it fits so, it is that row; if not, that one line is unread and reading goes
- *    on with the next. So a stray mark takes no line after it along.
+ *    on with the next. So a stray mark takes no line after it along. Of a quotation that grows longer than
+ *    `RECORD_CHARS_MAX`, the mark is a stray one where most of the lines after its own have as many cells as headings;
+ *    else it is one row too long.
  *  - **A comma at the end of each line** is a fact of the file (`FileTold.closed`), told once: where it holds, the
  *    last, empty cell is no cell. A line that differs from it is unread, and where the file does not tell, so is every
  *    line with a cell too many. No row is ever read a column off.

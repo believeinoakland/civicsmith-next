@@ -60,8 +60,11 @@ const QUOTE = 34;
 const isLineEnd = (code: number): boolean => code === 10 || code === 13;
 const LINE_END = /[\n\r]/;
 
-/** How many records after a line must be as wide as the one before it, to show that a quote on it is a stray one. */
-const SHOWN_BY = 3;
+/** How many fields fit where the last one is this: so many, any number, or none. */
+type Wanted = (last: string) => number | "any" | null;
+
+/** How many characters are looked at together. */
+const LOOKED_AT = 65_536;
 
 /** What to read on: a text, where it begins, and the place in it. */
 type Onward = readonly [text: string, base: number, at: number];
@@ -74,29 +77,36 @@ type Onward = readonly [text: string, base: number, at: number];
  *  ended between, or the text ends with no quote that closes, the first quote was a stray one: it is read as it stands,
  *  and the text is read on from there. So a stray quote takes no record with it, and changes how no other reads.
  *
- *  A quotation is held for that as long as a record may be. One that is longer is a stray quote all the same where the
- *  lines after its own are records as wide as the one before; else the record is told as too long, with all that the
- *  quotation held. */
+ *  A quotation is held for that as long as a record may be. One that is longer is a stray quote all the same where most
+ *  of the lines after its own are records as wide as the one before; else the record is told as too long, with all that
+ *  the quotation held. */
 export class Delimited {
   readonly #mark: string;
   readonly #isQuoted: boolean;
   readonly #give: (record: DelimitedRecord) => void;
-  readonly #fits: ((fields: readonly string[]) => boolean) | null;
+  readonly #wanted: Wanted | null;
   readonly #s: State;
+  /** The quotations that enclose fields of the record being read: where each opened, and how many fields stood before. */
+  #enclosed: { readonly opened: number; readonly before: number }[] = [];
+  /** For each quotation of a record that didn't fit, how many fields must stand before it for one to fit that goes on
+   *  with it, `null` where no number does; and up to where they stand. What follows a quotation reads alike whatever
+   *  stood before it, so lines within that record are told by this and not read to its end again. */
+  readonly #known = new Map<number, number | null>();
+  #knownTo = 0;
 
-  /** `fits` says of a record's fields whether they are as many as they should be. A record that has other than that is
-   *  read once more as one line in which no quotation mark encloses anything, and what follows that line anew. */
+  /** `wanted` says how many fields a record should have. One that has other than that is read once more as one line in
+   *  which no quotation mark encloses anything, and what follows that line anew. */
   constructor(
     mark: string,
     isQuoted: boolean,
     from: State | DelimitedPlace | null,
     give: (record: DelimitedRecord) => void,
-    fits: ((fields: readonly string[]) => boolean) | null = null,
+    wanted: Wanted | null = null,
   ) {
     this.#mark = mark;
     this.#isQuoted = isQuoted;
     this.#give = give;
-    this.#fits = fits;
+    this.#wanted = wanted;
     this.#s = {
       at: 0,
       from: 0,
@@ -186,8 +196,12 @@ export class Delimited {
         if (next >= 0) i = next;
         else [text, base, i] = this.#fromStray(text, base, -next - 1);
       } else if (code === QUOTE && s.within === "start" && this.#isQuoted) {
-        this.#open(base + i);
-        i++;
+        const before = this.#known.get(base + i);
+        if (before !== undefined && before !== s.fields.length) [text, base, i] = this.#unfitWith(text, base, before);
+        else {
+          this.#open(base + i);
+          i++;
+        }
       } else if (code === mark) {
         this.#endField(base + i + 1);
         i++;
@@ -216,7 +230,7 @@ export class Delimited {
     const s = this.#s;
     const end = base + text.length;
     // A quotation that shows to be none may make a record short again, so its text is held for as long as that can be.
-    if (this.#fits !== null)
+    if (this.#wanted !== null)
       s.raw = end - s.from > 2 * RECORD_CHARS_MAX ? "" : since(s.raw, s.from, text, base, text.length);
     if (s.within !== "quoted" && s.within !== "after_quote") return;
     if (s.quotation !== null) s.quotation = since(s.quotation, s.opened, text, base, text.length);
@@ -305,6 +319,7 @@ export class Delimited {
     this.#hold(this.#s.blanks, this.#s.from);
     this.#s.within = "bare";
     this.#s.isEnclosed = true;
+    if (this.#wanted !== null) this.#enclosed.push({ opened: this.#s.opened, before: this.#s.fields.length });
   }
 
   /** Looks at a quotation as it grows longer than a record may be. */
@@ -318,19 +333,32 @@ export class Delimited {
     return [text, base, at];
   }
 
-  /** Whether the lines after a text's first are records, as many fields wide as the record before it, or as one another
-   *  where there was none. One field to each tells nothing, since any words are that. */
+  /** Whether most of the lines after a text's first are records that fit: as many fields wide as they should be, or as
+   *  the record before it, or as most of them where there was none. */
   #isBeforeRecords(raw: string): boolean {
     const end = /\r\n|\n|\r/.exec(raw);
     if (end === null) return false;
-    const widths: number[] = [];
-    const reader = new Delimited(this.#mark, true, null, (record) =>
-      widths.push("fields" in record ? record.fields.length : 0),
-    );
-    for (let at = end.index + end[0].length; at < raw.length && widths.length < SHOWN_BY; at += 65_536)
-      reader.push(raw.slice(at, at + 65_536));
-    const width = this.#s.width ?? widths[0] ?? 0;
-    return width > 1 && widths.length >= SHOWN_BY && widths.slice(0, SHOWN_BY).every((one) => one === width);
+    const widths = new Map<number, number>();
+    let count = 0;
+    let fitting = 0;
+    const reader = new Delimited(this.#mark, true, null, (record) => {
+      count++;
+      if (!("fields" in record)) return;
+      const { fields } = record;
+      widths.set(fields.length, (widths.get(fields.length) ?? 0) + 1);
+      if (this.#fits(fields)) fitting++;
+    });
+    for (let at = end.index + end[0].length; at < raw.length; at += LOOKED_AT)
+      reader.push(raw.slice(at, at + LOOKED_AT));
+    const { width } = this.#s;
+    const alike =
+      this.#wanted !== null ? fitting : width === null ? Math.max(0, ...widths.values()) : (widths.get(width) ?? 0);
+    return alike * 2 > count;
+  }
+
+  #fits(fields: readonly string[]): boolean {
+    const wanted = this.#wanted === null ? "any" : this.#wanted(fields.at(-1) ?? "");
+    return wanted === "any" || wanted === fields.length;
   }
 
   /** Reads a quotation's first quote as it stands, and goes back to what follows it. */
@@ -348,8 +376,8 @@ export class Delimited {
    *  longer held, the lines that passed are told as one record too long, and the one that the place is on is read anew. */
   #fromStray(text: string, base: number, at: number): Onward {
     const s = this.#s;
-    if (s.opened >= base) return this.#asItStands(text, base);
-    if (s.quotation !== null) return this.#asItStands(s.quotation + text, s.opened);
+    if (s.quotation !== null)
+      return s.opened >= base ? this.#asItStands(text, base) : this.#asItStands(s.quotation + text, s.opened);
     if (!s.hasLines || base + at - s.lineFrom > RECORD_CHARS_MAX) {
       s.within = "bare";
       return [text, base, at];
@@ -382,28 +410,54 @@ export class Delimited {
     const isBlank = fields.length === 1 && !isEnclosed && fields[0]?.trim() === "";
     if (end - from > RECORD_CHARS_MAX) this.#give({ line, over: end - from });
     else if (!isBlank) {
-      if (this.#fits === null || this.#fits(fields)) {
+      if (this.#fits(fields)) {
         s.width = fields.length;
         this.#give({ line, fields });
       } else if (!isEnclosed) this.#give({ line, unfit: true });
       else {
-        const raw = since(s.raw, from, text, base, at);
-        const first = raw.search(LINE_END);
-        const bare = (first < 0 ? raw : raw.slice(0, first)).split(this.#mark);
-        this.#give(this.#fits(bare) ? { line, fields: bare } : { line, unfit: true });
-        if (first >= 0) {
-          this.#begin(from + first + 1, line + 1);
-          s.afterReturn = raw.charCodeAt(first) === 13;
-          return [raw.slice(first + 1) + text.slice(at), s.from, 0];
-        }
+        const wanted = this.#wanted?.(fields.at(-1) ?? "");
+        for (const { opened, before } of this.#enclosed)
+          this.#known.set(opened, typeof wanted === "number" ? wanted - (fields.length - before) : null);
+        this.#knownTo = Math.max(this.#knownTo, end);
+        const again = this.#asOneLine(text, base, at);
+        if (again !== null) return again;
       }
     }
     this.#begin(end + 1, line + lines + 1);
     return null;
   }
 
+  /** Goes on from a quotation of which it is known that no record fits with it that has as many fields before it as this
+   *  one. */
+  #unfitWith(text: string, base: number, wanted: number | null): Onward {
+    const { fields } = this.#s;
+    for (const { opened, before } of this.#enclosed)
+      this.#known.set(opened, wanted === null ? null : before + wanted - fields.length);
+    const again = this.#asOneLine(text, base, text.length);
+    if (again !== null) return again;
+    this.#begin(base + text.length, this.#s.line);
+    return [text, base, text.length];
+  }
+
+  /** Reads the record's first line as one in which no quotation mark encloses anything, and answers where the next
+   *  begins, or `null` where the record has no line more. */
+  #asOneLine(text: string, base: number, at: number): Onward | null {
+    const s = this.#s;
+    const { from, line } = s;
+    const raw = since(s.raw, from, text, base, at);
+    const first = raw.search(LINE_END);
+    const fields = (first < 0 ? raw : raw.slice(0, first)).split(this.#mark);
+    this.#give(this.#fits(fields) ? { line, fields } : { line, unfit: true });
+    if (first < 0) return null;
+    this.#begin(from + first + 1, line + 1);
+    s.afterReturn = raw.charCodeAt(first) === 13;
+    return from >= base ? [text, base, s.from - base] : [raw + text.slice(at), from, first + 1];
+  }
+
   #begin(at: number, line: number): void {
     const s = this.#s;
+    this.#enclosed = [];
+    if (at > this.#knownTo) this.#known.clear();
     s.from = at;
     s.line = line;
     s.fields = [];

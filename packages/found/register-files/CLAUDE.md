@@ -32,20 +32,20 @@ Nothing is kept. Each fact has one place that answers it:
 | Where a record of JSON ends, and which list has the records   | `JsonRecords` of `src/json.ts`, on the tokens of `src/json-tokens.ts` |
 | What a file came in, and its bytes                            | `openFile` of `src/open.ts`; `src/gzip.ts`, `src/zip.ts`              |
 | What a file tells of itself                                   | `toldOf` of `src/told.ts`                                             |
-| Whether a record fits the headings                            | `cellsOf` and `cellsUnder` of `src/told.ts`                           |
+| Whether a record fits the headings                            | `fieldsWanted` and `cellsUnder` of `src/told.ts`                      |
 | Which character a byte is                                     | `src/decode.ts`                                                       |
 | Where a stretch ends, and what a place carries                | `Reading` of `src/stretch.ts`                                         |
 | What a text handed back is worth                              | `unsealed` of `src/sealed.ts`                                         |
 | Whether a cell is an address and nothing else                 | `isOnlyWhere` of `src/contacts.ts`                                    |
 
 - **A place stands where a record begins,** so an unfinished one is read again and never carried. It holds the fingerprint's state, what the file told, and of an archive the state of its unpacking, whose window is 32 KB of the text. `RegisterBytes.from` is then asked for the byte where that record begins; of an archive, for a place at most a stretch of 64 KB of unpacked text before it. A body still open can go on if its last pieces are given again.
-- **Long headings:** where they would make a place longer than `READ_FROM_MAX`, it leaves out what the file told, and that is read again from the file's beginning.
-- **What a file tells** is told from its first 256 KB, whatever stretch is asked for, or from twice as much and so on where no record ends in that, up to 64 MB.
+- **Long headings:** where they would make a place longer than `READ_FROM_MAX`, it leaves out what the file told, and that is read again from the file's beginning; so where the name of a file in an archive would. A ZIP's names are carried by their SHA-256 alone.
+- **What a file tells** is told from its first 256 KB, whatever stretch is asked for, or from twice as much and so on where no record ends in that, up to 16 MB, which are held: past them the file is `beginning_too_long`. A page, another text in marks, a PDF, a picture and a line of one field alone are no file of rows.
 - **Unpacking, the CRC-32 and the SHA-256 are written here,** since neither the runtime's nor those of `found/formats-container` can be stopped, written down and gone on with.
 - **A ZIP is read from its front,** each file by its own head. A number over all the heads, whatever their order, must come out the same over the list at its end, and nothing may follow that; so an archive that two tools could read two ways is damaged, which shows only at its end.
-- **A quote:** see `Delimited`. A quotation longer than a record may be is a stray quote where the three records after its line are as wide as the one before it; else its record is told as too long.
-- **A record that doesn't fit** is read once more as one line, and what follows that line anew (`fits` of `Delimited`).
-- **Which list of JSON:** the text is held from the first list that may be the one, for as long as a record may be, then read again from there. An object alone that holds an empty list lists nothing.
+- **A quote:** see `Delimited`. A quotation longer than a record may be is a stray quote where most of the records after its line fit; else its record is told as too long.
+- **A record that doesn't fit** is read once more as one line, and what follows that line anew (`wanted` of `Delimited`). How many fields must stand before each quotation of such a record is remembered, so that its lines are told in one passage and not each by reading to its end.
+- **Which list of JSON:** the text of the lists that may be the one is held, then read again from there; of an element too long for a record only its place is held. An object alone that holds an empty list lists nothing.
 - **A line's last comma** (`closed`) holds where it stands on nine lines for each without it; on three at least, where the headings don't end in one.
 - **A sheet** is read whole in one stretch, since a workbook can't be read from a place in it. A row with a cell that can't be told (a formula never computed) is `cells_differ`, as no blank stands for it.
 - **Headings' words** (`src/headings.ts`) are English's and stand here, as no profile holds any.

@@ -18,9 +18,9 @@ export type TextTold = Pick<FileTold, "inside" | "size" | "headings" | "closed">
 };
 
 /** How many bytes tell it, and up to how many it is looked for in, where the first record is so long or stands so far
- *  on. */
+ *  on. They are held together, so no more than a Worker can hold beside their text. */
 const TOLD_BY = 262_144;
-const TOLD_WITHIN = 67_108_864;
+export const TOLD_WITHIN = 16_777_216;
 
 /** A heading as it is told: without a byte-order mark, outer blanks or quotation marks. */
 export const headingOf = (written: string): string =>
@@ -51,6 +51,8 @@ export function fileTold(asked: RegisterFileAsked, told: TextTold): FileTold {
   return { inside, form, headings, size, closed };
 }
 
+/** Tells a file from its beginning. One in whose first bytes no record ends is told by that bound. */
+// canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
 export async function toldOf(
   asked: RegisterFileAsked,
   opened: Opened,
@@ -63,16 +65,34 @@ export async function toldOf(
     const { text } = decoded(encoding, bytes.subarray(mark), areAll);
     const found = foundIn(asked, text, areAll);
     if (found !== null) return { inside: opened.inside, size: opened.size, encoding, mark, ...found };
-    if (areAll || within >= TOLD_WITHIN) throw new Unread("no_rows");
+    if (areAll) throw new Unread("no_rows");
+    if (within >= TOLD_WITHIN)
+      throw new Unread("beginning_too_long", {
+        bound: TOLD_WITHIN,
+        ...(opened.size === null ? {} : { size: opened.size }),
+      });
   }
 }
+
+/** How a page begins, of which one that says that a source is down is the likeliest; what else is written in marks; and
+ *  how files begin that are no text: PDF, PostScript, RTF and pictures. */
+const PAGE = /^\s*<(?:[!?]|(?:html|head|body|title|meta|link|script|style|base)[\s/>])/i;
+const MARKUP = /^\s*<\/?[a-z][\w:.-]*[\s/>]/i;
+const NO_TEXT = /^(?:\s*%PDF-|%!PS|\{\\rtf|\u2030PNG|GIF8[79]a|\u00ff\u00d8\u00ff)/;
+/** What stands in no words. */
+const isControl = (code: number): boolean => code < 9 || (code > 13 && code < 32);
+const hasControl = (words: string): boolean => {
+  for (let at = 0; at < words.length; at++) if (isControl(words.charCodeAt(at))) return true;
+  return false;
+};
 
 type Found = Pick<TextTold, "headings" | "closed" | "delimiter" | "having">;
 
 /** What a file's beginning tells, or `null` where it ends before a first record does. */
 function foundIn(asked: RegisterFileAsked, text: string, isWhole: boolean): Found | null {
-  // A page that says that a source is down is no file of rows, whatever was asked for.
-  if (/^\s*<(?:!doctype|html|\?xml)/i.test(text)) throw new Unread("no_rows");
+  // What is no file of rows is told as none, whatever was asked for. A tag may begin a cell, but no headings.
+  if (PAGE.test(text) || NO_TEXT.test(text) || (hasHeadingsWithin(asked) && MARKUP.test(text)))
+    throw new Unread("no_rows");
   const { form } = asked;
   if (form?.as === "json_rows" || (form === null && /^\s*[[{]/.test(text))) {
     const found = jsonIn(asked.headings, text, isWhole, form !== null);
@@ -155,9 +175,16 @@ function delimitedIn(asked: RegisterFileAsked, text: string, isWhole: boolean): 
   if (records.length === 0) return null;
   const first = stands.stand === "first_row" ? records[0] : elsewhere;
   const headings = first?.map(headingOf) ?? [];
-  if (headings.every((one) => one === "") || headings.some((one) => one.includes("\0"))) throw new Unread("no_rows");
-  const rows = records.slice(stands.stand === "first_row" ? 1 : 0);
-  return { ...columnsOf(headings, rows), delimiter, having: null };
+  if (headings.every((one) => one === "") || headings.some(hasControl)) throw new Unread("no_rows");
+  // One line of one field that nobody said names a column is a message.
+  if (isWhole && asked.form === null && stands.stand === "first_row" && records.length === 1 && headings.length === 1)
+    throw new Unread("no_rows");
+  const from = stands.stand === "first_row" ? 1 : 0;
+  let columns = columnsOf(headings, records.slice(from));
+  // A stray quote may hold all the rows after it. Ended here, the text shows them, but for the last, which may be cut.
+  if (columns.closed === null && !isWhole)
+    columns = columnsOf(headings, recordsIn(MARKS[delimiter], text, true).slice(from, -1));
+  return { ...columns, delimiter, having: null };
 }
 
 /** The mark that parts a text into the most fields of which its records have as many as its first. A text that none
@@ -200,12 +227,9 @@ function columnsOf(
   return { headings, closed: even > 0 && even >= closing * SHOWN_OVER ? false : null };
 }
 
-/** The cells of a record that has as many as the headings, or `null` for any other. Where every line ends in one
- *  delimiter more, the empty field after it is no cell. */
-export function cellsOf(
+/** How many fields a record has whose last is this, for as many cells as there are headings; `null` where none does.
+ *  Where every line ends in one delimiter more, the empty field after it is no cell. */
+export const fieldsWanted = (
   { headings, closed }: Pick<TextTold, "headings" | "closed">,
-  fields: readonly string[],
-): readonly string[] | null {
-  if (closed !== true) return fields.length === headings.length ? fields : null;
-  return fields.length === headings.length + 1 && isBlank(fields.at(-1)) ? fields.slice(0, -1) : null;
-}
+  last: string,
+): number | null => (closed !== true ? headings.length : isBlank(last) ? headings.length + 1 : null);

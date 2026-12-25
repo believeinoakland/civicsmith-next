@@ -12,7 +12,7 @@ import { joined, Unread } from "./pieces.ts";
 import { sealed, unsealed } from "./sealed.ts";
 import { Sha256, type Sha256State } from "./sha256.ts";
 import { sheetStretch } from "./sheet.ts";
-import { cellsOf, cellsUnder, fileTold, hasHeadingsWithin, type TextTold, toldOf } from "./told.ts";
+import { cellsUnder, fieldsWanted, fileTold, hasHeadingsWithin, type TextTold, toldOf } from "./told.ts";
 import type { Unpacking } from "./unpacking.ts";
 
 /** What a place in a file of text is written as. */
@@ -21,7 +21,7 @@ type Written = {
   /** The place in the file, unpacked; and its fingerprint's state there. */
   readonly at: number;
   readonly sha: Sha256State;
-  /** `null` where it would make the text too long, when it is told anew from the file's beginning. */
+  /** `null` where the headings or the file's name would make the text too long, when it is told anew from the file's beginning. */
   readonly told: TextTold | null;
   /** Where in its records it stands, `null` past the file's end, when only the rest of its archive is left. */
   readonly records: (DelimitedPlace & { readonly isHeaded: boolean }) | RecordsPlace | null;
@@ -102,6 +102,8 @@ type Reader = {
   readonly end: () => boolean;
   /** Where the record that is being read began, in characters from where reading did; `null` where that isn't known. */
   readonly begun: () => { readonly at: number; readonly place: Written["records"] } | null;
+  /** What it can still be, where it isn't known: no earlier than this. */
+  readonly soughtFrom?: () => number;
   readonly isBroken: () => boolean;
 };
 
@@ -152,6 +154,7 @@ class Reading {
       }
       if (reader.isBroken()) throw new Unread("file_damaged");
       const begun = reader.begun();
+      if (begun === null) this.#leave(encoding, reader.soughtFrom?.() ?? 0);
       if (begun === null || begun.at === 0) continue;
       this.#leave(encoding, begun.at);
       if (this.#at - start >= bytes) return this.#cut(begun.place);
@@ -215,6 +218,7 @@ class Reading {
         push: (text) => reader.push(text),
         end: () => reader.end(),
         begun: () => reader.begun,
+        soughtFrom: () => reader.soughtFrom,
         isBroken: () => reader.isBroken,
       };
     }
@@ -227,11 +231,11 @@ class Reading {
       (record) => {
         const { line } = record;
         if (!isHeaded) isHeaded = true;
-        else if ("fields" in record) this.#rows.push({ line, cells: cellsOf(this.#told, record.fields) ?? [] });
+        else if ("fields" in record) this.#rows.push({ line, cells: record.fields.slice(0, headings.length) });
         else this.#rows.push({ line, unread: "over" in record ? "row_too_long" : "cells_differ" });
       },
       // The first record names the columns, and says itself how many there are.
-      (fields) => !isHeaded || cellsOf(this.#told, fields) !== null,
+      (last) => (isHeaded ? fieldsWanted(this.#told, last) : "any"),
     );
     return {
       push: (text) => reader.push(text),

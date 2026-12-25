@@ -50,9 +50,9 @@ async function openIn(pieces: Pieces, { bytes, inside, form }: RegisterFileAsked
 }
 
 /** Opens a file at a place of it, to pass by what comes before that place. */
-export function openAt({ bytes }: RegisterFileAsked, state: FileState): Unpacking {
+export function openAt({ bytes, inside }: RegisterFileAsked, state: FileState): Unpacking {
   const pieces = new Pieces(bytes, state.at);
-  if (state.in === "zip") return Zip.from(pieces, state);
+  if (state.in === "zip") return Zip.from(pieces, inside, state);
   return state.in === "gzip" ? Gzip.from(pieces, state) : new Plain(pieces);
 }
 

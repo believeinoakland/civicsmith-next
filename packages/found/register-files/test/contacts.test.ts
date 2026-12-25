@@ -35,6 +35,9 @@ test("no street and no telephone number stands in a row, in whatever column each
     "2075550100",
   ]);
   assert.deepEqual(written(["town", "words"], null, "Oak Street LLC"), ["", "Oak Street LLC"]);
+  // However long a cell is.
+  const blanks = " ".repeat(500_000);
+  assert.deepEqual(written(["words"], `20 Quay Street${blanks}x`), [`${ADDRESS_LEFT_OUT}${blanks}x`]);
 });
 
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
@@ -86,6 +89,11 @@ test("a heading says whether its column is of streets or of telephone numbers, h
   const reads = (...headings: readonly string[]) => headings.map((one) => headingReads(VIEW, one));
   assert.deepEqual(
     reads("Address", "TRAN_ADR1", "contributorStreet1", "Mailing Address Line 2"),
+    Array(4).fill("address"),
+  );
+  // One that names the town too holds whole addresses.
+  assert.deepEqual(
+    reads("address, city, state, zip", "Full Address with City", "Home Address/City", "Address City State Zip"),
     Array(4).fill("address"),
   );
   assert.deepEqual(reads("Phone", "FILER_PHONE_NO", "TelephoneNumber", "Fax"), Array(4).fill("phone"));

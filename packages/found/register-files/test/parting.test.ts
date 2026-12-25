@@ -95,15 +95,37 @@ test("a record over the bound is told with its size, a quotation that long too, 
       [1, 3],
     ]);
     // One that is a stray mark, with records after it, takes none of them along.
-    const rows = `2,${"y".repeat(997)}\n`.repeat(RECORD_CHARS_MAX / 1000 + 1);
-    const came = over(CSV, `a,b\n1,"x\n${rows}3,"z"`, piece);
-    assert.equal(came.length, RECORD_CHARS_MAX / 1000 + 4);
+    const count = RECORD_CHARS_MAX / 1000 + 1;
+    const rows = `2,${"y".repeat(997)}\n`.repeat(count);
+    const came = over(CSV, `a,b\n1,"x\nnone\n${rows}3,"z"`, piece);
+    assert.equal(came.length, count + 4);
     assert.deepEqual(
       [came[1], came.at(-1)],
       [
         [2, "1", '"x'],
-        [RECORD_CHARS_MAX / 1000 + 4, "3", "z"],
+        [count + 4, "3", "z"],
       ],
     );
+    const alone = over(CSV, `a\n"x\n${rows.replaceAll(",", " ")}`, piece);
+    assert.deepEqual([alone.length, alone[1]], [count + 2, [2, '"x']]);
+    // One that is told too long stays so, though a mark further on shows it to be none.
+    assert.deepEqual(over(CSV, `"\n${long}"x\nz`, piece), [{ line: 1, over: RECORD_CHARS_MAX + 4 }, [3, "z"]]);
   }
+});
+
+test("a record over the bound that stands first in its list is told, and the list is that one all the same", () => {
+  const long = "x".repeat(RECORD_CHARS_MAX);
+  const cases: readonly (readonly [string | null, string, number])[] = [
+    [null, `{"a":"${long}"}\n{"a":2}`, 8],
+    ["id", `[{"a":"${long}","id":1},{"id":2}]`, 15],
+    [null, `{}\n"${long}"\n2`, 2],
+  ];
+  for (const [having, text, more] of cases)
+    for (const piece of [1_000_000, 9_000_000]) {
+      const { records, whole } = parted({ as: "json", having }, text, piece, true);
+      const [over, last] = records.slice(-2);
+      assert.partialDeepStrictEqual(over, { over: RECORD_CHARS_MAX + more });
+      assert.ok(last !== undefined && "fields" in last && whole);
+      assert.equal(last.fields[0]?.value, 2);
+    }
 });
