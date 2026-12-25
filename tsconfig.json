@@ -158,6 +158,9 @@
       "path": "packages/substrate/judgments/test"
     },
     {
+      "path": "packages/intake/addresses/test"
+    },
+    {
       "path": "packages/intake/fetch/test"
     },
     {

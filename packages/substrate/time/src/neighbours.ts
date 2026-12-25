@@ -1,5 +1,6 @@
-// Time's read for traversal: the participations, the concerns, the relations between events and the placements with
-// a node at one end, presented in the one shape every owner's relationships take.
+// Time's read for traversal: the participations, the concerns and the relations between events with a node at one end,
+// presented in the one shape every owner's relationships take, and paged with calendar's placements, which one
+// dimension registers with them.
 import type { Validity } from "@civicsmith/found-civil-time";
 import type {
   Grade,
@@ -13,12 +14,12 @@ import type {
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { EventRelationKind, Role } from "../contract.ts";
+import type { EventId, EventRelationKind, Role } from "../contract.ts";
 import { PACKAGE_NAME, RELATION_KINDS, ROLES } from "./declare.ts";
 import { governingGrade } from "./relations.ts";
 import { json, text } from "./shapes.ts";
 import type { KindNames, TimeState } from "./state.ts";
-import { ATTESTATION, CONCERN, DATED_FACT, EVENT, PARTICIPANT, PLACEMENT, RELATION } from "./tables.ts";
+import { ATTESTATION, CONCERN, DATED_FACT, EVENT, PARTICIPANT, RELATION } from "./tables.ts";
 
 /** The hub bound of every kind time registers: the exploration's fan-out, so a vote with more voters is named a hub,
  *  never walked in part. */
@@ -110,6 +111,7 @@ export function neighboursOf(
   names: KindNames,
   ctx: CallContext,
   ask: NeighboursAsk,
+  placements: readonly Relationship[],
 ): Outcome<NeighboursPage, ForeignCode> {
   const after = afterCursor(ask.after);
   if (after === undefined) return { ok: false, code: "position_malformed" as ForeignCode };
@@ -144,7 +146,7 @@ export function neighboursOf(
           event,
           text(row.target),
           names.concerns,
-          governingGrade(state, null, event as never),
+          governingGrade(state, ctx, event as EventId, null),
           [],
           at,
         ),
@@ -161,20 +163,7 @@ export function neighboursOf(
       relationship(text(row.id), text(row.from_event), text(row.to_event), name, json<Grade>(row.grade), cites, at),
     );
   }
-  if (wanted(names.placed))
-    for (const row of state.rows(
-      sql`SELECT progression, stage, item, entity FROM ${PLACEMENT} WHERE item = ${node} OR entity = ${node}`,
-    )) {
-      const item = text(row.item);
-      if (item.startsWith("EVT-") ? !eventSeen(state, ctx, item) : !state.sees(ctx, item)) continue;
-      const grade: Grade = item.startsWith("EVT-")
-        ? governingGrade(state, null, item as never)
-        : { scale: "connection", letter: null };
-      // A placement is named by what it places and where, never by its number, which counts those of items not seen.
-      // canon:dcw5xt — An id carries no count and is never issued again
-      const id = `${item}>${text(row.entity)}:${text(row.progression)}:${text(row.stage)}`;
-      add(names.placed, relationship(id, item, text(row.entity), names.placed, grade, [], at));
-    }
+  for (const placed of placements) add(placed.kind, placed);
   const sizes = new Map<number, number>();
   for (const item of items) sizes.set(item.order, (sizes.get(item.order) ?? 0) + 1);
   if ([...sizes.values()].some((size) => size > HUB_BOUND))

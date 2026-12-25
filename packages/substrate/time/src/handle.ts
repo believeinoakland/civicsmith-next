@@ -1,12 +1,12 @@
 // The slots higher packages fill at startup, and the reads time offers through its handle to the packages above.
-import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
-import type { Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import type { Grade } from "@civicsmith/kernel-dimension";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { DocumentId, Page } from "@civicsmith/substrate-entities";
 import type {
+  AttestationId,
   DatedFact,
   DatedFactId,
-  DueAsk,
   Event,
   EventId,
   EventKind,
@@ -14,18 +14,13 @@ import type {
   EventWindow,
   FollowReader,
   HypothesisTest,
-  InForceResolver,
-  LateStageMeasure,
-  LiveDeadlineSource,
-  OverduePosition,
-  OverdueRaised,
   SlotClosed,
   SourceNameTaken,
+  TeamTime,
   Time,
   TimelineSource,
 } from "../contract.ts";
 import { datedFactOfRun } from "./dated-facts.ts";
-import { dueDateRun } from "./due.ts";
 import {
   eventDocumentsRun,
   eventIdsConcerningRun,
@@ -34,10 +29,11 @@ import {
   eventsListedRun,
   PAGE_MAX,
 } from "./event-reads.ts";
-import { lateStageOf } from "./lateness.ts";
+import { attestationIdSeen, eventView, hypothesisFence, standing } from "./events.ts";
+import { hopGrade } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
-import { overdueRaisedRun } from "./scan.ts";
-import { type KindNames, TimeState } from "./state.ts";
+import { TimeState } from "./state.ts";
+import { teamTimeOf } from "./team-time.ts";
 
 const NAME = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 
@@ -48,40 +44,16 @@ function fillOnce(state: TimeState, filled: boolean, fill: () => void): Outcome<
   return accept(true);
 }
 
-/** Adds a named source, unless time has served a call, the name is malformed or another source holds it. */
-function fillNamed<S>(
-  state: TimeState,
-  into: Map<string, S>,
-  name: string,
-  source: S,
-): Outcome<true, SlotClosed | SourceNameTaken> {
-  if (state.served) return refuse("slot_closed");
-  if (!NAME.test(name) || into.has(name)) return refuse("source_name_taken");
-  into.set(name, source);
-  return accept(true);
-}
-
-export function registerInForceResolver(time: Time, resolver: InForceResolver): Outcome<true, SlotClosed> {
-  const state = TimeState.of(time);
-  return fillOnce(state, state.slots.inForce !== null, () => {
-    state.slots.inForce = resolver;
-  });
-}
-
 export function registerTimelineSource(
   time: Time,
   name: string,
   source: TimelineSource,
 ): Outcome<true, SlotClosed | SourceNameTaken> {
-  const state = TimeState.of(time);
-  return fillNamed(state, state.slots.sources, name, source);
-}
-
-export function registerGoverningLines(time: Time, kinds: readonly RelationshipKindName[]): Outcome<true, SlotClosed> {
-  const state = TimeState.of(time);
-  return fillOnce(state, state.slots.lines !== null, () => {
-    state.slots.lines = [...kinds];
-  });
+  const { served, slots } = TimeState.of(time);
+  if (served) return refuse("slot_closed");
+  if (!NAME.test(name) || slots.sources.has(name)) return refuse("source_name_taken");
+  slots.sources.set(name, source);
+  return accept(true);
 }
 
 export function registerHypothesisTest(time: Time, test: HypothesisTest): Outcome<true, SlotClosed> {
@@ -96,15 +68,6 @@ export function registerFollowReader(time: Time, reader: FollowReader): Outcome<
   return fillOnce(state, state.slots.follows !== null, () => {
     state.slots.follows = reader;
   });
-}
-
-export function registerLiveDeadlines(
-  time: Time,
-  name: string,
-  source: LiveDeadlineSource,
-): Outcome<true, SlotClosed | SourceNameTaken> {
-  const state = TimeState.of(time);
-  return fillNamed(state, state.slots.deadlines, name, source);
 }
 
 export function eventOf(
@@ -137,12 +100,6 @@ export function eventsListed(
   return eventsListedRun(TimeState.of(time).serve(), ctx, after, limit);
 }
 
-/** The measure of a stage met late; giving it closes no slot, since it is given at startup and serves later. */
-export function lateStage(time: Time): LateStageMeasure {
-  const state = TimeState.of(time);
-  return lateStageOf(() => state.serve());
-}
-
 export const EVENTS_CONCERNING_MAX = PAGE_MAX;
 
 export function eventsConcerning(
@@ -165,19 +122,31 @@ export function eventIdsConcerning(
   return eventIdsConcerningRun(TimeState.of(time).serve(), ctx, entity, kind);
 }
 
-export function eventKinds(time: Time): KindNames {
-  return TimeState.of(time).names();
+export function eventListed(time: Time, ctx: CallContext, id: Id<string>): Event | null {
+  const state = TimeState.of(time).serve();
+  const event = standing(state, id);
+  const view = event === null ? null : eventView(state, ctx, event, true);
+  return typeof view === "string" ? null : view;
 }
 
-export function dueDate(time: Time, ctx: CallContext, ask: DueAsk) {
-  return dueDateRun(TimeState.of(time).serve(), ctx, ask);
+export function attestationSeen(time: Time, ctx: CallContext, id: AttestationId): boolean {
+  return attestationIdSeen(TimeState.of(time).serve(), ctx, id);
 }
 
-export function overdueRaised(
+export function eventGrade(event: Pick<Event, "attestations">): Grade {
+  const governing = event.attestations.find((one) => one.governs);
+  return governing === undefined ? { scale: "connection", letter: null } : hopGrade(governing.grade);
+}
+
+// canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
+export function noHypothesisCited(
   time: Time,
-  ctx: CallContext,
-  after: OverduePosition | null,
-  limit: number,
-): Outcome<{ readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null }, "position_malformed"> {
-  return overdueRaisedRun(TimeState.of(time).serve(), ctx, after, limit);
+  ids: readonly Id<string>[],
+): Outcome<true, "hypothesis_cited" | "hypotheses_unreadable", OffendingItems> {
+  return hypothesisFence(TimeState.of(time).serve(), ids) ?? accept(true);
+}
+
+// canon:m3nb22 — A count is a disclosure
+export function teamTime(time: Time, ctx: CallContext): TeamTime {
+  return teamTimeOf(TimeState.of(time).serve(), ctx);
 }

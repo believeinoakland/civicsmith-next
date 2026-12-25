@@ -21,7 +21,6 @@ import {
   attest,
   declareProgression,
   holdEvent,
-  holdRecurrence,
   mergeEvents,
   recordDatedFacts,
   relateEvents,
@@ -29,7 +28,6 @@ import {
   setWhere,
   TIME_PACKAGE,
   withdrawEventRelation,
-  withdrawRecurrence,
 } from "../../contract.ts";
 import {
   actor,
@@ -137,22 +135,6 @@ export const Cases = casesObject({
       attestation: testimony("It was said."),
     });
     await wrote(w, withdrawEventRelation, { relation: dropped.id, reason: "misheard" });
-    const meets = {
-      body: council,
-      rule: "FREQ=WEEKLY;BYDAY=MO;UNTIL=20260201",
-      start: "2026-01-05",
-      zone: "America/Los_Angeles",
-      from: { observed: whole(doc) },
-    };
-    const recurrence = await wrote(w, holdRecurrence, meets);
-    const ended = await wrote(w, holdRecurrence, meets);
-    await wrote(w, withdrawRecurrence, { recurrence: ended.id, reason: "held twice" });
-    await wrote(w, declareProgression, { ...FLOW, name: "Award" });
-    await wrote(w, declareProgression, {
-      ...FLOW,
-      revises: 1,
-      basis: { statement: "The purchasing rules.", cites: whole(doc) },
-    });
     const items = found(w, {});
     assert.deepEqual(
       items.map((item) => [item.type, item.record]),
@@ -160,8 +142,6 @@ export const Cases = casesObject({
         ...[vote.id, hearing.id].sort().map((id) => ["event", id]),
         ["event_relation", relation.id],
         ["dated_fact", fact.id],
-        ["recurrence", recurrence.id],
-        ["progression", "progression:award"],
       ],
     );
     const of = (type: string, record?: string) =>
@@ -195,13 +175,7 @@ export const Cases = casesObject({
       grade: b,
       ends: { from: none, to: b, weaker: none },
     });
-    assert.deepEqual([shown(of("recurrence"), "body"), of("recurrence")?.concerns], [["Harbor Council"], [council]]);
-    const flow = of("progression");
-    assert.deepEqual(
-      [shown(flow, "name"), shown(flow, "stage"), flow?.cites, flow?.grounds.grade],
-      [["Contract award"], ["Sealed bid", "Council vote"], [whole(doc)], null],
-    );
-    assert.deepEqual(counted(w, {}), { n: 6, undetermined: 0, bounded: false });
+    assert.deepEqual(counted(w, {}), { n: 4, undetermined: 0, bounded: false });
   },
 
   "words are matched against the words a record shows, never its codes; entities and documents against what it bears":
@@ -220,11 +194,9 @@ export const Cases = casesObject({
         concerns: [],
         within: null,
       });
-      await wrote(w, declareProgression, FLOW);
       assert.deepEqual(records(w, { terms: word("room") }), [told.id]);
       assert.deepEqual(records(w, { terms: word("HARBOR") }), [told.id]);
       assert.deepEqual(records(w, { terms: word("quay") }), [cited.id]);
-      assert.deepEqual(records(w, { terms: word("sealed") }), ["progression:award"]);
       assert.deepEqual(records(w, { terms: word("scheduled") }), []);
       assert.deepEqual(records(w, { entities: ids(council) }), [told.id]);
       assert.deepEqual(records(w, { entities: ids(council, quay) }), [told.id, cited.id].sort());
@@ -339,30 +311,6 @@ export const Cases = casesObject({
       assert.deepEqual(by({ field: "recorded", is: "<", value: "2026-12-21" }, facts), []);
     },
 
-  "over days a recurrence is matched where its rule gives an instance, and what states no date is undetermined": async (
-    s,
-  ) => {
-    const w = await world(s);
-    const held = await wrote(w, holdRecurrence, {
-      body: await entity(w, "body", "Harbor Council"),
-      rule: "FREQ=MONTHLY;BYDAY=2TU;UNTIL=20260601",
-      start: "2026-01-13T19:00",
-      zone: "America/Los_Angeles",
-      from: { profile: "test-harbor/recurrences/body=Harbor%20Council,dtstart=2026-01-13T19%3A00" },
-    });
-    await wrote(w, declareProgression, FLOW);
-    const on = (from: string, to: string) =>
-      found(w, { on: { from, to } }).map((item) => [item.record as string, item.undeterminedAt]);
-    const flow = ["progression:award", true];
-    assert.deepEqual(on("2026-02-10", "2026-02-10"), [[held.id, false], flow]);
-    for (const [from, to] of [
-      ["2026-02-11", "2026-03-09"],
-      ["2025-01-01", "2026-01-12"],
-      ["2026-07-01", "2026-12-31"],
-    ] as const)
-      assert.deepEqual(on(from, to), [flow]);
-  },
-
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   // canon:m3nb22 — A count is a disclosure
   "what rests on a document the call may not see is left out whole and never counted; an event tells only what it sees":
@@ -407,14 +355,6 @@ export const Cases = casesObject({
         kind: "answers",
         attestation: testimony("Said."),
       });
-      await wrote(w, holdRecurrence, {
-        body: council,
-        rule: "FREQ=WEEKLY;BYDAY=MO",
-        start: "2026-01-05",
-        zone: "America/Los_Angeles",
-        from: { observed: whole(hidden) },
-      });
-      await wrote(w, declareProgression, { ...FLOW, basis: { statement: "x", cites: whole(hidden) } });
       const bo = w.ctx.bo;
       const items = found(w, {}, bo);
       assert.deepEqual(
@@ -424,7 +364,7 @@ export const Cases = casesObject({
       assert.ok(!items.some((item) => item.record === veiled.id));
       assert.equal(JSON.stringify(items).includes(hidden), false);
       assert.deepEqual(counted(w, {}, bo), { n: 4, undetermined: 0, bounded: false });
-      assert.equal(counted(w, {}).n, 11);
+      assert.equal(counted(w, {}).n, 9);
       const told = items.find((item) => item.record === both.id);
       // Its first attestation, which governs its when, is hidden: neither who held it nor its date is told by it.
       assert.deepEqual(
@@ -554,7 +494,6 @@ export const Cases = casesObject({
       kind: "authorizes",
       attestation: { datedFact: fact.id, passage: null },
     });
-    await wrote(w, declareProgression, { ...FLOW, basis: { statement: "x", cites: whole(doc) } });
     const secret = await datedFact(w, hidden, "2026-12-01", "meeting", "B", 4);
     const at = (document: string, extents: readonly unknown[], limit = 10, ctx = w.ctx.ann) =>
       value(recordedAtIn(w.reader, ctx, TIME, { document: document as Id<string>, extents: extents as never, limit }));
@@ -570,7 +509,7 @@ export const Cases = casesObject({
     const all = at(doc, [whole(doc).extent]);
     assert.deepEqual(
       all.items.map((item) => item.record),
-      [fact.id, held.id, held.id, relation.id, "progression:award"],
+      [fact.id, held.id, held.id, relation.id],
     );
     const cut = at(doc, [whole(doc).extent], 2);
     assert.deepEqual([cut.items.length, cut.bounded], [2, true]);

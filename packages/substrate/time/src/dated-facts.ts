@@ -180,7 +180,9 @@ export async function recordDatedFactsRun(
 }
 
 /** Holds the facts drawn from a document for the request given, each once, answering them in the order given; where
- *  they take a proposal up, it is marked so in the same transaction. */
+ *  they take a proposal up, it is marked so in the same transaction, and a fact marked stale stays so, since only a
+ *  reading of its document gives it again. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export function holdFacts(
   state: TimeState,
   ctx: CallContext,
@@ -202,7 +204,7 @@ export function holdFacts(
       ).slice(0, 32);
       ids.push(id);
       keepDrawnFor(state, tx, ctx, { id, document }, request, taking !== null);
-      runIn(tx, sql`DELETE FROM ${STALE} WHERE fact = ${id}`);
+      if (taking === null) runIn(tx, sql`DELETE FROM ${STALE} WHERE fact = ${id}`);
       if (runIn(tx, sql`SELECT 1 AS held FROM ${DATED_FACT} WHERE id = ${id}`).length > 0) continue;
       must(
         append(tx, DATED_FACT, {
@@ -224,7 +226,10 @@ export function holdFacts(
     }
     if (taking !== null) must(takeUp(state, tx, ctx, taking, ids[0] ?? null), "a proposal's uptake");
     const list = canonicalJson(ids);
-    const held = runIn(tx, sql`SELECT * FROM ${DATED_FACT} WHERE id IN (SELECT value FROM json_each(${list}))`);
+    const held = runIn(
+      tx,
+      sql`SELECT f.*, s.marked_at AS stale FROM ${DATED_FACT} f LEFT JOIN ${STALE} s ON s.fact = f.id WHERE f.id IN (SELECT value FROM json_each(${list}))`,
+    );
     const drawn = drawingsSeen(state, ctx, document, tx);
     const byId = new Map(held.map((row) => [text(row.id), factOf(row, drawn(text(row.id)))]));
     return accept([...new Set(ids)].flatMap((id) => byId.get(id) ?? []));

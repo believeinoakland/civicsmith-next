@@ -2,7 +2,6 @@
 // owning packages (notes, team-wide in the corpus, and cases, kept per project), contexts admitted through ops, and
 // documents to write.
 import assert from "node:assert/strict";
-import type { ExtentBounds } from "@civicsmith/found-passages";
 import {
   declareIdKind,
   type FrontMatterValue,
@@ -235,17 +234,6 @@ export async function contexts(clock: Clock): Promise<Contexts> {
   for (const name of Object.keys(CALLERS)) made[name] = value(await admitCaller(ops, name));
   return made as Contexts;
 }
-
-/** What a passage reader answers of a passage inside its document, of one past its last page, and of one in a document
- *  whose paragraphs were never counted. */
-export const INSIDE: ExtentBounds = { ok: true, within: "inside" };
-export const OUTSIDE: ExtentBounds = { ok: false, code: "extent_outside", field: "page", value: 12, figure: 9 };
-export const UNTOLD: ExtentBounds = {
-  ok: true,
-  within: "undetermined",
-  level: "paragraph_count",
-  why: "not_held",
-};
 
 /** Everything a case starts from. */
 export type World = {

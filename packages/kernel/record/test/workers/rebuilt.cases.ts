@@ -6,6 +6,9 @@ import { parseStoreName, purge, registerHoldCheck } from "@civicsmith/kernel-sto
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
 import {
+  annotate,
+  cascade,
+  cascadesSetOff,
   changesAfter,
   deleteBundle,
   onProject,
@@ -129,6 +132,8 @@ export const Cases = casesObject({
   "where a copy did not carry the last position given, changes go on past every position its rows hold": async (s) => {
     const { w: old } = await started(s);
     const written = [1, 2, 3].map(() => (value(writeNote(old)) as Promoted).bundle);
+    const event = { cause: "source_status", source: written[0] as Id<string> } as const;
+    value(inTx(old.notesStore, (tx) => cascade(old.notes, tx, old.ctx.ann, event)));
     const { rows, ...copy } = takeCopy(kernelStore, s, old.store, BY);
     const carried = Object.fromEntries(Object.entries(rows).filter(([table]) => !table.endsWith("/feed_keys")));
     assert.equal(rows["corpus/kernel-record/feed_keys"]?.length, 1);
@@ -136,17 +141,22 @@ export const Cases = casesObject({
     const { w } = await started(s);
     putBack(kernelStore, w.store, BY, { ...copy, rows: carried });
     rebuilt(rebuild(w));
+    // Its feeds are read before anything new is written, and what makes no version is written too.
+    const told = () => changesAfter(w.notes, null, 10, w.ctx.ann).changes.map(({ bundle }) => bundle);
+    assert.deepEqual(told(), written);
+    assert.equal(value(cascadesSetOff(w.notes, w.ctx.scheduler, "corpus", null, 10)).cascades.length, 1);
+    const [first] = written;
+    assert.ok(first !== undefined);
+    value(inTx(w.notesStore, (tx) => annotate(w.notes, tx, w.ctx.ann, first, "Is it so?")));
+    written.push(first);
     written.push((value(writeNote(w)) as Promoted).bundle);
     const positions = s.storage.sql
       .exec("SELECT position FROM corpus__kernel_record__feed ORDER BY position")
       .toArray();
     assert.deepEqual(
       positions.map(({ position }) => position),
-      [1, 2, 3, 4],
+      [1, 2, 3, 5, 6],
     );
-    assert.deepEqual(
-      changesAfter(w.notes, null, 10, w.ctx.ann).changes.map(({ bundle }) => bundle),
-      written,
-    );
+    assert.deepEqual(told(), written);
   },
 });
