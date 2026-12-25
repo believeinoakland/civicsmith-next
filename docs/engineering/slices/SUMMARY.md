@@ -4,7 +4,7 @@
 
 **What you need to do:** say if anything here is wrong, or approve it. What you ruled yourself is marked *(your ruling)*. The rest follows your earlier rulings, or is a detail a session settled; the details you're likeliest to object to are listed near the end.
 
-**How far it is built:** much of capture, reading, AI accounts, testing AIs, publication, exports and putting a team's copy back is written and tested in code. Search, investigations, case preparation, the assistant and action are not yet, but have their contracts. Nothing is deployed, and no AI provider, sign-in or real site has been tried.
+**How far it is built:** much of capture, reading, AI accounts, testing AIs, publication, exports and putting a team's copy back is written and tested in code. So are search, and asking questions, citing evidence for them and judging what it is worth. Projects, case preparation, the assistant and action are not yet, but have their contracts. Nothing is deployed, and no AI provider, sign-in or real site has been tried.
 
 ## What each part does
 
