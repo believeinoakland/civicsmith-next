@@ -1,24 +1,29 @@
-// Frozen sets, draws, visits and the estimate over them; frozen tables of the uses of powers; and counts over them as
-// calculations.
+// Frozen sets, draws from them and from a table's rows, visits and the estimate over them, and how each is told to the
+// package that computes; and frozen tables of the uses of powers.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { linkUse } from "@civicsmith/substrate-obligations";
 import { addParticipant, chooseGoverning, setStatus, splitEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  createCalculation,
+  countedOf,
+  type DrawKey,
+  drawsFrom,
+  drawWhole,
   freezeSet,
   freezeUses,
-  readCalculation,
+  readDraw,
   readTable,
   recordDraw,
   recordVisit,
+  setWhole,
   spotCheck,
 } from "../../contract.ts";
 import {
   act,
   attested,
   captured,
+  column,
   day,
   entity,
   event,
@@ -26,11 +31,11 @@ import {
   looked,
   PROJECT_A,
   refusedWith,
+  table,
   value,
   type World,
   world,
   wrote,
-  YEAR,
   ZONE,
 } from "./support.ts";
 
@@ -53,27 +58,21 @@ const visit = (w: World, draw: string, item: string, finding: string, ctx = w.ct
 
 export const Cases = casesObject({
   // canon:vja5dn — A count over the team's own record is a recipe over a frozen set, with its denominator
-  "a frozen set holds the ids a query answered, the same ids again answering the set held, and is counted by a recipe":
+  "a frozen set holds the ids a query answered, the same ids again answering the set held, and is absent where one is hidden":
     async (s) => {
       const w = await world(s);
       const ids = [captured(w), captured(w), captured(w)];
       const set = await frozen(w, ids);
       assert.deepEqual([set.size, set.ids, set.key], [3, [...ids].sort(), sha256([...ids].sort().join("\n"))]);
       assert.deepEqual(await frozen(w, [...ids].reverse()), set);
-      const count = await wrote(w, createCalculation, {
-        question: "How many?",
-        terms: { counts: "requests", population: null, definition: null, measuresOn: null },
-        period: YEAR,
-        kind: "count",
-        inputs: [{ name: "requests", ref: { set: set.key } }],
-        recipe: null,
-        threshold: null,
-        methodNote: null,
-        evidenceOf: [],
-        focus: null,
-      });
-      assert.deepEqual(count.results.value, { figure: { value: "3", sign: "+", precision: "exact" } });
-      assert.deepEqual(count.grade.grade, { scale: "capture", letter: null });
+      const told = {
+        fingerprint: set.key,
+        grade: { scale: "capture", letter: null },
+        why: "no_capture",
+        document: null,
+      };
+      assert.deepEqual(value(countedOf(w.datasets, w.ctx.bo, { set: set.key })), told);
+      assert.deepEqual(value(setWhole(w.datasets, w.ctx.bo, set.key)), set);
       const hidden = captured(w, true);
       refusedWith(await act(w, freezeSet, { query: "q", ids: [...ids, hidden] }, w.ctx.bo), "ids_refused");
       refusedWith(await act(w, freezeSet, { query: "q", ids: [ids[0], ids[0]], focus: null }), "ids_refused");
@@ -95,20 +94,8 @@ export const Cases = casesObject({
       refusedWith(await act(untested, freezeSet, { query: "q", ids: [], focus: null }), "hypotheses_unreadable");
       w.fakes.hypotheses.clear();
       const withHidden = await frozen(w, [...ids, captured(w, true)]);
-      const hiddenCount = await wrote(w, createCalculation, {
-        question: "How many?",
-        terms: { counts: "requests", population: null, definition: null, measuresOn: null },
-        period: YEAR,
-        kind: "count",
-        inputs: [{ name: "requests", ref: { set: withHidden.key } }],
-        recipe: null,
-        threshold: null,
-        methodNote: null,
-        evidenceOf: [],
-        focus: null,
-      });
-      refusedWith(await act(w, readCalculation, { calculation: hiddenCount.id }, w.ctx.bo), "calculation_unknown");
-      assert.equal((await looked(w, readCalculation, { calculation: count.id }, w.ctx.bo)).id, count.id);
+      refusedWith(countedOf(w.datasets, w.ctx.bo, { set: withHidden.key }), "set_unknown");
+      refusedWith(setWhole(w.datasets, w.ctx.bo, withHidden.key), "set_unknown");
     },
 
   // canon:mwxrgv — A draw is made over a frozen set and reproduces exactly from its seed, the set's fingerprint and the items drawn
@@ -202,27 +189,24 @@ export const Cases = casesObject({
       const w = await world(s);
       const set = await frozen(w, [captured(w), captured(w)]);
       const d = await drawn(w, set.key, 2);
-      const counted = async () =>
-        (
-          await wrote(w, createCalculation, {
-            question: "How many?",
-            terms: { counts: "requests", population: null, definition: null, measuresOn: null },
-            period: YEAR,
-            kind: "count",
-            inputs: [{ name: "visited", ref: { draw: d.key } }],
-            recipe: null,
-            threshold: null,
-            methodNote: null,
-            evidenceOf: [],
-            focus: null,
-          })
-        ).grade.grade;
-      assert.deepEqual(await counted(), { scale: "capture", letter: null }, "nobody has visited yet");
+      const counted = () => value(countedOf(w.datasets, w.ctx.ann, { draw: d.key }));
+      const before = counted();
+      assert.deepEqual(
+        [before.grade, before.why],
+        [{ scale: "capture", letter: null }, "no_capture"],
+        "nobody has visited yet",
+      );
       await visit(w, d.key, d.sample[0] as string, "could_not_tell", w.ctx.ada, "ada");
       await visit(w, d.key, d.sample[1] as string, "yes", w.ctx.bo, "bo");
       const { estimate } = await looked(w, spotCheck, { draw: d.key, confidence: "0.90" });
       assert.deepEqual(estimate.grade, { scale: "testimony", letter: "D", author: "bo" });
-      assert.deepEqual(await counted(), { scale: "testimony", letter: "D", author: "ada" });
+      const { fingerprint, grade, why } = counted();
+      assert.deepEqual([grade, why], [{ scale: "testimony", letter: "D", author: "ada" }, "testimony"]);
+      assert.notEqual(fingerprint, before.fingerprint);
+      assert.deepEqual(value(drawWhole(w.datasets, w.ctx.ann, d.key)).standings, [
+        { item: d.sample[0], standing: "could_not_tell" },
+        { item: d.sample[1], standing: "yes" },
+      ]);
     },
 
   // canon:5cz5s7 — A population estimate is answered only over a recorded draw, with its exact interval
@@ -269,6 +253,93 @@ export const Cases = casesObject({
       observedAt: null,
     });
     refusedWith(await act(w, spotCheck, { draw: d.key, confidence: null }, w.ctx.bo), "set_unknown");
+  },
+
+  // canon:h1g4tx — Members spot-check a sample picked by a recorded random draw
+  // canon:prp5rz — Draw
+  // canon:mhz15q — A spot-check: freeze a set, draw with a recorded seed, visit, and estimate over the visits
+  "a sample is drawn from a declared table's rows, each named by its table and its row, visited, read and estimated":
+    async (s) => {
+      const w = await world(s);
+      const lines = Array.from({ length: 6 }, (_, i) => `R-${i}`);
+      const t = value(await table(w, `report\r\n${lines.join("\r\n")}\r\n`, [column("report")])).written;
+      const d = await drawn(w, t.key, 3);
+      const rows = d.sample.map((name) => Number(name.slice(65)));
+      assert.deepEqual([d.set, d.frameSize], [t.key, 6]);
+      assert.deepEqual(
+        d.sample,
+        rows.map((row) => `${t.key}:${row}`),
+      );
+      const [first, second, third] = d.sample as [string, string, string];
+      const made = value(await visit(w, d.key, second, "yes")).written;
+      const { sample: _, ...without } = d;
+      const thing = (n: 0 | 1 | 2, visits: readonly unknown[]) => ({
+        item: d.sample[n],
+        row: { row: rows[n], cells: [`R-${(rows[n] ?? 0) - 2}`] },
+        visits,
+      });
+      const page = async (after: string | null) => looked(w, readDraw, { draw: d.key, after, limit: 2 });
+      assert.deepEqual(await page(null), {
+        draw: without,
+        things: { items: [thing(0, []), thing(1, [made])], next: second },
+      });
+      assert.deepEqual((await page(second)).things, { items: [thing(2, [])], next: null });
+      refusedWith(await act(w, readDraw, { draw: d.key, after: `${t.key}:99`, limit: 2 }), "position_malformed");
+      refusedWith(await visit(w, d.key, `${t.key}:99`, "yes"), "item_not_drawn");
+      const { estimate } = await looked(w, spotCheck, { draw: d.key, confidence: null });
+      assert.deepEqual([estimate.setSize, estimate.judged, estimate.yes], [6, 1, 1]);
+      assert.deepEqual(value(drawWhole(w.datasets, w.ctx.ann, d.key)).standings, [
+        { item: first, standing: "not_visited" },
+        { item: second, standing: "yes" },
+        { item: third, standing: "not_visited" },
+      ]);
+    },
+
+  // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
+  // canon:m3nb22 — A count is a disclosure
+  "a draw one of whose visits is hidden is absent however it is reached, and drawn again is the caller's own": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const { ann, bo } = w.ctx;
+    const set = await frozen(w, [captured(w), captured(w)]);
+    const asked = { set: set.key, n: 1, seed: "s", question: null, focus: null };
+    const theirs = await wrote(w, recordDraw, asked);
+    const other = await wrote(w, recordDraw, { ...asked, seed: "t" });
+    assert.deepEqual(await wrote(w, recordDraw, asked, bo), theirs, "nothing of it is hidden yet");
+    const hidden = captured(w, true, "ann");
+    const seen = { draw: theirs.key, item: theirs.sample[0], finding: "yes", exhibits: [], observedAt: null };
+    await wrote(w, recordVisit, { ...seen, testimony: hidden });
+    const list = async (ctx = bo, after: DrawKey | null = null, limit = 10) => {
+      const page = await looked(w, drawsFrom, { set: set.key, after, limit }, ctx);
+      return [page.items.map((one) => one.key), page.next];
+    };
+    const reached = async () => [
+      await act(w, readDraw, { draw: theirs.key, after: null, limit: 1 }, bo),
+      await act(w, spotCheck, { draw: theirs.key, confidence: null }, bo),
+      await act(w, recordVisit, { ...seen, testimony: captured(w, false, "bo") }, bo),
+      drawWhole(w.datasets, bo, theirs.key),
+      countedOf(w.datasets, bo, { draw: theirs.key }),
+    ];
+    for (const one of await reached()) refusedWith(one as Parameters<typeof refusedWith>[0], "set_unknown");
+    assert.deepEqual(await list(), [[other.key], null]);
+    assert.deepEqual(await list(ann, null, 1), [[theirs.key], theirs.key]);
+    assert.deepEqual(await list(ann, theirs.key, 1), [[other.key], null]);
+    refusedWith(await act(w, drawsFrom, { set: set.key, after: theirs.key, limit: 1 }, bo), "position_malformed");
+    refusedWith(await act(w, drawsFrom, { set: sha256("x"), after: null, limit: 1 }), "set_unknown");
+    const own = await wrote(w, recordDraw, asked, bo);
+    assert.notEqual(own.key, theirs.key);
+    assert.deepEqual([own.sample, own.by], [theirs.sample, "bo"]);
+    assert.deepEqual(await wrote(w, recordDraw, asked, bo), own);
+    assert.deepEqual(await wrote(w, recordDraw, asked), theirs);
+  },
+
+  "a sample too long to be kept in one piece is held and read whole": async (s) => {
+    const w = await world(s);
+    const size = 20_000;
+    const t = value(await table(w, `n\r\n${"1\r\n".repeat(size)}`, [column("n")])).written;
+    const d = await wrote(w, recordDraw, { set: t.key, n: size, seed: "s", question: null, focus: null });
+    assert.deepEqual([d.sample.length, new Set(d.sample).size], [size, size]);
   },
 
   // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus

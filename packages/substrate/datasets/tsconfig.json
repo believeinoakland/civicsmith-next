@@ -7,10 +7,58 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/calc"
+    },
+    {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/formats"
+    },
+    {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/runtime-limits"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/dimension"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/passages"
+    },
+    {
+      "path": "../../kernel/record"
+    },
+    {
+      "path": "../../kernel/scheduler"
+    },
+    {
       "path": "../../kernel/store"
     },
     {
-      "path": "../analysis"
+      "path": "../entities"
+    },
+    {
+      "path": "../money"
+    },
+    {
+      "path": "../obligations"
+    },
+    {
+      "path": "../organisations"
+    },
+    {
+      "path": "../time"
     }
   ]
 }

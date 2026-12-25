@@ -173,30 +173,6 @@ export const Cases = casesObject({
     refusedWith(await read(frozen.table.key), "table_unknown");
   },
 
-  // canon:mwxrgv — A draw is made over a frozen set and reproduces exactly from its seed, the set's fingerprint and the items drawn
-  // canon:yw3b6b — A hidden project answers as an id that names nothing
-  "the same draw made in a hidden project and outside it is two, each with its own visits, and reproduces alike":
-    async (s) => {
-      const w = await world(s);
-      const ids = [captured(w), captured(w)];
-      const set = await wrote(w, freezeSet, { query: "all", ids, focus: null });
-      const asked = { set: set.key, n: 1, seed: "s", question: "Is it?" };
-      const theirs = await wrote(w, recordDraw, { ...asked, focus: PROJECT_A });
-      const visit = { draw: theirs.key, finding: "yes", exhibits: [], observedAt: null, item: theirs.sample[0] };
-      await wrote(w, recordVisit, { ...visit, testimony: captured(w, false, "ann") });
-      const open = await wrote(w, recordDraw, { ...asked, focus: null }, w.ctx.bo);
-      assert.notEqual(open.key, theirs.key);
-      assert.deepEqual([open.sample, open.by, open.focus], [theirs.sample, "bo", null]);
-      refusedWith(await act(w, spotCheck, { draw: open.key, confidence: null }, w.ctx.bo), "none_judged");
-      refusedWith(await act(w, spotCheck, { draw: theirs.key, confidence: null }, w.ctx.bo), "set_unknown");
-      refusedWith(
-        await act(w, recordVisit, { ...visit, testimony: captured(w, false, "bo") }, w.ctx.bo),
-        "set_unknown",
-      );
-      assert.equal((await looked(w, spotCheck, { draw: theirs.key, confidence: null })).estimate.yes, 1);
-      assert.deepEqual(await wrote(w, recordDraw, { ...asked, focus: PROJECT_A }), theirs);
-    },
-
   // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
   // canon:9vkpjy — Every act on a project checks the actor's own position
   "a project is named as a focus only by who joined it, whatever custody shows them": async (s) => {
@@ -381,75 +357,5 @@ export const Cases = casesObject({
       await wrote(w, bindWorkbookInput, { calculation, sheet: "Model", range: "A1", source }, bo);
       const read = await looked(w, readWorkbook, { calculation }, bo);
       assert.deepEqual([read.grade.inputs[0]?.grade.letter, await letters(calculation)], ["C", ["C", "C"]]);
-    },
-
-  // canon:yw3b6b — A hidden project answers as an id that names nothing
-  // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
-  "a binding adopted and an ingest asked over a hidden project's table are absent to a caller who declares the same bytes":
-    async (s) => {
-      const w = await world(s);
-      const { bo, ann } = w.ctx;
-      const csv = "vendor,payer,amount,paid\r\nV-100,V-999,5.00,2025-03-15\r\n";
-      const columns = [
-        column("vendor", "string", { role: "payee", resolves: { space: "vendor" } }),
-        column("payer", "string", { role: "payer", resolves: { space: "vendor" } }),
-        column("amount", "number", { role: "amount", unit: "USD" }),
-        column("paid", "date", { role: "period" }),
-      ];
-      const roles = {
-        amount: { column: "amount" },
-        payer: { column: "payer" },
-        payee: { column: "vendor" },
-        period: { column: "paid" },
-        kind: { value: "payment" },
-        phase: { value: "actual" },
-        basis: { value: "cash" },
-        currency: { value: "USD" },
-      };
-      const t = value(await table(w, csv, columns, HIDDEN)).written;
-      const theirs = await wrote(w, adoptBinding, { table: t.key, roles, reason: "It is so." });
-      const asked = { binding: theirs.key, rows: [2], reason: null };
-      const { ingest } = await wrote(w, writeMoneyFromTable, asked);
-      const resolve = (ctx: typeof bo) => value(bindingResolver(w.analysis)(ctx, t.key, theirs.key))?.adoptedBy ?? null;
-      const read = (ctx: typeof bo) => act(w, readMoneyIngest, { ingest, after: null, limit: 10 }, ctx);
-      later(w, 60);
-      value(await table(w, csv, columns, {}, bo));
-      // Seeing the bytes openly tells nothing of what was done with them in the project.
-      refusedWith(await act(w, writeMoneyFromTable, asked, bo), "binding_unknown");
-      refusedWith(await read(bo), "ingest_unknown");
-      assert.deepEqual([resolve(bo), resolve(ann)], [null, "ann"]);
-      const own = await wrote(w, adoptBinding, { table: t.key, roles, reason: "It is so." }, bo);
-      assert.deepEqual([own.key, own.by, own.at > theirs.at], [theirs.key, "bo", true]);
-      assert.deepEqual([resolve(bo), resolve(ann)], ["bo", "ann"]);
-      refusedWith(await read(bo), "ingest_unknown");
-      value(await read(ann));
-      assert.deepEqual(await wrote(w, adoptBinding, { table: t.key, roles, reason: "It is so." }), theirs);
-    },
-
-  // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
-  // canon:m3nb22 — A count is a disclosure
-  "a roster made in a hidden project is read by none outside it, and decides nothing of the same roster held openly":
-    async (s) => {
-      const w = await world(s);
-      const office = await entity(w, "office", "Town Clerk");
-      await identifier(w, office, "vendor", "V-500");
-      const csv = "unit,staff,post\r\nV-500,V-501,Deputy Clerk\r\n";
-      const columns = [
-        column("unit", "string", { role: "roster_organisation", resolves: { space: "vendor" } }),
-        column("staff", "string", { role: "roster_person", resolves: { space: "vendor" } }),
-        column("post", "string", { role: "roster_post" }),
-      ];
-      const vintage = { key: "staff", valid: VALID };
-      const roster = (ctx = w.ctx.bo) =>
-        value(
-          rosterSource(w.analysis)(ctx, { organisation: office, units: [], at: day("2025-06-01") as never }),
-        ).flatMap((one) => one.entries.map((entry) => entry.person));
-      value(await table(w, csv, columns, { ...HIDDEN, vintage }));
-      assert.deepEqual([roster(), roster(w.ctx.ann)], [[], [null]]);
-      // The person is registered only now, so what the project's own declaration matched is not what this one does.
-      const person = await entity(w, "person", "Dana Reyes");
-      await identifier(w, person, "vendor", "V-501");
-      value(await table(w, csv, columns, { vintage }, w.ctx.bo));
-      assert.deepEqual([roster(), roster(w.ctx.ann)], [[person], [null]]);
     },
 });

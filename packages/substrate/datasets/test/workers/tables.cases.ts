@@ -3,7 +3,17 @@ import assert from "node:assert/strict";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { declareTable, readTable, registerHypothesisTest, type Table, tableValidOn } from "../../contract.ts";
+import {
+  DATASETS_PACKAGE,
+  declareTable,
+  readTable,
+  registerHypothesisTest,
+  type Table,
+  type TableTaking,
+  tablesHeld,
+  tableValidOn,
+  takeUpTable,
+} from "../../contract.ts";
 import {
   act,
   capture,
@@ -78,6 +88,102 @@ export const Cases = casesObject({
       assert.deepEqual(await wrote(w, declareTable, given), first);
       const typed = value(await table(w, CSV, [column("name"), column("amount"), column("paid")])).written;
       assert.notEqual(typed.key, first.key);
+      // The same cells at other rows of a sheet are another table, each read by the numbers its own sheet gave.
+      const lower = value(await table(w, CSV.replace("\r\n", "\r\n\r\n"), COLUMNS)).written;
+      const numbers = async (key: string) =>
+        (await looked(w, readTable, { table: key, after: null, limit: 9 })).rows.items.map((one) => one.row);
+      assert.deepEqual(
+        [await numbers(first.key), await numbers(lower.key)],
+        [
+          [2, 3, 4],
+          [3, 4, 5],
+        ],
+      );
+    },
+
+  "two members who declare one table at once hold it once, as whoever was first": async (s) => {
+    const w = await world(s);
+    const given = {
+      capture: capture(w, CSV),
+      extent: { whole: "file" },
+      columns: COLUMNS,
+      header: ["name", "amount", "paid"],
+      vintage: null,
+      focus: null,
+    };
+    const [ann, bo] = await Promise.all([wrote(w, declareTable, given), wrote(w, declareTable, given, w.ctx.bo)]);
+    assert.deepEqual(bo, ann);
+  },
+
+  // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+  // canon:fxd85v — Another package's handle may join a transaction open in the same scope
+  "a proposed table is declared with the proposal's mark in one act or not at all, and judged again after every wait":
+    async (s) => {
+      const w = await world(s);
+      const document = (address: string) => w.fakes.captures.get(address)?.document as string;
+      const address = capture(w, CSV);
+      const given = {
+        capture: address,
+        extent: { whole: "file" },
+        columns: COLUMNS,
+        header: ["name", "amount", "paid"],
+        vintage: null,
+        focus: PROJECT_A,
+      };
+      const marked: string[] = [];
+      const take = (over: Partial<TableTaking<"decided">> = {}) =>
+        takeUpTable(w.datasets, w.ctx.ann, {
+          makes: { table: given },
+          open: () => null,
+          mark: (_, key) => {
+            marked.push(key);
+            return { ok: true, value: true };
+          },
+          ...over,
+        });
+      const held = async () =>
+        (await looked(w, tablesHeld, { after: null, limit: 10 })).items.map((one) => [one.key, one.focus]);
+      // Refused or thrown by the mark, nothing stands.
+      refusedWith(await take({ mark: () => ({ ok: false, code: "decided" }) }), "decided");
+      const failing = () => {
+        throw new Error("the mark fails");
+      };
+      await assert.rejects(take({ mark: failing }), /the mark fails/);
+      // Decided, or changed, during a wait: `open` is asked before anything and after each of the three.
+      const after = (waits: number, act: () => "decided" | null) => {
+        let asked = 0;
+        return () => (asked++ === waits ? act() : null);
+      };
+      for (const waits of [0, 1, 2, 3]) refusedWith(await take({ open: after(waits, () => "decided") }), "decided");
+      const meanwhile = (act: () => void) =>
+        after(3, () => {
+          act();
+          return null;
+        });
+      refusedWith(
+        await take({ open: meanwhile(() => w.fakes.notInUse.add(document(address))) }),
+        "document_not_in_use",
+      );
+      w.fakes.notInUse.clear();
+      const left = meanwhile(() => w.fakes.positions.set(`ann ${PROJECT_A}`, "uninvited"));
+      refusedWith(await take({ open: left }), "focus_refused");
+      w.fakes.positions.clear();
+      assert.deepEqual([await held(), marked], [[], []]);
+
+      const { made } = value(await take());
+      assert.deepEqual([value(await take()).made, marked], [made, [made, made]], "one held already is marked too");
+      const typed = await take({
+        makes: { types: { table: made, columns: [column("name"), column("amount"), column("paid")] } },
+      });
+      const other = value(typed).made;
+      assert.deepEqual(await held(), [
+        [other, PROJECT_A],
+        [made, PROJECT_A],
+      ]);
+      refusedWith(
+        await take({ makes: { types: { table: sha256("none") as never, columns: COLUMNS } } }),
+        "table_unknown",
+      );
     },
 
   // canon:sma7zs — A table is declared by a member from a captured source, never by a machine
@@ -116,7 +222,14 @@ export const Cases = casesObject({
         await act(w, declareTable, roles({ role: "payer", resolves: { space: "vendor" } }, { role: "payer" })),
         "schema_refused",
       );
-      refusedWith(await act(w, declareTable, roles({}, { role: "amount", unit: "percent" })), "schema_refused");
+      assert.deepEqual(await act(w, declareTable, roles({}, { role: "amount", unit: "percent" })), {
+        ok: false,
+        code: "schema_refused",
+        facts: [
+          { name: "field", code: "column_unit", owner: DATASETS_PACKAGE.name },
+          { name: "number", value: 2 },
+        ],
+      });
       refusedWith(await act(w, declareTable, roles({ role: "crosswalk_from" }, {})), "schema_refused");
       refusedWith(
         await act(w, declareTable, { ...base, capture: capture(w, "a,b,c,d\r\n1,2,3,4\r\n") }),
@@ -148,7 +261,12 @@ export const Cases = casesObject({
       csv,
       names.map((name) => column(name)),
     );
-    refusedWith(refused, "table_over");
+    const facts = [
+      { name: "size", value: 1_001_000 },
+      { name: "bound", value: boundOf("table", "cells") },
+    ];
+    assert.deepEqual(refused, { ok: false, code: "table_over", facts });
+    refusedWith(await table(w, `a\r\n${"x".repeat(2_000_000)}\r\n`, [column("a")]), "table_over", "one row too long");
   },
 
   // canon:h1yv81 — A table over its size bound is refused, naming its size and the bound
@@ -315,17 +433,17 @@ export const Cases = casesObject({
     refusedWith(await declared("decimal_dot"), "vocabulary_unknown");
   },
 
-  "the hypothesis test fills once, before analysis serves its first call": async (s) => {
+  "the hypothesis test fills once, before a call is served its first call": async (s) => {
     const w = await world(s);
     refusedWith(
-      registerHypothesisTest(w.analysis, () => false),
+      registerHypothesisTest(w.datasets, () => false),
       "slot_closed",
     );
     let fresh: ReturnType<typeof registerHypothesisTest> | null = null;
     await world(s, {
       hypothesisTest: false,
-      before: (analysis) => {
-        fresh = registerHypothesisTest(analysis, () => false);
+      before: (datasets) => {
+        fresh = registerHypothesisTest(datasets, () => false);
       },
     });
     assert.deepEqual(fresh, { ok: true, value: true });

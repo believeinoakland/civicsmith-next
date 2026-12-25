@@ -1,0 +1,198 @@
+// What here rests on documents that are about to be limited to some projects. Every record here is seen only with all it
+// rests on, and, made in a hidden project, only by whoever sees that project; so a record of those documents alone goes
+// with them, and one of theirs and of something besides is lost to whoever sees the rest.
+import type { HiddenReader } from "@civicsmith/kernel-authority";
+import type { Id } from "@civicsmith/kernel-grammar";
+import {
+  type KeptOnDocuments,
+  type LimitAsked,
+  type OutsideReader,
+  outsideTogether,
+  type RestingReader,
+  restingOutside,
+  type StandsOutside,
+} from "@civicsmith/kernel-passages";
+import { type Row, sql } from "@civicsmith/kernel-store";
+import type { Column, CountedOutside, CountedRef, Datasets } from "../contract.ts";
+import { declarationsOf, usesOf } from "./datasets.ts";
+import { heldList, listOf } from "./lists.ts";
+import { json, text } from "./shapes.ts";
+import { DatasetsState } from "./state.ts";
+import type { Rests } from "./stated.ts";
+import { DATA_TABLE, DRAW, FROZEN_SET, INGEST, VISIT } from "./tables.ts";
+
+/** How one thing stands, `null` where that can't be told. */
+type Told = StandsOutside | null;
+
+/** How what rests on all of these stands: told wherever one that is gone already settles it. What nobody outside sees
+ *  already, for one of them, loses nothing by another that goes. */
+function together(on: readonly Told[]): Told {
+  if (on.includes("hidden")) return "hidden";
+  const told = on.filter((one) => one !== null);
+  const stands = outsideTogether(told);
+  return stands === "goes" || stands === "hidden" || told.length === on.length ? stands : null;
+}
+
+/** How what is shown whole by any one of these stands. */
+const byAny = (on: readonly Told[]): Told =>
+  (["apart", "loses", null, "goes"] as const).find((one) => on.includes(one)) ?? (on.includes(null) ? null : "hidden");
+
+/** How each record here stands, by what it rests on, each worked out once. */
+class Outside {
+  readonly #state: DatasetsState;
+  readonly #hidden: HiddenReader;
+  readonly #within: LimitAsked["within"];
+  readonly #how: (id: Id<string>) => Told;
+  readonly #known = new Map<string, Told>();
+  readonly #counted = new Map<string, readonly Told[]>();
+
+  constructor(state: DatasetsState, hidden: HiddenReader, stands: OutsideReader, asked: LimitAsked) {
+    this.#state = state;
+    this.#hidden = hidden;
+    this.#within = asked.within;
+    const how = stands(asked);
+    this.#how = (id) => this.#once(id, () => how(id));
+  }
+
+  #once(key: string, work: () => Told): Told {
+    const known = this.#known.get(key);
+    if (known !== undefined) return known;
+    const stands = work();
+    this.#known.set(key, stands);
+    return stands;
+  }
+
+  readonly id = (id: string): Told => this.#how(id as Id<string>);
+
+  /** What being made in a project adds: a project not among those named keeps what it made, and a hidden one that is
+   *  among them shows it to nobody outside. One whose hiding can't be told is taken as hidden, as the fence takes it. */
+  // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+  #madeIn(focus: unknown): readonly Told[] {
+    if (focus === null) return [];
+    const project = text(focus) as Id<string>;
+    if (!this.#within.includes(project)) return ["apart"];
+    return (this.#hidden(project)?.hidden ?? true) ? ["hidden"] : [];
+  }
+
+  /** What values told rest on, each seen by any one of its statements. */
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  #stated(rests: Rests): readonly Told[] {
+    return rests.map((statements) => byAny(statements.map((ids) => together(ids.map(this.id)))));
+  }
+
+  /** What a declaration of a table is seen by: its document, or, frozen from uses, every event it rests on and what
+   *  states what its rows tell of them. */
+  #seenBy(row: Row): readonly Told[] {
+    const uses = row.document === null ? usesOf(this.#state, row) : null;
+    const on =
+      uses === null ? [this.id(text(row.document))] : [...uses.events.map(this.id), ...this.#stated(uses.rests)];
+    return [...on, ...this.#madeIn(row.focus)];
+  }
+
+  /** One declaration of a table, with what a column of it is resolved through: it is seen still without that crosswalk's
+   *  table, and loses what tells whom its values name. */
+  // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+  declaration(row: Row): readonly Told[] {
+    const own = this.#seenBy(row);
+    const stands = together(own);
+    if (stands === "goes" || stands === "hidden") return own;
+    const walks = json<readonly Column[]>(row.columns).flatMap(({ resolves }) =>
+      resolves !== null && "crosswalk" in resolves ? [this.#shown(resolves.crosswalk)] : [],
+    );
+    return [
+      ...own,
+      ...walks.flatMap((one): readonly Told[] => (one === "goes" ? ["loses"] : one === null ? [null] : [])),
+    ];
+  }
+
+  /** How a table is seen, whatever its columns are resolved through. */
+  #shown(key: string): Told {
+    return this.#once(`shown ${key}`, () =>
+      byAny(declarationsOf(this.#state, key).map((row) => together(this.#seenBy(row)))),
+    );
+  }
+
+  /** What a table or a set is seen by whole: by the declaration or the freezing that shows it best. */
+  #whole(key: string): readonly Told[] {
+    const known = this.#counted.get(key);
+    if (known !== undefined) return known;
+    const each = [
+      ...declarationsOf(this.#state, key).map((row) => this.declaration(row)),
+      ...this.#state
+        .rows(sql`SELECT key, focus FROM ${FROZEN_SET} WHERE key = ${key}`)
+        .map((row) => this.freezing(row)),
+    ];
+    const stands = byAny(each.map(together));
+    const on = each.find((one) => together(one) === stands) ?? [stands];
+    this.#counted.set(key, on);
+    return on;
+  }
+
+  /** One freezing of a set: every id of it, and its project. */
+  freezing(row: Row): readonly Told[] {
+    return [...heldList<string>(this.#state, listOf.ids(text(row.key))).map(this.id), ...this.#madeIn(row.focus)];
+  }
+
+  #visits(draw: string): readonly Told[] {
+    return this.#state
+      .rows(sql`SELECT testimony, exhibits FROM ${VISIT} WHERE draw = ${draw}`)
+      .flatMap((row) => [text(row.testimony), ...json<readonly string[]>(row.exhibits)])
+      .map(this.id);
+  }
+
+  /** A draw: what it was drawn from, and every visit made to it, one of which being hidden hides the draw. */
+  // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
+  draw(row: Row): readonly Told[] {
+    return [...this.#whole(text(row.frame)), ...this.#madeIn(row.focus), ...this.#visits(text(row.key))];
+  }
+
+  /** What is counted; one not held is seen by nobody. */
+  counted(ref: CountedRef): Told {
+    if ("table" in ref) return together(this.#whole(ref.table));
+    if ("set" in ref) return together(this.#whole(ref.set));
+    return this.#once(`draw ${ref.draw}`, () => {
+      const [row] = this.#state.rows(sql`SELECT * FROM ${DRAW} WHERE key = ${ref.draw}`);
+      return row === undefined ? "hidden" : together(this.draw(row));
+    });
+  }
+
+  /** What an ingest is seen by: the two declarations of its table, the one its binding was adopted over and the one the
+   *  facts are written from. */
+  ingest(row: Row): readonly Told[] {
+    return this.#state
+      .rows(sql`SELECT * FROM ${DATA_TABLE} WHERE seq IN (${Number(row.adopted)}, ${Number(row.declaration)})`)
+      .flatMap((one) => this.declaration(one));
+  }
+}
+
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const datasetsOutside =
+  (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader): CountedOutside =>
+  (asked) => {
+    const outside = new Outside(DatasetsState.of(datasets), hidden, stands, asked);
+    return (counted) => outside.counted(counted);
+  };
+
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const datasetsResting =
+  (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader): RestingReader =>
+  (documents, within, projects) => {
+    const state = DatasetsState.of(datasets);
+    const asked = { documents, within, projects };
+    const outside = new Outside(state, hidden, stands, asked);
+    const kept: KeptOnDocuments[] = [];
+    let isUntold = false;
+    const keep = (id: unknown, on: readonly Told[]): void => {
+      if (on.includes("hidden")) return;
+      if (on.includes(null)) isUntold = true;
+      kept.push({ id: text(id) as Id<string>, on: on.filter((one) => one !== null) });
+    };
+    for (const row of state.rows(sql`SELECT seq, key, document, columns, focus FROM ${DATA_TABLE} ORDER BY seq`))
+      keep(row.key, outside.declaration(row));
+    for (const row of state.rows(sql`SELECT key, focus FROM ${FROZEN_SET} ORDER BY seq`))
+      keep(row.key, outside.freezing(row));
+    for (const row of state.rows(sql`SELECT * FROM ${DRAW} ORDER BY write_order`)) keep(row.key, outside.draw(row));
+    for (const row of state.rows(sql`SELECT key, adopted, declaration FROM ${INGEST} ORDER BY seq`))
+      keep(row.key, outside.ingest(row));
+    return isUntold ? null : restingOutside(state.record, asked, kept);
+  };

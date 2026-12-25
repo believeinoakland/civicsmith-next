@@ -267,7 +267,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const t = value(await table(w, CSV, COLUMNS)).written;
     const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." });
-    const resolver = bindingResolver(w.analysis);
+    const resolver = bindingResolver(w.datasets);
     const document = w.fakes.captures.get(t.capture)?.document;
     assert.deepEqual(value(resolver(w.ctx.ann, t.key, binding.key)), {
       binding: binding.key,
@@ -293,7 +293,7 @@ export const Cases = casesObject({
       await table(w, "", COLUMNS, { capture: capture(w, spreadsheet([{ name: "Ledger", rows: cells }])), extent }),
     ).written;
     const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." });
-    const named = () => value(bindingResolver(w.analysis)(w.ctx.ann, t.key, binding.key))?.passage;
+    const named = () => value(bindingResolver(w.datasets)(w.ctx.ann, t.key, binding.key))?.passage;
     const first = w.fakes.captures.get(t.capture)?.document as string;
     const ranged = { kind: "sheet-range", sheet: "Ledger", range: "A1:E4", ref: "Ledger!A1:E4" };
     assert.deepEqual(named(), { document: first, extent: ranged });

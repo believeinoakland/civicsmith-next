@@ -344,38 +344,4 @@ export const Cases = casesObject({
       await declared(pairs.replaceAll("\r\n", "\n"), ends);
       assert.deepEqual(resting(w, walk.document), [], "another document shows the crosswalk whole");
     },
-
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "an ingest goes with the table it writes from, and rests with it where another project made it": async (s) => {
-    const w = await world(s);
-    for (const number of ["V-100", "V-999"])
-      await identifier(w, await entity(w, "institution", number), "vendor", number);
-    const text = "vendor,payer,amount,paid\r\nV-100,V-999,5.00,2025-03-15\r\n";
-    const resolves = { space: "vendor" };
-    const columns = [
-      column("vendor", "string", { role: "payee", resolves }),
-      column("payer", "string", { role: "payer", resolves }),
-      column("amount", "number", { role: "amount", unit: "USD" }),
-      column("paid", "date", { role: "period" }),
-    ];
-    const roles = {
-      amount: { column: "amount" },
-      payer: { column: "payer" },
-      payee: { column: "vendor" },
-      period: { column: "paid" },
-      kind: { value: "payment" },
-      phase: { value: "actual" },
-      basis: { value: "cash" },
-      currency: { value: "USD" },
-    };
-    const address = capture(w, text);
-    const document = w.fakes.captures.get(address)?.document as string;
-    const { key } = value(await table(w, text, columns, { capture: address, focus: PROJECT_A })).written;
-    const binding = (await wrote(w, adoptBinding, { table: key, roles, reason: "It is so." })).key;
-    const { ingest } = await wrote(w, writeMoneyFromTable, { binding, rows: [2], reason: null });
-    assert.deepEqual(resting(w, document, OTHER), [key, ingest].toSorted());
-    assert.deepEqual(resting(w, document), []);
-    w.fakes.discoverable.add(PROJECT_A);
-    assert.deepEqual(resting(w, document), [], "it goes with the document");
-  },
 });

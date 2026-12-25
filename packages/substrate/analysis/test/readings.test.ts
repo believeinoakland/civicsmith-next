@@ -14,13 +14,10 @@ test("every table whose rows travel in an export has a reading, and no other doe
 });
 
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
-test("a table, a workbook and a proposed structure name the capture they are read from, and a frozen table of uses none", () => {
+test("a workbook and a proposed structure name the capture they are read from", () => {
   const capture = "a".repeat(64);
   const named = [{ held: "file", files: "captured", sha256: capture, size: null }];
   const read = (table: string, row: Row) => ANALYSIS_READINGS.tables[table]?.read(row, "meaning");
-  assert.deepEqual(read("data_table", { capture, document: "DOC-1" })?.names, named);
-  assert.deepEqual(read("data_table", { capture, document: null })?.names, []);
-  assert.equal(read("data_table", { capture: "short", document: "DOC-1" }), null);
   assert.deepEqual(read("workbook", { capture })?.names, named);
   assert.deepEqual(read("calculation", { workbook: capture })?.names, named);
   assert.deepEqual(read("calculation", { workbook: null })?.names, []);
