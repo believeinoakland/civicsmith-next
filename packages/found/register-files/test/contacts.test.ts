@@ -99,3 +99,35 @@ test("a heading says whether its column is of streets or of telephone numbers, h
   assert.deepEqual(reads("Phone", "FILER_PHONE_NO", "TelephoneNumber", "Fax"), Array(4).fill("phone"));
   assert.deepEqual(reads("Name", "E-mail Address", "Mailing Address City", "contributor_st"), Array(4).fill(null));
 });
+
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+test("a heading in another language is read by the words given for it, and by no other language's", () => {
+  const reads = (extra: object, ...headings: readonly string[]) => {
+    const combined = combine([
+      { id: "words-test" as ProfileId, name: "Words (test)", covers: ["W"], test: true, ...extra },
+    ]);
+    assert.ok(combined.ok);
+    return headings.map((one) => headingReads(combined.view, one));
+  };
+  // A language no words are held for: what the profile names is read, and nothing is by English's words.
+  const spanish = {
+    language: { value: "es", basis: "TEST" },
+    vocabulary: { roster_headers: [{ role: "address", pattern: { re: "^Domicilio$", flags: "i" }, basis: "TEST" }] },
+  };
+  assert.deepEqual(reads(spanish, "Domicilio", "Address", "Phone"), ["address", null, null]);
+  // Its words, added by a profile whose documents print them.
+  const added = (re: string, value?: string) => [{ pattern: { re }, ...(value && { value }), basis: "TEST" }];
+  const printed = {
+    language: { value: "en", basis: "TEST" },
+    language_words: {
+      address_heading_words: added("dirección", "address"),
+      phone_heading_words: added("tel[eé]fono", "word"),
+      address_part_heading_words: added("ciudad", "town"),
+      other_address_heading_words: added("correo electrónico"),
+    },
+  };
+  assert.deepEqual(
+    reads(printed, "Dirección", "DIRECCIÓN, CIUDAD", "Dirección Ciudad", "Dirección (correo electrónico)", "Teléfono"),
+    ["address", "address", null, null, "phone"],
+  );
+});
