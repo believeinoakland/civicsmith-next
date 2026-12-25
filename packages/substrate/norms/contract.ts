@@ -1146,8 +1146,10 @@ export const writeOverride: (
 /** Takes a layer's hold, the call's context, a restricted norm of one of the layer's kinds and a reason, one
  *  sentence, and releases it to the team through `kernel/record`'s `releaseRestriction`, as the act of an owner of one
  *  of its projects, never undone: what it was drawn from can't be limited afterward while others see the norm
- *  (`normsResting`). Refuses with the record's code when the record refuses. */
+ *  (`normsResting`). The reason can't be cut later, so one that begins with a web address is refused
+ *  (`text_malformed`). Refuses with the record's code when the record refuses. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const releaseNorm: (
   hold: LayerHold,
   ctx: CallContext,
