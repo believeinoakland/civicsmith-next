@@ -3,7 +3,7 @@
 // as the member's own, the uptake kept.
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { parseActor, sql } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
   newProposalId,
@@ -17,18 +17,61 @@ import {
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
 import { createEntity, type EntityId, type Page } from "@civicsmith/substrate-entities";
-import type { CitationRefused, ContactInText, LineId, OrganisationsProposal } from "../contract.ts";
+import type { Candidate, CitationRefused, ContactInText, LineId, OrganisationsProposal } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
-import { kindOf } from "./declare.ts";
+import { CAPACITIES, kindOf, LINE_KINDS, LINE_ROLES, oneOf } from "./declare.ts";
 import { basisInUse, citedBy, entityAt, holdLine, judgeLine, type LineCode, refusalOf } from "./lines.ts";
 import { aboutField, accept, refuse } from "./outcome.ts";
-import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
+import { isObject, json, keysAre, LIST_MAX, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { complete, putAside, release, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+/** The letters each scale of a grade has. */
+const LETTERS: Readonly<Record<string, readonly unknown[]>> = {
+  capture: ["A", "B", "C", null],
+  connection: ["A", "B", "C", "D", null],
+};
+
+/** Whether a value from outside is a grade. */
+function isGrade(value: unknown): boolean {
+  if (!isObject(value) || typeof value.scale !== "string") return false;
+  if (value.scale === "testimony")
+    return (
+      keysAre(value, ["scale", "letter", "author"]) &&
+      value.letter === "D" &&
+      typeof value.author === "string" &&
+      parseActor(value.author).ok
+    );
+  return keysAre(value, ["scale", "letter"]) && (LETTERS[value.scale] ?? []).includes(value.letter);
+}
+
+/** Whether a value from outside explains a match field by field, and by nothing else. */
+// canon:96be7r — A possible match is explained field by field, never with a probability
+const isCandidate = (value: unknown): value is Candidate =>
+  isObject(value) &&
+  keysAre(value, ["person", "fields", "earns"]) &&
+  isGrade(value.earns) &&
+  Array.isArray(value.fields) &&
+  value.fields.length <= LIST_MAX &&
+  value.fields.every(
+    (one) =>
+      isObject(one) &&
+      keysAre(one, ["field", "here", "there"]) &&
+      Object.values(one).every((said) => typeof said === "string"),
+  );
+
+/** Whether what a proposed line says is of the closed lists; one that its kind needs and that is not said is left to the
+ *  member who takes it up. */
+// canon:t1a1pt — Line kinds are a closed list, revised only by a deliberate change to the specification
+// canon:z4kz1j — Product packages are written in strict TypeScript
+const isInLists = ({ kind, role, capacity }: Extract<OrganisationsProposal, { line: unknown }>["line"]): boolean =>
+  oneOf(LINE_KINDS, kind) &&
+  (role === null || oneOf(LINE_ROLES[kind] ?? [], role)) &&
+  (capacity === null || oneOf(CAPACITIES, capacity));
 
 /** A proposal from outside or as held, judged by what the call may see alone, so one held is still read once a document
  *  it cites is out of use: a person named at a passage the call may see; a line between entities the call
@@ -37,32 +80,36 @@ function judged(
   state: OrgState,
   ctx: CallContext,
   value: unknown,
-): OrganisationsProposal | "arguments_malformed" | "entity_refused" | "passage_unknown" {
-  if (!isObject(value) || Object.keys(value).length !== 1) return "arguments_malformed";
+): Outcome<OrganisationsProposal, "arguments_malformed" | "entity_refused" | "passage_unknown", OffendingItems> {
+  if (!isObject(value) || Object.keys(value).length !== 1) return refuse("arguments_malformed");
   if (isObject(value.person)) {
     const p = value.person;
     const at = passage(p.passage);
     const label = memberText(p.label, NAME_MAX);
-    if (!keysAre(p, ["label", "passage"]) || at === null || label === null) return "arguments_malformed";
-    if (!state.sees(ctx, at.document)) return "passage_unknown";
-    return { person: { label, passage: at } };
+    if (!keysAre(p, ["label", "passage"]) || at === null || label === null) return refuse("arguments_malformed");
+    if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
+    return accept({ person: { label, passage: at } });
   }
   if (isObject(value.line)) {
     const p = value.line;
     const at = passage(p.passage);
-    if (!keysAre(p, ["kind", "from", "to", "role", "capacity", "passage"]) || at === null) return "arguments_malformed";
-    if (entityAt(state, ctx, p.from) === null || entityAt(state, ctx, p.to) === null) return "entity_refused";
-    if (!state.sees(ctx, at.document)) return "passage_unknown";
-    return { line: { ...(p as unknown as Extract<OrganisationsProposal, { line: unknown }>["line"]), passage: at } };
+    if (!keysAre(p, ["kind", "from", "to", "role", "capacity", "passage"]) || at === null)
+      return refuse("arguments_malformed");
+    for (const end of ["from", "to"] as const)
+      if (entityAt(state, ctx, p[end]) === null) return refuse("entity_refused", aboutField(end));
+    if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
+    return accept({
+      line: { ...(p as unknown as Extract<OrganisationsProposal, { line: unknown }>["line"]), passage: at },
+    });
   }
   if (isObject(value.match)) {
     const p = value.match;
-    if (!keysAre(p, ["a", "candidate"]) || !isObject(p.candidate)) return "arguments_malformed";
-    if (entityAt(state, ctx, p.a) === null || entityAt(state, ctx, p.candidate.person) === null)
-      return "entity_refused";
-    return value as unknown as OrganisationsProposal;
+    if (!keysAre(p, ["a", "candidate"]) || !isCandidate(p.candidate)) return refuse("arguments_malformed");
+    if (entityAt(state, ctx, p.a) === null) return refuse("entity_refused", aboutField("a"));
+    if (entityAt(state, ctx, p.candidate.person) === null) return refuse("entity_refused", aboutField("person"));
+    return accept(value as unknown as OrganisationsProposal);
   }
-  return "arguments_malformed";
+  return refuse("arguments_malformed");
 }
 
 /** A proposal with the passage it cites as it is held, or the refusal of one that may not be cited; a match cites
@@ -102,7 +149,7 @@ const UNSEEN: readonly string[] = ["entity_refused", "passage_unknown"];
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function seen(state: OrgState, ctx: CallContext, held: OrganisationsProposal): boolean {
   const read = judged(state, ctx, held);
-  return typeof read !== "string" || !UNSEEN.includes(read);
+  return read.ok || !UNSEEN.includes(read.code);
 }
 
 /** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
@@ -121,8 +168,9 @@ export async function proposeToOrganisationsRun(
   const args = parseProposed<OrganisationsProposal>(given);
   if (!args.ok) return args;
   const read = judged(state, ctx, args.value.proposal);
-  if (typeof read === "string") return refuse(read);
-  const cited = await citedProposal(state, ctx, read);
+  if (!read.ok) return read;
+  if ("line" in read.value && !isInLists(read.value.line)) return refuse("arguments_malformed");
+  const cited = await citedProposal(state, ctx, read.value);
   if (!cited.ok) return cited;
   const proposal = cited.value;
   const id = newProposalId(state.work);
@@ -203,8 +251,9 @@ export async function acceptOrganisationsProposalRun(
   const uptake = judgeUptake(kindOf(held), args.value.taken);
   // None of organisations' kinds vouches, so `judgeUptake` refusing one would be a defect here.
   if (!uptake.ok) throw new TypeError(`organisations: an uptake was refused (${uptake.code})`);
-  const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
-  if (typeof content === "string") return refuse(content);
+  const read = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
+  if (!read.ok) return read;
+  const content = read.value;
   const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"] };
   if ("person" in content) {
     const cited = await citedProposal(state, ctx, content);

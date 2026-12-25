@@ -50,7 +50,7 @@ export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as cons
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 export const LINE_ID: IdKind<"LIN"> = must(declareIdKind("LIN", "opaque", null, false), "the line id kind");
 /** The kind of the ids by which organisations' own rows are told apart where nothing they say may be: what is kept of a
- *  line removed. */
+ *  line removed, whose id is a page's position, and the item about a member's tie, whose id is its key. */
 export const ROW_ID: IdKind<"ORK"> = must(declareIdKind("ORK", "opaque", null, false), "the row id kind");
 
 /** The record type organisations answers to a search as. */

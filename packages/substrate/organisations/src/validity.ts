@@ -52,51 +52,65 @@ function moment(bound: string, precision: Precision, zone: string): When {
   return precision === "instant" ? bound : { value: bound, precision, zone };
 }
 
-/** Takes a validity from outside, and answers it as held with the events it names, or why it is refused: not the common
- *  form, a bound with both a value and an event, its end before its start, or no zone where one is needed
- *  (`validity_malformed`); or an event unknown, unseen, or not of a kind that bounds (`event_unknown`). */
+/** Takes a validity from outside, and answers it as it would be held, or `null` where it is not of the common form, a
+ *  bound gives both a value and an event, or no zone is held where one is needed. Neither its events nor the order of
+ *  its bounds are judged. */
 // canon:n8z056 — A line carries validity in the common form; a missing end date is "not stated", never "current"
+export function validityGiven(state: OrgState, given: unknown): HeldValidity | null {
+  const json = asJson(given);
+  if (!isObject(json) || Object.keys(json).some((key) => key !== "valid") || !isObject(json.valid)) return null;
+  const v = json.valid;
+  if (Object.keys(v).some((key) => !["from", "to", "precision", "zone"].includes(key))) return null;
+  const precision = v.precision === undefined || v.precision === null ? "day" : v.precision;
+  if (typeof precision !== "string" || !(PRECISIONS as readonly string[]).includes(precision)) return null;
+  const p = precision as Precision;
+  const zone = v.zone === undefined || v.zone === null ? state.zone() : v.zone;
+  if (typeof zone !== "string") return null;
+  const read = (bound: unknown): HeldBound | undefined => {
+    if (bound === undefined || bound === null) return null;
+    if (typeof bound === "string") return "refused" in bounds(moment(bound, p, zone)) ? undefined : bound;
+    if (!isObject(bound)) return undefined;
+    const hasValue = bound.value !== undefined && bound.value !== null;
+    const hasEvent = bound.event !== undefined && bound.event !== null;
+    if (hasValue === hasEvent) return undefined;
+    if (hasValue)
+      return typeof bound.value === "string" && Object.keys(bound).length === 1 ? read(bound.value) : undefined;
+    if (Object.keys(bound).some((key) => key !== "event" && key !== "edge")) return undefined;
+    if (bound.edge !== "start" && bound.edge !== "end") return undefined;
+    // Whether it names an event at all is for the judging to ask.
+    return { event: bound.event as string, edge: bound.edge };
+  };
+  const from = read(v.from);
+  const to = read(v.to);
+  return from === undefined || to === undefined ? null : { valid: { from, to, precision: p, zone } };
+}
+
+/** Takes a validity from outside, and answers it as held with the events it names, or why it is refused: not of the
+ *  form (`validityGiven`), or its end before its start (`validity_malformed`); or an event unknown, unseen, or not of a
+ *  kind that bounds (`event_unknown`). */
 export function judgeValidity(
   state: OrgState,
   ctx: CallContext,
   given: unknown,
 ): { readonly held: HeldValidity; readonly events: readonly string[] } | "validity_malformed" | "event_unknown" {
-  const json = asJson(given);
-  if (!isObject(json) || Object.keys(json).some((key) => key !== "valid") || !isObject(json.valid))
-    return "validity_malformed";
-  const v = json.valid;
-  if (Object.keys(v).some((key) => !["from", "to", "precision", "zone"].includes(key))) return "validity_malformed";
-  const precision = v.precision === undefined || v.precision === null ? "day" : v.precision;
-  if (typeof precision !== "string" || !(PRECISIONS as readonly string[]).includes(precision))
-    return "validity_malformed";
-  const p = precision as Precision;
-  const zone = v.zone === undefined || v.zone === null ? state.zone() : v.zone;
-  if (typeof zone !== "string") return "validity_malformed";
+  const held = validityGiven(state, given);
+  if (held === null) return "validity_malformed";
+  const { from, to, precision, zone } = held.valid;
   const events: string[] = [];
-  const read = (bound: unknown): { held: HeldBound; at: When | null } | "validity_malformed" | "event_unknown" => {
-    if (bound === undefined || bound === null) return { held: null, at: null };
-    if (typeof bound === "string") {
-      const at = moment(bound, p, zone);
-      return "refused" in bounds(at) ? "validity_malformed" : { held: bound, at };
+  const ends: (When | null)[] = [];
+  for (const bound of [from, to]) {
+    if (bound === null || typeof bound === "string") {
+      ends.push(bound === null ? null : moment(bound, precision, zone));
+      continue;
     }
-    if (!isObject(bound)) return "validity_malformed";
-    const hasValue = bound.value !== undefined && bound.value !== null;
-    const hasEvent = bound.event !== undefined && bound.event !== null;
-    if (hasValue === hasEvent) return "validity_malformed";
-    if (hasValue) return Object.keys(bound).length === 1 ? read(bound.value) : "validity_malformed";
-    if (Object.keys(bound).some((key) => key !== "event" && key !== "edge")) return "validity_malformed";
-    if (bound.edge !== "start" && bound.edge !== "end") return "validity_malformed";
     const event = eventOf(state.time, ctx, bound.event);
     if (!event.ok || !BOUNDING_KINDS.has(event.value.kind)) return "event_unknown";
     events.push(event.value.id);
-    return { held: { event: event.value.id, edge: bound.edge }, at: whenOf(event.value) };
-  };
-  const from = read(v.from);
-  if (typeof from === "string") return from;
-  const to = read(v.to);
-  if (typeof to === "string") return to;
-  if (from.at !== null && to.at !== null && compare(from.at, to.at) === "after") return "validity_malformed";
-  return { held: { valid: { from: from.held, to: to.held, precision: p, zone } }, events };
+    ends.push(whenOf(event.value));
+  }
+  const [start, end] = [ends[0] ?? null, ends[1] ?? null];
+  if (start !== null && end !== null && compare(start, end) === "after") return "validity_malformed";
+  return { held, events };
 }
 
 /** A held validity as a read answers it: each event bound with its "when" as the call reads it, or `null` where an

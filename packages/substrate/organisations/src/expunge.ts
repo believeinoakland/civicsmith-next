@@ -1,6 +1,6 @@
 // Expunging: a named member's act, in their own session, on one of the four grounds, through `kernel/store`, leaving a
 // tombstone and never the content, and beside it by what the line was seen. Expunging a member's declared tie expunges
-// its disclosures and what the machine noticed of it in the same act.
+// its disclosures and what the machine noticed of it in the same act; a line taken up from a proposal, that proposal.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import {
@@ -24,6 +24,7 @@ import {
   LINE_WITHDRAWAL,
   MEMBER_TIE,
   MEMBER_TIE_WITHDRAWAL,
+  PROPOSAL,
   TIE_DISCLOSURE,
   TIE_ITEM,
   TIE_NOTICED,
@@ -93,7 +94,11 @@ function expungeUnder(
           { ...has(TIE_DISCLOSURE, sql`SELECT 1 AS h FROM ${TIE_DISCLOSURE} WHERE tie = ${line}`), key: { tie: line } },
           { ...has(TIE_NOTICED, sql`SELECT 1 AS h FROM ${TIE_NOTICED} WHERE tie = ${line}`), key: { tie: line } },
         ]
-      : []),
+      : // The proposal a line was taken up from holds all that the line says.
+        // canon:d5kpaf — An expunging leaves a tombstone, never the content
+        state
+          .rows(sql`SELECT id FROM ${PROPOSAL} WHERE made = ${line}`)
+          .map(({ id }) => ({ table: PROPOSAL, key: { id: text(id) }, held: true }))),
   ];
   // A demand that is not named whole is the store's to refuse, as every ground is.
   const { ground: named, demandKind: kind, demand } = ground as { readonly [part: string]: unknown };

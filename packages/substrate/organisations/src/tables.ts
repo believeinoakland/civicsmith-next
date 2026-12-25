@@ -61,7 +61,8 @@ export const LINE_WITHDRAWAL = table(
 
 /** What is kept of each line expunged, but a declared tie, beside its tombstone: an opaque id of its own, the line's id,
  *  which the tombstone's key holds, the entity the line led from, whether it cited a document, and the events (as JSON)
- *  that bound it. Which entity it led to is not kept: with both, the row would say the line. */
+ *  that bound it; and of one from a source's row a digest of the row's system and key, by which the machine doesn't write
+ *  it again. Which entity it led to is not kept: with both, the row would say the line. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const LINE_REMOVED = table(
@@ -70,8 +71,9 @@ export const LINE_REMOVED = table(
   "append-only",
   ["id"],
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT NOT NULL, line TEXT NOT NULL, entity TEXT NOT NULL, cited INTEGER NOT NULL, events TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, line TEXT NOT NULL, entity TEXT NOT NULL, cited INTEGER NOT NULL, events TEXT NOT NULL, source TEXT)`,
     sql`CREATE INDEX ${t}_by_line ON ${t} (line)`,
+    sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
     sql`CREATE INDEX ${t}_by_entity ON ${t} (entity)`,
   ]),
 );
@@ -131,7 +133,7 @@ export const SECTOR = table(
 );
 
 /** Every office seeded from a profile, keyed by the profile and its entry, which keeps seeding idempotent: claimed
- *  before its entity is created (`office` null, the claim's time in `made_at`), then filled with the entity. */
+ *  before its entity is created (`office` null, the first claim's time in `made_at`), then filled with the entity. */
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
 export const SEEDED_OFFICE = table(
   "seeded_office",
@@ -247,13 +249,14 @@ export const RUN = table(
 
 /** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
  *  aside: the request it answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work,
- *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why. */
+ *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why. It holds what
+ *  the line made of it says, so it goes when that line is expunged. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
   "exported",
   "mutable",
-  [],
+  ["id"],
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
   ]),

@@ -166,11 +166,13 @@ export async function attestTiesRun(
   const work = args.value.work.trim();
   if (work.length === 0) return refuse("arguments_malformed");
   const entities: EntityId[] = [];
+  const none: Id<string>[] = [];
   for (const id of args.value.entities) {
     const entity = entityAt(state, ctx, id);
-    if (entity === null) return refuse("entity_refused");
-    if (!entities.includes(entity.id)) entities.push(entity.id);
+    if (entity === null) none.push(id as Id<string>);
+    else if (!entities.includes(entity.id)) entities.push(entity.id);
   }
+  if (none.length > 0) return refuse("entity_refused", { items: none });
   const at = state.now();
   const member = ctx.caller as Actor;
   return inTransaction(state, ctx, (tx) => {
@@ -491,7 +493,6 @@ export function matchTies(state: OrgState, ctx: CallContext, began: number): Pro
   return runPass(state, ctx, began, {
     name: "tie-matches",
     units: reader === null ? [] : reader.projects(ctx),
-    begin: () => {},
     unit: async (project, pass) => {
       const concerns = reader === null ? null : reader.concerns(ctx, project as Id<string>);
       const ties = standingTies(state);

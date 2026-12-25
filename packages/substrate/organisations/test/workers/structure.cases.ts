@@ -34,13 +34,13 @@ export const Cases = casesObject({
     const office = await entity(w, "office", "Town Clerk");
     const town = await entity(w, "body", "Town of Harbor");
     const first = await line(w, pat, office, { valid: days("2018-01-01", "2020-12-31") });
-    await line(w, kim, office, { valid: days("2021-01-01", null) });
+    const second = await line(w, kim, office, { valid: days("2021-01-01", null) });
     await line(w, pat, office, { kind: "post_in", capacity: null, from: office, to: town });
     const at = (date: string) => looked<unknown, Holder, string>(w, holderAt, { office, at: date });
     const held = await at("2019-06-01");
     assert.equal(held.holder, pat);
     assert.equal((held as unknown as { line: Line }).line.id, first);
-    assert.deepEqual(await at("2017-06-01"), { holder: null, undetermined: "no_line_covers", lines: [] });
+    assert.deepEqual(await at("2017-06-01"), { holder: null, undetermined: "no_line_covers", lines: [first, second] });
     const open = await at("2022-06-01");
     assert.equal(open.holder, null);
     assert.equal(open.undetermined, "line_undetermined", "a missing end is not stated, never current, nor no line");
@@ -211,6 +211,18 @@ export const Cases = casesObject({
       ],
     );
     assert.deepEqual((asked as { units: readonly string[] }).units, [town, dept]);
+    const yard = await entity(w, "body", "Town Yard");
+    const crew = await entity(w, "body", "Yard Crew");
+    await line(w, yard, town, { kind: "part_of", capacity: null, valid: days("2000-01-01", null) });
+    await line(w, crew, yard, { kind: "part_of", capacity: null, valid: days("2000-01-01", "2030-01-01") });
+    const post = await line(w, pat, crew, { valid: days("2020-01-01", "2025-01-01") });
+    const wider = await looked<unknown, Staffing, string>(w, staffingAt, { organisation: town, at: "2022-01-01" });
+    assert.deepEqual([wider.units, wider.staff.length], [[town, dept], 1]);
+    assert.deepEqual(
+      wider.undetermined.map((one) => [one.line.id, one.why]),
+      [[post, "end_unstated"]],
+      "whoever is of what may be a part of it",
+    );
     const bare = await world(s);
     const town2 = await entity(bare, "body", "Town of Harbor");
     const none = await looked<unknown, Staffing, string>(bare, staffingAt, { organisation: town2, at: "2022-01-01" });

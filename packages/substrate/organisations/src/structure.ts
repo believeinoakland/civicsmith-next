@@ -66,7 +66,7 @@ export async function structureAtRun(
 }
 
 /** Who held an office on a date, over its `holds` lines alone: the one line that covers the date; or undetermined,
- *  naming the lines read, where none covers it, two cover it, a line may cover it but its validity neither includes
+ *  naming every line read, those that cover the date and those that may before the rest, where none covers it, two cover it, a line may cover it but its validity neither includes
  *  nor excludes the date (a line whose end is not stated, read after its start), or the read was cut. */
 // canon:s2den0 — Who held an office on a date is undetermined when no line covers the date or two overlap
 // canon:1vfg70 — Only a "holds" line to an office counts when asking who held it
@@ -84,7 +84,8 @@ export function holderFor(
   if (at === null) return refuse("date_malformed");
   const read = linesAt(state, ctx, entity.id, ["holds"], "to", false, FANOUT);
   const { held, undetermined } = sortAt(read.lines.map(bare), at);
-  const named = [...held, ...undetermined.map((one) => one.line)].map((line) => line.id);
+  const covering = [...held, ...undetermined.map((one) => one.line)].map((line) => line.id);
+  const named = [...new Set([...covering, ...read.lines.map((line) => line.id)])];
   const [only] = held;
   if (read.more) return accept({ holder: null, undetermined: "read_truncated", lines: named });
   if (only !== undefined && held.length === 1 && undetermined.length === 0 && "entity" in only.from)
@@ -223,7 +224,8 @@ export async function careerOfRun(
   return accept({ items, next: keyed.length > limit && last !== undefined ? last.id : null });
 }
 
-/** An organisation's staffing as of a date: the `holds` lines to it and to its parts (as `part_of` lines hold then),
+/** An organisation's staffing as of a date: the `holds` lines to it and to its parts (as `part_of` lines hold then);
+ *  among those undetermined, the ones to what may be a part of it, with why that can't be told, where nothing else is;
  *  each roster source's answer beside them with its level, or that the payroll is held as a table and not read. */
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
@@ -242,14 +244,20 @@ export async function staffingAtRun(
   // Every line read counts against the fan-out bound, parts and posts alike; past it the read stops and says so.
   // canon:vdchws — Where the documents shown as concerning an office are capped, the truncation is stated
   const units: EntityId[] = [organisation.id];
+  // What may be a part, each with why it can't be told.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const mayBe = new Map<EntityId, string>();
   let budget = FANOUT;
   let truncated = false;
   for (let i = 0; i < units.length && !truncated; i += 1) {
     const parts = linesAt(state, ctx, units[i] as EntityId, ["part_of"], "to", false, budget);
     budget -= parts.lines.length;
     truncated ||= parts.more;
-    for (const line of sortAt(parts.lines.map(bare), at).held)
+    const sorted = sortAt(parts.lines.map(bare), at);
+    for (const line of sorted.held)
       if ("entity" in line.from && !units.includes(line.from.entity)) units.push(line.from.entity);
+    for (const { line, why } of sorted.undetermined)
+      if ("entity" in line.from && !mayBe.has(line.from.entity)) mayBe.set(line.from.entity, why);
   }
   const staff: Line[] = [];
   const undetermined: { line: Line; why: string }[] = [];
@@ -261,6 +269,19 @@ export async function staffingAtRun(
     const sorted = sortAt(read.lines.map(bare), at);
     staff.push(...sorted.held);
     undetermined.push(...sorted.undetermined);
+  }
+  // A part added to the map as it is walked is reached in its turn.
+  for (const [unit, why] of mayBe) {
+    if (truncated) break;
+    if (units.includes(unit)) continue;
+    const read = linesAt(state, ctx, unit, ["holds", "part_of"], "to", false, budget);
+    budget -= read.lines.length;
+    truncated ||= read.more;
+    const sorted = sortAt(read.lines.map(bare), at);
+    for (const one of [...sorted.held.map((line) => ({ line, why })), ...sorted.undetermined]) {
+      if (one.line.kind === "holds") undetermined.push(one);
+      else if ("entity" in one.line.from && !mayBe.has(one.line.from.entity)) mayBe.set(one.line.from.entity, one.why);
+    }
   }
   const rosters: Staffing["rosters"][number][] = [];
   for (const [source, read] of state.slots.rosters) {

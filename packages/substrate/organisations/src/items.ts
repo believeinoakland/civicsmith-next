@@ -17,7 +17,7 @@ import {
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { discloseTie, PACKAGE_NAME } from "./declare.ts";
+import { discloseTie, PACKAGE_NAME, TIE_KINDS } from "./declare.ts";
 import { entityAt } from "./lines.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { text } from "./shapes.ts";
@@ -62,6 +62,9 @@ function itemOf(
   const facts = [...new Set(noticed.flatMap(({ through }) => ("vendor" in through ? [through.vendor] : [])))];
   const isSubject = noticed.some(({ through }) => "subject" in through);
   const kinds = ties.map((tie) => text(state.rows(sql`SELECT kind FROM ${MEMBER_TIE} WHERE id = ${tie}`)[0]?.kind));
+  // How many are of each kind, under the kind's code: a code given as a value would reach the member unsaid.
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  const ofKinds = Object.fromEntries(TIE_KINDS.map((kind) => [kind, kinds.filter((one) => one === kind).length]));
   const untold = ties.filter(
     (tie) =>
       state.rows(sql`SELECT 1 AS t FROM ${TIE_DISCLOSURE} WHERE tie = ${tie} AND project = ${project}`).length === 0,
@@ -94,7 +97,7 @@ function itemOf(
       values: {
         member,
         entity: entity.label,
-        kinds: [...new Set(kinds)].join(", "),
+        ...ofKinds,
         ties: ties.length,
         told: ties.length - untold.length,
       },

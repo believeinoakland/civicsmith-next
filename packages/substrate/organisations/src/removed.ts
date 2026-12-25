@@ -31,7 +31,7 @@ function mightSee(state: OrgState, ctx: CallContext, document: Id<string>): bool
 }
 
 /** Whether the call sees an event; one whose day is to be worked out again is seen still. */
-function seesEvent(state: OrgState, ctx: CallContext, event: Id<string>): boolean {
+export function seesEvent(state: OrgState, ctx: CallContext, event: Id<string>): boolean {
   const read = eventOf(state.time, ctx, event);
   return read.ok || read.code === "when_stale";
 }

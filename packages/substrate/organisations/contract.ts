@@ -181,7 +181,7 @@ export type LineId = Id<"LIN">;
 // ---- binding ----
 
 /** What organisations declares to the store and to ops: its name, the meaning scope, its tables, its id kinds (the
- *  line's, and one whose ids mark its own rows and are answered as positions alone) and its dependencies. */
+ *  line's, and one whose ids mark its own rows and tell nothing of them) and its dependencies. */
 // canon:3yeakw — The registry of people is team-wide
 export const ORGANISATIONS_PACKAGE: PackageDeclaration<MeaningScope> = ORGANISATIONS_PACKAGEImpl;
 
@@ -776,9 +776,17 @@ export type SourceLineRow = {
 /** More rows than one call takes (500). */
 export type RowsOver = "rows_over";
 
-/** Why one source row was not written: no identifier backs it, or a field is refused as `recordLine` refuses it. */
+/** A line from that source's row was expunged, so the machine writes none from the row again: nothing that is left tells
+ *  whether the row says the same still. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+export type LineExpunged = "line_expunged";
+
+/** Why one source row was not written: no identifier backs it, a line from it was expunged, or a field is refused as
+ *  `recordLine` refuses it. */
 export type SourceRowRefusal =
   | BasisRefused
+  | LineExpunged
   | VocabularyUnknown
   | EntityRefused
   | LineSelf
@@ -796,7 +804,8 @@ export type SourceRowRefusal =
  *  source having said something new; a row refused leaves the line as it stands. A line a source no longer lists stays.
  *  The days of a period are compared as the source writes them, whatever zone the caller reads them in. A line a member
  *  withdrew stays withdrawn while its row states the same, and is listed as `held`; a row that then states otherwise is
- *  written as a new line. Rows two of which carry one system and key are refused (`arguments_malformed`), since neither
+ *  written as a new line. Once a line from a row was expunged, no new line is written from that row, whatever it states;
+ *  what still stands from it stays, and a member may record another line. Rows two of which carry one system and key are refused (`arguments_malformed`), since neither
  *  is the later. Pushed down by the slice that reads the source. It carries no rung, on the ground of machinery. */
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
 export const importSourceLines: Op<
@@ -1401,7 +1410,9 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes a line (`{ line }`) and a ground, and expunges the line through `kernel/store`, leaving a tombstone and
  *  never the content, as the act of a named member in their own session, the authority that releases and redacts;
  *  never a machine's. Beside the tombstone is kept which entity the line led from and by which documents and events
- *  it was seen (`linesRemovedOf`, `lineSeenBy`), and nothing else it said; of a member's declared tie not even that.
+ *  it was seen (`linesRemovedOf`, `lineSeenBy`), and of one from a source's row a digest of the row's system and key,
+ *  by which `importSourceLines` doesn't write it again; and nothing else it said, the proposal it was taken up from
+ *  expunged with it. Of a member's declared tie not even that is kept.
  *  Expunging one expunges its disclosures and what the machine noticed of it. A line belongs to no one bundle, so the
  *  hold asked is any in place: while one is, or it cannot be told, the confidential ground is refused, and the other
  *  three proceed with that recorded on the tombstone, which `linesExpungedUnderHold` tells the package that keeps the

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { purge } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  acceptOrganisationsProposal,
   declareTie,
   expunge,
   type Line,
@@ -10,6 +11,7 @@ import {
   linesExpungedUnderHold,
   linesOf,
   linesRemovedOf,
+  proposeToOrganisations,
   type RemovedForGood,
   readLine,
   withdrawLine,
@@ -65,6 +67,31 @@ export const Cases = casesObject({
     refusedWith(await act(w, readLine, { line: id }), "line_unknown");
     const of = { entity: pat, kinds: null, direction: "both", withdrawn: true, after: null, limit: 10 };
     assert.deepEqual((await looked<unknown, Page<Line>, string>(w, linesOf, of)).items, []);
+  },
+
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+  "expunging a line taken up from a proposal leaves nothing it said in what was proposed": async (s) => {
+    const w = await world(s);
+    const [from, to] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Town Clerk")];
+    const line = { kind: "holds", from, to, role: null, capacity: "elected", passage: onPage(document(w)) };
+    const proposals = () => {
+      const [table] = s.storage.sql
+        .exec(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%organisations%\\_proposal' ESCAPE '\\'",
+        )
+        .toArray();
+      return s.storage.sql
+        .exec(`SELECT id FROM "${table?.name}" ORDER BY seq`)
+        .toArray()
+        .map(({ id }) => id);
+    };
+    const propose = () => looked(w, proposeToOrganisations, { request: null, proposal: { line } }, w.ctx.assistant);
+    const [{ proposal }, open] = [await propose(), await propose()];
+    const { made } = await wrote(w, acceptOrganisationsProposal, { proposal, taken: { uptake: "as_proposed" } });
+    assert.deepEqual(proposals(), [proposal, open.proposal]);
+    await wrote(w, expunge, { item: { line: made }, ground: { ground: "unlawful_to_hold" } });
+    assert.deepEqual(proposals(), [open.proposal]);
   },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

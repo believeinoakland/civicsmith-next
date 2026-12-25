@@ -2,7 +2,7 @@
 // earned and never given, its one write site, its withdrawal, and its sight. A member's declared tie is a line whose
 // `from` is the member's handle; every read but the tie reads leaves it out.
 import { type EndGrades, type Grade, weakerGrade } from "@civicsmith/kernel-dimension";
-import type { Id, Instant, Refused } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type Refused, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { cascade } from "@civicsmith/kernel-record";
 import { type Actor, allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -199,6 +199,8 @@ export function judgeLine(
   if (from.id === to.id) return no("line_self");
   const valid = judgeValidity(state, ctx, given.valid);
   if (typeof valid === "string") return no(valid);
+  // canon:t1a1pt — Line kinds are a closed list, revised only by a deliberate change to the specification
+  if (kind === "associate_of" && !("passage" in basis)) return no("basis_refused");
   let assertion: Grade;
   let fromGrade: Grade;
   let toGrade: Grade;
@@ -215,6 +217,8 @@ export function judgeLine(
   } else if ("testimony" in basis) {
     const statement = memberText(basis.testimony.statement);
     if (statement === null) return no("text_malformed", "statement");
+    const contact = contactIn(state, statement);
+    if (contact !== null) return no(contact, "statement");
     if (basis.testimony.author !== by) return no("basis_refused");
     basis = { testimony: { author: by, statement } };
     assertion = testimony(by);
@@ -435,8 +439,11 @@ export function seenBy(row: Row): {
   return { documents: named(row.document), events: named(row.from_event, row.to_event) };
 }
 
-/** Keeps beside the tombstone of a line which entity it led from and what it was seen by, in the transaction that
- *  expunges it; of a declared tie, nothing. */
+/** What is kept of a source's row whose line was expunged: a digest of the row's system and key. */
+export const sourceDigest = (key: string): Sha256Hex => sha256(key);
+
+/** Keeps beside the tombstone of a line which entity it led from, what it was seen by and a digest of the source's row
+ *  it was from, in the transaction that expunges it; of a declared tie, nothing. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 export function keepRemoved(state: OrgState, tx: Transaction, row: Row): void {
@@ -450,6 +457,7 @@ export function keepRemoved(state: OrgState, tx: Transaction, row: Row): void {
     entity: text(row.from_entity),
     cited: documents.length,
     events: JSON.stringify([...new Set(events)]),
+    source: row.source_key === null ? null : sourceDigest(text(row.source_key)),
   };
   must(append(tx, LINE_REMOVED, kept), "what is kept of a line removed");
   for (const document of documents)

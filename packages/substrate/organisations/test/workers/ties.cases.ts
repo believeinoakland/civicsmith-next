@@ -148,7 +148,9 @@ export const Cases = casesObject({
     assert.deepEqual(held, made.attestation);
     assert.equal(tieAttestation(w.organisations, w.ctx.admin, "WP-2026-0002" as never, actor("ann")), null);
     assert.equal(tieAttestation(w.organisations, w.ctx.assistant, "WP-2026-0001" as never, actor("ann")), null);
-    refusedWith(await act(w, attestTies, { work: "WP-2026-0001", entities: ["ENT-2026-9999"] }), "entity_refused");
+    const unheld = await act(w, attestTies, { work: "WP-2026-0001", entities: [firm, "ENT-2026-9999"] });
+    refusedWith(unheld, "entity_refused");
+    assert.deepEqual("items" in unheld ? unheld.items : null, ["ENT-2026-9999"], "which of them it is");
     refusedWith(await act(w, attestTies, { work: "WP-2026-0001", entities: [] }, w.ctx.sessionless), "not_a_member");
   },
 
@@ -512,7 +514,9 @@ export const Cases = casesObject({
       assert.deepEqual(item.case, { kind: "project", id: PROJECT_A });
       assert.deepEqual(item.addressed, [{ to: "member", member: "ann" }, { to: "administrators" }]);
       assert.deepEqual([item.kind.class, item.kind.setAside, item.kind.machineWork], ["noticed", false, true]);
-      const values = { member: "ann", entity: "Paving Co", kinds: "holds, belongs_to", ties: 2, told: 0 };
+      const none = { educated_at: 0, credentialed_by: 0, owns_interest_in: 0, related_to: 0, associate_of: 0 };
+      const ofKinds = { holds: 1, belongs_to: 1, acts_for: 0, ...none };
+      const values = { member: "ann", entity: "Paving Co", ...ofKinds, ties: 2, told: 0 };
       assert.deepEqual(item.detail, { code: "tie_and_project", values });
       const rests = (facts: readonly string[]) => [
         ...[first, second].map((id) => ({ kind: "line", id })),
