@@ -592,7 +592,9 @@ export type TaskKind = "authority_undetermined" | "check_asked";
 export type RoutedBy = "project_itself" | "project_filed" | "project_citing" | "administrator" | "nobody" | "member";
 /** One line of a task's history: what happened, who did it, whom it was taken from and given to, and what they wrote with
  *  it: a note as it was forwarded, or why it was put aside. A check whose taker left is routed to no one, `how` being
- *  `null`: it is asked again of those it reached. */
+ *  `null`: it is asked again of those it reached. `how` is `null` too where a project the caller may not see, or one that
+ *  is gone, was what an authority task was routed by. */
+// canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
 // canon:hrs5c3 — A task's history is append-only, and keeps who a task was taken from
 export type TaskLine = {
   readonly at: Instant;
@@ -605,7 +607,8 @@ export type TaskLine = {
 };
 /** A task: what it asks, of what, for which project; who has it; and its history. One given to a member who has left, or
  *  may no longer see its subject, is nobody's, whoever may see it handling it. An authority task is open for as long
- *  as provenance says the authority awaits a member, unless it was put aside: no second record says so, and so deciding
+ *  as provenance says the authority awaits a member, unless it was put aside, so that a member who decides that the
+ *  issuer can't be determined resolves it too: no second record says so, and so deciding
  *  it and resolving it cannot come apart. */
 // canon:k1g0x1 — Deciding an authority task records the decision and resolves the task in one transaction
 export type TaskShown = {
@@ -686,6 +689,9 @@ export const takeCheck: Op<
   ArgumentsMalformed | NotASession | TaskUnknown | CheckTaken,
   "authored"
 > = takeCheckImpl;
+/** Nobody has taken the check, so it is nobody's to record. */
+// canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+export type CheckUntaken = "check_untaken";
 /** What a member who checked says: that they checked it and it holds; or a concern. */
 export type CheckSays = "holds" | "concern";
 /** `record_check`. Takes a check the caller has, what they say and in their own words what they looked at or what
@@ -693,7 +699,7 @@ export type CheckSays = "holds" | "concern";
 export const recordCheck: Op<
   { readonly task: string; readonly says: string; readonly words: string },
   { readonly task: TaskId; readonly says: CheckSays },
-  ArgumentsMalformed | NotASession | TaskUnknown | TaskAnothers | TaskResolved | TextMalformed,
+  ArgumentsMalformed | NotASession | TaskUnknown | CheckUntaken | TaskAnothers | TaskResolved | TextMalformed,
   "authored"
 > = recordCheckImpl;
 /** A check as it stands: who asked, for which expertise and when; who took it; and what they said, with that

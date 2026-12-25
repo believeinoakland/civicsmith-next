@@ -51,6 +51,7 @@ async function comesAgain(w: FeedWorld, bytes: string, document: Id<string>): Pr
 export const Cases = casesObject({
   // canon:6jk15z — A task goes to an active owner of a project the document bears on, else to an administrator, else it is unassigned
   // canon:2jcqrs — The founder is never a routing target; the administrator fallback picks only an administrator who may see the subject
+  // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
   "a document of undetermined authority makes a task, which goes to an owner, an administrator who sees it, or nobody":
     async (state, env) => {
       const w = world(state, env);
@@ -67,7 +68,9 @@ export const Cases = casesObject({
       const above = w.said.above;
       w.said.above = new Proxy(above, { get: (map, name) => (name === "get" ? () => [DUES] : Reflect.get(map, name)) });
       await bring(w, "Three.\n");
-      assert.deepEqual(await routed(w, "ann", await theTask(w, "cy")), [[null, "cy", "project_citing"]]);
+      const cited = await theTask(w, "cy");
+      assert.deepEqual(await routed(w, "cy", cited), [[null, "cy", "project_citing"]]);
+      assert.deepEqual(await routed(w, "ann", cited), [[null, "cy", null]], "ann may not see that project");
       w.said.above = above;
 
       w.said.founder = "ann";
@@ -102,38 +105,36 @@ export const Cases = casesObject({
   // canon:k1g0x1 — Deciding an authority task records the decision and resolves the task in one transaction
   // canon:pzk1wd — Resolution is attributed and visible, never a deletion
   // canon:jgjdb8 — The feed carries a bounded list of to-dos recently resolved, each naming who and when
-  "whoever determines the authority resolves the task for all, and a refused determination leaves it open": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const { document, bytes } = await bring(w, "The lease.\n");
-    const task = await theTask(w, "ann");
-    const decide = (issuer: string) => ({
-      capture: sha256(bytes),
-      document,
-      outcome: { status: "determined", issuer } as const,
-    });
-    assert.equal(await w.refused("bo", determineAuthority, decide("")), "determine_malformed");
-    assert.deepEqual(await asked(w, "ann"), [task]);
-    await w.done("bo", determineAuthority, decide("City Clerk"));
-    noTask(await asked(w, "ann"));
-    const { resolved, more } = await w.done("cy", recentlyResolved, {});
-    assert.deepEqual(
-      [resolved.map(({ subject, by, undecided }) => [subject.id, by, undecided]), more],
-      [[[document, "bo", false]], false],
-    );
-    const { open, history } = await w.done("cy", readTask, { task });
-    assert.deepEqual([open, history.at(-1)?.did, history.at(-1)?.by], [false, "resolved", "bo"]);
-    assert.equal(await w.refused("ann", forwardTask, { task, to: "bo", note: null }), "task_resolved");
-    const { answered } = await w.done("bo", whatIAnswered, { after: null, limit: 5 });
-    assert.deepEqual(
-      answered.map(({ did }) => did),
-      ["resolved"],
-    );
-    await w.pass(15 * 24 * HOUR);
-    assert.deepEqual((await w.done("cy", recentlyResolved, {})).resolved, []);
-  },
+  "whoever has the task resolves it for all by determining the authority, and a refused determination leaves it open":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document, bytes } = await bring(w, "The lease.\n");
+      const task = await theTask(w, "ann");
+      const decide = (issuer: string) => ({
+        capture: sha256(bytes),
+        document,
+        outcome: { status: "determined", issuer } as const,
+      });
+      assert.equal(await w.refused("ann", determineAuthority, decide("")), "determine_malformed");
+      assert.deepEqual(await asked(w, "ann"), [task]);
+      await w.done("ann", determineAuthority, decide("City Clerk"));
+      noTask(await asked(w, "ann"));
+      const { resolved, more } = await w.done("cy", recentlyResolved, {});
+      assert.deepEqual(
+        [resolved.map(({ subject, by, undecided }) => [subject.id, by, undecided]), more],
+        [[[document, "ann", false]], false],
+      );
+      const { open, history } = await w.done("cy", readTask, { task });
+      assert.deepEqual([open, history.at(-1)?.did, history.at(-1)?.by], [false, "resolved", "ann"]);
+      assert.equal(await w.refused("ann", forwardTask, { task, to: "bo", note: null }), "task_resolved");
+      const { answered } = await w.done("ann", whatIAnswered, { after: null, limit: 5 });
+      assert.deepEqual(
+        answered.map(({ did }) => did),
+        ["resolved"],
+      );
+      await w.pass(15 * 24 * HOUR);
+      assert.deepEqual((await w.done("cy", recentlyResolved, {})).resolved, []);
+    },
 
   // canon:pzk1wd — Resolution is attributed and visible, never a deletion
   // canon:1f3vh2 — Queueing is idempotent on the document and the kind of task
@@ -145,7 +146,7 @@ export const Cases = casesObject({
     const { document, bytes } = await bring(w, "The lease.\n");
     const task = await theTask(w, "ann");
     const outcome = { status: "determined", issuer: "City Clerk" } as const;
-    await w.done("bo", determineAuthority, { capture: sha256(bytes), document, outcome });
+    await w.done("ann", determineAuthority, { capture: sha256(bytes), document, outcome });
     await w.settle();
     const resolved = await w.done("ann", readTask, { task });
     assert.deepEqual(
@@ -153,7 +154,7 @@ export const Cases = casesObject({
       [
         ["made", null],
         ["routed", null],
-        ["resolved", "bo"],
+        ["resolved", "ann"],
       ],
     );
     await w.pass(HOUR);
@@ -163,7 +164,7 @@ export const Cases = casesObject({
     assert.notEqual(another ?? task, task);
     noTask(more);
     assert.equal((await w.done("cy", recentlyResolved, {})).resolved.length, 1);
-    assert.equal((await w.done("bo", whatIAnswered, { after: null, limit: 5 })).answered.length, 1);
+    assert.equal((await w.done("ann", whatIAnswered, { after: null, limit: 5 })).answered.length, 1);
   },
 
   // canon:pzk1wd — Resolution is attributed and visible, never a deletion
@@ -175,13 +176,54 @@ export const Cases = casesObject({
     const { document, bytes } = await bring(w, "The lease.\n");
     const task = await theTask(w, "ann");
     const outcome = { status: "determined", issuer: "City Clerk" } as const;
-    await w.done("bo", determineAuthority, { capture: sha256(bytes), document, outcome });
+    await w.done("ann", determineAuthority, { capture: sha256(bytes), document, outcome });
     w.clock.advance(1);
     await comesAgain(w, "The lease.\n", document);
     const { open, history } = await w.done("ann", readTask, { task });
-    assert.deepEqual([open, history.at(-1)?.did, history.at(-1)?.by], [false, "resolved", "bo"]);
+    assert.deepEqual([open, history.at(-1)?.did, history.at(-1)?.by], [false, "resolved", "ann"]);
     assert.notEqual(await theTask(w, "ann"), task);
   },
+
+  // canon:svqks2 — Content authority is determined or undetermined, with a dated basis
+  // canon:pzk1wd — Resolution is attributed and visible, never a deletion
+  "a member who decides that the issuer can't be determined resolves the task, and it is raised only by another arrival":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document, bytes } = await bring(w, "The lease.\n");
+      const task = await theTask(w, "ann");
+      const decide = async (outcome: Parameters<typeof decision>[0]) => {
+        await w.pass(HOUR);
+        await w.done("ann", determineAuthority, decision(outcome));
+      };
+      const decision = (
+        outcome:
+          | { readonly status: "determined"; readonly issuer: string }
+          | { readonly status: "undetermined"; readonly otherOrigins: readonly string[] },
+      ) => ({ capture: sha256(bytes), document, outcome });
+      const undetermined = { status: "undetermined", otherOrigins: ["the clerk or the port"] } as const;
+      const stands = async () => {
+        noTask(await asked(w, "ann"));
+        const { open, history } = await w.done("cy", readTask, { task });
+        const { resolved } = await w.done("cy", recentlyResolved, {});
+        return [open, history.at(-1)?.did, history.at(-1)?.by, resolved.map(({ by, undecided }) => [by, undecided])];
+      };
+      const done = [false, "resolved", "ann", [["ann", false]]];
+      await decide(undetermined);
+      assert.deepEqual(await stands(), done, "before the feed has heard of it");
+      await w.settle();
+      assert.deepEqual(await stands(), done);
+      await decide({ status: "determined", issuer: "City Clerk" });
+      await decide(undetermined);
+      await w.settle();
+      assert.deepEqual(await stands(), done, "a later decision opens nothing");
+
+      await w.pass(HOUR);
+      await comesAgain(w, "The lease.\n", document);
+      const [another, ...more] = await asked(w, "ann");
+      assert.notEqual(another ?? task, task);
+      noTask(more);
+      assert.equal((await w.done("cy", readTask, { task })).open, false);
+    },
 
   // canon:xpv23x — Who may forward, decide or resolve a task
   // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with

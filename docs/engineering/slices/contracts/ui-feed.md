@@ -6,7 +6,7 @@
 
 1. **It runs beside the record,** though its tier is the edges: what members did with items has to be kept. *Against:* `app/plane`, an edge too, imports it, where `shz139` says that nothing imports an edge. *Instead of:* a slice, which couldn't read what packages above it raise. *Recommend* that the entry except the composition root.
 2. **No item is kept.** Each reading asks every producer again. *Against:* a feed costs as many reads as there are producers, 25 or so. *Instead of:* a copy, which could name what a member may no longer see.
-3. **An authority task is open while provenance says that the authority awaits a member.** So deciding it and resolving it are one write, and no transaction has to span two packages (`k1g0x1`). *Against:* the inbox reads provenance each time. The consumer adds the determination to the task's history afterwards, so that it stands when the document comes in again and provenance's latest authority is undetermined.
+3. **An authority task is open while provenance says that the authority awaits a member.** So deciding it and resolving it are one write, and no transaction has to span two packages (`k1g0x1`). *Against:* the inbox reads provenance each time. The consumer adds the determination to the task's history afterwards, so that it stands when the document comes in again and provenance's latest authority is undetermined. A member who decides that the issuer can't be determined resolves the task too.
 4. **Setting aside is an act of a project, muting a member's,** and no op does both.
 5. **The feed raises what the kernel can't:** a request to join, a ballot, a key pending, an expertise declared, a project with no owner. `kernel/notice` stands above `kernel/authority` and `credentials`. *Against:* the feed knows two packages' facts. Each is read, none kept.
 6. **A check asked for is here,** since it is a task (`6v6y1f`) and no other package has it. It gates nothing.
@@ -24,6 +24,7 @@
 17. **What a member answered of requests to join** is read from `requestsAnsweredReader` of `kernel/authority`, which knows them whatever part the member has in the project since. *Against:* one more slot. *Instead of:* `joinRequests`, which shows a former owner nothing and doesn't say when a request was answered.
 18. **An item that wasn't found while its source failed** is refused as `source_unanswered`, not as unknown.
 19. **A task whose holder left, or may no longer see its subject, is nobody's at once,** and anybody who sees it may handle it until it is routed again.
+20. **By which project a task was routed is told only to whoever sees that project** (`s801ga`); to others the history says that it was given out and to whom, without why. *Against:* they can tell that something is out of their sight, which the item says as well.
 
 ## What a person would meet that the canon does not state
 

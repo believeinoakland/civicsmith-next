@@ -13,6 +13,7 @@ import {
   authoritiesDetermined,
   authoritiesHeld,
   authoritiesRecorded,
+  type ContentAuthority,
   type DeterminedPosition,
   type RaisedPosition,
   undeterminedRaised,
@@ -22,7 +23,7 @@ import { type Actor, allocateId, type Row, type Statement, sql, type Transaction
 import type * as C from "../contract.ts";
 import { TASK_ID } from "./declare.ts";
 import { addTo, keep, maySee, runIn, type State, seesBundle, seesProject } from "./state.ts";
-import { RAISED, TASK, TASK_LINE, TASK_PROJECT, UNMADE } from "./tables.ts";
+import { LINE_PROJECT, RAISED, TASK, TASK_LINE, TASK_PROJECT, UNMADE } from "./tables.ts";
 import { accept, byText, must, textOrNull } from "./values.ts";
 
 // ---- a task as it stands ----
@@ -41,7 +42,26 @@ export type Task = {
   readonly ended: Ended | null;
 };
 
-const taskOf = (row: Row, authority: ReturnType<typeof authoritiesHeld>[number] | undefined): Task => ({
+/** Whether an authority awaits a member: it is undetermined as a receipt recorded it, which provenance then raised at the
+ *  same instant. One a member left undetermined was decided, and awaits nobody. */
+// canon:svqks2 — Content authority is determined or undetermined, with a dated basis
+function awaits(state: State, document: string, capture: string, { status, at }: ContentAuthority): boolean {
+  if (status === "determined") return false;
+  const [read] = state.rows(
+    sql`SELECT 1 AS one FROM ${RAISED} WHERE document = ${document} AND capture = ${capture} AND at = ${at} UNION ALL SELECT 1 AS one FROM ${UNMADE} WHERE document = ${document} AND capture = ${capture} AND at = ${at} LIMIT 1`,
+  );
+  if (read !== undefined) return true;
+  // What was raised and not read yet.
+  for (let from = after(state); ; ) {
+    const { raised, next } = undeterminedRaised(state.given.provenance, from, BATCH);
+    if (raised.some((one) => one.document === document && one.capture === capture && one.at === at)) return true;
+    if (raised.length < BATCH || next === null) return false;
+    from = next;
+  }
+}
+
+/** `decided` is the authority a task asked for, once it awaits no member. */
+const taskOf = (row: Row, decided: ContentAuthority | null): Task => ({
   n: Number(row.n),
   task: String(row.task) as C.TaskId,
   kind: String(row.kind) as C.TaskKind,
@@ -56,8 +76,8 @@ const taskOf = (row: Row, authority: ReturnType<typeof authoritiesHeld>[number] 
           at: String(row.closed_at) as Instant,
           undecided: row.closed === "aside",
         }
-      : authority?.status === "determined"
-        ? { by: authority.by, at: authority.at, undecided: false }
+      : decided !== null
+        ? { by: decided.by, at: decided.at, undecided: false }
         : null,
 });
 
@@ -70,8 +90,14 @@ export function tasks(state: State, where: Statement): readonly Task[] {
     state.given.provenance,
     asked.map((row) => ({ document: String(row.subject) as Id<string>, capture: String(row.capture) as Sha256Hex })),
   );
-  const authority = new Map(asked.map((row, at) => [row.task, held[at] ?? null] as const));
-  return rows.map((row) => taskOf(row, authority.get(row.task) ?? undefined));
+  const decided = new Map(
+    asked.map((row, at) => {
+      const authority = held[at] ?? null;
+      const isOpen = authority === null || awaits(state, String(row.subject), String(row.capture), authority);
+      return [row.task, isOpen ? null : authority] as const;
+    }),
+  );
+  return rows.map((row) => taskOf(row, decided.get(row.task) ?? null));
 }
 /** The task of an id, where the call may see what it is about: any other answers as none. */
 // canon:gh4jxr — No answer about tasks names a document the viewer may not see, and no count reveals one
@@ -95,12 +121,16 @@ export function mayHandle(state: State, ctx: CallContext, task: Task): boolean {
 
 // ---- its history ----
 
+const BY_PROJECT: ReadonlySet<C.RoutedBy | null> = new Set(["project_itself", "project_filed", "project_citing"]);
+
 type Line = {
   readonly did: C.TaskLine["did"];
   readonly by?: Actor | null;
   readonly from?: Actor | null;
   readonly to?: Actor | null;
   readonly how?: C.RoutedBy | null;
+  /** The project it was routed by. */
+  readonly project?: string | null;
   readonly note?: string | null;
   /** When it happened, where that is not now. */
   readonly at?: Instant;
@@ -111,11 +141,14 @@ export function write(
   task: { readonly task: string; readonly subject: string },
   line: Line,
 ) {
-  const { did, by = null, from = null, to = null, how = null, note = null, at = state.instant() } = line;
+  const { did, by = null, from = null, to = null, how = null, project = null, note = null } = line;
+  const { at = state.instant() } = line;
   const [last] = state.rows(sql`SELECT max(line) AS line FROM ${TASK_LINE} WHERE task = ${task.task}`);
+  const number = Number(last?.line ?? 0) + 1;
+  if (project !== null) addTo(tx, LINE_PROJECT, { task: task.task, line: number, project });
   addTo(tx, TASK_LINE, {
     task: task.task,
-    line: Number(last?.line ?? 0) + 1,
+    line: number,
     subject: task.subject,
     at,
     did,
@@ -126,9 +159,21 @@ export function write(
     note,
   });
 }
-/** The lines written, and, of an authority determined, the line that provenance's record of it makes until the consumer
- *  has written it. */
-export function historyOf(state: State, task: Task): readonly C.TaskLine[] {
+/** The lines written, and, of an authority decided, the line that provenance's record of it makes until the consumer has
+ *  written it. That a project was what a task was routed by is told only to a reader who sees that project. */
+// canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
+export function historyOf(state: State, task: Task, reader: CallContext | null = null): readonly C.TaskLine[] {
+  const by = new Map(
+    state
+      .rows(sql`SELECT line, project FROM ${LINE_PROJECT} WHERE task = ${task.task}`)
+      .map(({ line, project }) => [Number(line), String(project)] as const),
+  );
+  const howOf = (row: Row): C.RoutedBy | null => {
+    const how = textOrNull(row.how) as C.RoutedBy | null;
+    if (reader === null || !BY_PROJECT.has(how)) return how;
+    const project = by.get(Number(row.line));
+    return project !== undefined && seesProject(reader, project) ? how : null;
+  };
   const lines = state.rows(sql`SELECT * FROM ${TASK_LINE} WHERE task = ${task.task} ORDER BY line`).map(
     (row): C.TaskLine => ({
       at: String(row.at) as Instant,
@@ -136,7 +181,7 @@ export function historyOf(state: State, task: Task): readonly C.TaskLine[] {
       by: textOrNull(row.by_actor) as Actor | null,
       from: textOrNull(row.from_actor) as Actor | null,
       to: textOrNull(row.to_actor) as Actor | null,
-      how: textOrNull(row.how) as C.RoutedBy | null,
+      how: howOf(row),
       note: textOrNull(row.note),
     }),
   );
@@ -210,7 +255,7 @@ function route(
   document: string,
   filed: string | null,
   citing: string | null,
-): { readonly to: Actor | null; readonly how: C.RoutedBy } {
+): { readonly to: Actor | null; readonly how: C.RoutedBy; readonly project: string | null } {
   const { owners, custody } = state.given;
   const { administrators, founder } = custody();
   const sees = (member: Actor): boolean => member !== founder && maySee(state, member, document);
@@ -220,10 +265,10 @@ function route(
     [citing, "project_citing"],
   ] as const) {
     const to = project === null ? undefined : owners(project as Id<string>)?.active.find(sees);
-    if (to !== undefined) return { to, how };
+    if (to !== undefined) return { to, how, project };
   }
   const to = administrators.find(sees);
-  return to === undefined ? { to: null, how: "nobody" } : { to, how: "administrator" };
+  return { to: to ?? null, how: to === undefined ? "nobody" : "administrator", project: null };
 }
 /** The first project, by its id, that cites a document. */
 async function citingOf(state: State, ctx: CallContext, document: string): Promise<string | null> {
@@ -265,7 +310,7 @@ function resolvedLast(state: State, task: Task): Omit<Ended, "undecided"> | null
   if (raised === undefined || task.capture === null) return null;
   const document = task.subject.id as Id<string>;
   const found = authoritiesRecorded(state.given.provenance, { document, capture: task.capture as Sha256Hex }).findLast(
-    ({ status, at }) => status === "determined" && at >= raised.at,
+    (one) => one.at >= raised.at && !awaits(state, document, task.capture as string, one),
   );
   return found === undefined ? null : { by: found.by, at: found.at };
 }
@@ -298,7 +343,7 @@ function keepDetermined(state: State): number {
 }
 
 /** Makes a task of what was raised, or adds a line to the one that is open on the document. What was dealt with before
- *  is passed over, and so is a document that is gone, or whose issuer somebody has determined meanwhile. */
+ *  is passed over, and so is a document that is gone, or whose authority a member has decided meanwhile. */
 // canon:1f3vh2 — Queueing is idempotent on the document and the kind of task
 function deal(state: State, tx: Transaction, ctx: CallContext, raised: Raised, citing: string | null): void {
   const { document, capture, at, project } = raised;
@@ -308,7 +353,8 @@ function deal(state: State, tx: Transaction, ctx: CallContext, raised: Raised, c
       sql`INSERT INTO ${RAISED} (document, capture, at) VALUES (${document}, ${capture}, ${at}) ON CONFLICT DO NOTHING RETURNING document`,
     ).length > 0;
   if (!isNew || !seesBundle(state, ctx, document)) return;
-  if (authoritiesHeld(state.given.provenance, [{ document, capture }])[0]?.status !== "undetermined") return;
+  const [authority] = authoritiesHeld(state.given.provenance, [{ document, capture }]);
+  if (!authority || !awaits(state, document, capture, authority)) return;
   for (const held of authorityTasks(state, document)) {
     const { task } = held;
     const resolved = resolvedLast(state, held);
@@ -320,7 +366,7 @@ function deal(state: State, tx: Transaction, ctx: CallContext, raised: Raised, c
     // One that was resolved stays so, whatever provenance says of the document now; another is due.
     close(state, tx, task, "resolved", resolved.by, resolved.at);
   }
-  const { to, how } = route(state, document, project, citing);
+  const { to, how, project: by } = route(state, document, project, citing);
   const subject = { kind: "document", id: document } as const;
   const made = make(state, tx, {
     kind: "authority_undetermined",
@@ -330,7 +376,7 @@ function deal(state: State, tx: Transaction, ctx: CallContext, raised: Raised, c
     by: null,
   });
   give(tx, made.task, to);
-  write(state, tx, made, { did: "routed", to, how });
+  write(state, tx, made, { did: "routed", to, how, project: by });
 }
 
 const triesOf = (state: State, { document, capture, at }: Raised): number =>
@@ -450,11 +496,11 @@ export const routingConsumer = (state: State): ConsumerSpec => ({
         if (now === undefined || now.ended !== null || now.given !== given || given === null) return accept(false);
         if (state.given.activeMember(given)) return accept(false);
         // A check is asked again of those it reached: any of them may take it.
-        const { to, how } = isCheck
-          ? { to: null, how: null }
+        const { to, how, project } = isCheck
+          ? { to: null, how: null, project: null }
           : route(state, subject.id, projectOf(state, task), citing);
         give(tx, task, to);
-        write(state, tx, { task, subject: subject.id }, { did: "routed", from: given, to, how });
+        write(state, tx, { task, subject: subject.id }, { did: "routed", from: given, to, how, project });
         return accept(true);
       });
     }

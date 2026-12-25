@@ -54,9 +54,10 @@ export function theirs(state: State, ctx: CallContext, asked: string) {
   if (!isSession(ctx)) return refuse("not_a_session");
   const task = taskSeen(state, ctx, asked);
   if (task === null || task.kind !== "check_asked") return refuse("task_unknown");
+  if (task.ended !== null) return refuse("task_resolved");
   const holder = holderOf(state, task);
-  if (holder !== ctx.caller) return refuse("task_anothers", naming(holder));
-  return task.ended === null ? accept(task) : refuse("task_resolved");
+  if (holder === null) return refuse("check_untaken");
+  return holder === ctx.caller ? accept(task) : refuse("task_anothers", naming(holder));
 }
 export const isReached = (state: State, { task }: Task, member: Actor): boolean =>
   state.rows(sql`SELECT 1 AS one FROM ${REACHED} WHERE task = ${task} AND member = ${member}`).length > 0;
@@ -76,7 +77,7 @@ export async function readTaskRun(state: State, ctx: CallContext, args: { readon
     project: projectSeen(state, ctx, task.task),
     assignee: holderOf(state, task),
     open: task.ended === null,
-    history: historyOf(state, task),
+    history: historyOf(state, task, ctx),
     expertise: check === null ? [] : [check.expertise],
   });
 }

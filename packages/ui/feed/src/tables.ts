@@ -89,7 +89,7 @@ export const ASIDE_OVER = table(
 // ---- tasks and checks ----
 
 /** `capture` is the bytes whose issuer is asked of, the latest raised. `closed` is null, `resolved` or `aside`; of an
- *  authority task it is `resolved` only once the document came in again after a member determined who issued it: until
+ *  authority task it is `resolved` only once the document came in again after a member decided it: until
  *  then, unless it was put aside, provenance alone says whether it is open. */
 export const TASK = table(
   "task",
@@ -113,6 +113,14 @@ export const TASK_LINE = table(
     sql`CREATE INDEX ${t}_by_actor ON ${t} (by_actor, did)`,
   ],
   { mode: "append-only", key: ["task", "line"], bundleColumn: "subject" },
+);
+/** The project that a line's task was routed by. */
+export const LINE_PROJECT = table(
+  "line_project",
+  (t) => [
+    sql`CREATE TABLE ${t} (task TEXT NOT NULL, line INTEGER NOT NULL, project TEXT NOT NULL, UNIQUE (task, line))`,
+  ],
+  { mode: "append-only", key: ["task", "line"], bundleColumn: "project" },
 );
 export const CHECK = table(
   "check_asked",
@@ -163,6 +171,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   TASK,
   TASK_PROJECT,
   TASK_LINE,
+  LINE_PROJECT,
   CHECK,
   REACHED,
   RAISED,

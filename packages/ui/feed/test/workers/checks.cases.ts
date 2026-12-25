@@ -42,13 +42,15 @@ export const Cases = casesObject({
         [["untaken"], ["asked"], ["asked"], []],
       );
       assert.equal(await w.refused("dee", takeCheck, { task }), "task_unknown", "dee was not asked");
+      const says = { task, says: "concern", words: "The parcel is the next one." };
+      assert.equal(await w.refused("bo", recordCheck, says), "check_untaken");
       await w.done("cy", takeCheck, { task });
       const late = await w.ask("bo", takeCheck, { task });
       assert.deepEqual(late.ok || [late.code, late.items], ["check_taken", ["cy"]]);
       assert.deepEqual([await codes(w, "ann"), await codes(w, "bo"), await codes(w, "cy")], [[], [], ["taken_by_you"]]);
-      const says = { task, says: "concern", words: "The parcel is the next one." };
       assert.equal(await w.refused("bo", recordCheck, says), "task_anothers");
       await w.done("cy", recordCheck, says);
+      assert.equal(await w.refused("bo", recordCheck, says), "task_resolved");
       assert.deepEqual(await codes(w, "cy"), []);
       const { checks } = await w.done("dee", checksOf, { of: { kind: "document", id: document } });
       assert.deepEqual(

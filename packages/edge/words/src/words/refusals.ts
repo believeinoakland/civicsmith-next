@@ -2869,6 +2869,7 @@ export const REFUSALS = {
     "Ask an administrator to look at how your team is named, then prepare it again.",
   ],
   words_under_order: ["This repeats words that a court order withholds.", "Say it without them."],
+  check_untaken: ["Nobody has taken this check yet.", "If you were asked for it, take it first."],
   check_taken: ["Another member has taken this check already.", "There is nothing more to do here."],
   nobody_to_ask: [
     "No other member who may see this has given that as their field.",
