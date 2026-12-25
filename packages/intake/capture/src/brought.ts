@@ -6,6 +6,7 @@ import type * as C from "../contract.ts";
 import { type ArrivalRow, arrivalRows } from "./arrivals.ts";
 import { CAPTURE_PAGE_MAX } from "./declare.ts";
 import { isPurposeKnown } from "./filing.ts";
+import { isReceiptSeen, isSightingTold } from "./grade.ts";
 import { documentsAfter, Hold, lastOf, placeRead, placeShown, type State, seesDocument } from "./state.ts";
 import { COURSE, DOCUMENT, PURPOSE } from "./tables.ts";
 import { accept, pageOf, refuse, textOrNull } from "./values.ts";
@@ -27,13 +28,21 @@ export const documentCourse: typeof C.documentCourse = (hold, ctx, document) => 
   const { first, by, onBehalfOf } = captorOf(arrivalRows(state, document));
   return state
     .rows(sql`SELECT * FROM ${COURSE} WHERE document = ${document} ORDER BY n`)
+    .filter(({ arrival }) => arrival === null || isSightingTold(state, ctx, document, String(arrival)))
     .map((row): C.DocumentCourse => {
       const when = { at: String(row.at) as Instant, by: textOrNull(row.by_actor) as Actor | null };
       const letter = String(row.letter) as C.ReceivedLetter;
       const reason = String(row.reason);
       switch (row.did) {
         case "captured":
-          return { did: "captured", at: first.at, by, onBehalfOf, letter };
+          // As the grade note has it, where the call is told of no such arrival.
+          return {
+            did: "captured",
+            at: first.at,
+            by,
+            onBehalfOf,
+            letter: isReceiptSeen(state, ctx, first) ? letter : "C",
+          };
         case "weighed": {
           const { classification, criticality } = row as unknown as C.Weighing;
           return { ...when, did: "weighed", weighing: { classification, criticality }, reason };

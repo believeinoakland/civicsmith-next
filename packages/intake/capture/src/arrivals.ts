@@ -164,12 +164,12 @@ export const notesOf = (state: State, document: string): ReadonlyMap<string, str
       .map((row) => [String(row.arrival), String(row.words)]),
   );
 
-/** Every arrival that stands whole at an address, the last served first. */
+/** Every arrival that stands whole at an address, the last served first. A source only cited there served nothing. */
 // canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
 export const arrivalsAt = (state: State, normal: string): readonly ArrivalRow[] =>
   state
     .rows(
-      sql`SELECT * FROM ${ARRIVAL} WHERE normal = ${normal} AND address_cut = 0 ORDER BY coalesce(served_at, at) DESC, n DESC`,
+      sql`SELECT * FROM ${ARRIVAL} WHERE normal = ${normal} AND address_cut = 0 AND came <> 'cited' ORDER BY coalesce(served_at, at) DESC, n DESC`,
     )
     .map(arrivalOf);
 

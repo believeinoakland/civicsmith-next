@@ -8,7 +8,7 @@ import { ARRIVAL_ID, WORDS_MAX } from "./declare.ts";
 import { dateCapture, insertDocument, isPurposeKnown, recordPurpose } from "./filing.ts";
 import { noteOf } from "./grade.ts";
 import { createBundle } from "./record.ts";
-import { Hold, nextOf } from "./state.ts";
+import { Hold, nextOf, notAway } from "./state.ts";
 import { ARRIVAL } from "./tables.ts";
 import { accept, isWords, must, refuse } from "./values.ts";
 
@@ -16,6 +16,7 @@ import { accept, isWords, must, refuse } from "./values.ts";
 // canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
 export const fileCitation: typeof C.fileCitation = (hold, open, ctx, source, why, weighing, purpose) => {
   const state = Hold.of(hold);
+  notAway(ctx);
   const address = "address" in source ? source.address : null;
   const words = "words" in source ? source.words : null;
   if (!isWords(why, WORDS_MAX) || (words !== null && !isWords(words, WORDS_MAX))) return refuse("words_malformed");

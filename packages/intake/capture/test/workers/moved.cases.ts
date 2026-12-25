@@ -132,6 +132,10 @@ export const Cases = casesObject({
     assert.deepEqual([letter(), letter(cut)], ["C", "C"]);
     await w.again("ann", "an archive", fetched(w, "ann", LONG));
     assert.deepEqual([letter(), letter(cut)], ["B", "B"]);
+    // The course of a file dates the letter that its archive's second sighting gave it, and it is fed anew.
+    const { did: graded, at: when } = documentCourse(w.hold, ann, cut.document)?.at(-1) ?? assert.fail("it came");
+    assert.deepEqual([graded, when], ["graded", arrivalsOf(w.capturing, document)[1]?.at]);
+    for (const feed of fed()) assert.equal(feed.includes(cut.document), true);
     value(w.act(ann, (tx) => (markUnprotected(w.hold, tx, document), done)));
     assert.deepEqual([letter(), letter(cut)], ["C", "C"]);
 
@@ -180,14 +184,14 @@ export const Cases = casesObject({
     assert.deepEqual(arrivalNamed(w.capturing, first?.arrival ?? id("")), { document, arrived: null });
     assert.equal(letter(cut), "C");
 
-    // A purge leaves no name, and what was cut has what it was filed with.
+    // A purge leaves no name, and what was cut has what the last arrival made of it.
     const cleared = await w.captured("ann", "to be cleared", given({ letter: "C" }));
     const kept = await w.captured(SCHEDULER, "kept", unpacked(cleared));
     await w.again("ann", "to be cleared", fetched(w, "ann", PAGE));
     assert.equal(letter(kept), "B");
     const place = lastOf(factsChanged(w.capturing, null, 200).changed)?.position ?? null;
     for (const one of [cleared.document, document]) await w.purge(one);
-    assert.equal(letter(kept), "C");
+    assert.equal(letter(kept), "B");
     for (const { arrival } of [cleared, box]) assert.equal(arrivalNamed(w.capturing, arrival), null);
     // Nor is a place in a feed given twice.
     await w.again("bo", "another", given());
@@ -297,6 +301,31 @@ export const Cases = casesObject({
       })),
     );
     assert.equal(codeOf(acting(w, ann).limit([cut.document], [TIPS])), "public_not_limited");
+    // Nor can a copy, of whose original a purge left nothing.
+    const page = await w.captured("ann", "a page", fetched(w, "ann", PAGE));
+    const copy = await w.captured("ann", "a copy", redacted(w, "ann", page));
+    await w.purge(page.document);
+    assert.equal(codeOf(acting(w, ann).limit([copy.document], [TIPS])), "public_not_limited");
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "an open redacted copy is limited with its original, whoever holds the copy": async (state, env) => {
+    const w = await started(state, env);
+    const [ann, bo] = [acting(w, await w.as("ann")), acting(w, await w.as("bo"))];
+    const { document, capture } = await w.captured("bo", "a tip", given());
+    const copy = await w.captured("bo", "a copy", redacted(w, "bo", { document, capture }));
+    value(bo.limit([document], [TIPS]));
+    bo.pass(actor("ann"), document);
+    ann.open(document);
+    assert.deepEqual(
+      [document, copy.document].map((one) => holdingOf(w.hold, one).holder),
+      ["ann", "bo"],
+    );
+    value(ann.limit([document, copy.document], [TIPS]));
+    for (const one of [document, copy.document]) {
+      const { holder, limitedTo } = holdingOf(w.hold, one);
+      assert.deepEqual([holder, limitedTo], ["ann", [TIPS]]);
+    }
   },
 
   // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it

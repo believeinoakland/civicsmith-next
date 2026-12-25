@@ -1,7 +1,7 @@
 // The one act by which a file becomes a document, and what is judged before it.
 
 import { oweAttestations } from "@civicsmith/intake-attestations";
-import { CAPTURE_LIMITS, keptFiles, nameFile } from "@civicsmith/intake-captured-files";
+import { CAPTURE_LIMITS, keptFiles, nameFile, namingOf } from "@civicsmith/intake-captured-files";
 import {
   canonicalJson,
   type Id,
@@ -10,6 +10,7 @@ import {
   type JsonValue,
   normalizeObjectType,
   type Outcome,
+  type Sha256Hex,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Fetch, type Receipt, recordReceipt, registerBytes } from "@civicsmith/kernel-provenance";
@@ -17,8 +18,10 @@ import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type ArrivalRow, arrivalRows, arrivalsAt, insertArrival, isOwnCopy } from "./arrivals.ts";
+import { comingAgain, putAbove } from "./below.ts";
 import { ARRIVAL_ID, WORDS_MAX } from "./declare.ts";
 import { gradeHeld, isReceivedLetter, letterKept, noteOf } from "./grade.ts";
+import { isPublic } from "./holding.ts";
 import { cameBy, fetchOf, howItCame, judgeObserved, namesCapturer, saidOf, servedOf, sourceOf } from "./observed.ts";
 import { followsOf, Ready } from "./ready.ts";
 import { createBundle } from "./record.ts";
@@ -29,13 +32,14 @@ import {
   heldRow,
   limitOf,
   nextOf,
+  notAway,
   putChanged,
   putDue,
   runIn,
   type State,
   seesDocument,
 } from "./state.ts";
-import { ARRIVAL, COURSE, DOCUMENT, HOLDING, NOTE, PURPOSE, UNTOLD } from "./tables.ts";
+import { ARRIVAL, COURSE, DOCUMENT, HOLDING, NOTE, PURPOSE } from "./tables.ts";
 import { accept, isLine, isWords, refuse, textOrNull } from "./values.ts";
 
 type Limits = readonly Id<string>[];
@@ -57,7 +61,7 @@ export function isPurposeKnown(state: State, ctx: CallContext, { question, proje
 }
 
 /** Why the projects named can't limit what the call brings, as the record would say it, or `null`. In a call of no
- *  member's own, which sees every project, the member behind it must have joined each. */
+ *  member's own, which sees every project, the member behind it must have joined each, and so there must be one. */
 export function limitRefused(
   state: State,
   ctx: CallContext,
@@ -70,8 +74,7 @@ export function limitRefused(
   if (seen !== "all") return projects.every((one) => seen.includes(one)) ? null : "restriction_unseen";
   const every = state.given.everyProject() as Limits;
   if (!projects.every((one) => every.includes(one))) return "restriction_not_project";
-  if (member === null) return null;
-  return projects.every((one) => state.given.joined(one, member)) ? null : "restriction_unseen";
+  return member !== null && projects.every((one) => state.given.joined(one, member)) ? null : "restriction_unseen";
 }
 
 /** The member behind a call: the caller of a member's own, else whom the filing names. */
@@ -92,6 +95,31 @@ function depthOf(state: State, document: string, within: ReadonlySet<string> = n
   return Math.min(...ways);
 }
 
+/** Whether what is said of the document it was cut or made from can be what happened: the bytes are that one's; and a
+ *  page's part came with an arrival of the page that is held, by the member that one presented as, from its source or an
+ *  archive, and says when an archive took it where one served that arrival and only there. */
+function isSourceTold(state: State, observed: C.DocumentFiling["observed"]): boolean {
+  const isOf = (document: string, capture: string) => documentRow(state, document)?.capture === capture;
+  if (observed.route === "unpacked") return isOf(observed.containerDocument, observed.container);
+  if (observed.route === "redacted") return isOf(observed.originalDocument, observed.original);
+  if (observed.route !== "with_page") return true;
+  const page = arrivalRows(state, observed.pageDocument).find(({ at }) => at === observed.pageArrival.at);
+  if (page === undefined || !isOf(observed.pageDocument, observed.page)) return false;
+  return (
+    page.came === "fetched" &&
+    page.by === observed.pageArrival.by &&
+    (observed.archivedAt !== null) === (page.route === "archive")
+  );
+}
+/** Whether what is said of a fetch goes with the rest of the filing: it presented as the member who is behind it, and one
+ *  that the caller made signed in names the place. */
+function isFetchTold(ctx: CallContext, { observed, member, place }: C.DocumentFiling): boolean {
+  const fetch = fetchOf(observed);
+  if (fetch === null) return true;
+  if (member !== null && fetch.onBehalfOf !== member) return false;
+  return fetch.signedInAs === null || place !== null || ctx.class !== "interface";
+}
+
 // canon:170x29 — An upload requires the member's statement of where the file came from
 // canon:hdyjxk — A received capture's grade is the member's authored letter, bounded by the computed ceiling
 function filingRefused(state: State, ctx: CallContext, filing: C.DocumentFiling): C.FilingRefused | null {
@@ -101,6 +129,7 @@ function filingRefused(state: State, ctx: CallContext, filing: C.DocumentFiling)
   if (ctx.class === "assistant") return "assistant_capture";
   const wrong = judgeObserved(ctx, observed, WORDS_MAX);
   if (wrong !== null) return wrong;
+  if (!isFetchTold(ctx, filing)) return "observation_malformed";
   if (namesCapturer(observed, [ctx.caller, member])) return "capturer_as_source";
 
   const came = cameBy(observed);
@@ -108,17 +137,28 @@ function filingRefused(state: State, ctx: CallContext, filing: C.DocumentFiling)
   if (isAuthored ? !isReceivedLetter(letter) : letter !== null && came !== "imported") return "letter_malformed";
   if (letter !== null && !["A", "B", "C"].includes(letter)) return "letter_malformed";
 
-  if (member !== null && state.given.activeMember(member) !== true) return "member_gone";
+  const behind = [member, fetchOf(observed)?.onBehalfOf ?? null];
+  if (behind.some((one) => one !== null && state.given.activeMember(one) !== true)) return "member_gone";
   const from = sourceOf(observed);
-  if (from !== null && !seesDocument(state, ctx, from)) return "document_unknown";
+  if (from === null ? limitedTo === "as_source" : !seesDocument(state, ctx, from)) return "document_unknown";
+  if (!isSourceTold(state, observed)) return "observation_malformed";
   if (observed.route === "unpacked" && 1 + depthOf(state, observed.containerDocument) > CAPTURE_LIMITS.archiveDepth)
     return "container_too_deep";
   if (!isPurposeKnown(state, ctx, filing.purpose)) return "purpose_unknown";
 
-  if (limitedTo === null || limitedTo === "as_source") return null;
+  if (limitedTo === "as_source") return null;
+  // What was cut from a document, or served with it, tells of it, so no more may see it than see that one.
+  const over = from !== null && (came === "unpacked" || came === "with_page") ? limitOf(state, from) : null;
+  if (over !== null && !limitedTo?.every((one) => over.includes(one))) return "restriction_malformed";
+  if (limitedTo === null) return null;
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  if (howItCame(observed, filing.transport).public) return "public_not_limited";
+  if (isPublicFiling(state, filing)) return "public_not_limited";
   return limitRefused(state, ctx, limitedTo, behindOf(ctx, filing));
+}
+/** Whether what is filed came by a public way itself, or was made from a document that did. */
+function isPublicFiling(state: State, { observed, transport }: C.DocumentFiling): boolean {
+  const from = sourceOf(observed);
+  return howItCame(observed, transport).public || (from !== null && isPublic(state, from));
 }
 export const judgeFiling: typeof C.judgeFiling = (hold, ctx, filing) => {
   const refused = filingRefused(Hold.of(hold), ctx, filing);
@@ -162,6 +202,15 @@ function homesOf(state: State, capture: string, sight: Sight) {
   );
   return { open: open?.document ?? null, same: same?.document ?? null };
 }
+/** An open document that holds the bytes within it, as a file of an archive or a part of a page, `null` for none. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+function openWithin(state: State, capture: Sha256Hex): C.InformationId | null {
+  const within = namingOf(state.given.fileHold, capture).find(
+    ({ document, as }) =>
+      (as === "entry" || as === "part") && documentRow(state, document) !== null && limitOf(state, document) === null,
+  );
+  return (within?.document ?? null) as C.InformationId | null;
+}
 
 // ---- an arrival, written ----
 
@@ -173,15 +222,19 @@ function asOf(state: State, filing: C.DocumentFiling, page: ArrivalRow | null) {
   const directed = fetch?.directedBy ?? page?.directedBy ?? null;
   if (observed.route === "own_browser") return { directed, signedIn: observed.source.signedInAs !== null };
   if (page !== null) return { directed, signedIn: page.signedIn };
-  if (observed.route !== "unpacked") return { directed, signedIn: (fetch?.signedInAs ?? null) !== null };
-  const ways = new Set(arrivalRows(state, observed.containerDocument).map(({ signedIn }) => signedIn));
+  // The part of a register's file has that file's address, and came to the record as that did.
+  const isPart = observed.route === "register_part" && fetch === null;
+  const from = observed.route === "unpacked" || isPart ? sourceOf(observed) : null;
+  if (from === null) return { directed, signedIn: (fetch?.signedInAs ?? null) !== null };
+  const ways = new Set(arrivalRows(state, from).map(({ signedIn }) => signedIn));
   const [way] = ways;
   return { directed, signedIn: ways.size === 1 && way !== undefined ? way : null };
 }
-/** Whether a person gave it, by what they handed over themselves or by the document it was made from. */
+/** Whether a person gave it, by an upload or a knock that was pulled, or by the document it was made from. What a member
+ *  made or obtained in person nobody gave. */
 // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
 function givenByPerson(state: State, came: ArrivalRow["came"], from: Id<string> | null): boolean {
-  if (came === "given" || came === "pulled" || came === "in_person") return true;
+  if (came === "given" || came === "pulled") return true;
   if (from === null || came === "with_page") return false;
   return arrivalRows(state, from).some(({ given }) => given);
 }
@@ -192,6 +245,8 @@ type Arriving = {
   readonly confirmed: C.AlreadyHeld["confirmed"] | null;
   readonly file: C.FileReady["file"];
   readonly filing: C.DocumentFiling;
+  /** Whether the bytes it stands for came unprotected, where none came with it. */
+  readonly stoodUnprotected?: boolean;
 };
 /** Records an arrival of a document that is held, with its receipt where it has one of its own, its note, what it was
  *  for and what is owed over it. */
@@ -201,6 +256,7 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
   const { document, confirmed, file, filing } = arriving;
   const { observed } = filing;
   const { came, ...how } = howItCame(observed, filing.transport);
+  const unprotected = how.unprotected || arriving.stoodUnprotected === true;
   const from = sourceOf(observed);
   const page =
     observed.route === "with_page"
@@ -211,17 +267,14 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
   const by = observed.route === "redacted" ? observed.madeBy : (fetchedFor(observed, page) ?? behindOf(ctx, filing));
 
   const earlier = arrivalRows(state, document);
-  const said = saidOf(filing, by);
-  // A source that says nothing changed gives no bytes, so nothing is received; what came before stands for it.
-  const stated =
-    confirmed === "said_unchanged"
-      ? (earlier.findLast((one) => one.ownReceipt && one.normal === how.normal && one.route === "direct") ??
-        earlier.findLast(({ ownReceipt }) => ownReceipt))
-      : earlier.find((one) => one.ownReceipt && one.said === said);
-  const receipt = stated === undefined ? receiptOf(state, tx, ctx, arriving, page) : null;
+  const said = saidOf(filing, by, unprotected);
+  // Only the latest receipt can stand for an arrival, since what is owed over it is owed over the latest.
+  const latest = earlier.findLast(({ ownReceipt }) => ownReceipt);
+  const stated = latest?.said === said ? latest : null;
+  const receipt = stated === null ? receiptOf(state, tx, ctx, arriving, page) : null;
   const at = freeInstant(receipt?.at ?? state.instant(), earlier);
   const { directed, signedIn } = asOf(state, filing, page);
-  const letter = letterKept(state, came, filing, behindOf(ctx, filing), from, page?.at ?? null, how.unprotected);
+  const letter = letterKept(state, came, filing, behindOf(ctx, filing), from, page?.at ?? null, unprotected);
   const given = givenByPerson(state, came, from);
   const fetched =
     how.fetched || (from !== null && came === "unpacked" && arrivalRows(state, from).some((one) => one.fetched));
@@ -263,7 +316,7 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
     lowered: Number(letter.lowered),
     unprotected: Number(letter.unprotected),
     fetched: Number(fetched),
-    public: Number(how.public),
+    public: Number(isPublicFiling(state, filing)),
     given: Number(given),
     said,
     transport: json(filing.transport),
@@ -273,6 +326,7 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
     root_by: root?.by ?? null,
     root_signed_in: flag(root?.signedIn ?? null),
   });
+  if (came === "unpacked" && from !== null) putAbove(state, tx, document, from, false);
   if (filing.note !== null)
     runIn(tx, sql`INSERT INTO ${NOTE} (arrival, document, words) VALUES (${arrival}, ${document}, ${filing.note})`);
   recordPurpose(state, tx, document, filing.purpose, behindOf(ctx, filing), at);
@@ -419,6 +473,7 @@ type Filed = Outcome<C.Captured | C.AlreadyHeld, C.FilingRefused | C.HeldOpenly>
 // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
 export const fileDocument: typeof C.fileDocument = (hold, open, ctx, given, filing): Filed => {
   const state = Hold.of(hold);
+  notAway(ctx);
   const follows = followsOf(state);
   const ready = Ready.of(given);
   const { file } = ready;
@@ -429,8 +484,11 @@ export const fileDocument: typeof C.fileDocument = (hold, open, ctx, given, fili
   const sight = sightOf(state, ctx, filing);
   const homes = homesOf(state, file.capture, sight);
   const tx = state.join(open);
+  if (sight.limited !== null && filing.heldOpenly === "refuse") {
+    const held = homes.open ?? openWithin(state, file.capture);
+    if (held !== null) return refuse("held_openly", { items: [held] });
+  }
   if (sight.limited !== null && homes.open !== null) {
-    if (filing.heldOpenly === "refuse") return refuse("held_openly", { items: [homes.open] });
     return accept(cameOnceMore(state, tx, ctx, homes.open, file, sourceOf(filing.observed)));
   }
   if (homes.same !== null) {
@@ -478,8 +536,7 @@ function cameOnceMore(
   { capture }: C.FileReady["file"],
   from: Id<string> | null,
 ): C.AlreadyHeld {
-  if (from !== null)
-    runIn(tx, sql`INSERT INTO ${UNTOLD} (document, source) VALUES (${document}, ${from}) ON CONFLICT DO NOTHING`);
+  if (from !== null) putAbove(state, tx, document, from, true);
   const grade = noteOf(state, ctx, document);
   return { outcome: "already_held", document, arrival: null, capture, confirmed: "same_bytes", served: null, grade };
 }
@@ -497,14 +554,9 @@ function sightAgain(
   ready: Ready | null,
 ): C.AlreadyHeld {
   const { document, confirmed, file, filing } = again;
-  const before = gradeHeld(state, null, document).letter;
+  const came = comingAgain(state, document);
   const { arrival, at } = recordArrival(state, tx, ctx, again);
-  const { letter } = gradeHeld(state, null, document);
-  if (letter < before)
-    runIn(
-      tx,
-      sql`INSERT INTO ${COURSE} (n, document, did, at, letter, because) VALUES (${nextOf(tx, COURSE)}, ${document}, 'graded', ${at}, ${letter}, 'second_sighting')`,
-    );
+  came(tx, { arrival, at });
   putChanged(tx, document);
   putDue(tx, document);
   const filed = { document, arrival, file, again: true, came: ready?.came ?? "unchanged" } as const;
@@ -523,17 +575,20 @@ function sightAgain(
 // canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
 export const fileUnchanged: typeof C.fileUnchanged = (hold, open, ctx, asked, filing) => {
   const state = Hold.of(hold);
+  notAway(ctx);
   followsOf(state);
   const { normal } = howItCame(filing.observed, filing.transport);
   const standing = normal === null ? [] : arrivalsAt(state, normal);
-  const isStanding = standing.some(({ document }) => document === asked);
-  if (!isStanding || limitOf(state, asked) !== null || !seesDocument(state, ctx, asked))
+  const stood = standing.filter(({ document }) => document === asked);
+  if (stood.length === 0 || limitOf(state, asked) !== null || !seesDocument(state, ctx, asked))
     return refuse("document_unknown");
   const refused = filingRefused(state, ctx, filing);
   if (refused !== null) throw new TypeError(`capture: an unchanged source was stated so that it is ${refused}`);
   const document = asked as C.InformationId;
   const file = keptFiles(state.given.fileHold).known(String(documentRow(state, document)?.capture) as never);
   if (file === null) throw new TypeError("capture: the document's file is not kept");
-  const again = { document, confirmed: "said_unchanged", file, filing } as const;
+  // Whoever could change those bytes unseen could change what the source is asked by, so its word lifts nothing.
+  const stoodUnprotected = stood.some(({ unprotected }) => unprotected);
+  const again = { document, confirmed: "said_unchanged", file, filing, stoodUnprotected } as const;
   return accept(sightAgain(state, open, state.join(open), ctx, again, null));
 };

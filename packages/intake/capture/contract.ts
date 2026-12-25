@@ -1223,10 +1223,11 @@ export const limitedSeen: (
   limit: number,
 ) => Outcome<CapturePage<InformationId>, PositionMalformed> = limitedSeenImpl;
 /** Takes the hold, the open transaction, the context of the caller's own call, open documents that the caller holds,
- *  projects and why, and limits them all, the caller then holding each; or refuses, limiting none: `PublicNotLimited`
- *  by the same judgment as at a filing; and `RestrictionCited` where the record holds an edge to one of them from
- *  outside those projects, the items naming what the caller may see. By the family's rule: all else that stands in the
- *  way is `intake/withholding`'s to have judged. */
+ *  or that were cut from one or are redacted copies of one, whoever holds these, projects and why, and limits them all,
+ *  the caller then holding each; or refuses, limiting none: `PublicNotLimited` by the same judgment as at a filing; and
+ *  `RestrictionCited` where the record holds an edge to one of them from outside those projects, the items naming what
+ *  the caller may see. By the family's rule: all else that stands in the way is `intake/withholding`'s to have
+ *  judged. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const limitDocuments: (
   hold: CaptureHold,
