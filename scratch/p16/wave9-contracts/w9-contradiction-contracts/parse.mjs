@@ -8,7 +8,7 @@ export function parse(file){
   for(;i<L.length;){
     const l=L[i];
     if(l.startsWith("// ---- ")){ section=l.replace(/^\/\/ ---- (.*) ----$/,"$1"); i++; continue; }
-    if(l.trim()===""){ blank=true; if(pend.length) throw new Error("loose comment at "+i+": "+pend[0]); i++; continue; }
+    if(l.trim()===""){ blank=true; if(pend.length && pend.some(x=>!x.startsWith("//"))) throw new Error("loose comment at "+i+": "+pend[0]); pend=[]; i++; continue; }
     if(/^(\/\/|\/\*\*| \*)/.test(l)){ pend.push(l); i++; continue; }
     const m=l.match(/^(?:export )?(?:declare )?(?:const|type) (\w+)/); if(!m) throw new Error("what is "+i+": "+l);
     const code=[l]; i++;

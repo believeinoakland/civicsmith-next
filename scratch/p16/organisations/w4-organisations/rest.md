@@ -1,0 +1,26 @@
+- `fleet/browser`: `nckq250j3`
+- `slice/public-read`: `njxj772mg` `nacj7yq2f`
+- `intake/capture`: `nee07ts06` `n9n5sk9q0` `njh20b4hs` `n37hemscx` `n16sk35x1`
+- `kernel/store`: `n1stn6078`
+- `found/jurisdictions`: `nkm9b30wj`
+- `intake/acquisition`: `nr3kac6vw` `nnht6tt7j` `n0zwtcdgs` `n1n934d00` `n3cx6qkb4` `n3rkpvz5n` `n7zyr13hm` `na52qc09t` `njvvn30w9` `nnhw9c918` `nt0sv4cvt` `nt7g2rpeq` `nz97qgqbb` `nzg5cefm2`
+- `intake/fetch`: `nsw2rrypj` `nbcbp264x` `n72edy8ab`
+- `intake/sources`: `n4hm1vaqs`
+- `kernel/provenance`: `nc81j0dzq` `nzc2vycb5` `n64q7711z`
+- `slice/content`: `nc9mbjwqb` `nnvqx8dy3` `n1jxr3j7h` `n6hvpf8t4` `nd6nyqjsr`
+- `slice/looks`: `njkw330j4`
+- `slice/network`: `nhznt452y`
+- `slice/operations`: `n5ae0wmy8` `npecr7ev7` `nka9vbk56` `nhdkf31v4` `naj2pg6qt` `nmf4hxn43` `nmwjpwrxa`
+- `slice/publication`: `nsge677kq` `n66wnxbqy` `n8a83rg7f` `n2vk7fsz0` `n4v0831jb` `njm2e91yz` `n7h0qgxn4`
+- `slice/restore`: `n049b2t3n` `neqnpx95g` `n4spg3m3e`
+- `substrate/entities`: `nxztk9rnq`
+- `slice/case-facts`: `njmxs004w`
+- `slice/case-document`: `nacsc5zn1` `npm2gc6pc`
+- `found/calc`: `nyx6sqxfa`
+- `kernel/record-declared`: `n2jkf3f68`
+- `tool/case-checker`: `nq2hqr0zk`
+- `found/reading`: `nc94tqyb9` `n98w20rpg`
+- `slice/action`: `nrc1mh7ag` `nneeqyyyj`
+- `slice/case-judging`: `ntq7z3j2m`
+- `slice/filings`: `nycr84pmv` `nn26qb5gn` `nd769mwqm` `npkrne1nr` `n4n4mt5xs` `nb42zqkk4` `nhhkz177h`
+- `found/readers-civic`: `nkbysawzf`

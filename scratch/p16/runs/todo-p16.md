@@ -84,3 +84,31 @@
 - 592, 594 merged. fetch-folder.js ready: start as p16-fetch-archived's builder and checker have ended (base its branch).
 - w4-review finished (b2b1c1c9b).
 - 598 (fb-follows) merging; nm7bt8c7x (slice/following Follow gives no reason for a last reading that reached nothing): into the paper and wave8-pieces-13-following.
+- 599 (w6-file-safety) merging. intake/file-safety's contract is 99,472 of 100,000 bytes: nothing more may be added; a split has to be drawn (DESIGN-BRIEF.md) before its next change.
+- nawcfdas3: one word in connectionsResting's comment (substrate/ties): kernel/record -> kernel/passages; with the next ties change. 597, 600 merging; then flaws-b-3-norm-facts.
+- 597 to 600 merged; 601 merging (norm facts).
+- 601 merged; 602 (w9 case-drafts contracts) merging: tell Arch with the other three of wave 9 at once.
+- 602 merged. w4-withholding written AND checked (11 findings mended; 895d32ed6). reason-cut (kernel/provenance, nem7tjwxb) started; n8psfhbz8 and nk12mkxt0 are stage 5's.
+- Stage 5 (capture-pieces-5-family.js) starts when: check-w4-gathering has ended, fetch-archived, fetch-folder and reason-cut are on main or finished on their branches.
+- 603 (w9 contradiction contracts) merging.
+- 604 (w9 registers contracts) merging.
+- 605 (w9 import contracts; fourth piece slice/import-keeping) merging.
+- 604, 605 merged; wave 9 told to Arch. fetch-folder started. When 606 (fb-clock) merges: land-p16-fetch-archived.js.
+- 606 (fb-clock) merged by me BEFORE its worker had ended (compaction check OK at that time). The worker was then taking intake/file-safety's clock copy too: what it adds needs a pull request of its own; look at its return. Rule: merged.sh only after a unit's workflow or lander has returned.
+- 607 (rest of fb-clock) and 608 (fetch-archived) merging; w6-family needn't take the clock for file-safety.
+- 610 (records 3) merging. w6-starts landing (land-w6-starts), then land-w6-users-content.js. instant-unknown.js (n64q7711z, nckq250j3): start as reason-cut has ended; before capture's stage 5. small-flaws-3 started.
+- To amend before they start: wave5-pieces-3b and wave6-pieces-5 take tools/clock; wave8-pieces-13-following takes nm7bt8c7x.
+- 607, 610 merged; 611 (organisations) merging: then store-copies-2-declared.js and small-flaws-2-subjects.js. substrate/organisations' contract is 91,653 bytes: the next addition needs a cut.
+- Prepared (worker, ~10:15 UTC), each dry-run; shared words p16g_common.py brought to main at 610 (its `contracts(wave, name, ...)` makes a unit of contracts on paper for any wave). Run the numbered scripts, never the whole ones (wave11-14-contracts.js, wave9-pieces.js), whose chains would all start at once.
+  **Contracts (blind, documents alone):** wave10-contracts-1-docket: now. wave11-14-contracts-1-understanding (w11): now, beside wave 10's. -2-projects (w12): once w11's builder has committed its papers (all worktrees share one repository, so a commit is enough; not its landing). -3-case-preparation (w13) and -4-action (w14), side by side: once w12's builder has committed; -4 also after wave 10's. Commit first, page later, is said in w12 and w13.
+  They are papers, as in waves 5 to 9, though the four slices have no code: a contract in packages/ would name items that no contract there has yet.
+  Wave 10's paper is asked for two items that no contract has: `undisclosedOf` (slice/docket-signing, for slice/reevaluation) and `pressureOf` (slice/docket, for slice/litigation-holds). `ck2gak7bn` is folded anew for THREE packages right before the docket's code lands, 7j5xwa (retired) brought back under its key: tell Arch, not before.
+  w12 and w14 end with a list "Owed by others" of what packages beneath still lack: one small job from it before the code of waves 12 and 14.
+  **wave9-pieces** (registers anew, the rest moved):
+  -1-register-files (blind): claude/w8-row-changes on main. -2-registers-ground (none): 1, looks-403, w4-capture-family, w6-family and w6-after, w7-operations, w8-following-family. -3-registers (halves, 4 parts): 2. -4-register-imports (blind, 3 parts): 3 written (or beside it on the ground alone, as wave 8's). -5-registers-family (blind): 3 and 4; closes 13 notices.
+  -6-import-keeping (halves: three checkers, 4 parts): w4-capture-family, w5-document-deletion, w5-removed-shown, w7-operations, w8-question-family. -7-import-lens-arrivals (blind, a chain of two): 6.
+  -8-contradiction-users (none): w8-question-users, w6-worlds. -9-contradiction (halves, 2 parts; lands nothing): 8, w6-family, w6-after, w7-content, w8-question-family. -10-contradiction-acts (blind, 2 parts; lands both): 9. -11-contradiction-screen (blind): 10, w7-content-after.
+  -12-case-drafts (halves, 3 parts): w5-publication, w5-document-deletion, w5-removed-shown, w5-sources, w4-capture-family, w5-users-rest, w6-worlds, w8-question-users.
+  No room left in two contracts: slice/registers (89,605 bound) and slice/contradiction (89,790): nothing goes into either without a cut (the pages say where). slice/register-imports is 9 bytes over the line for two checkers; its page says one, and so does the script.
+  Before the landings of wave 9: the folds of import's family (605, a new entry for slice/import-keeping) and of contradiction's (603).
+- 608 merged. w4-gathering finished (245d15b6b). Stage 5 (w4-capture-family) STARTED.

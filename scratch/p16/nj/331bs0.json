@@ -1,0 +1,1137 @@
+[
+  {
+    "id": "n115fsra4",
+    "package": "331bs0",
+    "kind": "flaw",
+    "subject": "expungeFollowWords",
+    "since": "report by a11-notices 2026-12-24T23:15:56.664Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:15:56.664Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, row 16).\n\nWhat goes wrong: The address and the identifier that a follow reads can't be expunged by any act. The contract says that they \"are not reached here\", though a court order may ask it.\n\nWhat it breaks: 9vk4q9, 2tmbhk.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, A.",
+    "state": "open",
+    "at": "2026-12-24T23:15:56.664Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "331bs0"
+  },
+  {
+    "id": "n78qx3m7p",
+    "package": "331bs0",
+    "kind": "flaw",
+    "subject": "followWordsExpungedUnderHold",
+    "since": "report by a11-notices 2026-12-24T23:15:57.010Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:15:57.010Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, row 17).\n\nWhat goes wrong: An expunging under a hold is told with its project alone, not with what the hold was asked of. Of an item flagged it gives nothing, so the hold's placer can't be found and told.\n\nWhat it breaks: 5qbxm3: whoever placed the hold is told.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, B.",
+    "state": "open",
+    "at": "2026-12-24T23:15:57.010Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "331bs0"
+  },
+  {
+    "id": "nakhwgshs",
+    "package": "331bs0",
+    "kind": "flaw",
+    "subject": "SecondLook",
+    "since": "report by a11-notices 2026-12-24T23:15:57.335Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:15:57.335Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, row 18).\n\nWhat goes wrong: A note that was removed for good reads as an empty note, without saying that it was removed, by whom, or on what ground.\n\nWhat it breaks: 2fvj3r: a tombstone states the fact and the authority of a removal.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, C.",
+    "state": "open",
+    "at": "2026-12-24T23:15:57.335Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "331bs0"
+  },
+  {
+    "id": "nvxazjeqv",
+    "package": "331bs0",
+    "kind": "flaw",
+    "subject": "FollowReading",
+    "since": "report by a11-notices 2026-12-24T23:15:57.676Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:15:57.676Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 3).\n\nWhat goes wrong: Where a file was held from use when it was looked at, and a member releases it later, the look stays \"undetermined\". The next look then finds the same bytes as the last one served (`servedBefore`, src/counting.ts) and says that nothing changed. So the change is never told.\n\nWhat it breaks: e7asd4 and vxyv0j: a change raises a flag for a member.\n\nHow sure: Seen in the code of main.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, F.",
+    "state": "open",
+    "at": "2026-12-24T23:15:57.676Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "331bs0"
+  },
+  {
+    "id": "npsqh258p",
+    "package": "331bs0",
+    "kind": "flaw",
+    "subject": "acceptFollow",
+    "since": "report by a11-notices 2026-12-24T23:15:58.031Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:15:58.031Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 3).\n\nWhat goes wrong: A member may take up a proposal made to the whole team with an edit that names a hidden project (`judgeAsked` asks only that they have joined it). The proposal then leaves everybody's list, and how it was taken up stands only in the history of a follow that they can't see.\n\nWhat it breaks: b386fv: the record keeps how a proposal was taken up. The contract is silent.\n\nHow sure: Seen in the code of main.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, K: such an edit is refused.",
+    "state": "open",
+    "at": "2026-12-24T23:15:58.031Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "331bs0"
+  },
+  {
+    "id": "n4s597928",
+    "package": "331bs0",
+    "kind": "requirement",
+    "subject": "j2vacr",
+    "since": "cg4hb0qk8",
+    "sources": [
+      "cg4hb0qk8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:34:45.149Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cg4hb0qk8",
+    "diff": {
+      "before": {
+        "key": "j2vacr",
+        "parent": "5p0ksf",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A detected change or removal sets the source's status and flags everything that cites the document",
+        "why": "",
+        "body": "A detected change or removal sets the source's status and raises a re-evaluation flag on everything that cites the document.",
+        "status": "current"
+      },
+      "after": {
+        "key": "j2vacr",
+        "parent": "5p0ksf",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A detected change or removal sets the source's status and flags everything that cites the document",
+        "why": "",
+        "body": "A detected change or removal sets the source's status and raises a re-evaluation flag on everything that cites the document.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cg4hb0qk8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 634 (a session, under Bob's delegation). Following's family, by its contracts on paper (pull request #586): the entries say what slice/follow-readings, slice/following and slice/watches each hold, the entries that the three implemented alike are divided as the contracts hold them, and found/row-changes has an entry of its own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 972,
+          "declaration": "FollowJudged"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 984,
+          "declaration": "FollowWrote"
+        },
+        {
+          "path": "packages/slice/following/src/settling.ts",
+          "line": 30,
+          "declaration": "writeSource"
+        },
+        {
+          "path": "packages/slice/following/test/workers/body.cases.ts",
+          "line": 263,
+          "declaration": "Cases.a matter's own status is its normal business, until it is enacted"
+        },
+        {
+          "path": "packages/slice/following/test/workers/reading.cases.ts",
+          "line": 166,
+          "declaration": "Cases.an outage served in the place of a dataset tells of no row, whatever it is written as, and rows are found by their key"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n4xy4nd6h",
+    "package": "331bs0",
+    "kind": "requirement",
+    "subject": "331bs0",
+    "since": "cg4hb0qk8",
+    "sources": [
+      "cg4hb0qk8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:34:45.149Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cg4hb0qk8",
+    "diff": {
+      "before": {
+        "key": "331bs0",
+        "parent": "hdn4pz",
+        "pos": 5,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/following`: following bodies, registers, portals and policies",
+        "why": "It reads several dimensions, where monitoring and sweeps read none, and the two together pass the size a package is held to.",
+        "body": "Following a public body, a register, a portal or a policy, and watching an item until a date: how documents about a followed thing keep arriving, and how its legislative rows and changed policies reach the dimensions that hold them.",
+        "status": "current"
+      },
+      "after": {
+        "key": "331bs0",
+        "parent": "hdn4pz",
+        "pos": 5,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/following`: what members follow, and the policies the team watches",
+        "why": "It reads several dimensions, where monitoring and sweeps read none, and the two together pass the size a package is held to.",
+        "body": "What members follow: a public body, a register, a register's answer for one identifier, a dataset or a policy portal, and the watch of every policy the team holds from a public address. It keeps what is followed, for which project, who stands behind it, its last day and its history; what is proposed for following; and the act by which words that may not be held are taken out. It tells members what changed. When a thing is read and what came is `slice/follow-readings`', and who relies on it `slice/watches`'.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cg4hb0qk8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 634 (a session, under Bob's delegation). Following's family, by its contracts on paper (pull request #586): the entries say what slice/follow-readings, slice/following and slice/watches each hold, the entries that the three implemented alike are divided as the contracts hold them, and found/row-changes has an entry of its own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/following/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n61cbh9n0",
+    "package": "331bs0",
+    "kind": "requirement",
+    "subject": "p5p0rd",
+    "since": "cg4hb0qk8",
+    "sources": [
+      "cg4hb0qk8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:34:45.149Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cg4hb0qk8",
+    "diff": {
+      "before": {
+        "key": "p5p0rd",
+        "parent": "5mwm51",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Every part of the system that runs unattended assumes it can be stopped at any instant",
+        "why": "Every platform worth using stops a routine mid-flight. A system that needs its cleanup code to run will lose or duplicate work.",
+        "body": "Every part of the system that runs unattended assumes it can be stopped at any instant, with no cleanup code running.",
+        "status": "current"
+      },
+      "after": {
+        "key": "p5p0rd",
+        "parent": "5mwm51",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Every part of the system that runs unattended assumes it can be stopped at any instant",
+        "why": "Every platform worth using stops a routine mid-flight. A system that needs its cleanup code to run will lose or duplicate work.",
+        "body": "Every part of the system that runs unattended assumes it can be stopped at any instant, with no cleanup code running.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cg4hb0qk8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 634 (a session, under Bob's delegation). Following's family, by its contracts on paper (pull request #586): the entries say what slice/follow-readings, slice/following and slice/watches each hold, the entries that the three implemented alike are divided as the contracts hold them, and found/row-changes has an entry of its own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/following/CLAUDE.md",
+          "line": 15,
+          "declaration": "package"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 330,
+          "declaration": "FollowingConsumer"
+        },
+        {
+          "path": "packages/slice/following/src/consuming.ts",
+          "line": 439,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/following/src/handing.ts",
+          "line": 410,
+          "declaration": "handOn"
+        },
+        {
+          "path": "packages/slice/following/src/shelving.ts",
+          "line": 19,
+          "declaration": "clearShelves"
+        },
+        {
+          "path": "packages/slice/following/test/workers/enduring.cases.ts",
+          "line": 70,
+          "declaration": "Cases.what a run left when its time was up is taken up by the next, not when each would be asked about again"
+        },
+        {
+          "path": "packages/slice/following/test/workers/enduring.cases.ts",
+          "line": 142,
+          "declaration": "Cases.handing on that was stopped before it was marked done is done again, and writes nothing twice"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n79zcpkv1",
+    "package": "331bs0",
+    "kind": "requirement",
+    "subject": "aqe6nw",
+    "since": "cg4hb0qk8",
+    "sources": [
+      "cg4hb0qk8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:34:45.149Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cg4hb0qk8",
+    "diff": {
+      "before": {
+        "key": "aqe6nw",
+        "parent": "d9hd76",
+        "pos": 7,
+        "kind": "design",
+        "standing": "settled",
+        "title": "What a consumer costs a team",
+        "why": "",
+        "body": "Each clock's cost is stated with it, so that no team discovers it by being billed for it. The worked example is recalibration: one probe per registered engine per cadence, on the instance's own account, and nothing on an instance that has registered nothing, because a consumer with no subject wants no wake. Turning recalibration on is an act; until a team performs it, that consumer costs nothing. This last is stated of recalibration, not as a general rule.",
+        "status": "current"
+      },
+      "after": {
+        "key": "aqe6nw",
+        "parent": "d9hd76",
+        "pos": 7,
+        "kind": "design",
+        "standing": "settled",
+        "title": "What a consumer costs a team",
+        "why": "",
+        "body": "Each clock's cost is stated with it, so that no team discovers it by being billed for it. The worked example is recalibration: one probe per registered engine per cadence, on the instance's own account, and nothing on an instance that has registered nothing, because a consumer with no subject wants no wake. Turning recalibration on is an act; until a team performs it, that consumer costs nothing. This last is stated of recalibration, not as a general rule.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cg4hb0qk8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 634 (a session, under Bob's delegation). Following's family, by its contracts on paper (pull request #586): the entries say what slice/follow-readings, slice/following and slice/watches each hold, the entries that the three implemented alike are divided as the contracts hold them, and found/row-changes has an entry of its own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/following/CLAUDE.md",
+          "line": 20,
+          "declaration": "package"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 339,
+          "declaration": "FollowingConsumer"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n7c4rk6me",
+    "package": "331bs0",
+    "kind": "requirement",
+    "subject": "d9hd76",
+    "since": "cg4hb0qk8",
+    "sources": [
+      "cg4hb0qk8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:34:45.149Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cg4hb0qk8",
+    "diff": {
+      "before": {
+        "key": "d9hd76",
+        "parent": "qwqfex",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A consumer's work: its order, its cost and what it shows",
+        "why": "",
+        "body": "How a consumer orders work that exceeds its batch, what a consumer may never pretend, what its running shows and to whom, which clocks hang on the alarm, and what a consumer costs a team.",
+        "status": "current"
+      },
+      "after": {
+        "key": "d9hd76",
+        "parent": "qwqfex",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A consumer's work: its order, its cost and what it shows",
+        "why": "",
+        "body": "How a consumer orders work that exceeds its batch, what a consumer may never pretend, what its running shows and to whom, which clocks hang on the alarm, and what a consumer costs a team.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cg4hb0qk8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 634 (a session, under Bob's delegation). Following's family, by its contracts on paper (pull request #586): the entries say what slice/follow-readings, slice/following and slice/watches each hold, the entries that the three implemented alike are divided as the contracts hold them, and found/row-changes has an entry of its own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "ndzxnx8hv",
+    "package": "331bs0",
+    "kind": "requirement",
+    "subject": "wmskb9",
+    "since": "cg4hb0qk8",
+    "sources": [
+      "cg4hb0qk8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:34:45.149Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cg4hb0qk8",
+    "diff": {
+      "before": {
+        "key": "wmskb9",
+        "parent": "b4pppj",
+        "pos": 9,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Watches",
+        "why": "",
+        "body": "What runs because a plan or a member relies on it, who links it to its plan, what is asked when the plan ends, and a member's private watch mark.",
+        "status": "current"
+      },
+      "after": {
+        "key": "wmskb9",
+        "parent": "b4pppj",
+        "pos": 9,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Watches",
+        "why": "",
+        "body": "What runs because a plan or a member relies on it, who links it to its plan, what is asked when the plan ends, and a member's private watch mark.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cg4hb0qk8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 634 (a session, under Bob's delegation). Following's family, by its contracts on paper (pull request #586): the entries say what slice/follow-readings, slice/following and slice/watches each hold, the entries that the three implemented alike are divided as the contracts hold them, and found/row-changes has an entry of its own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "ng2x76b13",
+    "package": "331bs0",
+    "kind": "requirement",
+    "subject": "t6kyg6",
+    "since": "cg4hb0qk8",
+    "sources": [
+      "cg4hb0qk8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:34:45.149Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cg4hb0qk8",
+    "diff": {
+      "before": {
+        "key": "t6kyg6",
+        "parent": "5mwm51",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Outstanding conditions are re-derived from durable state at the next run",
+        "why": "",
+        "body": "Recovery is the same path as normal operation. Outstanding conditions are re-derived from durable state at the next run. \"Nothing needs a repair mode.\"",
+        "status": "current"
+      },
+      "after": {
+        "key": "t6kyg6",
+        "parent": "5mwm51",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Outstanding conditions are re-derived from durable state at the next run",
+        "why": "",
+        "body": "Recovery is the same path as normal operation. Outstanding conditions are re-derived from durable state at the next run. \"Nothing needs a repair mode.\"",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cg4hb0qk8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 634 (a session, under Bob's delegation). Following's family, by its contracts on paper (pull request #586): the entries say what slice/follow-readings, slice/following and slice/watches each hold, the entries that the three implemented alike are divided as the contracts hold them, and found/row-changes has an entry of its own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/following/CLAUDE.md",
+          "line": 17,
+          "declaration": "package"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 333,
+          "declaration": "FollowingConsumer"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 771,
+          "declaration": "FollowEntry"
+        },
+        {
+          "path": "packages/slice/following/src/consuming.ts",
+          "line": 404,
+          "declaration": "askAnew"
+        },
+        {
+          "path": "packages/slice/following/src/meetings.ts",
+          "line": 212,
+          "declaration": "workOutMeetings"
+        },
+        {
+          "path": "packages/slice/following/src/policies.ts",
+          "line": 70,
+          "declaration": "syncPolicies"
+        },
+        {
+          "path": "packages/slice/following/src/reading.ts",
+          "line": 255,
+          "declaration": "goOn"
+        },
+        {
+          "path": "packages/slice/following/src/tables.ts",
+          "line": 65,
+          "declaration": "(file)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nmbk0zfmj",
+    "package": "331bs0",
+    "kind": "requirement",
+    "subject": "xjs68v",
+    "since": "cg4hb0qk8",
+    "sources": [
+      "cg4hb0qk8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:34:45.149Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cg4hb0qk8",
+    "diff": {
+      "before": {
+        "key": "xjs68v",
+        "parent": "wmskb9",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it",
+        "why": "",
+        "body": "When that plan closes, or every promise it rested on is met, the member is asked once whether to keep the watch until a date or stop it. Once answered, the question is never asked again. Every watch then shows its end date.",
+        "status": "current"
+      },
+      "after": {
+        "key": "xjs68v",
+        "parent": "wmskb9",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it",
+        "why": "",
+        "body": "When that plan closes, or every promise it rested on is met, the member is asked once whether to keep the watch until a date or stop it. Once answered, the question is never asked again. Every watch then shows its end date.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cg4hb0qk8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 634 (a session, under Bob's delegation). Following's family, by its contracts on paper (pull request #586): the entries say what slice/follow-readings, slice/following and slice/watches each hold, the entries that the three implemented alike are divided as the contracts hold them, and found/row-changes has an entry of its own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/following/CLAUDE.md",
+          "line": 21,
+          "declaration": "package"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 699,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 1406,
+          "declaration": "WatchAnswer"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 1419,
+          "declaration": "WatchLink"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 1486,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 1523,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 1737,
+          "declaration": "PlanReader"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 1928,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 2082,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/following/src/items.ts",
+          "line": 126,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/following/src/items.ts",
+          "line": 612,
+          "declaration": "asking"
+        },
+        {
+          "path": "packages/slice/following/src/plans.ts",
+          "line": 135,
+          "declaration": "carryOut"
+        },
+        {
+          "path": "packages/slice/following/src/plans.ts",
+          "line": 191,
+          "declaration": "answerWatchQuestion"
+        },
+        {
+          "path": "packages/slice/following/src/watched.ts",
+          "line": 81,
+          "declaration": "dueSince"
+        },
+        {
+          "path": "packages/slice/following/src/watched.ts",
+          "line": 115,
+          "declaration": "askedOf"
+        },
+        {
+          "path": "packages/slice/following/test/workers/plans.cases.ts",
+          "line": 109,
+          "declaration": "Cases.once a plan ends its member is asked once, not while another plan relies on the watch, and one answer settles all due"
+        },
+        {
+          "path": "packages/slice/following/test/workers/plans.cases.ts",
+          "line": 146,
+          "declaration": "Cases.where who linked it is gone the owners are asked, and with none of them the administrators"
+        },
+        {
+          "path": "packages/slice/following/test/workers/plans.cases.ts",
+          "line": 163,
+          "declaration": "Cases.an address and a standing question are kept or stopped by their own owners, and a policy's watch is never asked of"
+        },
+        {
+          "path": "packages/slice/following/test/workers/plans.cases.ts",
+          "line": 202,
+          "declaration": "Cases.a duty stays the team's, and only the member who answers is told of it no longer, until they link it again"
+        },
+        {
+          "path": "packages/slice/following/test/workers/telling.cases.ts",
+          "line": 219,
+          "declaration": "Cases.a watch whose plan ended asks its member once, one item for all its links that are due"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nmmmxn7s4",
+    "package": "331bs0",
+    "kind": "requirement",
+    "subject": "6vd4ys",
+    "since": "cg4hb0qk8",
+    "sources": [
+      "cg4hb0qk8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:34:45.149Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cg4hb0qk8",
+    "diff": {
+      "before": {
+        "key": "6vd4ys",
+        "parent": "5mwm51",
+        "pos": 6,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "The instance recovers from the loss of any signal by state, never by signal",
+        "why": "",
+        "body": "The instance recovers from the loss of any signal by state, never by signal.",
+        "status": "current"
+      },
+      "after": {
+        "key": "6vd4ys",
+        "parent": "5mwm51",
+        "pos": 6,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "The instance recovers from the loss of any signal by state, never by signal",
+        "why": "",
+        "body": "The instance recovers from the loss of any signal by state, never by signal.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cg4hb0qk8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 634 (a session, under Bob's delegation). Following's family, by its contracts on paper (pull request #586): the entries say what slice/follow-readings, slice/following and slice/watches each hold, the entries that the three implemented alike are divided as the contracts hold them, and found/row-changes has an entry of its own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/following/CLAUDE.md",
+          "line": 18,
+          "declaration": "package"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 334,
+          "declaration": "FollowingConsumer"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nqe4c3vyb",
+    "package": "331bs0",
+    "kind": "requirement",
+    "subject": "5mwm51",
+    "since": "cg4hb0qk8",
+    "sources": [
+      "cg4hb0qk8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:34:45.149Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cg4hb0qk8",
+    "diff": {
+      "before": {
+        "key": "5mwm51",
+        "parent": "yzp8kg",
+        "pos": 2,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Recovery from interruption, and overlapping runs",
+        "why": "Every platform worth using stops a routine mid-flight; a system that needs its cleanup code to run will lose or duplicate work.",
+        "body": "How every part that runs unattended survives being stopped at any instant, and how overlapping runs avoid creating anything twice. The common ground states the base rule, that every off-kernel component may be stopped at any instant and recovers by the ordinary path; this holds how it is met.",
+        "status": "current"
+      },
+      "after": {
+        "key": "5mwm51",
+        "parent": "yzp8kg",
+        "pos": 2,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Recovery from interruption, and overlapping runs",
+        "why": "Every platform worth using stops a routine mid-flight; a system that needs its cleanup code to run will lose or duplicate work.",
+        "body": "How every part that runs unattended survives being stopped at any instant, and how overlapping runs avoid creating anything twice. The common ground states the base rule, that every off-kernel component may be stopped at any instant and recovers by the ordinary path; this holds how it is met.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cg4hb0qk8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 634 (a session, under Bob's delegation). Following's family, by its contracts on paper (pull request #586): the entries say what slice/follow-readings, slice/following and slice/watches each hold, the entries that the three implemented alike are divided as the contracts hold them, and found/row-changes has an entry of its own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nqy6zn6pr",
+    "package": "331bs0",
+    "kind": "requirement",
+    "subject": "yjtmcf",
+    "since": "cg4hb0qk8",
+    "sources": [
+      "cg4hb0qk8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:34:45.149Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cg4hb0qk8",
+    "diff": {
+      "before": {
+        "key": "yjtmcf",
+        "parent": "wmskb9",
+        "pos": 2,
+        "kind": "convention",
+        "standing": "settled",
+        "title": "Watch mark",
+        "why": "",
+        "body": "A member's private bookmark on an item. It sets nothing running.",
+        "status": "current"
+      },
+      "after": {
+        "key": "yjtmcf",
+        "parent": "wmskb9",
+        "pos": 2,
+        "kind": "convention",
+        "standing": "settled",
+        "title": "Watch mark",
+        "why": "",
+        "body": "A member's private bookmark on an item. It sets nothing running.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cg4hb0qk8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 634 (a session, under Bob's delegation). Following's family, by its contracts on paper (pull request #586): the entries say what slice/follow-readings, slice/following and slice/watches each hold, the entries that the three implemented alike are divided as the contracts hold them, and found/row-changes has an entry of its own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/following/CLAUDE.md",
+          "line": 19,
+          "declaration": "package"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 1547,
+          "declaration": "MarkedItem"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 1558,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 1781,
+          "declaration": "MarkableReader"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 1794,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 2063,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/following/src/items.ts",
+          "line": 93,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/following/src/items.ts",
+          "line": 533,
+          "declaration": "marked"
+        },
+        {
+          "path": "packages/slice/following/src/marks.ts",
+          "line": 87,
+          "declaration": "markWatched"
+        },
+        {
+          "path": "packages/slice/following/test/workers/marks.cases.ts",
+          "line": 17,
+          "declaration": "Cases.a mark is the member's own: read back to them alone, on whatever they may see"
+        },
+        {
+          "path": "packages/slice/following/test/workers/telling.cases.ts",
+          "line": 150,
+          "declaration": "Cases.a marked thing that changed is one item a day, told to its member alone and to nobody twice"
+        },
+        {
+          "path": "packages/slice/following/test/workers/telling.cases.ts",
+          "line": 273,
+          "declaration": "Cases.what a marked document's source did is told as it was found, whoever's follow found it and naming none"
+        },
+        {
+          "path": "packages/slice/following/test/workers/telling.cases.ts",
+          "line": 329,
+          "declaration": "Cases.a marked person or body is told of as a document names it, and a marked thing as its owner says"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ntcb6n2te",
+    "package": "331bs0",
+    "kind": "requirement",
+    "subject": "sdgnch",
+    "since": "cg4hb0qk8",
+    "sources": [
+      "cg4hb0qk8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:34:45.149Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cg4hb0qk8",
+    "diff": {
+      "before": {
+        "key": "sdgnch",
+        "parent": "5mwm51",
+        "pos": 7,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Each consumer's wake and due are asked afresh at every firing, every arming and every start",
+        "why": "",
+        "body": "Each consumer's wake and due are asked afresh at every firing, every arming and every start, from its owner's durable state.",
+        "status": "current"
+      },
+      "after": {
+        "key": "sdgnch",
+        "parent": "5mwm51",
+        "pos": 7,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Each consumer's wake and due are asked afresh at every firing, every arming and every start",
+        "why": "",
+        "body": "Each consumer's wake and due are asked afresh at every firing, every arming and every start, from its owner's durable state.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cg4hb0qk8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 634 (a session, under Bob's delegation). Following's family, by its contracts on paper (pull request #586): the entries say what slice/follow-readings, slice/following and slice/watches each hold, the entries that the three implemented alike are divided as the contracts hold them, and found/row-changes has an entry of its own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/following/CLAUDE.md",
+          "line": 14,
+          "declaration": "package"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 335,
+          "declaration": "FollowingConsumer"
+        },
+        {
+          "path": "packages/slice/following/src/consuming.ts",
+          "line": 59,
+          "declaration": "turns"
+        },
+        {
+          "path": "packages/slice/following/src/consuming.ts",
+          "line": 277,
+          "declaration": "findingsNext"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nz0dwfz22",
+    "package": "331bs0",
+    "kind": "requirement",
+    "subject": "mwn6jz",
+    "since": "cg4hb0qk8",
+    "sources": [
+      "cg4hb0qk8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:34:45.149Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cg4hb0qk8",
+    "diff": {
+      "before": {
+        "key": "mwn6jz",
+        "parent": "wmskb9",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A watch another open plan or project relies on is shown but not offered for stopping",
+        "why": "",
+        "body": "A watch that another open plan or project relies on is shown but not offered for stopping, and the question names no other plan or project.",
+        "status": "current"
+      },
+      "after": {
+        "key": "mwn6jz",
+        "parent": "wmskb9",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A watch another open plan or project relies on is shown but not offered for stopping",
+        "why": "",
+        "body": "A watch that another open plan or project relies on is shown but not offered for stopping, and the question names no other plan or project.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cg4hb0qk8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 634 (a session, under Bob's delegation). Following's family, by its contracts on paper (pull request #586): the entries say what slice/follow-readings, slice/following and slice/watches each hold, the entries that the three implemented alike are divided as the contracts hold them, and found/row-changes has an entry of its own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/following/CLAUDE.md",
+          "line": 13,
+          "declaration": "package"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 604,
+          "declaration": "Follow"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 719,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 1420,
+          "declaration": "WatchLink"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 1487,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 1499,
+          "declaration": "WatchReliedOn"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 1524,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/following/contract.ts",
+          "line": 2083,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/following/src/acting.ts",
+          "line": 301,
+          "declaration": "stopFollow"
+        },
+        {
+          "path": "packages/slice/following/src/items.ts",
+          "line": 613,
+          "declaration": "asking"
+        },
+        {
+          "path": "packages/slice/following/src/plans.ts",
+          "line": 102,
+          "declaration": "planWatches"
+        },
+        {
+          "path": "packages/slice/following/src/plans.ts",
+          "line": 192,
+          "declaration": "answerWatchQuestion"
+        },
+        {
+          "path": "packages/slice/following/src/watched.ts",
+          "line": 38,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/following/test/workers/plans.cases.ts",
+          "line": 110,
+          "declaration": "Cases.once a plan ends its member is asked once, not while another plan relies on the watch, and one answer settles all due"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nm7bt8c7x",
+    "package": "331bs0",
+    "kind": "flaw",
+    "subject": "Follow",
+    "since": "report by vm:20821 2026-12-25T09:04:47.360Z",
+    "sources": [
+      "report by vm:20821 2026-12-25T09:04:47.360Z"
+    ],
+    "detail": "What goes wrong: `Follow` doesn't say why the last reading of a follow that runs reached nothing. `Follow.failing` gives how many readings in a row, since when, and how many the team's own Civicsmith held back or broke off; `FollowReading` gives counts; `FollowRunning.why` is there only for a follow that isn't run. The code (`FollowUnreadCode`) is told in the item `FOLLOW_UNREAD` alone.\n\nWhat it breaks: mz962p: a follow that is not being read says so, with the reason, wherever follows are listed. The lists of ui/intake and ui/find now say that it isn't read and since when, and can't say why.\n\nHow sure: Stated in the contract, on main and in the paper of wave 8 (docs/engineering/slices/splits/contracts/slice-following.ts, `Follow.failing`).\n\nWho mends it, and when: Wave 8, claude/w8-following: `Follow.failing` tells `why` and `leadsTo` as `ReadingsTold.failing` of slice/follow-readings has them on paper. ui/intake (`failingTold`, src/found.ts), ui/find (`failingTold`, src/registers-watch.ts) and ui/subjects then say it.",
+    "state": "open",
+    "at": "2026-12-25T09:04:47.360Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "331bs0"
+  }
+]

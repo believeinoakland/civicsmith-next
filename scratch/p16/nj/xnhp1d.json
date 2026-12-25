@@ -1,0 +1,106 @@
+[
+  {
+    "id": "nkz9ndhs7",
+    "package": "xnhp1d",
+    "kind": "requirement",
+    "subject": "xnhp1d",
+    "since": "cg4hb0qk8",
+    "sources": [
+      "cg4hb0qk8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:34:45.149Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cg4hb0qk8",
+    "diff": {
+      "before": {
+        "key": "xnhp1d",
+        "parent": "hdn4pz",
+        "pos": 5,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/follow-readings`: what a followed source was asked, and what came",
+        "why": "Together with `slice/following` it passes the size that a contract is held to.",
+        "body": "The readings of what is followed: what a source was asked, when its turn comes, what came, which version was served, what differed, which rows were left out, and what a portal lists. What members follow, and why, is `slice/following`'s. Until `slice/following` is split, this package only passes on items of that one, and implements the same entries.",
+        "status": "current"
+      },
+      "after": {
+        "key": "xnhp1d",
+        "parent": "hdn4pz",
+        "pos": 5,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/follow-readings`: what a followed source was asked, and what came",
+        "why": "Together with `slice/following` it passes the size that a contract is held to.",
+        "body": "The readings of what is followed: what a source was asked, when its turn comes and why it isn't read, what came, which version was served, what differed, which rows were left out, and what a portal lists. It takes the turns of projects' stated interests too, and hands what a source's own rows state to the packages that hold it. What members follow, and why, is `slice/following`'s, which it asks by one slot.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cg4hb0qk8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 634 (a session, under Bob's delegation). Following's family, by its contracts on paper (pull request #586): the entries say what slice/follow-readings, slice/following and slice/watches each hold, the entries that the three implemented alike are divided as the contracts hold them, and found/row-changes has an entry of its own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/follow-readings/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nvbagbdt2",
+    "package": "xnhp1d",
+    "kind": "requirement",
+    "subject": "wmskb9",
+    "since": "cg4hb0qk8",
+    "sources": [
+      "cg4hb0qk8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:34:45.149Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cg4hb0qk8",
+    "diff": {
+      "before": {
+        "key": "wmskb9",
+        "parent": "b4pppj",
+        "pos": 9,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Watches",
+        "why": "",
+        "body": "What runs because a plan or a member relies on it, who links it to its plan, what is asked when the plan ends, and a member's private watch mark.",
+        "status": "current"
+      },
+      "after": {
+        "key": "wmskb9",
+        "parent": "b4pppj",
+        "pos": 9,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Watches",
+        "why": "",
+        "body": "What runs because a plan or a member relies on it, who links it to its plan, what is asked when the plan ends, and a member's private watch mark.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cg4hb0qk8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 634 (a session, under Bob's delegation). Following's family, by its contracts on paper (pull request #586): the entries say what slice/follow-readings, slice/following and slice/watches each hold, the entries that the three implemented alike are divided as the contracts hold them, and found/row-changes has an entry of its own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  }
+]

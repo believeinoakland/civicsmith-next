@@ -2,7 +2,7 @@ import fs from "node:fs"; const D=new URL(".",import.meta.url).pathname;
 const src=fs.readFileSync(D+"source.ts","utf8"); const map=new Map();
 for(const m of src.matchAll(/import type \{([^}]*)\} from "([^"]+)"/g)) for(const n of m[1].split(",").map(s=>s.trim()).filter(Boolean)) map.set(n,m[2]);
 const c="@civicsmith/";
-for(const [n,p] of Object.entries({QuestionReading:"slice-question-reading",Citing:"slice-citing",HunchUncleared:"slice-citing",QuestionOver:"slice-inquiry",TextKeeping:"intake-text",Interpreting:"intake-interpretation",OffendingItems:"kernel-ops",WorkRequestId:"kernel-work"})) map.set(n,c+p);
+for(const [n,p] of Object.entries({QuestionReading:"slice-question-reading",Citing:"slice-citing",HunchUncleared:"slice-citing",QuestionOver:"slice-inquiry",Transaction:"kernel-store",FileSafety:"intake-file-safety",TextKeeping:"intake-text",Interpreting:"intake-interpretation",OffendingItems:"kernel-ops",WorkRequestId:"kernel-work"})) map.set(n,c+p);
 const code=t=>t.replace(/\/\*[\s\S]*?\*\//g,"").replace(/^\s*\/\/.*$/gm,"");
 export function importsFor(text,extra=new Map()){
   const t=code(text); const all=new Map([...map,...extra]); const declared=new Set([...t.matchAll(/^export (?:declare )?(?:const|type) (\w+)/gm)].map(m=>m[1]));

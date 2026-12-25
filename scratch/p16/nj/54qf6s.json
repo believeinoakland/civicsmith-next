@@ -1,0 +1,127 @@
+[
+  {
+    "id": "n5qwgj44g",
+    "package": "54qf6s",
+    "kind": "requirement",
+    "subject": "cvdzrd",
+    "since": "c6b88sc25",
+    "sources": [
+      "c6b88sc25"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:46:22.110Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c6b88sc25",
+    "diff": {
+      "before": {
+        "key": "cvdzrd",
+        "parent": "z5v5c4",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A full export of the working record needs the root of trust",
+        "why": "The unpublished thinking must not be extractable by whoever holds a lesser credential.",
+        "body": "A full export of the working record requires the root of trust, not administrator status.",
+        "status": "current"
+      },
+      "after": {
+        "key": "cvdzrd",
+        "parent": "z5v5c4",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A full export of the working record needs the root of trust",
+        "why": "The unpublished thinking must not be extractable by whoever holds a lesser credential.",
+        "body": "A full export of the working record requires the root of trust, not administrator status. A complete copy needs an administrator's signature besides, and one is enough.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c6b88sc25",
+          "reason": "Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/tool/team-copy/contract.ts",
+          "line": 46,
+          "declaration": "Civicsmith"
+        },
+        {
+          "path": "packages/tool/team-copy/contract.ts",
+          "line": 217,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/tool/team-copy/src/take.ts",
+          "line": 359,
+          "declaration": "take"
+        },
+        {
+          "path": "packages/tool/team-copy/test/workers/taking.cases.ts",
+          "line": 56,
+          "declaration": "Cases.a record is taken whole into a folder, checked and sealed, and the folder checks again by itself"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nbjhtb5sp",
+    "package": "54qf6s",
+    "kind": "requirement",
+    "subject": "54qf6s",
+    "since": "c6b88sc25",
+    "sources": [
+      "c6b88sc25"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:46:22.110Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c6b88sc25",
+    "diff": {
+      "before": {
+        "key": "54qf6s",
+        "parent": "ndb0wb",
+        "pos": 3,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`tool/team-copy`: the program that takes a team's copy, checks it and puts it back",
+        "why": "The app holds a session and not the root of trust, so the export needs a program of its own on its holder's computer.",
+        "body": "The program, all but its entry and its words, by which the holder of the root of trust takes a full export into a folder, checks it there, takes again what is torn, and gives it to a new Civicsmith. It never sees the credential, which its entry adds to each call.",
+        "status": "current"
+      },
+      "after": {
+        "key": "54qf6s",
+        "parent": "ndb0wb",
+        "pos": 3,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`tool/team-copy`: the program that takes a team's copy, checks it and puts it back",
+        "why": "The app holds a session and not the root of trust, so the export needs a program of its own on its holder's computer.",
+        "body": "The program, all but its entry and its words, by which the holder of the root of trust takes a full export, complete or reduced, into a folder, checks it there, takes again what is torn, and gives it to a new Civicsmith. It never sees the credential, which its entry adds to each call, and never opens the locked part about sources.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c6b88sc25",
+          "reason": "Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/tool/team-copy/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  }
+]

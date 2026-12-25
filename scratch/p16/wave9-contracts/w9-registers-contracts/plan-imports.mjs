@@ -51,7 +51,7 @@ export const edits = {
  *
  *  Every file a count asks of the source is in the log of looks (\`slice/looks\`), under the plan, however the count ends,
  *  and seen there by the plan's maker alone, also once the plan is forgotten. An estimate is the member's own look at
- *  how big it is, as \`measureRegister\` is, and is in no log.`, "neef2n7at; x2ecqv, as decided"],
+ *  how big it is, as \`measureRegister\` of \`slice/registers\` is, and is in no log.`, "neef2n7at; x2ecqv, as decided"],
     [" */\nexport declare const planImport", " */\n" + LOOK + "\n// canon:x2ecqv — A member's own search, view or read is not an observation\nexport declare const planImport", "the same"],
   ],
   ReadingCut: [
@@ -80,7 +80,7 @@ export const edits = {
  *  | keeping | \`reading\` | a file kept (\`keepRows\`) | keeping; after the last, the next file to do, or the verdict |
  *  | the verdict | \`awaiting_verdict\` | file safety released them all | taking rows |
  *  | | | it holds one from use | cut |
- *  | taking rows | \`taking_rows\` | each file kept is \`ready\` | done, noted (\`noteRead\`) |
+ *  | taking rows | \`taking_rows\` | each file kept is \`ready\`, or was expunged | done, noted (\`noteRead\`) |
  *
  *  Nothing leads out of \`done\` and \`cut\`. From any other state it is cut by a stop, by headings or a register that
  *  changed, by a document that went, was limited or put out of use; and it goes with its import when that is expunged.
@@ -124,16 +124,15 @@ export const edits = {
   stopReading: [["Admitted to\n *  any session", "A file being kept comes in all\n *  the same. Admitted to any session", "T1"]],
   Unwatchable: [["the detail says why, as `NotWatched` does.", "told as the fact `reason`, a code of `NotWatched`.", "ndq3mkvfv"]],
   takeOverStanding: [["and puts the caller behind it: it goes on, and presents as them.", "and puts the caller behind it: it goes on, and presents as them.\n *  Who stands behind a watched import and who began its reading may be two members: whichever of the two is paused is\n *  taken over, and both where both are.", "F12"]],
-  readingRows: [["A difference is what the register did, and never\n *  says what it means.", "A difference is what the register did, and never\n *  what the profiles have since learned of an address (`Cell`); and it never says what it means.", "A6, n2363re3q"]],
+  readingRows: [["A difference is what the register did, and never\n *  says what it means.", "A difference is what the register did, and never\n *  what the profiles have since learned of an address (`Cell` of `slice/registers`); and it never says what it means.", "A6, n2363re3q"]],
   expungeRegisterWords: [
     ["Of an import: the import itself, with its filter, its history and its turns, which\n *  no answer then tells of; the rows it brought in stay. A mark stays,", `Of an import: the import itself, with its filter, its history, its readings
- *  and its turns, with every plan and count of the same filter for the same register, whoever made it, and what any of
- *  them set aside: all in one transaction, or nothing goes. No answer, count, item or refusal then tells of it. The rows
+ *  and its turns, with the plans it was begun by, their counts, and what any of them set aside: all in one transaction, or nothing goes. No answer, count, item or refusal then tells of it. The rows
  *  it brought in stay, each file with the address it was served at, which of an answer for one number holds that number.
  *  The log of looks (\`slice/looks\`) stays as it is, each row with the address that was asked, which may hold a number of
  *  the filter; it is shown to whoever could see the import, and to nobody else. So do the attempts of \`intake/fetch\`,
  *  which name the address and no member, project or act. A mark stays,`, "A1, as decided since; n5xgxk5p4; V15"],
-    ["and\n *  the others proceed; a lawful demand only of a kind an active profile lists.", "and\n *  the others proceed, the mark saying that a hold stood (`registerWordsExpungedUnderHold`): a hold on the register or on\n *  the import. A lawful demand only of a kind an active profile lists.", "A2, n5xgxk5p4"],
+    ["and\n *  the others proceed; a lawful demand only of a kind an active profile lists.", "and\n *  the others proceed, the mark saying that a hold stood (`registerWordsExpungedUnderHold`): a hold on the import or its\n *  project, and any hold in the team for a register or an import for the team. A lawful demand only of a kind an active profile lists.", "A2, n5xgxk5p4"],
     ["it cannot be taken back. */", "rung: terminal; it asks for the member's password, and can\n *  never be undone. */", "every expunging asks for the password"],
     ["// canon:5qbxm3", "// canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log\n// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone\n// canon:5qbxm3", "A1"],
   ],
@@ -173,3 +172,17 @@ export const edits = {
   STANDING_PAUSED: [["or for one of no project to nobody yet.", "or for one of no project to nobody yet: any member who may\n *  take it over sees it.", "B7"]],
 };
 for (const k of Object.keys(edits)) edits[k] = edits[k].filter(([a, b]) => a !== b); 
+const N = "names the package that has it now";
+const name = (n, a, b, why = N) => (edits[n] ??= []).push([a, b, why]);
+name("RegistersConsumer", "/** What registers registers with the scheduler.", "/** What this package registers with the scheduler.", "whose they are");
+name("REGISTERS_ITEMS", "/** The kinds of item registers puts before members,", "/** The kinds of item this package puts before members,", "the same");
+name("ImportReading", " *  **How it goes on.** File by file,", " *  **How it goes on.** What is named here and declared elsewhere is `slice/registers`'. File by file,");
+name("ImportReading", "(`RowStanding`), held as they stood,", "(`RowStanding` of `slice/registers`), held as they stood,");
+name("readingRows", "Admitted as `searchRegisters` is.", "Admitted as `searchRegisters` of `slice/registers` is.");
+name("NothingToExpunge", "(`correctRegister`)", "(`correctRegister` of `slice/registers`)");
+name("NoAnswerForOne", "(`Register.asksOne`)", "(`Register.asksOne` of `slice/registers`)");
+name("RegisterWork", "unlike one a member makes by `searchRegisters`,", "unlike one a member makes by `searchRegisters` of `slice/registers`,");
+name("RegisterProposal", "as `matchRow` takes one;", "as `matchRow` of `slice/registers` takes one;");
+name("acceptForRegisters", "to be run by `searchRegisters`,", "to be run by `searchRegisters` of `slice/registers`,");
+name("acceptForRegisters", "a match is made by `matchRow`;", "a match is made by its `matchRow`;");
+name("IMPORT_ENDED", "offers `searchRegisters` and `readingRows`,", "offers `searchRegisters` of `slice/registers` and `readingRows`,");

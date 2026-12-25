@@ -1,5 +1,5 @@
-export const head = `// The contract of \`found/register-files\`: a public register's file, read. It opens one, unpacks and decodes it, parts it
-// into rows from any place in it, and takes the street addresses and telephone numbers out of them, keeping of an
+export const head = `// The contract of \`found/register-files\`: a public register's file, read. It opens one, unpacks and decodes it, parts
+// it into rows from any place in it, and takes the street addresses and telephone numbers out of them, keeping of an
 // address where it is.
 // It knows no register that a team holds, no member and no table, and keeps nothing. It has no clock, no sight and no
 // words, asks no source anything, and takes the bytes from whoever holds them. Which columns a register has, which rows

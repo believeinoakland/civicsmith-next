@@ -42,7 +42,7 @@ const EDITS = {
   TextMalformed: [["It is\n *  never cut. */", `It is\n *  never cut${T}. */`, "facts"]],
   TooMany: [["both held, whatever they name. */", `both held, whatever they name${T}. */`, "facts"]],
   EditRefused: [["type EditRefused", "export type EditRefused", "`slice/review-copies` refuses by it too"]],
-  CiteUnknown: [["While no composer is\n *  registered, so is", "While no keeper of copies\n *  is registered (`registerCopyKeeper`), or it has no composer, so is", "the slot"],
+  CiteUnknown: [["While no composer is\n *  registered, so is", "While `slice/review-copies` has no composer\n *  (`registerDraftComposer`), so is", "the slot"],
     ["exclusion or the edition before. */", `exclusion or the edition before${T}. */`, "facts"]],
   KeepUnknown: [["unseen. */", `unseen${T}. */`, "facts"]],
   EntryUnknown: [["of that list. */", `of that list${T}. */`, "facts"]],
@@ -51,6 +51,16 @@ const EDITS = {
   NeverDrafted: [["is not `DraftableByMachine`. */", `is not \`DraftableByMachine\`${T}. */`, "facts"]],
   NothingThere: [["at a place named. */", `at a place named${T}. */`, "facts"]],
   ChangedFirst: [["is then named by itself. */", `is then named by itself${T}. */`, "facts"]],
+  DraftWords: [
+    ["A comment not here does not travel. */", `A comment not here does not travel.
+ *  - \`offices\` are telephone numbers and street addresses in the draft's words that are an office's, an organization's
+ *    or a place's, and nobody's own or their home's, by the word of whoever writes this part; each as it is written
+ *    there. A reader outside is shown these, and no other number or address (\`WordsCovered\` of \`slice/review-copies\`).
+ *    No case states this part. */`, "a review copy is as complete as a publication, which may give an office's"],
+    ["  readonly comments: readonly CommentId[] | null;\n", "  readonly comments: readonly CommentId[] | null;\n  readonly offices: readonly string[] | null;\n", ""],
+    ["export type DraftWords", "// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases\n// canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing\nexport type DraftWords", ""],
+  ],
+  DraftWordsAsked: [["  readonly comments: readonly string[] | null;\n", "  readonly comments: readonly string[] | null;\n  readonly offices: readonly string[] | null;\n", "the part `offices`"]],
   DraftWritten: [["(`Drawn`)", "(`Drawn` of `slice/review-copies`)", "named by its package"]],
   writeDraft: [["(`StatementReadings`)", "(`StatementReadings` of `slice/review-copies`)", "named by its package"]],
   readDraft: [
@@ -97,14 +107,14 @@ const EDITS = {
   ],
   ReviewCopyFormat: [["review-copy/1", "review-copy/2", "the file holds one thing more, which its comment says is a new format"]],
   ReviewCopyFile: [["is told it, whoever saves the file;", "is told it, and whose words are covered as in theirs, whoever saves the file (rule: what a reader outside is shown);", "one rule for door and file"]],
-  CopyNotDrawn: [["an editor draws it first. */", `an editor draws it first${T}. */`, "facts"]],
+  CopyNotDrawn: [["an editor draws it first. */", "an editor draws it first. It tells which, as a fact: `why`, by the code\n *  `Drawn` gives, or `undrawn`, `bar` or `stakes`. */", "facts"]],
   GrantEnded: [
     ["or that edition of the case was published, from this draft or another. None is ever undone. */", "that edition of the case was published, from this draft or another; or the team's copy was put back since, and\n *  the secret is known no more (`reviewCopiesRebuild`). None is ever undone (rule: the states of a link). */", "a dead link was shown as live"],
     ['"last_day_passed" | "edition_published"', '"last_day_passed" | "edition_published" | "copy_put_back"', ""],
   ],
   GrantShown: [["or `null` while it is live.", "or `null` while it is live. One of a project that became a counsel matter hasn't ended, and opens nothing meanwhile.", "true of a counsel matter"]],
   CopyForReader: [["with what is missing as a reader is told it;", "as a reader outside is shown it and told what is missing (rule: what a reader outside is shown);", "one rule"]],
-  openReviewCopy: [],
+  openReviewCopy: [["whether\n *  that edition was published since and whether what was drawn may still be shown,", "whether that edition was published since, and\n *  whether what was drawn, and each of the draft's words, may be shown now (rule: what a reader outside is shown),", "what the head's rule asks"]],
   sendReading: [["    | StatementMissing\n".replace(/^ {2}/, ""), "  | StatementMissing\n  | StatementCovered\n", "nobody acknowledges words they weren't shown"],
    ["and nothing can tell otherwise.", "and nothing can tell otherwise. Nor can anybody\n *  acknowledge a statement of which they weren't shown the whole.", ""]],
   StatementReadings: [["(`PartStamp`)", "(`PartStamp`)", ""]],
@@ -139,11 +149,12 @@ const EDITS = {
     ["What `slice/case-preparation` gives.", "What `slice/case-checks` gives.", "where the composer goes"],
     ["and nothing limited to projects this one is not among.", "nothing limited to projects this one is not among, and nothing a court order withholds; and of what it\n *    quotes every telephone number and home address is covered, as in the copies a case carries, but an address that a\n *    member left visible and said why. Where nobody has looked, each is covered that is found by its form.", "t5w5rx, vkn739"],
     ["answers whether all of it may still be shown so: nothing of it\n *    removed, taken out of use, limited since, or of a source who withdrew.", "answers whether all of it may still be shown so, to a reader outside the team too:\n *    nothing of it removed, destroyed or taken out of use since, limited to projects this one is not among, named by a\n *    court order, or of a source who withdrew; and no words it quotes covered since, read otherwise since, or found since to have been read only in part.", "all that may have moved since the drawing"],
-    ["Questions, levels, exclusions and the edition before are judged here and never\n *    asked. */", "Questions, levels, exclusions and the edition before are judged by\n *    `slice/case-drafts` and never asked.\n *  - `mayShow` takes a project and such cites, and answers for each whether what it names, and what that rests on, may be\n *    shown now to a reader outside, for the reasons `stands` judges by and no others; so a sentence that repeats what a\n *    court order names, or what was limited or withdrawn, is covered. It asks no caller and waits for nothing. `false`\n *    where it cannot tell. */", "words that rest on what may no longer be shown"],
+    ["Questions, levels, exclusions and the edition before are judged here and never\n *    asked. */", "Questions, levels, exclusions and the edition before are judged by\n *    `slice/case-drafts` and never asked.\n *  - `mayShow` takes a project and cites of any kind but an exclusion, which this package judges, and answers for each\n *    whether what it names, and what that rests on, may be shown now to a reader outside: a finding or a leg by all it\n *    rests on, and the edition before unless it was deleted or is withheld whole. What was removed, destroyed or taken\n *    out of use, limited to projects this one is not among, named by a court order, or is of a source who withdrew, may\n *    not. So a sentence that may repeat it is covered. It asks no caller and waits for nothing. `false` where it cannot\n *    tell, and so is a throw. */", "words that rest on what may no longer be shown"],
     ["  readonly sees: (ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];\n", "  readonly sees: (ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];\n  readonly mayShow: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];\n", ""],
     ["// canon:yt47r5", "// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it\n// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases\n// canon:yt47r5", ""],
   ],
-  registerDraftComposer: [["(drafts: CaseDrafts, composer", "(copies: ReviewCopies, composer", "handle"], ["(`CiteUnknown`)", "(`CiteUnknown` of `slice/case-drafts`)", "named by its package"]],
+  registerDraftComposer: [["(drafts: CaseDrafts, composer", "(copies: ReviewCopies, composer", "handle"], ["(`CiteUnknown`)", "(`CiteUnknown` of `slice/case-drafts`)", "named by its package"],
+    ["what is missing is undetermined, and", "what is missing is undetermined, a reader outside is shown\n *  no sentence that cites anything but an exclusion, since nobody can tell whether it may be shown, and", "the safe side"]],
   draftFor: [["  drafts: CaseDrafts,", "  copies: ReviewCopies,", "handle"]],
   statementFacts: [["(drafts: CaseDrafts, asked", "(copies: ReviewCopies, asked", "handle"]],
 };

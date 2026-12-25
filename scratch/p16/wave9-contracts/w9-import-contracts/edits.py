@@ -2,9 +2,8 @@ EDIT={}
 def e(n,*x): EDIT.setdefault(n,[]).extend(x)
 PK="names the package an item now stands in"
 e('IMPORT_PACKAGE',("its name, the meaning scope, its tables, its id kinds and its dependencies. Its tables hold what each edition is and what came of checking it, the acts of members on it, and what the publisher's docket was read to say; the files stand in a file store of their own. All are exported, each row of a project's rerun or applied statement marked with the project; what is being brought in, a paused check, a claim and where a docket was read to never are.",
- "its name, the meaning scope, its tables and its dependencies. Its tables hold the acts of members on what is imported, each case's history, and the feeds. All are exported but the last position of each feed, which never is. None tells who gave this team anything, so none is a source's; and none is made from others.",
+ "its name, the meaning scope, its tables and its dependencies. Its tables hold the acts of members on what is imported, each case's history, and the feeds. All are exported but the last position of each feed and the secret that positions are sealed under, which never are. None tells who gave this team anything, so none is a source's; and none is made from others.",
  "what the tables hold now, and item 556"))
-e('Importing',("Import's handle, given by the composition root to the packages that depend on it.","Import's handle, given by the composition root to the packages that depend on it, the two above included.","beside the two holds"))
 e('ImportStart',(None,"""/** What import is given at startup: its store handle; its holds on ops, the record and the scheduler; what is held, to be read and written; the handles of capture (whether a document filed is held yet) and question reading; the readers of the contribute capability and of the lawful demands this team's jurisdiction profiles list; the clock and the randomness. */
 //c kr2j97
 export type ImportStart = {
@@ -43,7 +42,7 @@ e('NotCome',("  /** It is larger than this copy takes in. */",'''  /** Its publi
   /** It is larger than this copy takes in. */''',"item 606: a file its publisher deleted from an edition that stands"))
 e('EntryKey',("How the key an entry or an edition was signed by stands. A key that is not listed is said wherever the entry is shown and never hides it, since leaving out a real withdrawal would read as silence.",
  "How the key an entry or an edition was signed by stands: the first of these that holds, worked out each time it is asked from the editions held and the keys as last read, and written on nothing. A key that is not listed is said wherever the entry is shown and never hides it, since leaving out a real withdrawal would read as silence.","how a key stands has one holder, and is worked out as it is read"),
- ("The page could not be read.","No page of the team's own was read yet. One that was told is told on, whatever page is read after it.","the same, said of what is worked out"))
+ ("The page could not be read.","No page of the team's own was read yet. Another team's page, read since, changes nothing.","the same, said of what is worked out"))
 e('PublisherStanding',("the publisher's deletion of it, which takes nothing from the copy held here; and when the docket was last read whole, `null` where it never was, when nothing seen says only that nobody looked.",
  "the publisher's deletion of it, whole, and what it took from it while it stands, `null` for nothing, neither of which takes anything from the copy held here; and when the docket was last read whole, `null` where it never was, when nothing seen says only that nobody looked.","item 606"),
  ("  readonly readAt: Instant | null;","  readonly taken: TakenFromEdition | null;\n  readonly readAt: Instant | null;","item 606"),
@@ -54,7 +53,7 @@ e('PublisherMove',("A deletion for cause: of one edition, from the publisher's o
   '      readonly happened: "deleted";\n      readonly edition: number;\n      readonly ground: Extract<DeletionGround["is"], "court_order">;\n      readonly reason: Words;\n    }\n  | {\n      readonly happened: "document_deleted";\n      readonly editions: number | { readonly through: number };\n      readonly material: Sha256Hex;\n      readonly ground: DeletionGround["is"];\n      readonly reason: Words;\n    }',"item 606"),
  ("// canon:mtb4xp","//c 693q64\n// canon:mtb4xp","item 606"))
 CHK=None
-e('ImportedFinding',("and the flags on it that the call may see, open and cleared.","the flags on it that the call may see, open and cleared; and, of the documents it or one beneath it rests on, those its publisher took from the edition since (`TakenFromEdition`), by their fingerprints. By that alone its mark, its strength and its acceptance stay as they are: the check was made from the copy held here, which has them.","item 606: said wherever the finding stands"),
+e('ImportedFinding',("and the flags on it that the call may see, open and cleared.","the flags on it that the call may see, open and cleared; and, of the documents it or one beneath it rests on, those its publisher took from the edition since (`TakenFromEdition`), by their fingerprints. Its mark, its strength and its acceptance change in nothing by that: the check is of the copy held here, which loses nothing by it.","item 606: said wherever the finding stands"),
  ("  readonly flags: readonly Flag[];","  readonly flags: readonly Flag[];\n  readonly taken: readonly Sha256Hex[];","item 606"),
  ("// canon:c0y74n","//c 693q64\n// canon:c0y74n","item 606"))
 e('importedDocument',("for the edge, which draws the case from the facts by the format's own page and never from bytes another team wrote.","for `slice/import-lens`, and for the edge, which draws the case from the facts by the format's own page and never from bytes another team wrote.","a new user"))
@@ -91,7 +90,8 @@ e('AcceptedWorkFacts',("What the member said they checked is not here: it stays 
  ("  readonly raised: readonly PublisherMove[];","  readonly raised: readonly PublisherMove[];\n  readonly taken: readonly Sha256Hex[];","item 606"),
  ("// canon:c0y74n","//c 693q64\n// canon:c0y74n","item 606"))
 e('acceptedWork',("what the call may see of `slice/inquiry`'s questions.","what the call may see of the team's questions.","the read of them is `slice/question-reading`'s"))
-e('importChangesAfter',("those a withdrawal names, the one a deletion names, or every one older than a new edition; so no question resting on another is flagged. An acceptance withdrawn or suspended, a gap found and an expunging are no cause of a cascade: this feed alone tells of them.",
+e('importChangesAfter',("In the same commit as a move, this package also sets off the record's cascade,","In the same commit as a move, `slice/import-keeping` also sets off the record's cascade,",PK),
+ ("those a withdrawal names, the one a deletion names, or every one older than a new edition; so no question resting on another is flagged. An acceptance withdrawn or suspended, a gap found and an expunging are no cause of a cascade: this feed alone tells of them.",
  "those a withdrawal names, the one deleted whole, or every one older than a new edition; so no question resting on another is flagged. A document deleted from an edition that stands, an acceptance withdrawn or suspended, a gap found and an expunging are no cause of a cascade: this feed alone tells of them, of the first to the same members as of a withdrawal.","item 606, and `qd8st048v` as recommended"),
  ("// canon:c0y74n","//c 693q64\n// canon:c0y74n","item 606"))
 
@@ -132,7 +132,7 @@ e('Bringing',("and the projects it fits where one is to be named. */",'''and the
  *  | none | `completeWith` | being checked |
  *  | taking files | `finishFiles` | coming |
  *  | taking files | seven days with nothing new | failed, `files_never_came` |
- *  | coming | its files, once each has come or never will | being checked, as the edition is kept or files are added to one held |
+ *  | coming | its files have come, or never will | being checked: the edition is kept, or one held is added to |
  *  | coming | the edition is held, and lacks none of them | done |
  *  | coming | a failure (`BringingFailure`) | failed; all it had brought is let go |
  *  | taking files, coming | `stopBringing` | stopped, likewise |
@@ -184,3 +184,5 @@ e('importFromAddress',("(`NotCome`)","(`NotCome` of `slice/import-keeping`)",PK)
 e('openBringing',("(`PublisherShown`)","(`PublisherShown` of `slice/import-keeping`)",PK))
 e('BRINGING_ENDED',("It offers `importedEdition`, or `takeUpBringing`.","It offers `importedEdition` of `slice/import`, or `takeUpBringing`.",PK))
 e('ACCEPTANCE_RAISED',("It leaves by `keepAcceptance` or `withdrawAcceptance`;","It leaves by `keepAcceptance` or `withdrawAcceptance` of `slice/import`;",PK))
+
+e('Flag',("which discloses it while it is open.","which discloses it in these words while it is open.","the words are what a case prints (understanding, `AcceptedWorkFacts.openIssues`)"))

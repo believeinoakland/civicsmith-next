@@ -1,0 +1,56 @@
+[
+  {
+    "id": "nsw2rrypj",
+    "package": "1hxbsq",
+    "kind": "flaw",
+    "subject": "archiveFolder",
+    "since": "report by vm:3278 2026-12-25T08:20:34.891Z",
+    "sources": [
+      "report by vm:3278 2026-12-25T08:20:34.891Z"
+    ],
+    "detail": "`archiveFolder` refuses the scheduler's call for an address that a member named in their own call (`directedBy` is `{ directed: \"none\" }`), with `fetch_not_callers`.\n\n`intake/review` has the archives' index read in the consumer `capture-derive`, in the scheduler's call, under the act that captured the document (`adjacentFrontier`). A document that a member captured there and then has no such act, and no other call comes later that could make the order. So its folder is never read, and the adjacency channel of the frontier (0jk819) lacks what lies beside it. What a request, a sweep, a watch or a run captured is read as promised.\n\nShown by: a document captured by `captureAddress` in ann's own call; its serving says `directedBy: { directed: \"none\" }`; `archiveFolder` with the scheduler's context and that order answers `fetch_not_callers`.\n\nRecommended: `archiveFolder` alone, which asks no source and fetches no document, takes the scheduler's call with no act for an address that a document is held from, as its first sentence says it is. The caller, `intake/review`, needs no change: it asks again as the document next falls due.",
+    "state": "open",
+    "at": "2026-12-25T08:20:34.891Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "1hxbsq"
+  },
+  {
+    "id": "nbcbp264x",
+    "package": "1hxbsq",
+    "kind": "flaw",
+    "subject": "RenderLoad",
+    "since": "report by vm:29422 2026-12-25T08:39:35.391Z",
+    "sources": [
+      "report by vm:29422 2026-12-25T08:39:35.391Z"
+    ],
+    "detail": "`RenderLoad` doesn't say when an archive took what the browser loaded for a page that an archive served. Each load of such a page is the archive's copy nearest the page's own instant, and may have been taken days or years from it, as `fetchPart` says of a part asked for by itself, whose own instant it gives (`through`).\n\nWhat goes wrong: `intake/gathering` keeps each load as a part of the page. Where a member makes one a document (`fileOnItsOwn`), its receipt states when the archive took it (`ServedWithPage.archivedAt` of `kernel/provenance`), and for want of its own instant states the page's, as a fact and for good (tkead5, hq1y65).\n\nHow sure: seen in the contracts and in the code of `intake/gathering` (`shownAs` of src/attempt.ts), by reading.\n\nRecommended: `archivedAt: Instant | null` on `RenderLoad`, the instant the archive states for that load, `null` where no archive served it. `intake/gathering` then gives it on in place of the page's. Where the archive doesn't state one, say so in the type, so that nothing is claimed.\n\nRaised by the unit w4-gathering (docs/engineering/slices/port/owed/w4-gathering.md).",
+    "state": "open",
+    "at": "2026-12-25T08:39:35.391Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "1hxbsq"
+  },
+  {
+    "id": "n72edy8ab",
+    "package": "1hxbsq",
+    "kind": "flaw",
+    "subject": "Mandate",
+    "since": "report by vm:29435 2026-12-25T08:39:36.006Z",
+    "sources": [
+      "report by vm:29435 2026-12-25T08:39:36.006Z"
+    ],
+    "detail": "The comment on `Mandate` says that an address a redirect leads to \"is judged by a request or a sweep as any other\". A member's own request to capture an address (`intake/gathering`, `registerNamedRequests`) can't keep that: it names one address, so a request that waits its turn would be refused at the first redirect to another, where the same member's call there and then, under no act, follows it.\n\nWhat `intake/gathering` does, and its contract now says: an own request covers its address, and wherever a redirect leads from there as the source's own answer, to be captured while it is open. No caller directs a fetch by that: the source named the address in its answer to the one the member named (rsmtt6).\n\nHow sure: seen in both contracts.\n\nRecommended: the comment says \"by a sweep, and by a request another package keeps, as any other; a member's own request to capture an address covers it, as that member's own call would\". The type and the code of `intake/fetch` need no change, since `covers` is told how the address was reached.\n\nRaised by the unit w4-gathering (docs/engineering/slices/port/owed/w4-gathering.md).",
+    "state": "open",
+    "at": "2026-12-25T08:39:36.006Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "1hxbsq"
+  }
+]

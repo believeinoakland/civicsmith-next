@@ -1,0 +1,20 @@
+[
+  {
+    "id": "nrphkxtmn",
+    "package": "s614wy",
+    "kind": "flaw",
+    "subject": "56px7a",
+    "since": "report by vm:22650 2026-12-25T08:27:06.783Z",
+    "sources": [
+      "report by vm:22650 2026-12-25T08:27:06.783Z"
+    ],
+    "detail": "What goes wrong: a test of this package can wait without end for its browser. In `test/chromium.ts`, what a page is asked after its process has crashed is never answered, what a browser is asked after it has ended isn't either, and `heard`, which waits for a page to load, ends with neither. As the machine runs out of memory the browser's pages are the first to be ended.\n\nWhat it breaks: 56px7a. The run stands still without using the processor, and says nothing.\n\nHow sure: shown on the copy in `ui/shell` (`test/chromium.ts`), which had the same code: after `Page.crash` a question asked of the page was never answered. Here seen by reading alone.\n\nWhat mends it: what `ui/shell`'s copy does now: a wait fails by name once the page has crashed (`Inspector.targetCrashed`) or the browser has ended, whether it was begun before or after.",
+    "state": "open",
+    "at": "2026-12-25T08:27:06.783Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "s614wy"
+  }
+]

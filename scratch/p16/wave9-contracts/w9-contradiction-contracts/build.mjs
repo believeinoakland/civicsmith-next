@@ -1,5 +1,5 @@
 import fs from "node:fs"; import {parse} from "./parse.mjs"; import {LOWER,UPPER} from "./edits.mjs";
-const D=new URL(".",import.meta.url).pathname, T=f=>fs.readFileSync(D+"new/"+f,"utf8").trimEnd();
+const D=new URL(".",import.meta.url).pathname, T=f=>fs.readFileSync(D+"new/"+f,"utf8").trimEnd().replace(/^\/\*\* [\s\S]*? \*\/$/gm,m=>wrap(m));
 const {items}=parse(D+"source.ts"); const assign=JSON.parse(fs.readFileSync(D+"assign.json"));
 const by=new Map(items.map(i=>[i.name,i])); const used=new Map(); const changed=[];
 const declare=c=>{ // export const X: T = XImpl;  ->  export declare const X: T;

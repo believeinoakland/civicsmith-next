@@ -136,3 +136,6 @@ const G3 = "// canon:3gq50j — Public registers brought in whole or in part, me
 const why = "cited in CLAUDE.md, since it governs the whole package (`s6cae3`)";
 for (const n of ["ListedRegister", "measureRegister", "nameRegister", "citeRow"]) (edits[n] ??= []).push([G3, "", why]);
 for (const n of ["citeRow", "RegisterRow", "ListedLimit"]) (edits[n] ??= []).push([GP, "", why]);
+const N = "names the package that has it now";
+(edits.RegisterAccess ??= []).push(["(`ImportFrom`)", "(`ImportFrom` of `slice/register-imports`)", N]);
+(edits.Register ??= []).push(["(`identifierSubject`)", "(`identifierSubject` of `slice/register-imports`)", N]);

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "nyx6sqxfa",
+    "package": "atf7gg",
+    "kind": "flaw",
+    "subject": "Step",
+    "since": "report by vm:26563 2026-12-25T04:19:56.134Z",
+    "sources": [
+      "report by vm:26563 2026-12-25T04:19:56.134Z"
+    ],
+    "detail": "The comment of `Step` doesn't say what a share's `part` may be.\n\nWhat goes wrong: `checkRecipe` refuses a share as `recipe_invalid` unless its `part` names a `select` step whose `from` is the share's `whole` (src/check.ts). The contract's only word of it is two fields of plain text, so a recipe written to it (a part and a whole each chosen from the table) is refused.\n\nWhat it breaks: the contract doesn't tell its users what is taken. `ui/subjects` met it in a test, and chooses the part from the whole.\n\nHow sure: Seen in the code.\n\nWho mends it, and when: whoever next changes `found/calc`: one sentence in the comment.",
+    "state": "open",
+    "at": "2026-12-25T04:19:56.134Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "atf7gg"
+  }
+]

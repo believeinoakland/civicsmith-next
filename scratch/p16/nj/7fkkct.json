@@ -1,0 +1,263 @@
+[
+  {
+    "id": "n317q9hgw",
+    "package": "7fkkct",
+    "kind": "requirement",
+    "subject": "j69h1r",
+    "since": "c6b88sc25",
+    "sources": [
+      "c6b88sc25"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:46:22.110Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c6b88sc25",
+    "diff": {
+      "before": {
+        "key": "j69h1r",
+        "parent": "k3t5xz",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An export carries every declared table by its export class, naming what travels without rows",
+        "why": "",
+        "body": "The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.",
+        "status": "current"
+      },
+      "after": {
+        "key": "j69h1r",
+        "parent": "k3t5xz",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An export carries every declared table by its export class, naming what travels without rows",
+        "why": "",
+        "body": "The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c6b88sc25",
+          "reason": "Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/kernel/provenance/contract.ts",
+          "line": 89,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/kernel/provenance/src/readings.ts",
+          "line": 65,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/kernel/provenance/test/workers/readings.cases.ts",
+          "line": 40,
+          "declaration": "Cases.every table whose rows travel has a reading and no other does: the register names files, and the parts their wholes"
+        },
+        {
+          "path": "packages/kernel/provenance/test/workers/removals.cases.ts",
+          "line": 186,
+          "declaration": "Cases.in a copy put back a home left is still told of an unlawful removal, and no copy tells of a confidential one"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nc81j0dzq",
+    "package": "7fkkct",
+    "kind": "requirement",
+    "subject": "v0y95w",
+    "since": "c6b88sc25",
+    "sources": [
+      "c6b88sc25"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:46:22.110Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c6b88sc25",
+    "diff": {
+      "before": {
+        "key": "v0y95w",
+        "parent": "z5v5c4",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there",
+        "why": "",
+        "body": "The operator may put a team's full export back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.",
+        "status": "current"
+      },
+      "after": {
+        "key": "v0y95w",
+        "parent": "z5v5c4",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there",
+        "why": "",
+        "body": "The operator may put a team's copy, complete or reduced, back into a new and empty Civicsmith. The whole copy is checked there first, and nothing of the record is written until all of it agrees with its own manifest. It is done once, and a Civicsmith that already holds a record is refused. What no export carries, passwords and recovery codes among it, is named as to be entered again. The leads shared with a project are in the copy and private ones are not, and it says so.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c6b88sc25",
+          "reason": "Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/kernel/provenance/contract.ts",
+          "line": 325,
+          "declaration": "GiverNotCarried"
+        },
+        {
+          "path": "packages/kernel/provenance/test/workers/readings.cases.ts",
+          "line": 143,
+          "declaration": "Cases.in a copy put back every receipt is read, one whose giver never left says so, a file may still be cut from it or published, and no number is given twice"
+        },
+        {
+          "path": "packages/kernel/provenance/test/workers/readings.cases.ts",
+          "line": 211,
+          "declaration": "Cases.where a copy did not carry the last number given, receipts are numbered past every number its rows hold"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nzc2vycb5",
+    "package": "7fkkct",
+    "kind": "requirement",
+    "subject": "xvmk0h",
+    "since": "c6b88sc25",
+    "sources": [
+      "c6b88sc25"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:46:22.110Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c6b88sc25",
+    "diff": {
+      "before": {
+        "key": "xvmk0h",
+        "parent": "jgdprv",
+        "pos": 6,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A source's records are exempt from purge and never leak",
+        "why": "The link from a source to a person is the most dangerous fact the team can hold.",
+        "body": "The tables holding a source's disclosures, stored details, read log and paid-service marks are exempt from purge. A detail's value is never written to a log, an error or a notice to another part of the system. The link from a source to a person is never exported.",
+        "status": "current"
+      },
+      "after": {
+        "key": "xvmk0h",
+        "parent": "jgdprv",
+        "pos": 6,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A source's records are exempt from purge and never leak",
+        "why": "The link from a source to a person is the most dangerous fact the team can hold.",
+        "body": "The tables holding a source's disclosures, stored details, read log and paid-service marks are exempt from purge. A detail's value is never written to a log, an error or a notice to another part of the system. The link from a source to a person leaves the team only locked, in a complete copy.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c6b88sc25",
+          "reason": "Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/kernel/provenance/contract.ts",
+          "line": 123,
+          "declaration": "InHandNotCarried"
+        },
+        {
+          "path": "packages/kernel/provenance/contract.ts",
+          "line": 324,
+          "declaration": "GiverNotCarried"
+        },
+        {
+          "path": "packages/kernel/provenance/src/rows.ts",
+          "line": 111,
+          "declaration": "withholding"
+        },
+        {
+          "path": "packages/kernel/provenance/src/rows.ts",
+          "line": 175,
+          "declaration": "sourceWhole"
+        },
+        {
+          "path": "packages/kernel/provenance/src/tables.ts",
+          "line": 104,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/kernel/provenance/src/tables.ts",
+          "line": 135,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/kernel/provenance/test/workers/readings.cases.ts",
+          "line": 68,
+          "declaration": "Cases.no row that leaves holds a giver, custody notes or a member's attestation, a directing act leaves for administrators only, and each receipt still reads whole"
+        },
+        {
+          "path": "packages/kernel/provenance/test/workers/readings.cases.ts",
+          "line": 142,
+          "declaration": "Cases.in a copy put back every receipt is read, one whose giver never left says so, a file may still be cut from it or published, and no number is given twice"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n64q7711z",
+    "package": "7fkkct",
+    "kind": "flaw",
+    "subject": "ServedWithPage",
+    "since": "report by vm:17275 2026-12-25T09:03:46.108Z",
+    "sources": [
+      "report by vm:17275 2026-12-25T09:03:46.108Z"
+    ],
+    "detail": "`ServedWithPage.archivedAt` can't say that an archive served the part and that when it took it isn't known. It is the instant \"for an arrival an archive served\" and `null` \"for any other\", so an unknown instant can be stated only as if no archive had served the part.\n\nWhat goes wrong: of what a browser loaded for an archived page, `intake/fetch` now says the load's own instant or `not_told` (`RenderLoad.archivedAt`). `intake/gathering`, which makes such a part a document, has then nothing true to state for `not_told`.\n\nHow sure: seen in the contract alone; whether the code refuses `null` beside an arrival from an archive wasn't looked at.\n\nRecommended: `archivedAt: Instant | \"not_told\" | null`, `not_told` for a part an archive served without saying when it took it; and the chain says that it isn't known.",
+    "state": "open",
+    "at": "2026-12-25T09:03:46.108Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "7fkkct"
+  },
+  {
+    "id": "nem7tjwxb",
+    "package": "7fkkct",
+    "kind": "flaw",
+    "subject": "cutReceiptAddress",
+    "since": "report by w4-withholding 2026-12-25T09:18:11.993Z",
+    "sources": [
+      "report by w4-withholding 2026-12-25T09:18:11.993Z"
+    ],
+    "detail": "What goes wrong: the receipt of a redacted copy states the reason of each removal in its hop (`evidence`, kind `redacted_copy`, `removed`). Where such a reason is the longer address of a paid result and nothing more, no cut reaches it: `cutReceiptAddress` cuts locators, origins' names and the address fetched, and only in receipts of the arrivals given and of files cut from them, and it promises that all else a receipt states stays.\n\nWhat it breaks: pv4be6 (a reason is such a place where it is the address and nothing more); `cutPaidAddress` of `intake/withholding`, \"in every place that kept that very address\".\n\nHow sure: seen by running it: a document captured at https://records.example.com/people/search?name=J+Doe&page=2, a copy redacted and approved with that address as the removal's reason, then the cut.\n\nRecommended: `cutReceiptAddress` also puts the shorter address in place of a removal's reason that is the longer one and nothing more, in the receipts of the redacted copies made from the documents given, and says so in its comment.\n\nWho mends it, and when: with the like of it in `cutArrivals` of `intake/capture`, before the four pieces of capture land.",
+    "state": "open",
+    "at": "2026-12-25T09:18:11.993Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "7fkkct"
+  }
+]

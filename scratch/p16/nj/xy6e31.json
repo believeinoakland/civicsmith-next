@@ -1,0 +1,132 @@
+[
+  {
+    "id": "nddaazns5",
+    "package": "xy6e31",
+    "kind": "requirement",
+    "subject": "j69h1r",
+    "since": "c6b88sc25",
+    "sources": [
+      "c6b88sc25"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:46:22.110Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c6b88sc25",
+    "diff": {
+      "before": {
+        "key": "j69h1r",
+        "parent": "k3t5xz",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An export carries every declared table by its export class, naming what travels without rows",
+        "why": "",
+        "body": "The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.",
+        "status": "current"
+      },
+      "after": {
+        "key": "j69h1r",
+        "parent": "k3t5xz",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An export carries every declared table by its export class, naming what travels without rows",
+        "why": "",
+        "body": "The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c6b88sc25",
+          "reason": "Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/steps/contract.ts",
+          "line": 184,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/steps/contract.ts",
+          "line": 188,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/steps/src/readings.ts",
+          "line": 7,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/steps/test/declared.test.ts",
+          "line": 11,
+          "declaration": "no row that tells of a hidden project, or that is one member's own, leaves, and every table that travels has a reading"
+        },
+        {
+          "path": "packages/slice/steps/test/workers/leaving.cases.ts",
+          "line": 118,
+          "declaration": "Cases.a copy put back reads the log's feed again, and brings each find once"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n5msa3v3d",
+    "package": "xy6e31",
+    "kind": "requirement",
+    "subject": "xy6e31",
+    "since": "cmxddat6x",
+    "sources": [
+      "cmxddat6x"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:47:53.570Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cmxddat6x",
+    "diff": {
+      "before": {
+        "key": "xy6e31",
+        "parent": "de4wrd",
+        "pos": 6,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/steps`: the steps members take on a question",
+        "why": "Inquiry is already as large as a package is held to, and never reads a step.",
+        "body": "The steps a member or the system takes on a question: what each is, who sees it, what it found, and the waits, dates and costs steps share.",
+        "status": "current"
+      },
+      "after": {
+        "key": "xy6e31",
+        "parent": "de4wrd",
+        "pos": 6,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/steps`: the steps members take on a question",
+        "why": "The packages that hold questions never read a step.",
+        "body": "The steps a member or the system takes on a question: what each is, who sees it, what it found, and the waits, dates and costs steps share.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cmxddat6x",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 640 (a session, under Bob's delegation). Inquiry's family, by its contracts on paper (pull request #591): slice/question-keeping has an entry of its own, the entries say what slice/inquiry, slice/question-reading and slice/citing each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/steps/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  }
+]

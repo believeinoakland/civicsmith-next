@@ -1,0 +1,1015 @@
+[
+  {
+    "id": "nf9yehsb4",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "ybn987",
+    "since": "ceck3fjvy",
+    "sources": [
+      "ceck3fjvy",
+      "cgge8dx1b",
+      "c9np3wkax"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:31:29.455Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "ceck3fjvy",
+    "diff": {
+      "before": {
+        "key": "ybn987",
+        "parent": "1815qk",
+        "pos": 2,
+        "kind": "design",
+        "standing": "settled",
+        "title": "Capture and acquisition are two halves of one intake family of packages",
+        "why": "The two halves together are past any sensible size for a single package, and a package publishes exactly one contract.",
+        "body": "Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of five packages, each with its own contract: on the capture side `intake/fetch`, `intake/capture`, `intake/file-safety` and `intake/sources`; on the other `intake/acquisition`.",
+        "status": "current"
+      },
+      "after": {
+        "key": "ybn987",
+        "parent": "1815qk",
+        "pos": 2,
+        "kind": "design",
+        "standing": "settled",
+        "title": "Capture and acquisition are two halves of one intake family of packages",
+        "why": "The two halves together are past any sensible size for a single package, and a package publishes exactly one contract.",
+        "body": "Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox`, `intake/sources` and `intake/source-parts`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "ceck3fjvy",
+          "reason": "Harvest map §6 items 528 and 529 (Bob, 24 December 2026): the packages over 100 KB are split before the first installation. Fetch's family, by its contracts on paper (pull request #485): the entries say what each package holds, intake/addresses gets one, and the entries they implement are divided as the four contracts cite them. Technical (items 208 and 243): nothing a member meets changes."
+        },
+        {
+          "id": "cgge8dx1b",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        },
+        {
+          "id": "c9np3wkax",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 618 (a session, under Bob's delegation). The family of sources, by its contracts on paper (pull request #552): the entries say what intake/inbox and intake/sources each hold, and which entries each implements; intake/source-parts and found/part-locks, which lock and open the source part of a team's copy (item 556, Bob, 25 December 2026), have entries of their own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/interpretation/CLAUDE.md",
+          "line": 23,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n286kmfyc",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "c25vbg",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "c25vbg",
+        "parent": "ewcafk",
+        "pos": 9,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Formats",
+        "why": "",
+        "body": "How the record knows what a document's bytes are and gets their parts, structure and text: the format entry, the office envelope, CSV and decoding choices, Google Drive documents, and tables and images as addressable content.",
+        "status": "current"
+      },
+      "after": {
+        "key": "c25vbg",
+        "parent": "ewcafk",
+        "pos": 9,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Formats",
+        "why": "",
+        "body": "How the record knows what a document's bytes are and gets their parts, structure and text: the format entry, the office envelope, CSV and decoding choices, Google Drive documents, and tables and images as addressable content.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "n2dsxymen",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "0r6ytc",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "0r6ytc",
+        "parent": "pk6684",
+        "pos": 1,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Indexed units",
+        "why": "",
+        "body": "What one searchable unit of a capture's text is, what is not one, and what a capture says when its units were cut or are missing.",
+        "status": "current"
+      },
+      "after": {
+        "key": "0r6ytc",
+        "parent": "pk6684",
+        "pos": 1,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Indexed units",
+        "why": "",
+        "body": "What one searchable unit of a capture's text is, what is not one, and what a capture says when its units were cut or are missing.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "n3ec45zjm",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "b29evm",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "b29evm",
+        "parent": "3ed1py",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "In a CSV, row 1 is row 1, and a header is a reading, never assumed",
+        "why": "",
+        "body": "In a CSV, row 1 is row 1. A header is a reading and is never assumed.",
+        "status": "current"
+      },
+      "after": {
+        "key": "b29evm",
+        "parent": "3ed1py",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "In a CSV, row 1 is row 1, and a header is a reading, never assumed",
+        "why": "",
+        "body": "In a CSV, row 1 is row 1. A header is a reading and is never assumed.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/interpretation/CLAUDE.md",
+          "line": 26,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n3y8gyrc7",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "6x5p7p",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "6x5p7p",
+        "parent": "0r6ytc",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A unit or capture indexed only up to a bound says it was cut, and by which bound",
+        "why": "",
+        "body": "A unit or a capture indexed only up to a bound says it was cut, and says which bound: too large, or too many pieces.",
+        "status": "current"
+      },
+      "after": {
+        "key": "6x5p7p",
+        "parent": "0r6ytc",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A unit or capture indexed only up to a bound says it was cut, and by which bound",
+        "why": "",
+        "body": "A unit or a capture indexed only up to a bound says it was cut, and says which bound: too large, or too many pieces.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/interpretation/CLAUDE.md",
+          "line": 21,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n7ew9xpbm",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "dnts7c",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "dnts7c",
+        "parent": "jkqy0s",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "The envelope is extracted and kept apart from the body, and a formula is held beside its cached value",
+        "why": "",
+        "body": "The envelope is extracted and kept apart from the body. A formula is held beside its cached value, and the record says which is which.",
+        "status": "current"
+      },
+      "after": {
+        "key": "dnts7c",
+        "parent": "jkqy0s",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "The envelope is extracted and kept apart from the body, and a formula is held beside its cached value",
+        "why": "",
+        "body": "The envelope is extracted and kept apart from the body. A formula is held beside its cached value, and the record says which is which.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/interpretation/CLAUDE.md",
+          "line": 33,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n7j5zk36k",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "mnhdeq",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "mnhdeq",
+        "parent": "3ed1py",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Where an encoding is undetermined, the grid is kept and only the cells holding an undecodable byte are undetermined",
+        "why": "",
+        "body": "Where an encoding is undetermined, the grid is kept and only the cells that hold an undecodable byte are undetermined, each named by its address with no text.",
+        "status": "current"
+      },
+      "after": {
+        "key": "mnhdeq",
+        "parent": "3ed1py",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Where an encoding is undetermined, the grid is kept and only the cells holding an undecodable byte are undetermined",
+        "why": "",
+        "body": "Where an encoding is undetermined, the grid is kept and only the cells that hold an undecodable byte are undetermined, each named by its address with no text.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/interpretation/CLAUDE.md",
+          "line": 36,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n9xgr4svz",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "syd3dk",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "syd3dk",
+        "parent": "da01nk",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A reading, its state and its first batch land together, and until the last batch its state says how far it has got",
+        "why": "A large document's text cannot land in one transaction, and a reading must never look whole before it is.",
+        "body": "A first reading lands as it is read. A whole reading made again waits beside the held one and takes its place in one step once it is complete; if it fails, the held one stays. The reading, its state and its first batch of text land in one transaction, and each later batch in one of its own. Until the last batch has landed, the state says how far the reading has got. What the earlier reading wrote of references, terms and the source of its text is removed, so a revised reader never leaves a stale reference behind, and no record of a text source is written for an absent or malformed chain.",
+        "status": "current"
+      },
+      "after": {
+        "key": "syd3dk",
+        "parent": "da01nk",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A reading, its state and its first batch land together, and until the last batch its state says how far it has got",
+        "why": "A large document's text cannot land in one transaction, and a reading must never look whole before it is.",
+        "body": "A first reading lands as it is read. A whole reading made again waits beside the held one and takes its place in one step once it is complete; if it fails, the held one stays. The reading, its state and its first batch of text land in one transaction, and each later batch in one of its own. Until the last batch has landed, the state says how far the reading has got. What the earlier reading wrote of references, terms and the source of its text is removed, so a revised reader never leaves a stale reference behind, and no record of a text source is written for an absent or malformed chain.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/interpretation/CLAUDE.md",
+          "line": 19,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n9z39cw1c",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "t9nges",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "t9nges",
+        "parent": "k45v2e",
+        "pos": 7,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Text the AI read from a picture of a page is graded undetermined until its accuracy is measured",
+        "why": "A reading whose accuracy is unknown cannot carry a grade it has not earned.",
+        "body": "Text the AI read from a picture of a page is graded \"undetermined\" until its accuracy is measured. A member who checks a passage against the page may confirm it.",
+        "status": "current"
+      },
+      "after": {
+        "key": "t9nges",
+        "parent": "k45v2e",
+        "pos": 7,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Text the AI read from a picture of a page is graded undetermined until its accuracy is measured",
+        "why": "A reading whose accuracy is unknown cannot carry a grade it has not earned.",
+        "body": "Text the AI read from a picture of a page is graded \"undetermined\" until its accuracy is measured. A member who checks a passage against the page may confirm it.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "na3v7dy9v",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "62xrte",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "62xrte",
+        "parent": "da01nk",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A reading a caller carries in is the caller's assertion, with the caller's standing",
+        "why": "A copy vouches only for the readings it composed itself.",
+        "body": "A reading that a caller carries in, and that this copy did not compose, is recorded as the caller's assertion, not as a reading of this copy's. Its standing is the caller's standing. The caller may justify it with details, for example a recorded interview with an authority, and these are recorded with it.",
+        "status": "current"
+      },
+      "after": {
+        "key": "62xrte",
+        "parent": "da01nk",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A reading a caller carries in is the caller's assertion, with the caller's standing",
+        "why": "A copy vouches only for the readings it composed itself.",
+        "body": "A reading that a caller carries in, and that this copy did not compose, is recorded as the caller's assertion, not as a reading of this copy's. Its standing is the caller's standing. The caller may justify it with details, for example a recorded interview with an authority, and these are recorded with it.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/interpretation/CLAUDE.md",
+          "line": 18,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ncg7yh7c5",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "y8tgfr",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "y8tgfr",
+        "parent": "0vvzgb",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription",
+        "why": "",
+        "body": "An AI step names its function and its version. Text an AI cleaned or normalized is a further derivation: it weakens, never raises a cap, and is not a transcription.",
+        "status": "current"
+      },
+      "after": {
+        "key": "y8tgfr",
+        "parent": "0vvzgb",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription",
+        "why": "",
+        "body": "An AI step names its function and its version. Text an AI cleaned or normalized is a further derivation: it weakens, never raises a cap, and is not a transcription.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/interpretation/CLAUDE.md",
+          "line": 22,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ncrrwb9n9",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "e4cfh9",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "e4cfh9",
+        "parent": "ewcafk",
+        "pos": 10,
+        "kind": "group",
+        "standing": "settled",
+        "title": "The tiers that produce text",
+        "why": "A scan read as if it were the publisher's text is one of the ways the record claims more than it holds.",
+        "body": "Where text is produced: the three tiers, how their output merges page by page, and the OCR worker and re-reading. The architecture's tiers are another sense of the word. How the text was produced is written out in its chain, under Content › The text chain.",
+        "status": "current"
+      },
+      "after": {
+        "key": "e4cfh9",
+        "parent": "ewcafk",
+        "pos": 10,
+        "kind": "group",
+        "standing": "settled",
+        "title": "The tiers that produce text",
+        "why": "A scan read as if it were the publisher's text is one of the ways the record claims more than it holds.",
+        "body": "Where text is produced: the three tiers, how their output merges page by page, and the OCR worker and re-reading. The architecture's tiers are another sense of the word. How the text was produced is written out in its chain, under Content › The text chain.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nj190f7e7",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "s4czbj",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "s4czbj",
+        "parent": "evj2v6",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "provisional",
+        "title": "A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine",
+        "why": "",
+        "body": "A re-read writes a new chain, marks content that rested on the old chain as stale without moving it, and records who asked, when and under which engine.",
+        "status": "current"
+      },
+      "after": {
+        "key": "s4czbj",
+        "parent": "evj2v6",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "provisional",
+        "title": "A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine",
+        "why": "",
+        "body": "A re-read writes a new chain, marks content that rested on the old chain as stale without moving it, and records who asked, when and under which engine.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/interpretation/CLAUDE.md",
+          "line": 17,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nmqdxgxfq",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "m7p351",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "m7p351",
+        "parent": "xv5ggx",
+        "pos": 12,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A spreadsheet's date cells are read as dates, with the stored number kept beside",
+        "why": "A date stored as a serial number means nothing to a reader; keeping the number beside it keeps the reading faithful to the file.",
+        "body": "A spreadsheet's date cells are typed as dates when the file is read, and the original stored number is kept beside each.",
+        "status": "current"
+      },
+      "after": {
+        "key": "m7p351",
+        "parent": "xv5ggx",
+        "pos": 12,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A spreadsheet's date cells are read as dates, with the stored number kept beside",
+        "why": "A date stored as a serial number means nothing to a reader; keeping the number beside it keeps the reading faithful to the file.",
+        "body": "A spreadsheet's date cells are typed as dates when the file is read, and the original stored number is kept beside each.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/interpretation/CLAUDE.md",
+          "line": 20,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "np3hc0qhv",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "pgnakq",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "pgnakq",
+        "parent": "2aqnzs",
+        "pos": 5,
+        "kind": "group",
+        "standing": "settled",
+        "title": "The text chain",
+        "why": "",
+        "body": "How the text at an extent was produced, written out as its ordered steps; the cap those steps support; what a chain covers and what it never does; and calibration, the dated measurement a step's fidelity rests on. How text is produced from bytes belongs to document profile and extraction; this holds what decides what a piece of content may claim.",
+        "status": "current"
+      },
+      "after": {
+        "key": "pgnakq",
+        "parent": "2aqnzs",
+        "pos": 5,
+        "kind": "group",
+        "standing": "settled",
+        "title": "The text chain",
+        "why": "",
+        "body": "How the text at an extent was produced, written out as its ordered steps; the cap those steps support; what a chain covers and what it never does; and calibration, the dated measurement a step's fidelity rests on. How text is produced from bytes belongs to document profile and extraction; this holds what decides what a piece of content may claim.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "npjxhbwzj",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "ka4v3v",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "ka4v3v",
+        "parent": "2qxcps",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "provisional",
+        "title": "Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's",
+        "why": "",
+        "body": "Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's, with no claim about its structure.",
+        "status": "current"
+      },
+      "after": {
+        "key": "ka4v3v",
+        "parent": "2qxcps",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "provisional",
+        "title": "Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's",
+        "why": "",
+        "body": "Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's, with no claim about its structure.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/interpretation/CLAUDE.md",
+          "line": 35,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nt8deptd8",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "da01nk",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "da01nk",
+        "parent": "ewcafk",
+        "pos": 11,
+        "kind": "group",
+        "standing": "settled",
+        "title": "What a reading records, and how it is persisted",
+        "why": "",
+        "body": "What a reading records about how its text was produced, how the current reading is persisted, and the states an extent count can take. That every distinct reading is kept, that a different re-read is attributed, and that provenance never recorded is never inferred are under Content › Readings, and reading every document whole.",
+        "status": "current"
+      },
+      "after": {
+        "key": "da01nk",
+        "parent": "ewcafk",
+        "pos": 11,
+        "kind": "group",
+        "standing": "settled",
+        "title": "What a reading records, and how it is persisted",
+        "why": "",
+        "body": "What a reading records about how its text was produced, how the current reading is persisted, and the states an extent count can take. That every distinct reading is kept, that a different re-read is attributed, and that provenance never recorded is never inferred are under Content › Readings, and reading every document whole.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nx6bshbqg",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "ecaq8q",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "ecaq8q",
+        "parent": "ywmjnp",
+        "pos": 5,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`intake/interpretation`: what a document's text means",
+        "why": "Together with `intake/acquisition` it passes the size that a contract is held to.",
+        "body": "What the reader of a document's kind found in its text, and the words by which names are found; which parts were interpreted, and for whom; what is proposed from them; the readings that members state; and the comparison of two captures. The text itself is held by `intake/text`. Until `intake/acquisition` is split, this package only passes on items of that one, and implements the same entries.",
+        "status": "current"
+      },
+      "after": {
+        "key": "ecaq8q",
+        "parent": "ywmjnp",
+        "pos": 5,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`intake/interpretation`: what a document's text means",
+        "why": "Together with `intake/acquisition` it passes the size that a contract is held to.",
+        "body": "What the reader of a document's kind found in its text, and the words by which names are found; which parts were interpreted, and for whom; what is proposed from them; the readings that members state; and the comparison of two captures. That not all content is interpreted is stated in its contract as a choice. The text itself is held by `intake/text`. What only `intake/acquisition` knows, it asks through one slot.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/interpretation/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nyk9znq5d",
+    "package": "ecaq8q",
+    "kind": "requirement",
+    "subject": "r90enf",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "r90enf",
+        "parent": "p3zq2a",
+        "pos": 11,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A region read below the floor is undetermined, and its text is discarded",
+        "why": "",
+        "body": "A region read below the floor is undetermined. Its text is discarded: not kept beside a flag, and not indexed.",
+        "status": "current"
+      },
+      "after": {
+        "key": "r90enf",
+        "parent": "p3zq2a",
+        "pos": 11,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A region read below the floor is undetermined, and its text is discarded",
+        "why": "",
+        "body": "A region read below the floor is undetermined. Its text is discarded: not kept beside a flag, and not indexed. Until a floor is measured there is none: what an engine read above the legibility limit is kept, shown and labeled.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  }
+]

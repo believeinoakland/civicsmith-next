@@ -17,7 +17,7 @@ def reflow_block(block):
     for l in lines:
         l=l.rstrip()
         if l.strip()=='' : cur=None; paras.append(('blank','')) ; continue
-        if l.startswith('|'): paras.append(('raw',l)); cur=None; continue
+        if l.strip().startswith('|'): paras.append(('raw',l.strip())); cur=None; continue
         if re.match(r'(- |  \w)',l) and not l.startswith('   '): cur=['li',l.strip()]; paras.append(cur); continue
         if cur is None: cur=['p',l.strip()]; paras.append(cur)
         else: cur[1]+=' '+l.strip()
@@ -31,7 +31,7 @@ def reflow_block(block):
         if k=='raw': out.append(t); continue
         out+=textwrap.wrap(t,W-len(ind)-4,subsequent_indent='  ' if k=='li' else '',break_long_words=False,break_on_hyphens=False)
     r=[f'{ind}/** {out[0]}']+[(f'{ind} *  {l}' if l else f'{ind} *') for l in out[1:]]
-    if len(r[-1])+3<=W and not out[-1].startswith('|'): r[-1]+=' */'
+    if out[-1].startswith('|') or len(r[-1])+3<=W: r[-1]+=' */'
     else:
         # carry the last word down, so that the end stands within the width
         h,_,t=r[-1].rpartition(' '); r[-1]=h; r.append(f'{ind} *  {t} */')
@@ -55,7 +55,7 @@ def item(name,paper):
         for old,new,why in EDIT[name]:
             if old is None: t=new.strip('\n')
             else:
-                flat=re.sub(r'\n *\*  ',' ',t)
+                flat=re.sub(r'(?<![|*])\n *\*  (?!\|)',' ',t)
                 assert flat.count(old)==1,(name,old,flat.count(old)); t=flat.replace(old,new)
             changes.append((name,why))
         t=canon(reflow(t))
