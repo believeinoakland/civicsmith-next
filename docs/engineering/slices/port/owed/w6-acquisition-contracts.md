@@ -4,11 +4,13 @@ The papers are [`intake-text.ts`](../../splits/contracts/intake-text.ts), [`inta
 
 | Paper | Formatted | Bound | Checkers |
 |---|---|---|---|
-| `intake-text.ts` | 87,444 | 89,522 | two |
-| `intake-interpretation.ts` | 76,295 | 78,396 | two |
-| `intake-acquisition.ts` | 64,869 | 66,310 | one |
+| `intake-text.ts` | 87,741 | 89,819 | two |
+| `intake-interpretation.ts` | 77,986 | 80,087 | two |
+| `intake-acquisition.ts` | 66,088 | 67,529 | one |
 
-Each of the 206 items of the source stands in exactly one paper, 178 with their words unchanged but for the handle and the package an item is said to be of. Two moved down from where the drawing has them (`NothingReads`, `TextLookStands`, now `intake/text`'s, which both pieces above use), and `TextLookDetail` is divided (`KindLookDetail` is interpretation's). 53 items are new. The landing takes 20,300 bytes and not the drawing's 9,000, so `intake/text` stands under 500 bytes below the 90,000 past which a contract is cut again: whatever is added to it later is measured first.
+A fourth, [`intake-file-safety.ts`](../../splits/contracts/intake-file-safety.ts), holds only what the contract of `intake/file-safety` gains first.
+
+Each of the 206 items of the source stands in exactly one paper, 170 with their words unchanged but for the handle and the package an item is said to be of. Two moved down from where the drawing has them (`NothingReads`, `TextLookStands`, now `intake/text`'s, which both pieces above use), and `TextLookDetail` is divided (`KindLookDetail` is interpretation's). 53 items are new. The landing takes 20,300 bytes and not the drawing's 9,000, so `intake/text` stands under 200 bytes below the 90,000 past which a contract is cut again: whatever is added to it later is measured first.
 
 What stands under "Met" holds on `main` once the code has landed.
 
@@ -30,39 +32,10 @@ On paper, for the units that write the code to make true:
 
 ## Owed by others
 
-- `intake/file-safety`: **whether stored bytes are still those captured is its fact alone.** Its contract says so already (`file_altered`, "as the last to read it whole found"), it can withdraw a file in the commit that finds it, and all that cites the document learns of it by its feed; the held branch kept a second answer. **A job of its own, that lands before the code of this family, checked blind.** Measured with it, bound, the contract stands at 98,955 bytes of the 100,000: nothing more goes in without a cut. Read against the whole contract: no other item changes, `FileUse` neither. The items, after `useChangesAfter`:
-
-```ts
-// ---- whether stored bytes are still those captured ----
-
-/** Whether a file's stored bytes are those captured, as reading all of them says: they are; they are not; or they are
- *  still being read. */
-// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
-export type BytesJudged = "captured" | "altered" | "under_way";
-/** Takes the handle, the call's context, a document and one of its files (`null` for its capture) that a worker said is
- *  not the bytes captured, and judges that by reading the stored file whole; or refuses. Where it is not, the file is
- *  held for `file_altered` before this answers, in a commit that does all a withdrawal does (`useChangesAfter`). Where it
- *  is, nothing is written. One too large for this call, or that another call reads, is `under_way`, and `file-scan`
- *  ends it. Asked again within an hour of an answer it gives that one, so whoever waits asks again. */
-// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
-// canon:tnxf4b — The removal of cited material is never silent
-export const judgeBytes: (
-  safety: FileSafety,
-  ctx: CallContext,
-  document: Id<string>,
-  file: Sha256Hex | null,
-) => Promise<Outcome<BytesJudged, DocumentUnknown | FileUnknown | FileAbsent | FilesUnavailable>> = judgeBytesImpl;
-/** Takes the handle, a document and one of its files, and returns the instant at which its bytes were last found to be
- *  those captured after they had been found altered, `null` where they never were. What was read of the file before then
- *  may be of other bytes, and whoever keeps it gives it no more. Internal: it applies no sight. */
-export const soundSince: (safety: FileSafety, document: Id<string>, file: Sha256Hex | null) => Instant | null =
-  soundSinceImpl;
-```
-
-  With them, in the comment on `startFileSafety`, after "and does both again each week, a safe copy's scan too": ", and each day of a file held for `file_altered`, until it is the captured one again."
-- `intake/captured-files`: how altered bytes are put back. Its contract, and the papers of capture's family, say only that a file whose parts did not make its digest as it was taken in (`FileArrived.sound`) is put again from the next arrival of the same bytes. Of one that was sound and altered since in storage they say nothing, and "the same bytes kept again are kept once", so that bringing the file again mends nothing and a member is told to tell an administrator. *Should stand:* one that `intake/file-safety` holds for `file_altered` is put again from the next arrival too; the package has that answer by `registerFileUse`. The code of this family doesn't wait for it.
+- `intake/file-safety`: **whether stored bytes are still those captured is its fact alone.** Its contract says so already (`file_altered`, "as the last to read it whole found"), it can withdraw a file in the commit that finds it, and all that cites the document learns of it by its feed; the held branch kept a second answer. **A job of its own, that lands before the code of this family, checked blind.** Measured with it, bound, the contract stands at 98,984 bytes of the 100,000: nothing more goes in without a cut. Read against the whole contract: no other item changes, `FileUse` neither. The items, and the daily look that the comment on `startFileSafety` gains, are in [`intake-file-safety.ts`](../../splits/contracts/intake-file-safety.ts). `judgeBytes` keeps no answer for a while: it is asked with the instant of the worker's word, and only a reading begun since then answers it, so that neither a file altered later nor one found sound again is told wrongly.
+- `intake/captured-files`: how altered bytes are put back (`nzb7vvby1`, raised by this unit). Its contract, and the papers of capture's family, say only that a file whose parts did not make its digest as it was taken in (`FileArrived.sound`) is put again from the next arrival of the same bytes. Of one that was sound and altered since in storage they say nothing, and "the same bytes kept again are kept once", so that bringing the file again mends nothing and a member is told to tell an administrator. *Should stand:* one that `intake/file-safety` holds for `file_altered` is put again from the next arrival too; the package has that answer by `registerFileUse`. The code of this family doesn't wait for it.
 - `found/reading`: a page of an unencrypted PDF that the PDF worker failed on is told as settled (`nc94tqyb9`, raised by this unit). Doesn't wait.
-- `found/reading`: a letter for a transcribed page whose model is calibrated: `ReadPart` gives a model none. Until it does, such a text stays undetermined though measured (`t9nges`, `bfr9fv`). Needed before `slice/assistant` fills `registerTranscriber`; doesn't wait.
+- `found/reading`: a letter for a transcribed page whose model is calibrated: `ReadPart` gives a model none (`ne0rqxjts`, raised by this unit). `recordCalibration` promises it (`t9nges`, `bfr9fv`), and it must land before `slice/assistant` fills `registerTranscriber`; until then no page is transcribed, so nothing is without its letter. The code of this family doesn't wait.
 - `found/reading`: `TranscriberAnswer` names one model for all its pages, so a page another model answered for is dropped though it may have been paid for. `transcribePages` tells members so. A limit; doesn't wait.
 - `found/readers-civic`: a roster's name keeps the comma that sets off its title, "Bo Birch," (`nwnserc6t`, raised by this unit, run on `main`). Doesn't wait.
 - `found/formats`: which of several pictures stands where in an office file; until then every place is listed as unread till all have words (`unreadOf`). A limit; doesn't wait.
@@ -82,7 +55,7 @@ export const soundSince: (safety: FileSafety, document: Id<string>, file: Sha256
 - `slice/case-preparation`, a contract alone: its start names `Acquiring`; which handle it needs is seen when it is written.
 - `slice/registers`, `slice/projects`, `slice/assistant`, `ui/document`, `ui/find`, `ui/subjects`: no handle, and no import changes. `slice/assistant`'s transcriber answers `TranscriptionQuote`; it has a contract alone.
 - `app/plane`: `startText`, `startInterpretation`, `startAcquisition`, in this order, after file safety and the log of looks; `landing` and `kinds` go to `startAcquisition` and to nobody else. `ocr` of `startText` is whether the copy has that worker. `work`, bound with `READING_WORK`, and `view` go to interpretation; `items` stays. The three packages in `forgetters`, `INTERPRETATION_PACKAGE`, `ACQUISITION_PACKAGE`, `TEXT_PACKAGE` in this order; three declarations and three readings; the rebuilds of text, interpretation and acquisition, in this order. `registerTextReader`, `registerRegisterFiles` and `captureAsked` take `text`; `registerPurposeWords` takes `interpreting`.
-- `edge/words`: the acts and refusals of the first two under their own packages; the code `under_way` of `Stalled`; the words of `TranscriptionQuote`. No act is new.
+- `edge/words`: the acts and refusals of the first two under their own packages; the code `under_way` of `Stalled`; the words of `TranscriptionQuote`. No act is new. The words of `phone_in_text` and `street_address_in_text` must hold for any thing, a cell and a cleaned text, not for a person's name alone.
 - `ui/document`: what a transcription costs, from `quote`.
 - `slice/restore`: its test's list of what is kept gets the new packages' declarations and readings.
 - `tools/template`: its README names `acquiringOf`'s new home.
@@ -93,6 +66,8 @@ export const soundSince: (safety: FileSafety, document: Id<string>, file: Sha256
 - `slice/find`: `contentRead` of `intake/interpretation` refuses `text_waiting` until the first reading ended, and `text_not_read` for a register's file: not yet known, never nothing found. **On the day:** seen to in the third job below, which can come first, since `main`'s contract has both codes.
 - `slice/find`: where pages are read again in place, `current` names a new reading of which most units are held already (`TextIndex` of `intake/text`): they must stay found. **On the day:** the same job.
 - `slice/content`: `ReadingChanged` of `intake/text` may name one reading before and now, with another chain and pages: it must go by the chain and the pages, not by the id. **On the day:** the second job.
+- `slice/content`: `now` of `ReadingChanged` is `null` where a text was cleared: it marks what was cited from it then, and the next reading comes with no `before`. **On the day:** the second job.
+- `slice/following`, `slice/operations`, `slice/inquiry`: `readingsAfter` tells of a text cleared, as of one refused whole (`reading` is `null`). Nothing.
 - `slice/content`, `slice/find`, `slice/contradiction`: read `PassageText.read`: that a place holds no text is said only of one `whole` without `parts`; of `not_read`, that it was not read; of `in_part`, that more may be missing. After the landing, since the field isn't on `main`; until then they say what they say today.
 - `slice/find`, `slice/content`: don't say that words show because `hidden` is `false`. After.
 - `slice/find`: the fact `leftOut` may stand in any thing named, `phone` alone in an agenda, minutes or a report, and a key may be `null`. After; nothing breaks meanwhile.
@@ -102,8 +77,8 @@ export const soundSince: (safety: FileSafety, document: Id<string>, file: Sha256
 
 **For the coordinator, the plan of the splits:**
 
-- `splits/ORDER.md`, the row of wave 6: 1 + 3 + 6, one job in `intake/file-safety` and five for users; under "Contract first", with the landing, "`judgeBytes` of `intake/file-safety`". "What each wave makes stale": after `acquisition`, those named above. "The likeliest to be compacted": contracts of `text` 90, `interpretation` 78, `acquisition` 66.
-- `splits/README.md`, the row of acquisition: `text` 87 (90 bound), `interpretation` 76 (78), `acquisition` 65 (66).
+- `splits/ORDER.md`, the row of wave 6: 1 + 3 + 6, one job in `intake/file-safety` and five for users; under "Contract first", with the landing, "`judgeBytes` of `intake/file-safety`". "What each wave makes stale": after `acquisition`, those named above. "The likeliest to be compacted": contracts of `text` 90, `interpretation` 80, `acquisition` 68.
+- `splits/README.md`, the row of acquisition: `text` 88 (90 bound), `interpretation` 78 (80), `acquisition` 66 (68).
 - `splits/acquisition.md`, at its head: "The contracts are in `contracts/`. That bytes were altered is `intake/file-safety`'s to say, and not `text`'s; the one slot also answers the order of work; `NothingReads` and `TextLookStands` stand in `text`: see [`w6-acquisition-contracts.md`](../port/owed/w6-acquisition-contracts.md)."
 
 ## Owes
@@ -113,11 +88,11 @@ For whoever writes the code. Each piece is written from its paper alone.
 - **No further cut.** Calibration (11,000 bytes, 27 KB of source) could stand lowest and end the slot, but `recordCalibration` answers how many documents rest on a worse one, which only the top piece knows: one slot would go and another come, and the landing would change six packages, one over the five of item 489. Proposals and stated readings (19,000 and 48) would halve no fact but make `documentsNaming` ask two packages. No paper passes 90,000.
 - `intake/text`: depends on `found/formats`, `passages`, `reading`, `text-chain`; `intake/capture` (`arrivalsOf`, `documentFacts`), `intake/withholding`, `intake/file-safety` (`useOf`, `useReader`, `soundSince`); `slice/looks` (types); `substrate/ties` (a type); `kernel/authority`, `grammar`, `ops`, `record`, `store`. No consumer, no items, no work. Its two tables of states stand at the head of the landing: one test walks each.
 - `intake/text`, what is missing is one function over what landed, asked with a place or with none; `unreadOf`, `TextComplete`, `TextHeld`, `PassageText.read`, `lookedFor`, `textReader` and `PageStands` all read it.
-- `intake/interpretation`: depends besides on `found/jurisdictions`, `recognisers`, `readers-civic`, `runtime-limits`; `intake/review` (`heldDocuments`, `linksOf` through `call`), `intake/text`; `slice/looks`; `substrate/entities`, `ties`, `time`; `kernel/scheduler`, `work`. Consumers `part-asked`, `agenda-files`. What was found is kept with the reading it was found in, by which it is seen that it was found before a text was cleared.
-- `intake/interpretation`, telephone numbers and streets are left out in one place, as what a reader found is landed, before the words that names are found by are made; which kinds of document keep streets is one list there.
+- `intake/interpretation`: depends besides on `found/jurisdictions`, `recognisers`, `readers-civic`, `runtime-limits`; `intake/review` (`heldDocuments`, `linksOf` through `call`), `intake/text`; `slice/looks`; `substrate/entities`, `ties`, `time`; `kernel/scheduler`, `work`. Consumers `part-asked`, for what somebody waits for, and `part-again`, for what waits again by itself. What was found is kept with the reading it was found in, by which it is seen that it was found before a text was cleared.
+- `intake/interpretation`, telephone numbers and streets are left out in one place, as what a reader found is landed, before the words that names are found by are made; which kinds of document keep streets is one list there, and what is proposed or stated of a document is refused by the same function (`NamesRefused`).
 - `intake/acquisition`: depends besides on `fleet/pdf-worker`, `ocr-worker`; `found/formats-container`, `formats-pdf`, `images`; both pieces below; `slice/ai-catalog` (types); `kernel/notice`, `scheduler`. Consumers `text-reading`, `text-asked`, `text-calibration`. Which calibration a reading rests on it writes from the chain as each lands.
-- **`AcquisitionStart`, field by field.** `store`, `ops`, `record`, `clock`, `randomness`: each its own. `capturing`, `safety`: the three. `withholding`: the three, for the forgetters. `reviewing`: interpretation, acquisition. `looks`: interpretation, acquisition. `pdf`, `ocr`, `build`, `items`, `position`: acquisition, which gives `build` as it begins a reading; text is told only whether there is an OCR worker. `scheduler`, `contribute`: interpretation, acquisition. `work`, `view`: interpretation. No type points upward: what interpretation asks of acquisition is `AboveInterpretation`, registered by `startAcquisition`.
-- The consumer `text-asked` is two, `part-asked` and `text-asked`. Between a part and a reading again that wait together no order holds, and none is needed: a part done from the earlier reading waits again as the later one lands, and what a run found in a reading since replaced isn't written.
+- **`AcquisitionStart`, field by field.** `store`, `ops`, `record`, `clock`, `randomness`: each its own. `capturing`, `safety`: the three. `withholding`: the three, for the forgetters. `reviewing`: interpretation, acquisition. `looks`: interpretation, acquisition. `pdf`, `ocr`, `build`, `items`, `position`: acquisition, which gives `build` as it begins a reading; text is told only whether there is an OCR worker. `scheduler`, `contribute`: interpretation, acquisition. `work`, `view`: interpretation. `interpreting` goes to neither: all that acquisition uses of interpretation takes the hold `kinds`. No type points upward: what interpretation asks of acquisition is `AboveInterpretation`, registered by `startAcquisition`.
+- The consumer `text-asked` is two, `part-asked` and `text-asked`; and what `text-reading` did of parts that wait again is `part-again`'s, out of the way of what somebody waits for. Between a part and a reading again that wait together no order holds, and none is needed: a part done from the earlier reading waits again as the later one lands, and what a run found in a reading since replaced isn't written.
 - *Parts for the writers,* one after another, by the papers' sections. `intake/text`: the landing with its tables and the start (about 90 KB of source); what was not read, where the text stands (70); reading, beside, cites, the slots (60). `intake/interpretation`: kinds, what a document says, the landing (90); parts (110, with the comparison after it if there is room); proposals and stated readings, the comparison (100). `intake/acquisition`: the start, the work and the steps of a reading (110); the large PDFs, pictures and transcription (90); states, requests, calibration, items (95). These are guesses from the drawing's totals.
 - *Halves for the checks.* `intake/text`: the landing and the slots (32,000), and the rest (55,000). `intake/interpretation`: up to and with interpreting a part, and the landing (48,000), and proposals, stated readings and the comparison (24,000). Each checker has the whole paper.
 - Tests: what the held branch's readers found (ORDER.md) is for the checkers alone. The first two pieces are tested on text landed by `intake/text`'s own promises.

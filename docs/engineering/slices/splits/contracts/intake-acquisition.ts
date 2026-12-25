@@ -27,7 +27,7 @@ import type {
   WordsMalformed,
 } from "@civicsmith/intake-capture";
 import type { AsData, FileSafety, HeldWhy, HoldRelease, NextTry } from "@civicsmith/intake-file-safety";
-import type { Interpreting, KindLanding } from "@civicsmith/intake-interpretation";
+import type { KindLanding } from "@civicsmith/intake-interpretation";
 import type { Reviewing } from "@civicsmith/intake-review";
 import type {
   AcquisitionPage,
@@ -116,11 +116,11 @@ export declare const acquisitionRebuild: (acquiring: Acquiring) => OwnerRebuild;
 export type Acquiring = Branded<object, "Acquiring">;
 
 /** What acquisition is given at startup: its store handle; the handles of capture, of what is held and withheld of a
- *  document, of file safety and of the log of looks; those of text and interpretation, each with the hold by which a
- *  reading is landed there, which no other package is given; the clients of the PDF worker and the OCR worker, each
- *  `null` where the team's copy has none; this program's build, `null` where its deployment states none; its holds on
- *  ops, the record, the scheduler and the catalog of items, the last bound with `ACQUISITION_ITEMS`; the readers of the
- *  contribute capability and of a member's place in a project; the clock and the randomness. */
+ *  document, of file safety, of the log of looks and of text; the two holds by which a reading is landed in
+ *  `intake/text` and `intake/interpretation`, which no other package is given; the clients of the PDF worker and the
+ *  OCR worker, each `null` where the team's copy has none; this program's build, `null` where its deployment states
+ *  none; its holds on ops, the record, the scheduler and the catalog of items, the last bound with `ACQUISITION_ITEMS`;
+ *  the readers of the contribute capability and of a member's place in a project; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export type AcquisitionStart = {
@@ -132,7 +132,6 @@ export type AcquisitionStart = {
   readonly looks: Looks;
   readonly text: TextKeeping;
   readonly landing: TextLanding;
-  readonly interpreting: Interpreting;
   readonly kinds: KindLanding;
   readonly pdf: PdfWorker | null;
   readonly ocr: OcrClient | null;
@@ -180,24 +179,30 @@ export type AcquisitionStart = {
  *  such an end (`transcribePages`). A worker that does not answer is waited for once, not page by page. What a finished
  *  reading still owes is read only when a member asks.
  *
- *  A worker's answer that the file is not the bytes captured is put to `judgeBytes` of `intake/file-safety`, which
- *  alone judges and keeps it. Where they are the captured ones, the worker erred, and the step is tried again as any
- *  that may pass; while they are being judged the reading stands still, and no try is counted. Where they are not, the
- *  document is out of use from that answer on (`file_altered`), its text is cleared (`voidText` of `intake/text`,
- *  `voidKind` of `intake/interpretation`), as it is after file safety found the same by itself; and once it is in use
- *  again it is read from its start, for nobody can tell which bytes were read before. What a member had an engine or a
- *  model read of it is asked for again. A request to read all of it or some of its pages again, that was open, goes on
- *  as one for the whole of it, and whoever asked for pictures beside its text, or for a transcription, is told that it
- *  stopped short.
+ *  A worker's answer that the file is not the bytes captured is put, with its instant, to `judgeBytes` of
+ *  `intake/file-safety`, which alone judges and keeps it. Where they are the captured ones, the worker erred, and the
+ *  step is tried again as any that may pass; while they are being judged the reading stands still, and no try is
+ *  counted. Where they are not, the document is out of use from that answer on (`file_altered`), its text is cleared
+ *  (`voidText` of `intake/text`, `voidKind` of `intake/interpretation`), as it is after file safety found the same by
+ *  itself. That package reads such a file again each day until it is the captured one (`startFileSafety` of
+ *  `intake/file-safety`); and once the document is in use again it is read from its start, for nobody can tell which
+ *  bytes were read before. Whether it is, is asked in the commit that clears it too, so that one back by then is not
+ *  left waiting for a change that has passed. What a member had an engine or a model read of it is asked for again. A
+ *  request to read all of it or some of its pages again, that was open, goes on as one for the whole of it, and whoever
+ *  asked for pictures beside its text, or for a transcription, is told that it stopped short.
  *
- *  A piece of a reading lands in one transaction of this package's, which asks whether the reading may still land,
- *  lands it (`landPiece` of `intake/text`) and moves this package's row; a piece landed twice is one. A reading ends in
- *  one too: the reader of its kind has run before it (`bodyText` of `intake/text`, then `readAsKind` of
- *  `intake/interpretation`), and in it `endBody` of `intake/text` ends the text, `landKind` of `intake/interpretation`
- *  lands what was found where that text is the one told now, `stateContentHash` of `intake/capture` states the digest
- *  of the document's text, or of the table a delimited file or a workbook holds, and the row goes. A picture's words
- *  land with `followPicture` of `intake/interpretation`, and a document's text is cleared with what was found in it,
- *  each likewise in one.
+ *  Whatever lands does so in a transaction of this package's that asks first whether its row still holds the work,
+ *  under this run's claim: a run that came too late writes nothing. A piece of a reading lands a batch in each
+ *  (`landPiece` of `intake/text`), with the row moved on; one of more than a batch is kept with the ladder's state from
+ *  the first to the last, so that a call that dies between them goes on with the same words and has no engine asked
+ *  again. With a page's words is written which calibration they rest on, from the chain (`calibration`), in place of
+ *  what the page rested on before; it counts while that text is the one told, and goes with it. A reading ends in one
+ *  transaction: the reader of its kind has run before it over the text that will then be the one read (`bodyText` of
+ *  `intake/text`, then `readAsKind` of `intake/interpretation`; neither where the document is refused whole), and in it
+ *  `endBody` of `intake/text` ends the text, `landKind` of `intake/interpretation` lands what was found where `took`
+ *  says that it is newly the one read, `stateContentHash` of `intake/capture` then states the digest of that text, or
+ *  of the table a delimited file or a workbook holds, and the row goes. A picture's words land with `followPicture` of
+ *  `intake/interpretation`, and a document's text is cleared with what was found in it, each likewise in one.
  *
  *  Each consumer takes a claim, which expires by itself, before it begins; and writes what completes a reading last.
  *  Where more is due than a batch, each takes what serves an objective's open gap first, then an aspiration in force,
@@ -914,8 +919,10 @@ export declare const recordCalibration: Op<
 >;
 
 /** Takes an engine, its version and its probe, and turns the engine's measuring on, or off for a `null` probe,
- *  answering how it stands. Until a team does this nothing is owed and nothing wakes for it. Admitted to a session of
- *  a member who holds contribute, at the reversible rung; provisional as `recordCalibration` is. */
+ *  answering how it stands. Turned off, its signals go unanswered and are kept no longer; turned on again it is owed at
+ *  once, or by its last measurement, and never since an instant before that act. Until a team does this nothing is owed
+ *  and nothing wakes for it. Admitted to a session of a member who holds contribute, at the reversible rung;
+ *  provisional as `recordCalibration` is. */
 // canon:aqe6nw — What a consumer costs a team
 // canon:cpp0gx — An engine never probed is due at once; otherwise a probe is due within a fixed interval of the last
 // canon:8arjxb — The capability needed for the provenance and calibration acts
@@ -984,7 +991,9 @@ export declare const restingOnWorse: Op<
 
 /** What an item about a reading says: that it finished, or stopped, with all its text read, in part or refused, and
  *  whether pictures nobody read are among what is missing; and that somebody asked for it, that it took long, or that
- *  it stopped short. */
+ *  it stopped short: a first reading as `ACQUISITION_ITEMS` says; and one asked for that failed, could not take the
+ *  place of the reading held, gave nothing or left what was asked for undone, which how the document then stands does
+ *  not tell. */
 // canon:gfggbf — A reading promises no finishing time: it shows its progress, an estimate marked "about", and a notice when it finishes or stops
 export type ReadingItemCode =
   | "read_whole"

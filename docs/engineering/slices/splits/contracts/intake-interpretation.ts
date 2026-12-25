@@ -179,22 +179,25 @@ export type InterpretationStart = {
  *  root, at startup, after `startText` of `intake/text`; the root gives the hold to `startAcquisition` of
  *  `intake/acquisition` and to nobody else.
  *
- *  `part-asked` interprets the parts that wait, as the table below says, one part at a time of what one member asked for,
- *  so that a long request holds up no other. `agenda-files` follows `useChangesAfter` of `intake/file-safety`: as a
- *  document comes into use, the interpreted agendas with a link to one of its addresses wait again. Each takes a claim,
- *  which expires by itself, before it begins; lands each kind of a part in a transaction of its own; and writes what
- *  completes it last. Where more is due than a batch, each takes first what serves an objective's open gap, then an
- *  aspiration in force (`registerAbove`), then what has waited longest; what has waited longer than a day goes before all
- *  three. One with nothing to do wants no wake. No order holds between a part and a reading again that wait together: a
- *  part interpreted from the earlier reading waits again as the later one lands (`landKind`), so either order ends the
- *  same.
+ *  `part-asked` interprets the parts that wait because somebody opened, cited or asked for them, as the table below
+ *  says, one part at a time of what one member asked for, so that a long request holds up no other. `part-again`
+ *  interprets those that wait again by themselves, so that such a backlog holds up nobody; and it follows
+ *  `useChangesAfter` of `intake/file-safety`: as a document comes into use, the interpreted agendas with a link to one
+ *  of its addresses wait again. A part that somebody then opens, cites or asks for is `part-asked`'s. Each takes a
+ *  claim, which expires by itself, before it begins; lands each kind of a part in a transaction of its own; and writes
+ *  what completes it last. Where more is due than a batch, each takes first what serves an objective's open gap, then
+ *  an aspiration in force (`registerAbove`), then what has waited longest; what has waited longer than a day goes
+ *  before all three. One with nothing to do wants no wake. No order holds between a part and a reading again that wait
+ *  together: a part interpreted from the earlier reading waits again as the later one lands (`landKind`), so either
+ *  order ends the same.
  *
  *  Each run of a kind's reader is given to the log of looks in the transaction that lands what it found, under an
- *  `extraction`, at the meaning level, saying how the text stands (`TextLookStands` of `intake/text`), with the condition
- *  `no_reader` where the kind of document has none; and each attempt to resolve a name, once `substrate/entities` answered
- *  it, under a `derivation`, one that matched nothing too. All are the system's own looks, made in the consumers' calls
- *  and none in a member's. A look at a name tells whoever sees the document that the part naming it was interpreted, and
- *  when. It names no act, member, run or project, and is the same whether a member opened the part, cited it or asked. */
+ *  `extraction`, at the meaning level, saying how the text stands (`TextLookStands` of `intake/text`), with the
+ *  condition `no_reader` where the kind of document has none; and each attempt to resolve a name, once
+ *  `substrate/entities` answered it, under a `derivation`, one that matched nothing too. All are the system's own
+ *  looks, made in the consumers' calls and none in a member's. A look at a name tells whoever sees the document that
+ *  the part naming it was interpreted, and when. It names no act, member, run or project, and is the same whether a
+ *  member opened the part, cited it or asked. */
 // canon:wcnrqy — The frontier is the list of the next repairs
 // canon:arfq6z — What each level's looks record
 // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
@@ -220,8 +223,9 @@ export declare const startInterpretation: (
 // canon:arfq6z — What each level's looks record
 export type KindLookDetail = "content_read" | "name_looked_up";
 
-/** What `intake/acquisition`, which stands above, answers here: whether a program, by its function and version, has a live
- *  calibration, by which alone it may propose a table; and what reading a document serves now, for the order of work. */
+/** What `intake/acquisition`, which stands above, answers here: whether a program, by its function and version, has a
+ *  live calibration, by which alone it may propose a table and have one taken up; and what reading a document serves
+ *  now, for the order of work. */
 // canon:ka4v3v — Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 export type AboveInterpretation = {
@@ -302,8 +306,8 @@ export type KindUntold = "held" | "waiting" | "register_rows" | "no_capture";
  *  each is, or why nothing is told of it, in the order asked, or `null` for one the call may not see or that is not
  *  held; more than that is a defect and throws. It answers the scheduler's own call as it does a member's, for the
  *  packages that watch addresses and for a search by kind or format. What it says of a document changes only as the
- *  document goes into use or out of it, as the first piece of its first reading lands, and as a reading of it ends
- *  (`readingsAfter` of `intake/text`). */
+ *  document goes into use or out of it, as the first piece of its first reading lands, and as a reading of it ends or
+ *  its text is cleared (`readingsAfter` of `intake/text`). */
 // canon:edrfst — A content type declares its monitoring contract, and the stack does not decide it
 // canon:602wa6 — A list whose entries cannot be read falls back to a substance check and says it is degraded
 export declare const kindsTold: (
@@ -325,7 +329,8 @@ export declare const kindsTold: (
  *  tells which, and nothing here marks one as a home. It is left out of what a document of any other kind names, a
  *  staff directory and a roster among them. The label and the facts then lack those words; a key that holds any of them
  *  is `null` and never cut, so one that holds a street stays whole in those three kinds; and the fact `leftOut` lists
- *  what was left out, `phone`, `street_address` or both, in those three `phone` alone.
+ *  what was left out, `phone`, `street_address` or both, in those three `phone` alone. The kind meant is the one whose
+ *  reader found the thing (`type` of `contentOf`), whatever else the document also is.
  *
  *  No word left out is kept here, not to find the thing by either. A name is found by the words left of it, and a thing
  *  in its document by its `places`, which its reader gave over the whole text before anything was left out: whatever
@@ -464,17 +469,24 @@ export declare const documentsNaming: Op<
 //   waiting          the run dies, or a package it asks can't answer now       waiting, one try more; taken up again when
 //                                                                              the claim has expired
 //   waiting          that was its third try                                    not_done (`reader-ended`, or that code)
-//   waiting          the document is read again while a run is at it            waiting; what that run found is not written
+//   waiting          while a run is at it the document is read again, its      waiting; what that run found is not
+//                    text is cleared, or it goes out of use                    written, and no try is counted
 //   waiting          asked for once more                                       waiting; the reason is added, and a run
-//                                                                              under way ends as it began
+//                                                                              under way is done only once it gave its
+//                                                                              dates for that one too
 //   not_done         opened, cited or asked for again                          waiting, no try counted
 //   done             opened, cited or asked for again                          done; a new reason is kept, and its dates
-//                                                                              are given to `substrate/time` for it too
+//                                                                              are owed to `substrate/time` until they
+//                                                                              are given for it too
 //   done, not_done   the document is read again, whole or on pages the part    waiting (`landKind`)
 //                    has, or `voidKind`
 //   done, not_done   of `agenda_files`: a file at one of its links comes into  waiting
 //                    use, or a picture beside the text was read
+//   not_done         `no_text`, at the place of a picture whose words land     waiting
 //   any              the document is expunged, or a team's copy is put back    (none)
+//
+// A run asks anew, before each thing it gives another package and in each commit, whether the document is in use and
+// the reading it read is the one held; and, in the commit that says `done`, for which reasons the part then is.
 //
 // What was drawn stays where it is held through each of these but the last; as a part is done once more, what the new
 // reading no longer gives is marked so (`InterpretedPart`).
@@ -493,11 +505,12 @@ export declare const PART_ASK_ID: IdKind<"PART">;
  *  such a thing in documents of that kind (`no_reader`); some of an agenda's links were not read, or one that may
  *  belong to an item cannot be placed at it, as one that two items may hold or that stands after the last number of a
  *  web page's (`links-unread`), those that can being given all the same; the reader of the document's kind was given
- *  only part of the text (`contentOf`'s `ofPart`), and not all of this part, whose text is over what it takes or is
- *  missing (`text_given_in_part`), what it found being given all the same; the document no longer has that place since
- *  it was read again (`place_gone`); the program ended at every try (`reader-ended`); or the code of the package that
- *  said so. One not done is tried again whenever somebody opens, cites or asks for the part again. While the document
- *  is out of use, or its text was not read, it waits, and until its first reading has ended all but its cells does. */
+ *  only part of the text (`contentOf`'s `ofPart`), and not all of this part, whose text is over what it takes, is
+ *  missing, or is the words read in a picture beside the text (`text_given_in_part`), what it found being given all the
+ *  same; the document no longer has that place since it was read again (`place_gone`); the program ended at every try
+ *  (`reader-ended`); or the code of the package that said so. One not done is tried again whenever somebody opens,
+ *  cites or asks for the part again. While the document is out of use, or its text was not read, it waits, and until
+ *  its first reading has ended all but its cells does. */
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
 // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
 export type InterpretStands =
@@ -859,10 +872,12 @@ export type NamesRefused =
   /** A key is not in the words given, so it is no identifier the document states. */
   // canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
   | "key_not_in_quote"
-  /** A thing of the kind `person` holds, in its key, its label or a fact, what `found/jurisdictions`' `contactFinder`
-   *  reads as a telephone number or a street address, whoever's it is. Neither is taken into the record; the document
-   *  keeps it. A thing of any other kind is not judged, since an office's number and address are nobody's own. The
-   *  quote is the document's and is not judged. */
+  /** A key, a label, a fact, a table's cell or a cleaned text holds what `Named` leaves out: what `found/jurisdictions`'
+   *  `contactFinder` reads as a telephone number, whatever the thing and whoever's it is; or as a street address, in a
+   *  thing of the kind `person`, and anywhere in what is said of a document in whose kind `Named` keeps no street.
+   *  Neither is taken into the record; the document keeps it, and the rest is taken where those words are left out, of
+   *  a cell or a cleaned text too. The quote is the document's and is not judged; no other package is given it as a
+   *  name is resolved, which goes by the key, the label and the place. */
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
   | "phone_in_text"
   | "street_address_in_text";
@@ -1001,10 +1016,11 @@ export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and does what it proposes, the uptake kept: names, a table or a cleaned text
  *  become the member's stated reading, names being then resolved as an interpreted part's are; and parts are
- *  interpreted as though the member had asked (`interpretPart`). It answers what it made. A document read again since
- *  keeps the proposal only where its words stand where they stood; while its text cannot be judged it is refused with
- *  why (`NoText` of `intake/text`), and the proposal waits. Admitted to a session of a member who holds contribute, at
- *  the reversible rung. */
+ *  interpreted as though the member had asked (`interpretPart`). It answers what it made. What a proposal is refused
+ *  for is judged anew, the live calibration of the program that proposed a table included; one refused waits still. A
+ *  document read again since keeps the proposal only where its words stand where they stood; while its text cannot be
+ *  judged it is refused with why (`NoText` of `intake/text`), and the proposal waits. Admitted to a session of a member
+ *  who holds contribute, at the reversible rung. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
 // canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
@@ -1189,10 +1205,10 @@ export declare const judgeKind: (
 /** What a kind's reader found in one text of one document, to be landed with that text and with no other: opaque, and
  *  held in memory alone. */
 export type KindFound = Branded<object, "KindFound">;
-/** Takes the hold, the call's context, a document and its text as it will stand (`bodyText` of `intake/text`), and runs
- *  the reader of its kind over the document's own words, answering what it found, or that it has none, failed or lacks
- *  words, which are findings too. It takes 8,388,608 characters of a text at most, and what it was not given is told
- *  (`ofPart`). It keeps nothing. A program that ended in it is tried again by the caller, as any step is. */
+/** Takes the hold, the call's context, a document and the text that will be the one read (`bodyText` of `intake/text`),
+ *  and runs the reader of its kind over the document's own words, answering what it found, or that it has none, failed
+ *  or lacks words, which are findings too. It takes 8,388,608 characters of a text at most, and what it was not given
+ *  is told (`ofPart`). It keeps nothing. A program that ended in it is tried again by the caller, as any step is. */
 // canon:teq1en — A content type is a recognizer plus three functions: read, assess change, name connections
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
 export declare const readAsKind: (
@@ -1202,11 +1218,11 @@ export declare const readAsKind: (
   text: BodyText,
 ) => Promise<KindFound>;
 
-/** Takes the hold, the open transaction in which `endBody` or `giveUpBody` of `intake/text` answered that the body is the
- *  one told now, the call's context, the document, and what its kind's reader found, `null` where the program ended at
- *  every try (`reader_failed`), and puts it in place of what an earlier text named, with the words names are found by; has
- *  each part interpreted wait again, that lies on `pages`, being those read again, or `null` for all; and records the
- *  look. */
+/** Takes the hold, the open transaction in which `endBody` or `giveUpBody` of `intake/text` answered that a text is
+ *  newly the one read (`took`), the call's context, the document, and what its kind's reader found, `null` where the
+ *  program ended at every try (`reader_failed`, kept with the version that failed), and puts it in place of what an
+ *  earlier text named, with the words names are found by; has each part interpreted wait again, that lies on `pages`,
+ *  as that answer gives them, or `null` for all; and records the look. */
 // canon:syd3dk — A reading, its state and its first batch land together, and until the last batch its state says how far it has got
 export declare const landKind: (
   kinds: KindLanding,
@@ -1217,18 +1233,24 @@ export declare const landKind: (
   pages: readonly number[] | null,
 ) => void;
 
-/** Takes the hold, the open transaction in which a picture's words landed, and the document, and has its interpreted
- *  agendas' files looked at again: words now read may show where a link belongs. */
-export declare const followPicture: (kinds: KindLanding, tx: Transaction, document: Id<string>) => void;
+/** Takes the hold, the open transaction in which a picture's words landed, the document and the picture's place, and
+ *  has its interpreted agendas' files looked at again, since words now read may show where a link belongs, and each
+ *  part at that place that had no text (`no_text`). */
+export declare const followPicture: (
+  kinds: KindLanding,
+  tx: Transaction,
+  document: Id<string>,
+  picture: Extent,
+) => void;
 
 /** Takes the hold, the open transaction in which `voidText` of `intake/text` cleared a document's text, and the document,
  *  and removes what its kind's reader found and the words its names are found by. Its parts wait for a text; proposals,
  *  and what members stated, stay as they are. */
 export declare const voidKind: (kinds: KindLanding, tx: Transaction, document: Id<string>) => void;
 
-/** Takes the hold, the call's context and at most `ACQUISITION_PAGE_MAX` documents (`intake/text`), and returns of each whether
- *  its kind was judged or read by an earlier version of its readers than this program has, or had none and would have one now;
- *  `false` for one of which no text is held. */
+/** Takes the hold, the call's context and at most `ACQUISITION_PAGE_MAX` documents (`intake/text`), and returns of each
+ *  whether its kind was judged, or read or given up in reading, by an earlier version of its readers than this program
+ *  has, or had none and would have one now; `false` for one of which no text is held. */
 // canon:vxxwb2 — A recognizer's version changes whenever its judgment could change
 export declare const kindReadersNewer: (
   kinds: KindLanding,

@@ -232,26 +232,23 @@ export type ChainShown = readonly (AsData<Omit<Step, "extent">> & { readonly ext
 // canon:33jd38 — A document that never reached a text surface carries no chain
 export type NoChain = "never_read" | "no_text";
 
-/** A document's reading as a whole: its id; when it ended and by which build of this program; what the document is; its
- *  title and pages where it has them; its chain, or why there is none; the cap the chain computes, `null` where the
- *  question does not apply; the highest tier that gave text, a floor that says nothing of any one page; whether a
- *  machine read or rewrote any of it, so that it is never shown as the publisher's; the counts of units given, skipped,
- *  owed and lost, and its words; `skipped` counts what the ladder was told was not read, text or not, so it may be
- *  above none where the text is `whole`: how whole it is, `TextComplete` alone says, and never these; how its text was
- *  decoded, with the parts whose own bytes say another encoding, and, for a delimited file, split; how it compares with
- *  the reading before it, `null` for a first; and who asked for it, when and why, `null` for one the system made. Its
- *  chain, cap and tier are those of the document's own text: what was read of a picture beside that text has a chain of
- *  its own (`PictureShown`), and `machineRead` counts it. */
+/** A document's reading as a whole: its id; when it ended, or, while it still lands, when its last batch did, and by
+ *  which build of this program; what the document is; its title and pages where it has them; its chain, or why there is
+ *  none; the cap the chain computes, `null` where the question does not apply; the highest tier that gave text, a floor
+ *  that says nothing of any one page; whether a machine read or rewrote any of it, so that it is never shown as the
+ *  publisher's; the counts of units given, skipped, owed and lost, and its words; `skipped` counts what the ladder was
+ *  told was not read, text or not, so it may be above none where the text is `whole`: how whole it is, `TextComplete`
+ *  alone says, and never these; how its text was decoded, with the parts whose own bytes say another encoding, and, for
+ *  a delimited file, split; how it compares with the reading before it, `null` for a first and until it has ended; and
+ *  who asked for it, when and why, `null` for one the system made. A reading of some pages in place is told so from its
+ *  first words on, over the document as it then stands. Its chain, cap and tier are those of the document's own text:
+ *  what was read of a picture beside that text has a chain of its own (`PictureShown`), and `machineRead` counts it. */
 // canon:wwq7da — Reading
-// canon:7kjcr1 — Reading provenance
 // canon:h12s7h — The cap is computed; a caller never declares it
 // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
 // canon:df2y4r — A question about content with no chain or no cap answers "does not apply"
 // canon:xjzmzk — A reading's document-level tier is a floor, and the chain answers per page
-// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-// canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
 // canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
-// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
 export type ReadingHeld = {
   readonly reading: ReadingId;
   readonly at: Instant;
@@ -522,13 +519,11 @@ export declare const pagesOf: Op<
   "look"
 >;
 
-/** One reading a document has had: its id, when it ended, its build, its chain, how whole it was (`stated`, refused
- *  whole), how it compares with the one before it, who asked for it and why, and the programs and engines it was made
- *  with; an attempt that ended in nothing is among them, with why and with those it was tried with, and took no
- *  reading's place. */
+/** One reading a document has had: its id, when it ended (`ReadingHeld`), its build, its chain, how whole it was
+ *  (`stated`, refused whole), how it compares with the one before it, who asked for it and why, and the programs and
+ *  engines it was made with; an attempt that ended in nothing is among them, with why and with those it was tried with,
+ *  and took no reading's place. */
 // canon:7kjcr1 — Reading provenance
-// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
-// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
 export type ReadingPast = Pick<ReadingHeld, "reading" | "at" | "build" | "chain" | "counts" | "compared" | "asked"> & {
   readonly complete: TextComplete | "stated";
   readonly producers: readonly AsData<PageProducer>[];
@@ -536,14 +531,14 @@ export type ReadingPast = Pick<ReadingHeld, "reading" | "at" | "build" | "chain"
   readonly current: boolean;
 };
 
-/** Takes a document, a position (or `null`) and a limit, and answers every distinct reading it has had, newest first.
- *  The text of a past reading is not kept: a digest of it, by page, says whether it was the same. A reading made before
- *  its provenance was recorded says that it is undetermined. One made of bytes that file safety since found altered
- *  stays among them, no longer current, and the next is compared with none. Reading pictures beside the text makes no
- *  reading of the document, which stays the one it was; who asked for each is told there (`picturesOf`,
- *  `pictureTriesOf`). Admitted to a member's session and to the assistant. */
+/** Takes a document, a position (or `null`) and a limit, and answers every distinct reading it has had, newest first:
+ *  each once it has ended, but one of some pages in place from its first words on, as the current. The text of a past
+ *  reading is not kept: a digest of it, by page, says whether it was the same. A reading made before its provenance was
+ *  recorded says that it is undetermined. One made of bytes that file safety since found altered stays among them, no
+ *  longer current, and the next is compared with none. Reading pictures beside the text makes no reading of the
+ *  document, which stays the one it was; who asked for each is told there (`picturesOf`, `pictureTriesOf`). Admitted to
+ *  a member's session and to the assistant. */
 // canon:7kjcr1 — Reading provenance
-// canon:bjba2f — The index holds the text of the capture's current chain only
 export declare const readingsOf: Op<
   { readonly document: string; readonly after: string | null; readonly limit: number },
   AcquisitionPage<ReadingPast>,
@@ -1014,17 +1009,16 @@ export declare const registerRegisterFiles: (
  *  beside its text were read while its reading stayed the one it was: `before` and `now` are then the same, `pages`
  *  names none, and `pictures` names each, with the chain of its words before, `null` where none had read it, and now.
  *  Or that more pages of a reading made in place landed, after the first of them: `before` and `now` are the one
- *  reading, each with the chain it had and has, and `pages` names those pages. Where a text was cleared since, for
- *  altered bytes, `before` is the last reading there was. Of a whole reading made again, `pictures` names only those it
- *  no longer finds at their places, whose words went with them and whose chain is now `null`: the others keep their
- *  words and their chains. */
-// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+ *  reading, each with the chain it had and has, and `pages` names those pages. Or that the text was cleared
+ *  (`voidText`): `now` is `null`, `pictures` names each whose words went, and the next reading has `before` `null`, as
+ *  a first. Of a whole reading made again, `pictures` names only those it no longer finds at their places, whose words
+ *  went with them and whose chain is now `null`: the others keep their words and their chains. */
 // canon:10xrxj — Reading a capture again under a different chain yields new content, and the earlier is marked stale
 export type ReadingChanged = {
   readonly document: Id<string>;
   readonly capture: Sha256Hex;
   readonly before: { readonly reading: ReadingId; readonly chain: Chain | null } | null;
-  readonly now: { readonly reading: ReadingId; readonly chain: Chain | null };
+  readonly now: { readonly reading: ReadingId; readonly chain: Chain | null } | null;
   readonly pages: readonly number[] | null;
   readonly pictures: readonly { readonly place: Extent; readonly before: Chain | null; readonly now: Chain | null }[];
 };
@@ -1048,11 +1042,11 @@ export declare const registerReadingListener: (
 export type AcquisitionFeedPosition = Branded<number, "AcquisitionFeedPosition">;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the readings that ended
- *  since, in order, with the position to read on from: the document, its current reading, `null` where its reading
- *  was refused whole, and the one it took the place of, `null` for none. A request for pictures beside a document's
- *  text is among them once it ends, the reading being then the same before and after. It is for the packages that act
- *  on what a document says. Internal: it applies no sight, and a document in it may be out of use by the time it is
- *  read. */
+ *  since, and the texts cleared, in order, with the position to read on from: the document, its current reading, `null`
+ *  where its reading was refused whole or its text cleared, and the one it took the place of, `null` for none. A
+ *  request for pictures beside a document's text is among them once it ends, the reading being then the same before and
+ *  after. It is for the packages that act on what a document says. Internal: it applies no sight, and a document in it
+ *  may be out of use by the time it is read. */
 export declare const readingsAfter: (
   text: TextKeeping,
   after: AcquisitionFeedPosition | null,
@@ -1115,14 +1109,15 @@ export declare const captureAsked: (
 //   landing           it ends refused whole                           refused; what had landed is gone
 //   landing           its state is lost, and it is begun again        landing, and another beside it
 //    and one beside   that one has come as far as the one told        landing: the one beside is told, the other gone
-//    and one beside   that one ends, or is given up, before that      read: the one told, as if it had been given up
+//    and one beside   that one ends, is refused or given up sooner    read: the one told, given up; the other is past
 //   refused           a first reading begins again                    nothing; the refusal is among the past readings
 //   read              a whole reading begins, and lands               read, and another beside it
 //    and one beside   its state is lost, and it is begun again        read; what landed beside is gone
 //    and one beside   it ends, and may take the place                 read: the one beside; the other is past
 //    and one beside   it ends and may not, is refused, or given up    read, as it was; the attempt is past
-//   read              some pages are read again, and a batch lands    read, as another reading, those pages alone changed
+//   read              some pages are read again, and words land       read, another reading, those pages alone changed
 //   read              that ends, is given up, or its call dies        read, the pages it had not come to as they were
+//   read              the same, and no page was given words           read, the same reading; the attempt is past
 //   read              a picture's words land                          read, the same reading
 //   any               the bytes are altered, then sound again         nothing, before anybody clears it (`soundSince`)
 //   any               `voidText`                                      nothing; the past readings' accounts stay
@@ -1158,7 +1153,8 @@ export type TextLanding = Branded<object, "TextLanding">;
 
 /** Why nothing of any document can be landed in this copy: no text index, or no reading listener, is registered. */
 export type NothingReads = "text_index_absent" | "reading_listener_absent";
-/** Takes the hold, and returns whether a text can be landed in this copy; while it cannot, every landing throws. */
+/** Takes the hold, and returns whether a text can be landed in this copy; while it cannot, whatever here would call
+ *  either throws, which `beginBody` never does: what is begun waits. */
 export declare const landingReady: (landing: TextLanding) => true | NothingReads;
 
 /** The reading is landing here no more: it ended, was given up or cleared, another began in its place, its document is
@@ -1184,7 +1180,6 @@ export type BodyBegun = {
  *  register's file. It changes nothing that is told, but of a document that was
  *  `refused`, of which nothing is read from then on. The caller keeps its own row and the ladder's state in the same
  *  transaction. */
-// canon:syd3dk — A reading, its state and its first batch land together, and until the last batch its state says how far it has got
 export declare const beginBody: (
   landing: TextLanding,
   tx: Transaction,
@@ -1205,30 +1200,31 @@ export declare const mayLand: (
 ) => Outcome<true, LandingOver | DocumentUnknown | DocumentNotInUse>;
 
 /** One piece of a reading as the ladder gives it to be stored; what the document was judged to be by it, whole, `null`
- *  where the piece changes nothing of that; and whether the file its pages were cut from was held to its digest. */
+ *  where the piece changes nothing of that, which the first always does; and whether the file its pages were cut from
+ *  was held to its digest. */
 export type PieceGiven = {
   readonly piece: ReadingPiece;
   readonly profile: DocumentProfile | null;
   readonly digestChecked: boolean;
 };
-/** Takes the hold, the open transaction, the call's context, a document, a reading begun and a piece of it, and lands the
- *  next batch of the piece, `limit.reading.batch_units` units of it at most; or refuses. It answers whether the piece has
- *  now landed whole: where not, the caller commits and gives the same piece again in another transaction. A piece given
- *  again goes on from where it stood, and one that landed whole writes nothing and answers `whole`, so a call that died
- *  doubles nothing. Another piece than the next, by its number, is a defect.
+/** Takes the hold, the open transaction, the call's context, a document, a reading begun and a piece of it, and lands
+ *  the next batch of the piece, `limit.reading.batch_units` units of it at most; or refuses. It answers whether the
+ *  piece has now landed whole: where not, the caller commits and gives the same piece, which it kept, again in another
+ *  transaction. A piece given again goes on from where it stood, and one that landed whole writes nothing and answers
+ *  `whole`, so a call that died doubles nothing. Another piece than the next, by its number, is a defect.
  *
- *  A batch writes the units, each under a number never given again in the document, and with the first that has words of
- *  a page the page's earlier units go. The last writes the pages' accounts, the lines with their rectangles, what could
- *  not be read, the pictures and all else that stands beside the text, the counts, and the chain through this piece.
- *  Units that `ReadingPiece.kept` leaves keep their numbers. Of a reading of `pages`, the batch that takes a page's
- *  earlier units away gives the page the new chain as well, the held one staying over the others (`composeChain` of
- *  `found/reading`), and tells the listener (`ReadingChanged`): every place has at every moment the chain its words were
- *  read by, and nothing rests unmarked on words that are gone. Of any other reading the listener is told as it ends.
+ *  A batch writes the units, each under a number never given again in the document, and with the first that has words
+ *  of a page the page's earlier units go. The last writes the pages' accounts, the lines with their rectangles, what
+ *  could not be read, the pictures and all else that stands beside the text, the counts, and the chain through this
+ *  piece. Units that `ReadingPiece.kept` leaves keep their numbers. Of a reading of `pages`, the batch that takes a
+ *  page's earlier units away gives the page the new chain as well, the held one staying over the others (`composeChain`
+ *  of `found/reading`), and tells the listener (`ReadingChanged`): every place has at every moment the chain its words
+ *  were read by, and nothing rests unmarked on words that are gone. Of any other reading the listener is told as it
+ *  ends.
  *
  *  The index is given each batch and what went (`take`, `drop`), and told of the reading with the first batch of a body
  *  that is told, or as one beside becomes so (`current`). */
 // canon:syd3dk — A reading, its state and its first batch land together, and until the last batch its state says how far it has got
-// canon:88715r — The index is maintained in the same write that changes what it indexes
 // canon:322252 — Each later merge composes from the per-page statement the earlier merge made
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export declare const landPiece: (
@@ -1240,10 +1236,10 @@ export declare const landPiece: (
   given: PieceGiven,
 ) => Outcome<{ readonly whole: boolean }, LandingOver | DocumentUnknown | DocumentNotInUse>;
 
-/** A body all of whose pieces have landed, as it would stand once ended: what the document is; its title and pages; its
- *  units, in the document's order, the envelope's and pictures' words among them; whether none of the document's own
- *  text is missing, a picture beside it being none; and whether it would be the one told (`takes`), as every body is
- *  but one beside that may not take the place. */
+/** The text that would be the one read once a landing ended, all of whose pieces have landed: what the document is; its
+ *  title and pages; its units, in the document's order, the envelope's and pictures' words among them; whether none of
+ *  the document's own text is missing, a picture beside it being none; and whether it would be newly so (`takes`), as
+ *  it is but where the text already read stands as it was. */
 export type BodyText = {
   readonly profile: DocumentProfile;
   readonly title: string | null;
@@ -1253,30 +1249,36 @@ export type BodyText = {
   readonly takes: boolean;
 };
 /** Takes the hold, a document, a reading begun and what the ladder says of its end, `null` where it is to be given up,
- *  and returns the body as it would then stand, for what is made of a text before the transaction that ends it. Of a
- *  reading of `pages` it is the whole document's. Internal: it applies no sight; the units are walked at once, with no
- *  waiting between them. */
+ *  and returns the text that would then be read, `null` where the document would be refused whole, for what is made of
+ *  a text before the transaction that ends it. Of a reading of `pages` it is the whole document's; and of a first one
+ *  begun again that has not come as far as what had landed, it is that (`endBody`). Internal: it applies no sight; the
+ *  units are walked at once, with no waiting between them. */
 export declare const bodyText: (
   landing: TextLanding,
   document: Id<string>,
   reading: ReadingId,
   finished: FinishedReading | null,
-) => Outcome<BodyText, LandingOver>;
+) => Outcome<BodyText | null, LandingOver>;
 
-/** How a landing ended: whether its body is the one told now, and the reading that is held, `null` where the document's
- *  was refused whole. */
-export type BodyEnded = { readonly took: boolean; readonly reading: ReadingId | null };
+/** How a landing ended: whether the text read now is newly so; the pages whose words are then others, `null` for all;
+ *  and the reading held, `null` where it was refused whole. */
+export type BodyEnded = {
+  readonly took: boolean;
+  readonly pages: readonly number[] | null;
+  readonly reading: ReadingId | null;
+};
 /** Takes the hold, the open transaction, the call's context, a document, a reading begun, what the ladder says of its
  *  end, and, of one refused before any piece landed, what the document was judged to be, `null` for any other; and ends
- *  it as the table says; or refuses. One that is `stated` refuses the document whole where no reading is held, and is
- *  else an attempt that changed nothing. It writes the reading's account (`readingsOf`), an attempt's with why it took
- *  no place; how it compares with the one before; and, but for such an attempt, its row in `readingsAfter`. Where a
- *  body gives way the index is told what went and which is current. The listener is told that a first reading ended, or
- *  which reading took which one's place. The caller writes with it what the kind's reader found (`landKind` of
- *  `intake/interpretation`), the digest and its own row. */
+ *  it as the table says; or refuses. One that is `stated` refuses the document whole where no other body is told, and
+ *  is else an attempt that changed nothing, as is one of `pages` that gave no page words. Where a first reading begun
+ *  again ends before it has come as far as what had landed, it is such an attempt, and what had landed ends with it as
+ *  the first reading: it `took`, and what it never came to is its `rest`, unread. It writes the account of each
+ *  (`readingsOf`), an attempt's with why it took no place; how the reading compares with the one before; and its row in
+ *  `readingsAfter`, where an attempt has none. Where a body gives way the index is told what went and which is current.
+ *  The listener is told that a first reading ended, or which reading took which one's place. The caller writes with it
+ *  what the kind's reader found (`landKind` of `intake/interpretation`), the digest and its own row. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-// canon:7kjcr1 — Reading provenance
 export declare const endBody: (
   landing: TextLanding,
   tx: Transaction,
@@ -1287,16 +1289,17 @@ export declare const endBody: (
   profile: DocumentProfile | null,
 ) => Outcome<BodyEnded, LandingOver | DocumentUnknown | DocumentNotInUse>;
 
-/** Takes the hold, the open transaction, a document, a reading begun and why nobody goes on with it, and gives it up as
- *  the table says; or refuses where it is landing no more. A first reading of which nothing had landed is refused with
- *  that why; one of `pages` ends with what it gave. It writes and calls what `endBody` does, and is allowed while the
- *  document is out of use. */
+/** Takes the hold, the open transaction, a document, a reading begun, why nobody goes on with it and a profile as
+ *  `endBody` takes one, and gives it up as the table says; or refuses where it is landing no more. A first reading of
+ *  which nothing had landed is refused with that why; one of `pages` ends with what it gave. It writes and calls what
+ *  `endBody` does, and is allowed while the document is out of use. */
 export declare const giveUpBody: (
   landing: TextLanding,
   tx: Transaction,
   document: Id<string>,
   reading: ReadingId,
   why: NonNullable<FinishedReading["cut"]>,
+  profile: DocumentProfile | null,
 ) => Outcome<BodyEnded, LandingOver>;
 
 /** Takes the hold, and returns the landings of `pages` that a team's copy put back left open, for `acquisitionRebuild` of
@@ -1305,10 +1308,12 @@ export declare const openLandings: (
   landing: TextLanding,
 ) => Iterable<{ readonly document: Id<string>; readonly reading: ReadingId }>;
 
-/** What a request for one picture beside a document's text gave: the picture, by its place; who asked; what the engine
- *  read, or why nothing was; and whether the file was held to its digest. */
+/** What a request for one picture beside a document's text gave: the picture, by its place; the reading it stood beside
+ *  as the engine was asked; the request, by who asked; what the engine read, or why nothing was; and whether the file
+ *  was held to its digest. */
 export type PictureGave = {
   readonly picture: Extent;
+  readonly reading: ReadingId;
   readonly asked: ReadingAsked;
   readonly read:
     | PictureRead
@@ -1318,19 +1323,24 @@ export type PictureGave = {
 /** Takes the hold, the open transaction, the call's context, a document and what one picture gave, and lands it: words
  *  become a unit of their own after what shows the picture, in place of any read there before; no words change nothing
  *  but what is said of the picture (`triedSince`); and either way the try is kept. It refuses while a reading of the
- *  document is landing, and for a picture the text shows no more. The index and the listener are told of it. */
-// canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
-// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+ *  document is landing, for a picture the text shows no more, and, by `landing_over`, where another reading is held
+ *  than the one named or the request has ended. A second try of one request for one picture writes nothing. The index
+ *  and the listener are told of it. */
 export declare const landPicture: (
   landing: TextLanding,
   tx: Transaction,
   ctx: CallContext,
   document: Id<string>,
   gave: PictureGave,
-) => Outcome<true, DocumentUnknown | DocumentNotInUse | NoText | ReadingUnderWay | PictureAbsent>;
-/** Takes the hold, the open transaction and a document, and writes in `readingsAfter` that a request for pictures of it
- *  ended, once for the request, whatever it gave. */
-export declare const endPictures: (landing: TextLanding, tx: Transaction, document: Id<string>) => void;
+) => Outcome<true, LandingOver | DocumentUnknown | DocumentNotInUse | NoText | ReadingUnderWay | PictureAbsent>;
+/** Takes the hold, the open transaction, a document and a request for pictures of it, and writes in `readingsAfter`
+ *  that it ended, whatever it gave; told again of the same request it writes nothing. */
+export declare const endPictures: (
+  landing: TextLanding,
+  tx: Transaction,
+  document: Id<string>,
+  asked: ReadingAsked,
+) => void;
 
 /** Takes the hold, a document and the pages asked for again, and returns the reading held, or what has landed of a
  *  first one, as the ladder begins from it, with the text of those of the pages that hold only a number of their own, a
@@ -1379,8 +1389,9 @@ export declare const picturesStand: (landing: TextLanding, document: Id<string>)
 export declare const tellIndex: (landing: TextLanding, tx: Transaction, ctx: CallContext, document: Id<string>) => void;
 
 /** Takes the hold, the open transaction and a document whose bytes were found altered, or which turned out to be a
- *  register's file, and clears what was read of it, any landing and what the index holds. The accounts of its past
- *  readings stay, and the last of them is what the listener is told of as `before` once the document is read again. */
+ *  register's file, and clears what was read of it, any landing and what the index holds. Where it was read, the
+ *  listener is told at once for what was cited from it, as the document may never be read again, and `readingsAfter`
+ *  has a row. The accounts of its past readings stay. */
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
 export declare const voidText: (landing: TextLanding, tx: Transaction, document: Id<string>) => void;
