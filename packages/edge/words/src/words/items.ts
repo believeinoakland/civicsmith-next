@@ -61,6 +61,20 @@ export const ITEMS = {
         "A withdrawal from before your team's copy was put back came to light. Until a member says which holds, nothing is shown by this agreement.",
     },
   },
+  choose_passphrase: {
+    name: "Choose a passphrase for a copy",
+    says: {
+      choose_passphrase:
+        "A complete copy of your team's record was asked for. What you may see of its sources goes along only under a passphrase that you choose before this is due. Nobody can replace a lost one. A file still waiting in the inbox stays behind unless it is pulled first, and so does your part of an earlier copy if you haven't opened it here.",
+    },
+  },
+  stayed_out_of_copy: {
+    name: "Something you may see stayed out of a copy",
+    says: {
+      stayed_out_of_copy:
+        "Something you may see of your team's sources is not in this copy, since it is in nobody's locked part. Only the members it concerns are told so.",
+    },
+  },
   scan_hold_placed: {
     name: "A file was held back",
     says: {

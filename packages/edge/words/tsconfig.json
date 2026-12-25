@@ -121,6 +121,9 @@
       "path": "../../intake/withholding"
     },
     {
+      "path": "../../intake/source-parts"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {

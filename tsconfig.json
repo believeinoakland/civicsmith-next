@@ -209,6 +209,9 @@
       "path": "packages/intake/sources/test"
     },
     {
+      "path": "packages/intake/source-parts/test"
+    },
+    {
       "path": "packages/intake/inbox"
     },
     {
