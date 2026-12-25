@@ -20,7 +20,7 @@ import type {
 } from "../contract.ts";
 import { ENTITY_ID, ENTITY_KINDS, PRODUCED_BY, parseAlias, parseCreateEntity, parseWithdrawAlias } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { ALIASES_MAX, citedIfSeen, fold, memberText, NAME_MAX, PROSE_MAX } from "./shapes.ts";
+import { ALIASES_MAX, citedIfSeen, fold, memberText, NAME_MAX, PROSE_MAX, plainForm } from "./shapes.ts";
 import { type EntitiesState, runIn, text, uncheckedOf } from "./state.ts";
 import { ALIAS, ENTITY, IDENTIFIER, NAMED } from "./tables.ts";
 
@@ -124,10 +124,18 @@ function standingAlias(tx: Transaction, entity: EntityId, folded: string): { seq
   return row === undefined ? null : { seq: Number(row.seq), alias: text(row.alias) };
 }
 
-function addAliasRow(state: EntitiesState, tx: Transaction, ctx: CallContext, entity: EntityId, alias: string): void {
+/** Adds an alias of the entity; `labelOf` is the entity's kind where the alias is its label. */
+function addAliasRow(
+  state: EntitiesState,
+  tx: Transaction,
+  ctx: CallContext,
+  entity: EntityId,
+  alias: string,
+  labelOf: string | null,
+): void {
   runIn(
     tx,
-    sql`INSERT INTO ${ALIAS} (entity, alias, fold, author, made_at) VALUES (${entity}, ${alias}, ${fold(alias)}, ${ctx.caller}, ${state.now()})`,
+    sql`INSERT INTO ${ALIAS} (entity, alias, fold, author, made_at, label_kind, label_plain) VALUES (${entity}, ${alias}, ${fold(alias)}, ${ctx.caller}, ${state.now()}, ${labelOf}, ${labelOf === null ? null : plainForm(alias)})`,
   );
 }
 
@@ -179,8 +187,8 @@ export async function createEntityRun(
     const folds = new Set<string>();
     for (const name of names) {
       if (folds.has(fold(name))) continue;
+      addAliasRow(state, tx, ctx, id, name, folds.size === 0 ? kind : null);
       folds.add(fold(name));
-      addAliasRow(state, tx, ctx, id, name);
     }
     return accept({ entity: id });
   });
@@ -207,7 +215,7 @@ export async function addAliasRun(
     const contact = contactIn(state, text(held?.kind), [alias]);
     if (contact !== null) return refuse(contact);
     if (standingAlias(tx, entity, fold(alias)) !== null) return refuse("alias_held");
-    addAliasRow(state, tx, ctx, entity, alias);
+    addAliasRow(state, tx, ctx, entity, alias, null);
     return accept({ entity, alias });
   });
 }
