@@ -485,6 +485,31 @@ test("an unscheduled address is listed with why, and each look says what it can'
   assert.ok(!added.includes("screen.watched.is-paused"), "a pause that can't be read is not said to stand");
 });
 
+// canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+test("a follow that brings nothing says so in the list, and one held back by the team's own doing says nothing of the source", () => {
+  const told = (failing: object | null) => {
+    const follow = {
+      follow: "FOLLOW-1",
+      subject: { of: "register", address: "https://a.example", about: null },
+      settings: { every: "weekly" },
+      project: null,
+      running: { next: AT, due: false, overdue: false, runs: true },
+      last: { began: AT },
+      lastReached: AT,
+      failing,
+      reliedOn: false,
+    };
+    return drawn(watched, { readings: { follows: page(follow) } }).keys.filter((key) => key.includes(".failing"));
+  };
+  assert.deepEqual(told({ times: 2, since: AT, heldBack: 0 }), ["screen.watched.failing"]);
+  assert.deepEqual(told({ times: 0, since: AT, heldBack: 3 }), [
+    "screen.watched.failing-held-alone",
+    "screen.watched.failing-held-means",
+  ]);
+  assert.deepEqual(told(null), []);
+});
+
 test("what is due shows a project its own alone, and says when there is more than the page lists", () => {
   const due = (project: string | null, address: string) => ({ due: AT, project, of: "watch", act: "WATCH-1", address });
   const items = [due("PROJ-1", "https://ours.example"), due(null, "https://teams.example")];

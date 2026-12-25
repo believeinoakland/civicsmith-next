@@ -44,7 +44,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { UNBEGUN, type Weighed, weighing } from "./adding.ts";
 import { pageField, saving } from "./address.ts";
-import { pausedNow, turnOf } from "./found.ts";
+import { failingTold, pausedNow, turnOf, unreadWhy } from "./found.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -104,6 +104,14 @@ const projectOf = (subject: string | null): string | null => (subject !== null &
 
 const actAt = (id: string, name: View): View =>
   thing({ kind: "standing_act", id, name, card: [name, said("screen.watched.card")] });
+/** That something isn't being read though it runs, as a row's own sentence. */
+// canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+function unread(failing: Watch["failing"], why: View | null = null): View | null {
+  const told = failingTold(failing);
+  return told === null && why === null
+    ? null
+    : layout("small", told, told === null || why === null ? null : space, why);
+}
 const spaced = (all: readonly (View | null)[]): readonly View[] => all.filter((one) => one !== null);
 
 // ---- whether the watching goes on ----
@@ -206,6 +214,7 @@ const watchRow = (one: Watch, standings: Standings): View =>
       one.last?.flagged ? withIcon("changed", said("screen.watched.flagged")) : null,
       one.project === null ? null : projectNamed(one.project, standings),
     ],
+    says: unread(one.failing, unreadWhy(one.last)),
   });
 
 // canon:8z4wzz — See every watched address, including unscheduled ones
@@ -341,6 +350,7 @@ const requestRow = (one: NamedRequest, standings: Standings): View =>
       ...spaced(turnOf(one.running)),
       one.project === null ? null : projectNamed(one.project, standings),
     ],
+    says: unread(null, unreadWhy(one.last)),
   });
 // canon:65jd3f — Capturing several documents takes one request for each
 const requestsOf = ({ readings, memory, remember }: Watching): View =>
@@ -399,13 +409,16 @@ const followsOf = ({ readings, memory, remember }: Watching): View =>
                 beneath: [
                   one.subject.of === "body" ? null : said(codeWord("following", one.subject.of)),
                   op(one.settings.every),
-                  one.lastReached === null
+                  one.last === null
                     ? said("screen.watched.never")
-                    : together(said("screen.watched.checked"), space, moment(one.lastReached)),
+                    : one.lastReached === null
+                      ? said("screen.watched.not-reached")
+                      : together(said("screen.watched.reached"), space, moment(one.lastReached)),
                   ...spaced(turnOf(one.running)),
                   one.project === null ? null : projectNamed(one.project, standings),
                 ],
                 says: [
+                  unread(one.failing),
                   one.reliedOn ? said("screen.watched.relied-on") : null,
                   layout(
                     "acts",

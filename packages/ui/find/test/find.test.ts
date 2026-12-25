@@ -588,5 +588,13 @@ test("that nothing changed is said of a watched number only once it was read, an
   assert.ok(followed(same).says("screen.registers.no-change-last"));
   assert.ok(!followed({ ...same, undetermined: 2 }).says("screen.registers.no-change-last"));
   assert.ok(followed({ why: "no_rows" }).says("screen.registers.unread-no-rows"));
-  assert.ok(followed(same, { times: 2, since: AT, heldBack: 0 }).says("screen.registers.failing"));
+  // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  const told = (failing: object | null) => followed(same, failing).keys.filter((key) => key.includes(".failing"));
+  assert.deepEqual(told({ times: 2, since: AT, heldBack: 0 }), ["screen.watched.failing"]);
+  assert.deepEqual(told({ times: 0, since: AT, heldBack: 3 }), [
+    "screen.watched.failing-held-alone",
+    "screen.watched.failing-held-means",
+  ]);
+  assert.deepEqual(told(null), []);
 });
