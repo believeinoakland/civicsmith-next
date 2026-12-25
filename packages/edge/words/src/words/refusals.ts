@@ -1524,6 +1524,10 @@ export const REFUSALS = {
   export_unknown: ["There is no copy of the record by that name.", "Go back to the list of copies."],
   file_altered: ["A file is not the one the copy says it holds, or arrived damaged.", "Take that file again."],
   file_unnamed: ["Nothing in the copy names that file.", "Take the pages of the record first."],
+  kind_unread: [
+    "This is a complete copy, with a team's sources locked in it, and yours can't read that kind.",
+    "Install the newest Civicsmith and try again.",
+  ],
   form_unknown: [
     "This copy was made by a release that yours can't read.",
     "Install the newest Civicsmith and try again.",

@@ -315,12 +315,13 @@ async function takingIn(
   }
   if (noted.code === "copy_unreadable") return session.end(2, "program.copy_unreadable");
   if ((await folder.size(MANIFEST)) !== null) return session.end(2, "program.folder_other");
-  const begun = await ask(civicsmith, beginExport, { reason }, { export: "text", ends: "text" });
+  const begun = await ask(civicsmith, beginExport, { reason }, { export: "text", kind: "text", ends: "text" });
   if (!begun.ok) return session.refused(begun.code);
-  const { export: id, ends } = begun.value;
+  const { export: id, kind, ends } = begun.value;
   const taking: Taking = { from: address, export: id };
   await session.kept(folder.write(TAKING, encode(canonicalJson(taking))));
   session.say("program.begun", { what: id, ends });
+  session.kind(kind);
   return id;
 }
 
@@ -370,7 +371,7 @@ export async function take(session: Session, path: string, asked: TakeAsked): Pr
     for (const format of new Set([...asked.formats, ...again])) await taker.rendering(format);
     session.say("program.completed", { what: id });
     session.verdict(last);
-    await session.leftOut(copyIn(folder));
+    await session.describe(copyIn(folder));
     return 0;
   }
   if (last === null || last.verdict !== "not_verified") return session.end(2, "program.restless");

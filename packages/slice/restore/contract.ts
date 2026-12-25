@@ -42,6 +42,7 @@ import type {
   ExportVerdict,
   FileAltered,
   FormUnknown,
+  KindUnread,
   LeftOutStated,
   ManifestAltered,
   ManifestMalformed,
@@ -53,6 +54,7 @@ import type {
   ReadingsRegistered,
   ReasonMalformed,
   SlotClosed,
+  TeamCopyKind,
 } from "@civicsmith/slice-export";
 import {
   FILES_LISTED as FILES_LISTEDImpl,
@@ -119,8 +121,8 @@ export const startRestore: (start: RestoreStart) => Outcome<Restoring, OpNotOwne
 
 /** Takes the handle and a package's readings, the same its contract offers for sending an export, and registers them:
  *  what a copy's rows name is read by this Civicsmith's own readers and never by what came with the copy. They may
- *  state more than travels today: a table whose class has become `never` or `leaves_locked` is still read in the copies
- *  that carry its rows, by the reading its owner had for it, and without one no such copy is verified. */
+ *  state more than travels today: a table whose class has become `never` is still read in the copies that carry its
+ *  rows, by the reading its owner had for it, and without one no such copy is verified. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const registerRestoredReadings: (
   restoring: Restoring,
@@ -190,24 +192,28 @@ export type TableAt = { readonly scope: Scope; readonly owner: PackageName; read
  *  twice. A copy that a later release took waits for this one to be updated. */
 export type Misfit = "table_unknown" | "table_newer" | "table_not_rebuilt" | "table_repeated";
 
-/** Why a table comes back empty: its rows never leave a team's copy, or leave only locked (`leaves_locked`), in a kind
- *  of copy that isn't made yet, so what it held is to be entered again; or the copy does not state it, as one an
- *  earlier release took does not state a table added since; or the copy withheld its rows, stating that they stay out
+/** Why a table comes back empty: its rows never leave the team, in any copy, so what it held is to be entered again; or
+ *  they are a source's (`only_locked`), which leave only in a complete copy, and there locked, so that the copy put back
+ *  holds none of them that can be read; or the copy does not state it, as one an earlier release took does not state a
+ *  table added since; or the copy withheld its rows, stating that they stay out
  *  of it, though here they travel: an earlier release may have kept them back, or whoever made the copy left them out,
  *  and nothing here can tell which. `in_part` is a table whose rows never leave and that does not come back empty: its
  *  owner gives it again those of its rows that stand in a table that travels too (`OwnerRebuild.inPart`), as leads that
  *  were shared, and the rest is lost. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export type NotCarried = "never_leaves" | "in_part" | "unstated" | "withheld";
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export type NotCarried = "never_leaves" | "only_locked" | "in_part" | "unstated" | "withheld";
 
-/** What a copy is, and what putting it back would bring: the export it is, the team that made it, when it was begun and
+/** What a copy is, and what putting it back would bring: the export it is, its kind, the team that made it, when it was begun and
  *  its manifest made, and how much it carries; the tables that cannot be put back, any of which stops it; and the
  *  tables that would come back empty, or in part; and what the copy says it leaves out of what members wrote, which each
  *  of them alone can have kept, `null` for a copy made before exports said it. */
 // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export type CopyRead = {
   readonly export: ExportId;
+  readonly kind: TeamCopyKind;
   readonly team: TeamSlug | null;
   readonly fingerprint: Sha256Hex;
   readonly began: Instant;
@@ -223,7 +229,7 @@ export type CopyRead = {
 export const readCopy: Op<
   { readonly manifest: string },
   CopyRead,
-  ArgumentsMalformed | ManifestMalformed | FormUnknown,
+  ArgumentsMalformed | ManifestMalformed | FormUnknown | KindUnread,
   "look"
 > = readCopyImpl;
 
@@ -238,7 +244,7 @@ export const FILES_LISTED: 1000 = FILES_LISTEDImpl;
  *  copy it was taken from states it (`null` when that is not known, which the verdict then says), and a reason, and
  *  begins putting the copy back; or refuses, and nothing is changed. It begins only in a new copy: no row of any table
  *  that travels, no id issued, nothing expunged or purged, no founder's claim taken. A table whose class has become
- *  `never` or `leaves_locked` since the copy was taken is to be as empty, where the copy carries its rows. Begun again
+ *  `never` since the copy was taken is to be as empty, where the copy carries its rows. Begun again
  *  before the copy is found verified, it starts over with the manifest then given, and forgets the pages noted of the
  *  one before. The act is reasoned, no rung being assigned it. */
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
@@ -254,6 +260,7 @@ export const beginRestoration: Op<
   | CopyNotEmpty
   | ManifestMalformed
   | FormUnknown
+  | KindUnread
   | ManifestAltered
   | CopyMisfits,
   "authored"
@@ -342,9 +349,11 @@ export const filesWanted: Op<
 
 /** Takes nothing, and judges the copy once every page and file was given, as much as one call may; it is called until
  *  it answers the verdict, whose findings and remarks are those `verifyExport` gives of the same copy, in an order of
- *  their own, but for two things. That a table is not declared here, or is not stated, or is stated otherwise than it is
+ *  their own, but for three things. That a table is not declared here, or is not stated, or is stated otherwise than it is
  *  declared, is told by `readCopy` where it carries no rows, since another release may have stated it so; and where any
- *  declared here is not stated as declared, the verdict says that the tables were not checked (`tables_unknown`). And
+ *  declared here is not stated as declared, the verdict says that the tables were not checked (`tables_unknown`). A
+ *  copy that states rows of a table whose rows leave only locked here (`leaves_locked`) is at fault, though nothing else
+ *  is held to the tables declared here: no such row is ever put back. And
  *  rows of a table that is rebuilt here from others are not put back, so with no reading they are not read, and then no
  *  file is said to be named by no row. A file is judged by the digest it was
  *  held under, and one held in parts by its parts read in order. A copy not verified is `refused`, and no row of it is
@@ -494,12 +503,14 @@ export const letInNotices: Op<
 /** The most entries the log answers. */
 export const LOG_LISTED: 200 = LOG_LISTEDImpl;
 
-/** One restoration as administrators read it: the export put back, when, the operator it is recorded as and the reason;
+/** One restoration as administrators read it: the export put back, the kind of its copy, when, the operator it is recorded as and the reason;
  *  the manifest's fingerprint, and whether the one given was known from elsewhere, so that this is the copy the team
  *  took; what it carried; how many remarks the check made; and the tables that came back empty, what they held being to
  *  be entered again. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export type RestorationEntry = {
   readonly export: ExportId;
+  readonly kind: TeamCopyKind;
   readonly completed: Instant;
   readonly by: Actor;
   readonly reason: string;

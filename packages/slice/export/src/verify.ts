@@ -23,6 +23,7 @@ import type {
   ExportVerdict,
   FileEntry,
   FormUnknown,
+  KindUnread,
   ManifestEntry,
   ManifestMalformed,
   MarkersEntry,
@@ -30,6 +31,7 @@ import type {
   PartFault,
   RemarkCode,
   TableStated,
+  TeamCopyKind,
 } from "../contract.ts";
 import { EXPORT_FORM, FINDINGS_MAX, PART_ENTRIES } from "./constants.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -156,12 +158,16 @@ export function rowsInOrder(
   return { misplaced, last: canonicalJson({ key: writeRow(held), row }) };
 }
 
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export const kindOf = ({ kind = "reduced" }: Pick<ExportManifest, "kind">): TeamCopyKind => kind;
+
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export function readManifest(
   given: unknown,
 ): Outcome<
   { readonly manifest: ExportManifest; readonly fingerprint: Sha256Hex },
-  ManifestMalformed | FormUnknown,
+  ManifestMalformed | FormUnknown | KindUnread,
   { readonly fingerprint?: Sha256Hex }
 > {
   let read: unknown;
@@ -175,6 +181,8 @@ export function readManifest(
   }
   if (isObject(read) && Number.isSafeInteger(read.form) && read.form !== EXPORT_FORM)
     return { ok: false, code: "form_unknown", fingerprint: sha256(text) };
+  if (isObject(read) && read.kind === ("complete" satisfies TeamCopyKind))
+    return { ok: false, code: "kind_unread", fingerprint: sha256(text) };
   return isManifest(read) ? accept({ manifest: read, fingerprint: sha256(text) }) : refuse("manifest_malformed");
 }
 
@@ -224,7 +232,8 @@ class Check {
     return { manifest: null, fingerprint: read.fingerprint ?? null };
   }
 
-  /** Every table stated, by its place, held against those expected. */
+  /** Every table stated, by its place, held against those expected. One whose rows the checker expects to stay out of
+   *  the copy is answered so, whatever the manifest says of it, and a page or a marker of it is then found. */
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
   tables(manifest: ExportManifest, expects: CheckGiven["expects"]): ReadonlyMap<string, TableStated> {
     const stated = new Map<string, TableStated>();
@@ -241,7 +250,12 @@ class Check {
       const found = stated.get(key);
       const at: CheckPlace = { scope: table.scope, owner: table.owner, table: table.table };
       if (found === undefined) this.findings.add("table_unstated", at);
-      else if (found.carried !== table.carried || found.class !== table.class) this.findings.add("table_misstated", at);
+      else if (found.carried !== table.carried || found.class !== table.class) {
+        this.findings.add("table_misstated", at);
+        const { scope, owner, table: name } = found;
+        if (table.carried === "none")
+          stated.set(key, { scope, owner, table: name, carried: "none", class: table.class } as TableStated);
+      }
     }
     for (const [key, table] of stated) if (!expected.has(key)) this.remarks.add("table_unexpected", tablePlace(table));
     return stated;

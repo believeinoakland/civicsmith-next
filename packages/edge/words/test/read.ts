@@ -186,6 +186,7 @@ export const READ_AS: Readonly<
     refusal: [
       "FileAltered",
       "FormUnknown",
+      "KindUnread",
       "ManifestAltered",
       "ManifestMalformed",
       "PageAltered",

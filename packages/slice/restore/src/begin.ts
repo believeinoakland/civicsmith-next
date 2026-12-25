@@ -19,6 +19,7 @@ import {
   type ExportId,
   type ExportManifest,
   type FormUnknown,
+  type KindUnread,
   type ManifestAltered,
   type ManifestEntry,
   type ManifestMalformed,
@@ -28,9 +29,9 @@ import {
   readManifestPart,
   type TableStated,
 } from "@civicsmith/slice-export";
-import type { CopyMisfits, CopyRead, RestorationUnbegun, RestoreUnready, StepOther } from "../contract.ts";
+import type { CopyMisfits, CopyRead, RestorationUnbegun, RestoreUnready, StepOther, TableAt } from "../contract.ts";
 import { REASON_MAX } from "./constants.ts";
-import { fitOf, isStatedAlike, planOf, readOf } from "./fit.ts";
+import { fitOf, isOnlyLocked, isStatedAlike, planOf, readOf } from "./fit.ts";
 import { accept, refuse } from "./outcome.ts";
 import { addFault, addRemark, closeCheck, hasFault, moveTo, openRun, type Run } from "./run.ts";
 import { type Query, type RestoreState, unreadyIn } from "./state.ts";
@@ -41,7 +42,7 @@ const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "publi
 type Read = { readonly manifest: ExportManifest; readonly fingerprint: CopyRead["fingerprint"] };
 
 // A manifest's text is canonical, so a text that is not is no manifest's.
-function manifestIn(text: string): Outcome<Read, ManifestMalformed | FormUnknown> {
+function manifestIn(text: string): Outcome<Read, ManifestMalformed | FormUnknown | KindUnread> {
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -56,14 +57,21 @@ function manifestIn(text: string): Outcome<Read, ManifestMalformed | FormUnknown
 export function readCopyRun(
   state: RestoreState,
   { manifest }: { readonly manifest: string },
-): Outcome<CopyRead, ManifestMalformed | FormUnknown> {
+): Outcome<CopyRead, ManifestMalformed | FormUnknown | KindUnread> {
   const read = manifestIn(manifest);
   return read.ok ? accept(readOf(read.value.manifest, read.value.fingerprint, state.tables(), state.inPart)) : read;
 }
 
 type BeginArgs = { readonly manifest: string; readonly fingerprint: string | null; readonly reason: string };
 type BeginRefusal =
-  ReasonMalformed | RestoreUnready | CopyNotEmpty | ManifestMalformed | FormUnknown | ManifestAltered | CopyMisfits;
+  | ReasonMalformed
+  | RestoreUnready
+  | CopyNotEmpty
+  | ManifestMalformed
+  | FormUnknown
+  | KindUnread
+  | ManifestAltered
+  | CopyMisfits;
 
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
 export async function beginRestorationRun(
@@ -114,7 +122,7 @@ const must = (query: Query): Run => {
 export const storeOf = (state: RestoreState, files: ExportedFiles) => state.start[files];
 
 // Lays out what the copy is to give: each table whose rows it carries, in the order it states them, then the scopes'
-// markers.
+// markers. Rows stated of a table that leaves only locked are a fault of the copy, and are not laid out.
 function layOut(query: Query, manifest: ExportManifest, own: ReturnType<RestoreState["tables"]>): void {
   let n = 0;
   const add = (scope: string, owner: string, name: string, passed: boolean): void => {
@@ -126,7 +134,8 @@ function layOut(query: Query, manifest: ExportManifest, own: ReturnType<RestoreS
     addRemark(query, "table_unsettled", { scope, owner, table });
   for (const { scope, owner, table, carried } of manifest.tables) {
     const here = own.find((one) => one.scope === scope && one.owner === owner && one.table === table);
-    if (carried === "rows") add(scope, owner, table, here !== undefined && here.derivedFrom.length > 0);
+    if (carried === "rows" && isOnlyLocked(here)) addFault(query, "table_misstated", { scope, owner, table });
+    else if (carried === "rows") add(scope, owner, table, here !== undefined && here.derivedFrom.length > 0);
     else if (here === undefined) addRemark(query, "table_unexpected", { scope, owner, table });
   }
   for (const scope of SCOPES) add(scope, "", "", false);
@@ -148,7 +157,7 @@ export function givePartRun(
     if (part > run.had) return refuse("page_out_of_order");
     const entries = readManifestPart(run.manifest, part, body);
     if (!entries.ok) return entries;
-    keepEntries(query, run.manifest.tables, entries.value, part);
+    keepEntries(query, run.manifest.tables, state.tables(), entries.value, part);
     const counts = countEntries(entries.value);
     const counted = { ...run.counted };
     for (const name of Object.keys(counted) as (keyof typeof counted)[]) counted[name] += counts[name];
@@ -164,10 +173,13 @@ export function givePartRun(
 function keepEntries(
   query: Query,
   tables: readonly TableStated[],
+  own: ReturnType<RestoreState["tables"]>,
   entries: readonly ManifestEntry[],
   part: number,
 ): void {
-  const stated = new Map(tables.map((table) => [`${table.scope} ${table.owner} ${table.table}`, table]));
+  const keyOf = (at: TableAt): string => `${at.scope} ${at.owner} ${at.table}`;
+  const stated = new Map(tables.map((table) => [keyOf(table), table]));
+  const locked = new Set(own.filter(isOnlyLocked).map(keyOf));
   for (const entry of entries) {
     if (entry.entry === "file") {
       const { files, sha256: digest, holding, size } = entry;
@@ -181,8 +193,8 @@ function keepEntries(
     const { owner, table } = entry.entry === "page" ? entry : { owner: "", table: "" };
     const at = entry.entry === "page" ? { scope, owner, table, index } : { scope, index };
     if (entry.entry === "page") {
-      const of = stated.get(`${scope} ${owner} ${table}`);
-      if (of?.carried !== "rows") {
+      const of = stated.get(keyOf(entry));
+      if (of?.carried !== "rows" || locked.has(keyOf(entry))) {
         addFault(query, "withheld_carried", at);
         continue;
       }

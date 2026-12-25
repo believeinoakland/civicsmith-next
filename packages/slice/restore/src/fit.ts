@@ -1,7 +1,7 @@
 // What a copy's tables are to this Civicsmith's: which cannot be put back, which come back empty, and which are.
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { RestorableTable, RestoredTable } from "@civicsmith/kernel-store";
-import { carriedAs, type ExportManifest, type TableStated } from "@civicsmith/slice-export";
+import { carriedAs, type ExportManifest, kindOf, type TableStated } from "@civicsmith/slice-export";
 import type { CopyRead, Misfit, NotCarried, TableAt } from "../contract.ts";
 
 const keyOf = ({ scope, owner, table }: TableAt): string => `${scope} ${owner} ${table}`;
@@ -25,10 +25,19 @@ function misfitOf(stated: TableStated, own: RestorableTable | undefined): Misfit
 /** Whether a table whose rows never leave is given some of them again by its owner. */
 type InPart = (table: RestorableTable) => boolean;
 
+/** Whether a table's rows leave only locked, so that none is put back from a copy that states them open. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export const isOnlyLocked = (own: RestorableTable | undefined): boolean => own?.exportClass === "leaves_locked";
+
 // Why a table that fits comes back empty or in part, or `null` for one that holds rows again, put back or rebuilt.
-function lackOf({ carried }: TableStated, own: RestorableTable | undefined, inPart: InPart): NotCarried | null {
-  if (carried === "rows" || (own !== undefined && own.derivedFrom.length > 0)) return null;
-  if (own === undefined) return carried === "none" ? "never_leaves" : null;
+function lackOf(stated: TableStated, own: RestorableTable | undefined, inPart: InPart): NotCarried | null {
+  if (own !== undefined && own.derivedFrom.length > 0) return null;
+  if (isOnlyLocked(own)) return "only_locked";
+  if (stated.carried === "rows") return null;
+  if (own === undefined) {
+    if (stated.carried === "rule") return null;
+    return stated.class === "leaves_locked" ? "only_locked" : "never_leaves";
+  }
   if (carriedAs(own).carried !== "none") return "withheld";
   return inPart(own) ? "in_part" : "never_leaves";
 }
@@ -69,11 +78,12 @@ export function fitOf(
   return { misfits, empty };
 }
 
-/** The tables whose rows are written here: all the copy carries but those rebuilt here from others. */
+/** The tables whose rows are written here: all the copy carries but those rebuilt here from others, and those whose rows
+ *  leave only locked, which put the copy at fault. */
 export function planOf(manifest: ExportManifest, own: readonly RestorableTable[]): readonly RestoredTable[] {
-  const rebuilt = new Set(own.filter((table) => table.derivedFrom.length > 0).map(keyOf));
+  const passed = new Set(own.filter((table) => table.derivedFrom.length > 0 || isOnlyLocked(table)).map(keyOf));
   return carriedBy(manifest)
-    .filter((table) => !rebuilt.has(keyOf(table)))
+    .filter((table) => !passed.has(keyOf(table)))
     .map((table) => ({ ...placeOf(table), step: table.step }));
 }
 
@@ -85,6 +95,7 @@ export const readOf = (
   inPart: InPart,
 ): CopyRead => ({
   export: manifest.export,
+  kind: kindOf(manifest),
   team: manifest.team,
   fingerprint,
   began: manifest.began,

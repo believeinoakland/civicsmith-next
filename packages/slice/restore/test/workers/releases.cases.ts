@@ -1,6 +1,7 @@
 // A copy taken by another release: an earlier one's rows are brought forward by their owners, and a later one's, or
 // tables this Civicsmith cannot fill, are refused by name; and tables rebuilt from others are rebuilt in their order.
 import assert from "node:assert/strict";
+import type { JsonValue } from "@civicsmith/kernel-grammar";
 import {
   type OwnerReadings,
   type OwnerRebuild,
@@ -11,7 +12,7 @@ import {
   sql,
   transact,
 } from "@civicsmith/kernel-store";
-import { EXPORT_READINGS, verifyExport } from "@civicsmith/slice-export";
+import { EXPORT_PACKAGE, EXPORT_READINGS, exportLog, verifyExport } from "@civicsmith/slice-export";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   beginRestoration,
@@ -58,8 +59,11 @@ const LOG_2 = table("log", "exported", ["id"], {}, first, (t) => [
   sql`ALTER TABLE ${t} ADD COLUMN size INTEGER NOT NULL DEFAULT 0`,
   sql`UPDATE ${t} SET size = length(words)`,
 ]);
-const simple = (name: string, exportClass: "exported" | "never" = "exported", derivedFrom: readonly string[] = []) =>
-  table(name, exportClass, ["id"], { derivedFrom }, (t) => [sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY)`]);
+const simple = (
+  name: string,
+  exportClass: "exported" | "leaves_locked" | "never" = "exported",
+  derivedFrom: readonly string[] = [],
+) => table(name, exportClass, ["id"], { derivedFrom }, (t) => [sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY)`]);
 
 /** `noted` again, its rows for administrators alone. */
 const NOTED_FOR_ADMINISTRATORS = table("noted", "administrators_only", ["id"], {}, (t) => [
@@ -120,17 +124,29 @@ export const Cases = casesObject({
         readings: says("log", "later"),
         rebuilds: () => [],
       });
-      // It was made before exports said what they leave out.
+      // It was made before exports said what they leave out, or their kind, and of a log that kept none.
       // canon:k0cnxx — A team can leave
-      const earlier = rewritten(copy, { manifest: ({ leftOut: _, ...manifest }) => manifest });
+      const isExportLog = ({ owner, table }: { readonly [field: string]: unknown }) =>
+        owner === EXPORT_PACKAGE.name && table === "log";
+      const earlier = rewritten(copy, {
+        page: (rows, entry) => (isExportLog(entry) ? rows.map(({ kind: _, ...row }) => row) : rows),
+        manifest: ({ leftOut: _, kind: __, ...manifest }) => ({
+          ...manifest,
+          tables: (manifest.tables as { [field: string]: JsonValue }[]).map((one) =>
+            isExportLog(one) ? { ...one, step: 1 } : one,
+          ),
+        }),
+      });
       const found = await looked(w, readCopy, { manifest: textOf(earlier) });
       assert.deepEqual([named(found.misfits), named(found.empty)], [[], [["later", "unstated"]]]);
-      assert.equal(found.leftOut, null);
+      assert.deepEqual([found.leftOut, found.kind], [null, "reduced"]);
       assert.equal((await new Giver(earlier, w).all()).verdict, "verified");
       assert.deepEqual(rowsOf(w, LOG_2), [
         { id: "a", words: "four", size: 4 },
         { id: "b", words: "eleven", size: 6 },
       ]);
+      const [logged] = (await looked(w, exportLog, { after: null }, "admin")).entries;
+      assert.deepEqual([logged?.export, logged?.kind], [copy.manifest.export, "reduced"]);
     },
 
   "a copy of a later release, or with rows this Civicsmith has no place for, is refused and its tables named": async (
@@ -212,6 +228,23 @@ export const Cases = casesObject({
     await new Giver(copy, w).all();
     assert.deepEqual(rowsOf(w, closed), [{ id: "n" }]);
   },
+
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  "rows of a table that leaves only locked today put a copy that carried them at fault, and none of it is written":
+    async (s, env) => {
+      const open = simple("noted");
+      const old = { tables: [open], readings: says("noted"), rebuilds: () => [] };
+      const copy = await takenFrom(s, env, old, sql`INSERT INTO ${open} (id) VALUES ('n')`);
+      const locked = simple("noted", "leaves_locked");
+      const w = await world(s, env, { ...old, tables: [locked] });
+      const verdict = await new Giver(copy, w).checked();
+      const at = { scope: "corpus", owner: PROBE, table: "noted" };
+      assert.deepEqual("findings" in verdict && verdict.findings.listed, [
+        { code: "table_misstated", at },
+        { code: "withheld_carried", at: { ...at, index: 0 } },
+      ]);
+      assert.deepEqual(rowsOf(w, locked), []);
+    },
 
   // canon:hv0erp — An export carries its own manifest and is checked on both sides
   "rows of a class that never leaves today, with no reading here, are a fault, and none of the copy is written": async (

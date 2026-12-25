@@ -10,6 +10,7 @@ type Met = Codes<
   | At<Export.MarkersEntry, "entry">
   | Export.FileHolding
   | Export.RenderingFormat
+  | Export.TeamCopyKind
   | Export.LeftOutCode
   | Export.RenderingWithheld
   | At<Export.ExportVerdict, "verdict">
@@ -51,6 +52,8 @@ export const exported = vocabulary<Met, typeof UNMET>()({
   ftm_money: "Money (FollowTheMoney)",
   ocds: "Contracts (Open Contracting)",
   fiscal_data_package: "Budget and spending (Fiscal Data Package)",
+  complete: "Complete copy",
+  reduced: "Reduced copy",
   private_leads: "Leads their authors have not shared are left out.",
   party_in_words: "A person described only in words is left out, since that may tell where somebody lives.",
   place_in_words: "A place described only in words is left out, since it may be a home.",

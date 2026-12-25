@@ -120,7 +120,10 @@ export const Cases = casesObject({
   },
 
   // canon:hv0erp — An export carries its own manifest and is checked on both sides
-  "a manifest that is none, of another form, or not the one fingerprinted begins nothing": async (s, env) => {
+  "a manifest that is none, of another form or of a complete copy, or not the one fingerprinted begins nothing": async (
+    s,
+    env,
+  ) => {
     const copy = await small(s, env, "manifests");
     const w = await world(s, env, { name: "manifests-new" });
     const other = JSON.stringify({ form: 2, whatever: true });
@@ -129,6 +132,7 @@ export const Cases = casesObject({
       ["{}", "manifest_malformed"],
       [` ${textOf(copy)}`, "manifest_malformed"],
       [other, "form_unknown"],
+      [JSON.stringify({ ...JSON.parse(textOf(copy)), kind: "complete" }), "kind_unread"],
     ] as const) {
       refusedWith(await act(w, beginRestoration, begin(copy, { manifest: text })), code);
       refusedWith(await act(w, readCopy, { manifest: text }), code);

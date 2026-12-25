@@ -9,6 +9,7 @@ import {
   registerClassResolver,
   registerSightProducer,
   registerSourceKey,
+  type SessionId,
   serve,
 } from "@civicsmith/kernel-ops";
 import {
@@ -41,6 +42,7 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import {
+  carriedAs,
   EXPORT_PACKAGE,
   EXPORT_READINGS,
   registerLeftOut,
@@ -67,6 +69,9 @@ export const PROBE = value(parsePackageName("@civicsmith/slice-probe"));
 
 // ---- a Civicsmith ----
 
+/** The credential of an administrator's session. */
+export const ADMINISTRATOR = "admin";
+
 const table = (name: string, exportClass: ExportClass, key: readonly string[], ...steps: Migration["statements"][]) =>
   value(
     declareTable({
@@ -88,6 +93,10 @@ export const BODY = table("body", "exported", ["sha256"], (t) => [
   sql`CREATE TABLE ${t} (sha256 TEXT PRIMARY KEY, body TEXT)`,
 ]);
 export const SECRET = table("secret", "never", ["id"], (t) => [sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY)`]);
+/** Who gave what, which leaves only locked. */
+export const GIVEN_BY = table("given_by", "leaves_locked", ["id"], (t) => [
+  sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY)`,
+]);
 export const TABLES = [BODY, VERSION, SECRET];
 
 const NOTHING: RowNames = { names: [], texts: [], wholes: [], history: [], standsAt: [] };
@@ -158,6 +167,10 @@ export async function world(
   value(
     registerClassResolver(ops, async (presented) => {
       const actor = value(parseActor(String(presented)));
+      if (presented === ADMINISTRATOR) {
+        const session = "s-admin" as SessionId;
+        return { ok: true as const, value: { caller: actor, class: "interface" as const, actsFor: actor, session } };
+      }
       const isOperator = presented === "operator";
       return {
         ok: true as const,
@@ -171,9 +184,9 @@ export async function world(
     }),
   );
   value(
-    registerSightProducer(ops, () => ({
+    registerSightProducer(ops, ({ caller }) => ({
       ok: true as const,
-      value: { projects: "all" as const, skeleton: [], administers: false },
+      value: { projects: "all" as const, skeleton: [], administers: String(caller) === ADMINISTRATOR },
     })),
   );
   const files = {
@@ -222,14 +235,7 @@ export async function world(
   );
   const expected = SCOPES.flatMap((scope) =>
     exportTables(exporter, scope).map(
-      ({ owner, table: of, exportClass }) =>
-        ({
-          scope,
-          owner,
-          table: of,
-          carried: exportClass === "never" ? "none" : "rows",
-          class: exportClass,
-        }) as TableExpected,
+      (declared): TableExpected => ({ scope, owner: declared.owner, table: declared.table, ...carriedAs(declared) }),
     ),
   );
   const at =
@@ -327,6 +333,7 @@ const KEYS: Readonly<Record<TeamCopyWordKey, true>> = {
   "verdict.not_verified": true,
   "found.manifest_malformed": true,
   "found.form_unknown": true,
+  "found.kind_unread": true,
   "found.manifest_altered": true,
   "found.part_fault": true,
   "found.page_missing": true,
@@ -373,9 +380,13 @@ const KEYS: Readonly<Record<TeamCopyWordKey, true>> = {
   "misfit.table_not_rebuilt": true,
   "misfit.table_repeated": true,
   "empty.never_leaves": true,
+  "empty.only_locked": true,
   "empty.in_part": true,
   "empty.unstated": true,
   "empty.withheld": true,
+  "kind.complete": true,
+  "kind.reduced": true,
+  "lacks.reduced": true,
   "left_out.private_leads": true,
   "left_out.unstated": true,
   "program.usage": true,

@@ -1034,7 +1034,7 @@ export const WARNED_ACTS = {
   set_aside_recommendation: ["Set aside", "The recommendation is never taken up. This can never be undone."],
   begin_export: [
     "Take a copy of the record",
-    "Everything your team holds leaves its Civicsmith with whoever takes the copy. Every administrator is told.",
+    "Your team's record leaves its Civicsmith with whoever takes the copy, without who your sources are and what is held of them. Every administrator is told.",
   ],
   delete_for_cause: [
     "Delete for cause",
