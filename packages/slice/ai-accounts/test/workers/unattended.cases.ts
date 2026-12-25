@@ -1,21 +1,23 @@
 // Work nobody is there for: what each plan's provider says of it, where it is refused for that provider's words, and
 // where the work goes instead.
 import assert from "node:assert/strict";
+import {
+  type AiPlanId,
+  type ConnectWay,
+  type ListedPlan,
+  type OwnerGiven,
+  type Unattended,
+} from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AccountOwner,
   type AiAccount,
   type AiAccountId,
-  type AiPlanId,
-  type ConnectWay,
-  type ListedPlan,
   myAi,
-  type OwnerGiven,
   orderAccounts,
   setAccountUses,
   setExploring,
   setLimits,
-  type Unattended,
   type UseAsked,
 } from "../../contract.ts";
 import { ai, allowedBy, BARS, barredBy, from, KEYS, LARGE, listOf, plan, reached, withPlan } from "./lists.ts";

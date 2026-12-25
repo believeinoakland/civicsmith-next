@@ -4,14 +4,14 @@ import type { ProjectId } from "@civicsmith/kernel-authority";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
+import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { accountToSet } from "./access.ts";
 import { type Account, liveAccount, servedBy } from "./account.ts";
 import { askedToday } from "./acts.ts";
-import { hasEnded, isAsked } from "./catalog.ts";
+import { isAsked } from "./catalog.ts";
 import { barred, benchOf, hold, isRoom, isTold, judge, ready, roomFor, type Work, wakeFor } from "./choose.ts";
 import { estimateFor } from "./estimates.ts";
-import { planReasons, reasonsOn } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isHidden } from "./owners.ts";
 import { said } from "./shapes.ts";
@@ -66,7 +66,7 @@ export async function chooseToExplore(
   // canon:m8v6tg — A refusal never names a project the caller cannot see
   if (held.exploring === "ask_every_day" && held.owner.kind === "team" && project !== null && isHidden(state, project))
     return refuse("question_hidden", {});
-  const bench = benchOf(state, waited.days, work);
+  const bench = benchOf(state, waited.days);
   const judged = judge(bench, held, work);
   if (!judged.ok) {
     const { passes: _, ...refusal } = judged;
@@ -128,29 +128,35 @@ export async function chooseToTest(
     isUnattended: false,
     room: TEST_ROOM,
   };
-  const bench = benchOf(state, waited.days, work);
+  const bench = benchOf(state, waited.days);
   // Whether the AI may be used for the team's work is not asked: the call is of the connection, and sends none of it.
-  const served = servedBy(bench.catalog, held);
-  const view = served
-    .filter(isAsked)
-    .find(
-      (one) =>
-        one.form.isServable &&
-        !hasEnded(one.standing) &&
-        planReasons(bench.catalog, one, held.plan, held.way).length === 0,
-    );
+  const asks = { part: work.part, project: work.project, member: work.answers };
+  const served = servedBy(bench.catalog, held).map((view) => ({
+    view,
+    why: bench.catalog.offered(view.ai, held, asks),
+  }));
+  const [view] = served.flatMap((one) =>
+    isAsked(one.view) && !one.why.some(({ why }) => UNREACHED.has(why)) ? [one.view] : [],
+  );
   if (view === undefined)
     return refuse("no_ai_offered", {
       ...detail,
-      notOffered: served.map((one) => ({
-        ai: one.ai,
-        why: reasonsOn(bench.catalog, one, work.part, bench.terms, held),
-      })),
+      notOffered: served.map(({ view: one, why }) => ({ ai: one.ai, why })),
     });
   const room = roomFor(bench, held, view, work);
   if ("code" in room) return refuse(room.code, { ...detail, ...room.detail });
   return accept(hold(bench, ctx, work, { ok: true, held, view, room }, null));
 }
+
+/** The reasons an AI is not offered that keep a connection from reaching it, whatever it is used for. */
+const UNREACHED: ReadonlySet<Catalog.NotOffered["why"]> = new Set<Catalog.NotOffered["why"]>([
+  "lapsed",
+  "retired",
+  "plan_ended",
+  "way_ended",
+  "model_gone",
+  "needs_newer_release",
+]);
 
 /** The room of a connection's test: one short question and its answer. */
 const TEST_ROOM = Object.freeze({ tokens: 2000, calls: 1 });

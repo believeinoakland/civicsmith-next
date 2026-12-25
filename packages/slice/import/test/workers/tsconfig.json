@@ -29,6 +29,9 @@
       "path": "../../../../intake/acquisition"
     },
     {
+      "path": "../../../../intake/attestations"
+    },
+    {
       "path": "../../../../intake/capture"
     },
     {
@@ -42,6 +45,9 @@
     },
     {
       "path": "../../../../intake/interpretation"
+    },
+    {
+      "path": "../../../../intake/member-sign-ins"
     },
     {
       "path": "../../../../intake/sources"

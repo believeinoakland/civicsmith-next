@@ -2,18 +2,16 @@
 // step may present once that changes, how often the AI raised a false alarm, and the runs a reply starts.
 import assert from "node:assert/strict";
 import type { KeyDoorId } from "@civicsmith/fleet-keyholder";
+import { aiCatalog, type Day, type OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AiAccount,
   agreeToRecipient,
-  aiCatalog,
   aiUse,
   beginSignIn,
   type ChooseDetail,
   confirmKeyEntered,
-  type Day,
   finishSignIn,
-  type OwnerGiven,
   orderAccounts,
   reconnectAccount,
   setAccountAis,

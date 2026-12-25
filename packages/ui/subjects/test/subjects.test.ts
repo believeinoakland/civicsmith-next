@@ -5,16 +5,24 @@ import * as capture from "@civicsmith/intake-capture";
 import * as find from "@civicsmith/slice-find";
 import * as following from "@civicsmith/slice-following";
 import * as registers from "@civicsmith/slice-registers";
+import * as calendar from "@civicsmith/substrate-calendar";
 import * as entities from "@civicsmith/substrate-entities";
+import * as judgments from "@civicsmith/substrate-judgments";
+import * as norms from "@civicsmith/substrate-norms";
+import * as obligations from "@civicsmith/substrate-obligations";
 import * as organisations from "@civicsmith/substrate-organisations";
 import * as ties from "@civicsmith/substrate-ties";
 import * as time from "@civicsmith/substrate-time";
 import * as traverse from "@civicsmith/substrate-traverse";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
+import { dueDate, windowOf } from "../src/due-date.ts";
 import { OPS } from "../src/ops.ts";
 import { people } from "../src/people.ts";
 import { person } from "../src/person.ts";
 import { heldFor } from "../src/person-stating.ts";
+import { proceeding } from "../src/proceeding.ts";
+import { PARTY_ROLES } from "../src/proceeding-forms.ts";
+import { timeline } from "../src/timeline.ts";
 
 const NOW = Date.parse("2026-12-24T12:00:00.000Z");
 const yes = (value: unknown): Reading<never> => ({ is: "read", value: value as never });
@@ -46,12 +54,31 @@ function offered(view: unknown, row = ""): readonly Offered[] {
   return Object.values(view).flatMap((one) => offered(one, at.is === "placed" ? `${row}/${at.place}` : row));
 }
 
-type Given = { readonly subject?: string; readonly memory?: object; readonly readings: object };
+/** What a button of a view does. */
+function pressed(view: unknown, key: string): (given: object) => void {
+  const found = (at: unknown): { readonly does: (given: object) => void } | undefined => {
+    if (typeof at !== "object" || at === null) return undefined;
+    if ("key" in at && at.key === key && "does" in at) return at as unknown as { does: (given: object) => void };
+    return Object.values(at)
+      .map(found)
+      .find((one) => one !== undefined);
+  };
+  const button = found(view);
+  assert.ok(button, key);
+  return button.does;
+}
+
+type Given = {
+  readonly subject?: string;
+  readonly within?: string;
+  readonly memory?: object;
+  readonly readings: object;
+};
 /** A screen as it stands with what is given: the words it says, the acts it offers, and all it is made of, as text. */
-function drawn<R, M>(screen: Screen<R, M>, { subject, memory, readings }: Given) {
+function drawn<R, M>(screen: Screen<R, M>, { subject, within, memory, readings }: Given) {
   const remembered: object[] = [];
   const view = screen.draw({
-    address: { subject: subject ?? null, within: null, secret: null },
+    address: { subject: subject ?? null, within: within ?? null, secret: null },
     beside: null,
     me: { member: "ana" },
     readings,
@@ -66,7 +93,14 @@ function drawn<R, M>(screen: Screen<R, M>, { subject, memory, readings }: Given)
   const told = offers.map(({ op, row, options: { key, label } }) => JSON.stringify([op, row, key, label]));
   assert.equal(new Set(told).size, told.length);
   const act = (op: { readonly name: string }) => offers.find((one) => one.op === op.name)?.options;
-  return { keys: keysIn(view) as readonly string[], acts: actsIn(view), text: JSON.stringify(view), act, remembered };
+  return {
+    view,
+    keys: keysIn(view) as readonly string[],
+    acts: actsIn(view),
+    text: JSON.stringify(view),
+    act,
+    remembered,
+  };
 }
 
 const CLERK = {
@@ -127,6 +161,10 @@ test("each op is asked for by its own name", () => {
     ...registers,
     ...ties,
     ...time,
+    ...calendar,
+    ...judgments,
+    ...norms,
+    ...obligations,
     ...traverse,
     ...entities,
     ...organisations,
@@ -496,4 +534,554 @@ test("a post with no stated end is said of whoever may hold it, and a parent tha
       "organisations.line_undetermined",
     ),
   );
+});
+
+// ---- the Timeline ----
+
+const day = (value: string, precision = "day") => ({ value, precision, zone: "America/Los_Angeles" });
+const FROM = { document: "INFO-1", extent: { kind: "pdf-page", page: 6, ref: "page 7" } };
+const happened = (id: string, when: object | null, more: object = {}) => ({
+  id,
+  lane: "what_they_did",
+  kind: "vote",
+  when,
+  cites: [FROM],
+  concerns: ["ENT-1"],
+  source: "time",
+  ...more,
+});
+const lined = (whatTheyDid: readonly object[], more: object = {}, asked: object = {}) =>
+  yes({
+    given: { over: ["ENT-1"], from: null, to: null, asOf: "", whatTheyDid, whatWeDid: [], refused: [], ...more },
+    more: asked,
+  });
+const timed = (readings: object, memory: object = {}) =>
+  drawn(timeline, {
+    subject: "ENT-1",
+    memory,
+    readings: { subjects: yes([{ id: "ENT-1", label: "Coliseum lease", kind: "contract" }]), ...readings },
+  });
+const typing = (typed: Record<string, string> = {}, chosen: object = {}, ticked: object = {}) => ({
+  typed: (name: string) => typed[name] ?? "",
+  chosen: (name: string) => (chosen as Record<string, string>)[name] ?? null,
+  ticked: (name: string) => (ticked as Record<string, readonly string[]>)[name] ?? [],
+  reason: "Because the minutes say so.",
+});
+
+// canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
+// canon:v6yft8 — The two lanes are never interleaved as one
+test("each item stands in its own lane, a month stays a month, and what has no date is listed apart", () => {
+  const { keys } = timed({
+    line: lined([happened("EVT-1", day("2024-03", "edtf")), happened("EVT-2", null)], {
+      whatWeDid: [happened("STP-1", day("2026-09-04"), { lane: "what_we_did", source: "steps", kind: "started" })],
+      refused: [{ source: "money", code: "failed" }],
+    }),
+  });
+  assert.ok(keys.includes("time.what_they_did") && keys.includes("time.what_we_did"));
+  assert.ok(keys.includes("screen.timeline.month-known"));
+  assert.ok(keys.includes("screen.timeline.undated-apart"));
+  // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+  assert.ok(keys.includes("screen.timeline.source-unread"));
+});
+
+// canon:tqqcs0 — The member sees the order worked out from the dates
+test("two events whose dates leave their order open are asked about and said to be so, and a cited order is told as cited", () => {
+  const pair = [happened("EVT-1", day("2024-03", "edtf")), happened("EVT-2", day("2024-03", "edtf"))];
+  const told = (order: string, by: string | null) =>
+    timed({ line: lined(pair, {}, { "order EVT-1 EVT-2": yes({ order: { order, by, precedes: null } }) }) }).keys;
+  assert.ok(told("undetermined", null).includes("screen.timeline.order-open"));
+  assert.ok(told("after", "precedes").includes("screen.timeline.order-cited"));
+  const settled = told("before", "dates");
+  assert.ok(!settled.includes("screen.timeline.order-open") && !settled.includes("screen.timeline.order-cited"));
+});
+
+// canon:tqqcs0 — The member sees the order worked out from the dates
+test("an event whose date spans others that don't stand next to it is said to be open against each of them", () => {
+  const items = [
+    happened("EVT-1", day("2024", "edtf")),
+    happened("EVT-2", day("2024-03-01")),
+    happened("EVT-3", day("2024-05-01")),
+  ];
+  const { text } = timed({ line: lined(items) });
+  assert.match(text, /"screen\.timeline\.order-others","values":\{"count":"1"\}/);
+  const apart = timed({ line: lined(items.slice(1)) }).keys;
+  assert.ok(!apart.includes("screen.timeline.order-others"));
+});
+
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+test("settling an open order offers the two events and chooses neither", () => {
+  const pair = [happened("EVT-1", day("2024-03", "edtf")), happened("EVT-2", day("2024-03", "edtf"))];
+  const about = named({ items: [EVENT, { ...EVENT, id: "EVT-2" }, { ...EVENT, id: "EVT-3" }], more: false });
+  const { act } = timed(
+    { line: lined(pair), "about-ENT-1": about },
+    { form: "link", relation: "precedes", pair: ["EVT-1", "EVT-2"] },
+  );
+  assert.deepEqual(act(OPS.relateEvents)?.args(typing({}, { "other-0": "EVT-2" })), {
+    missing: "screen.timeline.two-needed",
+  });
+});
+
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("an event not read whole, days chosen, a source unread and an unknown thing are each said, and never taken for none", () => {
+  const line = lined([happened("EVT-9", day("2024-03-01"))]);
+  assert.ok(timed({ line, "about-ENT-1": UNREAD }).keys.includes("screen.timeline.event-unread"));
+  const canceled = named({ items: [{ ...EVENT, id: "EVT-9", status: null }], more: false });
+  assert.ok(timed({ line, "about-ENT-1": canceled }).keys.includes("screen.timeline.status-untold"));
+  const chosen = timed({ line: lined([]) }, { from: "2024-01-01" }).keys;
+  assert.ok(chosen.includes("screen.timeline.days-only") && chosen.includes("screen.timeline.none-in-days"));
+  const unread = timed({ line: lined([], { refused: [{ source: "time", code: "failed" }] }) }).keys;
+  assert.ok(!unread.includes("screen.timeline.none"));
+  const absent = timed({ line: lined([]), subjects: yes([{ id: "ENT-1", label: null, kind: null }]) });
+  assert.ok(absent.keys.includes("screen.timeline.absent") && !absent.acts.includes(OPS.holdEvent.name));
+});
+
+// canon:5zvp8j — Every wait says by when; dates are written out, and times carry their zone
+test("a date that is about, a span or open at an end is written out", () => {
+  const shown = (value: string) => timed({ line: lined([happened("EVT-1", day(value, "edtf"))]) });
+  assert.ok(shown("2022-03~").keys.includes("screen.subject.date-about"));
+  assert.ok(shown("2022-03/..").keys.includes("screen.subject.date-or-later"));
+  for (const value of ["2022-03~", "2022-03-01/2022-03-10", "202X", "2022-XX"])
+    assert.ok(!shown(value).text.includes(value), value);
+});
+
+const EVENT = {
+  id: "EVT-1",
+  kind: "vote",
+  status: "scheduled",
+  statusBy: null,
+  putOff: false,
+  when: day("2024-01-12"),
+  where: null,
+  participants: [],
+  concerns: ["ENT-1"],
+  within: null,
+  attestations: [
+    {
+      id: "ATT-1",
+      by: { datedFact: "DTF-1", passage: FROM },
+      directness: "direct",
+      grade: { scale: "capture", letter: "B" },
+      governs: true,
+    },
+  ],
+  aliases: [],
+};
+const EVENTS = { items: [EVENT], more: false };
+const CHOSEN = { words: "", chosen: { passage: FROM, document: { name: "Minutes", address: null }, excerpt: null } };
+// canon:dmcqcw — The member records an event from a cited passage
+test("an event rests on a passage with a date its document states, or on the member's word, and never on a passage alone", () => {
+  const fact = { id: "DTF-1", passage: FROM, kind: "meeting", value: day("2024-01-12"), method: "read" };
+  const { act } = timed({ line: lined([]), dates: yes([fact]) }, { form: "event", says: "document", source: CHOSEN });
+  const args = act(OPS.holdEvent)?.args;
+  const said = { "kind-0": "vote", "status-0": "scheduled" };
+  assert.deepEqual(args?.(typing({}, said)), { missing: "screen.timeline.date-needed" });
+  assert.deepEqual(args?.(typing({ "where-0": "Council chamber" }, { ...said, "fact-0": "DTF-1" })), {
+    kind: "vote",
+    status: "scheduled",
+    attestation: { datedFact: "DTF-1", passage: FROM },
+    where: { stated: "Council chamber" },
+    concerns: ["ENT-1"],
+    within: null,
+  });
+  const word = timed({ line: lined([]) }, { form: "event", says: "word" }).act(OPS.holdEvent)?.args;
+  assert.ok("missing" in (word?.(typing({ "basis-0": "I was there.", "date-0": "March 2024" }, said)) as object));
+  const kept = word?.(typing({ "basis-0": "I was there.", "date-0": "2024-03-01" }, said)) as { attestation: object };
+  assert.deepEqual(kept.attestation, { testimony: { basis: "I was there.", date: "2024-03-01" } });
+  // canon:5zvp8j — Every wait says by when; dates are written out, and times carry their zone
+  const month = typing({ "basis-0": "I was there.", "date-0": "2024-03" }, said);
+  assert.deepEqual(word?.(month), { missing: "screen.subject.zone-waiting" });
+  const placed = timed({ line: lined([]), zone: yes("America/Halifax") }, { form: "event", says: "word" });
+  const inPlace = placed.act(OPS.holdEvent)?.args(month) as { attestation: { testimony: { date: unknown } } };
+  assert.deepEqual(inPlace.attestation.testimony.date, {
+    value: "2024-03",
+    precision: "edtf",
+    zone: "America/Halifax",
+  });
+});
+
+const FLOW = {
+  key: "records-request",
+  name: "A public records request",
+  follows: ["contract"],
+  stages: [
+    { key: "sent", name: "Request sent", after: [], holds: "one", timing: null, required: "always" },
+    {
+      key: "answer",
+      name: "Determination",
+      after: ["sent"],
+      holds: "one",
+      timing: { due: "after", amount: 10, unit: "days" },
+      required: "unless_exception",
+      obligation: "DUT-1",
+      relation: "answers",
+      nature: "temporal",
+    },
+  ],
+  version: 2,
+  basis: { notStated: true },
+  by: "ana",
+  at: "2026-09-30T10:00:00.000Z",
+};
+const stage = (key: string, state: string, more: object = {}) => ({
+  stage: key,
+  placed: [],
+  over: false,
+  state,
+  due: null,
+  why: null,
+  level: null,
+  ...more,
+});
+const followed = (memory: object = {}, stages?: readonly object[]) =>
+  drawn(timeline, {
+    subject: "ENT-1",
+    within: FLOW.key,
+    memory,
+    readings: {
+      subjects: yes([{ id: "ENT-1", label: "Coliseum lease", kind: "contract" }]),
+      "about-ENT-1": named(EVENTS),
+      flow: yes(FLOW),
+      matter: named({
+        progression: FLOW.key,
+        version: 2,
+        entity: "ENT-1",
+        stages: stages ?? [stage("sent", "present", { placed: ["INFO-1"] }), stage("answer", "overdue")],
+        grade: null,
+        decisions: [
+          {
+            stage: "answer",
+            decision: "dismissed",
+            version: 1,
+            current: false,
+            by: "bo",
+            at: "",
+            reason: "It came late.",
+          },
+        ],
+      }),
+    },
+  });
+
+// canon:sm6c0p — A decided question shows its decision wherever read, and a decision never hides a finding
+test("a finding stays listed with the decision on it, and is decided about the version that was read", () => {
+  const { keys, text, act } = followed();
+  assert.ok(text.includes("It came late.") && keys.includes("screen.timeline.decision-old"));
+  assert.ok(keys.includes("screen.timeline.chain-short"));
+  assert.deepEqual(act(OPS.decideQuestion)?.args(typing()), {
+    progression: FLOW.key,
+    stage: "answer",
+    version: 2,
+    decision: "dismissed",
+    reason: "Because the minutes say so.",
+  });
+  const none = followed({}, [stage("sent", "present"), stage("answer", "not_yet_due")]).keys;
+  assert.ok(none.includes("screen.timeline.findings-none"));
+  // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+  const unsure = followed({}, [stage("sent", "present"), stage("answer", "undetermined")]).keys;
+  assert.ok(unsure.includes("screen.timeline.findings-unsure") && !unsure.includes("screen.timeline.findings-none"));
+  // canon:drcy2j — Derived questions are gathered one per progression and stage
+  assert.ok(keys.includes("screen.timeline.decision-holds"));
+});
+
+// canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
+test("a revised flow keeps each step's key and all that the form doesn't show, and names the version it revises", () => {
+  const steps = [
+    { key: "sent", name: "Request sent", after: [], amount: null, due: "none", required: "always", holds: "one" },
+    {
+      key: "answer",
+      name: "Determination",
+      after: ["sent"],
+      amount: 10,
+      due: "days",
+      required: "always",
+      holds: "one",
+    },
+  ];
+  const { act } = followed({ tab: "flow", form: "flow", steps, source: CHOSEN });
+  const given = typing(
+    { "name-sent-0": "Request sent", "name-answer-0": "Answer", "amount-answer-0": "10", "statement-0": "The Act." },
+    {},
+    { "follows-0": ["contract"], "after-answer-0": ["sent"] },
+  );
+  const sent = act(OPS.declareProgression)?.args(given) as { revises: number; key: string; stages: readonly object[] };
+  assert.equal(sent.key, FLOW.key);
+  assert.equal(sent.revises, 2);
+  assert.deepEqual(sent.stages[1], { ...FLOW.stages[1], name: "Answer", required: "always" });
+  // How soon it is expected is counted from the step before, so it is never dropped for want of one.
+  const loose = typing(
+    { "name-sent-0": "Request sent", "name-answer-0": "Answer", "amount-answer-0": "10", "statement-0": "The Act." },
+    {},
+    { "follows-0": ["contract"] },
+  );
+  assert.deepEqual(act(OPS.declareProgression)?.args(loose), { missing: "screen.timeline.step-after-needed" });
+});
+
+test("a step added to a revised flow takes the key of none that it has or had", () => {
+  const steps = [{ key: "sent", name: "", after: [], amount: null, due: "none", required: "always", holds: "one" }];
+  const { view, remembered } = followed({ tab: "flow", form: "flow", steps, begun: 1 });
+  pressed(view, "step-more")({});
+  const [{ steps: now }] = remembered as [{ steps: readonly { key: string }[] }];
+  assert.deepEqual(
+    now.map(({ key }) => key),
+    ["sent", "step-3-2"],
+  );
+});
+
+test("each form of the timeline can be drawn with the others' ways to open", () => {
+  for (const form of ["event", "who", "link", "attest", "flow"])
+    timed({ line: lined([happened("EVT-1", day("2024-01-12"))]), "about-ENT-1": named(EVENTS) }, { form });
+  for (const form of ["thread", "skip"]) followed({ form, says: "event" });
+});
+
+// ---- How this date was worked out ----
+
+const TRACE = {
+  rule: "records_response",
+  appliesTo: "records_request",
+  citation: "Cal. Gov. Code § 7922.535(a)",
+  status: "in_force",
+  basis: null,
+  starts: "received",
+  units: "days",
+  amount: 10,
+  count: "calendar",
+  direction: "forward",
+  computation: null,
+  anchor: day("2026-10-02"),
+  zone: "America/Los_Angeles",
+  zoneFrom: "jurisdiction",
+  office: null,
+  tolled: [],
+  runtime: { tz: "2026a", icu: "77" },
+  closures: "judicial",
+  skipped: [],
+  roll: [
+    {
+      from: "2026-10-12",
+      to: "2026-10-13",
+      passed: [{ day: "2026-10-12", why: "closure", name: "Indigenous Peoples' Day", list: "judicial" }],
+    },
+  ],
+  notes: [],
+  calendar: {
+    list: "judicial",
+    office: null,
+    entries: [{ year: 2026, list: "judicial", offices: null, basis: null, status: "confirmed" }],
+    status: "read",
+    notes: [],
+  },
+};
+const FACTS = { facts: yes({ ...page(), read: { sources: 1, refused: [] } }) };
+// canon:ysr1g8 — The member sees how the due date was counted
+// canon:2nbjma — Where the law leaves the day uncertain, the member sees "Undetermined" with both candidate dates
+test("a due date says its rule, what was counted and why the day moved, and where two days are possible gives both", () => {
+  const worked = (due: object, ...notes: readonly string[]) => {
+    const trace = { ...TRACE, notes: notes.map((code) => ({ code, fills: { day: "31", from: "", to: "" } })) };
+    return drawn(dueDate, { readings: { ...FACTS, worked: yes({ due, trace, basisKind: "rule", lawSet: true }) } });
+  };
+  const { keys, text } = worked(day("2026-10-13"));
+  for (const part of [TRACE.citation, "Indigenous Peoples' Day", "2026-10-02", "2026-10-13"])
+    assert.ok(text.includes(part), part);
+  assert.ok(keys.includes("screen.due-date.set-by-law") && keys.includes("civil-time.confirmed"));
+  const two = { candidates: [day("2026-10-13"), day("2026-10-26")] };
+  const open = worked(two, "month_day_missing");
+  assert.ok(open.keys.includes("screen.due-date.uncertain"));
+  assert.ok(open.text.includes("2026-10-13") && open.text.includes("2026-10-26"));
+  const span = worked(two, "anchor_spans_days").keys;
+  assert.ok(span.includes("screen.due-date.uncertain-span") && !span.includes("screen.due-date.uncertain"));
+});
+
+// canon:fgdedr — Only a rule may be called a deadline the law sets
+test("a day that a body states and the team's own are neither of them said to be set by the law", () => {
+  const due = (basisKind: string) => ({
+    due: day("2026-10-30"),
+    basisKind,
+    lawSet: false,
+    trace: { basisKind, date: day("2026-10-30"), runtime: TRACE.runtime },
+  });
+  const occurrence = {
+    key: "OCC-1",
+    trigger: { kind: "date", ref: "2026-10-30", when: day("2026-10-30"), label: null },
+    due: due("commitment"),
+    state: "overdue",
+    reason: null,
+    met: null,
+    derivation: { sourceInForce: { source: "norm", answer: { answer: "in_force" } }, level: "meaning" },
+  };
+  const duty = {
+    fields: {
+      obligor: "ENT-2",
+      performance: { act: "Produce the schedules" },
+      source: { kind: "norm", norm: "STD-1", path: null },
+      trigger: { kind: "date", date: day("2026-10-30") },
+      due: { basis: "commitment", date: null, cites: FROM },
+    },
+    adoption: { clause: "section 4" },
+    withdrawn: null,
+  };
+  const none = { occurrences: [], undated: [], unread: [] };
+  const norm = yes({ norm: { norm: { citation: "Lease ordinance" } } });
+  const { keys: held, text } = drawn(dueDate, {
+    subject: "DUT-1",
+    within: "OCC-1",
+    readings: {
+      ...FACTS,
+      duty: named(duty),
+      beside: yes({ given: duty, more: { ahead: yes({ ahead: { ...none, occurrences: [occurrence] } }), norm } }),
+      occurrences: yes(none),
+    },
+  });
+  assert.ok(held.includes("screen.due-date.set-by-commitment") && held.includes("obligations.overdue"));
+  // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
+  for (const part of ["Lease ordinance", "section 4", "City roster", "page 7"]) assert.ok(text.includes(part), part);
+  assert.ok(held.includes("dimension.meaning") && held.includes("screen.subject.overdue-asks"));
+  const own = drawn(dueDate, { readings: { ...FACTS, worked: yes(due("window")) } }).keys;
+  assert.ok(own.includes("screen.due-date.set-by-window"));
+  assert.ok(![...held, ...own].includes("screen.due-date.set-by-law"));
+});
+
+// canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates
+test("a duty that falls due on a day it names is looked for on that day, however far ahead or behind", () => {
+  const on = (date: object) => windowOf({ kind: "date", date } as never, () => NOW);
+  assert.deepEqual(on(day("2031-03-15")), { from: "2031-03-15", to: "2031-03-15" });
+  assert.deepEqual(on(day("2027-02", "edtf")), { from: "2027-02-01", to: "2027-02-28" });
+});
+
+// canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
+// canon:c5aw5h — Each member's confirmation, correction or dispute of a local fact is recorded, and only a member confirms
+test("a fact to confirm shows its value and can be corrected, and an unread due date is never taken for nothing to confirm", () => {
+  const path = "test-port-ellery/holidays/2027/list=town";
+  const fact = { path, status: "unconfirmed", governing: [{ date: "2027-03-17", name: "Harbour Day" }], acts: [] };
+  const facts = yes({ items: [{ ...fact, lapses: null }], next: null, read: { sources: 1, refused: [] } });
+  const { text, act, view } = drawn(dueDate, { readings: { facts } });
+  assert.ok(text.includes("Harbour Day") && act(OPS.actOnLocalFact) !== undefined);
+  const correct = offered(view).find(({ options: { key } }) => key === "correct")?.options.args;
+  const name = `correct-${path}`;
+  assert.deepEqual(correct?.(typing({ [name]: "March 17" })), { missing: "screen.due-date.correct-form" });
+  assert.deepEqual(correct?.(typing({ [name]: "2027-03-18 Harbour Day" })), {
+    path,
+    act: "correct",
+    value: [{ date: "2027-03-18", name: "Harbour Day" }],
+    how: "Because the minutes say so.",
+  });
+  const unread = drawn(dueDate, { readings: { facts: yes({ ...page(), read: { sources: 0, refused: [] } }) } }).keys;
+  assert.ok(unread.includes("screen.due-date.confirm-unread") && !unread.includes("screen.due-date.confirm-none"));
+});
+
+// ---- Proceeding ----
+
+const CASE = { ...CLERK, id: "ENT-5", kind: "proceeding", label: "Tenants v. City" };
+const FACET = {
+  proceeding: "ENT-5",
+  forum: "ENT-9",
+  number: "RG26-114502",
+  kind: "writ",
+  description: "the lease rent case",
+  caption: null,
+  placeUndetermined: [],
+};
+const matter = (read: Reading<never>, memory: object = {}, readings: object = {}) =>
+  drawn(proceeding, { subject: "ENT-5", memory, readings: { entity: yes(CASE), read, ...readings } });
+const registered = named({
+  facet: FACET,
+  parties: { parties: [], undetermined: [], truncated: false },
+  judgments: [],
+});
+
+// canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
+test("a proceeding not registered yet offers that alone, and its court is chosen and not typed", () => {
+  const absent: Reading<never> = { is: "refused", refusal: { code: "proceeding_absent" }, op: null } as never;
+  const { acts, act } = matter(absent);
+  assert.deepEqual(acts, [OPS.registerProceeding.name]);
+  const typed = { "number-0": "RG26-114502", "kind-0": "writ", "description-0": "the lease rent case" };
+  assert.deepEqual(act(OPS.registerProceeding)?.args(typing(typed)), { missing: "screen.proceeding.forum-needed" });
+  assert.ok(!matter(UNREAD).acts.includes(OPS.registerProceeding.name));
+});
+
+test("the roles a party may take are those a line of it may carry", () => {
+  assert.deepEqual([...PARTY_ROLES], organisations.LINE_ROLES.party_to);
+});
+
+test("each form of a proceeding can be drawn with the others' ways to open", () => {
+  const follow = { follow: "FLW-1", subject: { of: "register", address: "https://court.example/1" } };
+  const follows = page({
+    ...follow,
+    settings: { every: "daily", access: "account" },
+    running: { runs: false, why: ["act_required"] },
+    lastReached: null,
+    last: null,
+  });
+  const judged = yes({ given: page({ norm: "STD-1", form: "order", citation: "Order of October 2" }), more: {} });
+  for (const form of ["party", "register", "copy", "link", "correct"])
+    assert.ok(matter(registered, { form }, { follows: yes(follows), judged }).acts.length > 0);
+});
+
+// canon:ss9p66 — Proceeding
+test("a duty still to fall due has its day, and what beside it could not be read is said", () => {
+  const due = { due: day("2027-03-15"), basisKind: "commitment", lawSet: false, trace: {} };
+  const duty = { obligation: "DUT-1", obligor: "ENT-2", modality: "duty", occurrences: [], unread: [] };
+  const orders = (ahead: Reading<never>) =>
+    matter(registered, {}, { orders: yes({ given: { obligations: [duty] }, more: { "ahead DUT-1": ahead } }) });
+  const next = orders(yes({ ahead: { occurrences: [{ key: "OCC-1", due, state: "pending" }] } }));
+  assert.ok(next.text.includes("2027-03-15") && next.keys.includes("screen.subject.name-waiting"));
+  assert.ok(orders(UNREAD).keys.includes("screen.proceeding.ahead-unread"));
+});
+
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("a proceeding's dates say what was put off or canceled, what has no date and what could not be read", () => {
+  const hearing = { ...EVENT, kind: "hearing" };
+  const dates = (line: Reading<never>, event: object) =>
+    matter(registered, {}, { line, "about-ENT-5": named({ items: [{ ...hearing, ...event }], more: false }) }).keys;
+  const line = (when: object | null, more: object = {}) =>
+    yes({ whatTheyDid: [happened("EVT-1", when)], whatWeDid: [], refused: [], ...more });
+  assert.ok(dates(line(day("2026-11-02")), { status: "canceled" }).includes("time.canceled"));
+  const putOff = dates(line(day("2026-11-02")), { status: "postponed", putOff: true });
+  assert.ok(putOff.includes("screen.person.event-put-off"));
+  const undated = dates(line(null, { refused: [{ source: "steps", code: "failed" }] }), {});
+  assert.ok(undated.includes("screen.timeline.undated-apart") && undated.includes("screen.timeline.source-unread"));
+  assert.ok(!undated.includes("screen.proceeding.dates-none"));
+});
+
+// canon:zkmsah — The member links a decision to the provision it interprets; each citation shows "verified" or "not verified"
+test("a decision whose citation can't be read as one is not verified", () => {
+  const cited = (verdicts: readonly object[], unread: readonly object[]) =>
+    matter(
+      registered,
+      {},
+      {
+        judged: yes({
+          given: page({ norm: "STD-1", form: "order", citation: "Order of October 2" }),
+          more: { "cites STD-1": yes({ cites: { verdicts, unread } }) },
+        }),
+      },
+    ).keys;
+  assert.ok(cited([], []).includes("screen.proceeding.not-verified"));
+  assert.ok(cited([{ verified: true }], [{ start: 0, end: 3 }]).includes("screen.proceeding.not-verified"));
+  assert.ok(cited([{ verified: true }], []).includes("screen.proceeding.verified"));
+});
+
+// canon:dnexe7 — The member follows the court's register
+test("a register's new entries are told, and one that was followed already is said to be as it was", () => {
+  const follow = {
+    follow: "FLW-1",
+    subject: { of: "register", address: "https://court.example/1", about: null },
+    settings: { every: "daily", access: "open" },
+    running: { runs: true },
+    lastReached: null,
+    last: { settled: "", brought: 1, rows: { added: 2, removed: 0, changed: 0, undetermined: 0 } },
+  };
+  const { keys } = matter(registered, {}, { follows: yes(page(follow)) });
+  assert.ok(keys.includes("screen.proceeding.rows-added"));
+  const asking = matter(registered, { form: "register" }, { follows: yes(page()) });
+  asking.act(OPS.followSubject)?.then?.({ written: { follow, stood: true } });
+  assert.deepEqual((asking.remembered[0] as { stood: object }).stood, follow);
+  const stood = matter(registered, { form: "register", stood: follow }, { follows: yes(page()) }).keys;
+  assert.ok(stood.includes("screen.proceeding.register-stood-elsewhere"));
+});
+
+// canon:ss9p66 — Proceeding
+test("a proceeding entered by its name alone is on the list, and said to have no court yet", () => {
+  const list = yes(page(CASE));
+  const { keys, text } = drawn(proceeding, { readings: { list, facets: yes(page()) } });
+  assert.ok(text.includes(CASE.label) && keys.includes("screen.proceeding.no-court"));
 });

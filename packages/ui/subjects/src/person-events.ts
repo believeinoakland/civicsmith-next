@@ -6,7 +6,6 @@ import type { Event } from "@civicsmith/substrate-time";
 import {
   type Ask,
   called,
-  day,
   layout,
   look,
   row,
@@ -24,6 +23,7 @@ import {
 import { OPS } from "./ops.ts";
 import {
   after,
+  dateShown,
   doubtsOf,
   entityNamed,
   gapless,
@@ -118,7 +118,7 @@ export const whenIt = ({ when, putOff }: Event): View =>
       ? undetermined(said("screen.person.event-undated"))
       : dayOf(when);
 const dayOf = ({ value, precision }: NonNullable<Event["when"]>): View =>
-  day(precision === "edtf" ? value : value.slice(0, 10));
+  dateShown(precision === "edtf" ? value : value.slice(0, 10));
 
 const TITLES = {
   person: "screen.person.events",

@@ -1,10 +1,13 @@
 // The package's state, which its hold is: what it was given at the start, and reading and writing its tables. It holds
 // nothing read from storage, so nothing outlives a request.
-import { type Id, type IdKind, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+
+import type { KeepAwayReader } from "@civicsmith/kernel-authority";
+import { type Id, type IdKind, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import {
   type Actor,
   allocateId,
   append,
+  joinTransaction,
   type PackageStore,
   parseActor,
   type Row,
@@ -12,42 +15,43 @@ import {
   run,
   type Statement,
   type TableDeclaration,
+  type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
+import { type CatalogHeld, catalogHeld, keepAwayReader } from "@civicsmith/slice-ai-catalog";
 import type { AiAccountsRoot, AiAccountsStart } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { accept, must } from "./outcome.ts";
 
-/** Who a change is recorded under that no member made: a list taken, a provider's refusal, an account given. */
+/** Who a change is recorded under that no member made: a loan a list ended, a provider's refusal, an account given. */
 export const MACHINE: Actor = must(parseActor("machine:slice-ai-accounts"), "the machine's actor");
 
 /** What a transaction's work writes through. */
 export type Put = {
   (statement: Statement): void;
   readonly add: (table: TableDeclaration, row: Row) => void;
+  /** The transaction itself, for whoever joins it. */
+  readonly tx: Transaction;
   /** Issues a new id of one of the package's kinds. */
   readonly issue: <P extends string>(kind: IdKind<P>) => Id<P>;
 };
 
 export class AiState {
   readonly given: AiAccountsStart;
-  #shipped: string | null = null;
+  readonly catalog: CatalogHeld;
+  /** What is kept from AI now, or `null` where it cannot be read. */
+  readonly keptNow: KeepAwayReader;
 
   constructor(given: AiAccountsStart) {
     this.given = given;
+    this.catalog = catalogHeld(given.catalog);
+    this.keptNow = keepAwayReader(given.catalog);
   }
 
   static of(value: AiAccountsRoot): AiState {
     const held: object = value;
     if (!(held instanceof AiState)) throw new TypeError("ai-accounts: the hold was not made by startAiAccounts");
     return held;
-  }
-
-  /** The digest of the list the release ships with and the keys it is judged by, worked out once for a start. */
-  get shippedDigest(): string {
-    const { shippedList, listKeys } = this.given;
-    this.#shipped ??= sha256(JSON.stringify([shippedList.text, shippedList.signature, listKeys]));
-    return this.#shipped;
   }
 
   nowMs(): number {
@@ -82,18 +86,25 @@ export class AiState {
   /** Runs the work as one transaction under the actor, whole or not at all; the work judges nothing, so what it writes
    *  was judged by its caller with nothing awaited between. */
   write<T>(actor: Actor, work: (put: Put) => T): T {
-    const done = transact(this.store, { producedBy: PRODUCED_BY, actor }, (tx) => {
-      const put = (statement: Statement): void => {
-        rowsOf(run(tx, statement));
-      };
-      const add = (table: TableDeclaration, row: Row): void => {
-        must(append(tx, table, row), `a row of ${table.name}`);
-      };
-      const year = new Date(this.nowMs()).getUTCFullYear();
-      const issue = <P extends string>(kind: IdKind<P>): Id<P> => must(allocateId(tx, kind, year, null), "a new id");
-      return accept(work(Object.assign(put, { add, issue })));
-    });
+    const done = transact(this.store, { producedBy: PRODUCED_BY, actor }, (tx) => accept(work(this.#through(tx))));
     return must(done, "a transaction");
+  }
+
+  /** Runs the work within another package's open transaction, so that it lands with that or not at all. */
+  join<T>(open: Transaction, work: (put: Put) => T): T {
+    return work(this.#through(joinTransaction(open, this.store)));
+  }
+
+  #through(tx: Transaction): Put {
+    const put = (statement: Statement): void => {
+      rowsOf(run(tx, statement));
+    };
+    const add = (table: TableDeclaration, row: Row): void => {
+      must(append(tx, table, row), `a row of ${table.name}`);
+    };
+    const year = new Date(this.nowMs()).getUTCFullYear();
+    const issue = <P extends string>(kind: IdKind<P>): Id<P> => must(allocateId(tx, kind, year, null), "a new id");
+    return Object.assign(put, { add, issue, tx });
   }
 }
 

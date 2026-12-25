@@ -619,7 +619,7 @@ export async function answer(
   if (pathname.startsWith(`${PATHS.files}/`)) return file(instance, request, url);
   if (pathname === PATHS.signInPage)
     return admitted(instance, request, async (ctx) => {
-      const joined = await joinSourceSignIn(instance.fetching, ctx, request, url.searchParams.get("ticket"));
+      const joined = await joinSourceSignIn(instance.signIns, ctx, request, url.searchParams.get("ticket"));
       if (!joined.ok) return told(joined as Told);
       waits(joined.value.ended);
       return joined.value.response;

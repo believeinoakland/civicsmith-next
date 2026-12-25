@@ -21,6 +21,7 @@ import {
   each,
   grade,
   identifier,
+  itemClass,
   layout,
   look,
   moment,
@@ -54,12 +55,29 @@ export const inLine = (...given: readonly ViewPart[]): View =>
 export const AT = {
   people: ["app", "people", ":subject"],
   person: ["app", "person", ":subject"],
+  timeline: ["app", "timeline", ":subject", ":within"],
+  dueDate: ["app", "due-date", ":subject", ":within"],
+  proceeding: ["app", "proceeding", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 const EXPLORE = ["app", "explore", ":subject"];
 /** Explore connections, begun from one thing. */
 export const exploreFrom = (id: string): string => screenAddress(EXPLORE, { subject: id });
+/** The timeline of several things or of one; and, with a flow of steps named, one thing followed through it. */
+export const timelineOf = (ids: readonly string[], flow: string | null = null): string =>
+  screenAddress(AT.timeline, { subject: ids.join(","), within: flow });
+/** How a date is worked out: one an event starts; or, of a duty, one time it falls due. */
+export const dueDateOf = (id: string, occurrence: string | null = null): string =>
+  screenAddress(AT.dueDate, { subject: id, within: occurrence });
+export const proceedingAt = (id: string): string => screenAddress(AT.proceeding, { subject: id });
+/** A document's own page. */
+export const screenOfDocument = (id: string): string =>
+  screenAddress(["app", "document", ":subject", ":within"], { subject: id });
+const FIND_IN = ["app", "find-in", ":subject"];
+/** Find in this, in one document: where a date it states is recorded. */
+export const findInDocument = (id: string): string => screenAddress(FIND_IN, { subject: id });
 /** The screens of other packages these lead to, by address alone. */
 export const ELSEWHERE = {
+  add: "/app/add",
   members: "/app/members",
   registers: "/app/registers",
 } as const;
@@ -201,6 +219,46 @@ export function today(now: () => number): {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
   return { value: parts.format(now()), precision: "day", zone };
 }
+
+/** A day, a month or a year, as `2022-03-15`, `2022-03` or `2022`. */
+export const DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
+/** A date as it was written, as the ops of `substrate/time` take it: a day in the zone of their place, or a month or a
+ *  year as the band it is, in the zone given. */
+export const dateGiven = (written: string, zone: string): string | object =>
+  written.length === 10 ? written : { value: written, precision: "edtf", zone };
+
+/** Asks for the zone in which the team's place counts its days, by a day that is given in none and comes back in it. A
+ *  day that is recorded for the whole team is read in that zone, and never in the reader's own. */
+// canon:5zvp8j — Every wait says by when; dates are written out, and times carry their zone
+export const placeZone = (now: () => number): Ask<string | null> =>
+  taken(look(OPS.proposeDeadline, { ask: { basis: "window", date: utcDay(now()) } }), (told) =>
+    "due" in told && !("candidates" in told.due) ? told.due.zone : null,
+  );
+/** The zone as it was read; or what a form says where it can't be told, since the day can't be recorded without it. */
+export const zoneIn = (
+  reading: Reading<string | null> | undefined,
+): { readonly zone: string } | { readonly missing: WordKey } =>
+  reading?.is === "read" && reading.value !== null
+    ? { zone: reading.value }
+    : {
+        missing:
+          reading === undefined || reading.is === "waiting"
+            ? "screen.subject.zone-waiting"
+            : "screen.subject.zone-needed",
+      };
+
+const DAY = 86_400_000;
+export const utcDay = (at: number): string => new Date(at).toISOString().slice(0, 10);
+/** The days from yesterday on, `years` ahead: from a day no zone has left behind yet. */
+export const daysAhead = (now: () => number, years: number): { readonly from: string; readonly to: string } => ({
+  from: utcDay(now() - DAY),
+  to: utcDay(now() + years * 365 * DAY),
+});
+
+/** The end of this minute, as the ops that read an instant take it: so an ask stays the same for that long, and what was
+ *  just done is counted. */
+export const thisMinute = (now: () => number): string =>
+  new Date((Math.floor(now() / 60_000) + 1) * 60_000).toISOString().replace(".000Z", "Z");
 
 // ---- names ----
 
@@ -344,9 +402,89 @@ export function dateOf(bound: Bound): string | null {
   const at = bound.at ?? null;
   return at === null ? null : typeof at === "string" ? at : at.value;
 }
-/** Shows a bound's date: an instant by its time in the team's zone, since the day it fell on turns on that. */
+
+/** One end of a date as a source gives it: the day, month or year, and how sure the source is of it. */
+type Edge = { readonly on: string; readonly doubt: string };
+/** What a date written as `found/civil-time` holds a band says: its two ends, each `null` where the band is open there
+ *  and `unknown` where it ends on a day that isn't known; or `null` for a form that isn't read here. */
+type Band = { readonly from: Edge | "unknown" | null; readonly to: Edge | "unknown" | null; readonly one: boolean };
+const EDGE = /^(\d{4})(?:-(\d{2}|XX))?(?:-(\d{2}|XX))?([?~%])?$/;
+function edgeOf(text: string): Edge | null {
+  const [, year, month, date, doubt = ""] = EDGE.exec(text) ?? [];
+  if (year === undefined || (month !== undefined && Number(month) > 12)) return null;
+  return {
+    on: [year, month, date]
+      .slice(0, month === "XX" ? 1 : date === "XX" ? 2 : 3)
+      .filter(Boolean)
+      .join("-"),
+    doubt,
+  };
+}
+function bandOf(value: string): Band | null {
+  const [from, to, ...rest] = value.split("/");
+  if (from === undefined || rest.length > 0) return null;
+  if (to === undefined) {
+    const [, digits, doubt = ""] = /^(\d{2}XX|\d{3}X)([?~%])?$/.exec(value) ?? [];
+    if (digits !== undefined)
+      return {
+        from: { on: digits.replaceAll("X", "0"), doubt },
+        to: { on: digits.replaceAll("X", "9"), doubt },
+        one: false,
+      };
+    const edge = edgeOf(value);
+    return edge === null ? null : { from: edge, to: edge, one: true };
+  }
+  const end = (text: string): Edge | "unknown" | null | undefined =>
+    text === ".." ? null : text === "" ? "unknown" : (edgeOf(text) ?? undefined);
+  const [first, last] = [end(from), end(to)];
+  return first === undefined || last === undefined ? null : { from: first, to: last, one: false };
+}
+/** The first and the last day a date may be, to set beside another's as text; open or unknown ends reach past any day.
+ *  `null` where the date is of a form that isn't read here. */
+export function daysOf(value: string): readonly [first: string, last: string] | null {
+  const band = bandOf(INSTANT_OR_TIME.test(value) ? value.slice(0, 10) : value);
+  if (band === null) return null;
+  const { from, to } = band;
+  return [
+    from === null || from === "unknown" ? "" : `${from.on}${"-01-01".slice(from.on.length - 4)}`,
+    to === null || to === "unknown" ? "9999" : `${to.on}${"-12-31".slice(to.on.length - 4)}`,
+  ];
+}
+const INSTANT_OR_TIME = /^\d{4}-\d{2}-\d{2}T/;
+
+const DOUBTS: Readonly<Record<string, WordKey>> = {
+  "~": "screen.subject.date-about",
+  "?": "screen.subject.date-perhaps",
+  "%": "screen.subject.date-perhaps-about",
+};
+const edgeSaid = ({ on, doubt }: Edge): View =>
+  DOUBTS[doubt] === undefined ? day(on) : together(said(DOUBTS[doubt]), gapless, day(on));
 const INSTANT = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
-export const dateShown = (date: string): View => (INSTANT.test(date) ? moment(date) : day(date));
+/** Shows a date, written out: an instant by its time in the team's zone, since the day it fell on turns on that; and one
+ *  that is only about then, one of several, or open at an end, as that. */
+// canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
+export function dateShown(date: string): View {
+  if (INSTANT.test(date)) return moment(date);
+  const band = bandOf(date);
+  if (band === null) return day(date);
+  const { from, to, one } = band;
+  if (one && from !== null && from !== "unknown") return edgeSaid(from);
+  if (from === null || from === "unknown")
+    return to === null || to === "unknown"
+      ? called(date)
+      : together(
+          edgeSaid(to),
+          gapless,
+          said(from === null ? "screen.subject.date-or-earlier" : "screen.subject.date-start-unknown"),
+        );
+  if (to === null || to === "unknown")
+    return together(
+      edgeSaid(from),
+      gapless,
+      said(to === null ? "screen.subject.date-or-later" : "screen.subject.date-end-unknown"),
+    );
+  return together(edgeSaid(from), called(" – "), edgeSaid(to));
+}
 /** When something held: from when, and until when. An end that isn't stated is said to be so, and never read as "now". */
 // canon:gje7x7 — Undetermined
 export function period({ valid }: Valid): View {
@@ -413,3 +551,9 @@ export function pager(key: string, turned: Turned, next: string | null, turn: (t
 
 /** A quiet sentence. */
 export const note = (word: Phrase): View => layout("note", said(word));
+
+// ---- what is overdue ----
+
+/** What is said beside anything overdue: that it was noticed, and that this asks a question and finds nobody at fault. */
+// canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
+export const noticed = (): View => layout("note", itemClass("noticed"), gapless, said("screen.subject.overdue-asks"));

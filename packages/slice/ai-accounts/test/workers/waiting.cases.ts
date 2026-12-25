@@ -1,6 +1,7 @@
 // What waits for a caller and what they are told once; exploring asked every day; and what the upkeep finishes.
 import assert from "node:assert/strict";
 import { reactivateMember, setProjectSight } from "@civicsmith/kernel-authority";
+import { type OwnerGiven, switchRetests } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AccountLimit,
@@ -15,11 +16,9 @@ import {
   type KeyPlace,
   markAttentionSeen,
   myAi,
-  type OwnerGiven,
   reconnectAccount,
   setExploring,
   setLimits,
-  switchRetests,
 } from "../../contract.ts";
 import { from, KEYS, LARGE, NORTH, withAi, withPlan } from "./lists.ts";
 import {

@@ -228,7 +228,7 @@ export type RegistrationRefused = "registration_refused";
  *  transaction that changes a document's reading every piece whose text rested on the earlier chain is marked stale;
  *  gives capture `forgetContent` (`registerDocumentForgetter`); registers with the record who may open an observation
  *  to the team; registers its consumer; provides every op below; and returns the handle, or refuses. Called once by the
- *  composition root, at startup, which then gives `passageReader` to `kernel/record` and `memberAccounts` to
+ *  composition root, at startup, which then gives `passageReader` to `kernel/passages` and `memberAccounts` to
  *  `substrate/policies`, and fills the slots below. Capture is given this package's name among those that must forget a
  *  document (`CaptureStart.forgetters`).
  *
@@ -1256,7 +1256,7 @@ export type PhotoCopyStands =
   | { readonly is: "cannot"; readonly why: CopyUnmade };
 
 /** The copy of a photo that a case carries: the digest and size of its file; its format; its width and height; whether
- *  an area of it is covered; and the digest of its picture, as `slice/case-document`'s `pixelsDigest` takes it, by
+ *  an area of it is covered; and the digest of its picture, as `slice/case-facts`' `pixelsDigest` takes it, by
  *  which a reader verifies it. It is a file of its own that holds nothing of the photo's own details, is never a
  *  capture, and is never graded or cited. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
@@ -1576,7 +1576,7 @@ export const coverDocument: (
 
 /** Takes the handle, the call's context, a document and the digest of its covered copy, and returns the text a case
  *  carries with that copy, in the units of the document's current reading and at their places, so that a passage quoted
- *  is found where it is cited: `slice/case-document`'s `COVERED_MARK` stands where something is covered. A unit of which
+ *  is found where it is cited: `slice/case-facts`' `COVERED_MARK` stands where something is covered. A unit of which
  *  it can't be told that nothing covered is left in it is not among them, and `leftOut` gives its place: one in which a
  *  member covered an area or a page by hand, since no reading says which of its words stood there. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
@@ -1617,7 +1617,7 @@ export const originalSeal: (
 /** Nothing of the document was ever sealed. */
 export type NeverSealed = "never_sealed";
 /** Takes a document, and answers what shows that its original is the one a published case stated: the original's digest,
- *  the secret, and the sealed fingerprint they give (`slice/case-document`'s `sealedOriginal`), for a member to give with
+ *  the secret, and the sealed fingerprint they give (`slice/case-facts`' `sealedOriginal`), for a member to give with
  *  the original to whomever they choose. Whoever has them can also find what the copy covers. Admitted to a member's
  *  session. */
 // canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
@@ -1871,12 +1871,12 @@ export const observationText: (contents: Contents) => ObservationText = observat
 
 // ---- for the kernel, and for removal ----
 
-/** Takes the handle, and returns the reader `kernel/record` asks whether a passage lies within a document
+/** Takes the handle, and returns the reader `kernel/passages` asks whether a passage lies within a document
  *  (`registerPassageReader`): the one check that an extent resolves. A captured document is judged by the facts its
  *  reading gave (`citedFacts`), and an observation by its own words. The whole of anything held is within it. Of a
  *  document whose first reading has not ended, nothing is citable yet, and of an observation withdrawn, nothing is
  *  citable (`NotCitable`). A part of a document whose reading was refused is undetermined, `not_held`; so is a part of a
- *  bundle that is neither. It is given no caller and applies no sight, which the record did before it asked. */
+ *  bundle that is neither. It is given no caller and applies no sight, which `kernel/passages` did before it asked. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:fq1zhh — An extent inside its document is accepted, including a cell that exists and is empty
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
