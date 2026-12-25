@@ -25,6 +25,13 @@ export type How = {
   readonly refused?: FinishedReading["stated"];
   /** The units as a reader of the file gave them, in place of those made here of each text. */
   readonly units?: readonly Unit[];
+  /** What the file holds beside its text; nothing, where it isn't given. */
+  readonly structure?: ReadingPiece["structure"];
+};
+const NONE_BESIDE: ReadingPiece["structure"] = {
+  ok: true,
+  lists: { tables: [], named: [], images: [], links: [], envelope: [], active: [], unread: [] },
+  end: { facts: null as never, properties: null as never, imagesWhy: null, unestablished: [] },
 };
 /** Where a page shows its picture. */
 export const PICTURED = [10, 10, 60, 60] as const;
@@ -148,7 +155,7 @@ export function readingOf(format: Format, texts: readonly string[], how: How = {
     chain: composed.chain,
     unread: [],
     notes: [],
-    structure: null,
+    structure: how.structure ?? NONE_BESIDE,
     counters,
     progress: { of: isPaged ? "pages" : "bytes", read: 1, total: 1 },
     first: {

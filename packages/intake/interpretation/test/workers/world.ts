@@ -124,7 +124,7 @@ import {
   readAsKind,
   startInterpretation,
 } from "../../contract.ts";
-import { unitsOf } from "./files.ts";
+import { readingFrom } from "./files.ts";
 import { type Format, type How, pictureOf, readingOf } from "./pieces.ts";
 
 export * from "@civicsmith/clock";
@@ -605,12 +605,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
   }
   /** Reads a document as its own file has it, unit by unit. */
   async function readFile(document: Id<string>, format: Format & DocumentFormat, file: string | Uint8Array) {
-    const units = await unitsOf(typeof file === "string" ? bytesOf(file) : file, format);
+    const { units = [], ...rest } = await readingFrom(typeof file === "string" ? bytesOf(file) : file, format);
     return read(
       document,
       format,
       units.map(({ text: words }) => words),
-      { units },
+      { units, ...rest },
     );
   }
   /** Puts a person, a body or an office in the registry, by the name it goes by. */
@@ -636,7 +636,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
     const gave = {
       picture: pictureOf(page),
       reading: held.reading.reading,
-      asked: { by: actor("ann"), at: when(), reason: "to know its words" },
+      asked: { by: actor("ann"), at: when(), reason: `to know whether it says ${words}` },
       read: readPicture(answer, { engine: null, confidenceFloor: null, conversion: null }),
       digestChecked: true,
     } as PictureGave;

@@ -207,5 +207,5 @@ export function unitsAt(state: State, ctx: CallContext, document: string, place:
   // A place in an answer is an extent as JSON has it.
   return found.ok ? (found.value as Iterable<unknown> as Iterable<UnitGiven>) : null;
 }
-/** All of a document but the pictures beside its text. */
-export const WHOLE: Extent = Object.freeze({ kind: "document", ref: "" });
+/** All of a document but the pictures beside its text. A place without a form that a person can read is none. */
+export const WHOLE: Extent = Object.freeze({ kind: "document", ref: "the whole document" });

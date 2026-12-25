@@ -90,7 +90,7 @@ export const Cases = casesObject({
     const change = await alike.shown();
     assert.deepEqual([change.verdict, change.meaningful, change.pages], ["unchanged", false, []]);
     assert.equal(change.confirmed?.kind, "type_confirmed");
-    const how = { missing: [2] };
+    const how = { missing: [2], lost: "nothing-read" } as const;
     await w.read(alike.earlier, "pdf", words, how);
     await w.read(alike.later, "pdf", words, how);
     const missing = await alike.shown();

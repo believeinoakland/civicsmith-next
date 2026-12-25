@@ -2,6 +2,7 @@
 // document of paragraphs; and the units that `found/formats` reads of a file.
 import assert from "node:assert/strict";
 import { type DocumentFormat, openDocument, type Unit, type UnitsCursor } from "@civicsmith/found-formats";
+import type { How } from "./pieces.ts";
 
 const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
 
@@ -129,16 +130,18 @@ export function docxOf(blocks: readonly Block[]): Uint8Array {
   });
 }
 
-/** The units of a file's text, as they would be landed. */
-export async function unitsOf(file: Uint8Array, format: DocumentFormat): Promise<readonly Unit[]> {
+/** A file's text and what it holds beside it, as they would be landed. */
+export async function readingFrom(file: Uint8Array, format: DocumentFormat): Promise<Pick<How, "units" | "structure">> {
   const document = await openDocument(file, format);
   if (!document.ok) assert.fail(`the file could not be opened: ${JSON.stringify(document)}`);
+  const structure = await document.structurePiece(null);
+  if (!structure.ok) assert.fail(`the file's structure could not be read: ${JSON.stringify(structure)}`);
   const units: Unit[] = [];
   for (let cursor: UnitsCursor | null = null; ; ) {
     const piece = await document.units(cursor);
     if (!piece.ok) assert.fail(`the file could not be read: ${JSON.stringify(piece)}`);
     units.push(...piece.units);
-    if (piece.next === null) return units;
+    if (piece.next === null) return { units, structure };
     cursor = piece.next;
   }
 }
