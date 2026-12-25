@@ -1661,6 +1661,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **794** [How the program takes a complete copy](rulings/794.md). 25 December, a session, under Bob's delegation
 - **795** [What a member is told of a watch judged against a document they may not see](rulings/795.md). 25 December, a session, under Bob's delegation; one decision hangs on a question to Bob
 - **796** [The federal limit on campaign finance data, and the words of registers' file names, stand in the profiles](rulings/796.md). 25 December, a session, under Bob's delegation
+- **797** [The safe view has its package, `intake/safe-views`](rulings/797.md). 25 December, a session, under Bob's delegation
+- **798** [How a complete copy is signed for and opened on the screens](rulings/798.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
