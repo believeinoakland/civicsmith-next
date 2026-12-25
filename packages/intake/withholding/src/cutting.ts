@@ -73,7 +73,7 @@ export const cutPaidAddress: typeof C.cutPaidAddress = (withholding, tx, hold, c
 
   const cut = cutArrivals(given.captureHold, tx, ctx, hold, document, arrived, kept);
   cutGathered(given.gathering, tx, ctx, cut, hold);
-  cutReviewed(given.reviewing, tx, cut, hold);
+  cutReviewed(given.reviewing, tx, ctx, cut, hold);
   if (!cut.wholeElsewhere) {
     const [longer, shorter] = [readPublicAddress(cut.address), readPublicAddress(cut.kept)];
     // Attestations are of public addresses alone, and hold none that differs from another in its fragment.
