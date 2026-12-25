@@ -3,12 +3,61 @@
 // bodies' recurrences and the meetings they lead one to expect; and what came overdue.
 //
 // What happened, and when, is `substrate/time`'s: dated facts, events, their order and the timeline. For now this
-// contract only passes items on from `substrate/time`: each is declared, explained, bound and started in that package,
-// and this one keeps and starts nothing. Whoever needs one of these items takes it from here.
+// package declares itself and is started, and has nothing of its own beyond that: every other item is passed on from
+// `substrate/time`, where it is declared, explained and bound, and where what it holds is kept. Whoever needs one of
+// these items takes it from here, by this package's own handle.
 
-// ---- the handle ----
+import type { DimensionHold } from "@civicsmith/kernel-dimension";
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { DryRunMismatch, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { RecordHold } from "@civicsmith/kernel-record";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
+import type { Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import type { Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
+import type { Time } from "@civicsmith/substrate-time";
+import type { Traverse } from "@civicsmith/substrate-traverse";
+import { CALENDAR_PACKAGE as CALENDAR_PACKAGE_DECLARED } from "./src/declare.ts";
+import { startCalendar as startCalendarImpl } from "./src/start.ts";
 
-export type { Time as Calendar } from "@civicsmith/substrate-time";
+// ---- binding ----
+
+/** What calendar declares to the store and to ops: its name, the meaning scope and its dependencies. It has no table
+ *  and no id kind yet: what the items below hold is in `substrate/time`'s. */
+export const CALENDAR_PACKAGE: PackageDeclaration<MeaningScope> = CALENDAR_PACKAGE_DECLARED;
+
+/** Calendar's handle: given by the composition root to the packages that depend on calendar, and through which the
+ *  slots below are filled. For now it is `substrate/time`'s own. */
+export type Calendar = Time;
+
+/** What calendar is given at startup: its store handle; its holds on ops, the dimension registry, the record and the
+ *  scheduler; the handles of entities, time and traverse; the jurisdiction reader; and the clock. */
+export type CalendarStart = {
+  readonly store: PackageStore;
+  readonly ops: PackageOps;
+  readonly dimension: DimensionHold;
+  readonly record: RecordHold;
+  readonly scheduler: SchedulerHold;
+  readonly entities: Entities;
+  readonly time: Time;
+  readonly traverse: Traverse;
+  readonly jurisdiction: JurisdictionReader;
+  readonly clock: Clock;
+};
+
+/** A registration with a kernel package was refused; the detail names the package (`kernel`) and carries its code
+ *  (`kernelCode`). */
+export type RegistrationRefused = "registration_refused";
+
+/** Takes what calendar is given, and returns the handle, or refuses. It registers nothing and provides no op yet, so
+ *  it refuses nothing: `substrate/time`'s `startTime` does both for the items below. Called once, at startup, after
+ *  `startTime`. */
+export const startCalendar: (
+  start: CalendarStart,
+) => Outcome<
+  Calendar,
+  RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
+  { readonly kernel?: string; readonly kernelCode?: string }
+> = startCalendarImpl;
 
 // ---- the slots time declares ----
 

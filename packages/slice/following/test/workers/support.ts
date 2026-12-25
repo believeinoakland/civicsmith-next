@@ -119,6 +119,7 @@ import {
 } from "@civicsmith/slice-operations";
 import { OPERATIONS_BUNDLES } from "@civicsmith/slice-standing-acts";
 import { STANDING_WORK } from "@civicsmith/slice-sweeps";
+import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import {
   addIdentifier,
@@ -240,6 +241,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
     ENTITIES_PACKAGE.name,
     TIES_PACKAGE.name,
     TIME_PACKAGE.name,
+    CALENDAR_PACKAGE.name,
     LOOKS_PACKAGE.name,
   ],
 };
@@ -510,6 +512,20 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       clock,
     }),
   );
+  const calendar = value(
+    startCalendar({
+      store: bound(CALENDAR_PACKAGE),
+      ops: holdOf(CALENDAR_PACKAGE),
+      dimension: dimensionOf(CALENDAR_PACKAGE),
+      record: meaning(CALENDAR_PACKAGE),
+      scheduler: schedulerOf(CALENDAR_PACKAGE),
+      entities,
+      time,
+      traverse,
+      jurisdiction: jurisdiction as never,
+      clock,
+    }),
+  );
 
   value(registerTimeHypothesisTest(time, () => false));
   const money = value(
@@ -587,6 +603,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       work: value(bindWorkPackage(work, OBLIGATIONS_PACKAGE.name, OBLIGATIONS_WORK_KINDS as never)),
       entities,
       time,
+      calendar,
       money,
       organisations,
       norms,
@@ -874,6 +891,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     operating,
     entities,
     time,
+    calendar,
     norms,
     obligations,
     view: () => view,

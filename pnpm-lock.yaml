@@ -3097,6 +3097,9 @@ importers:
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../substrate/analysis
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../../substrate/calendar
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../../substrate/contracts
@@ -3692,6 +3695,9 @@ importers:
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../substrate/analysis
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../../substrate/calendar
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../../substrate/contracts
@@ -3971,6 +3977,9 @@ importers:
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../substrate/analysis
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../../substrate/calendar
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../../substrate/contracts
@@ -4717,6 +4726,9 @@ importers:
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../substrate/analysis
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../../substrate/calendar
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../../substrate/contracts
@@ -4924,6 +4936,9 @@ importers:
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../../substrate/calendar
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../../substrate/contracts
@@ -5673,6 +5688,9 @@ importers:
       '@civicsmith/slice-sweeps':
         specifier: workspace:*
         version: link:../sweeps
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../../substrate/calendar
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../../substrate/contracts
@@ -6163,6 +6181,9 @@ importers:
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../substrate/analysis
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../../substrate/calendar
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../../substrate/contracts
@@ -6465,9 +6486,33 @@ importers:
 
   packages/substrate/calendar:
     dependencies:
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../kernel/record
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../entities
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../time
+      '@civicsmith/substrate-traverse':
+        specifier: workspace:*
+        version: link:../traverse
     devDependencies:
       typescript:
         specifier: 7.1.2
@@ -6839,9 +6884,6 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
-      '@civicsmith/substrate-calendar':
-        specifier: workspace:*
-        version: link:../calendar
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -8344,6 +8386,9 @@ importers:
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../packages/substrate/analysis
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../../packages/substrate/calendar
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../../packages/substrate/contracts

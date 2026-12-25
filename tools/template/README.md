@@ -69,7 +69,7 @@ From `@civicsmith/world/…`, the starter, then the helpers:
 - `slice-contradiction`: `contradictionsOf`: `conflict`
 - `slice-publication`, `editions`: `publicationOf`: `published`, a case edition signed; `placed`, a docket entry; `carried`, a file for one
 - `keys`: `keyOf`, `sign`, `revoke`, `newKey`
-- the others, by package name: `tiesOf`, `timeOf`, `moneyOf`, `normsOf` …
+- the others, by package name: `tiesOf`, `timeOf`, `calendarOf`, `moneyOf`, `normsOf` …
 
 Stood in for, not started: authority (its readers are `w.authority`, over `w.here`), sign-in, projects, the layers of law, the network, the scanner, readers of PDF and of scans, find's index, and the run a call of the assistant's is in.
 

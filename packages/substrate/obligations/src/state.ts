@@ -20,6 +20,7 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import type { WorkHold } from "@civicsmith/kernel-work";
+import type { Calendar } from "@civicsmith/substrate-calendar";
 import type { Contracts } from "@civicsmith/substrate-contracts";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { Money } from "@civicsmith/substrate-money";
@@ -61,6 +62,7 @@ export class ObligationsState {
   readonly work: WorkHold;
   readonly entities: Entities;
   readonly time: Time;
+  readonly calendar: Calendar;
   readonly money: Money;
   readonly organisations: Organisations;
   readonly norms: Norms;
@@ -82,6 +84,7 @@ export class ObligationsState {
     this.work = given.work;
     this.entities = given.entities;
     this.time = given.time;
+    this.calendar = given.calendar;
     this.money = given.money;
     this.organisations = given.organisations;
     this.norms = given.norms;

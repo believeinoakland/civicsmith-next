@@ -69,6 +69,7 @@ import { STANDING_PACKAGE } from "@civicsmith/slice-standing";
 import { STEPS_PACKAGE, STEPS_READINGS } from "@civicsmith/slice-steps";
 import { WEB_SEARCH_PACKAGE, WEB_SEARCH_READINGS } from "@civicsmith/slice-web-search";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
+import { CALENDAR_PACKAGE } from "@civicsmith/substrate-calendar";
 import { CONTRACTS_PACKAGE, CONTRACTS_READINGS } from "@civicsmith/substrate-contracts";
 import { ENTITIES_PACKAGE, ENTITIES_READINGS } from "@civicsmith/substrate-entities";
 import { JUDGMENTS_PACKAGE, JUDGMENTS_READINGS } from "@civicsmith/substrate-judgments";
@@ -104,6 +105,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   TRAVERSE_PACKAGE,
   TIES_PACKAGE,
   TIME_PACKAGE,
+  CALENDAR_PACKAGE,
   FETCH_PACKAGE,
   MEMBER_SIGN_INS_PACKAGE,
   ATTESTATIONS_PACKAGE,

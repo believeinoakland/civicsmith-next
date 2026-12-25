@@ -386,7 +386,7 @@ export const Cases = casesObject({
       );
       await wrote(w, withdrawObligation, { obligation: late, reason: "repealed" });
       assert.deepEqual(value(liveDeadlines(w.obligations)(w.ctx.ann)), []);
-      // Time reads them through its slot, and none refused.
+      // Calendar reads them through its slot, and none refused.
       assert.deepEqual(value(await act(w, factsDue, { after: null, limit: 10 }, w.ctx.ada)).read.refused, []);
     },
   // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
