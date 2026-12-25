@@ -28,10 +28,8 @@ It lands with `claude/fg-money-sums`, in one pull request: until then what moved
 
 ## Must act
 
-- `substrate/money` `moneyMoved` -> `substrate/money-sums`: take `whole` at its start and give it on (`claude/fg-money-sums`, in this landing); `app/plane` gives it already.
-- `substrate/money` `TextMalformed`, `setAsideMoneyProposal` -> `edge/words`: the words above, in this landing. `ui/subjects` shows a refusal by its code, and has nothing to do.
 - `substrate/money` `MoneyFact`, `FactListed`, `FactRead`, `FactLabel` -> `ui/subjects`: show how settled its source says a figure is, its other states, and what may be the same payment (`claude/fg-money-shown`).
 - `substrate/money` `MoneyFact` -> `slice/export`: render a fact's standing with its words.
 - `substrate/money` `statesOf` -> `slice/contradiction`, `substrate/analysis`: ask it whether two facts are one figure.
 - `substrate/money` `AdoptedBinding`, `BoundRow` -> `substrate/datasets`: give a table's standing, a row's cell of it, and the date of the table's source.
-- `substrate/money` * -> none: what adds and compares is taken from `substrate/money-sums` already, and the other items promise what they did.
+- `substrate/money` * -> none: `substrate/money-sums`, `app/plane` and `edge/words` are brought into step in this landing; what adds and compares is taken from `substrate/money-sums` already, and the other items promise what they did.
