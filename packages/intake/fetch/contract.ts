@@ -1003,12 +1003,11 @@ export const fetchPart: (
  *  whole as it was asked, by which it is matched to an address the page itself holds; else it is `null`.
  *
  *  `archivedAt` is when the archive took the copy it answered the load with, for a page that an archive served, each of
- *  whose loads is a copy of its own, taken days or years from the page. It is what the archive itself named in leading
- *  this very load to its copy. It is `null` where that isn't known, the archive having led the load nowhere, or while
- *  others were being loaded, whose it could have been: when that copy was taken is then to be stated as unknown, and the
- *  page's own instant never stands in for it. It is `null` too for a load answered with any status but one of success,
- *  since a copy of a refusal can't be told from the archive's own; for one that nothing answered; and for every load of
- *  a page its publisher served. */
+ *  whose loads is a copy of its own, taken days or years from the page. It is what the archive itself said beside that
+ *  copy, one of a source's refusal among them. It is `null` where the archive answered and said no such thing, as with a
+ *  refusal of its own: when a copy so served was taken is then to be stated as unknown, and the page's own instant never
+ *  stands in for it. It is `null` too for a load that nothing answered, and for every load of a page its publisher
+ *  served. */
 // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
 export type RenderLoad = {
   readonly address: string;
