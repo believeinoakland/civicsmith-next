@@ -797,14 +797,18 @@ export type ComputedRow = { readonly [field: string]: JsonValue };
 
 /** What an evaluation read besides its inputs, as it stood when the calculation was made, each kept only where a step
  *  read it: which inputs' rows are people, whom no composed value may order; for business days, the days that were not
- *  working days; and each identifier space a join ran through, with the profiles it was read from and its version, the
- *  digest of what they say of it.
+ *  working days; for rows combined over weeks, the day a week begins on; for rows combined over fiscal years, each
+ *  body's, as the step names it (`*` for every body's); and each identifier space a join ran through, with the
+ *  profiles it was read from and its version, the digest of what they say of it.
  *
  *  Business days: `from` and `to` are the first and last year the inputs' dates fall in (`null` for none). `weekend` is
  *  the days of the week closed (`null` where the profiles hold none, and then nothing was counted). `closures` are the
  *  other closed days of those years, and `unsettled` each year whose closures the profiles do not settle, with
  *  `found/civil-time`'s code for why: a span needing one is undetermined. `office` is the office whose closures
- *  were counted: always `null`, since a calculation names none, and a closure of named offices alone is not counted. */
+ *  were counted: always `null`, since a calculation names none, and a closure of named offices alone is not counted.
+ *
+ *  Weeks and fiscal years: `begins`, and `year` with its first day (`MM-DD`) and which of its two calendar years names
+ *  it, are `null` where the profiles don't settle them, and then no row could be placed in one. */
 // canon:fp4kz9 — What the case file holds
 export type EvaluationSettings = {
   readonly people: readonly string[];
@@ -816,6 +820,11 @@ export type EvaluationSettings = {
     readonly closures: readonly { readonly day: string; readonly name: string | null }[];
     readonly unsettled: readonly { readonly year: number; readonly why: string }[];
   } | null;
+  readonly week: { readonly begins: Weekday | null } | null;
+  readonly fiscalYears: readonly {
+    readonly body: string;
+    readonly year: { readonly start: string; readonly namedBy: "start" | "end" } | null;
+  }[];
   readonly spaces: readonly {
     readonly space: string;
     readonly profiles: readonly string[];
