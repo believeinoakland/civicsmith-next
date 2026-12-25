@@ -3,6 +3,7 @@
 // as the member's own, the uptake kept.
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { parseActor, sql } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
@@ -23,18 +24,7 @@ import { citePassage, documentsInUse } from "./citations.ts";
 import { CAPACITIES, kindOf, LINE_KINDS, LINE_ROLES, oneOf } from "./declare.ts";
 import { basisInUse, citedBy, entityAt, holdLine, judgeLine, type LineCode, refusalOf } from "./lines.ts";
 import { aboutField, accept, refuse } from "./outcome.ts";
-import {
-  isObject,
-  json,
-  keysAre,
-  LIST_MAX,
-  memberReason,
-  memberText,
-  NAME_MAX,
-  passage,
-  text,
-  textOrNull,
-} from "./shapes.ts";
+import { isObject, json, keysAre, LIST_MAX, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { complete, putAside, release, type Taking, takeUp } from "./uptake.ts";
@@ -355,7 +345,7 @@ export async function setAsideOrganisationsProposalRun(
   const args = parseSettingAside(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  if (args.value.reason !== null && memberReason(args.value.reason) === null)
+  if (args.value.reason !== null && beginsWithAddress(args.value.reason))
     return refuse("text_malformed", aboutField("reason"));
   const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || !seen(state, ctx, json<OrganisationsProposal>(row.proposal)))

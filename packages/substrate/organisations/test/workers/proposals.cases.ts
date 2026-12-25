@@ -253,8 +253,10 @@ export const Cases = casesObject({
       refusedWith(await aside(third, " "), "arguments_malformed");
       // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
       refusedWith(await aside(third, "https://db.example.com/?q=jane doe"), "text_malformed");
-      const kept = value(await aside(second, " Read wrong. ")).written;
-      assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason: "Read wrong." });
+      // As long as `parseSettingAside` takes it, counted in code points and not in units.
+      const reason = `Read wrong. ${"\u{1F4DC}".repeat(1_100)}`;
+      const kept = value(await aside(second, ` ${reason} `)).written;
+      assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason });
       refusedWith(
         await act(w, acceptOrganisationsProposal, { proposal: second, taken: { uptake: "as_proposed" } }),
         "proposal_unknown",

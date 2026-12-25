@@ -43,7 +43,7 @@ Export classes: every table is exported. `settled_stage` is derivable from the p
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
 
-**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, the statement of a definition's basis included, since nothing here can cut it later.
+**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, the statement of a definition's basis and how a local fact was checked included, since nothing here can cut it later.
 
 ## Dependencies
 

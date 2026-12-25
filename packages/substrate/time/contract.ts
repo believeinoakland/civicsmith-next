@@ -327,7 +327,8 @@ export type TimePart =
 export type ArgumentsMalformed = "arguments_malformed";
 
 /** A reason, basis, statement or how a fact was checked is blank or past its limit, or, since nothing can cut it later,
- *  a member's reason begins with a web address, the statement of a definition's basis being one. */
+ *  a member's reason begins with a web address, the statement of a definition's basis and how a fact was checked being
+ *  such reasons. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 
@@ -1491,7 +1492,8 @@ export const acceptTimeProposal: Op<
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
  *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
  *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
- *  aside, or names something the caller may not see. */
+ *  aside, or names something the caller may not see. A reason that begins with a web address is `text_malformed`; any
+ *  other that isn't taken is `arguments_malformed`. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideTimeProposal: Op<

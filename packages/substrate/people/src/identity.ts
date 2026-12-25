@@ -277,7 +277,9 @@ export async function claimIdentityRun(
   const grade: Grade = letter === "D" ? testimony(ctx.caller) : connection(letter);
   if (gradeRank(grade) > gradeRank(connection(earns)))
     return refuse("grade_above_basis", { facts: [{ name: "earns", value: earns }] });
-  // The note says why the member makes the claim.
+  // A member's word, which a claim may rest on, and the note both say why the member makes the claim.
+  if ("memberWord" in basis && memberReason(basis.memberWord) === null)
+    return refuse("text_malformed", aboutField("basis"));
   const note = memberReason(args.value.note);
   if (note === null) return refuse("text_malformed", aboutField("note"));
   const hypothesis = hypothesisIn(state, args.value);

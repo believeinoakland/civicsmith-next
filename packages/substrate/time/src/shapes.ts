@@ -34,7 +34,8 @@ export function memberText(value: unknown, max = PROSE_MAX): string | null {
 }
 
 /** What a member gives as an act's reason, as `memberText` reads it, or `null` too where it begins with a web address:
- *  whatever keeps a reason here keeps it where nothing can cut it later. Every such reason is read by this. */
+ *  whatever keeps a reason here keeps it where nothing can cut it later. Every such reason is read by this, but that of
+ *  a proposal set aside, which `parseSettingAside` of `kernel/work` judges first. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export function memberReason(value: unknown): string | null {
   const reason = memberText(value);

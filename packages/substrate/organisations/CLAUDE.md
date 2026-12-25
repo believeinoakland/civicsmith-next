@@ -52,7 +52,7 @@ Export classes, by table: members' declared ties are kept apart from every other
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
 
-**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, a proposal set aside included, since nothing here can cut it later.
+**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, a declared tie's note included, since nothing here can cut it later. Of a proposal set aside `parseSettingAside` of `kernel/work` judges the reason, and the act asks `beginsWithAddress` alone.
 
 ## Dependencies
 

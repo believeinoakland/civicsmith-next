@@ -265,7 +265,8 @@ export async function linkSourceToPersonRun(
   if (source === null || !reader(ctx, source as Id<string>)) return refuse("source_unknown");
   const person = personOf(state, ctx, args.value.person);
   if (person === null) return refuse("entity_refused");
-  const evidence = memberText(args.value.evidence);
+  // The evidence says how the member came to know, and is the reason of the act.
+  const evidence = memberReason(args.value.evidence);
   if (evidence === null) return refuse("text_malformed", aboutField("evidence"));
   const sight: Actor[] = [];
   for (const name of args.value.sight) {
