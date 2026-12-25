@@ -239,7 +239,7 @@ function takeFeeds(state: InquiryState, ctx: CallContext): boolean {
 /** Has each piece cited of a document set against a reading that had none before it, as the first after the text was
  *  cleared, where the piece is not of its chain. The piece was stale since the clearing, so content tells of it no more,
  *  and what its holder was told then is not what the new reading says. */
-export function pairReadAnew(
+function pairReadAnew(
   state: InquiryState,
   tx: Transaction,
   ctx: CallContext,
