@@ -1,32 +1,26 @@
 # How `substrate/organisations` is split
 
+> **Three pieces, not two:** with what was asked of it, `organisations` passed 90 KB again, and what is held of a person beside lines stands above it in `substrate/people`. The contracts are in [`contracts/`](contracts/), and they hold where this drawing says otherwise; why the ties stay is said below. `interest-checks` and `people` land first, `organisations` ends with what is left.
+
 > **Mended on reading all the drawings together, 24 December 2026.** **The trim doesn't last.** `kernel/passages` takes one import out of `kernel/record`, which adds 53 bytes, and 99,975 becomes 100,028. The cut to `substrate/interest-checks` is therefore made in this round (`ORDER.md`, wave 4), and the trim is dropped.
 
 *Paper only, 24 December 2026, under ruling 528. Measured from `contract.ts` (100,116 bytes), item by item, by script. The whole contract was read, and which source file reads which table.*
 
 **In short**
-- **It is 116 bytes over. The smallest cure is a trim:** two clauses of its opening say again what is said at `tieMatches` and `switchCheck`. Without them it is 99,975 bytes. No code and no user changes.
-- That lasts until the next line is added. **The cut to make then** is the interest checks: `substrate/organisations` **92 KB** and `substrate/interest-checks` **15 KB**.
-- **Cost to its users: nothing.** No package imports anything of the checks. Only `app/plane` and `edge/words` follow.
+- **The cut:** `substrate/organisations` **86 KB** (90 bound to its code), `substrate/people` **30 KB** and `substrate/interest-checks` **17 KB**, as measured on the contracts.
+- **Cost to its users.** No package imports anything of the checks: only `app/plane` and `edge/words` follow. `substrate/people` has users: one job first makes it as a package that only passes its items on, and moves `slice/export`, `ui/subjects`, `ui/find` and `ui/intake` to it.
 - Worst cost: the checks read whole tables of lines, claims and facts today, and organisations must offer that reading.
 - `substrate/organisations` then still needs two checkers. Taking members' declared ties out as well gives 76 and 32 KB, but I advise against it (below).
 
-## The trim, exactly
+## The pieces
 
-In the opening comment, take out:
-1. "; the machine matches them against projects for their member and administrators alone" (85 bytes with its semicolon)
-2. "; interest checks' switches are rows keyed by project" (56 bytes with its line break)
+| Piece | What it holds | Contract, KB | Source today | Needs of the others |
+|---|---|---|---|---|
+| `substrate/organisations` | Lines between bodies, offices and people; who held a post; members’ declared ties and their disclosure; sectors; where an office comes from, and whether an administrator confirmed it; what the assistant proposes | **86** (90 bound) | the rest | nothing |
+| `substrate/people` | Identity claims; person facts; a person as of a date; the protected link from a source. 5 tables, and one of what was removed | **30** (32 bound) | `identity.ts`, `people.ts` and parts of others | `substrate/organisations` |
+| `substrate/interest-checks` | The checks and their versions, their switch in each project, their gate, what they noticed, whom they counted and where a run was cut short. 7 tables, a `run` of its own among them | **17** (18 bound) | 55 KB | `substrate/organisations` |
 
-The promises themselves stay where they are made.
-
-## The pieces, when it is cut
-
-| Piece | What it holds | Contract today, assigned | Head, binding, what is written again or passed on | New promises | **Estimated** | Source, est. | Needs of the others |
-|---|---|---|---|---|---|---|---|
-| `substrate/organisations` | Lines between bodies, offices and people; who held a post; identity claims; person facts; the protected link from a source; members’ declared ties and their disclosure; what the assistant proposes. 17 tables | 85.0 | 5.8 | 1.4 | **92** | 255 KB | nothing |
-| `substrate/interest-checks` | The checks and their versions, their switch in each project, their gate, what they noticed, whom they counted and where a run was cut short. 6 tables | 9.2 | 5.8 | 0.0 | **15** | 55 KB | `substrate/organisations` |
-
-KB are thousands of bytes. Assigned bytes are counted; heads are worked out from the names each piece uses; the binding and the new promises are estimates, good to about 3 KB a piece. Source is judged by file, roughly.
+KB are thousands of bytes. Source is judged by file, roughly.
 
 ## What crosses
 
@@ -46,7 +40,7 @@ None. `defineCheck`, `switchCheck` and `recordCheckGate` write in the checks' ta
 | Fact | Holder |
 |---|---|
 | a line, who held a post, a sector | organisations |
-| who is claimed the same person | organisations |
+| who is claimed the same person, a person's facts, which source a person is | people |
 | a member's declared tie, and who may read it | organisations |
 | what a check asks, whether it is on and gated, what it noticed | interest-checks |
 
@@ -58,24 +52,24 @@ It would bring organisations to 76 KB. But the canon has a declared tie be an or
 
 | User | Will use |
 |---|---|
-| `slice/` action, case-preparation, escalation, export, filings, following, inquiry, projects, understanding; `substrate/` analysis, judgments, obligations; `ui/` entry, find, intake, settings | `substrate/organisations`, unchanged |
-| `app/plane` | both: one start more, the position reader given to both, one more table set |
+| `slice/` action, case-preparation, escalation, export, filings, following, inquiry, projects, understanding; `substrate/` analysis, judgments, obligations; `ui/` entry, find, intake, settings, subjects | `substrate/organisations`, unchanged |
+| `slice/export`, `ui/subjects`, `ui/find`, `ui/intake` | `substrate/people` beside it |
+| `app/plane` | all three: two starts more, the position reader given to organisations and the checks, two more table sets |
 | `edge/words` | the codes, divided |
 
 Seven packages use it only in tests.
 
 ## Order, and what isn't known
 
-1. The trim, now. 2. At the next change that adds to the contract: organisations offers the reading; then `substrate/interest-checks` takes `checks.ts` (40 KB) and its tables; then the root and the words.
+1. The name `substrate/people`, which passes items on, and its users. 2. `interest-checks` and `people`, each with its part of organisations, the root and the words. 3. `organisations` with what is left.
 
-- Six tables change owner: as in `kernel/authority`, the store has no promise for that where a copy already holds data. The results can simply be found again; the definitions, switches and gates can't.
-- *Canon to reword:* the package entry, and one for the new package.
+- The tables of the checks and of people change owner: as in `kernel/authority`, the store has no promise for that where a copy already holds data. The results can simply be found again; the definitions, switches and gates can't.
 
 *For Bob:* nothing.
 
 ## The full assignment
 
-Every one of the 179 exported items, by the section it stands in today, each in exactly one piece (checked by script: none missing, none doubled). Bytes.
+By the drawing in two, before `substrate/people` was cut out: which 35 items went there, the contracts say. Every one of the 179 exported items, by the section it stands in today, each in exactly one piece (checked by script: none missing, none doubled). Bytes.
 
 | Section of today | Bytes | `substrate/organisations` | `substrate/interest-checks` |
 |---|---|---|---|

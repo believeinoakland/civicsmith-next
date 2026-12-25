@@ -2,7 +2,7 @@
 
 Written on paper, 24 December 2026, after reading the 25 drawings together (rulings 525, 528 and 529); the 26th, `norms`, was put in afterward. Nothing was built or run. Brought into line the same day with item 530, by which capture, acquisition and the docket are written anew. What becomes of the other held pull requests is still a proposal, Bob's or the session's to decide.
 
-**In short: 70 pieces, 14 waves, 131 jobs:** 26 for contracts, 70 for pieces, 35 for users and landings. 31 pieces are written, 39 moved. (Before item 530: 68 pieces, 21 and 47, and 127 jobs. The ones more are `docket-inbox` and `addresses`, and wave 3's two jobs for users.)
+**In short: 72 pieces, 14 waves, 134 jobs:** 26 for contracts, 72 for pieces, 36 for users and landings. 32 pieces are written, 40 moved. (Before item 530: 68 pieces, 21 and 47, and 127 jobs. The ones more are `docket-inbox`, `addresses`, `captured-files` and `people`, wave 3's two jobs for users, and one for the users of `people`.)
 
 ## How a split goes
 
@@ -11,10 +11,10 @@ A job changes at most five packages and ends in one pull request (489). Some pac
 1. **Names (wave 1).** Each new piece of a package with code is made as a package that only passes its items on from the old one, handles by a second name. Nothing else changes, and the program is whole at every merge. `names.test.ts` of `app/plane` must first learn that an op passed on is one op and not two.
 2. **Users (wave 1).** Each user takes its items from the new names, once for all families. Without step 1 this would be 53 jobs, family by family, and some landings of 20 packages and more.
 3. **Contracts, one job a family.** All its pieces' contracts together, new promises included, read against the whole of today's by somebody else, before any code. What the `*-build.md` designs ask of a package goes in here. The size is measured then: **over 100 KB no code is written; over 90 it is cut again.**
-4. **Pieces, one job each,** from the lowest up, each checked blind and whole; two checkers from 75 KB. But in the family of `fetch`, `addresses` lands first, then `attestations`, `member-sign-ins`, `fetch`, since `fetch` can't lose an item before the piece above holds it. Where the code is moved, each lands by itself. Where it is written or comes from a held branch, the family lands as one pull request, for the old package goes whole: its pieces and `app/plane`, five at most. What a held pull request changed in other packages is carried over in the wave named below, each change checked blind.
+4. **Pieces, one job each,** from the lowest up, each checked blind and whole; two checkers from 75 KB. But in the family of `fetch`, `addresses` lands first, then `attestations`, `member-sign-ins`, `fetch`, since `fetch` can't lose an item before the piece above holds it. In that of `organisations` the pieces above land first too, `interest-checks` and `people`, and `organisations` ends with what is left. In that of `capture`, `captured-files` lands first, by itself, then the other four together. Where the code is moved, each lands by itself. Where it is written or comes from a held branch, the family lands as one pull request, for the old package goes whole: its pieces and `app/plane`, five at most. What a held pull request changed in other packages is carried over in the wave named below, each change checked blind.
 5. Then the old name stops passing on. `kernel/record` and `kernel/authority` go on passing on what went beneath them, for good: 48 and 44 packages use them.
 
-`record-declared` and `members` need no step 1, `docket-signing`, `docket-inbox`, `interest-checks` and `addresses` have no users to move, and the four slices without code get their new contracts at once in step 3.
+`record-declared` and `members` need no step 1, `docket-signing`, `docket-inbox`, `interest-checks`, `captured-files` and `addresses` have no users to move, and the four slices without code get their new contracts at once in step 3.
 
 ## The waves
 
@@ -25,7 +25,7 @@ A job changes at most five packages and ends in one pull request (489). Some pac
 | 1 | 29 new names; 55 users; the readers of files (398, 404, 411, then what 405 changed under `found/`) | none | 0 + 0 + 19 (6, 11, 2) |
 | 2 | **M** `record-declared`, `record`, `passages`; **M** `members`, `authority`; **M** `case-facts`, `case-document`, `case-judging` | what is declared, as the record asks it; where a member stands | 3 + 8 + 0 |
 | 3 | **M** `time`, `calendar`; **M** (400, its part of fetch, with `kernel/provenance`) `addresses`, `attestations`, `member-sign-ins`, `fetch`; **M** `ai-catalog`, `ai-accounts`, `ai-use` | an event as the whole team sees it; `registerMemberPlaces`; what was used of an account; how the gateway is told of a team's own AI (534) | 3 + 9 + 2 (users of `calendar` 1, of `attestations` and `member-sign-ins` 1) |
-| 4 | **W** `capture`, `gathering`, `review`, `withholding`; **M** `organisations`, `interest-checks`; **M** (396, its part of norms) `norms`, `norm-binding`; 403 lands | filing a document in an open transaction, and the slot after it; `takeUpInNorms`, and the slot beside norms | 3 + 8 + 5 (users of capture 2, of norms 2, 403) |
+| 4 | **W** `captured-files`, `capture`, `gathering`, `review`, `withholding`; **M** `interest-checks`, `people`, `organisations`; **M** (396, its part of norms) `norms`, `norm-binding`; 403 lands | filing a document in an open transaction, and the slot after it; `takeUpInNorms`, and the slot beside norms | 3 + 10 + 6 (users of capture 2 and of people 1, all before their family lands; of norms 2; 403) |
 | 5 | **M** (406) `inbox`, `sources`; **M** (396) `datasets`, `analysis`; **M** (401) `public-docket`, `publication` | the kind `answer`; a table's rows whole; the slot by which an order's reach is asked, written out in full | 3 + 6 + 2 (publication 2) |
 | 6 | **W** `text`, `interpretation`, `acquisition` | the landing | 1 + 3 + 1 |
 | 7 | **M** `standing-acts`, `operations`, `sweeps`; **M** `content`, `renditions` | `registerActKind` | 2 + 5 + 0 |
@@ -39,15 +39,19 @@ A job changes at most five packages and ends in one pull request (489). Some pac
 
 - **Side by side:** the families of a wave, except that they land one after another, since each touches `app/plane`. In wave 2 the record lands first. Contracts may be written a wave ahead. A family need not wait for the whole wave before it, only for the packages it uses: `ai-accounts` can go at any time after wave 1, `case-document` too; `publication` waits for `capture` only by the fault of 401.
 - **What each wave makes stale.** After wave 1 the items keep their text and their names, so users run their tests once and have nothing to change. Users that must change are counted above as "others": in wave 3 those that take a new handle in their start, each job before the code moves (`calendar`: `obligations`, `norms`, `following`; `attestations` and `member-sign-ins`: `capture`, `docket`, `network`; and the tests' worlds), after `capture` those that #400 names (`file-safety`, `sources`, `operations`, `following`, `restore`; tests of others), after `norms` the tests of `obligations`, `standards`, `analysis`, `judgments`, `law` and `policies` (eight more slices may drop two lines of their test worlds later, each at its own next job), after `publication` those of #401 (`docket`, `public-read`, `import`, `inquiry`, `case-drafts`, `network`), after `acquisition` `content` and `edge/words`, after the docket the root and the words, and after waves 11 to 14 the packages that have a contract alone, `filings` and `ui/settings`.
+- **In wave 4 the users of `capture` and `people` move first.**
+  - *Capture:* today each new handle is `Capturing` by another name, and when the code lands they part. So `gathering`, `review` and `withholding` first get their own start and handle on `main`, while they still pass their items on. Then each user takes the handles, and each test's world starts the pieces through one starter in `tools/world`. The landing then changes the pieces, `app/plane` and `tools/world` alone. Only `file-safety` takes the handle of `captured-files`, and it changes its start in this wave anyway.
+  - *People:* one job makes `substrate/people` as a package that only passes its items on, and moves `slice/export`, `ui/subjects`, `ui/find` and `ui/intake` to it, with `peopleOf` in `tools/world` for the tests of `analysis`, `obligations` and `export`.
+  - Which user takes what: [`w4-capture-contracts.md`](../port/owed/w4-capture-contracts.md) and [`w4-organisations-contracts.md`](../port/owed/w4-organisations-contracts.md), "Owed by others".
 - **Added to wave 3 by item 534:** the contract job of `ai-accounts` also takes in `fleet/keyholder`, whose contract and code change: Civicsmith tells the gateway of an AI a team brings itself. What each must promise stands in [`ai-accounts.md`](ai-accounts.md). The jobs above don't count it. The custom providers of *listed* AIs are no part of it: the installer makes them (item 535), and the job only says so in the comment on `KeyDoor.custom`.
-- **Not counted:** what a blind check sends back; a piece split again (3 jobs or so); the canon's entries for 44 new packages and their keys, which the architecture role folds before a family lands; what the designs ask of `money`, `obligations`, `steps` and `guides`; and the six slices never built that stand under 100 KB: `determinations` before wave 14, then `case-signing`, `filings`, `escalation`, `plans`, `assistant`.
+- **Not counted:** what a blind check sends back; a piece split again (3 jobs or so); the canon's entries for 46 new packages and their keys, which the architecture role folds before a family lands; what the designs ask of `money`, `obligations`, `steps` and `guides`; and the six slices never built that stand under 100 KB: `determinations` before wave 14, then `case-signing`, `filings`, `escalation`, `plans`, `assistant`.
 
 **The likeliest to be compacted,** in this order. All are written. For the pieces of item 530 the first figure is what the held code came to when it was first whole, four fifths to nine tenths of what it is now, after its mends, which is the second. A new writing may come out shorter or longer. The other figures are the drawings' estimates. No tests are counted. The largest built singly without compaction had 350 KB, with contracts of 33 and 93.
 
 | Piece | Source, KB | Contract, KB | Where it is cut next |
 |---|---|---|---|
-| `gathering` | 300 to 345 | 69 | archives (about 50 of source, 6 of contract), then uploads |
-| `capture` | 260 to 300 | 84 | the files (about 44 of source) |
+| `gathering` | 300 to 345 | 81, measured | archives (about 50 of source, 6 of contract), then uploads |
+| `capture` | 216 to 256, `captured-files` being out | 88, measured | none is drawn |
 | `interpretation` | 265 to 304 | 69 | proposals and stated readings (48 and 19) |
 | `acquisition` | 260 to 295 | 64 | calibration (27 and 11), which can then stand lowest |
 | `follow-readings` | 275 | 66 | reading and comparing rows, as a package of `found/` (about 80) |
@@ -59,11 +63,11 @@ A job changes at most five packages and ends in one pull request (489). Some pac
 | `case-checks` | 190 | 65 | its composing half; not drawn |
 | `docket` | 130 to 170, `docket-inbox` being out | 82 | none is drawn |
 
-`review` (115 to 130), `withholding` (85 to 95) and `docket-inbox` (about 40, a guess) are small. The first cut takes little from the first four: `gathering` without its archives is still 250 to 295. So if one is compacted, its next cut may need a second.
+`review` (115 to 130), `withholding` (85 to 95), `captured-files` (about 44) and `docket-inbox` (about 40, a guess) are small. The first cut takes little from the largest: `gathering` without its archives is still 250 to 295. So if one is compacted, its next cut may need a second.
 
 **The docket is cut before it is written** (decided by the session, 24 December 2026): its contract is 95.4 KB, step 3 cuts anything over 90 again, and nothing of it is written now. `docket-inbox` comes out, as drawn in [`docket.md`](docket.md).
 
-**Canon entries.** `docket-inbox` has none yet, since wave 1 makes no name for it; it gets one, with its keys, before wave 10 lands. `addresses` has its own since 25 December (`6g04pm`). The 29 names of wave 1 have theirs since 24 December (item 529); each implements what its old package does until the keys are divided. When a family lands, its old package's own entry is reworded and the keys divided, and with them, where they name it: `ybn987`, `ywmjnp`, `py1ncz`, `xr1qja`, `xcrk91`, `kp42a9`, `prhh8k`, `djmt8c`, `q74d9r`, `rrmfw0`, `n86pp6`, `fzfabr`, and the `see` links of `s614wy` and `cn8n77`.
+**Canon entries.** `docket-inbox` has none yet, since wave 1 makes no name for it; it gets one, with its keys, before wave 10 lands. `captured-files` has none either, and gets one, with its keys, before wave 4's family of capture lands. `addresses` has its own since 25 December (`6g04pm`), and so have `people` (`7nmas2`) and `interest-checks` (`b62mnn`), whose key lists come with their folders. The 29 names of wave 1 have theirs since 24 December (item 529); each implements what its old package does until the keys are divided. When a family lands, its old package's own entry is reworded and the keys divided, and with them, where they name it: `ybn987`, `ywmjnp`, `py1ncz`, `xr1qja`, `xcrk91`, `kp42a9`, `prhh8k`, `djmt8c`, `q74d9r`, `rrmfw0`, `n86pp6`, `fzfabr`, and the `see` links of `s614wy` and `cn8n77`.
 
 ## The held pull requests
 
@@ -71,10 +75,10 @@ None of the eleven merges as it stands: 525 forbids landing one with a fault, an
 
 ### Decided: 400, 405, 407 and 410 are written anew, and 406 is moved (item 530)
 
-- **Written anew, ten pieces:** `capture`, `gathering`, `review`, `withholding` (400); `text`, `interpretation`, `acquisition` (405); `docket` and `docket-inbox` (407); `docket-signing` (410). Each from its contract alone. **Whoever writes one opens neither the held code nor `main`'s** (`BUILDERS.md`, rule 9), nor the pull requests' descriptions, which tell how that code works.
+- **Written anew, eleven pieces:** `captured-files`, `capture`, `gathering`, `review`, `withholding` (400); `text`, `interpretation`, `acquisition` (405); `docket` and `docket-inbox` (407); `docket-signing` (410). Each from its contract alone. **Whoever writes one opens neither the held code nor `main`'s** (`BUILDERS.md`, rule 9), nor the pull requests' descriptions, which tell how that code works.
 - **The contracts stay.** The contract job (step 3) takes them from the branches and divides them as drawn.
 - **406 is moved,** into `inbox` and `sources` (wave 5): it changes a package on `main` and rebuilds none.
-- **The checkers of these ten get the faults already found,** each those of its own piece, by the contract item they name. As with a builder's account (rule 7), they read them once their own findings are written:
+- **The checkers of these eleven get the faults already found,** each those of its own piece, by the contract item they name. As with a builder's account (rule 7), they read them once their own findings are written:
   - The whole readings, as the checkers returned them, on the branch `claude/p11-evidence`, in `docs/engineering/substrate/workflows/evidence/readings/`: capture 42 findings, acquisition 42, docket 30, docket-signing 28.
   - The earlier docket's checks, on `claude/p9-docket-evidence`, in `docs/engineering/slices/port/owed/p9-docket-qa/`.
   - What was found after those readings stands only in the descriptions of the four pull requests, under "How it was checked" and "Left open". Most of capture's was about which attempt the log of looks is told of, and most of the docket's about a file cut from a redacted archive.
