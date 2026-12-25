@@ -180,5 +180,5 @@ export async function releasePolicyRun(
     reason: args.value.reason,
   });
   if (released.ok) return accept(released.value);
-  return refuse(released.code === "kind_not_the_layers" ? "not_a_policy" : released.code);
+  return refuse(released.code === "kind_not_the_layers" ? "not_a_policy" : released.code, whyOf(released));
 }
