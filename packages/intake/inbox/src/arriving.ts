@@ -1,7 +1,8 @@
 // What arrives from someone who is not a member: a knock at the doorbell, or an item another package's owner lets in.
 // Each writes one item and its file, and nothing of the record. A file is put outside the record, which takes a while,
 // so it is named here before it is put, and the bound is judged both before and in the commit that writes the item.
-import { type FilesUnavailable, type WordsMalformed } from "@civicsmith/intake-capture";
+import type { WordsMalformed } from "@civicsmith/intake-capture";
+import type { FilesUnavailable } from "@civicsmith/intake-captured-files";
 import { type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -11,6 +12,7 @@ import type {
   BoundTold,
   Counted,
   Handed,
+  Inbox,
   InboxHold,
   InboxId,
   InboxKindMalformed,
@@ -21,16 +23,15 @@ import type {
   KnockReceipt,
   KnockTooLarge,
   SecretWeak,
-  Sources,
 } from "../contract.ts";
 import { boundMet, boundTold, type Counting, countIn, countingOf, turnAway } from "./bounds.ts";
-import { makeSource } from "./givers.ts";
 import { INBOX_ID } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { utf8 } from "./platform.ts";
 import { digestOf, isWeak, makeSecret, pseudonymOf, SECRET_CHARACTERS_MIN } from "./secret.ts";
-import { idOf, runIn, SourcesState } from "./state.ts";
-import { CONTENT, FILE, ITEM, PUTTING, SOURCE } from "./tables.ts";
+import { newSender, ofDigest } from "./senders.ts";
+import { InboxState, runIn } from "./state.ts";
+import { CONTENT, FILE, ITEM, PUTTING } from "./tables.ts";
 import { bit, isWebAddress, MINUTE, said, within } from "./values.ts";
 
 // canon:by3gze — At most 5 knocks from one source and 10 in total in any 10 minutes
@@ -66,7 +67,7 @@ const takenOf = (bytes: Uint8Array, name: string | null, mediaType: string | nul
 
 /** Puts a file outside the record under a name of this package's own, answering the name, or that it can't be put. */
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
-async function putFile(state: SourcesState, taken: Taken): Promise<Outcome<string, FilesUnavailable>> {
+async function putFile(state: InboxState, taken: Taken): Promise<Outcome<string, FilesUnavailable>> {
   const { capture, bytes } = taken;
   const putting = state.drawn();
   state.write(null, (tx) => {
@@ -79,19 +80,19 @@ async function putFile(state: SourcesState, taken: Taken): Promise<Outcome<strin
   const put = await state.given.waiting.put(capture, bytes);
   if (put.ok) return accept(putting);
   letGo(state, putting, capture);
-  if (put.code !== "files_unavailable") throw new TypeError("sources: a file was refused under its own digest");
+  if (put.code !== "files_unavailable") throw new TypeError("inbox: a file was refused under its own digest");
   return refuse(put.code);
 }
 
 /** Ends a putting that no item came of; what nothing else holds is dropped at the next run. */
-const letGo = (state: SourcesState, putting: string, capture: string): void =>
+const letGo = (state: InboxState, putting: string, capture: string): void =>
   state.write(null, (tx) => {
     runIn(tx, sql`DELETE FROM ${PUTTING} WHERE putting = ${putting}`);
     dropLater(state, tx, capture);
   });
 
 /** Has a file looked at by the consumer, which drops it where nothing holds it. */
-export const dropLater = (state: SourcesState, tx: Transaction, capture: unknown): void =>
+export const dropLater = (state: InboxState, tx: Transaction, capture: unknown): void =>
   void runIn(tx, sql`UPDATE ${FILE} SET drop_due = ${state.now()} WHERE capture = ${String(capture)}`);
 
 // ---- items ----
@@ -99,7 +100,7 @@ export const dropLater = (state: SourcesState, tx: Transaction, capture: unknown
 /** Writes an item, answering its id. */
 // canon:dcw5xt — An id carries no count and is never issued again
 export function newItem(
-  state: SourcesState,
+  state: InboxState,
   tx: Transaction,
   given: {
     readonly kind: string;
@@ -142,7 +143,7 @@ function isOnlyAddresses(words: string): boolean {
 }
 
 // canon:3w96wr — A would-be knocker is told whenever a limit is in effect
-export const doorbell = (state: SourcesState, ctx: CallContext) => ({
+export const doorbell = (state: InboxState, ctx: CallContext) => ({
   knocks: boundTold(state, countingOf("knock", KNOCK_BOUNDS, ctx)),
   answers: boundTold(state, countingOf("answer", ANSWER_BOUNDS, ctx)),
   bytesMax: KNOCK_BYTES_MAX,
@@ -177,7 +178,7 @@ const fingerprintOf = (receipt: string, sha: string, bytes: number, received: st
 // canon:kdt899 — What arrives at the doorbell is material, never an act
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 export async function knock(
-  state: SourcesState,
+  state: InboxState,
   ctx: CallContext,
   given: Knock,
 ): Promise<Outcome<KnockReceipt, KnockCode | FilesUnavailable>> {
@@ -205,11 +206,8 @@ export async function knock(
   const answer = state.write(null, (tx) => {
     const late = countIn(state, tx, counting);
     if (late !== null) return late;
-    const [known] = digest === null ? [] : runIn(tx, sql`SELECT source FROM ${SOURCE} WHERE digest = ${digest}`);
-    const source =
-      known === undefined
-        ? makeSource(state, tx, digest === null || pseudonym === null ? null : { digest, pseudonym })
-        : idOf<"SRC">(known.source);
+    const [known] = digest === null ? [] : ofDigest(state, digest);
+    const source = known ?? newSender(state, tx, digest === null || pseudonym === null ? null : { digest, pseudonym });
     const receipt = newItem(state, tx, { kind: "knock", received, source, secret: digest !== null });
     const fingerprint = fingerprintOf(receipt, taken.capture, bytes.length, received);
     const linksOnly = "text" in material && note === null && isOnlyAddresses(material.text);
@@ -233,9 +231,9 @@ export async function knock(
 
 /** A package's hold on its kind. */
 class Kind {
-  readonly state: SourcesState;
+  readonly state: InboxState;
   readonly spec: InboxKindSpec;
-  constructor(state: SourcesState, spec: InboxKindSpec) {
+  constructor(state: InboxState, spec: InboxKindSpec) {
     this.state = state;
     this.spec = spec;
   }
@@ -243,7 +241,7 @@ class Kind {
 
 export function kindOf(hold: InboxHold): Kind {
   const given: object = hold;
-  if (!(given instanceof Kind)) throw new TypeError("sources: the hold was not made by bindInboxKind");
+  if (!(given instanceof Kind)) throw new TypeError("inbox: the hold was not made by bindInboxKind");
   return given;
 }
 
@@ -252,10 +250,10 @@ const isCount = (value: number, least: number): boolean => Number.isSafeInteger(
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
 export function bindInboxKind(
-  sources: Sources,
+  inbox: Inbox,
   kind: InboxKindSpec,
 ): Outcome<InboxHold, InboxKindMalformed | InboxKindTaken> {
-  const state = SourcesState.of(sources);
+  const state = InboxState.of(inbox);
   const { perSender, inAll, minutes } = kind.bounds;
   const isWhole = [perSender, inAll, minutes].every((figure) => isCount(figure, 1)) && isCount(kind.bytesMax, 0);
   if (!isWhole || !/^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(kind.name)) return refuse("inbox_kind_malformed");
@@ -290,7 +288,7 @@ export async function receiveItem(
     KnockEmpty | KnockTooLarge | WordsMalformed | BoundReached | FilesUnavailable
   >
 > {
-  if (ctx.away) throw new TypeError("sources: nothing arrives by a call made for a member who is away");
+  if (ctx.away) throw new TypeError("inbox: nothing arrives by a call made for a member who is away");
   const { state, spec } = kindOf(hold);
   const { words, contact, file } = sent;
   if ((words === null && contact === null && file === null) || file?.file.length === 0) return refuse("knock_empty");

@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { answerAsSource, doorbell, type KnockReceipt, knock, knocksTurnedAway, source } from "../../contract.ts";
-import { at, bytesOf, DAY, HOUR, kept, MINUTE, refusedWith, SECRET, value, type World, world } from "./support.ts";
+import { doorbell, type KnockReceipt, knock, knocksTurnedAway, senderOf } from "../../contract.ts";
+import { at, bytesOf, DAY, HOUR, id, kept, MINUTE, refusedWith, SECRET, value, type World, world } from "./support.ts";
 
 type Told = { readonly bounds: object; readonly inEffect: { readonly bound: string; readonly until: string } | null };
 const toldAtDoor = async (w: World, address?: string): Promise<{ readonly knocks: Told; readonly answers: Told }> =>
@@ -212,7 +212,8 @@ export const Cases = casesObject({
     const [a, b, c] = await Promise.all([first, again, other].map(({ receipt }) => w.sourceBy(receipt)));
     assert.equal(a, b);
     assert.notEqual(a, c);
-    assert.equal((await w.done("ann", source, { source: a ?? "" })).pseudonym, first.pseudonym);
+    assert.equal((await w.itemOf("ann", again.receipt)).pseudonym, first.pseudonym);
+    assert.equal(senderOf(w.inbox, id(a ?? ""))?.pseudonym, first.pseudonym);
     assert.equal(kept(w).includes(SECRET), false);
   },
 
@@ -329,16 +330,13 @@ export const Cases = casesObject({
   },
 
   // canon:k08zk3 — The doorbell is the one route into a team's copy that needs no account, token or session
-  "nobody signed in, and no machine, knocks or answers as a source": async (state, env) => {
+  "nobody signed in, and no machine, knocks": async (state, env) => {
     const w = await world(state, env);
-    const answer = { secret: SECRET, ask: null, answer: "withdraw" } as const;
-    for (const who of ["ann", "adm", "run", "scheduler", "operator"] as const) {
+    for (const who of ["ann", "adm", "run", "scheduler", "operator"] as const)
       refusedWith(
         await w.ask(who, knock, w.knocking("a tip") as never),
         who === "run" ? "assistant_fenced" : "class_refused",
       );
-      refusedWith(await w.ask(who, answerAsSource, answer), who === "run" ? "assistant_fenced" : "class_refused");
-    }
     refusedWith(await w.ask("run", doorbell, {}), "class_refused");
     assert.deepEqual(await w.items("ann"), []);
   },

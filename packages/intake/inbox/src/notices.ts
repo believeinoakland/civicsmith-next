@@ -1,4 +1,4 @@
-// What sources puts before members: that an item, or a document, still holds a file removed elsewhere. It is worked out
+// What the inbox puts before members: that an item, or a document, still holds a file removed elsewhere. It is worked out
 // at each read, and says nothing of who a source is.
 import { type HolderTold, holdersOf } from "@civicsmith/intake-capture";
 import { heldDocument } from "@civicsmith/intake-review";
@@ -19,7 +19,7 @@ import { PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { pageAfter } from "./pages.ts";
 import { itemsHolding } from "./removing.ts";
-import type { SourcesState } from "./state.ts";
+import type { InboxState } from "./state.ts";
 import { REMOVED } from "./tables.ts";
 import { dayOf, json, textOrNull } from "./values.ts";
 import { contentOf, itemRow, ownSession, seesHeld, View } from "./view.ts";
@@ -51,7 +51,7 @@ type Held = { readonly holder: Holder; readonly removals: readonly Row[] };
 
 /** Each thing that still holds the bytes of something removed, once, with every such removal, the first first. Capture
  *  tells itself of what its own removals left in documents. */
-function heldStill(state: SourcesState): readonly Held[] {
+function heldStill(state: InboxState): readonly Held[] {
   const each = new Map<string, { readonly holder: Holder; readonly removals: Row[] }>();
   for (const removed of state.rows(sql`SELECT * FROM ${REMOVED} WHERE capture IS NOT NULL ORDER BY position`)) {
     const capture = String(removed.capture) as Sha256Hex;
@@ -85,7 +85,7 @@ const groundOf = (removed: Row): ExpungeGround["ground"] => json<ExpungeGround>(
  *  another on the same ground changes nothing it reads, and how many there were is told to nobody. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:m3nb22 — A count is a disclosure
-function removalTold(state: SourcesState, view: View, removals: readonly Row[]): Row | null {
+function removalTold(state: InboxState, view: View, removals: readonly Row[]): Row | null {
   const told = removals.filter((removed) => groundOf(removed) !== "confidential" || couldSee(state, view, removed));
   for (const ground of GRAVITY) {
     const first = told.find((removed) => groundOf(removed) === ground);
@@ -99,7 +99,7 @@ function removalTold(state: SourcesState, view: View, removals: readonly Row[]):
 const keyOf = (removed: Row, holder: Holder): string => sha256(`${removed.removal} ${holder.id}`).slice(0, 40);
 
 /** Whether the call could see what was removed, where it still says so. */
-function couldSee(state: SourcesState, view: View, removed: Row): boolean {
+function couldSee(state: InboxState, view: View, removed: Row): boolean {
   if (removed.was === "document") return view.document(String(removed.document));
   const item = itemRow(state, String(removed.item));
   return item !== null && view.item(item);
@@ -107,7 +107,7 @@ function couldSee(state: SourcesState, view: View, removed: Row): boolean {
 
 /** Whom what remains is addressed to where the call is among them, naming only the projects it sees. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-function addressedTo(state: SourcesState, view: View, ctx: CallContext, holder: Holder): Item["addressed"] | null {
+function addressedTo(state: InboxState, view: View, ctx: CallContext, holder: Holder): Item["addressed"] | null {
   const tell = holder.is === "inbox_item" ? "administrators" : holder.tell;
   if (tell === "administrators") return ctx.sight.administers ? [{ to: "administrators" }] : null;
   if ("member" in tell) return tell.member === ctx.caller ? [{ to: "member", member: tell.member }] : null;
@@ -120,22 +120,41 @@ function addressedTo(state: SourcesState, view: View, ctx: CallContext, holder: 
 
 const titled = (name: string | null): string | null => (name === null || name.trim() === "" ? null : name);
 
-async function titleOf(state: SourcesState, ctx: CallContext, holder: Holder): Promise<string | null> {
+async function titleOf(state: InboxState, ctx: CallContext, holder: Holder): Promise<string | null> {
   if (holder.is === "inbox_item") return titled(textOrNull(contentOf(state, holder.id)?.name));
   const held = await call(state.given.ops, ctx, heldDocument, { document: holder.id });
   return held.ok ? titled(held.value.name) : null;
 }
 
-/** The item what remains is to the call, or `null` where it is none of theirs. */
+type Told = { readonly removed: Row; readonly addressed: Item["addressed"] };
+
+/** Which removal the call is told of beside what remains, and to whom that is addressed, or `null` where it is told of
+ *  none. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-async function itemOf(state: SourcesState, ctx: CallContext, { holder, removals }: Held): Promise<Item | null> {
+function toldOf(state: InboxState, ctx: CallContext, { holder, removals }: Held): Told | null {
   const view = new View(state, ctx);
   const row = holder.is === "inbox_item" ? itemRow(state, holder.id) : null;
   if (holder.is === "inbox_item" ? row === null || !view.item(row) : !seesHeld(state, ctx, holder.id)) return null;
   const removed = removalTold(state, view, removals);
   if (removed === null) return null;
   const addressed = addressedTo(state, view, ctx, holder);
-  if (addressed === null) return null;
+  return addressed === null ? null : { removed, addressed };
+}
+
+/** The removals the call is told of because a document still holds the bytes: a file that waits stays behind where a
+ *  team's copy is put back, and a document's holders are there still. */
+export const toldByDocuments = (state: InboxState, ctx: CallContext): readonly Row[] =>
+  heldStill(state)
+    .filter(({ holder }) => holder.is === "document")
+    .map((held) => toldOf(state, ctx, held)?.removed)
+    .filter((removed) => removed !== undefined);
+
+/** The item what remains is to the call, or `null` where it is none of theirs. */
+async function itemOf(state: InboxState, ctx: CallContext, held: Held): Promise<Item | null> {
+  const told = toldOf(state, ctx, held);
+  if (told === null) return null;
+  const { holder } = held;
+  const { removed, addressed } = told;
   const on = dayOf(String(removed.at));
   const ref = { kind: holder.is, id: holder.id };
   return {
@@ -155,7 +174,7 @@ async function itemOf(state: SourcesState, ctx: CallContext, { holder, removals 
   };
 }
 
-export const producerOf = (state: SourcesState): ItemProducerSpec => ({
+export const producerOf = (state: InboxState): ItemProducerSpec => ({
   name: "removed_files_held",
   raises: [FILE_HELD],
   read: async (ctx, after, limit): Promise<Outcome<ItemPage, ForeignCode>> => {

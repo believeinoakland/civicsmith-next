@@ -10,16 +10,14 @@ import {
   discardItems,
   fileItem,
   gatekeeper,
-  givenBy,
   inbox,
   inboxItem,
   itemRecorded,
+  itemsKnown,
   pullItem,
   receiveItem,
-  recordGiver,
   returnItem,
   setGatekeeper,
-  source,
   waitingFile,
 } from "../../contract.ts";
 import {
@@ -67,7 +65,7 @@ export const Cases = casesObject({
       state.storage.sql
         .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf%' ESCAPE '\\'")
         .toArray()
-        .filter(({ name }) => !String(name).includes("intake_sources"))
+        .filter(({ name }) => !String(name).includes("intake_inbox"))
         .map(({ name }) => state.storage.sql.exec(`SELECT * FROM "${String(name)}"`).toArray()),
     );
     assert.equal(elsewhere.includes("ask for Sam"), false);
@@ -82,8 +80,10 @@ export const Cases = casesObject({
         "ask for Sam",
       ],
     );
-    const { arrivals } = await w.sourcesOf("bo", filed.document);
-    assert.deepEqual(arrivals, [{ arrived: at(w.clock.now()), own: true, gave: "person", source: shown.source }]);
+    assert.deepEqual(
+      itemsKnown(w.inbox, { document: id(filed.document) }).map((one) => [one.item, one.source, one.filed?.by]),
+      [[receipt, shown.source, "bo"]],
+    );
     refusedWith(await w.ask("bo", pullItem, { item: receipt, ...PULL }), "item_standing");
   },
 
@@ -107,41 +107,26 @@ export const Cases = casesObject({
       items.map(({ route }) => route),
       ["doorbell"],
     );
-    assert.deepEqual(
-      (await w.sourcesOf("bo", held)).arrivals.map(({ gave, own }) => [gave, own]),
-      [
-        ["unstated", false],
-        ["person", true],
-      ],
-    );
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   // canon:m3nb22 — A count is a disclosure
   // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
-  "a knock pulled for named projects is absent for everyone else, in every list and from its sender's other material":
-    async (state, env) => {
-      const w = await world(state, env);
-      const first = await w.knocked("one", { secret: { own: SECRET } });
-      const second = await w.knocked("two", { secret: { own: SECRET } });
-      const who = await w.sourceBy(first.receipt);
-      const document = await w.pulled("bo", first.receipt, [TIPS], TIPS);
-      assert.deepEqual(ids(await w.items("cy")), [second.receipt]);
-      assert.deepEqual(ids(await w.items("adm")), [second.receipt]);
-      refusedWith(await w.ask("cy", inboxItem, { item: first.receipt }), "item_unknown");
-      const [tried] = await w.done("cy", discardItems, { items: [first.receipt], reason: "x" });
-      refusedWith(tried?.outcome ?? {}, "item_unknown");
-      const gave = async (name: "bo" | "cy") =>
-        (await w.done(name, givenBy, { source: who, after: null, limit: 9 })).items;
-      assert.deepEqual(ids((await gave("cy")) as never), [second.receipt]);
-      assert.deepEqual(ids((await gave("bo")) as never), [second.receipt, first.receipt]);
-      assert.equal((await w.done("cy", source, { source: who })).rung, "unknown");
-      assert.equal((await w.done("bo", source, { source: who })).rung, "same_knocker");
-      assert.equal((await w.itemOf("bo", first.receipt)).project, TIPS);
-      // Opened to the team, it is there for everyone, its project still told only to those in it.
-      await w.opened("bo", document);
-      assert.deepEqual([(await w.itemOf("cy", first.receipt)).project, (await w.items("cy")).length], [null, 2]);
-    },
+  "a knock pulled for named projects is absent for everyone else, in every list": async (state, env) => {
+    const w = await world(state, env);
+    const first = await w.knocked("one", { secret: { own: SECRET } });
+    const second = await w.knocked("two", { secret: { own: SECRET } });
+    const document = await w.pulled("bo", first.receipt, [TIPS], TIPS);
+    assert.deepEqual(ids(await w.items("cy")), [second.receipt]);
+    assert.deepEqual(ids(await w.items("adm")), [second.receipt]);
+    refusedWith(await w.ask("cy", inboxItem, { item: first.receipt }), "item_unknown");
+    const [tried] = await w.done("cy", discardItems, { items: [first.receipt], reason: "x" });
+    refusedWith(tried?.outcome ?? {}, "item_unknown");
+    assert.equal((await w.itemOf("bo", first.receipt)).project, TIPS);
+    // Opened to the team, it is there for everyone, its project still told only to those in it.
+    await w.opened("bo", document);
+    assert.deepEqual([(await w.itemOf("cy", first.receipt)).project, (await w.items("cy")).length], [null, 2]);
+  },
 
   // canon:tgj7tp — The doorbell's inbox, as members see it
   "the inbox sorts by when, status, secret and project, either way, ties by the newest and no project last": async (
@@ -238,7 +223,7 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const { receipt, sha256: capture } = await w.knocked("a memo");
     const asked = async (who: Parameters<World["as"]>[0], item = receipt as string) =>
-      waitingFile(w.sources, await w.as(who), id(item));
+      waitingFile(w.inbox, await w.as(who), id(item));
     assert.deepEqual(value(await asked("cy")).capture, capture);
     await discard(w, receipt);
     assert.equal((await asked("cy")).ok, true);
@@ -348,7 +333,7 @@ export const Cases = casesObject({
 
   // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
   // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
-  "the file of another kind of item is filed once for its owner, and its giver then stated as an upload's is": async (
+  "the file of another kind of item is filed once for its owner, and waits until its owner's act is done": async (
     state,
     env,
   ) => {
@@ -386,21 +371,16 @@ export const Cases = casesObject({
     assert.deepEqual([waiting.status, waiting.document], ["new", document]);
     refusedWith((await discard(w, receipt))[0]?.outcome ?? {}, "item_standing");
     value(itemRecorded(hold, await w.as("bo"), receipt));
-    const [arrival] = (await w.sourcesOf("bo", document)).arrivals;
-    assert.deepEqual([arrival?.gave, arrival?.own], ["unstated", true]);
-    const giver = { document, arrived: arrival?.arrived ?? "", giver: "someone_new", reason: "they said so" } as const;
-    refusedWith(await w.ask("ann", recordGiver, giver), "not_the_bringer");
-    const { source: one } = await w.done("bo", recordGiver, giver);
-    // It is no knock, so no receipt of one is told to who publishes.
-    const { rests, sources } = await w.attribution(document);
-    assert.deepEqual([rests, sources.map((each) => [each.source, each.receipts])], ["withheld", [[one, []]]]);
+    // It is no knock, so it has no sender and no receipt of one.
+    const [known] = itemsKnown(w.inbox, { arrival: named });
+    assert.deepEqual([known?.item, known?.source, known?.fingerprint, known?.filed?.by], [receipt, null, null, "bo"]);
   },
 
   // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
   "a kind is bound once, under a name and with bounds that are ones": async (state, env) => {
     const w = await world(state, env);
     const bind = (given: object) =>
-      bindInboxKind(w.sources, {
+      bindInboxKind(w.inbox, {
         name: "reply",
         bounds: { perSender: 1, inAll: 1, minutes: 1 },
         bytesMax: 0,

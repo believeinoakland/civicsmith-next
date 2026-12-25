@@ -7,7 +7,7 @@ import {
   type CapturePage,
   type PositionMalformed,
 } from "@civicsmith/intake-capture";
-import { admitPulled, type FileStated } from "@civicsmith/intake-gathering";
+import { admitPulled } from "@civicsmith/intake-gathering";
 import type { NotASession } from "@civicsmith/kernel-authority";
 import { type Instant, instantAt, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, ItemOutcome } from "@civicsmith/kernel-ops";
@@ -16,6 +16,7 @@ import type {
   FileItemCode,
   Gatekeeper,
   GatekeeperReason,
+  Inbox,
   InboxHold,
   InboxId,
   InboxItem,
@@ -28,16 +29,16 @@ import type {
   Removed,
   SourceAnswer,
   SourceId,
-  Sources,
 } from "../contract.ts";
 import { dropLater, kindOf } from "./arriving.ts";
+import { sayChanged } from "./feed.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pageFrom } from "./pages.ts";
-import { idOf, runIn, SourcesState } from "./state.ts";
+import { sourceRow } from "./senders.ts";
+import { InboxState, idOf, runIn } from "./state.ts";
 import { CONTENT, GATEKEEPER, ITEM } from "./tables.ts";
-import { tell } from "./telling.ts";
 import { DAY, isSet, json, jsonOrNull, textOrNull } from "./values.ts";
-import { contentOf, itemRow, ownSession, sourceRow, View } from "./view.ts";
+import { answersSeen, contentOf, itemRow, ownSession, View } from "./view.ts";
 
 /** How many days after it was discarded an item is kept. */
 // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
@@ -82,6 +83,7 @@ export function itemTold(view: View, row: Row): InboxItem {
     received: String(row.received) as Instant,
     status: statusOf(row),
     file: fileOf(content),
+    fileStayed: isSet(content?.stayed) && row.document === null,
     words: textOrNull(content?.words),
     contact: textOrNull(content?.contact),
     source,
@@ -170,10 +172,11 @@ type Listing = {
 // canon:tgj7tp — The doorbell's inbox, as members see it
 // canon:m3nb22 — A count is a disclosure
 export function inbox(
-  state: SourcesState,
+  state: InboxState,
   ctx: CallContext,
   { kind, status, order, descending, after, limit }: Listing,
 ): Outcome<CapturePage<InboxItem>, PositionMalformed> {
+  answersSeen(state);
   const from = after === null ? null : readPosition(after, order, descending);
   if (after !== null && from === null) return refuse("position_malformed");
   const view = new View(state, ctx);
@@ -192,7 +195,8 @@ export function inbox(
   return accept(pageFrom(seen(), limit));
 }
 
-export function inboxItem(state: SourcesState, ctx: CallContext, item: string): Outcome<InboxItem, ItemUnknown> {
+export function inboxItem(state: InboxState, ctx: CallContext, item: string): Outcome<InboxItem, ItemUnknown> {
+  answersSeen(state);
   const view = new View(state, ctx);
   const row = itemRow(state, item);
   return row === null || !view.item(row) ? refuse("item_unknown") : accept(itemTold(view, row));
@@ -203,11 +207,11 @@ const waits = (content: Row | null): content is Row => content !== null && isSet
 
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
 export function waitingFile(
-  sources: Sources,
+  inbox: Inbox,
   ctx: CallContext,
   item: string,
 ): Outcome<NonNullable<InboxItem["file"]>, ItemUnknown | ItemStanding> {
-  const state = SourcesState.of(sources);
+  const state = InboxState.of(inbox);
   const row = ownSession(state, ctx) ? itemRow(state, item) : null;
   if (row === null || !new View(state, ctx).item(row)) return refuse("item_unknown");
   const content = contentOf(state, item);
@@ -217,7 +221,7 @@ export function waitingFile(
 
 /** Ends an item's hold on its file: its safe view goes in the same commit, and the file itself once nothing holds it. */
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
-export function stopWaiting(state: SourcesState, tx: Transaction, content: Row | null): void {
+export function stopWaiting(state: InboxState, tx: Transaction, content: Row | null): void {
   if (!waits(content)) return;
   state.given.forgetWaiting(tx, idOf(content.item));
   runIn(tx, sql`UPDATE ${CONTENT} SET waits = 0 WHERE item = ${String(content.item)}`);
@@ -233,7 +237,7 @@ type Items = { readonly items?: readonly InboxId[] };
 // canon:t9mq2k — Pulling admits a knock's material as a held capture and commits the member to nothing more
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
-function file(state: SourcesState, tx: Transaction, ctx: CallContext, content: Row, stated: PullStated) {
+function file(state: InboxState, tx: Transaction, ctx: CallContext, content: Row, stated: PullStated) {
   const item = String(content.item);
   const filed = admitPulled(state.given.gathering, tx, ctx, {
     ...stated,
@@ -247,22 +251,22 @@ function file(state: SourcesState, tx: Transaction, ctx: CallContext, content: R
   if (!filed.ok) return filed;
   const { document, outcome, arrival } = filed.value;
   const arrived = arrival === null ? null : (arrivalNamed(state.given.capturing, arrival)?.arrived ?? null);
-  if (arrived === null) throw new TypeError("sources: what was pulled has no arrival of its own");
+  if (arrived === null) throw new TypeError("inbox: what was pulled has no arrival of its own");
   runIn(
     tx,
     sql`UPDATE ${ITEM} SET document = ${document}, arrived = ${arrived.at}, arrival = ${arrived.arrival}, filed_by = ${ctx.caller}, held_already = ${outcome === "already_held" ? 1 : 0}, project = ${stated.purpose.project} WHERE item = ${item}`,
   );
   stopWaiting(state, tx, content);
-  tell(tx, [document], false);
+  sayChanged(tx, item);
   return accept({ filed: filed.value, arrival: arrived.arrival });
 }
 
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 export function pullItem(
-  state: SourcesState,
+  state: InboxState,
   ctx: CallContext,
   item: string,
-  stated: Pick<FileStated, "evidence" | "letter" | "weighing" | "purpose" | "limitedTo">,
+  stated: PullStated,
   reason: string,
 ): Outcome<{ readonly item: InboxId; readonly filed: Captured | AlreadyHeld }, FileItemCode, Items> {
   const row = itemRow(state, item);
@@ -317,7 +321,7 @@ type Handling = {
 
 /** Writes the last thing done with an item, by whom, when and why. */
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
-export function handle(state: SourcesState, tx: Transaction, item: string, done: Handling): void {
+export function handle(state: InboxState, tx: Transaction, item: string, done: Handling): void {
   const [by, gatekeeper] = typeof done.by === "string" ? [done.by, null] : [null, done.by.gatekeeper];
   const clears = done.state === "discarded" ? state.now() + DISCARDS_KEPT_DAYS * DAY : null;
   runIn(
@@ -329,7 +333,7 @@ export function handle(state: SourcesState, tx: Transaction, item: string, done:
 /** Whether a member may discard an item of its kind: not a source's withdrawal, nor what its kind's owner alone ends, nor
  *  what its owner has filed already. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
-function isDiscardable(state: SourcesState, row: Row): boolean {
+function isDiscardable(state: InboxState, row: Row): boolean {
   if (row.state !== "new" || row.expunged !== null || row.document !== null) return false;
   if (row.kind === "knock") return true;
   if (row.kind === "answer") return row.answer !== "withdraw";
@@ -337,7 +341,7 @@ function isDiscardable(state: SourcesState, row: Row): boolean {
 }
 
 export function discardItems(
-  state: SourcesState,
+  state: InboxState,
   ctx: CallContext,
   items: readonly string[],
   reason: string,
@@ -346,9 +350,10 @@ export function discardItems(
     const row = itemRow(state, item);
     if (row === null || !new View(state, ctx).item(row)) return refuse("item_unknown");
     if (!isDiscardable(state, row)) return refuse("item_standing");
-    state.write(ctx.caller, (tx) =>
-      handle(state, tx, item, { act: "discarded", state: "discarded", by: ctx.caller, reason }),
-    );
+    state.write(ctx.caller, (tx) => {
+      handle(state, tx, item, { act: "discarded", state: "discarded", by: ctx.caller, reason });
+      if (row.kind === "answer") sayChanged(tx, item);
+    });
     return accept({ clears: instantAt(state.now() + DISCARDS_KEPT_DAYS * DAY, "millisecond") });
   };
   return items.map((item) => ({ item: idOf(item), outcome: discard(item) }));
@@ -356,7 +361,7 @@ export function discardItems(
 
 // canon:tyc11w — Move a knock into the record, or discard it
 export function returnItem(
-  state: SourcesState,
+  state: InboxState,
   ctx: CallContext,
   item: string,
   reason: string,
@@ -366,9 +371,9 @@ export function returnItem(
   if (row.state !== "discarded" || row.expunged !== null) return refuse("item_standing");
   state.write(ctx.caller, (tx) => {
     handle(state, tx, item, { act: "returned", state: "new", by: ctx.caller, reason });
-    runIn(tx, sql`UPDATE ${ITEM} SET spared = 1 WHERE item = ${item}`);
+    if (row.kind === "answer") sayChanged(tx, item);
   });
-  return inboxItem(state, ctx, item);
+  return accept(itemTold(new View(state, ctx), itemRow(state, item) as Row));
 }
 
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
@@ -392,14 +397,14 @@ export function itemRecorded(
 // ---- the gatekeeper ----
 
 // canon:xs06z7 — A gatekeeper that dismisses obvious spam and flooding is optional, and its work is labeled as machine work
-export function gatekeeper(state: SourcesState): Gatekeeper {
+export function gatekeeper(state: InboxState): Gatekeeper {
   const row = state.row(sql`SELECT * FROM ${GATEKEEPER}`);
   return row === null
     ? { on: false, by: null, at: null }
     : { on: isSet(row.is_on), by: String(row.by_member) as Actor, at: String(row.at) as Instant };
 }
 
-export function setGatekeeper(state: SourcesState, ctx: CallContext, on: boolean): Gatekeeper {
+export function setGatekeeper(state: InboxState, ctx: CallContext, on: boolean): Gatekeeper {
   const before = gatekeeper(state);
   if (before.on !== on)
     state.write(ctx.caller, (tx) => {
@@ -408,7 +413,7 @@ export function setGatekeeper(state: SourcesState, ctx: CallContext, on: boolean
         sql`INSERT INTO ${GATEKEEPER} (one, is_on, by_member, at) VALUES (1, ${on ? 1 : 0}, ${ctx.caller}, ${state.instant()}) ON CONFLICT (one) DO UPDATE SET is_on = excluded.is_on, by_member = excluded.by_member, at = excluded.at`,
       );
       // What waits is judged anew: another may have been discarded, or cleared, since it was judged last.
-      if (on) runIn(tx, sql`UPDATE ${ITEM} SET judged = 0 WHERE kind = 'knock' AND state = 'new' AND spared = 0`);
+      if (on) runIn(tx, sql`UPDATE ${ITEM} SET judged = 0 WHERE kind = 'knock' AND state = 'new' AND act IS NULL`);
     });
   return gatekeeper(state);
 }
@@ -416,27 +421,28 @@ export function setGatekeeper(state: SourcesState, ctx: CallContext, on: boolean
 /** How many knocks the gatekeeper judges in one run. */
 const JUDGED = 100;
 
-export const hasUnjudged = (state: SourcesState): boolean =>
+export const hasUnjudged = (state: InboxState): boolean =>
   gatekeeper(state).on &&
   state.row(sql`SELECT seq FROM ${ITEM} WHERE kind = 'knock' AND state = 'new' AND judged = 0 LIMIT 1`) !== null;
 
-/** Why a new knock is obvious spam, or `null`; never one from a sender who gave a secret or a contact. */
+/** Why a new knock is obvious spam, or `null`; never one from a sender who gave a secret or a contact, nor one that was
+ *  handled before, which is new again because a member returned it. */
 // canon:m3nb22 — A count is a disclosure
 function spamOf(tx: Transaction, row: Row): GatekeeperReason | null {
   const [content] = runIn(tx, sql`SELECT * FROM ${CONTENT} WHERE item = ${String(row.item)}`);
-  if (content === undefined || isSet(row.spared) || isSet(row.secret) || content.contact !== null) return null;
+  if (content === undefined || row.act !== null || isSet(row.secret) || content.contact !== null) return null;
   if (isSet(row.links_only)) return "only_addresses";
   // One pulled may be hidden from some who see this one, so only those every member sees are compared.
   const [again] = runIn(
     tx,
-    sql`SELECT i.item FROM ${ITEM} i JOIN ${CONTENT} c ON c.item = i.item WHERE i.kind = 'knock' AND i.state IN ('new', 'discarded') AND i.seq < ${Number(row.seq)} AND c.capture = ${String(content.capture)} AND (${content.words ?? null} IS NULL OR c.words IS ${content.words ?? null}) LIMIT 1`,
+    sql`SELECT i.item FROM ${ITEM} i JOIN ${CONTENT} c ON c.item = i.item WHERE i.kind = 'knock' AND i.state IN ('new', 'discarded') AND (i.received_ms < ${Number(row.received_ms)} OR (i.received_ms = ${Number(row.received_ms)} AND i.seq < ${Number(row.seq)})) AND c.capture = ${String(content.capture)} AND (${content.words ?? null} IS NULL OR c.words IS ${content.words ?? null}) LIMIT 1`,
   );
   return again === undefined ? null : "same_again";
 }
 
 // canon:xs06z7 — A gatekeeper that dismisses obvious spam and flooding is optional, and its work is labeled as machine work
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export function runGatekeeper(state: SourcesState): boolean {
+export function runGatekeeper(state: InboxState): boolean {
   if (!hasUnjudged(state)) return false;
   state.write(null, (tx) => {
     for (const row of runIn(
