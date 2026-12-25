@@ -90,6 +90,9 @@ export const overdueOn = loose(ct.overdueOn);
 export const span = loose(ct.span);
 export const expandRecurrence = loose(ct.expandRecurrence);
 export const fiscalPeriod = loose(ct.fiscalPeriod);
+export const civilPeriod = loose(ct.civilPeriod);
+export const namedPeriod = loose(ct.namedPeriod);
+export const comparePeriods = loose(ct.comparePeriods);
 export const isCalendarDate = ct.isCalendarDate;
 
 /** A rule of the jurisdiction counted from an anchor. */

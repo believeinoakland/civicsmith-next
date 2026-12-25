@@ -30,6 +30,7 @@ export const READ_AS: Readonly<
   },
   "found/civil-time": {
     "civil-time": ["DueQuery"],
+    "civil-time.period-unit": ["CivilPeriodQuery"],
   },
   "found/formats": {
     formats: ["CellsExtent", "OtherFormat", "WorkbookRefusal"],
