@@ -60,7 +60,6 @@ import type {
   Stale,
   Unchecked,
 } from "@civicsmith/substrate-entities";
-import type { Traverse } from "@civicsmith/substrate-traverse";
 
 // ---- binding ----
 
@@ -92,8 +91,8 @@ export declare const timeRebuild: (time: Time) => OwnerRebuild;
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export declare const TIME_WORK_KIND: WorkKind<JsonValue, TimeProposal>;
 
-/** What time is given at startup: its store handle; its holds on ops, the dimension registry, the record, the
- *  scheduler and work; the handles of entities and traverse; the jurisdiction reader; and the clock. */
+/** What time is given at startup: its store handle; its holds on ops, the dimension registry, the record, the scheduler
+ *  and work; the handle of entities; the jurisdiction reader; and the clock. */
 export type TimeStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -102,7 +101,6 @@ export type TimeStart = {
   readonly scheduler: SchedulerHold;
   readonly work: WorkHold;
   readonly entities: Entities;
-  readonly traverse: Traverse;
   readonly jurisdiction: JurisdictionReader;
   readonly clock: Clock;
 };
@@ -395,15 +393,16 @@ export type DatedFact = {
 /** The document was not cited or requested by a member: no dated fact is drawn from it. */
 export type DocumentNotRequested = "document_not_requested";
 
-/** Takes a document, what it was asked for, and the dates the slice that reads documents drew from it (each `{ passage,
- *  kind, value, method, grade }`: a passage of the document, the kind, the date with its precision and zone or written
- *  plainly in the jurisdiction's zone, how it was read, and the capture letter or `null`), and holds them as dated
- *  facts; one already held is answered, not held twice, and keeps each thing it was drawn for. What asked is something
- *  the call must see: a bundle other than the document with a standing edge to it, as a finding that cites it holds; or
- *  a row, as a member's request to interpret a part of it is, which the record can only say is held and seen, so that
- *  it is of this document is the caller's word. Drawn only for a document a member cites or requests, which is released
- *  for use. The scheduler is admitted, since that slice reads what a member asked for in the background. It carries no
- *  rung, on the ground of machinery. */
+/** Takes a document, what it was asked for, and the dates the slice that reads documents drew from it (each
+ *  `{ passage, kind, value, method, grade }`: a passage of the document, the kind, the date with its precision and zone
+ *  or written plainly in the jurisdiction's zone, how it was read, and the capture letter or `null`), and holds them as
+ *  dated facts; one already held is answered, not held twice, and keeps each thing it was drawn for; and where its
+ *  grade was undetermined, it takes a letter then given, with how it was read, and so does every attestation resting on
+ *  it. What asked is something the call must see: a bundle other than the document with a standing edge to it, as a
+ *  finding that cites it holds; or a row, as a member's request to interpret a part of it is, which the record can only
+ *  say is held and seen, so that it is of this document is the caller's word. Drawn only for a document a member cites
+ *  or requests, which is released for use. The scheduler is admitted, since that slice reads what a member asked for in
+ *  the background. It carries no rung, on the ground of machinery. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone
 export declare const recordDatedFacts: Op<
@@ -415,7 +414,8 @@ export declare const recordDatedFacts: Op<
 
 /** Takes a date as the member reads it in a document released for use (`DateReadGiven`), and holds it as a dated fact
  *  for the member who asks, though nothing of theirs cites the document: their asking is what it is drawn for
- *  (`DrawnFor`). Its grade is undetermined; one already held is answered with the grade it has, not held twice. It
+ *  (`DrawnFor`). Its grade is undetermined until `recordDatedFacts` gives the same date at the same passage with a
+ *  letter. One already held is answered with the grade it has, not held twice, and one that is stale stays marked. It
  *  carries no rung, on the ground of an observation. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 export declare const askForDate: Op<
@@ -674,11 +674,12 @@ export declare const holdEvent: Op<
 >;
 
 /** Takes a happening a member found in a document, such as an agenda or minutes: the passage that states it, the date
- *  that gives its when, and the rest as `holdEvent` takes it; and holds the event as the member's act, attested by that
- *  document. The date is one the same document states: the id of a dated fact held of it, or the date as the member
- *  reads it there (`DateReadGiven`), held as a dated fact as `askForDate` holds it, in the event's own transaction.
- *  Either is then drawn for the event, which cites the document (`DrawnFor`). Refused, it holds neither. It carries no
- *  rung, on the ground of an observation. */
+ *  that gives its when, whether the document states the happening directly or only reports it (`directness`, `direct`
+ *  or `reported`, as `Attestation` has it), and the rest as `holdEvent` takes it; and holds the event as the member's
+ *  act, attested by that document. The date is one the same document states: the id of a dated fact held of it, or the
+ *  date as the member reads it there (`DateReadGiven`), held as a dated fact as `askForDate` holds it, in the event's
+ *  own transaction. Either is then drawn for the event, which cites the document (`DrawnFor`). It carries no rung, on
+ *  the ground of an observation. */
 // canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
@@ -688,6 +689,7 @@ export declare const holdEventFound: Op<
     readonly status: string;
     readonly passage: unknown;
     readonly date: unknown;
+    readonly directness: string;
     readonly where: unknown;
     readonly concerns: readonly string[];
     readonly within: string | null;
@@ -1069,11 +1071,13 @@ export declare const timeline: Op<
  *  its when, given by the one that governs among them, as the band it is where it is imprecise, `null` where none
  *  states a date; whether it is put off (`Event.putOff`), judged by that status and by the days they alone give; what
  *  they say it concerns; and the events it answers, by a standing relation resting on such an attestation. An event
- *  among `concerns` and `answers` is named, as it stands, only where the whole team sees it too. `dateGiven` takes
- *  it. */
+ *  among `concerns` and `answers` is named, as it stands, only where the whole team sees it too; `namesUnseen` says
+ *  that by such an attestation it also concerns or answers an event the whole team does not see, which any member may
+ *  read there, so that it is never taken for one that names none. `dateGiven` takes it. */
 // canon:m3nb22 — A count is a disclosure
 export type TeamEvent = Pick<Event, "id" | "status" | "putOff" | "when" | "concerns"> & {
   readonly answers: readonly EventId[];
+  readonly namesUnseen: boolean;
 };
 
 /** A document open to the whole team: the dates it states that it was published on (its dated facts of that kind, one a
@@ -1092,7 +1096,7 @@ export type TeamDocument = {
  *  - `document` answers a document, `null` where none is held or it is limited to projects.
  *
  *  Nothing in an answer, and nothing left out of one, tells of an event, a document or an attestation that some member
- *  may not see, though the caller sees it. */
+ *  may not see, though the caller sees it, but for `TeamEvent.namesUnseen`. */
 export type TeamTime = {
   readonly event: (id: Id<string>) => TeamEvent | null;
   readonly events: (entity: EntityId, kind: EventKind) => readonly TeamEvent[];
@@ -1100,8 +1104,7 @@ export type TeamTime = {
 };
 
 /** Takes the handle and the call's context, and answers time as the whole team sees it, whoever calls and whatever they
- *  see besides. Made for one reading and never kept, since it reads each document's limits once. For whoever counts for
- *  the team what was late, or matches a body's expected meetings to those held. */
+ *  see besides. Made for one reading and never kept, since it reads each document's limits once. */
 // canon:m3nb22 — A count is a disclosure
 export declare const teamTime: (time: Time, ctx: CallContext) => TeamTime;
 
@@ -1154,12 +1157,12 @@ export declare const eventsListed: (
 
 /** Takes the handle, the call's context and an event's id, and answers the event as `eventOf` does, but with its when
  *  derived afresh rather than refused as stale, as in a list; or `null` where no event has that id or the call may not
- *  see it, which are not told apart. For an answer that reads many events, where one refused would lose the rest. */
+ *  see it, which are not told apart. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export declare const eventListed: (time: Time, ctx: CallContext, id: Id<string>) => Event | null;
 
 /** Takes the handle, the call's context and an attestation's id, and answers whether the call may see it, whichever
- *  event holds it now; one not held is not seen. For a package that keeps which attestation gave a day. */
+ *  event holds it now; one not held is not seen. */
 export declare const attestationSeen: (time: Time, ctx: CallContext, id: AttestationId) => boolean;
 
 /** Takes an event as a read gave it, and answers the grade by which it is connected to what it is placed with, on the

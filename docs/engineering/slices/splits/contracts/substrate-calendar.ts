@@ -368,16 +368,17 @@ export declare const readProgression: Op<
 export type StageUndetermined =
   "order_undetermined" | "anchor_undated" | "anchor_postponed" | "calendar_undetermined" | "basis_undetermined";
 
-/** What a stage of an instance reads, derived on every read and never stored: its placed items, an event or a document
- *  the call may not see left out as if it were not placed; whether more stand in it, of those the call may see, than it
- *  holds (`over`), which comes of a member placing one where they could not see another and is for whoever sees both to
- *  settle, by taking one out (`takeOutOfStage`); its state, which is present, not yet due, overdue (on the local day,
- *  from the event's own date, a question and never a violation), missing while a later stage is present, skipped with
- *  its exception document (once one is recorded, whether or not a later stage is present), owed nothing because the
- *  event it follows did not happen, or undetermined (with why, a code) where no date settles it; its due date; and, for
- *  a state that is an absence (missing, overdue, skipped without exception), the search level it was found at, which is
- *  the record's meaning: placements the team made, never a search of content or documents (`null` for any other state).
- *  `unchecked` is of the exception document's passage, on a stage skipped with one the call may see. */
+/** What a stage of an instance reads, derived on every read and never stored: the items that stand in it (the head's
+ *  rule "an item in a stage"), an event or a document the call may not see left out as if it were not placed; whether
+ *  more stand in it, of those the call may see, than it holds (`over`), which comes of a member placing one where they
+ *  could not see another and is for whoever sees both to settle, by taking one out (`takeOutOfStage`); its state, which
+ *  is present, not yet due, overdue (on the local day, from the event's own date, a question and never a violation),
+ *  missing while a later stage is present, skipped with its exception document (once one is recorded, whether or not a
+ *  later stage is present), owed nothing because the event it follows did not happen, or undetermined (with why, a
+ *  code) where no date settles it; its due date; and, for a state that is an absence (missing, overdue, skipped without
+ *  exception), the search level it was found at, which is the record's meaning: placements the team made, never a
+ *  search of content or documents (`null` for any other state). `unchecked` is of the exception document's passage, on
+ *  a stage skipped with one the call may see. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
 // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
@@ -454,7 +455,8 @@ export type DocumentNotInUse = "document_not_in_use";
 /** Takes a progression, the entity an instance follows, a stage and an event or document, and places it there as the
  *  member's act. An entity of a kind the definition does not follow is an argument not of its type. A stage that holds
  *  one is not refused for an item the caller may not see: both stand, and whoever may see both reads that the stage is
- *  over (`StageReading`). The caller gives their reason, which is kept; `takeOutOfStage` takes it out again. Rung:
+ *  over (`StageReading`). The caller gives their reason, which is kept; `takeOutOfStage` takes it out again. An item
+ *  that stands there already is answered, and nothing is written (the head's rule "an item in a stage"). Rung:
  *  reasoned. */
 // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
 // canon:1t7tht — An instance is assembled by following one entity
@@ -608,9 +610,9 @@ export declare const instancesFor: Op<
 >;
 
 /** Takes the handle, and answers the name `kernel/dimension` gave calendar's one relationship kind, `placed_in_stage`:
- *  from an item standing in a stage to the entity its instance follows, graded as the item is (`substrate/time`'s
- *  `eventGrade`; undetermined for a document), with a hub bound of 1,000, the exploration's fan-out. A placing of an
- *  item the call may not see is withheld from a walk, and no bound counts it. */
+ *  from an item standing in a stage (the head's rule "an item in a stage") to the entity its instance follows, graded
+ *  as the item is (`substrate/time`'s `eventGrade`; undetermined for a document), with a hub bound of 1,000, the
+ *  exploration's fan-out. A placing of an item the call may not see is withheld from a walk, and no bound counts it. */
 // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export declare const stageKinds: (calendar: Calendar) => { readonly placed: RelationshipKindName };
@@ -992,9 +994,11 @@ export type OverdueRaised = {
  *  raised after it that the call may see, with the position to read after: the one given where nothing it may see was
  *  raised since. A position this package did not make, or made of an item the call may not see, or counted from a day
  *  it may not see stated, is refused; one of an item that no longer stands still reads on. What was raised for an event
- *  since canceled or put off, or taken out of its stage, is left out, as nothing is overdue for it, and so is what was
- *  counted from any other when than the one the call now reads of the event, as where its date was corrected. One that
- *  then holds another day is raised anew once it is overdue from that. Read by the slice that shows "Noticed". */
+ *  since canceled or put off, or for an item since taken out of its stage, is left out, as nothing is overdue for it,
+ *  and so is what was counted from any other when than the one the call now reads of the event, as where its date was
+ *  corrected. One that then holds another day is raised anew once it is overdue from that. For an item placed in its
+ *  stage again (the head's rule "an item in a stage"), what is overdue is raised anew by the next scan, from the same
+ *  day too, and what was raised before it was taken out stays left out. Read by the slice that shows "Noticed". */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export declare const overdueRaised: (
   calendar: Calendar,
