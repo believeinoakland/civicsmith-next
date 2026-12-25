@@ -33,6 +33,7 @@
     "@civicsmith/intake-sources": "workspace:*",
     "@civicsmith/intake-withholding": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
+    "@civicsmith/kernel-members": "workspace:*",
     "@civicsmith/kernel-passages": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
     "@civicsmith/slice-basis": "workspace:*",

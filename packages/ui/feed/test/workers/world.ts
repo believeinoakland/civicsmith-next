@@ -3,14 +3,9 @@
 // what a case says: which questions there are and who sees them, what stands above a thing, who declared an expertise,
 // and what waits in the packages below.
 
-import {
-  AUTHORITY_PACKAGE,
-  type JoinRequest,
-  joinRequests,
-  memberFacts,
-  membersWithExpertise,
-} from "@civicsmith/kernel-authority";
+import { memberFacts, membersWithExpertise, type RequestsAnsweredReader } from "@civicsmith/kernel-authority";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { MEMBERS_PACKAGE } from "@civicsmith/kernel-members";
 import type { ItemHold, ItemKind, ItemRef, ReadItem } from "@civicsmith/kernel-notice";
 import { declareItemKind, itemReader, registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, declareOp, type ForeignCode, provideOp } from "@civicsmith/kernel-ops";
@@ -104,8 +99,8 @@ const saying = () => ({
   aboveFails: false,
   /** What happens while what stands above a thing is awaited. */
   meanwhile: null as (() => Promise<unknown>) | null,
-  /** The requests to join, by project. */
-  joining: new Map<string, readonly JoinRequest[]>(),
+  /** The requests to join that the caller answered. */
+  answered: [] as ReturnType<RequestsAnsweredReader>,
   /** The waits for producers that were begun and not stopped. */
   waits: 0,
   expertise: new Map<string, readonly { readonly label: string; readonly confirmed: boolean }[]>(),
@@ -159,20 +154,11 @@ function otherItems(hold: ItemHold, said: Said): void {
   );
 }
 
-/** What the ops of `kernel/authority` that the feed calls answer. */
-function authorityOps(w: World, said: Said): void {
-  const own = w.holds(AUTHORITY_PACKAGE);
-  // Authority holds labels to be the same one whatever their letter case.
+/** What the ops on members that the feed calls answer. */
+function memberOps(w: World, said: Said): void {
+  const own = w.holds(MEMBERS_PACKAGE);
+  // They hold labels to be the same one whatever their letter case.
   const isSame = (one: string, other: string): boolean => one.toLowerCase() === other.toLowerCase();
-  value(
-    provideOp(
-      own.ops,
-      joinRequests,
-      async (_ctx, { project }) => ({ ok: true, value: said.joining.get(project) ?? [] }),
-      null,
-      null,
-    ),
-  );
   const confirmed = [{ by: actor("ann"), at: at(START), withdrawnBy: null, withdrawnAt: null }];
   value(
     provideOp(
@@ -261,6 +247,7 @@ const feedOf = (said: Said) =>
         waiting: Object.fromEntries(
           Object.keys(said.waiting).map((name) => [name, () => said.waiting[name as keyof FeedWaiting]]),
         ) as never as FeedWaiting,
+        answered: () => said.answered,
         named,
         above: async (ctx, of) => {
           if (said.aboveFails) throw new Error("what stands above could not be read");
@@ -297,7 +284,7 @@ export function world(state: DurableObjectState, env: CasesEnv, given: Given = {
   const w = begin(state, env, given);
   const said = saying();
   capturingOf(w);
-  authorityOps(w, said);
+  memberOps(w, said);
   otherItems(w.holds(OTHER).items(Object.values(OTHERS)), said);
   feedOf(said)(w);
   /** The caller's whole feed, in the usual order. */

@@ -25,6 +25,7 @@ import type {
   OwnerRemovalBallotsReader,
   PositionReader,
   ProjectReader,
+  RequestsAnsweredReader,
   RequestsWaitingReader,
   UnconfirmedExpertiseReader,
 } from "@civicsmith/kernel-authority";
@@ -170,7 +171,7 @@ export type FeedWaiting = {
 
 /** What the feed is given at startup: its store handle; its holds on ops, the record, the scheduler and items, bound
  *  with `FEED_ITEMS`; the catalog's reader; provenance's handle; authority's readers; what waits in the packages below;
- *  what a thing is called, and what stands above it; how long to wait for a producer; the team's zone, in which a day
+ *  the requests to join a caller answered; what a thing is called, and what stands above it; how long to wait for a producer; the team's zone, in which a day
  *  begins; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FeedStart = {
@@ -189,6 +190,7 @@ export type FeedStart = {
   readonly custody: CustodyReader;
   readonly activeMember: ActiveMemberReader;
   readonly waiting: FeedWaiting;
+  readonly answered: RequestsAnsweredReader;
   readonly named: NameReader;
   readonly above: AboveReader;
   readonly patience: Patience;
@@ -398,13 +400,14 @@ export const recentlyResolved: Op<
 /** Something the caller did with an item: answered a request to join, resolved or forwarded a task, put a case off, or
  *  set something noticed aside for a project. Whom a task was forwarded to is told where it is known, and is else `null`. */
 export type AnsweredShown =
-  /** `subject` is the project, `member` who asked to join it, and `asked` when: the answer's own time isn't told. */
+  /** `subject` is the project, `member` who asked to join it, `asked` when they did, and `at` when it was answered. */
   | {
       readonly did: "answered_request";
       readonly subject: ItemSubject;
       readonly member: Actor;
       readonly answer: Grant | Decline;
       readonly asked: Instant;
+      readonly at: Instant;
     }
   | { readonly did: "resolved"; readonly subject: ItemSubject; readonly at: Instant }
   | { readonly did: "forwarded"; readonly subject: ItemSubject; readonly to: Actor | null; readonly at: Instant }
@@ -419,8 +422,9 @@ export type AnsweredShown =
       readonly at: Instant;
     };
 /** `what_i_answered`. Takes a position or `null`, and a limit, and answers what the caller did, the newest first, every
- *  setting aside included. A request to join they answered stands by when it was asked, and is told while they may see
- *  the project's requests, as its owner or an administrator. It is answered to them alone. */
+ *  setting aside included. What was about something the caller may no longer see is left out, and a setting aside then
+ *  names no subject. A request to join they answered is told whatever part they have in the project since. It is answered
+ *  to them alone. */
 // canon:802szw — A member can ask what they answered; their own forwards, snoozes and set-asides are listed to them alone
 export const whatIAnswered: Op<
   { readonly after: string | null; readonly limit: number },

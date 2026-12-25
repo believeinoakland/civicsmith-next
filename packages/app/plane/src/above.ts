@@ -6,42 +6,29 @@ import { heldDocuments } from "@civicsmith/intake-review";
 import { type EveryProjectReader, projectStanding } from "@civicsmith/kernel-authority";
 import { type Id, normalizeObjectType } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type PackageOps } from "@civicsmith/kernel-ops";
-import {
-  type BundleType,
-  changesAfter,
-  dependentsOf,
-  heldAndVisible,
-  onProject,
-  type RecordHold,
-  readBundle,
-} from "@civicsmith/kernel-record";
-import { INQUIRY_PAGE_MAX, restingOn } from "@civicsmith/slice-question-reading";
+import { changesAfter, dependentsOf, heldAndVisible, onProject, type RecordHold } from "@civicsmith/kernel-record";
+import { INQUIRY_TYPES } from "@civicsmith/slice-inquiry";
+import { INQUIRY_PAGE_MAX, readQuestion, restingOn } from "@civicsmith/slice-question-reading";
 import type { AboveReader, CaseShown, Named, NameReader } from "@civicsmith/ui-feed";
 
 type Reads = {
   readonly record: RecordHold;
   readonly ops: PackageOps;
   readonly capturing: Capturing;
-  /** The types a question's bundle has had, whose machines say which of its states are final. */
-  readonly types: readonly BundleType[];
 };
 
-/** The states a question's earlier documents are held in, by those they are answered as. */
-const ANSWERED_AS: Readonly<Record<string, string>> = { published: "concluded", elevated: "open" };
+/** The states of a question and the ways between them: those of the type every new question is written under. */
+const QUESTION = INQUIRY_TYPES.find(({ name }) => name === "inquiry")?.schemas.at(-1)?.machine;
 
-/** A question's words and where it stands, from what the record tells of any bundle: its title and its state, which
- *  whoever sees the question may know. Nothing else of the question's document is taken. */
-function questionNamed({ record, types }: Reads, ctx: CallContext, id: Id<string>): Named | null {
-  const read = readBundle(record, ctx, id);
+/** A question's words and where it stands, or `null` where the call may not see it. */
+async function questionNamed({ ops }: Reads, ctx: CallContext, question: string): Promise<Named | null> {
+  const read = await call(ops, ctx, readQuestion, { question });
   if (!read.ok) return null;
-  const { fields, state, type, stamp } = read.value;
-  const machine = types.find(({ name }) => name === type)?.schemas.find(({ version }) => version === stamp.version);
+  const { words, state } = read.value;
   // canon:vm9by6 — The ancestors: every question and project reached upward by basis legs and citations, to a depth of six
-  const final =
-    machine === undefined || !machine.machine.states.includes(state)
-      ? null
-      : !machine.machine.transitions.some(({ from }) => from === state);
-  return { kind: "question", title: String(fields.title ?? ""), state: ANSWERED_AS[state] ?? state, final };
+  const isNamed = QUESTION?.states.some((one) => one === state) ?? false;
+  const final = isNamed ? !QUESTION?.transitions.some(({ from }) => from === state) : null;
+  return { kind: "question", title: words, state, final };
 }
 
 export const nameReader =

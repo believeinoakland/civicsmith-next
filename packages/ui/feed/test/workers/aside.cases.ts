@@ -28,21 +28,18 @@ export const Cases = casesObject({
     assert.deepEqual(await under("bo"), [], "every project of it that bo sees has decided");
     await w.done("cy", setItemsAside, aside(DUES, item));
     assert.deepEqual(await under("ann"), []);
-    const request = { comment: null, answerComment: null, words: null, answerWords: null };
-    w.said.joining.set(TIPS, [
-      { ...request, member: actor("dee"), at: at(START - DAY), state: "declined", answeredBy: actor("ann") },
-      { ...request, member: actor("cy"), at: at(START), state: "open", answeredBy: null },
-    ]);
+    const [answer, asked] = [{ project: TIPS as never, member: actor("dee") }, at(START - DAY)] as const;
+    w.said.answered = [
+      { ...answer, answer: "decline", asked, at: at(START) },
+      // A project ann may no longer see.
+      { ...answer, project: "PROJ-gone" as never, answer: "grant", asked, at: at(START) },
+    ];
     // canon:802szw — A member can ask what they answered; their own forwards, snoozes and set-asides are listed to them alone
+    const about = { kind: "project", id: TIPS, title: `Project ${TIPS}` };
     assert.deepEqual((await w.done("ann", whatIAnswered, { after: null, limit: 10 })).answered, [
-      {
-        did: "answered_request",
-        subject: { kind: "project", id: TIPS, title: `Project ${TIPS}` },
-        member: "dee",
-        answer: "decline",
-        asked: at(START - DAY),
-      },
+      { did: "answered_request", subject: about, member: "dee", answer: "decline", asked, at: at(START) },
     ]);
+    w.said.answered = [];
     const { answered } = await w.done("bo", whatIAnswered, { after: null, limit: 10 });
     assert.deepEqual(
       answered.map((one) => one.did === "set_aside" && [one.item, one.project, one.as, one.reason]),

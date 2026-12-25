@@ -1,8 +1,7 @@
 // The reads of the feed, of what was resolved lately, and of what the caller did.
-import { joinRequests, type ProjectId } from "@civicsmith/kernel-authority";
 import { compareInstants, type Id, type Instant, instantAt, sha256 } from "@civicsmith/kernel-grammar";
 import type { ItemClass, ItemKindName, ItemSubject } from "@civicsmith/kernel-notice";
-import { type CallContext, call } from "@civicsmith/kernel-ops";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { caseNamed, type Mine, mineOf, ordered, quietOf, readProducers, shown, snoozedUntil } from "./reading.ts";
@@ -169,27 +168,15 @@ const asideBy = (state: State, ctx: CallContext): readonly Did[] =>
       return { at, key: `aside ${String(row.decision)}`, show };
     });
 
-/** The requests to join that the caller answered, of the projects whose requests authority shows them. It tells when each
- *  was asked and not when it was answered, so they stand by that. */
-async function requestsAnsweredBy(state: State, ctx: CallContext): Promise<readonly Did[]> {
-  const projects = ctx.sight.projects === "all" ? [] : ctx.sight.projects;
-  const all = await Promise.all(
-    projects.map(async (project) => {
-      const said = await call(state.given.ops, ctx, joinRequests, { project: project as ProjectId });
-      return (said.ok ? said.value : []).flatMap(({ member, at, state: stands, answeredBy }): readonly Did[] => {
-        if (answeredBy !== ctx.caller || (stands !== "granted" && stands !== "declined")) return [];
-        const show = async () => {
-          const about = await subjectSeen(state, ctx, { kind: "project", id: project });
-          if (about === null) return null;
-          const answer = stands === "granted" ? "grant" : "decline";
-          return { did: "answered_request", subject: about, member, answer, asked: at } as const;
-        };
-        return [{ at, key: `request ${project} ${member}`, show }];
-      });
-    }),
-  );
-  return all.flat();
-}
+const requestsAnsweredBy = (state: State, ctx: CallContext): readonly Did[] =>
+  state.given.answered(ctx).map(({ project, member, answer, asked, at }) => {
+    const show = async () => {
+      const about = await subjectSeen(state, ctx, { kind: "project", id: project });
+      return about === null ? null : ({ did: "answered_request", subject: about, member, answer, asked, at } as const);
+    };
+    // Its asker may have asked again, and had an answer again.
+    return { at, key: `request ${project} ${member} ${asked}`, show };
+  });
 
 const ANSWERED = "answered";
 // canon:802szw — A member can ask what they answered; their own forwards, snoozes and set-asides are listed to them alone
@@ -208,8 +195,8 @@ export async function whatIAnsweredRun(
   }
   const order = (one: Pick<Did, "at" | "key">, other: Pick<Did, "at" | "key">): number =>
     newest(one, other) || byText(one.key, other.key);
-  const requests = await requestsAnsweredBy(state, ctx);
-  const all = [...requests, ...[resolvedBy, forwardedBy, snoozedBy, asideBy].flatMap((read) => read(state, ctx))]
+  const all = [requestsAnsweredBy, resolvedBy, forwardedBy, snoozedBy, asideBy]
+    .flatMap((read) => read(state, ctx))
     .filter((one) => after === null || order({ at: after[0] as Instant, key: after[1] }, one) < 0)
     .sort(order);
   const limit = limitOf(args.limit, PAGE_MAX);
