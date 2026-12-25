@@ -37,7 +37,7 @@ import {
 import {
   AT,
   asText,
-  besideLater,
+  besideTold,
   documentOf,
   itemNamed,
   laneNamed,
@@ -227,7 +227,7 @@ function match(view: FindInView, given: Found, one: Match, names: ReadonlyMap<st
           ),
     says: [
       cells.length === 0 ? null : layout("small", said("screen.find-in.its-row"), space, rowOf(cells)),
-      held === undefined ? null : besideLater(held, given.documents),
+      held === undefined ? null : besideTold(held, given.documents),
     ],
   });
 }

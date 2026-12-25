@@ -95,8 +95,8 @@ export const Cases = casesObject({
     const CITY = "City of Harborview";
     await w.done("ann", createEntity, { kind: "institution", label: CITY, aliases: [] });
     /** A count of one election, with what a member says it holds and how settled its heading says that is. */
-    const count = async (name: string, heading: string, is: "preliminary" | "final") => {
-      const lines = [CITY, heading, "Election of November 3, 2026", "Votes cast: 151,220"];
+    const count = async (name: string, heading: string, is: "preliminary" | "final", counted = "Votes cast") => {
+      const lines = [CITY, heading, "Election of November 3, 2026", `${counted}: 151,220`];
       const document = await w.read(`${lines.join("\n")}\n`, { name });
       const at = async (words: string) => {
         const lane = laneOf(await searched(w, `"${words}"`, { lanes: ["passages"] }), "passages");
@@ -105,7 +105,7 @@ export const Cases = casesObject({
       };
       const data = {
         part: null,
-        measures: { what: "votes cast", of: [{ name: CITY }], ...(await at("Votes cast")) },
+        measures: { what: counted.toLowerCase(), of: [{ name: CITY }], ...(await at(counted)) },
         period: { unit: "day", start: "2026-11-03", end: "2026-11-03", ...(await at("November 3, 2026")) },
         standing: { is, ...(await at(heading)) },
       } as const;
@@ -121,6 +121,7 @@ export const Cases = casesObject({
       const answer = await searched(w, query, { lanes: ["documents"] }, who);
       const { data } = answer.documents.find(({ document }) => document === night) ?? assert.fail("not found");
       const { standing, brought } = data;
+      assert.ok(brought !== null);
       const quote = standing !== null && typeof standing === "object" ? [standing.is, standing.quote] : standing;
       return [idsOf(answer, "documents"), quote, brought.why, brought.later];
     };
@@ -129,8 +130,30 @@ export const Cases = casesObject({
     // With no words the last changed would come first.
     assert.deepEqual(await found("bo", "state:collected"), [[certified, night, other], own, "none_yet", later]);
     assert.deepEqual(await found("bo", "count sort:name:desc"), [[night, other, certified], own, "none_yet", later]);
+    // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+    // Two of which nothing tells the later stand together too, as they stood.
+    const one = await count("d tally one.txt", "First results", "preliminary", "Ballots mailed");
+    const between = await w.read("Nothing of it either.\n", { name: "e tally elsewhere.txt" });
+    const two = await count("f tally two.txt", "More results", "preliminary", "Ballots mailed");
+    await w.settle();
+    assert.deepEqual(idsOf(await searched(w, "name:tally"), "documents"), [two, one, between]);
+    const listed = (order: { by: "changed"; descending: boolean } | null) =>
+      w.done("bo", browse, { kinds: ["document"], within: WHOLE, only: null, order, after: null, limit: 10 });
+    const { items } = await listed(null);
+    assert.deepEqual(
+      items.map(({ id: item }) => item),
+      [two, one, between, certified, night, other],
+    );
+    assert.deepEqual(items.find(({ id: item }) => item === night)?.data?.brought?.later, later);
+    const chosen = await listed({ by: "changed", descending: true });
+    assert.deepEqual(
+      chosen.items.map(({ id: item }) => item),
+      [two, between, one, night, other, certified],
+    );
+    for (const each of [one, between, two])
+      await w.done("ann", setAsideDocuments, { documents: [each], reason: "done" } as never);
     await w.limit("ann", certified, [DUES]);
-    assert.deepEqual(await found("bo", "state:collected"), [[night, other], own, "none_needed", []]);
+    assert.deepEqual(await found("bo", "state:collected set_aside:no"), [[night, other], own, "none_needed", []]);
     assert.deepEqual((await found("cy", "state:collected"))[3], later);
   },
 

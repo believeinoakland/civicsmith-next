@@ -211,6 +211,35 @@ test("what is found says how settled its figures are, which later state is held 
   // Whoever may not see the later state reads the reason, and nothing of that state.
   const unseen = shown({ why: "given", reasons, later: [] });
   assert.ok(unseen.says("screen.find.brought-by") && !unseen.says("screen.document.brought-later"));
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // That nobody has read the figures, that a later state can't be told and that none was looked for are each said.
+  const brought = { why: "cannot_be_told", reasons: [], later: null };
+  const told = (data: object) => {
+    const documents = [{ ...document("INFO-1", settled, {}), data }];
+    return searched({ lanes: [lane({ hits: [{ key: "h", undetermined: [], document: "INFO-1" }] })], documents });
+  };
+  assert.ok(told({ standing: "not_read", brought }).says("interpretation.not_read"));
+  assert.ok(told({ standing: "several", brought }).says("screen.find.later-untold"));
+  assert.ok(told({ standing: settled, brought: null }).says("screen.find.later-unlooked"));
+});
+
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+test("the list of everything held marks a lesser state of the same figures, by the name of the later one", () => {
+  const item = (id: string, data: object) => ({
+    ...{ kind: "document", id, name: id, state: null, changed: AT, awaitsReview: false, marks: null },
+    data,
+  });
+  const later = [{ document: "INFO-2", standing: "final", words: "Certified results" }];
+  const night = { standing: "not_stated", brought: { why: "none_yet", reasons: [], later } };
+  const certified = { standing: "not_stated", brought: { why: "none_needed", reasons: [], later: [] } };
+  const items = [item("INFO-2", certified), item("INFO-1", night)];
+  const within = { in: "whole", widenedFrom: null };
+  const rest = { next: null, limit: 25, total: 2, awaitingReview: 0, leftOut: [], within, unread: false, at: AT };
+  for (const as of ["list", "table"]) {
+    const { says } = drawn(find, { memory: { as }, readings: { listed: yes({ items, ...rest }) } });
+    assert.ok(says("screen.find.earlier-of") && says("review.why-brought-in.none_yet"), as);
+  }
 });
 
 // canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
@@ -343,6 +372,7 @@ test("of a note removed for good it is said by whom and on what ground, and of o
               changed: AT,
               awaitsReview: false,
               marks: { watched: false, flagged: { by: "bo", at: AT, ...told } },
+              data: null,
             },
           ],
           next: null,

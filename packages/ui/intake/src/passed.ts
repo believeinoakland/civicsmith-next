@@ -92,8 +92,9 @@ function bringing(view: Watching, { project }: Sweep, link: LinkPassed): View {
   );
 }
 
-/** One link: why it was passed over, and of one whose figures are held in a later or more final state, which document has
- *  them so, but where the member may not see that document any more. */
+/** One link: why it was passed over, and of one whose figures were held in a later or more final state, which document has
+ *  them so. Where the member may not see that document, or it was removed, nothing tells of it, nor that there was one. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
 function linkRow(view: Watching, link: LinkPassed): View {
   const { memory, remember, offers } = view;
@@ -105,7 +106,10 @@ function linkRow(view: Watching, link: LinkPassed): View {
     mark: withIcon(why === "later_held" ? "noticed" : "document"),
     words: strong(identifier(address)),
     beneath: together(said("screen.watched.passed-from"), called(" "), identifier(from)),
-    says: held === null ? said(codeWord("sweeps", why)) : [laterSays(held), called(" "), toLater(held)],
+    says:
+      held !== null
+        ? [laterSays(held), called(" "), toLater(held)]
+        : said(why === "later_held" ? "screen.watched.passed-untold" : codeWord("sweeps", why)),
     end:
       why === "later_held" && offers(OPS.captureAddress)
         ? press({

@@ -907,6 +907,12 @@ export const SCREEN_WORDS = {
   "screen.find.last-found": { en: "last found" },
   "screen.find.later-more": { en: "More documents that hold these figures so: {count}." },
   "screen.find.later-open": { en: "Open that document" },
+  "screen.find.later-unlooked": {
+    en: "Too many documents hold these figures to look here for a later state of them. This document's own page looks.",
+  },
+  "screen.find.later-untold": {
+    en: "Whether your team holds its figures in a later state can't be told: nobody has said yet what they count and when, or the document is out of use.",
+  },
   "screen.find.left-out": { en: "It was left out." },
   "screen.find.left-out-kinds": { en: "Not listed, because they can't be narrowed this way:" },
   "screen.find.look": { en: "Look for it" },
@@ -2434,6 +2440,7 @@ export const SCREEN_WORDS = {
   "screen.watched.passed-over": { en: "What run {number} passed over" },
   "screen.watched.passed-show": { en: "Show what it passed over" },
   "screen.watched.passed-show-means": { en: "Lists each link that this run matched and didn't fetch, with why." },
+  "screen.watched.passed-untold": { en: "This run didn't fetch it. Nothing here can tell you more of why." },
   "screen.watched.paths": { en: "Only under" },
   "screen.watched.pause": { en: "Pause the watching" },
   "screen.watched.paused-by": { en: "Paused by {member}" },

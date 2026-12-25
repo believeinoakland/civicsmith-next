@@ -29,7 +29,7 @@ import { type UnitHeld, unitHolds } from "./passages-lane.ts";
 import { type Made, opened, sealed } from "./positions.ts";
 import { type DocumentHeld, type ItemHeld, isDocumentId, isObservationId } from "./reading.ts";
 import type { FindState } from "./state.ts";
-import { statesTogether } from "./states.ts";
+import { laneTogether } from "./states.ts";
 import { tallyOf } from "./tally.ts";
 import {
   ASSISTANT_HITS_MAX,
@@ -159,7 +159,7 @@ export function documentsTold(call: Call, ids: readonly Id<string>[]): readonly 
   const documents = ids.filter(isDocumentId);
   call.facts.held.ready(documents);
   call.facts.texts.ready(documents);
-  call.facts.brought.ready(documents);
+  call.facts.data.ready(documents);
   return documents.flatMap((id) => call.facts.told(id) ?? []);
 }
 const observationsTold = (call: Call, ids: readonly Id<string>[]): readonly ObservationTold[] =>
@@ -214,7 +214,7 @@ export function answered(
     reading = { joined: decided.joined, cut: decided.cut };
   }
   const lanes = first.map(({ answer: found, next }): LaneAnswer => {
-    const answer = statesTogether(call, found);
+    const answer = laneTogether(call, found);
     if (!answer.searched || next === null) return answer;
     const place: Placed = { lane: answer.lane, place: next, reading };
     return { ...answer, next: sealed(secret, made, place as unknown as JsonValue) };

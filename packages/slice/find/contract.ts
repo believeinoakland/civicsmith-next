@@ -515,7 +515,7 @@ export type NotSearched =
  *  (`SearchAsk`), or some documents after others (`Looked`), the order holds within each.
  *
  *  Unless a field orders them, documents on one page that hold the same data stand together where the first of them
- *  would, the later state first (`DocumentTold.data`). */
+ *  would, the later state first, so far as that is looked for (`DataTold`). */
 // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
 // canon:gtsnmp — The default order is relevance
 // canon:ne30sk — Relevance is published as an order, never as a score
@@ -622,17 +622,22 @@ export type LaneHits =
 
 /** A document a hit names, as `intake/review` answers it to the call; with where its text stands, so that a hit in a
  *  document read in part, or one held and why, is told as that; the releases of its file's holds, which whoever shows
- *  its words shows beside them; and of its data, read for this answer and kept in no index, how settled it says that is,
- *  `null` while it is out of use, and why it was brought in, with the later states of it that the call may see. */
+ *  its words shows beside them; and what is told of its data. */
 // canon:yh42e8 — A result carries its ids and its full provenance, not ids alone
 // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
 // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
-// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 export type DocumentTold = HeldDocument & {
   readonly text: TextShown["state"];
   readonly releases: TextShown["releases"];
-  readonly data: { readonly standing: StandingTold | null; readonly brought: BroughtIn };
+  readonly data: DataTold;
 };
+
+/** What is told of a document's data, read for each answer and kept in no index: how settled it says that is, `null`
+ *  while it is out of use; and why it was brought in, with the later states of it that the call may see. `brought` is
+ *  `null` where that wasn't looked for: one answer goes through 400 other holders of the same data, as the call sees
+ *  them, for its documents in their order, and each after that which holds data has `null`. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+export type DataTold = { readonly standing: StandingTold | null; readonly brought: BroughtIn | null };
 
 /** A member's observation a piece of content is of, as `slice/content` answers it to the call, without its words. */
 // canon:yh42e8 — A result carries its ids and its full provenance, not ids alone
@@ -902,8 +907,8 @@ export type Marks = {
 
 /** One thing held, as the browse lists it: what it is, `document`, `subject` or an item's type; its id; its name,
  *  `null` for none; its state, `null` for a subject, which has none; when it last changed, or a subject was registered,
- *  `null` where that is not told; whether it awaits a member's review; and its marks, `null` where they cannot be
- *  read. */
+ *  `null` where that is not told; whether it awaits a member's review; its marks, `null` where they cannot be read; and
+ *  what is told of a document's data, `null` for anything else. */
 // canon:r36beb — "Find in this", and browse
 export type Listed = {
   readonly kind: "document" | "subject" | ObjectTypeName;
@@ -913,6 +918,7 @@ export type Listed = {
   readonly changed: Instant | null;
   readonly awaitsReview: boolean;
   readonly marks: Marks | null;
+  readonly data: DataTold | null;
 };
 
 /** The column a browse is ordered by. */
@@ -920,7 +926,7 @@ export type Listed = {
 export type ListedBy = "changed" | "name" | "kind" | "state";
 
 /** Takes the kinds to list (`document`, `subject` or an item's type, `null` for all), where, what it is narrowed to,
- *  the order (`null` for the last changed first), a position (or `null`) and a limit, and answers what the call may
+ *  the order (`null` for the last changed first, with documents of the same data together as `OrderTold` says), a position (or `null`) and a limit, and answers what the call may
  *  see, with no words: one page; how many there are in all, and how many of them await review, both over the whole and
  *  never the page. What holds nothing in the column comes last. `leftOut` names each kind asked for of which nothing is
  *  listed or counted because it cannot be narrowed so, as a subject by when it changed. `unread` is as `search` says.

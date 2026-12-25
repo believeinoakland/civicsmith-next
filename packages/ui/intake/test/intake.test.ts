@@ -30,6 +30,7 @@ import { LIMITS } from "../src/bring.ts";
 import { file } from "../src/file.ts";
 import { held } from "../src/held.ts";
 import { inbox } from "../src/inbox.ts";
+import { besideLater } from "../src/later.ts";
 import { leads } from "../src/leads.ts";
 import { OPS } from "../src/ops.ts";
 import { source } from "../src/source.ts";
@@ -756,7 +757,9 @@ test("a sweep to be ratified says that a web archive is asked, and each run what
   assert.ok(listed.keys.includes(codeWord("gathering.held-later", "final")) && listed.text.includes('"INFO-1"'));
   assert.ok(listed.keys.includes("screen.watched.bring") && !listed.acts.includes(OPS.captureAddress.name));
   const hidden = into({ held: null });
-  assert.ok(hidden.keys.includes(codeWord("sweeps", "later_held")) && hidden.keys.includes("screen.watched.bring"));
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  assert.ok(!hidden.keys.includes(codeWord("sweeps", "later_held")));
+  assert.ok(hidden.keys.includes("screen.watched.passed-untold") && hidden.keys.includes("screen.watched.bring"));
   assert.ok(!into({ why: "budget_spent", held: null }).keys.includes("screen.watched.bring"));
   const key = `${link.from} ${link.address}`;
   const asked = into({}, { bringing: key });
@@ -766,6 +769,12 @@ test("a sweep to be ratified says that a web archive is asked, and each run what
     assert.ok(asked.keys.includes(said));
   const came = { outcome: "already_held", document: "INFO-2", capture: "d", confirmed: "same_bytes", grade: GRADE };
   assert.ok(into({}, { brought: { link: key, came } }).keys.includes("screen.intake.already-held"));
+
+  // Beside a document that is in already, the other is the one said to be the later.
+  const told = besideLater({ document: "INFO-3", why: "none_yet", reasons: [], later: [later] } as never);
+  const beside = told === null ? [] : keysIn(told);
+  assert.ok(beside.includes("screen.document.brought-later"));
+  assert.ok(!beside.includes(codeWord("gathering.held-later", "final")));
 });
 
 // canon:f5684r — A consent covers one entry for one audience
