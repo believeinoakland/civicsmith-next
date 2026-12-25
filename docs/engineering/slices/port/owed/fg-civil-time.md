@@ -11,7 +11,7 @@
 
 ## For the canon
 
-- `cgwq62`: "A profile's holidays, office hours, weekend, the day a week begins on, and zone are researched facts."
+- `cgwq62`: "A profile's holidays, office hours, weekend, the day a week begins on, and zone are researched facts." Folded (`cvd49j4kt`); its title stays, since code cites it.
 - `nj9e72`: no sentence of it is untrue by this alone. That a period can be found and compared is the ground for combining by one, which `found/calc` brings.
 
 ## Must act

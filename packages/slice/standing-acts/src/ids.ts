@@ -8,6 +8,7 @@ import {
   parseObjectTypeName,
 } from "@civicsmith/kernel-grammar";
 import { type BundleType, declareBundleType } from "@civicsmith/kernel-record";
+import type { ActKind } from "../contract.ts";
 import { must } from "./outcome.ts";
 
 // canon:dcw5xt — An id carries no count and is never issued again
@@ -25,9 +26,6 @@ export const SWEEP_ID: IdKind<"SWEEP"> = must(
   declareIdKind("SWEEP", "opaque", null, false),
   "the kind of a sweep's id",
 );
-
-/** The kinds of act, as rows and the record name them. */
-export type ActKind = "watch" | "request" | "sweep";
 
 const KINDS: Readonly<Record<ActKind, IdKind<string>>> = {
   watch: WATCH_ID,

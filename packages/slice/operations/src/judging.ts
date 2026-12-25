@@ -11,10 +11,9 @@ import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Found, FoundChanged, FoundWaiting, SourceNews } from "../contract.ts";
 import { fallbackFrom, foundOf, isRemovalTold } from "./looks.ts";
-import { plan } from "./schedule.ts";
-import { actRow } from "./sight.ts";
-import { type OperationsState, runIn, setReached } from "./state.ts";
-import { ACT, ADDRESS, LOOK, NEWS } from "./tables.ts";
+import { type Asking, heldAsking } from "./sight.ts";
+import { type OperationsState, plan, runIn, setReached } from "./state.ts";
+import { ADDRESS, LOOK, NEWS, SOURCE } from "./tables.ts";
 import { bit, isSet, msOf, nextCheck, numberOrNull, textOrNull, written } from "./values.ts";
 
 /** A judgment of a document a look met: what was found, and whether either version was drawn by a browser. */
@@ -70,7 +69,7 @@ type Met = { readonly document: string; readonly key: string; readonly at: Insta
 export async function judge(
   state: OperationsState,
   ctx: CallContext,
-  act: Row,
+  { act, row }: Asking,
   against: string | null,
   { document, key, at }: Met,
 ): Promise<Judged> {
@@ -87,9 +86,9 @@ export async function judge(
   // canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
   if (document === against || (met.capture !== null && met.capture === accepted.capture))
     return said({ found: "unchanged", by: "same_bytes" });
-  if (act.kind === "request" && act.against_key !== null && act.against_key !== key)
+  if (act.kind === "request" && row.against_key !== null && row.against_key !== key)
     return said({ found: "indeterminate", why: "other_address" });
-  const before = judgedBefore(state, String(act.act), against, document);
+  const before = judgedBefore(state, act.act, against, document);
   if (before !== null) return said(before);
   const held = readable(state, ctx, document) ?? readable(state, ctx, against);
   if (held !== null) return said(held);
@@ -158,7 +157,7 @@ async function compared(
 // canon:3ws79s — An address's own authored frequency governs how often it is checked; otherwise its contract does
 // canon:602wa6 — A list whose entries cannot be read falls back to a substance check and says it is degraded
 export function noteKind(state: OperationsState, tx: Transaction, ctx: CallContext, act: string): void {
-  const against = textOrNull(actRow(state, act)?.against);
+  const against = textOrNull(state.row(sql`SELECT against FROM ${SOURCE} WHERE act = ${act}`)?.against);
   let watching: string | null = null;
   let degraded = false;
   if (against !== null) {
@@ -170,10 +169,10 @@ export function noteKind(state: OperationsState, tx: Transaction, ctx: CallConte
       degraded = told.entries !== null && told.entries !== "read" && told.entries !== "not_yet";
     }
   }
-  runIn(tx, sql`UPDATE ${ACT} SET watching = ${watching}, degraded = ${bit(degraded)} WHERE act = ${act}`);
+  runIn(tx, sql`UPDATE ${SOURCE} SET watching = ${watching}, degraded = ${bit(degraded)} WHERE act = ${act}`);
 }
 
-/** Has later looks of an act judged against another version. */
+/** Has later looks of an act judged against another version. Its next turn is worked out by whoever asks it. */
 // canon:raxyqd — A changed watched address is captured anew, and a watch never advances the baseline
 export function judgeAgainst(
   state: OperationsState,
@@ -185,17 +184,18 @@ export function judgeAgainst(
 ): void {
   runIn(
     tx,
-    sql`UPDATE ${ACT} SET against = ${document}, against_key = ${key}, against_from = CASE WHEN against IS ${document} THEN against_from ELSE (SELECT COALESCE(MAX(look), 0) FROM ${LOOK} WHERE act = ${act}) END, quiet = 0 WHERE act = ${act}`,
+    sql`UPDATE ${SOURCE} SET against = ${document}, against_key = ${key}, against_from = CASE WHEN against IS ${document} THEN against_from ELSE (SELECT COALESCE(MAX(look), 0) FROM ${LOOK} WHERE act = ${act}) END, quiet = 0 WHERE act = ${act}`,
   );
   noteKind(state, tx, ctx, act);
-  plan(state, tx, act);
 }
 
 // ---- settling a look ----
 
 /** Whether a finding makes its look quiet, resets the count of quiet looks, or leaves it as it was. */
 // canon:79x0sj — A quiet source earns a longer interval step by step, never past monthly, and only from a contract default
-function quietness(look: Row, found: Found): "quiet" | "reset" | "as_it_was" {
+function quietness(look: Row, found: Found, standing: number): "quiet" | "reset" | "as_it_was" {
+  // The count of an act set going again since is its own.
+  if (Number(look.standing) !== standing) return "as_it_was";
   if (["held_back", "not_sent", "first", "waiting"].includes(found.found)) return "as_it_was";
   if (found.found !== "unchanged" || look.route === "archive") return "reset";
   return look.because === "due" ? "quiet" : "as_it_was";
@@ -253,12 +253,12 @@ function isOlderCopy(state: OperationsState, ctx: CallContext, look: Row): boole
 // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
 // canon:vxyv0j — Detecting change is mechanical, what a change means is not, and a change raises a flag for a member
 // canon:6c70ab — When the stack was only likely, the answer is "undetermined"
-function isTold(state: OperationsState, act: Row, look: Row, { judged }: FoundChanged): boolean {
+function isTold(state: OperationsState, { row }: Asking, look: Row, { judged }: FoundChanged): boolean {
   const [name, number, against] = [String(look.act), Number(look.look), textOrNull(look.against)];
   const served = look.route === "archive" ? numberOrNull(look.served_ms) : Number(look.at_ms);
   const isUntold = judged === "undetermined";
   const told = state.row(
-    sql`SELECT look, CASE WHEN route IS 'archive' THEN COALESCE(served_ms, at_ms) ELSE at_ms END AS served FROM ${LOOK} WHERE act = ${name} AND word = 'changed' AND (${bit(isUntold)} = 1 OR (document = ${textOrNull(look.document)} AND json_extract(found, '$.judged') IS NOT 'undetermined')) AND against = ${against} AND flagged = 1 AND look > ${Number(act.against_from)} AND look <> ${number} ORDER BY look DESC LIMIT 1`,
+    sql`SELECT look, CASE WHEN route IS 'archive' THEN COALESCE(served_ms, at_ms) ELSE at_ms END AS served FROM ${LOOK} WHERE act = ${name} AND word = 'changed' AND (${bit(isUntold)} = 1 OR (document = ${textOrNull(look.document)} AND json_extract(found, '$.judged') IS NOT 'undetermined')) AND against = ${against} AND flagged = 1 AND look > ${Number(row.against_from)} AND look <> ${number} ORDER BY look DESC LIMIT 1`,
   );
   if (told === null) return false;
   return (
@@ -287,7 +287,7 @@ function writeSource(
   state: OperationsState,
   tx: Transaction,
   ctx: CallContext,
-  act: Row,
+  { act }: Asking,
   look: Row,
   found: Found,
   { flagged, isItsSource, moved }: Telling,
@@ -339,8 +339,9 @@ export function settle(
   const [look] = runIn(tx, sql`SELECT * FROM ${LOOK} WHERE look = ${number} AND settled = 0`);
   if (look === undefined) return;
   const name = String(look.act);
-  const act = actRow(state, name);
-  if (act === null) return;
+  const asking = heldAsking(state, name);
+  if (asking === null) return;
+  const { act, row } = asking;
   if (found.found === "waiting") {
     runIn(
       tx,
@@ -350,35 +351,33 @@ export function settle(
   }
   const key = String(look.address_key);
   // A mirror's "not found" says nothing of a version that came from elsewhere.
-  const isItsSource = act.kind === "watch" || act.against_key === key;
+  const isItsSource = act.kind === "watch" || row.against_key === key;
   const isOlder = found.found === "changed" && isOlderCopy(state, ctx, look);
   const moved = found.found === "changed" && found.judged !== "routine" && look.against !== null && !isOlder;
   const flagged =
-    (moved && !isTold(state, act, look, found)) ||
+    (moved && !isTold(state, asking, look, found)) ||
     (found.found === "removed" &&
       found.confirmed &&
       look.against !== null &&
       isItsSource &&
-      !isRemovalTold(state, act, look));
-  writeSource(state, tx, ctx, act, look, found, { flagged, isItsSource, moved });
-  if (found.found === "first" && act.against === null) {
-    judgeAgainst(state, tx, ctx, name, String(look.document), key);
-  }
+      !isRemovalTold(state, asking, look));
+  writeSource(state, tx, ctx, asking, look, found, { flagged, isItsSource, moved });
+  if (found.found === "first" && row.against === null) judgeAgainst(state, tx, ctx, name, String(look.document), key);
   const news = newsOf(state, look, found, { flagged, isOlder });
   if (news !== null) {
     const position = state.reached("news") + 1;
     runIn(tx, sql`INSERT INTO ${NEWS} (position, act, look, news) VALUES (${position}, ${name}, ${number}, ${news})`);
     setReached(tx, "news", position);
   }
-  const quiet = quietness(look, found);
+  const quiet = quietness(look, found, act.standing);
   if (quiet !== "as_it_was")
-    runIn(tx, sql`UPDATE ${ACT} SET quiet = ${quiet === "quiet" ? Number(act.quiet) + 1 : 0} WHERE act = ${name}`);
+    runIn(tx, sql`UPDATE ${SOURCE} SET quiet = ${quiet === "quiet" ? Number(row.quiet) + 1 : 0} WHERE act = ${name}`);
   runIn(
     tx,
     sql`UPDATE ${LOOK} SET word = ${found.found}, found = ${written(found)}, rendered = ${bit(rendered)}, flagged = ${bit(flagged)}, settled = 1, check_ms = NULL WHERE look = ${number}`,
   );
   noteFallback(state, tx, name, key);
-  plan(state, tx, name);
+  plan(state, tx, act);
 }
 
 /** Notes from when the archive fallback of an address is due, asked for once in each run of failures. */

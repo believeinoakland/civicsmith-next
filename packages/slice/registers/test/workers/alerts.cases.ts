@@ -178,7 +178,7 @@ export const Cases = casesObject({
     assert.deepEqual([await running(), asks(w)], [{ runs: false, why: ["project_deactivated"] }, before]);
     w.here.closed.delete(TIPS);
     const [pause] = state.storage.sql
-      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%slice_operations%pause'")
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%\\_\\_pause' ESCAPE '\\'")
       .toArray();
     state.storage.sql.exec(`ALTER TABLE "${String(pause?.name)}" RENAME TO away`);
     assert.deepEqual(await running(), { runs: false, why: ["pause_unread"] });

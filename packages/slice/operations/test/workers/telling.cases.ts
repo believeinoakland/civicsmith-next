@@ -3,16 +3,9 @@
 import assert from "node:assert/strict";
 import { heldDocument } from "@civicsmith/intake-review";
 import { looksUnder } from "@civicsmith/slice-looks";
+import { pauseFetching, takeOverAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  checkNow,
-  pauseFetching,
-  ratifySweep,
-  setFrequency,
-  takeOverAct,
-  takeVersion,
-  watchInvestigation,
-} from "../../contract.ts";
+import { checkNow, ratifySweep, setFrequency, takeVersion, watchInvestigation } from "../../contract.ts";
 import { draft, list, looks, plant, watchOf } from "./acts.ts";
 import {
   type CallerName,
@@ -74,30 +67,6 @@ export const Cases = casesObject({
     w.pages.set(MINUTES, { type: "text/plain", body: "The council met on 4 May.\n\nThe fee is 90 dollars now.\n" });
     await w.done("ann", checkNow, { act: watch });
     assert.deepEqual(await items(w, "ann", "source_moved"), []);
-  },
-  // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-  "an act nobody stands behind is its owners' to do, or anybody's where it is for no project": async (state, env) => {
-    const w = await world(state, env);
-    const document = await w.fetched("ann", MINUTES, TEXT);
-    const own = await watchOf(w, "bo", document, TIPS);
-    const team = await watchOf(w, "bo", document);
-    w.here.left.add("bo");
-    const told = await items(w, "ann", "act_paused");
-    assert.deepEqual(
-      told.map((one) => [one.subject.id, one.summary.code, one.detail.code, one.addressed]),
-      [
-        [own.watch, "watch", "member_gone", [{ to: "owners", project: TIPS }]],
-        [team.watch, "watch", "member_gone", "nobody_yet"],
-      ],
-    );
-    assert.deepEqual(
-      (await items(w, "cy", "act_paused")).map(({ subject }) => subject.id),
-      [team.watch],
-    );
-    await w.done("ann", takeOverAct, { act: own.watch });
-    assert.equal((await items(w, "ann", "act_paused")).length, 1);
-    w.here.left.delete("bo");
-    assert.deepEqual(await items(w, "ann", "act_paused"), [], "it goes by itself once the act runs");
   },
   // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
   "an act of a member whose browser was never read says so, and runs once another takes it over": async (

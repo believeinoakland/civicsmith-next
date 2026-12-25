@@ -1,8 +1,8 @@
-// The one starter of the acts by which the system fetches on its own, for every test's world: `slice/operations`, over
-// the holds the world gives it and over what `tools/world-capture` and `tools/world-acquisition` answered. A world says
-// what is true in it, and takes the handles; which package starts, and with what, stands here alone, so that a world
-// need not change as `slice/standing-acts` and `slice/sweeps` take their code. It stands apart from `tools/world`,
-// which starts none of them.
+// The one starter of the acts by which the system fetches on its own, for every test's world: `slice/standing-acts`, then
+// `slice/operations`, over the holds the world gives each and over what `tools/world-capture` and
+// `tools/world-acquisition` answered. A world says what is true in it, and takes the handles; which package starts, and
+// with what, stands here alone, so that a world need not change as `slice/sweeps` takes its code. It stands apart from
+// `tools/world`, which starts none of them.
 import type { Fetching } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
 import type {
@@ -36,7 +36,15 @@ import {
   operationsRebuild,
   startOperations,
 } from "@civicsmith/slice-operations";
-import { OPERATIONS_BUNDLES, type StandingActs } from "@civicsmith/slice-standing-acts";
+import {
+  OPERATIONS_BUNDLES,
+  STANDING_ACTS_ITEMS,
+  STANDING_ACTS_PACKAGE,
+  STANDING_ACTS_READINGS,
+  type StandingActs,
+  standingActsRebuild,
+  startStandingActs,
+} from "@civicsmith/slice-standing-acts";
 import { STANDING_WORK } from "@civicsmith/slice-sweeps";
 import type { AcquisitionFamily } from "@civicsmith/world-acquisition";
 import type { CaptureFamily } from "@civicsmith/world-capture";
@@ -78,44 +86,70 @@ export type StandingActsFamilyGiven = {
   readonly clock: Clock;
 };
 
-/** The handles, one twice for now. The slots stay the world's to fill, each with the handle of the package whose item
+/** The handles. The slots stay the world's to fill, each with the handle of the package whose item
  *  it is. */
 export type StandingActsFamily = {
   readonly acts: StandingActs;
   readonly operating: Operating;
 };
 
+const ACTS = { of: STANDING_ACTS_PACKAGE, bundles: OPERATIONS_BUNDLES, kinds: [], items: STANDING_ACTS_ITEMS };
 const OPERATIONS = {
   of: OPERATIONS_PACKAGE,
-  bundles: OPERATIONS_BUNDLES,
+  bundles: [],
   kinds: [STANDING_WORK],
   items: OPERATIONS_ITEMS,
 };
 
 /** Starts the family over what a world gives. A refusal ends the test and shows itself whole. */
 export function startStandingActsFamily(given: StandingActsFamilyGiven): StandingActsFamily {
-  const { holds, recordOf, workOf, itemsOf, capture, acquisition, ...rest } = given;
+  const { holds, recordOf, workOf, itemsOf, capture, acquisition, ...stated } = given;
+  const { custody, activeMember, demandKnown, ...rest } = stated;
   const { capturing, gathering, reviewing, withholding } = capture;
   const { text, interpreting } = acquisition;
-  const started = startOperations({
-    ...rest,
-    ...holds(OPERATIONS.of),
-    record: recordOf(OPERATIONS.of, OPERATIONS.bundles),
-    work: workOf(OPERATIONS.of, OPERATIONS.kinds),
-    items: itemsOf(OPERATIONS.of, OPERATIONS.items),
-    capturing,
-    gathering,
-    reviewing,
-    withholding,
-    text,
-    interpreting,
-  });
-  if (!started.ok) throw new Error(`the family of standing acts was refused: ${JSON.stringify(started)}`);
-  return { acts: started.value, operating: started.value };
+  const { fetching, contribute, position, owners, clock } = rest;
+  const acts = started(
+    startStandingActs({
+      ...holds(ACTS.of),
+      record: recordOf(ACTS.of, ACTS.bundles),
+      items: itemsOf(ACTS.of, ACTS.items),
+      fetching,
+      capturing,
+      contribute,
+      position,
+      owners,
+      custody,
+      activeMember,
+      demandKnown,
+      clock,
+    }),
+  );
+  const operating = started(
+    startOperations({
+      ...rest,
+      acts,
+      ...holds(OPERATIONS.of),
+      record: recordOf(OPERATIONS.of, OPERATIONS.bundles),
+      work: workOf(OPERATIONS.of, OPERATIONS.kinds),
+      items: itemsOf(OPERATIONS.of, OPERATIONS.items),
+      capturing,
+      gathering,
+      reviewing,
+      withholding,
+      text,
+      interpreting,
+    }),
+  );
+  return { acts, operating };
+}
+
+function started<T>(outcome: { readonly ok: true; readonly value: T } | { readonly ok: false }): T {
+  if (!outcome.ok) throw new Error(`the family of standing acts was refused: ${JSON.stringify(outcome)}`);
+  return outcome.value;
 }
 
 /** The declarations of the family, for the lists a world keeps: what it binds, and what a package above depends on. */
-export const STANDING_ACTS_FAMILY: readonly OfTheFamily[] = [OPERATIONS.of];
+export const STANDING_ACTS_FAMILY: readonly OfTheFamily[] = [ACTS.of, OPERATIONS.of];
 
 /** Each with the bundles, the kinds of work and the kinds of items that its holds are made with, for a world that makes
  *  its holds from lists of its own. */
@@ -124,16 +158,17 @@ export const STANDING_ACTS_FAMILY_HOLDS: readonly {
   readonly bundles: Bundles;
   readonly kinds: Kinds;
   readonly items: ItemKinds;
-}[] = [OPERATIONS];
+}[] = [ACTS, OPERATIONS];
 
 /** The packages of the family that say how they forget a document, for the `forgetters` a world gives
  *  `startCaptureFamily`: one named there that never says it would let no document be expunged. */
 export const STANDING_ACTS_FAMILY_FORGETTERS: readonly PackageName[] = [OPERATIONS.of.name];
 
 /** What the family's exported rows name, for a world that makes an export or puts one back. */
-export const STANDING_ACTS_FAMILY_READINGS: readonly OwnerReadings[] = [OPERATIONS_READINGS];
+export const STANDING_ACTS_FAMILY_READINGS: readonly OwnerReadings[] = [STANDING_ACTS_READINGS, OPERATIONS_READINGS];
 
 /** What the family does over its own tables once a team's copy is put back. */
-export const standingActsFamilyRebuilds = ({ operating }: StandingActsFamily): readonly OwnerRebuild[] => [
+export const standingActsFamilyRebuilds = ({ acts, operating }: StandingActsFamily): readonly OwnerRebuild[] => [
+  standingActsRebuild(acts),
   operationsRebuild(operating),
 ];

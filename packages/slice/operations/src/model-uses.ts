@@ -3,15 +3,14 @@
 import { formatRows } from "@civicsmith/found-formats";
 import { type ArgumentShape, type ModelUse, shapes } from "@civicsmith/kernel-ops";
 import { openProposalsShape, proposedShape } from "@civicsmith/kernel-work";
+import { STANDING_LIMITS as MOST, OPERATIONS_PAGE_MAX, REASON_MAX } from "@civicsmith/slice-standing-acts";
 import { ARCHIVE_SAVES, PAGES_AS } from "./fields.ts";
-import { STANDING_LIMITS as MOST, OPERATIONS_PAGE_MAX, REASON_MAX } from "./values.ts";
 
 const { either, json, list, orNull, record, text, whole, word } = shapes;
 
 const after = orNull(text("The position the page before answered as `next`, or null for the first page."));
 const limit = whole("How many to answer at most.", { least: 1, most: OPERATIONS_PAGE_MAX });
 const project = orNull(text("The id of a project, or null for any."));
-const act = text("The act's id: WATCH-, NREQ- or SWEEP-.");
 const paged = (fields: Readonly<Record<string, ArgumentShape>>) => record("What to read.", { ...fields, after, limit });
 
 const page = word("How a page is captured: as the source served it, or as a browser shows it.", PAGES_AS);
@@ -127,14 +126,6 @@ export const MODEL_USES = {
       sweep: text("The sweep's id."),
       run: whole("The run's number.", { least: 1, most: 1_000_000 }),
     }),
-  },
-  act_history: {
-    purpose: "Read what was done to a watch, a named request or a sweep, and by whom, newest first.",
-    args: paged({ act }),
-  },
-  fetching_pauses: {
-    purpose: "Read every time unattended fetching was paused, newest first, by whom and why.",
-    args: paged({}),
   },
   due_slate: {
     purpose: "List what is due to be fetched now, the longest due first, with all that is needed to do it by hand.",

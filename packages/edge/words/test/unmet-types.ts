@@ -1251,9 +1251,25 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused"],
   },
   "slice/operations": {
+    starting: ["RegistrationRefused"],
+    names: ["OperationsConsumer"],
+    between_packages: ["StoppedByMember"],
+  },
+  "slice/standing-acts": {
     starting: ["RegistrationRefused", "SlotFilled"],
-    names: ["OperationsConsumer", "WorkOrder"],
-    between_packages: ["ProjectStandingReader", "StoppedByMember"],
+    names: ["StandingActsConsumer", "WorkOrder"],
+    between_packages: [
+      "ActChange",
+      "ActKindSpec",
+      "ActLine",
+      "ActMove",
+      "ActPace",
+      "ActsAsked",
+      "ActState",
+      "ActTurn",
+      "ActUptake",
+      "ProjectStandingReader",
+    ],
   },
   "slice/public-read": {
     starting: ["RegistrationRefused"],

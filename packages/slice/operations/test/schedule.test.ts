@@ -1,7 +1,7 @@
 // What governs how often a watched address is looked at, for every kind of document and every count of quiet looks.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FREQUENCIES, INTERVAL_HOURS } from "../contract.ts";
+import { FREQUENCIES, INTERVAL_HOURS } from "@civicsmith/slice-standing-acts";
 import { scheduleOf } from "../src/schedule.ts";
 
 const act = (given: object) => ({ kind: "watch", watching: null, own: null, degraded: 0, quiet: 0, ...given }) as never;

@@ -2,18 +2,9 @@
 // ended, is done, or whose source is out of reach.
 import assert from "node:assert/strict";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
+import { type ActEntry, actHistory, standingBehind } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  type ActEntry,
-  actHistory,
-  askForStanding,
-  checkNow,
-  fetchingPause,
-  setWatchEnd,
-  standingBehind,
-  takeOverAct,
-  watches,
-} from "../../contract.ts";
+import { askForStanding, checkNow, setWatchEnd } from "../../contract.ts";
 import { looks, plant, watchOf } from "./acts.ts";
 import {
   bytesOf,
@@ -21,7 +12,6 @@ import {
   DAY,
   HOUR,
   MINUTE,
-  page,
   SITE,
   START,
   sha256Of,
@@ -65,33 +55,6 @@ export const Cases = casesObject({
       ["ann"],
     );
   },
-  // canon:sygewt — Every look is recorded, including one that found nothing
-  "turns missed within a day are explained once the act runs again, whoever came back or took it over": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    w.pages.set(BUDGET, { type: "text/plain", body: TEXT });
-    const { request } = await plant(w, "bo", { cadence: "hourly" }, TIPS);
-    await w.pass(2 * HOUR);
-    w.here.left.add("bo");
-    await w.pass(6 * HOUR);
-    const fired = w.alarm();
-    assert.ok(fired === null || Date.parse(fired) > w.clock.now(), "nothing keeps the alarm firing meanwhile");
-    w.here.left.delete("bo");
-    await w.pass(DAY);
-    const entries = (await history(w, request)).filter(({ did }) => did === "not_run");
-    assert.equal(entries.length, 1, JSON.stringify(entries));
-    assert.ok(entries[0]?.did === "not_run");
-    assert.deepEqual(entries[0].why, ["member_gone"]);
-
-    w.here.left.add("bo");
-    await w.pass(4 * HOUR);
-    await w.done("ann", takeOverAct, { act: request });
-    await w.settle();
-    const told = (await history(w, request)).map(({ did }) => did);
-    assert.deepEqual(told, ["not_run", "taken_over", "not_run", "made"]);
-  },
   // canon:068rfb — A watched address may be given an end date, after which it is never due
   "a watch past its last day raises no item, and pauses for nobody": async (state, env) => {
     const w = await world(state, env);
@@ -110,17 +73,17 @@ export const Cases = casesObject({
     w.here.left.add("bo");
     for (const name of ["source_out_of_reach", "archive_fallback_due", "act_paused", "look_owed"])
       assert.deepEqual(await items(w, "ann", name), [], name);
-    assert.deepEqual(await standingBehind(w.operating, "watch")("bo" as never), []);
+    assert.deepEqual(await standingBehind(w.acts, "watch")("bo" as never), []);
   },
   "a request that has the one document it asked for pauses for nobody": async (state, env) => {
     const w = await world(state, env);
     w.pages.set(BUDGET, { type: "text/plain", body: TEXT });
     const { request } = await plant(w, "bo", { cadence: "once" }, TIPS);
-    assert.deepEqual(await standingBehind(w.operating, "watch")("bo" as never), [{ ref: request, project: TIPS }]);
+    assert.deepEqual(await standingBehind(w.acts, "watch")("bo" as never), [{ ref: request, project: TIPS }]);
     await w.settle();
     w.here.left.add("bo");
     assert.deepEqual(await items(w, "ann", "act_paused"), []);
-    assert.deepEqual(await standingBehind(w.operating, "watch")("bo" as never), []);
+    assert.deepEqual(await standingBehind(w.acts, "watch")("bo" as never), []);
   },
   // canon:mx7hf5 — Every item carries a kind, class, subject, case, summary, detail, basis, options, when raised and any deadline
   // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
@@ -161,10 +124,11 @@ export const Cases = casesObject({
     for (let n = 0; n < 450; n += 1) {
       const act = `NREQ-2026-${String(n).padStart(16, "a")}`;
       sql.exec(
-        `INSERT INTO ${table("act")} (act, kind, state, version, fields, behind, behind_at, set_ms) VALUES (?, 'request', 'standing', 'v', ?, 'bo', '2026-12-01T00:00:00Z', 0)`,
+        `INSERT INTO corpus__slice_standing_acts__act (act, kind, state, version, fields, behind, behind_at, set_ms) VALUES (?, 'request', 'standing', 'v', ?, 'bo', '2026-12-01T00:00:00Z', 0)`,
         act,
         fields,
       );
+      sql.exec(`INSERT INTO ${table("source")} (act, kind) VALUES (?, 'request')`, act);
       sql.exec(
         `INSERT INTO ${table("address")} (act, place, address, address_key, fallback) VALUES (?, 0, ?, ?, ?)`,
         ...[act, MINUTES, MINUTES, START - DAY + n],
@@ -176,24 +140,6 @@ export const Cases = casesObject({
     }
     await w.settle();
     assert.ok((await looks(w, "ann", request)).some(({ because }) => because === "archive_due"));
-  },
-  // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
-  "whether fetching is paused, where that cannot be read, stops it and is said": async (state, env) => {
-    const w = await world(state, env);
-    const document = await w.fetched("ann", MINUTES, TEXT);
-    const { watch } = await watchOf(w, "ann", document);
-    const { sql } = w.state.storage;
-    sql.exec(`ALTER TABLE ${table("pause")} RENAME TO ${table("pause")}_away`);
-    await w.pass(HOUR);
-    assert.deepEqual(await looks(w, "ann", watch), []);
-    assert.deepEqual(fetchingPause(w.operating), { ok: false, code: "pause_unread" });
-    const told = await w.done("ann", watches, { ...page(), address: null, document: null });
-    const running = told.items[0]?.running;
-    assert.ok(told.paused === "pause_unread" && running?.runs === false && running.why.includes("pause_unread"));
-    sql.exec(`ALTER TABLE ${table("pause")}_away RENAME TO ${table("pause")}`);
-    await w.wake();
-    await w.settle();
-    assert.equal((await looks(w, "ann", watch)).length, 1);
   },
   "no proposal is asked for where no route takes the work": async (state, env) => {
     const w = await world(state, env, { routeless: true });

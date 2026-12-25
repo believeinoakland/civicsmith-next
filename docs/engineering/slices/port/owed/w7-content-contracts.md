@@ -73,7 +73,7 @@ For whoever moves the code, by piece.
 - `slice/content`, `PlaceMalformed`: from `readExtent`, `field` as a value and `reason` as a code of `found/passages`; of a place that is too long, `size` and `bound`. Of a value that is no place at all there is nothing to tell but the code.
 - `slice/content`, `readingChanged`: `now` is `null` for a text cleared: every piece and attestation with a chain that rested on the reading is marked. A `now` with no chain still marks nothing. `asRead` compares the address as well as the reading, and must go on doing so, since one reading's chain may move.
 - `slice/content`, `observationsChangedAfter`: `expunged` holds every expunging from now on, with `hold` `null` where none stood, and serves this feed and `observationsExpungedUnderHold`, which gives the others alone. A withdrawal has a position of its own. `administrators_only` stays its class, and the comment on `CONTENT_PACKAGE` says what it holds. `contentRebuild` starts this feed again too.
-- `slice/content`, `attestText`: a passage read only in part may be confirmed, for the words given. Bob is asked whether he agrees (`q5n1hj04j`); if not, it is one refusal more.
+- `slice/content`, `attestText`: a passage read only in part may be confirmed, for the words given. Bob agrees (item [747](../../../../harvest/rulings/747.md)).
 - `slice/content`, one test walks each table of states: a piece, an observation; `slice/renditions` one for a copy.
 - Tests: `covering`, `picturing`, `travelling`, and what `leaving`, `passages` and `searching` ask of marks, `carry` and `translateContent` go to `slice/renditions`, with `images.ts`. Its world starts the real content.
 

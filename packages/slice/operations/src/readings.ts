@@ -1,9 +1,11 @@
 // What operations' exported rows say to whoever checks an export, and what it does once a copy is put back.
 import { type OwnerReadings, type OwnerRebuild, SAYS_NOTHING, sql } from "@civicsmith/kernel-store";
+import { noteTurn } from "@civicsmith/slice-standing-acts";
 import type { Found, Operating } from "../contract.ts";
 import { PACKAGE_NAME } from "./names.ts";
+import { heldAct } from "./sight.ts";
 import { OperationsState, runIn, setReached } from "./state.ts";
-import { ACT, LOOK, NEWS, REACHED, RUN, RUN_LINK, RUN_PAGE, TABLES } from "./tables.ts";
+import { LOOK, NEWS, REACHED, RUN, RUN_LINK, RUN_PAGE, TABLES } from "./tables.ts";
 import { written } from "./values.ts";
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -34,14 +36,14 @@ export function operationsRebuild(operating: Operating): OwnerRebuild {
         const position = Math.max(Number(last?.position ?? 0), state.reached("news"));
         if (position > 0) setReached(tx, "news", position);
         const now = state.now();
-        for (const { act } of runIn(
+        const lost = runIn(
           tx,
           sql`UPDATE ${LOOK} SET word = ${LOST.found}, found = ${written(LOST)}, settled = 1, check_ms = NULL WHERE settled = 0 AND document IS NULL RETURNING act`,
-        ))
-          runIn(
-            tx,
-            sql`UPDATE ${ACT} SET looked_ms = NULL, hold_ms = NULL, due = CASE WHEN due IS NULL THEN NULL ELSE set_ms END WHERE act = ${act ?? null}`,
-          );
+        );
+        for (const name of new Set(lost.map(({ act }) => String(act)))) {
+          const act = heldAct(state, name);
+          if (act !== null) noteTurn(state.hold(act.kind), tx, act, { turn: "put_off", next: state.instant() });
+        }
         runIn(tx, sql`UPDATE ${LOOK} SET check_ms = ${now} WHERE settled = 0`);
         runIn(
           tx,
