@@ -24,7 +24,7 @@ Written whole on `claude/w4-gathering`, by four writers one after another. Sever
 
 ## For the canon
 
-- `intake/fetch` `RenderLoad` and `Mandate`: a flaw notice stands on each. The first: of what a browser loaded for a page that an archive served, it doesn't say when the archive took each, so such a part, made a document, states the page's own instant as the archive's. `shownAs` of `src/attempt.ts` takes the load's own once it is given. The second: its comment says that a request judges a redirect's address as any other.
+- `intake/fetch` `RenderLoad` and `Mandate`: a flaw notice stands on each (`nbcbp264x`, `n72edy8ab`). The first: of what a browser loaded for a page that an archive served, it doesn't say when the archive took each, so such a part, made a document, states the page's own instant as the archive's. `shownAs` of `src/attempt.ts` takes the load's own once it is given. The second: its comment says that a request judges a redirect's address as any other.
 - `intake/capture` `judgeFiling`: it takes an address that the receipt then refuses, so `fileDocument` throws ("an arrival had no receipt (observation_malformed)"), after the file was fetched. Seen with `https://city.example.org/share?u=https%3A%2F%2Fother.example.org%3Fof%3Dhttps%3A%2F%2Fa.example.org%26via%3D%40city`, before this package refused such an address itself, as `kernel/provenance` does. Nothing here meets it now. Recommended: `judgeFiling` judges an address as the receipt will. Technical.
 - `intake/capture` `askedUnchanged`: an archive's own address, named by a member, is always asked for whole, since its copy is filed at the address it is of. It could be asked conditionally if this item said by whose answer it gives the validators. It costs a second fetch of a copy that is held, and no promise fails. Technical.
 
@@ -41,7 +41,7 @@ Written whole on `claude/w4-gathering`, by four writers one after another. Sever
 
 ## Must act
 
-- `intake/gathering` `ArchiveWaits` -> `edge/words`: the sentence for `stopped_here` of an archive, as above.
+- `intake/gathering` `ArchiveWaits` -> `edge/words`: the sentence for `stopped_here` of an archive, as above. `ui/intake`, which shows why an archive waits: type-checked for the new code once it uses these four packages, which on this branch it doesn't yet.
 - `intake/gathering` `CaptureEndedCode` -> `edge/words`: the sentence for `brought_nothing`, as above.
 - `intake/gathering` `FileStated` -> `ui/intake`: a file with no bytes isn't held back, and is finished with no part put.
 - `intake/gathering` `CaptureUnfinished`, `RequestState`, `registerNamedRequests`, `admitImported`, `admitRegisterPart`, `GATHERING_ITEMS` -> none: only the comments say more; `edge/words` gives `capture_unfinished` its sentence as listed above, now for `NotCaptured.why` too.
