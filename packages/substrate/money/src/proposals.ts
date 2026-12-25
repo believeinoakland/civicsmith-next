@@ -21,7 +21,7 @@ import { inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { MONEY_WORK_KINDS, parseAcceptMoneyProposal } from "./declare.ts";
 import { seenRow } from "./facts.ts";
-import { holdFact, type JudgeCode, judgeFact } from "./judge.ts";
+import { holdFact, judgeProposed, type ProposedCode } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
 import { decidedSince, holdAct, latestActs, setRow } from "./sets.ts";
 import { isObject, json, keysAre, memberText, passage, text, textOrNull } from "./shapes.ts";
@@ -163,7 +163,14 @@ export async function acceptMoneyProposalRun(
   given: unknown,
 ): Answer<
   { readonly made: MoneyFactId | null },
-  JudgeCode | "not_a_member" | "proposal_unknown" | "own_words_required" | "set_unknown" | "act_standing"
+  | ProposedCode
+  | "not_a_member"
+  | "text_malformed"
+  | "proposal_unknown"
+  | "own_words_required"
+  | "fact_unknown"
+  | "set_unknown"
+  | "act_standing"
 > {
   const args = parseAcceptMoneyProposal(given);
   if (!args.ok) return args;
@@ -181,25 +188,7 @@ export async function acceptMoneyProposalRun(
   if (typeof content === "string") return refuse(content);
   const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"], reason };
   if ("fact" in content) {
-    const p = content.fact;
-    const fact = await judgeFact(state, ctx, {
-      figure: p.figure,
-      kind: p.kind,
-      phase: p.phase,
-      stage: p.stage,
-      adjusts: null,
-      basis: p.basis,
-      period: p.period,
-      debtPart: null,
-      payer: { stated: false },
-      payee: { stated: false },
-      balanceClass: null,
-      buys: null,
-      concerns: [],
-      source: { passage: p.passage },
-      method: "reader",
-      inquiry: null,
-    });
+    const fact = await judgeProposed(state, ctx, content.fact);
     if (!fact.ok) return fact;
     return inTransaction(state, ctx, (tx) => {
       const made = holdFact(state, ctx, tx, fact.value, ctx.caller, false, null, { payer: false, payee: false });
