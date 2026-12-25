@@ -16,6 +16,7 @@ import type {
   LineReader,
   Money,
   MoneyFact,
+  MoneyFactId,
   PositionReader,
   SlotClosed,
 } from "../contract.ts";
@@ -79,8 +80,9 @@ export function factsOfParty(
   side: "payer" | "payee" | "either",
   period: AccountingPeriod | null,
   limit: number,
+  after: MoneyFactId | null = null,
 ): Outcome<{ readonly facts: readonly MoneyFact[]; readonly more: boolean }, "arguments_malformed" | "entity_unknown"> {
-  return factsOfPartyRun(MoneyState.of(money).serve(), ctx, entity, side, period, limit);
+  return factsOfPartyRun(MoneyState.of(money).serve(), ctx, entity, side, period, limit, after);
 }
 
 /** Every standing fact the call sees, in the order of its id's text, a page after the fact named; the next page's place

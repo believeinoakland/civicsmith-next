@@ -140,6 +140,7 @@ import {
 import { bindWorkPackage, createWork } from "@civicsmith/kernel-work";
 import { AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS } from "@civicsmith/slice-ai-accounts";
 import { AI_CATALOG_PACKAGE, AI_CATALOG_READINGS } from "@civicsmith/slice-ai-catalog";
+import { AI_USE_PACKAGE, AI_USE_READINGS } from "@civicsmith/slice-ai-use";
 import {
   adoptBiasSet,
   BIAS_BUNDLE,
@@ -197,6 +198,7 @@ import { createEntity, ENTITIES_PACKAGE, ENTITIES_READINGS, startEntities } from
 import { INTEREST_CHECKS_PACKAGE, INTEREST_CHECKS_READINGS } from "@civicsmith/substrate-interest-checks";
 import { JUDGMENTS_PACKAGE, JUDGMENTS_READINGS } from "@civicsmith/substrate-judgments";
 import { MONEY_PACKAGE, MONEY_READINGS } from "@civicsmith/substrate-money";
+import { NORM_BINDING_PACKAGE, NORM_BINDING_READINGS } from "@civicsmith/substrate-norm-binding";
 import { NORMS_PACKAGE, NORMS_READINGS } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS } from "@civicsmith/substrate-obligations";
 import { ORGANISATIONS_PACKAGE, ORGANISATIONS_READINGS } from "@civicsmith/substrate-organisations";
@@ -232,6 +234,7 @@ const KEPT: readonly (readonly [PackageDeclaration, OwnerReadings])[] = [
   [INSTANCE_PACKAGE, INSTANCE_READINGS],
   [AI_CATALOG_PACKAGE, AI_CATALOG_READINGS],
   [AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS],
+  [AI_USE_PACKAGE, AI_USE_READINGS],
   [FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS],
   [ANALYSIS_PACKAGE, ANALYSIS_READINGS],
   [CONTRACTS_PACKAGE, CONTRACTS_READINGS],
@@ -239,6 +242,7 @@ const KEPT: readonly (readonly [PackageDeclaration, OwnerReadings])[] = [
   [JUDGMENTS_PACKAGE, JUDGMENTS_READINGS],
   [MONEY_PACKAGE, MONEY_READINGS],
   [NORMS_PACKAGE, NORMS_READINGS],
+  [NORM_BINDING_PACKAGE, NORM_BINDING_READINGS],
   [OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS],
   [ORGANISATIONS_PACKAGE, ORGANISATIONS_READINGS],
   [PEOPLE_PACKAGE, PEOPLE_READINGS],

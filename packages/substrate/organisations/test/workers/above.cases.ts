@@ -28,7 +28,7 @@ export const Cases = casesObject({
       await line(w, town, await entity(w, "institution", "Paving Co"), { kind: "contracts_with", capacity: null });
       const basis = { passage: onPage(document(w, true)) };
       const [first, second] = [await line(w, pat, town), await line(w, pat, town, { capacity: "elected" })];
-      await line(w, kim, town, { basis });
+      const hidden = await line(w, kim, town, { basis });
       const gone = await line(w, xan, town);
       await wrote(w, withdrawLine, { line: gone, reason: "Misread." });
       await wrote(w, declareTie, {
@@ -45,11 +45,14 @@ export const Cases = casesObject({
       assert.deepEqual(value(peopleWithLines(w.organisations, bo, null, 1)), { items: [pat], next: null });
       refusedWith(peopleWithLines(w.organisations, ann, "Pat", 1), "position_malformed");
       refusedWith(peopleWithLines(w.organisations, ann, null, 1001), "arguments_malformed");
-      const read = value(linesConcerning(w.organisations, bo, town, ["holds"], "to", 1));
+      const read = value(linesConcerning(w.organisations, bo, town, ["holds"], "to", null, 1));
       assert.deepEqual([read.lines.map(({ id }) => id), read.more], [[first], true]);
-      const both = value(linesConcerning(w.organisations, bo, town, ["holds"], "both", 2));
+      const both = value(linesConcerning(w.organisations, bo, town, ["holds"], "both", null, 2));
       assert.deepEqual([both.lines.map(({ id }) => id), both.more], [[first, second], false]);
-      refusedWith(linesConcerning(w.organisations, bo, town, ["holds"], "to", 0), "arguments_malformed");
+      const rest = value(linesConcerning(w.organisations, ann, town, ["holds"], "to", first, 1));
+      assert.deepEqual([rest.lines.map(({ id }) => id), rest.more], [[second], true]);
+      refusedWith(linesConcerning(w.organisations, bo, town, ["holds"], "to", hidden, 1), "position_malformed");
+      refusedWith(linesConcerning(w.organisations, bo, town, ["holds"], "to", null, 0), "arguments_malformed");
       const sectors = (ctx: typeof ann) => sectorsFor(w.organisations, ctx, town).map(({ sector }) => sector);
       assert.deepEqual(sectors(ann), []);
       await wrote(w, setSector, { entity: town, sector: "government", basis: null });

@@ -154,7 +154,7 @@ export const Cases = casesObject({
     assert.deepEqual(startStanding(w.standingStart), {
       ok: false,
       code: "registration_refused",
-      package: "@civicsmith/intake-capture",
+      package: "@civicsmith/intake-withholding",
       packageCode: "document_forgetter_registered",
     });
     assert.equal((await now(w, await asks(w))).state.state, "running");

@@ -14,14 +14,7 @@ import {
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
-import {
-  CAPTURE_PACKAGE,
-  type Capturing,
-  INFORMATION,
-  rawFiles,
-  startCapture,
-  waitingFiles,
-} from "@civicsmith/intake-capture";
+import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture, waitingFiles } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, startFetch } from "@civicsmith/intake-fetch";
 import {
   captureReader,
@@ -34,6 +27,7 @@ import {
   TOOL_KEY,
   useReader,
 } from "@civicsmith/intake-file-safety";
+import { GATHERING_PACKAGE, startGathering } from "@civicsmith/intake-gathering";
 import { SOURCES_ITEMS, waitingFile } from "@civicsmith/intake-inbox";
 import { READING_WORK, registerPurposeWords } from "@civicsmith/intake-interpretation";
 import { forgetMemberSignIns, MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
@@ -41,8 +35,11 @@ import {
   heldDocuments,
   newerDocuments,
   originReader,
+  REVIEW_PACKAGE,
+  type Reviewing,
   registerContested,
   registerWatchedReader,
+  startReview,
 } from "@civicsmith/intake-review";
 import { SOURCES_PACKAGE, sourceReader, startSources } from "@civicsmith/intake-sources";
 import { registerRegisterFiles, textReader } from "@civicsmith/intake-text";
@@ -51,6 +48,8 @@ import {
   heldInConfidence,
   type RestingReader,
   registerRestingReader,
+  startWithholding,
+  WITHHOLDING_PACKAGE,
 } from "@civicsmith/intake-withholding";
 import {
   AUTHORITY_PACKAGE,
@@ -160,6 +159,7 @@ import {
   suggestionsReader,
 } from "@civicsmith/slice-ai-accounts";
 import { AI_CATALOG_PACKAGE, keepAwayReader, startAiCatalog } from "@civicsmith/slice-ai-catalog";
+import { AI_USE_PACKAGE, startAiUse } from "@civicsmith/slice-ai-use";
 import {
   BIAS_BUNDLE,
   BIAS_PACKAGE,
@@ -365,7 +365,12 @@ import {
   registerLineReader,
   startMoney,
 } from "@civicsmith/substrate-money";
-import { NORMS_WORK_KIND, registerCommitmentsReader } from "@civicsmith/substrate-norm-binding";
+import {
+  NORM_BINDING_PACKAGE,
+  NORMS_WORK_KIND,
+  registerCommitmentsReader,
+  startNormBinding,
+} from "@civicsmith/substrate-norm-binding";
 import {
   inForceResolver,
   NORM_BUNDLE,
@@ -583,6 +588,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     env.SERVICE_ADDRESS === undefined
       ? null
       : { address: env.SERVICE_ADDRESS, fetch: (address: string, init: RequestInit) => fetch(address, init) };
+  const send = service === null ? null : sendToService(service);
   const aiCatalog = kept(
     startAiCatalog({
       ...holds(AI_CATALOG_PACKAGE),
@@ -591,7 +597,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         fetchList: service === null ? null : listSource(service),
         gateway: fleet.keyholder,
         tester: fleet.tester,
-        send: service === null ? null : sendToService(service),
+        send,
       },
       // With no adapter no AI is offered for any work.
       adapters: [],
@@ -618,8 +624,17 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         keyholder: fleet.keyholder,
         federated: jsonOf<readonly FederatedAccount[]>(env.FEDERATED_ACCOUNTS, []),
         references: null,
-        send: service === null ? null : sendToService(service),
       },
+    }),
+  );
+  kept(
+    startAiUse({
+      ...holds(AI_USE_PACKAGE),
+      ...common,
+      catalog: aiCatalog,
+      accounts: aiAccounts,
+      projects: owners,
+      send,
     }),
   );
   kept(registerKeepAway(projects, keepAwayReader(aiCatalog)));
@@ -680,12 +695,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     entities,
     traverse,
   });
-  let capturingMade: Capturing | null = null;
+  let reviewingMade: Reviewing | null = null;
   const ties = kept(
     startTies({
       ...dimensional(TIES_PACKAGE, [THEME_PLACEMENT_WORK]),
       ...common,
-      origin: later(() => (capturingMade === null ? undefined : originReader(capturingMade))),
+      origin: later(() => (reviewingMade === null ? undefined : originReader(reviewingMade))),
     }),
   );
   const time = kept(startTime({ ...dimensional(TIME_PACKAGE, [TIME_WORK_KIND]), ...common }));
@@ -736,6 +751,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       signingKey: env.SIGNING_KEY,
     }),
   );
+  // Each keeps something of a document and removes it as the document goes: until all have said how, none is removed.
+  const forgetters = [
+    FILE_SAFETY_PACKAGE,
+    ACQUISITION_PACKAGE,
+    CONTENT_PACKAGE,
+    OPERATIONS_PACKAGE,
+    FOLLOWING_PACKAGE,
+    REGISTERS_PACKAGE,
+    FIND_PACKAGE,
+    STANDING_PACKAGE,
+  ].map(({ name }) => name);
+  const restingPackages = RESTING.map(({ name }) => name);
   const capturing = kept(
     startCapture({
       ...holds(CAPTURE_PACKAGE),
@@ -753,22 +780,57 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       systemOf: profiles.systemOf,
       systemKnown: profiles.systemKnown,
       redactor,
-      // Each keeps something of a document and removes it as the document goes: until all have said how, none is removed.
-      forgetters: [
-        FILE_SAFETY_PACKAGE,
-        ACQUISITION_PACKAGE,
-        CONTENT_PACKAGE,
-        OPERATIONS_PACKAGE,
-        FOLLOWING_PACKAGE,
-        REGISTERS_PACKAGE,
-        FIND_PACKAGE,
-        STANDING_PACKAGE,
-      ].map(({ name }) => name),
-      resting: RESTING.map(({ name }) => name),
+      forgetters,
+      resting: restingPackages,
     }),
   );
-  capturingMade = capturing;
-  kept(registerNewerDocumentsReader(record, newerDocuments(capturing)));
+  const gathering = kept(
+    startGathering({
+      ...holds(GATHERING_PACKAGE),
+      ...common,
+      record: recordOf(GATHERING_PACKAGE),
+      provenance,
+      fetching,
+      signIns,
+      looks,
+      capturing,
+    }),
+  );
+  const reviewing = kept(
+    startReview({
+      ...holds(REVIEW_PACKAGE),
+      ...common,
+      derived: derivedOf(REVIEW_PACKAGE),
+      record: recordOf(REVIEW_PACKAGE),
+      provenance,
+      fetching,
+      attesting,
+      looks,
+      capturing,
+      gathering,
+      linksTo: linksTo(ties),
+      systemOf: profiles.systemOf,
+      systemKnown: profiles.systemKnown,
+    }),
+  );
+  reviewingMade = reviewing;
+  kept(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
+  const withholding = kept(
+    startWithholding({
+      ...holds(WITHHOLDING_PACKAGE),
+      ...common,
+      record: recordOf(WITHHOLDING_PACKAGE),
+      provenance,
+      attesting,
+      looks,
+      capturing,
+      gathering,
+      reviewing,
+      redactor,
+      forgetters,
+      resting: restingPackages,
+    }),
+  );
   const keyOf: FileKeyReader = (files, digest) =>
     files === "derived"
       ? fileKey(bound.name, files, digest, FILE_SAFETY_PACKAGE.name)
@@ -884,8 +946,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const norms = kept(
     startNorms({ ...dimensional(NORMS_PACKAGE, [NORMS_WORK_KIND], [NORM_BUNDLE]), ...common, provenance, time }),
   );
+  const bindings = kept(
+    startNormBinding({
+      ...holds(NORM_BINDING_PACKAGE),
+      ...common,
+      record: recordOf(NORM_BINDING_PACKAGE),
+      norms,
+      entities,
+      time,
+    }),
+  );
   kept(startLaw(opsOf(LAW_PACKAGE), norms, jurisdiction));
-  kept(startStandards(opsOf(STANDARDS_PACKAGE), norms));
+  kept(startStandards(opsOf(STANDARDS_PACKAGE), norms, bindings));
   const judgments = kept(
     startJudgments({
       ...holds(JUDGMENTS_PACKAGE),
@@ -908,6 +980,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       money,
       organisations,
       norms,
+      bindings,
       contracts,
     }),
   );
@@ -920,6 +993,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       organisations,
       obligations,
       norms,
+      bindings,
       policies,
       captures: captureReader(safety),
       sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),
@@ -1148,7 +1222,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...common,
       items: itemsOf(STANDING_PACKAGE, STANDING_ITEMS),
       finding,
-      capturing,
+      withholding,
       away: awayCredentials(credentials.root),
       questions: questionCheck(inquiries),
       // What work serves is told by the package that keeps objectives and aspirations.
@@ -1184,7 +1258,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   // ---- the slots: what one package makes for another ----
 
   kept(registerDemandKinds(members, profiles.demandKnown));
-  kept(registerConfidentialReader(members, heldInConfidence(capturing)));
+  kept(registerConfidentialReader(members, heldInConfidence(withholding)));
   kept(registerPauseReader(members, "sweep", operationsBehind(operating, "sweep")));
   kept(
     registerPauseReader(members, "watch", async (member) => {
@@ -1202,9 +1276,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerDepartureWatcher(members, (member) => forgetMemberSignIns(signIns, member)));
   kept(registerQuestionCheck(credentials.root, questionCheck(inquiries)));
 
-  kept(registerContested(capturing, contestedReader(contradictions)));
+  kept(registerContested(reviewing, contestedReader(contradictions)));
   kept(
-    registerWatchedReader(capturing, (address, from, to) => {
+    registerWatchedReader(reviewing, (address, from, to) => {
       const said = [operationsWatched(operating), followingWatched(following)].map((read) => read(address, from, to));
       return said.includes(true) ? true : said.includes(null) ? null : false;
     }),
@@ -1213,7 +1287,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     documents.flatMap((_, at) =>
       at % 200 > 0
         ? []
-        : heldDocuments(capturing, common.whole(), documents.slice(at, at + 200)).map((one) => one?.capture ?? null),
+        : heldDocuments(reviewing, common.whole(), documents.slice(at, at + 200)).map((one) => one?.capture ?? null),
     );
   const { whole: wholeNow } = common;
   // How whatever the record names stands once documents are limited. A norm's fact and a published case are told of by
@@ -1258,7 +1332,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [DOCKET_PACKAGE.name]: docketResting(docket),
     [CASE_DRAFTS_PACKAGE.name]: draftsResting(drafts),
   };
-  for (const { name } of RESTING) kept(registerRestingReader(capturing, name, resting[name] as RestingReader));
+  for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
 
   kept(registerPurposeWords(acquiring, purposeWordsReader(inquiries)));
   kept(registerCited(contents, citedReader(inquiries)));
@@ -1292,7 +1366,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerBindingReader(people, bindingReader(obligations)),
     () => registerRosterSource(organisations, "analysis", rosterSource(analysis)),
     () => registerSourceReader(people, sourceReader(sources)),
-    () => registerCommitmentsReader(norms, commitmentsReader(obligations)),
+    () => registerCommitmentsReader(bindings, commitmentsReader(obligations)),
     () => registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)),
     () => registerProceedingReader(obligations, (ctx, proceeding) => proceedingOf(judgments, ctx, proceeding).ok),
     () => registerSuggestionsReader(analysis, suggestionsReader(aiAccounts)),
@@ -1384,7 +1458,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   // ---- the feed, last, since it reads the items of every package above ----
 
   const items = itemsOf(FEED_PACKAGE, Object.values(FEED_ITEMS));
-  const reads = { record: own, ops: opsOf(PLANE_PACKAGE), capturing };
+  const reads = { record: own, ops: opsOf(PLANE_PACKAGE), reviewing };
   const named = nameReader(reads);
   kept(
     startFeed({

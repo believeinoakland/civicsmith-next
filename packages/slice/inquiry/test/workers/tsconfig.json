@@ -53,9 +53,6 @@
       "path": "../../../../substrate/money"
     },
     {
-      "path": "../../../../substrate/norm-binding"
-    },
-    {
       "path": "../../../../substrate/policies"
     },
     {
@@ -66,6 +63,9 @@
     },
     {
       "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../../../../../tools/world-norms"
     },
     {
       "path": "../../../case-facts"

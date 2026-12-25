@@ -1,8 +1,8 @@
 // What the feed is told of the things its items are about: what one is called, and which questions and projects stand
 // above one. The feed rests on the kernel alone, and what knows this stands above it.
 
-import { type Capturing, INFORMATION } from "@civicsmith/intake-capture";
-import { heldDocuments } from "@civicsmith/intake-review";
+import { INFORMATION } from "@civicsmith/intake-capture";
+import { heldDocuments, type Reviewing } from "@civicsmith/intake-review";
 import { type EveryProjectReader, projectStanding } from "@civicsmith/kernel-authority";
 import { type Id, normalizeObjectType } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type PackageOps } from "@civicsmith/kernel-ops";
@@ -14,7 +14,7 @@ import type { AboveReader, CaseShown, Named, NameReader } from "@civicsmith/ui-f
 type Reads = {
   readonly record: RecordHold;
   readonly ops: PackageOps;
-  readonly capturing: Capturing;
+  readonly reviewing: Reviewing;
 };
 
 /** The states of a question and the ways between them: those of the type every new question is written under. */
@@ -40,7 +40,7 @@ export const nameReader =
       if (held.value.held !== "bundle") return null;
       if (normalizeObjectType(held.value.type) === "inquiry") return questionNamed(reads, ctx, id);
       if (held.value.type !== INFORMATION.name) return null;
-      const [document] = heldDocuments(reads.capturing, ctx, [id]);
+      const [document] = heldDocuments(reads.reviewing, ctx, [id]);
       return document ? { kind: "document", title: document.name } : null;
     }
     const standing = await call(reads.ops, ctx, projectStanding, { project: id as never });

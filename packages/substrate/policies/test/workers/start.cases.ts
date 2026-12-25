@@ -46,9 +46,9 @@ export const Cases = casesObject({
       const doc = captured(w);
       const period = { start: on("2020-01-01", whole(doc)), end: on("2040-12-31", whole(doc)) };
       const n = await policy(w, { kind, issuer: { entity: master }, period }, doc);
-      const issued = value(binds(w.norms, w.ctx.ann, { norm: n.id, body: master, date: "2026-01-01" }));
+      const issued = value(binds(w.bindings, w.ctx.ann, { norm: n.id, body: master, date: "2026-01-01" }));
       assert.deepEqual([issued.answer, issued.restsOn], ["binds", [{ issued: true }]], kind);
-      const other = value(binds(w.norms, w.ctx.ann, { norm: n.id, body: board, date: "2026-01-01" }));
+      const other = value(binds(w.bindings, w.ctx.ann, { norm: n.id, body: board, date: "2026-01-01" }));
       assert.deepEqual([other.answer, other.restsOn], ["benchmark", [{ kindDefault: "benchmark" }]], kind);
     }
   },

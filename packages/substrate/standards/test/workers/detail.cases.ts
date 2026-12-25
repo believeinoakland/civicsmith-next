@@ -371,7 +371,7 @@ export const Cases = casesObject({
         reason: "The board adopted the code at its June meeting.",
       });
       const listedTo = (ctx: CallContext) =>
-        value(adoptionsOf(w.norms, ctx, code.id)).map((one) => one.adoption.id as string);
+        value(adoptionsOf(w.bindings, ctx, code.id)).map((one) => one.adoption.id as string);
       assert.deepEqual(listedTo(w.ctx.bo), []);
       assert.equal(adoptionDetail(w.standards, w.ctx.bo, byEvent), null, "an event act and its passage Bo may not see");
       assert.deepEqual(adoptionDetail(w.standards, w.ctx.ann, byEvent), byEvent.detail);

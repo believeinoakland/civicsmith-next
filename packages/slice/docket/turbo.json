@@ -3,12 +3,17 @@
   "extends": ["//"],
   "tasks": {
     "test": {
-      "inputs": ["$TURBO_EXTENDS$", "!test/**/{filing,going-on,placing,sending}.{test,cases}.ts"]
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
+        "!test/**/{filing,going-on,placing,sending}.{test,cases}.ts"
+      ]
     },
     "test:placing": {
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{declared,docket,expunging,filing,going-on,orders,owing,sending,shapes,starting,suggesting,told}.{test,cases}.ts"
       ]
@@ -17,6 +22,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{declared,docket,expunging,going-on,orders,owing,placing,sending,shapes,starting,suggesting,told}.{test,cases}.ts"
       ]
@@ -25,6 +31,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{declared,docket,expunging,filing,orders,owing,placing,sending,shapes,starting,suggesting,told}.{test,cases}.ts"
       ]
@@ -33,6 +40,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{declared,docket,expunging,filing,going-on,orders,owing,placing,shapes,starting,suggesting,told}.{test,cases}.ts"
       ]

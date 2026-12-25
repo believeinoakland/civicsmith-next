@@ -82,10 +82,8 @@ import {
   aiAccounts,
   aiAccountsAccountLimitPer,
   aiAccountsAccountOwnerKind,
-  aiAccountsAiAttentionAbout,
   aiAccountsAiChangeWhat,
   aiAccountsConnectionGivenWay,
-  aiAccountsMovedFromWhy,
 } from "./slice-ai-accounts.ts";
 import {
   aiCatalog,
@@ -104,6 +102,7 @@ import {
   aiCatalogRemoveOwnAiAtGateway,
   aiCatalogUnmet,
 } from "./slice-ai-catalog.ts";
+import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.ts";
 import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
@@ -294,8 +293,9 @@ export const VOCABULARIES = {
   "ai-accounts.account-limit.per": aiAccountsAccountLimitPer,
   "ai-accounts.connection-given.way": aiAccountsConnectionGivenWay,
   "ai-accounts.ai-change.what": aiAccountsAiChangeWhat,
-  "ai-accounts.ai-attention.about": aiAccountsAiAttentionAbout,
-  "ai-accounts.moved-from.why": aiAccountsMovedFromWhy,
+  "ai-use": aiUse,
+  "ai-use.ai-attention.about": aiUseAiAttentionAbout,
+  "ai-use.moved-from.why": aiUseMovedFromWhy,
   bias,
   "bias.policy-sentence.why": biasPolicySentenceWhy,
   "bias.adoption.pins": biasAdoptionPins,

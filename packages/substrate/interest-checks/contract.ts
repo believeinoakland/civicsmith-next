@@ -1,9 +1,8 @@
 // The contract of `substrate/interest-checks`: conditions set out as data over the lines, events and money facts the
 // record already holds, run by the machine on its own, which may raise a question about an interest. It holds the
-// checks and their versions, whether each is switched on for a project, the false-alarm rate each was measured at, and
-// what they noticed, whom they counted and where a run did not read everything. What a check raises reaches members
-// only as "Noticed", a hypothesis and never a verdict on a person, and is held here, never on the person. Nothing is
-// fetched. A line is read from `substrate/organisations`, an event from `substrate/time`, a money fact from
+// checks and their versions, whether each is switched on for a project, the false-alarm rate each was measured at, what
+// they noticed and whom they counted. What a check raises reaches members only as "Noticed", a hypothesis and never a
+// verdict on a person, and is held here, never on the person. Nothing is fetched. A line is read from `substrate/organisations`, an event from `substrate/time`, a money fact from
 // `substrate/money`, each as the call asked for may see it; a member's declared tie and the link from a source to a
 // person never reach a check, a count or a refusal here. Team-wide, in the meaning scope; the switches are rows keyed
 // by project.
@@ -21,7 +20,7 @@ import type {
   PackageDeclaration,
   PackageStore,
 } from "@civicsmith/kernel-store";
-import type { Entities, EntityId, Page, PositionMalformed } from "@civicsmith/substrate-entities";
+import type { Entities, Page, PositionMalformed } from "@civicsmith/substrate-entities";
 import type { ContributeReader, Money, MoneyKind, PositionReader } from "@civicsmith/substrate-money";
 import type {
   ArgumentsMalformed,
@@ -75,8 +74,7 @@ export const INTEREST_CHECKS_PACKAGE: PackageDeclaration<MeaningScope> = INTERES
 export const INTEREST_CHECKS_READINGS: OwnerReadings = INTEREST_CHECKS_READINGSImpl;
 
 /** The kinds of record this package holds, each with its export class: checks with their switches and gates, and
- *  their results with whom they counted and whom they did not read whole, to administrators alone. Read by the slice
- *  that exports or shares a pack. */
+ *  their results with whom they counted, to administrators alone. Read by the slice that exports or shares a pack. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 export const CHECK_EXPORT_CLASSES: Readonly<Record<"interest_check" | "check_result", ExportClass>> =
   CHECK_EXPORT_CLASSESImpl;
@@ -106,12 +104,14 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what this package is given; registers the consumer `interest-checks` with `kernel/scheduler` (it evaluates
  *  the checks over what the record already holds, fetching nothing, and holds their results, idempotently), a pass
- *  that works within its budget at a firing and resumes where it stopped at the next, due again at once when lines or
- *  sectors changed since the last began, and at intervals besides, since events and money facts say nothing here of a
- *  change; provides every op below; and returns the handle, or refuses. Called once, at startup, after
+ *  that reads all that the record holds of whomever a check leads to, however much, so that what a call may not see
+ *  never leaves unchecked what it may; that works within its budget at a firing and resumes where it stopped at the
+ *  next, however far through one person; and that is due again at once when lines or sectors changed since the last
+ *  began, and at intervals besides, since events and money facts say nothing here of a change; provides every op below; and returns the handle, or refuses. Called once, at startup, after
  *  `substrate/organisations`' `startOrganisations`. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:v36r0q — The machine runs interest checks on its own over what the record already holds, and fetches nothing
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const startInterestChecks: (
   start: InterestChecksStart,
 ) => Outcome<
@@ -197,15 +197,6 @@ export type CheckNoticed = {
   readonly found: Instant;
 };
 
-/** A check version whose last completed run did not read everything the record holds: the entities of whom it read the
- *  first 500 lines, events or money facts at one end and not the rest, so that what rests on the rest was not checked.
- *  An entity is named only where the call itself may see more than 500, and what led the check to it, since to anyone
- *  else it would tell of what they may not see. */
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-// canon:8ghvb1 — Undetermined is a first-class answer
-// canon:m3nb22 — A count is a disclosure
-export type CheckCut = { readonly check: CheckId; readonly version: number; readonly of: readonly EntityId[] };
-
 /** No check has that id, or that version. */
 export type CheckUnknown = "check_unknown";
 
@@ -280,13 +271,12 @@ export const interestChecks: Op<Record<never, never>, readonly InterestCheck[], 
  *  noticed: only from a version whose gate is recorded, only where the call may see every input cited and each sector
  *  asked is the one that governs by the acts it sees, never from members' declared ties or source links. The position
  *  is the last result's key: it tells what that result does, counts nothing withheld, and names nothing the call may
- *  not see, as what else its events were found to say. Every page says of whom the checks shown did not read all that
- *  is held (`cut`), whether or not they noticed anything. */
+ *  not see, as what else its events were found to say. */
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
 export const checkResults: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
-  Page<CheckNoticed> & { readonly cut: readonly CheckCut[] },
+  Page<CheckNoticed>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = checkResultsImpl;

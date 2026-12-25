@@ -23,11 +23,15 @@ export function linesConcerning(
   entity: Id<string>,
   kinds: readonly LineKind[],
   direction: "from" | "to" | "both",
+  after: string | null,
   limit: number,
-): Outcome<LinesConcerning, "arguments_malformed"> {
+): Outcome<LinesConcerning, "arguments_malformed" | "position_malformed"> {
   const state = OrgState.of(organisations).serve();
   if (!isLimit(limit)) return refuse("arguments_malformed");
-  const { lines, more } = linesAt(state, ctx, entity, kinds, direction, false, limit);
+  const [last] = after === null ? [] : state.rows(sql`SELECT * FROM ${LINE} WHERE id = ${after}`);
+  if (after !== null && (last === undefined || lineView(state, ctx, last, "no ties") === null))
+    return refuse("position_malformed");
+  const { lines, more } = linesAt(state, ctx, entity, kinds, direction, false, limit, Number(last?.seq ?? 0));
   return accept({ lines: lines.map(bare), more });
 }
 

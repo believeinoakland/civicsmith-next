@@ -227,7 +227,7 @@
       "path": "packages/slice/ai-catalog/test"
     },
     {
-      "path": "packages/slice/ai-use"
+      "path": "packages/slice/ai-use/test"
     },
     {
       "path": "packages/dist/ai-list/test"

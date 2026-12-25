@@ -364,6 +364,18 @@ export async function identityOfRun(
   return accept(clusterOf(state, ctx, person.id));
 }
 
+/** The offices and bodies a person's standing posts lead to, by every one the call may see. */
+function postsOf(state: PeopleState, ctx: CallContext, person: EntityId): readonly string[] {
+  const posts: string[] = [];
+  for (let after: string | null = null; ; ) {
+    const read = linesConcerning(state.organisations, ctx, person, ["holds"], "from", after, 1000);
+    const { lines, more } = must(read, "a person's posts");
+    posts.push(...lines.map((line) => line.to.entity));
+    after = lines.at(-1)?.id ?? null;
+    if (!more || after === null) return posts;
+  }
+}
+
 /** The records that may be the same person: those sharing a name (the label or an alias) or an identifier with this
  *  one, each explained field by field (identifiers, names, posts, dates) and with the letter a claim on that ground
  *  would earn, never a probability; reached through no relation, and writing nothing. */
@@ -394,15 +406,13 @@ export async function samePersonCandidatesRun(
     });
     if (held.ok && held.value.found === "entity" && held.value.entity !== person.id) found.add(held.value.entity);
   }
-  const posts = (id: EntityId) =>
-    must(linesConcerning(state.organisations, ctx, id, ["holds"], "from", 500), "a person's posts").lines.map(
-      (line) => line.to.entity as string,
-    );
   const dated = (id: EntityId) =>
     factsOfPerson(state, ctx, id)
       .filter((fact) => fact.withdrawn === null && (fact.kind === "birth" || fact.kind === "death"))
       .map((fact) => `${fact.kind} ${fact.value}`);
   const out: Candidate[] = [];
+  const posts = postsOf(state, ctx, person.id);
+  const held = new Set(posts);
   for (const id of [...found].sort()) {
     if (out.length === limit) break;
     const other = personOf(state, ctx, id);
@@ -411,14 +421,15 @@ export async function samePersonCandidatesRun(
     const names = (one: typeof person) => [one.label, ...one.aliases];
     const sharedIds = ids(person).filter((x) => ids(other).includes(x));
     const sharedNames = names(person).some((x) => names(other).includes(x));
-    const sharedPosts = posts(person.id).filter((x) => posts(other.id).includes(x));
+    const theirs = postsOf(state, ctx, other.id);
+    const sharedPost = theirs.some((x) => held.has(x));
     const fields = [
       { field: "identifiers", here: ids(person).join(", "), there: ids(other).join(", ") },
       { field: "names", here: names(person).join(", "), there: names(other).join(", ") },
-      { field: "posts", here: posts(person.id).join(", "), there: posts(other.id).join(", ") },
+      { field: "posts", here: posts.join(", "), there: theirs.join(", ") },
       { field: "dates", here: dated(person.id).join(", "), there: dated(other.id).join(", ") },
     ];
-    const earns = sharedIds.length > 0 ? "A" : sharedNames && sharedPosts.length > 0 ? "B" : sharedNames ? "C" : "D";
+    const earns = sharedIds.length > 0 ? "A" : sharedNames && sharedPost ? "B" : sharedNames ? "C" : "D";
     out.push({ person: other.id, fields, earns: connection(earns) });
   }
   return accept(out);

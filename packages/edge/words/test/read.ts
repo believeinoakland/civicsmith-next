@@ -148,12 +148,12 @@ export const READ_AS: Readonly<
   "kernel/work": {
     refusal: ["ArgumentsMalformed", "DraftMarkMalformed", "OwnWordsRequired", "RouteAbsent"],
   },
-  "slice/ai-accounts": {
-    "ai-accounts": ["UseAsked"],
-  },
   "slice/ai-catalog": {
     "ai-accounts.account-owner.kind": ["SettingsOwner"],
     refusal: ["PlanUnknown"],
+  },
+  "slice/ai-use": {
+    "ai-accounts": ["UseAsked"],
   },
   "slice/basis": {
     basis: ["SetReading"],

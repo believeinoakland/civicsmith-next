@@ -35,7 +35,7 @@ export async function personAtRun(
   const at = readDate(state, args.value.at);
   if (at === null) return refuse("date_malformed");
   const read = must(
-    linesConcerning(state.organisations, ctx, person.id, POSTS, "from", FANOUT),
+    linesConcerning(state.organisations, ctx, person.id, POSTS, "from", null, FANOUT),
     "a person's posts and memberships",
   );
   const lines = read.lines.filter((line) => standsAt(line.valid, at) === "in");
