@@ -42,11 +42,13 @@ export function seenNow(call: Call, ids: readonly Id<string>[]): ReadonlyMap<str
 }
 
 /** What tells whether a passage's words are the ones they were: a word the store's secret alone gives of them; `null`
- *  where they can't be read now. An observation's never change. */
+ *  where they can't be read now, or nobody read what stands there, so that nothing says whether it holds any. An
+ *  observation's never change. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 export function passageStamp(call: Call, document: Id<string>, place: Extent): string | null {
   if (!isDocumentId(document)) return "own";
   const read = passageText(call.state.given.text, call.ctx, document, place);
-  if (!read.ok) return null;
+  if (!read.ok || read.value.read === "not_read") return null;
   return markOf(call.state.secret(), "passage", JSON.stringify(read.value.parts.map(({ text }) => text)));
 }
 

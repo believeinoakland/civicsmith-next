@@ -7,6 +7,7 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { Bound } from "@civicsmith/slice-basis";
 import type { AttestationId, AttestationShown, ContentShown, ContentStanding, Withdrawn } from "../contract.ts";
 import { capOf, chainFrom, chainShown } from "./chains.ts";
+import { isReadInPart } from "./content.ts";
 import type { Piece, Rests } from "./pieces.ts";
 import { asText, keyOf } from "./places.ts";
 import type { ContentState } from "./state.ts";
@@ -182,6 +183,7 @@ export function shownPiece(
     citedAs: citedAs(place),
     part,
     hidden,
+    readInPart: isReadInPart(viewer, piece),
     wordsWider: wider,
     chain: chainShown(chainFrom(piece.chain)),
     how,

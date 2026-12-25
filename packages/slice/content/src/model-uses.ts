@@ -15,7 +15,7 @@ const use = (purpose: string, args: string, fields: Readonly<Record<string, Argu
 });
 
 export const READ_CONTENT_USE = use(
-  "Reads one marked passage: what part of which document it is, its words as they stood when it was marked, how its text was made, and what a citation of it may claim. Stretches marked machineRead were read from a picture, or drafted by a machine, and may be wrong; wordsWider says that the words are of more than the place, so that some may stand outside it; those that say envelope are not the document's own text.",
+  "Reads one marked passage: what part of which document it is, its words as they stood when it was marked, how its text was made, and what a citation of it may claim. Stretches marked machineRead were read from a picture, or drafted by a machine, and may be wrong; wordsWider says that the words are of more than the place, so that some may stand outside it; readInPart says that more stands at the place than was read, or may, so that what the words leave out is not known; those that say envelope are not the document's own text.",
   "Which passage.",
   { document, address: text("The passage's address, as an earlier read answered it.") },
 );

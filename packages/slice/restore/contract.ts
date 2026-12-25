@@ -4,6 +4,11 @@
 // its fingerprint to be the page that was checked. Its files are held as they arrive, each under the digest of its
 // bytes, and nothing names one until the rows are written. Every step is a small call, and a broken connection, or a
 // restart, goes on from where it stood. Its own tables live in the head.
+//
+// A complete copy brings what is held of sources too, locked, in the parts that `intake/source-parts` made of it. Their
+// pages are given twice as every page is: to be checked, and none is kept; and, once the whole copy is found good, to
+// be kept there, sealed. So a copy that is refused, or given up for another, leaves none of them behind. Nobody can
+// open a part here: its member does, in the new Civicsmith, then or later.
 
 import type { SourceParts } from "@civicsmith/intake-source-parts";
 import type {
@@ -38,6 +43,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   ArgumentsMalformed,
+  CopySigned,
   ExportCounts,
   ExportedFiles,
   ExportId,
@@ -56,6 +62,7 @@ import type {
   ReadingsRegistered,
   ReasonMalformed,
   SlotClosed,
+  SourcePageAltered,
   TeamCopyKind,
 } from "@civicsmith/slice-export";
 import {
@@ -66,6 +73,7 @@ import {
 import {
   beginRestoration as beginRestorationImpl,
   checkPage as checkPageImpl,
+  checkSourcePage as checkSourcePageImpl,
   completeRestoration as completeRestorationImpl,
   filesWanted as filesWantedImpl,
   firstInChoices as firstInChoicesImpl,
@@ -79,6 +87,7 @@ import {
   restorationLog as restorationLogImpl,
   restorationProgress as restorationProgressImpl,
   writePage as writePageImpl,
+  writeSourcePage as writeSourcePageImpl,
 } from "./src/declare.ts";
 import { FIRST_IN_NAMED as FIRST_IN_NAMEDImpl, RESTORE_ITEMS as RESTORE_ITEMSImpl } from "./src/items.ts";
 import { startRestore as startRestoreImpl } from "./src/start.ts";
@@ -106,7 +115,8 @@ export type Restoring = Branded<object, "Restoring">;
 /** What restore is given at startup: its store handle and ops hold; the one writer of every declared table, which the
  *  composition root names it for (`nameRestorer`); its hold on the catalog of items, bound with `RESTORE_ITEMS`; the
  *  team's captured, published and imported files; what lets the first administrator in (`firstEntry`); the handle of
- *  `intake/source-parts`, which is told of each copy put back; and the clock. */
+ *  `intake/source-parts`, which is told of each copy put back and keeps the parts of a complete one closed; and the
+ *  clock. */
 export type RestoreStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -193,8 +203,8 @@ export type RangeOther = "range_other";
 /** A table as a copy states it, or as this Civicsmith declares it. */
 export type TableAt = { readonly scope: Scope; readonly owner: PackageName; readonly table: string };
 
-/** Why a table of a copy cannot be put back here: it carries rows, and this Civicsmith keeps no such table; its rows are
- *  of a later release's shape; it says it is rebuilt from others, and here nothing rebuilds it; its rows leave only
+/** Why a table of a copy cannot be put back here: it carries rows, or a complete copy has it in its parts, and this
+ *  Civicsmith keeps no such table; its rows are of a later release's shape; it says it is rebuilt from others, and here nothing rebuilds it; its rows leave only
  *  locked here (`leaves_locked`), and the copy states that it carries them open, or what they are rebuilt from, so that
  *  none of them, and no marker of one, is taken from it (`table_only_locked`); or the copy states it twice. A copy that
  *  a later release took waits for this one to be updated. */
@@ -203,21 +213,25 @@ export type TableAt = { readonly scope: Scope; readonly owner: PackageName; read
 export type Misfit = "table_unknown" | "table_newer" | "table_not_rebuilt" | "table_only_locked" | "table_repeated";
 
 /** Why a table comes back empty: its rows never leave the team, in any copy, so what it held is to be entered again; or
- *  they are a source's (`only_locked`), which leave only in a complete copy, and there locked, so that the copy put back
- *  holds none of them that can be read; or the copy does not state it, as one an earlier release took does not state a
- *  table added since; or the copy withheld its rows, stating that they stay out
- *  of it, though here they travel: an earlier release may have kept them back, or whoever made the copy left them out,
- *  and nothing here can tell which. `in_part` is a table whose rows never leave and that does not come back empty: its
+ *  they are a source's, which leave only in a complete copy, and there locked: a reduced one holds none of them
+ *  (`only_locked`), and those of a complete one are kept closed here, whatever of them was locked, until the members
+ *  who may see them open their parts (`kept_closed`); or the copy does not state it, as one an earlier release took
+ *  does not state a table added since; or the copy withheld its rows, stating that they stay out of it, though here
+ *  they travel: an earlier release may have kept them back, or whoever made the copy left them out, and nothing here
+ *  can tell which. `in_part` is a table whose rows never leave and that does not come back empty: its
  *  owner gives it again those of its rows that stand in a table that travels too (`OwnerRebuild.inPart`), as leads that
  *  were shared, and the rest is lost. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-export type NotCarried = "never_leaves" | "only_locked" | "in_part" | "unstated" | "withheld";
+export type NotCarried = "never_leaves" | "only_locked" | "kept_closed" | "in_part" | "unstated" | "withheld";
 
 /** What a copy is, and what putting it back would bring: the export it is, its kind, the team that made it, when it was begun and
  *  its manifest made, and how much it carries; the tables that cannot be put back, any of which stops it; and the
  *  tables that would come back empty, or in part; and what the copy says it leaves out of what members wrote, which each
- *  of them alone can have kept, `null` for a copy made before exports said it. */
+ *  of them alone can have kept, `null` for a copy made before exports said it; what it leaves out by its kind
+ *  (`lacksOf` of `slice/export`); and what was signed for a complete one, as its manifest states it, `null` for a
+ *  reduced one. Until the copy is judged nobody has checked that signature, and no copy can prove by itself whose key
+ *  it is by, or that it was given for this copy. */
 // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
@@ -232,6 +246,8 @@ export type CopyRead = {
   readonly misfits: readonly (TableAt & { readonly why: Misfit })[];
   readonly empty: readonly (TableAt & { readonly why: NotCarried })[];
   readonly leftOut: readonly LeftOutStated[] | null;
+  readonly lacks: readonly string[];
+  readonly signed: CopySigned | null;
 };
 
 /** Takes a copy's manifest as its canonical JSON text, and answers what putting the copy back would bring, so that
@@ -317,6 +333,24 @@ export const checkPage: Op<
   "authored"
 > = checkPageImpl;
 
+/** A page of a complete copy's parts as it is given: its part and its number in it, each from 0, and its bytes, sealed,
+ *  in base64. */
+export type SourcePageGiven = { readonly part: number; readonly page: number; readonly body: string };
+
+/** Takes the next page of a complete copy's parts, checks its bytes against its entry in the manifest, and answers how
+ *  many of all the parts' pages are had. The page is not kept. They are given in the order of the parts and then of the
+ *  pages; one given again is answered alike, and one that is not the page listed is refused and may be given again.
+ *  What is in it nobody here can tell. A reduced copy lists none. */
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export const checkSourcePage: Op<
+  SourcePageGiven,
+  { readonly had: number },
+  ArgumentsMalformed | RestorationUnbegun | StepOther | Unlisted | PageOutOfOrder | SourcePageAltered,
+  "authored"
+> = checkSourcePageImpl;
+
 /** Takes a file the manifest lists as held whole, an offset and the bytes from there in base64, holds the file under its
  *  digest once its last range is had, and answers the offset to give next, or `null` when it is held. Ranges are given
  *  in order from 0; a file of no bytes is given as one empty range. Bytes that are not the file's are refused, and it is
@@ -364,7 +398,8 @@ export const filesWanted: Op<
  *  declared here is not stated as declared, the verdict says that the tables were not checked (`tables_unknown`). And
  *  rows of a table that is rebuilt here from others are not put back, so with no reading they are not read, and then no
  *  file is said to be named by no row. A file is judged by the digest it was
- *  held under, and one held in parts by its parts read in order. A copy not verified is `refused`, and no row of it is
+ *  held under, and one held in parts by its parts read in order. Of a complete copy the signature is checked here too.
+ *  A copy not verified is `refused`, and no row of it is
  *  ever written: what is at fault is mended in the copy, and the restoration begun again. One verified, with remarks or
  *  without, is ready to be written, and from then on the new copy takes no other. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
@@ -402,12 +437,25 @@ export const writePage: Op<
   "authored"
 > = writePageImpl;
 
+/** Takes the next page of a complete copy's parts once more, and has it kept, sealed, by `intake/source-parts`; and
+ *  answers how many of all the parts' pages are kept. Only a page the verified manifest fingerprints is, and one given
+ *  again is answered alike. */
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+// canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
+export const writeSourcePage: Op<
+  SourcePageGiven,
+  { readonly had: number },
+  ArgumentsMalformed | RestorationUnbegun | StepOther | Unlisted | PageOutOfOrder | SourcePageAltered,
+  "authored"
+> = writeSourcePageImpl;
+
 /** Takes nothing, and completes the restoration once every page is written, as much as one call may; it is called until
  *  it answers when it was completed. It finds whether anything else wrote in the copy while its rows were written,
  *  brings rows of an earlier release forward, and has every owner rebuild what is rebuilt, each after the packages it
  *  rebuilds from. Every id the copy carries is in the ledger, and sequential ids go on past every number the old copy
  *  issued, so none is issued a second time. Before it is completed, `intake/source-parts` is told of the copy, so that
- *  members can be warned of what may be missing (`sourcePartStanding`). It writes the log's entry last. A copy it finds
+ *  members can be warned of what may be missing (`sourcePartStanding`); a complete copy's parts, every page of which is
+ *  kept by then, are closed from that on. It writes the log's entry last. A copy it finds
  *  disturbed, or whose rows cannot be brought forward, is never completed: it is discarded, and another made. Asked
  *  again once completed, it answers the same. */
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
@@ -431,7 +479,9 @@ export type RestoreStep = "parts" | "copy" | "judged" | "refused" | "written" | 
 /** Takes nothing, and answers how far the restoration has come, so that a broken connection goes on where it stopped:
  *  the manifest's fingerprint; how many of its parts are had; for each table whose rows the copy carries, and each
  *  scope's markers (`owner` and `table` both `null`), how many pages it has, how many are checked and how many written;
- *  how many files are to be given and how many of those are held; and the verdict, once there is one. */
+ *  how many files are to be given and how many of those are held; of a complete copy, how many pages its parts have in
+ *  all, how many of them are checked and how many kept, and `null` for a reduced one; and the verdict, once there is
+ *  one. */
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
 export const restorationProgress: Op<
   Record<never, never>,
@@ -449,6 +499,7 @@ export const restorationProgress: Op<
       readonly written: number;
     }[];
     readonly files: { readonly of: number; readonly held: number };
+    readonly sources: { readonly of: number; readonly checked: number; readonly written: number } | null;
     readonly verdict: ExportVerdict | null;
     readonly completed: Instant | null;
   },
@@ -532,7 +583,8 @@ export const LOG_LISTED: 200 = LOG_LISTEDImpl;
 /** One restoration as administrators read it: the export put back, the kind of its copy, when, the operator it is recorded as and the reason;
  *  the manifest's fingerprint, and whether the one given was known from elsewhere, so that this is the copy the team
  *  took; what it carried; how many remarks the check made; and the tables that came back empty, what they held being to
- *  be entered again. */
+ *  be entered again, but for those of a complete copy's parts, which their members open. Who signed for a complete
+ *  copy, the log of exports tells, which came with it. */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export type RestorationEntry = {
   readonly export: ExportId;

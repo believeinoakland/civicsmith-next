@@ -58,10 +58,24 @@ export const LET_IN = table(
 
 /** The one restoration of this copy: its manifest's text, whether that states every table as this Civicsmith declares
  *  it, how many parts of it are had, the step it is at and how far that has come (JSON, or `NULL`); what the parts had count (JSON); whether some row was not read, so that what it
- *  names is not known; and the verdict (JSON) once there is one. */
-export const RUN = table("run", WORKING, (t) => [
-  sql`CREATE TABLE ${t} (only INTEGER PRIMARY KEY CHECK (only = 1), manifest TEXT NOT NULL, fingerprint TEXT NOT NULL, known INTEGER NOT NULL, alike INTEGER NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, step TEXT NOT NULL, had INTEGER NOT NULL, at TEXT, counted TEXT NOT NULL, blind INTEGER NOT NULL, verdict TEXT, completed TEXT)`,
-]);
+ *  names is not known; the verdict (JSON) once there is one; and how many pages of a complete copy's parts are
+ *  checked and kept, which are given in one order, so that nothing more is noted of them. */
+export const RUN = table(
+  "run",
+  WORKING,
+  (t) => [
+    sql`CREATE TABLE ${t} (only INTEGER PRIMARY KEY CHECK (only = 1), manifest TEXT NOT NULL, fingerprint TEXT NOT NULL, known INTEGER NOT NULL, alike INTEGER NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, step TEXT NOT NULL, had INTEGER NOT NULL, at TEXT, counted TEXT NOT NULL, blind INTEGER NOT NULL, verdict TEXT, completed TEXT)`,
+  ],
+  [
+    {
+      step: 2,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN sources_checked INTEGER NOT NULL DEFAULT 0`,
+        sql`ALTER TABLE ${t} ADD COLUMN sources_written INTEGER NOT NULL DEFAULT 0`,
+      ],
+    },
+  ],
+);
 
 /** Each table whose rows the copy carries, and each scope's markers (`owner` and `name` empty): how many pages it has,
  *  how many were checked and written, the mark of the last row checked, and whether it is put back here at all. */
@@ -69,9 +83,16 @@ export const PARTS = table("part", WORKING, (t) => [
   sql`CREATE TABLE ${t} (scope TEXT NOT NULL, owner TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL, pages INTEGER NOT NULL, checked INTEGER NOT NULL, written INTEGER NOT NULL, last TEXT, passed INTEGER NOT NULL, PRIMARY KEY (scope, owner, name))`,
 ]);
 
-/** Each page the manifest lists, by its place, with its entry as JSON. */
+/** Each page the manifest lists, by its place, with its entry as JSON */
 export const PAGES = table("page", WORKING, (t) => [
   sql`CREATE TABLE ${t} (scope TEXT NOT NULL, owner TEXT NOT NULL, name TEXT NOT NULL, page INTEGER NOT NULL, entry TEXT NOT NULL, PRIMARY KEY (scope, owner, name, page))`,
+]);
+
+/** Each page of a complete copy's parts that the manifest lists, by its place, with its size and fingerprint; and whether
+ *  it was found to stand where it shouldn't. */
+export const SOURCES = table("source_page", WORKING, (t) => [
+  sql`CREATE TABLE ${t} (part INTEGER NOT NULL, page INTEGER NOT NULL, size INTEGER NOT NULL, fingerprint TEXT NOT NULL, faulted INTEGER NOT NULL, PRIMARY KEY (part, page))`,
+  sql`CREATE INDEX ${t}_sound ON ${t} (part, page) WHERE faulted = 0`,
 ]);
 
 /** Each file the manifest lists, or a row names: how it was held and its size; where it is to be given next, and the
@@ -114,13 +135,28 @@ export const GONE = table("gone", WORKING, (t) => [
   sql`CREATE TABLE ${t} (scope TEXT NOT NULL, item TEXT NOT NULL, PRIMARY KEY (scope, item))`,
 ]);
 
-/** What the check has found so far, in the order found: a fault of the copy or a remark, by its code and place. */
-export const FOUND = table("found", WORKING, (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, fault INTEGER NOT NULL, code TEXT NOT NULL, place TEXT NOT NULL)`,
-]);
+/** What the check has found so far, in the order found: a fault of the copy or a remark, by its code and place; and how
+ *  many it stands for, itself among them, where too many are alike to be noted each. */
+export const FOUND = table(
+  "found",
+  WORKING,
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, fault INTEGER NOT NULL, code TEXT NOT NULL, place TEXT NOT NULL)`,
+  ],
+  [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN times INTEGER NOT NULL DEFAULT 1`] }],
+);
 
 /** The tables a restoration's check is noted in. */
-export const NOTES: readonly TableDeclaration[] = Object.freeze([PAGES, FILES, TEXTS, WHOLES, HISTORY, GONE, FOUND]);
+export const NOTES: readonly TableDeclaration[] = Object.freeze([
+  PAGES,
+  SOURCES,
+  FILES,
+  TEXTS,
+  WHOLES,
+  HISTORY,
+  GONE,
+  FOUND,
+]);
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LOG,

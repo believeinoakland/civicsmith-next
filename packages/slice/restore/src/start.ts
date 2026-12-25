@@ -18,6 +18,7 @@ import { beginRestorationRun, givePartRun, readCopyRun } from "./begin.ts";
 import {
   beginRestoration,
   checkPage,
+  checkSourcePage,
   completeRestoration,
   filesWanted,
   firstInChoices,
@@ -31,6 +32,7 @@ import {
   restorationLog,
   restorationProgress,
   writePage,
+  writeSourcePage,
 } from "./declare.ts";
 import { filesWantedRun, giveFileRun } from "./files.ts";
 import { producerOf } from "./items.ts";
@@ -38,6 +40,7 @@ import { judgeCopyRun } from "./judge.ts";
 import { firstInChoicesRun, letFirstInRun, letInNoticesRun } from "./let-in.ts";
 import { accept, must } from "./outcome.ts";
 import { checkPageRun } from "./pages.ts";
+import { checkSourcePageRun, writeSourcePageRun } from "./source-pages.ts";
 import { RestoreState } from "./state.ts";
 import { completeRestorationRun, restorationLogRun, restorationProgressRun, writePageRun } from "./write.ts";
 
@@ -68,10 +71,12 @@ export function startRestore(start: RestoreStart): Outcome<Restoring, OpNotOwned
     provide(beginRestoration, (ctx, args) => beginRestorationRun(state, ctx, args)),
     provide(givePart, (ctx, args) => givePartRun(state, ctx, args)),
     provide(checkPage, (ctx, args) => checkPageRun(state, ctx, args)),
+    provide(checkSourcePage, (ctx, args) => checkSourcePageRun(state, ctx, args)),
     provide(giveFile, (ctx, args) => giveFileRun(state, ctx, args)),
     provide(filesWanted, () => filesWantedRun(state)),
     provide(judgeCopy, (ctx) => judgeCopyRun(state, ctx)),
     provide(writePage, (ctx, args) => writePageRun(state, ctx, args)),
+    provide(writeSourcePage, (ctx, args) => writeSourcePageRun(state, ctx, args)),
     provide(completeRestoration, (ctx) => completeRestorationRun(state, ctx)),
     provide(letFirstIn, (ctx, args) => letFirstInRun(state, ctx, args)),
     provide(firstInChoices, () => firstInChoicesRun(state)),

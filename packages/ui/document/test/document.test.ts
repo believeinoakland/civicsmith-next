@@ -15,6 +15,7 @@ import * as text from "@civicsmith/intake-text";
 import * as withholding from "@civicsmith/intake-withholding";
 import * as authority from "@civicsmith/kernel-authority";
 import * as provenance from "@civicsmith/kernel-provenance";
+import * as aiCatalog from "@civicsmith/slice-ai-catalog";
 import * as aiUse from "@civicsmith/slice-ai-use";
 import * as citing from "@civicsmith/slice-citing";
 import * as content from "@civicsmith/slice-content";
@@ -157,6 +158,7 @@ test("each op is asked for by its own name", () => {
     ...withholding,
     ...gathering,
     ...attestations,
+    ...aiCatalog,
     ...aiUse,
     ...renditions,
     ...contradictionActs,

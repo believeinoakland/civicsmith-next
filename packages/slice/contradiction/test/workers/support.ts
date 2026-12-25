@@ -94,9 +94,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     if (clock.now() < until) clock.advance(until - clock.now());
   }
 
-  /** A text a member brought in, scanned and read. */
-  async function read(text: string, given: Partial<FileStated> = {}, who: CallerName = "ann"): Promise<Id<string>> {
-    const body = bytesOf(text);
+  /** A file a member brought in, scanned and read. */
+  async function read(
+    file: string | Uint8Array,
+    given: Partial<FileStated> = {},
+    who: CallerName = "ann",
+  ): Promise<Id<string>> {
+    const body = typeof file === "string" ? bytesOf(file) : file;
     const { upload } = await done(who, beginUpload, { ...stated(body), ...given });
     await done(who, putUploadPart, { upload, index: 0, bytes: body });
     const { document } = await done(who, finishUpload, { upload });
@@ -159,13 +163,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         ...more,
       })
     ).fact;
-  /** A law whose text is a document's first paragraph, with one portion of it held, answered as a side. */
-  async function law(document: string, path = "1") {
+  /** A law whose text stands at a place of a document, its first paragraph where none is given, with one portion of it
+   *  held, answered as a side. */
+  async function law(document: string, path = "1", extent: JsonValue = PARA(0)) {
     const { id: norm } = await done("ann", declareNorm, {
       citation: "P.E.B.L. § 12",
       kind: "ordinance",
       issuer: { name: "Port Ellery Selectboard" },
-      held: { state: "text", text: [{ document, extent: PARA(0) }] },
+      held: { state: "text", text: [{ document, extent }] },
       copy: { declared: "official", saysOfItself: [], currentThrough: null },
       period: { start: { stated: false }, end: { stated: false } },
       basis: null,
@@ -175,7 +180,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       restrictedTo: null,
       detail: null,
     } as never);
-    await done("ann", holdPortion, { norm, path, passage: { document, extent: PARA(0) }, requires: [] });
+    await done("ann", holdPortion, { norm, path, passage: { document, extent }, requires: [] });
     return { rule: { norm: String(norm), portion: path } } as const;
   }
 
