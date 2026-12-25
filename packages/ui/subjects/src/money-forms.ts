@@ -329,8 +329,6 @@ export function startTrail({ memory, remember, go }: MoneyView, project: string 
   return form(
     note("screen.money.start-says"),
     field({ name, label: "screen.money.label", help: "screen.money.label-help", takes: "line", ownWords: true }),
-    // No op lists the trails begun outside a project, so whoever begins one there has to keep its address.
-    project === null ? note("screen.money.start-address") : null,
     layout(
       "acts",
       act(OPS.createSet, {
@@ -368,8 +366,7 @@ export const checksOn = (checks: Reading<readonly AmountCheck[]> | undefined): V
               words: strong(said(codeWord("money", one.check))),
               beneath:
                 "undetermined" in one
-                  ? // Why comes as bare text of the op's own, so what is said here holds for each of its reasons.
-                    [undetermined(said("screen.money.check-untold")), said(LEVELS.meaning)]
+                  ? [undetermined(said(codeWord("money", one.undetermined))), said(LEVELS.meaning)]
                   : one.noticed === null
                     ? [said("screen.money.check-nothing"), said(LEVELS.meaning)]
                     : [

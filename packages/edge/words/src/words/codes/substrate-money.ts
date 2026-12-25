@@ -23,6 +23,7 @@ type Met = Codes<
   | At<Money.AuthorityChain, "chains.cut">
   | Money.FundType
   | Money.AmountCheckName
+  | Money.AmountCheckUndetermined
   | At<Money.Population, "subject">
 >;
 
@@ -97,6 +98,23 @@ export const money = vocabulary<Met>()({
   change_orders_against_award: "Change orders against amount awarded",
   flow_signed_against_award: "Amount signed against amount awarded, over a whole flow",
   flow_amendments_against_award: "Amendments against amount awarded, over a whole flow",
+  no_threshold_stated: "because nobody has stated the share it is measured against",
+  no_paid_held: "because no payment is recorded",
+  no_committed_held: "because no amount committed is recorded",
+  no_signed_held: "because no signed amount is recorded",
+  no_award_held: "because no amount awarded is recorded",
+  no_change_order_held: "because no change order's amount is recorded",
+  concerning_events_cut: "because too many events are tied to it for all of them to be read",
+  period_undetermined: "because the period of one of the figures can't be told",
+  sum_mixed_kind: "because the figures to add up are different kinds of money",
+  sum_mixed_stage: "because the figures to add up are at different stages",
+  sum_mixed_basis: "because the figures to add up are kept by different accounting rules",
+  sum_mixed_currency: "because the figures to add up are in different currencies",
+  sum_mixed_period: "because the figures to add up are for different periods",
+  readings_overlap: "because the two amounts may be the same or not",
+  approximate_unsettled: "because one of the amounts is only approximate",
+  unit_mismatch: "because the two amounts are in different currencies",
+  figure_invalid: "because one of the amounts can't be read as a figure",
   fact: "Figures",
   set: "Sets of figures",
   contract: "Contracts",

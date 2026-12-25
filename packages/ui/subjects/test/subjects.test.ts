@@ -1264,11 +1264,19 @@ test("what was committed against what was paid is noticed at the level looked at
           check: "committed_against_paid",
           noticed: { derivation: "a", denominator: "b", level: "meaning", facts: [] },
         },
-        { check: "signed_against_award", undetermined: "no award" },
+        { check: "signed_against_award", undetermined: "no_award_held" },
       ]),
     },
   });
-  for (const key of ["level-meaning", "checks-ask"]) assert.ok(keys.includes(`screen.money.${key}`), key);
+  for (const key of ["screen.money.level-meaning", "screen.money.checks-ask", "money.no_award_held"])
+    assert.ok(keys.includes(key), key);
+});
+
+// canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
+test("a trail begun in no project is listed where no project is named", () => {
+  const one = { id: "MSR-1", label: "Sewer money", by: "ana", at: "2026-10-05T10:00:00.000Z", included: [] };
+  const { keys, text } = drawn(moneyTrail, { readings: { sets: yes(page({ ...one, purpose: "trail" })) } });
+  assert.ok(keys.includes("screen.money.trails-apart") && text.includes("Sewer money"));
 });
 
 test("whatever was the picture's center stays in it while its own figures are still read, or can't be", () => {
@@ -1389,7 +1397,10 @@ const rule = (more: object = {}, given: object = {}, memory: object = {}, readin
   drawn(standard, {
     subject: "STD-1",
     memory,
-    readings: { read: named({ norm: norm(more), portions: [], forces: [], whom: WHOM, ...given }), ...readings },
+    readings: {
+      read: named({ norm: norm(more), portions: [], forces: [], whom: WHOM, knownThrough: [], ...given }),
+      ...readings,
+    },
   });
 
 // canon:qczjb6 — What members read of a norm
@@ -1426,6 +1437,31 @@ test("whether it was in force on a day is said with its reason, and what can't b
   assert.ok(
     on("in_force", { covered: { start: { stated: false }, end: { stated: false } } }).includes("screen.standard.began"),
   );
+});
+
+// canon:zpzwpr — A member may record that a held version is known to be in force through a date
+test("each day a rule was recorded as still in force is listed with its source, and names the one an answer rests on", () => {
+  const known = (id: string, withdrawn: object | null) => ({
+    id,
+    norm: "STD-1",
+    through: "2026-10-01",
+    source: PASSAGE,
+    as: "stated",
+    by: "ana",
+    at: "2026-10-05T10:00:00.000Z",
+    reason: "checked that day",
+    placeUndetermined: [],
+    withdrawn,
+  });
+  const inForce = { given: { answer: "in_force", reason: { knownThrough: "NRF-1" }, version: "STD-1" }, more: {} };
+  const { keys, text } = rule(
+    {},
+    { knownThrough: [known("NRF-1", null), known("NRF-2", { reason: "wrong page" })] },
+    { day: "2026-09-08" },
+    { inForce: yes(inForce) },
+  );
+  assert.equal(keys.filter((key) => key === "screen.standard.known-through").length, 2);
+  assert.ok(text.includes("checked that day") && !keys.includes("screen.standard.known-later"));
 });
 
 // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration

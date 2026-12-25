@@ -97,7 +97,7 @@ export function stillInForce(view: StandardView, norm: string): View {
           if (chosen === null) return { missing: "screen.subject.source-needed" };
           return { norm, through: typed(name), source: chosen.passage, reason };
         },
-        then: ({ written: known }) => remember({ ...sent(memory, "through"), known }),
+        then: () => remember(sent(memory, "through")),
       }),
     ),
   );

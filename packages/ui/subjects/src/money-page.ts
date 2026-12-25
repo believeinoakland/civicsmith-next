@@ -104,7 +104,7 @@ export type Reads = {
   readonly facts?: Named<Page<MoneyFact>>;
   readonly entity?: Entity;
   readonly fund?: FundTypeRead;
-  /** The trails a project's members began in it; or, of a contract, the payments counted toward it. */
+  /** The trails begun in a project, or in none; or, of a contract, the payments counted toward it. */
   readonly sets?: Page<MoneySet>;
   readonly checks?: readonly AmountCheck[];
   /** The checks of the contract that the member chose, apart from those of the contract that the page is of. */

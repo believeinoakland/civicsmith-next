@@ -5564,9 +5564,6 @@ export const SCREEN_WORDS = {
   "screen.money.buys": { en: "What it pays for" },
   "screen.money.buys-help": { en: "In the words of the source." },
   "screen.money.check-nothing": { en: "Nothing noticed" },
-  "screen.money.check-untold": {
-    en: "because what your team has recorded doesn't settle it: an amount or a limit may be missing",
-  },
   "screen.money.checks": { en: "Committed against paid" },
   "screen.money.checks-ask": {
     en: "What is noticed is a question to look into. It says nothing about anybody's fault.",
@@ -5668,6 +5665,7 @@ export const SCREEN_WORDS = {
   "screen.money.no-money-moved": { en: "no money moved: this is a plan" },
   "screen.money.no-money-yet": { en: "no money moved at this stage" },
   "screen.money.no-trails": { en: "No money trail was started in this project yet." },
+  "screen.money.no-trails-apart": { en: "No money trail was started outside a project yet." },
   "screen.money.none": { en: "Your team's record holds no figure of this yet." },
   "screen.money.not-stated": { en: "The source doesn't say who." },
   "screen.money.not-yet": { en: "nobody has said yet" },
@@ -5729,9 +5727,6 @@ export const SCREEN_WORDS = {
   "screen.money.stage": { en: "How far had it gone?" },
   "screen.money.stage-needed": { en: "Say how far the money had gone." },
   "screen.money.start": { en: "Start a money trail" },
-  "screen.money.start-address": {
-    en: "Keep the address of its page. A trail that is started outside a project is in no list yet.",
-  },
   "screen.money.start-says": {
     en: "A trail gathers the figures that one question needs. You say why each belongs, or doesn't.",
   },
@@ -5747,6 +5742,7 @@ export const SCREEN_WORDS = {
     en: "There is no figure in this trail yet. Read one in, or bring in one that your team holds.",
   },
   "screen.money.trails": { en: "Money trails of this project" },
+  "screen.money.trails-apart": { en: "Money trails of no project" },
   "screen.money.unread": { en: "because it could not be read just now" },
   "screen.money.vouched": { en: "Vouched for by {members}" },
   "screen.money.withdrawn": { en: "withdrawn" },

@@ -181,8 +181,11 @@ const figures = (view: MoneyView, all: readonly Row[], picture: readonly Known[]
     figuresOn(view, null, all, "screen.money.none"),
   );
 
-/** The trails begun in a project, or the figures counted toward a contract, as rows that lead to each. */
-const setsOn = (view: MoneyView, none: "screen.money.no-trails" | "screen.money.no-attributions"): View =>
+/** The trails begun in a project or in none, or the figures counted toward a contract, as rows that lead to each. */
+const setsOn = (
+  view: MoneyView,
+  none: "screen.money.no-trails" | "screen.money.no-trails-apart" | "screen.money.no-attributions",
+): View =>
   state(
     atTimes(view.readings.sets) ?? { is: "waiting" },
     ({ items, next }) =>
@@ -212,7 +215,9 @@ function begin(view: MoneyView, project: string | null): View {
   const { memory, remember, readings, go } = view;
   return together(
     heading("screen.money.purpose", "screen.money.title", said("screen.money.says")),
-    project === null ? null : section("screen.money.trails", setsOn(view, "screen.money.no-trails")),
+    project === null
+      ? section("screen.money.trails-apart", setsOn(view, "screen.money.no-trails-apart"))
+      : section("screen.money.trails", setsOn(view, "screen.money.no-trails")),
     section("screen.money.start", startTrail(view, project)),
     section(
       "screen.money.look",
@@ -309,16 +314,15 @@ export const moneyTrail: Screen<Reads, Memory> = {
         facts: askMoneyOf(subject, after(turned)),
         fund: look(OPS.fundTypeOf, { fund: subject }),
       }),
-      ...(subject !== null &&
-        (isOf || isProject(subject)) && {
-          sets: look(OPS.setsOf, {
-            concerns: isOf ? subject : null,
-            focus: isOf ? null : subject,
-            purpose: isOf ? "attribution" : "trail",
-            after: null,
-            limit: TRAILS,
-          }),
+      ...((subject === null || isOf || isProject(subject)) && {
+        sets: look(OPS.setsOf, {
+          concerns: isOf ? subject : null,
+          focus: isOf ? null : subject,
+          purpose: isOf ? "attribution" : "trail",
+          after: null,
+          limit: TRAILS,
         }),
+      }),
       ...(isOf && { checks: look(OPS.contractChecks, { contract: subject }) }),
       ...(contract !== null && { chosenChecks: look(OPS.contractChecks, { contract }) }),
       ...(chain !== "" && {

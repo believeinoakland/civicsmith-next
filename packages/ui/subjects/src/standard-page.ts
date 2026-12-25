@@ -7,7 +7,7 @@ import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { EntityKind, Page } from "@civicsmith/substrate-entities";
 import type { HeldProposal, NormRead } from "@civicsmith/substrate-norm-binding";
-import type { InForceAnswer, KnownThrough, Norm, Relation } from "@civicsmith/substrate-norms";
+import type { InForceAnswer, Norm, Relation } from "@civicsmith/substrate-norms";
 import type { Event } from "@civicsmith/substrate-time";
 import { called, type ScreenView, type View } from "@civicsmith/ui-shell";
 import { type Law, type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
@@ -38,8 +38,6 @@ export type Memory = {
   readonly proposal: string;
   /** The project whose proposals are listed; empty for those made for none. */
   readonly project: string;
-  /** The day up to which it was last recorded here as known to be in force: no op lists these records. */
-  readonly known: KnownThrough | null;
   /** The list: the words of a citation looked for, a kind, and the pages turned to. */
   readonly words: string;
   readonly listed: string;
@@ -57,7 +55,6 @@ export const BEGUN: Memory = {
   held: "",
   proposal: "",
   project: "",
-  known: null,
   words: "",
   listed: "",
   turned: [],

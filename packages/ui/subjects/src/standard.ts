@@ -117,7 +117,7 @@ const REQUIRED = 12;
 const askNorm = (norm: string): Ask<NormRead> => look(OPS.readNorm, { norm });
 /** What a rule names, for their names. */
 const askNamed = (norm: string): Ask<Named<NormRead>> =>
-  named(askNorm(norm), ({ norm: { issuer, held, period, copy, detail }, portions, forces, whom }) => {
+  named(askNorm(norm), ({ norm: { issuer, held, period, copy, detail }, portions, forces, whom, knownThrough }) => {
     const { adoptions, impositions, benchmarks, commitments } = whom;
     const under = Array.isArray(commitments) ? commitments : [];
     const bounds = [period.start, period.end];
@@ -138,6 +138,7 @@ const askNamed = (norm: string): Ask<Named<NormRead>> =>
         ...bounds.flatMap((bound) => ("event" in bound ? [bound.event] : [])),
       ],
       documents: [
+        ...knownThrough.map(({ source }) => source.document),
         ...(held.state === "text" ? held.text : []).map(({ document }) => document),
         ...(held.state === "cited" && held.citedBy !== null ? [held.citedBy.document] : []),
         ...(held.state === "not_found"
@@ -511,7 +512,10 @@ const eventNamed = (names: Names, id: string): View => {
 
 /** Why it was in force, or wasn't, or can't be told. */
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
-function whyInForce({ given: { answer, reason }, more }: NonNullable<Reads["inForce"]>, known: Memory["known"]): View {
+function whyInForce(
+  { given: { answer, reason }, more }: NonNullable<Reads["inForce"]>,
+  days: NormRead["knownThrough"],
+): View {
   const names = namesFrom(more);
   const each = (ids: readonly string[]): readonly View[] =>
     ids.map((id) => normIn({ is: "read", value: { more } }, id));
@@ -521,10 +525,13 @@ function whyInForce({ given: { answer, reason }, more }: NonNullable<Reads["inFo
         together(said("screen.standard.began"), gapless, boundSaid(reason.covered.start, names, "start")),
         boundSaid(reason.covered.end, names, "end"),
       );
-    if ("knownThrough" in reason)
-      return known?.id === reason.knownThrough
-        ? together(said("screen.standard.known-through"), gapless, day(known.through))
-        : said("screen.standard.known-later");
+    if ("knownThrough" in reason) {
+      const known = days.find(({ id }) => id === reason.knownThrough);
+      // It may be a record of another version, or one made since this rule was read.
+      return known === undefined
+        ? said("screen.standard.known-later")
+        : together(said("screen.standard.known-through"), gapless, day(known.through));
+    }
     if ("excludedBy" in reason)
       return said(reason.excludedBy === "start" ? "screen.standard.before-start" : "screen.standard.after-end");
     if ("overriddenBy" in reason)
@@ -546,7 +553,7 @@ function whyInForce({ given: { answer, reason }, more }: NonNullable<Reads["inFo
   return answer === "undetermined" ? undetermined(because) : because;
 }
 
-function onADay(view: StandardView, { given: { norm, portions } }: Told): View {
+function onADay(view: StandardView, { given: { norm, portions, knownThrough } }: Told): View {
   const { memory, remember, readings } = view;
   const [name, part] = [`day-${memory.made.day}`, `day-of-${memory.made.day}`];
   return section(
@@ -597,12 +604,11 @@ function onADay(view: StandardView, { given: { norm, portions } }: Told): View {
                   ),
                 ),
                 beneath: [
-                  whyInForce(whole, memory.known),
+                  whyInForce(whole, knownThrough),
                   told.version === null || told.version === norm.id
                     ? null
                     : link(standardAt(told.version), said("screen.standard.that-version")),
                 ],
-                // The record it rests on is known here by its id alone, which is what taking it back asks for.
                 end: "knownThrough" in told.reason ? withdrawing(told.reason.knownThrough) : null,
               }),
             );
@@ -630,7 +636,7 @@ const recordedBy = (by: string, at: string): View =>
 /** Whom it binds, by what, and for whom it is a benchmark alone; what contracts commit to it stands apart. */
 // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
-function whomItBinds(view: StandardView, { given: { norm, whom }, names }: Told): View {
+function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, names }: Told): View {
   const { memory, readings } = view;
   const cited = atTimes(readings.cited) as Reading<Bundled> | undefined;
   const { adoptions, impositions, benchmarks, commitments } = whom;
@@ -775,15 +781,19 @@ function whomItBinds(view: StandardView, { given: { norm, whom }, names }: Told)
                 ),
               ),
             ),
-      memory.known !== null
+      standing(knownThrough).length > 0
         ? layout(
             "sheet",
-            row({
-              mark: withIcon("timeline"),
-              words: together(said("screen.standard.known-through"), gapless, day(memory.known.through)),
-              end: withdrawing(memory.known.id),
-              beneath: said(codeWord("norms", memory.known.as)),
-            }),
+            ...standing(knownThrough).map((is) =>
+              one(
+                is.id,
+                together(said("screen.standard.known-through"), gapless, day(is.through)),
+                inLine(said(codeWord("norms", is.as)), passageNamed(names, placed(is.source, is.placeUndetermined))),
+                is.by,
+                is.at,
+                is.reason,
+              ),
+            ),
           )
         : norm.held.state === "text" && norm.period.start.stated && !norm.period.end.stated
           ? note("screen.standard.no-end-says")

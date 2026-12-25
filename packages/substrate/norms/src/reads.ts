@@ -5,17 +5,17 @@ import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { PositionMalformed } from "@civicsmith/substrate-entities";
+import type { CitedPassage, PositionMalformed } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { whomOf } from "./binding.ts";
 import { parseNormArgs, parseNormsIn, parseVersionsOf } from "./declare.ts";
-import { forceFrom } from "./facts.ts";
+import { forceFrom, knownFrom } from "./facts.ts";
 import { inForceOf, versionRows } from "./inforce.ts";
 import { forceSeen, normFrom, portionFrom, portionRow, portionSeen, withNewer } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
-import { calendarDate, text } from "./shapes.ts";
+import { calendarDate, json, text } from "./shapes.ts";
 import { NormsState } from "./state.ts";
-import { FORCE, PORTION } from "./tables.ts";
+import { FORCE, KNOWN, PORTION } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -34,7 +34,17 @@ const forcesFrom = (state: NormsState, ctx: CallContext, norm: Row): C.Provision
     .filter((one) => forceSeen(state, ctx, norm, one))
     .map((one) => forceFrom(state, ctx, one));
 
-/** A norm with its portions, its provisions' forces (withdrawn ones marked) and whom it binds. */
+/** The days through which the norm was recorded as known in force, the latest first, withdrawn ones marked; one whose
+ *  source the call may not see is left out, as `inForceAt` rests on none of them. */
+// canon:zpzwpr — A member may record that a held version is known to be in force through a date
+const knownOf = (state: NormsState, ctx: CallContext, norm: Row): C.KnownThrough[] =>
+  state
+    .rows(sql`SELECT * FROM ${KNOWN} WHERE norm = ${text(norm.id)} ORDER BY through DESC, write_order DESC`)
+    .filter((one) => state.sees(ctx, json<CitedPassage>(one.source).document))
+    .map((one) => knownFrom(state, ctx, one));
+
+/** A norm with its portions, its provisions' forces (withdrawn ones marked), whom it binds, and the days through which
+ *  it was recorded as known in force. */
 // canon:rf0twj — Every read of a norm carries who declared it and when
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 // canon:qczjb6 — What members read of a norm
@@ -53,6 +63,7 @@ export async function readNormRun(
     portions: portionsOf(state, ctx, row),
     forces: forcesFrom(state, ctx, row),
     whom: whomOf(state, ctx, row),
+    knownThrough: knownOf(state, ctx, row),
   });
 }
 
