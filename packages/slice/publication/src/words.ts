@@ -55,6 +55,8 @@ const DOCUMENT: Readonly<Record<PlainText<CaseDocument>, boolean>> = {
   "calculations[].settings.calendar.office": true,
   "calculations[].settings.calendar.office.venue": true,
   "calculations[].settings.calendar.years[].closed[]": false,
+  "calculations[].settings.fiscalYears[].body": true,
+  "calculations[].settings.fiscalYears[].start": false,
   "calculations[].settings.identifiers[].space": false,
   "calculations[].settings.identifiers[].version": false,
   "calculations[].terms.counts": true,

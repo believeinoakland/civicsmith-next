@@ -68,6 +68,11 @@ export const orNull =
   (value, at) =>
     value === null ? null : shape(value, at);
 
+const ABSENT = Symbol("a field that may be left out");
+/** A field its object may leave out, and then doesn't name; where it is named it is of this shape. */
+export const orAbsent = <T>(shape: Shape<T>): Shape<T | undefined> =>
+  Object.assign(((value, at) => shape(value, at)) as Shape<T | undefined>, { [ABSENT]: true });
+
 export const list =
   <T>(shape: Shape<T>): Shape<readonly T[]> =>
   (value, at) => {
@@ -83,13 +88,16 @@ type Fields<T> = { readonly [K in keyof T]-?: Shape<T[K]> };
 
 const below = (at: string, name: string): string => (at === "" ? name : `${at}.${name}`);
 
-/** An object with these fields and no other, each its own. */
+/** An object with these fields and no other, each its own, and every one but those it may leave out. */
 export function object<T>(fields: Fields<T>): Shape<T> {
   const named = Object.entries(fields) as [string, Shape<unknown>][];
   return (value, at) => {
     if (!isRow(value)) return at;
     for (const [name, shape] of named) {
-      if (!Object.hasOwn(value, name)) return below(at, name);
+      if (!Object.hasOwn(value, name)) {
+        if (ABSENT in shape) continue;
+        return below(at, name);
+      }
       const bad = shape(value[name], below(at, name));
       if (bad !== null) return bad;
     }

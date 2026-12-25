@@ -6,8 +6,9 @@ import {
   type Figure,
   fieldTypes,
   figureReading,
+  type LeftOutCode,
   type MethodVersion,
-  methodVersion,
+  methodVersions,
   type Recipe,
   type Step,
   type TableField,
@@ -25,6 +26,7 @@ import type {
   CalculationStep,
   CalculationTerms,
   CaseCalculation,
+  FiscalYearRead,
   IdentifierReadings,
   MoneyFactsGiven,
   RecipeCalculation,
@@ -50,6 +52,7 @@ import {
   none,
   object,
   oneOf,
+  orAbsent,
   orNull,
   type Shape,
   tagged,
@@ -90,6 +93,7 @@ export const figure: Shape<Figure> = (value, at) =>
     : at;
 
 const COMPOSED: readonly unknown[] = [undefined, "combined_measure", "other"];
+const ROLES: readonly unknown[] = [undefined, "period"];
 const FIELD = {
   name: "string",
   type: "string",
@@ -98,6 +102,7 @@ const FIELD = {
   currency: "string",
   locale: "string",
   zone: "string",
+  role: "string",
 } as const;
 const field: Shape<TableField> = (value, at) =>
   isRow(value) &&
@@ -105,20 +110,26 @@ const field: Shape<TableField> = (value, at) =>
   typeof value["name"] === "string" &&
   fieldTypes.includes(value["type"] as FieldType) &&
   COMPOSED.includes(value["composed"]) &&
+  ROLES.includes(value["role"]) &&
   !Object.values(value).includes("")
     ? null
     : at;
 
 type Table = { readonly fields: readonly TableField[]; readonly rows: readonly (readonly JsonValue[])[] };
 const tableForm = { fields: list(field), rows: list(list(anyJson)) };
-/** A table whose fields are each named once and whose every row has a cell for each. */
+/** A table whose fields are each named once, one of them at most holding the rows' periods, and whose every row has a
+ *  cell for each. */
 const even =
   <T extends Table>(shape: Shape<T>): Shape<T> =>
   (value, at) => {
     const bad = shape(value, at);
     if (bad !== null) return bad;
     const { fields, rows } = value as T;
-    if (new Set(fields.map(({ name }) => name)).size !== fields.length) return `${at === "" ? "" : `${at}.`}fields`;
+    if (
+      new Set(fields.map(({ name }) => name)).size !== fields.length ||
+      fields.filter(({ role }) => role === "period").length > 1
+    )
+      return `${at === "" ? "" : `${at}.`}fields`;
     const uneven = rows.findIndex((row) => row.length !== fields.length);
     return uneven === -1 ? null : `${at === "" ? "" : `${at}.`}rows[${uneven}]`;
   };
@@ -159,6 +170,7 @@ const output: Shape<CalculationOutput> = tagged<CalculationOutput, "is">("is", {
   ...outputs,
   table: even(object<Extract<CalculationOutput, { is: "table" }>>({ is: word("table"), ...tableForm })),
 });
+const leftOut = oneOf<LeftOutCode>({ period_crosses_edge: true, period_coarser: true });
 const step: Shape<CalculationStep> = object<CalculationStep>({
   step: text,
   op: oneOf<Step["op"]>({
@@ -187,6 +199,7 @@ const step: Shape<CalculationStep> = object<CalculationStep>({
       rows: count,
     }),
   ),
+  leftOut: orAbsent(list(object<NonNullable<CalculationStep["leftOut"]>[number]>({ why: leftOut, rows: count }))),
 });
 const results: Shape<CalculationResults> = object({ output, undeterminedRows: count, steps: list(step) });
 
@@ -233,9 +246,13 @@ const year: Shape<WorkingCalendar["years"][number]> = (value, at) => {
   const other = closed.findIndex((day) => Number(day.slice(0, 4)) !== of);
   return other === -1 ? null : `${at}.closed[${other}]`;
 };
+/** A day of a leap year: a fiscal year may begin on February 29, and does on the 28th where there is none. */
+const yearDay = matching<string>((written) => /^\d\d-\d\d$/.test(written) && isCalendarDate(`2000-${written}`));
 const settings: Shape<CalculationSettings> = object<CalculationSettings>({
   calendar: orNull(object<WorkingCalendar>({ office: orNull(office), weekend: list(weekday), years: list(year) })),
   identifiers: list(object<IdentifierReadings>({ space: text, version: text, sha256: orNull(digest) })),
+  weekBegins: orAbsent(orNull(weekday)),
+  fiscalYears: orAbsent(list(object<FiscalYearRead>({ body: text, start: orNull(yearDay) }))),
 });
 
 const kind = oneOf<CalculationKind>({
@@ -259,6 +276,7 @@ const kind = oneOf<CalculationKind>({
   waiver_share: true,
 });
 
+const method: Shape<MethodVersion> = (value, at) => (methodVersions.includes(value as MethodVersion) ? null : at);
 const recipe: Shape<Recipe> = (value, at) => (checkRecipe(value).ok ? null : at);
 const calculationFields = {
   calculation: id("CALC"),
@@ -272,11 +290,11 @@ const calculationFields = {
   period: dateTime,
   kind: orNull(kind),
   inputs: list(input),
-  method: oneOf<MethodVersion>({ [methodVersion]: true } as Record<MethodVersion, true>),
+  method,
   recomputed: oneOf<CaseCalculation["recomputed"]>({ agrees: true, differs: true, unbound: true }),
   disclosed: orNull(text),
 };
-const byRecipe: Shape<RecipeCalculation> = object<RecipeCalculation>({
+const recipeForm = object<RecipeCalculation>({
   ...calculationFields,
   recipe,
   methodNote: orNull(text),
@@ -286,6 +304,29 @@ const byRecipe: Shape<RecipeCalculation> = object<RecipeCalculation>({
   resultKey: digest,
   workbook: none,
 });
+/** Where what is stated of periods isn't what the recipe's groupings over them read and answer: the day a week begins
+ *  on, each body's fiscal year once, and the rows left out, each with the grouping that has it and with no other. */
+function periodsAmiss({ recipe, settings: { weekBegins, fiscalYears }, results }: RecipeCalculation): string | null {
+  const over = new Map(
+    recipe.steps.flatMap((one) => (one.op === "group" && one.over !== undefined ? [[one.as, one.over]] : [])),
+  );
+  const asked = [...over.values()];
+  if (asked.some(({ unit }) => unit === "week") !== (weekBegins !== undefined)) return "settings.weekBegins";
+  const bodies = new Set(asked.flatMap((one) => (one.unit === "fiscal_year" ? [one.body] : [])));
+  if (bodies.size > 0 !== (fiscalYears !== undefined)) return "settings.fiscalYears";
+  // Each body is struck off as it is met, so one stated again, or never read, is not there.
+  const other = (fiscalYears ?? []).findIndex(({ body }) => !bodies.delete(body));
+  if (other !== -1) return `settings.fiscalYears[${other}].body`;
+  if (bodies.size > 0) return "settings.fiscalYears";
+  const step = results.steps.findIndex((one) => over.has(one.step) !== (one.leftOut !== undefined));
+  return step === -1 ? null : `results.steps[${step}].leftOut`;
+}
+const byRecipe: Shape<RecipeCalculation> = (value, at) => {
+  const bad = recipeForm(value, at);
+  if (bad !== null) return bad;
+  const amiss = periodsAmiss(value as RecipeCalculation);
+  return amiss === null ? null : `${at === "" ? "" : `${at}.`}${amiss}`;
+};
 
 const engine = object<Extract<WorkbookRecompute, { engine: unknown }>["engine"]>({
   name: text,
