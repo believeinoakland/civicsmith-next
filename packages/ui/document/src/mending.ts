@@ -1,11 +1,12 @@
 // Where a document's text is missing or poor: having it read again, having pages transcribed by a model, typing what a
 // page says, and deciding on what was proposed of it.
 
-import { foreignCodeWord } from "@civicsmith/edge-words";
+import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
 import {
   act,
   called,
+  facts,
   field,
   fold,
   form,
@@ -24,12 +25,13 @@ import {
   subsection,
   together,
   turnedAway,
+  undetermined,
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
 import { pieceOpened, quoteOf } from "./citing.ts";
 import { OPS } from "./ops.ts";
-import { line, placeOf, space, turning } from "./parts.ts";
+import { joined, line, placeOf, space, turning } from "./parts.ts";
 import { type DocumentView, type Memory, type Reads, type Text, turnedIn, turner } from "./seen.ts";
 
 // ---- reading it again ----
@@ -120,11 +122,59 @@ function again(view: DocumentView, document: string): View | null {
 
 // ---- having pages transcribed ----
 
+type Quoted = Reads["transcribing"]["quote"];
+
+/** What asking would take: what money can be told, how much is asked, and what neither says. */
+// canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+function costShown({ takes }: Quoted): View {
+  if (!takes.known) return undetermined(said("screen.document.transcribe-no-estimate"));
+  const { from, tokens, money, callsWithoutMoney } = takes;
+  const told = money.map(({ low, high }) =>
+    called(`${low.amount === high.amount ? low.amount : `${low.amount}–${high.amount}`} ${low.currency}`),
+  );
+  const untold =
+    money.length === 0 ? "screen.document.transcribe-no-money" : "screen.document.transcribe-part-no-money";
+  return line(
+    joined([
+      ...told,
+      ...(money.length === 0 || callsWithoutMoney.high > 0 ? [said(untold)] : []),
+      said(codeWord("ai-catalog", from)),
+    ]),
+    tokens === null
+      ? null
+      : said({ key: "screen.document.transcribe-tokens", values: { low: tokens.low, high: tokens.high } }),
+  );
+}
+
+/** Which AI would read the pictures, who receives them, and what it would take. One the list no longer names is told by
+ *  its id, so that it is never left unsaid who receives them. */
+// canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
+function quoted(quote: Quoted, { providers, entries }: Reads["ais"], language: string): View {
+  const [provider, host] = [String(quote.recipient.provider), String(quote.recipient.host)];
+  const name = (id: string): View => {
+    const named = providers.find((one) => String(one.provider) === id)?.name;
+    return called(named?.[language] ?? named?.en ?? Object.values(named ?? {})[0] ?? id);
+  };
+  return facts([
+    [
+      "screen.document.transcribe-ai",
+      called(entries.find(({ ai }) => ai.ai === quote.ai)?.ai.name ?? String(quote.ai)),
+    ],
+    [
+      "screen.document.transcribe-receives",
+      provider === host
+        ? name(provider)
+        : together(name(provider), called(", "), said("screen.document.transcribe-host"), space, name(host)),
+    ],
+    ["screen.document.transcribe-takes", costShown(quote)],
+  ]);
+}
+
 /** Having a model write down what pictures of pages say. Their pictures leave the team, so what it takes and that are
  *  shown before anything is sent. */
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
 function transcribed(view: DocumentView, document: string): View | null {
-  const { memory, remember, readings, offers } = view;
+  const { memory, remember, readings, offers, liking } = view;
   if (!offers(OPS.transcribePages) || readings.unread.is !== "read") return null;
   const pages = readings.unread.value.items.flatMap((one) => (one.of === "page" ? [one.page] : []));
   if (pages.length === 0) return null;
@@ -168,15 +218,19 @@ function transcribed(view: DocumentView, document: string): View | null {
         ),
         transcribe === null
           ? null
-          : state(readings.transcribing, ({ pages: count, seen }) =>
-              layout(
-                "box",
-                paragraph(said({ key: "screen.document.transcribe-count", values: { count } })),
-                act(OPS.transcribePages, {
-                  on: document,
-                  args: ({ reason }) => ({ document, ...transcribe, project: null, seen, reason }),
-                  then: () => remember({ transcribe: null }),
-                }),
+          : state(readings.transcribing, ({ pages: count, quote, seen }) =>
+              // Who receives the pictures is known before the act is there to press.
+              state(readings.ais, (ais) =>
+                layout(
+                  "box",
+                  paragraph(said({ key: "screen.document.transcribe-count", values: { count } })),
+                  quoted(quote, ais, liking.language),
+                  act(OPS.transcribePages, {
+                    on: document,
+                    args: ({ reason }) => ({ document, ...transcribe, project: null, seen, reason }),
+                    then: () => remember({ transcribe: null }),
+                  }),
+                ),
               ),
             ),
       );

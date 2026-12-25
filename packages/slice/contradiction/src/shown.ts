@@ -73,12 +73,13 @@ export class Stated {
   }
 
   async side(side: Side): Promise<SideShown> {
-    const { words, absent } = this.eyes.words(side);
+    const { words, absent, inPart } = this.eyes.words(side);
     const document = this.eyes.documentOf(side);
     return {
       side: asData(side),
       words,
       wordsAbsent: absent,
+      readInPart: inPart,
       document: document === null ? null : { id: document, title: await this.title(document) },
       date: document === null ? null : asData(await this.date(document)),
       kind: document === null ? null : this.kind(document),

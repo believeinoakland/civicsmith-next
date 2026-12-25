@@ -1244,6 +1244,9 @@ export const SCREEN_WORDS = {
   "screen.find-in.what": { en: "What to find" },
   "screen.find-in.what-needed": { en: "Tick what to look for, or write a name or term, first." },
   "screen.find-in.where-help": { en: "Set by where you opened it: a document, what you hold together, or a project." },
+  "screen.find-in.words-left-out": {
+    en: "Some of its words are left out here, because they hold a phone number or a street address.",
+  },
   "screen.find-in.zone-needed": {
     en: "Your team hasn't said which time zone it works in, and a day can't be placed without it. An administrator sets it.",
   },
@@ -2867,6 +2870,7 @@ export const SCREEN_WORDS = {
   "screen.document.more-names": { en: "Show more names" },
   "screen.document.more-names-means": { en: "Lists more of whom and what it names." },
   "screen.document.more-pages": { en: "and {count} more" },
+  "screen.document.more-stands-here": { en: "More may stand at this place than was read." },
   "screen.document.move-citation": { en: "Move the citation to this copy" },
   "screen.document.named-elsewhere": { en: "Look for a name in your other documents" },
   "screen.document.named-elsewhere-none": {
@@ -3163,10 +3167,18 @@ export const SCREEN_WORDS = {
     en: "These two are too different to mark word by word. The earlier copy stands first.",
   },
   "screen.document.transcribe": { en: "Have the assistant read pages" },
+  "screen.document.transcribe-ai": { en: "The AI that would read them" },
   "screen.document.transcribe-count": { en: "Pages that would be read: {count}" },
+  "screen.document.transcribe-host": { en: "on the machines of" },
+  "screen.document.transcribe-no-estimate": { en: "No estimate yet." },
+  "screen.document.transcribe-no-money": { en: "not measurable in money" },
+  "screen.document.transcribe-part-no-money": { en: "with a part not measurable in money" },
+  "screen.document.transcribe-receives": { en: "Who receives the pictures" },
   "screen.document.transcribe-says": {
     en: "Pictures of these pages leave your team's Civicsmith for the AI provider of the account you choose. That can't be taken back. What it reads is labeled as a machine's.",
   },
+  "screen.document.transcribe-takes": { en: "What it would take" },
+  "screen.document.transcribe-tokens": { en: "{low} to {high} tokens, the pieces AI work is counted in" },
   "screen.document.translate": { en: "Read it in another language" },
   "screen.document.translate-to": { en: "Language" },
   "screen.document.translate-to-needed": { en: "Choose a language first." },

@@ -47,6 +47,8 @@ export type Candidate = {
   readonly machine: boolean;
   readonly at: Instant;
   readonly hides: boolean;
+  /** Whether a side was read only in part when it was raised. */
+  readonly inPart: boolean;
   readonly quoted: { readonly a: Stretch; readonly b: Stretch } | null;
   readonly proposal: WorkProposalId | null;
   /** How many things it stands on. */
@@ -73,6 +75,7 @@ export const candidateRead = (row: Row): Candidate => ({
   machine: bit(row.machine),
   at: String(row.at) as Instant,
   hides: bit(row.hides),
+  inPart: bit(row.in_part),
   quoted: row.quoted === null ? null : json(row.quoted),
   proposal: textOrNull<WorkProposalId>(row.proposal),
   standsOn: Number(row.stands_on),

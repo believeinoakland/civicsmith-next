@@ -27,6 +27,7 @@
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/slice-ai-catalog": "workspace:*",
     "@civicsmith/slice-ai-use": "workspace:*",
     "@civicsmith/slice-citing": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",

@@ -36,6 +36,8 @@ export interface Piece {
   readonly reading: string | null;
   /** Whether its words are those of a part wider than its place. */
   readonly wider: boolean;
+  /** Whether more stood at its place than was read, or may have, when it was made. */
+  readonly readInPart: boolean;
   readonly stale: boolean;
 }
 
@@ -61,13 +63,14 @@ export const pieceOf = (row: Row): Piece => ({
   digest: textOrNull<Sha256Hex>(row.digest),
   reading: textOrNull(row.reading),
   wider: isSet(row.wider),
+  readInPart: isSet(row.in_part),
   stale: isSet(row.stale),
 });
 
 /** The piece of an address in a document, whoever asks, or `null`. */
 export function pieceAt(state: ContentState, document: string, address: string): Piece | null {
   const row = state.row(
-    sql`SELECT p.document, p.address, p.capture, p.place, p.canon, p.rests, p.chain, p.how, p.part, p.hidden, p.machine, p.made_by, p.unchecked, p.characters, p.digest, p.reading, p.wider, s.at IS NOT NULL AS stale FROM ${PIECE} p LEFT JOIN ${STALE} s ON s.document = p.document AND s.address = p.address WHERE p.document = ${document} AND p.address = ${address}`,
+    sql`SELECT p.document, p.address, p.capture, p.place, p.canon, p.rests, p.chain, p.how, p.part, p.hidden, p.machine, p.made_by, p.unchecked, p.characters, p.digest, p.reading, p.wider, p.in_part, s.at IS NOT NULL AS stale FROM ${PIECE} p LEFT JOIN ${STALE} s ON s.document = p.document AND s.address = p.address WHERE p.document = ${document} AND p.address = ${address}`,
   );
   return row === null ? null : pieceOf(row);
 }
@@ -93,6 +96,8 @@ export interface Making {
   readonly order: string;
   /** The reading its words are taken from, `null` where they are of none. */
   readonly reading: string | null;
+  /** Whether more stands at its place than was read, or may; left out where no reading gives its words. */
+  readonly readInPart?: boolean;
 }
 
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
@@ -136,6 +141,7 @@ export function makePiece(tx: Transaction, making: Making, gathered: Gathered, m
     digest: gathered.digest,
     reading: making.reading,
     wider: bit(gathered.wider),
+    in_part: bit(making.readInPart === true),
     words: isKept ? gathered.head : null,
     stretches: isKept ? storedStretches(gathered.stretches) : null,
   });
