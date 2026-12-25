@@ -33,6 +33,9 @@
       "path": "../../../../../tools/world-questions"
     },
     {
+      "path": "../../../../../tools/world-contradiction"
+    },
+    {
       "path": "../../../../fleet/file-scanner"
     },
     {
