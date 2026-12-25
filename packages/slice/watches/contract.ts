@@ -17,6 +17,8 @@ import type {
   CapabilityMissing,
   ContributeReader,
   CustodyReader,
+  EveryProjectReader,
+  HiddenReader,
   JoinedReader,
   NotASession,
   NotJoined,
@@ -122,8 +124,9 @@ export const watchesRebuild: (watches: Watches) => OwnerRebuild = watchesRebuild
  *  time, calendar and obligations; the reader of the active profiles' view, and of the zone the team's days are read in
  *  (`null` while it has stated none, when they are read in UTC); the readers of the contribute capability, of a
  *  caller's position in a project, of whether a member who makes no call has joined one, of a project's owners, of who
- *  administers and of who is active; whether an active profile lists a kind of lawful demand, as `slice/looks` is given
- *  it; the clock; and the randomness. */
+ *  administers, of whether a project is hidden, of every project there is, and of who is active; the scheduler's own
+ *  context, by which obligations tell who may see a duty (`dutiesOutside`); whether an active profile lists a kind of
+ *  lawful demand, as `slice/looks` is given it; the clock; and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type WatchesStart = {
   readonly following: Following;
@@ -148,6 +151,9 @@ export type WatchesStart = {
   readonly joined: JoinedReader;
   readonly owners: ProjectReader;
   readonly custody: CustodyReader;
+  readonly hidden: HiddenReader;
+  readonly everyProject: EveryProjectReader;
+  readonly whole: () => CallContext;
   readonly activeMember: ActiveMemberReader;
   readonly demandKnown: KnownDemand;
   readonly clock: Clock;

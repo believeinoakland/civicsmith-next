@@ -4,7 +4,7 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { ReadItem } from "@civicsmith/kernel-notice";
 import { transact } from "@civicsmith/kernel-store";
 import { FOLLOWING_PACKAGE, stopFollow } from "@civicsmith/slice-following";
-import { resolve } from "@civicsmith/substrate-entities";
+import { resolve, testify } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   answerWatchQuestion,
@@ -83,6 +83,47 @@ export const Cases = casesObject({
     for (const who of ["ann", "cy", { ai: "bo", over: { kind: "project", item: TIPS } } as const])
       assert.deepEqual(await told(w, who), []);
     await mark(w, "bo", "document", document, false);
+    assert.deepEqual(await told(w, "bo"), []);
+  },
+
+  // canon:yjtmcf — Watch mark
+  "each day on which a source changed is told once, as it goes back to what it served before too": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const document = await capture(w, AGENDA, "The first agenda.\n");
+    await mark(w, "bo", "document", document);
+    const days: [string | undefined, string | undefined][] = [];
+    for (const text of ["second", "third", "second", "first", "first"]) {
+      w.clock.advance(DAY);
+      const served = await capture(w, AGENDA, `The ${text} agenda.\n`);
+      days.push([at(w.clock.now()).slice(0, 10), served === document ? undefined : served]);
+      const items = (await told(w, "bo")).map(({ raised, instances }) => [raised.at?.slice(0, 10), instances[0]?.id]);
+      // Served once more, it is no change.
+      assert.deepEqual(items, days.slice(0, 4));
+    }
+    const codes = (await told(w, "bo")).map(({ summary }) => summary.code);
+    assert.deepEqual(codes, ["newer_copy", "newer_copy", "newer_copy", "source_changed"]);
+  },
+
+  // canon:yjtmcf — Watch mark
+  "a document that named somebody before they were marked doesn't newly name them as more of it is read": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const jane = await entity(w, "person", "Jane Roe");
+    const document = await capture(w, AGENDA, "The chair spoke. Jane Roe answered.\n");
+    const passage = { document, extent: { kind: "document", ref: "document" } };
+    const chair = { passage, text: "The chair", key: null, name: null };
+    await w.done("ann", resolve, { document, references: [chair] });
+    await w.done("ann", testify, { document, reference: chair, entity: jane, basis: "She has chaired since May." });
+    w.clock.advance(HOUR);
+    await mark(w, "bo", "entity", jane);
+    w.clock.advance(DAY);
+    const named = { passage, text: "Jane Roe", key: null, name: "Jane Roe" };
+    await w.done("ann", resolve, { document, references: [chair, named] });
     assert.deepEqual(await told(w, "bo"), []);
   },
 

@@ -1,10 +1,24 @@
 // The things members mark and the team flags: whether a call may see one, its title, and what changed in it. The one
 // place that asks their owners.
-import { documentFacts, type InformationId } from "@civicsmith/intake-capture";
-import { type HeldDocument, heldDocuments, newerDocuments } from "@civicsmith/intake-review";
+import {
+  CAPTURE_PAGE_MAX,
+  type CapturePage,
+  documentFacts,
+  documentsAt,
+  type InformationId,
+  type ObservationNoted,
+  observationsOf,
+} from "@civicsmith/intake-capture";
+import {
+  type AddressVersion,
+  type HeldDocument,
+  heldAt,
+  heldDocuments,
+  newerDocuments,
+} from "@civicsmith/intake-review";
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { ItemRef, ItemSubject } from "@civicsmith/kernel-notice";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { changesUntold, followSeen, toldOtherwise } from "@civicsmith/slice-following";
 import {
@@ -12,7 +26,8 @@ import {
   type EntityId,
   entityOf,
   entitySeen,
-  mentionsOf,
+  type Resolution,
+  referencesIn,
   strongestByDocument,
 } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
@@ -87,15 +102,15 @@ export type Changed = {
 /** What changed in an item after an instant, as far as the call may see, the earliest first, leaving out what
  *  `slice/following` tells the caller, or tells nobody. */
 // canon:k96jgc — Following watches and captures, and never says what a change means
-export function changesOf(
+export async function changesOf(
   state: State,
   ctx: CallContext,
   { kind, id }: C.MarkedItem,
   since: Instant,
-): readonly Changed[] {
+): Promise<readonly Changed[]> {
   const found =
     kind === "document"
-      ? ofDocument(state, ctx, id as InformationId)
+      ? await ofDocument(state, ctx, id as InformationId)
       : kind === "entity"
         ? ofEntity(state, ctx, id as EntityId)
         : kind === "follow"
@@ -108,30 +123,108 @@ export function changesOf(
   return found.filter(({ at }) => compareInstants(at, since) > 0).sort((a, b) => compareInstants(a.at, b.at));
 }
 
-/** Of a document: each newer copy, as it came into the record; its source having changed; and that source being gone. A
- *  change of the source that left a newer copy is that copy, told once. */
-function ofDocument(state: State, ctx: CallContext, document: InformationId): readonly Changed[] {
+/** Of a document: each time its address served another version than before, as that came into the record, a return to an
+ *  earlier one among them; its source having changed with no copy held of what it changed to; and that source being
+ *  gone. */
+async function ofDocument(state: State, ctx: CallContext, document: InformationId): Promise<readonly Changed[]> {
   const [own] = documentsRead(state, ctx, [document]);
   if (own === undefined) return [];
   const { following, reviewing } = state.given;
-  // The last served first, so that each is followed by the version it took the place of.
-  const versions = [...documentsRead(state, ctx, newerDocuments(reviewing)(document) ?? []), own];
-  const copies = versions.slice(0, -1).flatMap((version, place): readonly Changed[] => {
-    const before = versions[place + 1] ?? own;
-    if (toldOtherwise(following, ctx, { from: before.document, to: version.document })) return [];
-    // One held before the document came is served once more: the source went back to it as it changed.
-    const isOlder = compareInstants(version.entered, own.entered) <= 0;
-    const wentBack = before.source?.status === "modified" ? before.source.at : null;
-    const at = isOlder ? wentBack : version.entered;
-    return at === null ? [] : [{ at, what: "newer_copy", by: "by_comparison", document: version.document }];
-  });
-  const isModified = own.source?.status === "modified" && versions.length === 1;
+  const turns = await turnsOf(state, ctx, own);
+  const copies = turns
+    .filter(({ from, to }) => !toldOtherwise(following, ctx, { from, to }))
+    .map(
+      ({ at, to }): Changed =>
+        to === document
+          ? { at, what: "source_changed", by: "by_comparison", document: null }
+          : { at, what: "newer_copy", by: "by_comparison", document: to },
+    );
   const changed: readonly Changed[] =
-    isModified && own.source !== null
+    own.source?.status === "modified" && turns.length === 0
       ? [{ at: own.source.at, what: "source_changed", by: "by_comparison", document: null }]
       : [];
+  const versions = [...documentsRead(state, ctx, newerDocuments(reviewing)(document) ?? []), own];
   return [...copies, ...changed, ...removalsOf(state, ctx, versions)];
 }
+
+/** An address having come to serve one version in place of another, and when that came into the record. */
+type Turn = { readonly from: InformationId; readonly to: InformationId; readonly at: Instant };
+/** The turns of a document's address since it first served that document, as far as the call may see its versions. */
+async function turnsOf(state: State, ctx: CallContext, own: HeldDocument): Promise<readonly Turn[]> {
+  const { capturing, reviewing } = state.given;
+  const newer = newerDocuments(reviewing);
+  const { document, address } = own;
+  // Most addresses have served one version, which asks no more.
+  if (address === null || newer(document) === null || documentsAt(capturing, address).length < 2) return [];
+  const versions: AddressVersion[] = [];
+  let after: string | null = null;
+  do {
+    const read: PageRead<AddressVersion> = await call(state.given.ops, ctx, heldAt, {
+      at: { address },
+      after,
+      limit: CAPTURE_PAGE_MAX,
+    });
+    if (!read.ok) return [];
+    versions.push(...read.value.items);
+    after = read.value.next;
+  } while (after !== null);
+  // One that a member only says was published there, and an archive's copy of an unknown day, are no version served.
+  const served = versions.filter(
+    (one) => one.document === document || (one.by !== "stated" && newer(one.document) !== null),
+  );
+  const servings = (await Promise.all(served.map((one) => servingsOf(state, ctx, one))))
+    .flat()
+    .sort((a, b) => compareInstants(a.served, b.served));
+  const start = servings.findIndex(({ version }) => version.document === document);
+  const [first, ...later] = start === -1 ? [] : servings.slice(start);
+  if (first === undefined) return [];
+  // A document that repeats the version served just before it is no change.
+  const textOf = ({ document, repeats }: AddressVersion): InformationId => repeats ?? document;
+  const turns: Turn[] = [];
+  let before = first.version;
+  for (const { version, at } of later) {
+    if (textOf(version) === textOf(before)) continue;
+    // A version that repeats the document itself is a return to it.
+    const to = textOf(version) === textOf(first.version) ? document : version.document;
+    turns.push({ from: before.document, to, at });
+    before = version;
+  }
+  return turns;
+}
+
+type PageRead<T> = { readonly ok: true; readonly value: CapturePage<T> } | { readonly ok: false };
+/** The ways by which a publisher's own copy comes. */
+const FROM_THE_SOURCE: ReadonlySet<ObservationNoted["route"]> = new Set<ObservationNoted["route"]>([
+  "publisher",
+  "other_route",
+  "drive",
+  "direct",
+  "own_browser",
+]);
+/** Each time a version was served at its address: when that was, and when it came into the record. */
+async function servingsOf(state: State, ctx: CallContext, version: AddressVersion) {
+  const { document, at: served, last } = version;
+  const entered = documentFacts(state.given.capturing, [document])[0]?.entered ?? served;
+  const servings = [{ version, served, at: entered }];
+  // An archive's copies say when the archive took them, and what is met again says when it came here.
+  if (version.by !== "publisher" || compareInstants(last, served) <= 0) return servings;
+  servings.push({ version, served: last, at: last });
+  let after: string | null = null;
+  do {
+    const read: PageRead<ObservationNoted> = await call(state.given.ops, ctx, observationsOf, {
+      document,
+      after,
+      limit: CAPTURE_PAGE_MAX,
+    });
+    if (!read.ok) break;
+    for (const { at, route } of read.value.items)
+      if (FROM_THE_SOURCE.has(route) && compareInstants(at, served) > 0 && compareInstants(at, last) < 0)
+        servings.push({ version, served: at, at });
+    after = read.value.next;
+  } while (after !== null);
+  return servings;
+}
+
 /** Each time the source was found to be gone. One removal is written on several versions of an address, and may be by
  *  several who looked: it is one until another version came. */
 function removalsOf(state: State, ctx: CallContext, versions: readonly HeldDocument[]): readonly Changed[] {
@@ -163,16 +256,17 @@ function ofEntity(state: State, ctx: CallContext, entity: EntityId): readonly Ch
     if (!read.ok) return [];
     ({ documents, more } = read.value);
   }
-  return documents.flatMap(({ document, strongest }): readonly Changed[] => {
-    const at = holds(strongest) ? strongest.at : namedAt(state, ctx, document, entity);
+  return documents.flatMap(({ document }): readonly Changed[] => {
+    const at = namedSince(state, ctx, document, entity);
     return at === null ? [] : [{ at, what: "named_in", by: "by_the_record", document }];
   });
 }
-/** Whether a resolution still says that its document names the entity: a later reading gives it too, and no member
- *  reported it as wrong. */
-const holds = ({ stale, disputed }: ConcernedDocument["strongest"]): boolean =>
-  stale === undefined && disputed === null;
-function namedAt(state: State, ctx: CallContext, document: Id<string>, entity: EntityId): Instant | null {
-  const read = mentionsOf(state.given.entities, ctx, document, entity, NAMING_AT_FIRST, "now");
-  return (read.ok && read.value.mentions.find(holds)?.at) || null;
+/** Since when a document has named an entity: the first of what was read there that nobody reported as wrong, as long as
+ *  a reading gives any of it still; `null` where none does. */
+function namedSince(state: State, ctx: CallContext, document: Id<string>, entity: EntityId): Instant | null {
+  const named = referencesIn(state.given.entities, ctx, document).filter(
+    (one): one is Resolution => "entity" in one && one.entity === entity && one.disputed === null,
+  );
+  if (named.every(({ stale }) => stale !== undefined)) return null;
+  return named.map(({ at }) => at).sort(compareInstants)[0] ?? null;
 }

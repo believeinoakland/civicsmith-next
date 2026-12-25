@@ -52,6 +52,11 @@ export async function answersOf(state: State, ctx: CallContext, watch: C.WatchRe
   return answers;
 }
 
+/** The answers on the links of a watch as they stand in an open transaction: those written by now, and with them those
+ *  found given before it (`answersOf`), since an answer once given stands for good. */
+export const answersNow = (state: State, watch: C.WatchRef, before: Answers): Answers =>
+  new Map([...before, ...answersStanding(state, watch)]);
+
 /** Whether an answer that was being carried out was given: the watch has ended; or it was to be kept, and its last day is
  *  the one answered or was stated anew since by the same member; or that member's stopping of it stands in its history,
  *  though it was set going again. A standing question's day is set by its own member alone, so another day than before

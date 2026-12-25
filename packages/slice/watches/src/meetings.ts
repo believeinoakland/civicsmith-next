@@ -6,7 +6,7 @@ import type { View } from "@civicsmith/found-jurisdictions";
 import type { InformationId } from "@civicsmith/intake-capture";
 import { compareInstants, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
-import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
+import { arm, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { MeetingClock } from "@civicsmith/slice-operations";
 import { dueDate, expectedMeetings } from "@civicsmith/substrate-calendar";
@@ -230,7 +230,7 @@ export async function nameRun(state: State, ctx: CallContext, { document, meetin
   if (!first.ok) return first;
   const coming = meetings === null ? [] : await workOut(state, ctx, meetings);
   const { day } = state.today();
-  return state.transact(ctx, (tx) => {
+  const done = state.transact(ctx, (tx) => {
     const refused = judge();
     if (!refused.ok) return refused;
     const stood = namedOf(state, document);
@@ -245,6 +245,9 @@ export async function nameRun(state: State, ctx: CallContext, { document, meetin
     const named = namedOf(state, document);
     return accept(named === null ? null : shownNamed(state, document, named, coming));
   });
+  // The coming meetings are worked out anew as the day ends, which the consumer now has to do.
+  if (done.ok) await arm(state.given.scheduler);
+  return done;
 }
 
 export async function namedRun(state: State, ctx: CallContext, { document }: { readonly document: string }) {

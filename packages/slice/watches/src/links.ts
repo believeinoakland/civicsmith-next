@@ -4,6 +4,7 @@ import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-gramm
 import type { Addressee } from "@civicsmith/kernel-notice";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import { dutiesOutside } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import { type State, textOrNull } from "./state.ts";
 import { ANSWER, LINK } from "./tables.ts";
@@ -119,29 +120,43 @@ export function dueOf(state: State, one: LinkSeen, answers: Answers): C.WatchLin
   return met === null ? null : { since: met, because: "promises_met" };
 }
 
-/** Whether a member may see a link whose call this is not: judged by who takes part in the projects by which its plan,
- *  its matters and its watch are seen, and told to nobody. */
-function maySee(state: State, member: Actor, one: LinkSeen): boolean {
-  const { activeMember, joined } = state.given;
+/** Whether a member may see a link that the call sees. The caller's own call tells; of any other it is judged by the
+ *  projects by which its plan, its matters and its watch are seen, and told to nobody; a duty's owner says whether
+ *  somebody who sees none but those projects sees it, and one of which that can't be told counts as not seen. */
+// canon:cpep47 — Administrators and the founder see every discoverable project in full
+function maySee(state: State, ctx: CallContext, member: Actor, one: LinkSeen): boolean {
+  const { activeMember, custody, hidden, joined } = state.given;
   if (!activeMember(member)) return false;
   if (one.watched.only !== null) return one.watched.only === member;
-  const byOne = (projects: readonly Id<string>[] | null): boolean =>
-    projects === null || projects.some((project) => joined(project, member));
+  if (ctx.class === "interface" && member === ctx.caller) return true;
+  const { administrators, founder } = custody();
+  const hasCustody = member === founder || administrators.includes(member);
+  const inSight = (project: Id<string>): boolean =>
+    joined(project, member) || (hasCustody && hidden(project)?.hidden === false);
+  const byOne = (projects: readonly Id<string>[] | null): boolean => projects === null || projects.some(inSight);
   const { project, matters } = one.standing;
   return (
     byOne(project === null ? null : [project]) &&
     byOne(one.watched.seenBy) &&
-    (one.matters === null || matters.some(({ matter, seenBy }) => one.matters?.includes(matter) && byOne(seenBy)))
+    (one.matters === null || matters.some(({ matter, seenBy }) => one.matters?.includes(matter) && byOne(seenBy))) &&
+    (one.watch.of !== "duty" || dutySeen(state, one.watch.id as Id<string>, inSight))
   );
+}
+/** Whether somebody sees a duty who sees the projects told of and no other. */
+function dutySeen(state: State, duty: Id<string>, inSight: (project: Id<string>) => boolean): boolean {
+  const { everyProject, obligations, whole } = state.given;
+  const projects = everyProject();
+  const outside = dutiesOutside(obligations, whole);
+  const within = projects.filter((project) => !inSight(project));
+  return outside({ documents: [], within, projects })(duty) === "apart";
 }
 /** Whom a link's question is put to, and as whom an item that asks it names them. */
 export type Asked = { readonly members: readonly Actor[]; readonly as: Addressee };
 /** Whom a link's question is put to: the member who linked the watch; else the owners of the plan's project; else the
- *  administrators; each as far as they may see it. A standing question's is its own member's alone. An administrator
- *  who takes no part in the project may see it all the same, which their own call tells and no other. */
+ *  administrators; each as far as they may see it. A standing question's is its own member's alone. */
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
 export function askedOf(state: State, ctx: CallContext, one: LinkSeen): Asked {
-  const may = (member: Actor): boolean => maySee(state, member, one);
+  const may = (member: Actor): boolean => maySee(state, ctx, member, one);
   if (may(one.by)) return { members: [one.by], as: { to: "member", member: one.by } };
   const { project } = one.standing;
   if (one.watched.only === null && project !== null) {
@@ -150,7 +165,7 @@ export function askedOf(state: State, ctx: CallContext, one: LinkSeen): Asked {
   }
   const { administrators } = state.given.custody();
   const left = one.watched.only === null ? administrators : [];
-  return { members: left.filter((member) => may(member) || member === ctx.caller), as: { to: "administrators" } };
+  return { members: left.filter(may), as: { to: "administrators" } };
 }
 /** Whether a link's question is put to the caller now, were nobody else to rely on its watch. */
 export const isAsked = (state: State, ctx: CallContext, one: LinkSeen, answers: Answers): boolean =>

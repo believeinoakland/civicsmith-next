@@ -2,7 +2,7 @@
 // act done under a litigation hold.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { heldAndVisible } from "@civicsmith/kernel-record";
+import { focusOf } from "@civicsmith/kernel-record";
 import { type Actor, askHold, type ExpungeGround, expunge, type Row, sql } from "@civicsmith/kernel-store";
 import { OPERATIONS_PAGE_MAX } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
@@ -148,10 +148,11 @@ export async function expungeNotesRun(state: State, ctx: CallContext, { item, gr
   };
   const first = judge();
   if (!first.ok) return first;
-  // Of a bundle the check can say whether a hold covers it. Of what is no bundle, as an entity, or is one that isn't
-  // found from here, it can't, so any hold in the team counts.
-  const held = heldAndVisible(record, ctx, item.id as Id<string>);
-  const over = held.ok && held.value.held === "bundle" ? (item.id as Id<string>) : null;
+  // Of a document, and of a bundle of a project, the check can say whether a hold covers it. Of what belongs to no
+  // project, is no bundle, as an entity, or isn't found from here, it can't, so any hold in the team counts.
+  const projects = focusOf(record, item.id as Id<string>);
+  const isToldApart = item.kind === "document" || (projects.ok && projects.value.length > 0);
+  const over = isToldApart ? (item.id as Id<string>) : null;
   return askHold(store, over === null ? { form: "whole" } : { form: "bundle", bundle: over }, (hold) =>
     state.transact(ctx, (tx) => {
       const refused = judge();

@@ -234,10 +234,13 @@ export function begin(state: DurableObjectState, env: CasesEnv) {
     if (caller.actsFor === null) return { projects: "all", skeleton: [], administers: false };
     const who = String(caller.actsFor);
     const all = [...here.projects] as [Id<string>, Project][];
+    const administers = caller.class === "interface" && here.members.get(who)?.administers === true;
+    // An administrator sees every project in full that isn't hidden.
+    const isSeen = (one: Project): boolean => isIn(one, who) || (administers && !one.hidden);
     return {
-      projects: all.filter(([, one]) => isIn(one, who)).map(([project]) => project),
-      skeleton: all.filter(([, one]) => !isIn(one, who) && one.invited.has(who)).map(([project]) => project),
-      administers: caller.class === "interface" && here.members.get(who)?.administers === true,
+      projects: all.filter(([, one]) => isSeen(one)).map(([project]) => project),
+      skeleton: all.filter(([, one]) => !isSeen(one) && one.invited.has(who)).map(([project]) => project),
+      administers,
     };
   };
   const sees = (ctx: CallContext, project: Id<string>): boolean =>
@@ -523,6 +526,13 @@ export function begin(state: DurableObjectState, env: CasesEnv) {
     authority,
     catalog,
     requests,
+    /** The one alarm: the instant it is set for, `null` for none; and its clearing, as in a copy with nothing to do. */
+    alarm: {
+      at: (): number | null => alarm,
+      clear: (): void => {
+        alarm = null;
+      },
+    },
     demandKnown: (kind: string) => here.demandKinds.includes(kind),
     demandKinds: () => here.demandKinds,
     /** The jurisdiction the team works in, with its conflicts; `.view` is the combined profile. */

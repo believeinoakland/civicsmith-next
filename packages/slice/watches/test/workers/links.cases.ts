@@ -12,10 +12,11 @@ import {
   WATCHES_PACKAGE,
   type WatchLink,
 } from "../../contract.ts";
-import { addressWatched, duty, follow, link, OTHER, PLAN, plan } from "./linked.ts";
+import { addressWatched, duty, follow, link, OTHER, PLAN, plan, THIRD } from "./linked.ts";
 import {
   aiIn,
   at,
+  bringLimited,
   capture,
   DAY,
   DUES,
@@ -168,8 +169,8 @@ export const Cases = casesObject({
     assert.notEqual((await only(w, "ann")).asked, null);
 
     // One followed for another project is that project's.
-    plan(w, "PLAN-2026-dddddddddddddddd");
-    const theirs = await link(w, "ann", await follow(w, "theirs", DUES), "PLAN-2026-dddddddddddddddd");
+    plan(w, THIRD);
+    const theirs = await link(w, "ann", await follow(w, "theirs", DUES), THIRD);
     assert.equal(theirs.reliedOn, true);
   },
 
@@ -235,9 +236,38 @@ export const Cases = casesObject({
     assert.deepEqual(await whom(), ["cy"]);
     w.here.members.set("cy", member({ active: false }));
     assert.deepEqual(await whom(), ["ann"]);
-    // Nobody left may see it: it waits.
-    w.here.projects.get(TIPS)?.joined.delete("ann");
+    // She administers, so she sees a project she takes no part in, and whoever sees the link is told that somebody is
+    // asked; nobody left may see one that is hidden, and it waits.
+    const tips = w.here.projects.get(TIPS);
+    assert.ok(tips);
+    tips.joined.delete("ann");
+    assert.deepEqual([await whom(), (await only(w, "dee")).asked === null], [["ann"], false]);
+    tips.hidden = true;
     assert.deepEqual([await whom(), (await only(w, "dee")).asked], [[], null]);
+    // One that an administrator linked stays theirs once they have left the project, while they see it.
+    tips.hidden = false;
+    w.here.members.set("cy", member());
+    tips.joined.add("ann");
+    const other = plan(w, OTHER);
+    const theirs = await link(w, "ann", await follow(w, "b"), OTHER);
+    tips.joined.delete("ann");
+    other.closed = at(START);
+    const asked = (who: Who) => w.refused(who, answerWatchQuestion, keep(theirs, "not a day"));
+    assert.deepEqual([await asked("ann"), await asked("cy")], ["day_refused", "not_asked"]);
+  },
+
+  // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
+  "the question of a duty that rests on what its linker may see no longer goes on to who may": async (state, env) => {
+    const w = world(state, env);
+    const document = await bringLimited(w, TIPS, "The jury recommends that the minutes be published.\n", "bo");
+    const cites = { document, extent: { kind: "document", ref: "document" } };
+    const of = plan(w, PLAN, { project: null });
+    const made = await link(w, "bo", await duty(w, { kind: "recommendation", cites, by: null }, "bo"));
+    of.closed = at(START);
+    const asked = (who: Who) => w.refused(who, answerWatchQuestion, keep(made, "not a day"));
+    assert.deepEqual([await asked("bo"), await asked("ann")], ["day_refused", "not_asked"]);
+    w.here.projects.get(TIPS)?.joined.delete("bo");
+    assert.deepEqual([await asked("bo"), await asked("ann")], ["link_unknown", "day_refused"]);
   },
 
   "one answer settles every link of the watch whose question is due to the same member, and no other": async (
@@ -246,16 +276,15 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const closed: Plan[] = [plan(w, PLAN, { project: null }), plan(w, OTHER, { project: null })];
-    const third = "PLAN-2026-dddddddddddddddd";
-    closed.push(plan(w, third, { project: null }));
+    closed.push(plan(w, THIRD, { project: null }));
     const watch = await follow(w);
     const mine = await link(w, "bo", watch);
     await link(w, "bo", watch, OTHER);
-    await link(w, "cy", watch, third);
+    await link(w, "cy", watch, THIRD);
     for (const one of closed) one.closed = at(START);
     await w.done("bo", answerWatchQuestion, keep(mine));
     assert.equal((await only(w, "bo", OTHER)).answer?.by, "bo");
-    const theirs = await only(w, "cy", third);
+    const theirs = await only(w, "cy", THIRD);
     assert.deepEqual([theirs.answer, theirs.reliedOn, theirs.until], [null, true, LAST_DAY]);
   },
 
@@ -342,6 +371,39 @@ export const Cases = casesObject({
     assert.notEqual((await only(w, "bo")).asked, null);
     (w.questions.get(QUESTION) as { refuses: string | null }).refuses = null;
     assert.equal((await w.done("bo", answerWatchQuestion, stop(made))).ended, true);
+  },
+
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  "a link is answered once and never taken back meanwhile, whatever is asked of it at one time": async (state, env) => {
+    const w = world(state, env);
+    const of = plan(w, PLAN);
+    const others = plan(w, OTHER);
+    const third = plan(w, THIRD);
+    const followed = await link(w, "bo", await follow(w));
+    const owed = await link(w, "bo", await duty(w), OTHER);
+    w.questions.set(QUESTION, { member: "bo", until: null, ended: false, refuses: null, breaks: null });
+    const question = w.questions.get(QUESTION);
+    assert.ok(question);
+    const asked = await link(w, "bo", { of: "question", id: QUESTION }, THIRD);
+    for (const one of [of, others, third]) one.closed = at(START);
+
+    const twice = await Promise.all([
+      w.refused("bo", answerWatchQuestion, keep(followed)),
+      w.refused("bo", answerWatchQuestion, keep(followed)),
+    ]);
+    assert.deepEqual(twice.sort(), ["accepted", "not_asked"]);
+    const both = await Promise.all([
+      w.refused("bo", answerWatchQuestion, stop(owed)),
+      w.refused("bo", unlinkWatch, { link: owed.link }),
+    ]);
+    assert.deepEqual(both, ["accepted", "link_answered"]);
+    // While the owner of the watch carries the answer out.
+    let unlinked = "";
+    question.meanwhile = async () => {
+      unlinked = await w.refused("bo", unlinkWatch, { link: asked.link });
+    };
+    const done = await w.done("bo", answerWatchQuestion, stop(asked));
+    assert.deepEqual([unlinked, done.answer?.answer, done.ended], ["link_answered", "stop", true]);
   },
 
   "a duty stays the team's whatever a member answers, and ends as the obligation does": async (state, env) => {

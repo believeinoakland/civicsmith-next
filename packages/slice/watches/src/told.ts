@@ -50,9 +50,13 @@ const dayNumber = (day: string): number => Date.parse(`${day}T00:00:00Z`) / 86_4
 
 type ChangesOfDay = readonly [Changed, ...Changed[]];
 /** The changes of a marked item by the day of the team's zone on which each came, the first day first. */
-function daysOf(state: State, ctx: CallContext, { item, since }: MarkRow): ReadonlyMap<string, ChangesOfDay> {
+async function daysOf(
+  state: State,
+  ctx: CallContext,
+  { item, since }: MarkRow,
+): Promise<ReadonlyMap<string, ChangesOfDay>> {
   const days = new Map<string, [Changed, ...Changed[]]>();
-  for (const change of changesOf(state, ctx, item, since)) {
+  for (const change of await changesOf(state, ctx, item, since)) {
     const day = state.dayOf(change.at);
     const of = days.get(day);
     if (of === undefined) days.set(day, [change]);
@@ -81,8 +85,9 @@ function changedItem(
   const refOf = ({ kind, id }: ItemRef): ItemRef => ({ kind, id });
   return {
     kind: MARKED_CHANGED,
-    // Of this member and this thing, and telling neither: another member's item of it is another thing.
-    key: `${sha256(`${ctx.caller}\n${item.id}`).slice(0, 32)}:${day}`,
+    // Of this member and this thing, sealed, since who holds a member's name and a thing's id could else work out from a
+    // key met elsewhere that the one marked the other. No copy carries a mark, so none needs the key it had.
+    key: `${sha256(`${state.secret()}\n${ctx.caller}\n${item.id}`).slice(0, 32)}:${day}`,
     subject: subjectOf(state, ctx, ref),
     instances,
     case: null,
@@ -114,7 +119,7 @@ export const markedChanged = (state: State): ItemProducerSpec =>
     for (const mark of marksOfMember(state, ctx.caller)) {
       if (found.length === most) break;
       if ((mark.n + 1) * DAYS <= after || !itemSeen(state, ctx, mark.item)) continue;
-      for (const [day, changes] of daysOf(state, ctx, mark)) {
+      for (const [day, changes] of await daysOf(state, ctx, mark)) {
         const n = mark.n * DAYS + dayNumber(day);
         if (n > after && found.length < most) found.push({ n, item: changedItem(state, ctx, mark, day, changes) });
       }

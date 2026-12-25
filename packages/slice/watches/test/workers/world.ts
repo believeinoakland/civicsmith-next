@@ -71,14 +71,15 @@ export type Plan = {
   closed: Instant | null;
   met: Instant | null;
 };
-/** A standing question as a case has it; the code its keeper refuses every act on it with, `null` for none; and whether
- *  the program stops as it acts, before or after what it does. */
+/** A standing question as a case has it; the code its keeper refuses every act on it with, `null` for none; whether the
+ *  program stops as it acts, before or after what it does; and what else is done as it acts, `null` for nothing. */
 export type Question = {
   member: string;
   until: string | null;
   ended: boolean;
   refuses: string | null;
   breaks: "before" | "after" | null;
+  meanwhile?: (() => Promise<void>) | null;
 };
 
 const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
@@ -518,6 +519,9 @@ export function world(state: DurableObjectState, env: CasesEnv) {
       joined,
       owners,
       custody,
+      hidden: k.authority.hidden,
+      everyProject,
+      whole: k.whole,
       activeMember,
       demandKnown,
       clock,
@@ -557,6 +561,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     const one = questions.get(question) ?? assert.fail(`${question} is not kept`);
     if (one.refuses !== null) return { ok: false, code: one.refuses } as never;
     if (one.breaks === "before") throw new Error("the program stopped");
+    await one.meanwhile?.();
     change(one);
     if (one.breaks === "after") throw new Error("the program stopped");
     return { ok: true, value: true } as const;
@@ -599,7 +604,8 @@ export async function capture(w: World, address: string, text: string, who: Who 
     archiveSave: "declined",
     signIn: null,
   });
-  if (ended.outcome !== "captured") assert.fail(`not captured: ${JSON.stringify(ended)}`);
+  if (ended.outcome !== "captured" && ended.outcome !== "already_held")
+    assert.fail(`not captured: ${JSON.stringify(ended)}`);
   await w.settle();
   return ended.document;
 }

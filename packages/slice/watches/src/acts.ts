@@ -9,7 +9,7 @@ import { armFollowing, type FollowReliers, stopOrKeep } from "@civicsmith/slice-
 import { setWatchEnd } from "@civicsmith/slice-operations";
 import { OPERATIONS_PAGE_MAX, stopAct } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
-import { answersOf, answersStanding, claim, isCarried, release, settle } from "./answers.ts";
+import { answersNow, answersOf, answersStanding, claim, isCarried, release, settle } from "./answers.ts";
 import { nameOf } from "./declare.ts";
 import {
   type Answers,
@@ -47,8 +47,9 @@ export async function linkRun(
   ctx: CallContext,
   args: { readonly plan: string; readonly matters: readonly string[] | null; readonly watch: C.WatchRef },
 ) {
-  const answers = await answersOf(state, ctx, args.watch);
+  const before = await answersOf(state, ctx, args.watch);
   return state.transact(ctx, (tx) => {
+    const answers = answersNow(state, args.watch, before);
     const refused = contributeRefused(state, ctx);
     if (refused !== null) return refuse(refused);
     const plan = args.plan as Id<string>;
@@ -94,14 +95,17 @@ async function answersFor(state: State, ctx: CallContext, link: string): Promise
 }
 
 export async function unlinkRun(state: State, ctx: CallContext, args: { readonly link: string }) {
-  const answers = await answersFor(state, ctx, args.link);
+  const before = await answersFor(state, ctx, args.link);
   return state.transact(ctx, (tx) => {
     const refused = contributeRefused(state, ctx);
     if (refused !== null) return refuse(refused);
     const one = linkAsked(state, ctx, args.link);
     if (one === null) return refuse("link_unknown");
     if (!hasJoined(state, ctx, one.standing.project)) return refuse("not_joined");
-    if (!mayMove("unlink", stateOf(state, ctx, one, answers))) return refuse("link_answered");
+    // An answer that the watch's owner is carrying out now settles the link too.
+    const answers = answersNow(state, one.watch, before);
+    if (isCarried(state, one.link) || !mayMove("unlink", stateOf(state, ctx, one, answers)))
+      return refuse("link_answered");
     runIn(tx, sql`UPDATE ${LINK} SET taken_by = ${ctx.caller}, taken_at = ${state.instant()} WHERE link = ${one.link}`);
     runIn(tx, sql`DELETE FROM ${CARRYING} WHERE link = ${one.link}`);
     return accept({ link: one.link });
@@ -131,15 +135,18 @@ export async function planWatchesRun(
 
 /** The links that an answer to the question of the one named settles, all of its watch, or why it isn't put to the
  *  caller. The watch being relied on is told only to whom the question would else be put. */
-function linksToAnswer(state: State, ctx: CallContext, link: string, answers: Answers) {
+function linksToAnswer(state: State, ctx: CallContext, link: string, before: Answers) {
   const refused = sessionRefused(ctx);
   if (refused !== null) return refuse(refused);
   const one = linkAsked(state, ctx, link);
   if (one === null) return refuse("link_unknown");
+  const answers = answersNow(state, one.watch, before);
   if (!isAsked(state, ctx, one, answers) || isCarried(state, one.link)) return refuse("not_asked");
   if (reliedOn(state, ctx, one, answers)) return refuse("watch_relied_on");
   if (!mayMove("answer", stateOf(state, ctx, one, answers))) return refuse("not_asked");
-  return accept({ one, links: linksAsked(state, ctx, one.watch, answers) });
+  // One that another answer is settling now is that one's.
+  const links = linksAsked(state, ctx, one.watch, answers).filter((other) => !isCarried(state, other.link));
+  return accept({ one, links });
 }
 type Answering = { readonly link: string; readonly answer: { readonly keep: string } | "stop" };
 
@@ -171,8 +178,8 @@ export async function answerRun(state: State, ctx: CallContext, { link, answer }
     if (watch.of === "follow") await armFollowing(state.given.following);
   }
   const one = linkAsked(state, ctx, link);
-  // Whoever stops a watch sees it still.
-  if (one === null) throw new TypeError("watches: a link just answered is not seen");
+  // Whoever stops a watch sees it still, unless what it is judged by was taken away meanwhile, as a document expunged.
+  if (one === null) return refuse("link_unknown");
   return accept(shownLink(state, ctx, one, await answersOf(state, ctx, watch)));
 }
 

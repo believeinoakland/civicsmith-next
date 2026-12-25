@@ -18,6 +18,7 @@ import {
   watchesRebuild,
   watchMarks,
 } from "../../contract.ts";
+import { follow } from "./linked.ts";
 import { aiIn, at, bringLimited, capture, entity, HOUR, member, TIPS, type Who, type World, world } from "./world.ts";
 
 const NOTE = "Is the date of this right?";
@@ -266,6 +267,29 @@ export const Cases = casesObject({
       assert.equal(await refused(document, UNLAWFUL), "accepted");
       assert.equal(notesExpungedUnderHold(w.watches, next, 10).expunged.length, 1);
     },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "any hold in the team covers a follow of no project, and only its own hold covers one of a project's": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const items = await Promise.all([follow(w), follow(w, "b", TIPS)]);
+    const [open, ofProject] = items.map(({ id }): MarkedItem => ({ kind: "follow", id }));
+    assert.ok(open !== undefined && ofProject !== undefined);
+    for (const item of [open, ofProject]) await w.done("bo", flagSecondLook, { item, note: NOTE });
+    w.here.hold = (await documentOf(w)).id;
+    const refused = (item: MarkedItem, ground: typeof CONFIDENTIAL | typeof UNLAWFUL) =>
+      w.refused("bo", expungeSecondLookNotes, { item, ground });
+    assert.deepEqual(
+      [await refused(open, CONFIDENTIAL), await refused(ofProject, CONFIDENTIAL), await refused(open, UNLAWFUL)],
+      ["hold_in_place", "accepted", "accepted"],
+    );
+    assert.deepEqual(
+      notesExpungedUnderHold(w.watches, null, 10).expunged.map(({ over, hold }) => [over, hold]),
+      [[null, "in_place"]],
+    );
+  },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:25nyjs — A watch mark is read back only to the member who set it

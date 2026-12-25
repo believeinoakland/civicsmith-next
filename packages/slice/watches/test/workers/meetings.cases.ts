@@ -82,6 +82,17 @@ export const Cases = casesObject({
     assert.equal(await next(w, document), null);
   },
 
+  // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+  "naming a body wakes an idle copy as the team's day ends, to work out its meetings anew": async (state, env) => {
+    const w = world(state, env);
+    const document = await capture(w, AGENDA, "The agenda.\n");
+    const body = await entity(w, "body", "Selectboard");
+    w.alarm.clear();
+    await w.done("ann", nameMeetings, { document, meetings: { body, notice: NOTICE } });
+    // Midnight where the team is.
+    assert.equal(w.alarm.at(), Date.parse("2026-12-23T08:00:00Z"));
+  },
+
   // canon:m3nb22 — A count is a disclosure
   "a meeting known from a document that only some see moves nobody's look": async (state, env) => {
     const w = world(state, env);
