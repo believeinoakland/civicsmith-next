@@ -78,11 +78,19 @@ export const Cases = casesObject({
     await assert.rejects(w.ask("bo", C.openMyPart, { copy: COPY, opener: bo.opener }));
     assert.deepEqual(await standing("bo"), [closed]);
     second.isBroken = false;
+    // A row that none here can read keeps the part closed, whole, until this Civicsmith was updated; the rest is back.
+    const partly = await w.done("bo", C.openMyPart, { copy: COPY, opener: bo.opener });
+    assert.deepEqual(partly, { copy: COPY, opened: null, unread: 1 });
+    await w.settle();
+    assert.deepEqual([[...first.back.keys()], [...second.back.keys()]], [["k1", "k2"], []]);
+    assert.deepEqual(await standing("bo"), [closed]);
+    assert.deepEqual(kept(state), before);
+    second.isUpdated = true;
     w.clock.advance(5000);
     asked.length = 0;
     const answer = await w.done("bo", C.openMyPart, { copy: COPY, opener: bo.opener });
     const opened = at(w.clock.now());
-    assert.deepEqual(answer, { copy: COPY, opened, unread: 1 });
+    assert.deepEqual(answer, { copy: COPY, opened, unread: 0 });
     assert.deepEqual(asked, [first.owner, second.owner]);
     assert.deepEqual([...first.back.keys()], ["k1", "k2"]);
     assert.deepEqual(second.back.get("k7"), every);
