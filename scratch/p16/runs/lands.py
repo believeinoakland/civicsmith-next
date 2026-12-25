@@ -8,5 +8,5 @@ for f in glob.glob('/root/.claude/projects/-home-user-civicsmith-next/*/subagent
     j=json.loads(l); k=j.get('agentId') or j.get('key')
     if j['type']=='started': lab[k]=j.get('label') or ''
     elif j['type']=='result' and k not in seen and lab.get(k,'').startswith(('land','build and land','let out','mend')):
-      print('##',lab[k],'\n',str(j.get('result'))[:900]); seen.add(k)
+      print('##',lab[k],'\n',str(j.get('result'))[:500]); seen.add(k)
 open(S,'w').write('\n'.join(seen))

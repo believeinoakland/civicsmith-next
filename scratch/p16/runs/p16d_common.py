@@ -5,16 +5,16 @@ from p16c_common import S,PAP,OW,CANON,TRAILER,SESSION,FAST,_cut,unit
 import p16b_common as b
 W='/home/user/civicsmith-next/docs/engineering/substrate/workflows'
 RUNS={
- 'ai':'the use of AI accounts (claude/w3-ai-use, pull request 547)',
+ 'facts':'what a refusal tells beyond its code (claude/p16-refusal-facts: kernel/ops, edge/words)',
  'org':c.RUNS['org'],'norms':c.RUNS['norms'],'users':c.RUNS['users'],'pieces':c.RUNS['pieces'],'order':c.RUNS['order'],
- 'wave5':'the contracts of wave 5 on paper (claude/w5-publication-contracts, w5-analysis-contracts, w5-sources-contracts: documents alone)',
+
  'copies':'the two kinds of a team\'s copy (claude/p16-store-copies, p16-copy-kinds, p16-copies-declared: kernel/store, slice/export, slice/restore, app/plane, edge/words, tool/team-copy, ui/settings; then kernel/provenance, substrate/people, intake/capture, intake/review)',
  'wave6':'the contracts of wave 6 on paper (claude/w6-acquisition-contracts, documents alone)',
- 'w5pieces':'the pieces of wave 5 with their users (the branches claude/w5-*)'}
+ 'w5pieces':'the pieces of wave 5 with their users (claude/w5-starts and the branches claude/w5-* after it)'}
 def rules(me,flaws,extra='',main=''):
     s=b.rules('@@',flaws,extra)
     beside='; '.join(v for k,v in RUNS.items() if k!=me)
-    return _cut(s,'(1) What is on main','(2) No fault',f'''(1) What is on main: every pull request up to 546 but the held ones, and all of waves 2 and 3 (slice/ai-use by 547, which may still be landing); of wave 4 intake/captured-files, the name substrate/people and the starts of capture's pieces. {main}What Port #16 runs beside this unit, much of it perhaps merged by the time you read this (`git log --oneline origin/main` tells): {beside}. Change nothing there that your task doesn't name; what of it you need and isn't on main yet, you do without, or say so. ''')
+    return _cut(s,'(1) What is on main','(2) No fault',f'''(1) What is on main: every pull request up to 555 but the held ones, so all of waves 2 and 3; of wave 4 intake/captured-files, the name substrate/people and the starts of capture's pieces and of norm-binding; and all the papers of wave 5. {main}What Port #16 runs beside this unit, much of it perhaps merged by the time you read this (`git log --oneline origin/main` tells): {beside}. Change nothing there that your task doesn't name; what of it you need and isn't on main yet, you do without, or say so. ''')
 def land(known,first=''): return b.land(known,first)
 def out(run,plan,chains,stages=None):
     """chains: the whole run; stages: {name: [shorts]} -> a script each, whose chains keep what is named."""
