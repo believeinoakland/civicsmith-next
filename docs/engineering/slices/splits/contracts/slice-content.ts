@@ -105,9 +105,9 @@ import type { Connection, Ties } from "@civicsmith/substrate-ties";
 
 /** What content declares to the store and to ops: its name, the corpus, its tables, its id kind and its dependencies.
  *  Every row about a document names it, so a purge of the document takes them all, and nothing else removes a row but
- *  an expunging. Passages with the words kept of them, typings, attestations and observations are exported; what was
- *  expunged under a litigation hold is, for administrators only. No table says what cites a passage, or for what it was
- *  made. */
+ *  an expunging. Passages with the words kept of them, typings, attestations and observations are exported; every
+ *  expunging of an observation is too, with its ground, whose act it was and whether a litigation hold covered it, for
+ *  administrators only. No table says what cites a passage, or for what it was made. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:ymz66d — Content is never rewritten, and is removed only when its record is purged
@@ -124,7 +124,8 @@ export type Contents = Branded<object, "Contents">;
  *  withheld and removed, of file safety, text, acquisition, provenance and ties; its holds on ops and on the record,
  *  bound with `OBSERVATION`; the readers of the contribute capability, of a member's place in a project, of active
  *  members and of a project's owners; the team's jurisdiction, in whose zone a member's dates are read; whether an
- *  active profile lists a kind of lawful demand; the clock and the randomness. */
+ *  active profile lists a kind of lawful demand; the packages that keep the ids of observations and must forget one
+ *  that is expunged (`registerObservationForgetter`), none where that is left out; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ContentStart = {
   readonly store: PackageStore;
@@ -143,6 +144,7 @@ export type ContentStart = {
   readonly ties: Ties;
   readonly jurisdiction: () => Jurisdiction;
   readonly demandKnown: (kind: string) => boolean;
+  readonly forgetters?: readonly PackageName[];
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -983,12 +985,13 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 
 /** Takes an observation, a ground and a reason, and removes it: its words, with where, when and how its author knew it,
  *  its history in the record, and every piece made of it, leaving that it was done, on what ground, by whom and when.
- *  What cites it is flagged first, as a gated deletion flags it. The packages that keep its id beside it forget it in
- *  the same transaction (`registerObservationForgetter`), and the others are told by `observationsChangedAfter`. The
- *  reason is kept for good, so it never holds what was removed; past published editions stay. The litigation hold is
- *  asked as for a document (`intake/withholding`'s `expungeDocument`): under one, or where it cannot be asked, the
- *  confidential ground is refused and the other three proceed, recording it. Admitted to a session of a member who
- *  holds contribute and may see the observation, its author or not. Rung: terminal; it can never be undone. */
+ *  What cites it is flagged first, as a gated deletion flags it. The packages that `ContentStart.forgetters` names
+ *  forget it in the same transaction, and a throw by any undoes it whole; the others are told by
+ *  `observationsChangedAfter`. The reason is kept for good, so it never holds what was removed; past published editions
+ *  stay. The litigation hold is asked as for a document (`intake/withholding`'s `expungeDocument`): under one, or where
+ *  it cannot be asked, the confidential ground is refused and the other three proceed, recording it. Admitted to a
+ *  session of a member who holds contribute and may see the observation, its author or not. Rung: terminal; it can
+ *  never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1047,15 +1050,18 @@ export type ObservationForgetter = (
 ) => void;
 /** The package registered one already. */
 export type ObservationForgetterRegistered = "observation_forgetter_registered";
+/** The package is not one of `ContentStart.forgetters`. */
+export type ObservationForgetterUnexpected = "observation_forgetter_unexpected";
 /** Takes the handle, the name of a package of the corpus that keeps the ids of observations, and what it does as one is
- *  expunged, and registers it; there is one for each package. A package of another scope cannot join the transaction,
+ *  expunged, and registers it; there is one for each package. While any that `ContentStart.forgetters` names has
+ *  registered none, no observation is expunged: the act throws. A package of another scope cannot join the transaction,
  *  and reads `observationsChangedAfter`. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export declare const registerObservationForgetter: (
   contents: Contents,
   owner: PackageName,
   forget: ObservationForgetter,
-) => Outcome<true, ObservationForgetterRegistered>;
+) => Outcome<true, ObservationForgetterRegistered | ObservationForgetterUnexpected>;
 
 /** A position in the feed of observations withdrawn and expunged. Positions only increase, and follow the clock, so
  *  that none tells how many there were, and a team's copy put back goes on past every one read before. */

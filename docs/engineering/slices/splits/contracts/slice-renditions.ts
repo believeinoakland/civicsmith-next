@@ -1,29 +1,35 @@
 // The contract of `slice/renditions`: what is made from a document and is never evidence. A picture of a part, and a
 // translation of a passage, both made as they are asked for and kept nowhere; members' marks on photos; the copies in
 // which a photo, a member's document, and a document with something of a person in it travel in a published case; what
-// reads as a person's address or number in a document; and the secret that seals an original's fingerprint. The passages
-// themselves, and members' own accounts, are `slice/content`'s. It lives in the corpus.
+// reads as a person's address or number in a document; and the secret that seals an original's fingerprint. The
+// passages themselves, and members' own accounts, are `slice/content`'s. It lives in the corpus.
 //
-// **Never evidence.** None of these is a capture or content, and none is graded or can be cited. Each says what it was
-// made from. All are made by this program, but a translation, which names its model. A copy rests on its document's file
-// and never on the text read of it, so a new reading changes none.
+// **Never evidence.** None of these is a capture or content, and none is graded or can be cited. A picture and a
+// translation say what they were made from; a copy is asked for, and told of, by its document. All are made by this
+// program, but a translation, which names its model. The file of a copy is made of its document's file and never of the
+// text read of it, so a new reading changes none; the text that goes with a covered copy is of the current reading, and
+// leaves out what it can't vouch for (`coveredText`).
 //
-// **Sight and use.** A document the call may not see answers exactly as one that is not held, in every item that takes a
-// context. Whether the file may be used is asked at each use, and of a file read a part at a time at each part: one held
-// out of use gives no picture and no copy, whatever was made before. No answer says which case relies on a document, or
-// that any does: what a case covers in one is kept by the package that prepares it, and is given here at each asking.
+// **Sight and use.** A document the call may not see answers exactly as one that is not held, in every item that takes
+// a context. Whether the file may be used is asked at each use, and of a file read a part at a time at each part: one
+// held out of use gives no picture, no words and no copy, whatever was made before. No answer says which case relies on
+// a document, or that any does: what a case covers in one is kept by the package that prepares it, and is given here at
+// each asking.
 //
-// **After waiting.** What is written once a file was read, made or put is written only where the document is still held,
-// seen and in use, in the very turn that writes; where it is not, nothing is written, and the answer is what it would be
-// if it were asked then. So nothing made of a document outlives its expunging.
+// **After waiting.** Once a call has waited, for a file to be read, made or put, or for words to be translated, it asks
+// again, in the very turn that writes or answers, whether the document or the observation is still held, seen and in
+// use. Where it is not, nothing is written, nothing of it is given, and the answer is what it would be if it were asked
+// then. So nothing made of a document outlives its expunging, and none of it is shown to whoever may see it no more. A
+// mark, or its withdrawal, recorded before such a wait stands: the act answers the photo as it stands then, or, to a
+// call that sees it no more, as one that is not held.
 //
-// **A register's kept file** gives nothing here: no picture is made of it, nobody looks through it, and it has no copy. A
-// row of it travels as an extract (`extractOf` of `slice/registers`). What limits the use of the rows goes with a picture
-// and a translation of what holds them.
+// **A register's kept file** gives no picture here, is not looked through, and has no copy. A passage of its rows is
+// translated as any other is, and a row travels as an extract (`extractOf` of `slice/registers`). What limits the use
+// of the rows goes with a picture and a translation of what holds them.
 //
 // **A document destroyed.** Where one must go from a published edition alone, `slice/publication` destroys what the
-// edition carried of it, copy and archive included, and nothing changes here. Where the team may not hold it either, it is
-// expunged, and all that is here goes with it (`forgetRenditions`). Nothing here judges whether a document may be
+// edition carried of it, copy and archive included, and nothing changes here. Where the team may not hold it either, it
+// is expunged, and all that is here goes with it (`forgetRenditions`). Nothing here judges whether a document may be
 // published: who prepares a case asks `slice/public-docket`, before a copy asked for once more is carried.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
@@ -292,7 +298,8 @@ export type Translated = {
  *  piece's words in that language. The words leave the team for the account's provider, which cannot be taken back, and
  *  the account pays: its weight says that its effect is outside. An observation is the team's own writing; a captured
  *  document's passage is read the same way. Admitted to a member's session, at the member's own asking and never as a
- *  page is drawn, at the reversible rung, since nothing of it is kept. */
+ *  page is drawn, at the reversible rung, since nothing of it is kept. It is answered as **After waiting** at the head
+ *  has it, though the words were sent and paid for by then. */
 // canon:6mxbdz — The team's own writing and captured documents can be read in a member's language as a labeled machine translation, never replacing the original
 // canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
 export declare const translateContent: Op<
@@ -420,11 +427,12 @@ export declare const photoMarks: Op<
 
 /** Takes a photo and the areas to cover, none meaning that the member looked and there is nothing to obscure, records
  *  the mark, and makes the copy anew from every mark that stands before it answers. A mark adds to those before it and
- *  changes none. Refused, it records nothing: `files_unavailable` is that the photo could not be read to place the
- *  areas. It is recorded as **After waiting** at the head has it. Once recorded the mark stands, whatever becomes of
- *  the copy: where none can be made the answer says why, and where it could not be made now, that it waits. No AI is
- *  shown the photo. Any member who may see the photo may mark it. Admitted to a member's session, at the reversible
- *  rung. */
+ *  changes none. It is recorded, and answered, as **After waiting** at the head has it. Refused, it has recorded
+ *  nothing, unless the call lost sight of the photo while the copy was made, which reads `document_unknown`;
+ *  `files_unavailable` is that the photo could not be read to place the areas. Once recorded the mark stands, whatever
+ *  becomes of the copy: where none can be made the answer says why, and where it could not be made now, that it waits.
+ *  No AI is shown the photo. Any member who may see the photo may mark it. Admitted to a member's session, at the
+ *  reversible rung. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
@@ -451,8 +459,9 @@ export type MarkWithdrawn = "mark_withdrawn";
 
 /** Takes a mark and a reason, and withdraws the mark, by whoever made it or any member who may see the photo; it stays
  *  readable, marked, and the copy is made anew from the marks that stand before it answers, or waits where the files
- *  cannot be reached, the withdrawal standing. With none left standing the photo is unchecked again. Admitted to a
- *  member's session, never to a machine, at the reasoned rung. */
+ *  cannot be reached, the withdrawal standing; so it stands, and the answer is `mark_unknown`, where the call lost
+ *  sight of the photo meanwhile. With none left standing the photo is unchecked again. Admitted to a member's session,
+ *  never to a machine, at the reasoned rung. */
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
 export declare const withdrawMark: Op<
   { readonly mark: string; readonly reason: string },
@@ -464,14 +473,17 @@ export declare const withdrawMark: Op<
 // ---- how a document travels in a published case ----
 
 // What a copy goes through, and one test walks it. One function answers which copy of a document stands, from what it is
-// to be made of now: a photo of the marks that stand on it, a member's document of its file, a covered copy of its file
-// and the places a case covers. `photoMarks`, `howItTravels`, `carry`, `carriageLapsed` and `readCopy` all ask it.
+// to be made of now: a photo of the marks that stand on it, a member's document of its file, a covered copy of its file,
+// the places a case covers, and whether the document is a member's, since the copy is then cleaned too. `photoMarks`,
+// `howItTravels`, `carry`, `carriageLapsed`, `coverDocument`, `coveredText` and `readCopy` all ask it.
 //
 //   the copy          what happens                                    then
 //   none              a member's document comes into use, or a photo  asked for
 //                       has its first mark
 //   none              a document that this copy fetched comes to use  none, and none is needed
 //   none, not needed  what it counted as fetched by is expunged       asked for
+//   any, but a        a member's document is fetched from its public  none, and none is needed: what a case stated of
+//     photo's           source, or what it was cut or made from is      the copy lapses, and the document travels whole
 //   asked for         an act, or the consumer, takes it up            being made, under a claim that expires by itself
 //   being made        its file is put, and then its row written       standing
 //   being made        none can ever be made of it                     unmade, and why is kept
@@ -488,6 +500,12 @@ export declare const withdrawMark: Op<
 //   being made        it is read back, and shows none of it           standing, for these places, however often asked
 //   being made        it can't be made, or not now                    none; the answer says which, and why
 //   standing          a case covers other places                      standing, and another beside it
+//   being made        its document comes to count as a member's, or   made anew in the same call, cleaned or not as the
+//                       as fetched, meanwhile                           document then asks
+//   standing          the same, once it stands                        none: made anew, cleaned or not, when next asked
+//                                                                       for; what a case stated of it lapses
+//   any               its document goes out of use, or is expunged,   as any other copy, above
+//                       or a team's copy is put back
 
 /** Whether the archive a document was cut from travels with it: it does, by its digest; or the document travels without
  *  it, and why: this copy did not fetch the archive; a file in it is a picture, whose original never leaves the team; a
@@ -568,15 +586,15 @@ export declare const howItTravels: Op<
   "look"
 >;
 
-/** Takes the handle, the call's context, at most `CONTENT_PAGE_MAX` documents, and what the case covers in each, and
- *  returns how each travels, in the order asked, `null` for one the call may not see or that has no capture; more than
- *  that is a defect and throws. `covers` is asked of each document that is no photo, and of each file of an archive
- *  that one was cut from: it answers what is to be covered there, none where a member looked and there is nothing, and
- *  `null` where nobody looked. A covered copy that is not made yet is made, and what an archive holds is kept, as
- *  **After waiting** at the head has it. None of it says whether a document may be published. It is for the package
- *  that prepares a case, which asks again until none waits. What an archive holds is told only to a member's session
- *  and to the assistant (`archiveEntries` of `intake/gathering`), so in any other call it reads `contents_unknown`
- *  until one of those was told it. */
+/** Takes the handle, the call's context, at most `CONTENT_PAGE_MAX` (`slice/content`) documents, and what the case
+ *  covers in each, and returns how each travels, in the order asked, `null` for one the call may not see or that has no
+ *  capture; more than that is a defect and throws. `covers` is asked of each document that is no photo, and of each
+ *  file of an archive that one was cut from: it answers what is to be covered there, none where a member looked and
+ *  there is nothing, and `null` where nobody looked. A covered copy that is not made yet is made, and what an archive
+ *  holds is kept, as **After waiting** at the head has it. None of it says whether a document may be published. It is
+ *  for the package that prepares a case, which asks again until none waits. What an archive holds is told only to a
+ *  member's session and to the assistant (`archiveEntries` of `intake/gathering`), so in any other call it reads
+ *  `contents_unknown` until one of those was told it. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export declare const carry: (
   renditions: Renditions,
@@ -594,11 +612,11 @@ export type CarriageStated = {
 };
 
 /** Takes the handle, what a prepared case states of its documents and the instant it was prepared, and returns those of
- *  which that no longer holds: whose copy now is another, or was at any time since, a mark having been made or
- *  withdrawn though the copy is again the one stated; whose archive is stated and may not travel now; that are out of
- *  use or are held no more; or of which it cannot be told, as that of an archive nobody was told may travel (`carry`).
- *  Whether what a case covers was decided anew since is for whoever keeps those decisions. It is asked as a case is
- *  signed and again as it is published. Internal: it applies no sight. */
+ *  which that no longer holds: whose copy now is another, or stands no more, or was another at any time since, a mark
+ *  having been made or withdrawn though the copy is again the one stated; whose archive is stated and may not travel
+ *  now; that are out of use or are held no more; or of which it cannot be told, as that of an archive nobody was told
+ *  may travel (`carry`). Whether what a case covers was decided anew since is for whoever keeps those decisions. It is
+ *  asked as a case is signed and again as it is published. Internal: it applies no sight. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export declare const carriageLapsed: (
@@ -719,11 +737,12 @@ export type CoverUnmade =
 export type CoverRefused = "cover_refused";
 
 /** Takes the handle, the call's context, a document that is no photo and the places to cover, at least one, and makes
- *  the copy in which they are covered, or finds the one made of the same places, and returns it; or refuses. What is
- *  covered is gone from the copy, not laid over: it is made by `found/redaction` and read back before it is kept, and
- *  kept as **After waiting** at the head has it; one is ever kept of the same places, and where another call made it
- *  meanwhile that one is answered. The document is not changed. No place, a photo, or a register's kept file is a
- *  defect and throws. */
+ *  the copy in which they are covered, or finds the one that stands of the same places, and returns it; or refuses. One
+ *  made before the document came to count as a member's, or as fetched, stands no more, and is made anew, cleaned or
+ *  not as the document now asks. What is covered is gone from the copy, not laid over: it is made by `found/redaction`
+ *  and read back before it is kept, and kept as **After waiting** at the head has it; one is ever kept of the same
+ *  places, and where another call made it meanwhile that one is answered. The document is not changed. No place, a
+ *  photo, or a register's kept file is a defect and throws. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
@@ -744,8 +763,11 @@ export declare const coverDocument: (
  *  carries with that copy, in the units of the document's current reading and at their places, so that a passage quoted
  *  is found where it is cited: `slice/case-facts`' `COVERED_MARK` stands where something is covered. A unit of which it
  *  can't be told that nothing covered is left in it is not among them, and `leftOut` gives its place: one in which a
- *  member covered an area or a page by hand, since no reading says which of its words stood there. What nobody read in
- *  the document is in neither, as it is not in the document's own text. */
+ *  member covered an area or a page by hand, since no reading says which of its words stood there; any of a picture
+ *  that is covered whole, since the copy shows none of it; and one that may hold something covered whose words are not
+ *  found there as often as it is covered there, as where a machine read them otherwise than they were found, or the
+ *  document was read again since the copy was made. What nobody read in the document is in neither, as it is not in the
+ *  document's own text. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export declare const coveredText: (
@@ -760,8 +782,8 @@ export declare const coveredText: (
 
 /** Takes the handle, the covered copies a case states, each by its document and digest, and texts of that case, and
  *  returns of each text whether it holds an address or a number that one of the copies covers, however it is spaced or
- *  marked. What a member covered by hand as an area has no words here, so of that it tells nothing. Internal: it
- *  applies no sight. */
+ *  marked, by its words as they were found when the copy was made. What a member covered by hand as an area has no
+ *  words here, so of that it tells nothing. Internal: it applies no sight. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export declare const tellsCovered: (
   renditions: Renditions,
@@ -805,8 +827,9 @@ export declare const originalShown: Op<
  *  ground, the member and what the litigation hold's check answered, and removes all that is held here of it, leaving a
  *  tombstone for each table: its marks, the record of its copies and of what each covered, what it held as an archive,
  *  and the secret of its seal. The files of its copies go at the consumer's next run. A document cut or made from it
- *  that counted as fetched by it alone is a member's from then on, and a cleaned copy of it is asked for. It is given
- *  to `registerDocumentForgetter` of `intake/withholding`, where a refusal is thrown, so that nothing is removed. */
+ *  that counted as fetched by it alone is a member's from then on: a cleaned copy of it is asked for, and a covered
+ *  copy made of it before, which was not cleaned, stands no more. It is given to `registerDocumentForgetter` of
+ *  `intake/withholding`, where a refusal is thrown, so that nothing is removed. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export declare const forgetRenditions: (
