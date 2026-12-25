@@ -6251,7 +6251,6 @@ export const SCREEN_WORDS = {
     en: "Your projects could not be read just now, so what was proposed for them isn't listed.",
   },
   "screen.standard.proposal": { en: "Proposed:" },
-  "screen.standard.proposal-other": { en: "something about a rule your team holds" },
   "screen.standard.proposals-more": { en: "There are more proposals than are listed here." },
   "screen.standard.proposed": { en: "Proposed" },
   "screen.standard.proposed-for": { en: "Made for" },
