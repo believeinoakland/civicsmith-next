@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { CAPTURE_LIMITS } from "@civicsmith/intake-capture";
 import { heldDocument } from "@civicsmith/intake-review";
+import { flagOn } from "@civicsmith/kernel-record";
 import { stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { checkNow, type Look, looksFor, newsAfter, resumeRequest, takeVersion } from "../../contract.ts";
@@ -114,6 +115,30 @@ export const Cases = casesObject({
       assert.equal((await look(w, watch)).flagged, true);
       serve(w, text(55));
       assert.deepEqual([(await look(w, watch)).flagged, await status(w, document)], [false, "modified"]);
+    },
+  // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+  "a change that the watches of two projects both find flags what cites the document once, and the next change again":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.fetched("ann", MINUTES, text(40));
+      const [tips, hush] = [await watchOf(w, "ann", document, TIPS), await watchOf(w, "sam", document, HUSH)];
+      await w.settle();
+      const finding = await w.finding(document);
+      const events = async () => {
+        const flag = flagOn(w.aboveRecord, await w.as("ann"), finding);
+        if (!flag.ok) return assert.fail(flag.code);
+        return flag.value === null ? 0 : 1 + flag.value.later.length;
+      };
+      for (const [fee, told] of [
+        [55, 1],
+        [70, 2],
+      ] as const) {
+        serve(w, text(fee));
+        assert.equal((await look(w, tips.watch)).flagged, true);
+        assert.equal(await events(), told);
+        assert.equal((await look(w, hush.watch, "sam")).flagged, true, "each act's own");
+        assert.equal(await events(), told);
+      }
     },
   // canon:6c70ab — When the stack was only likely, the answer is "undetermined"
   // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document

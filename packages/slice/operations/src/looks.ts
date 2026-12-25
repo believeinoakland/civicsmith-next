@@ -6,12 +6,21 @@ import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { ActUnknown, OperationsPage, PositionMalformed } from "@civicsmith/slice-standing-acts";
-import type { CannotTell, Found, FoundCounts, FoundIndeterminate, FoundRemoved, Look, Watch } from "../contract.ts";
+import type {
+  CannotTell,
+  Found,
+  FoundChanged,
+  FoundCounts,
+  FoundIndeterminate,
+  FoundRemoved,
+  Look,
+  Watch,
+} from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type Asking, seenAct, seesDocument } from "./sight.ts";
 import { type OperationsState, pauseNow } from "./state.ts";
 import { LOOK } from "./tables.ts";
-import { at, DAY, HOUR, isSet, json, pageOf, REMOVAL_WINDOW_HOURS, textOrNull } from "./values.ts";
+import { at, bit, DAY, HOUR, isSet, json, pageOf, REMOVAL_WINDOW_HOURS, textOrNull } from "./values.ts";
 
 export const foundOf = (row: Row): Found => json<Found>(row.found);
 
@@ -254,4 +263,44 @@ export function isRemovalTold(
     if (wasServed(row)) return false;
   }
   return false;
+}
+
+/** Whether a look of any act told a document already of the very change or removal that a look now finds at its address.
+ *  Of a change the same is this very version, or, where nobody can tell it from the one judged against, any version. A
+ *  source found in between to serve the document, or another copy that says the same, has changed anew since; so has
+ *  one of which a removal was told in between; and one found to serve anything was removed anew. In between is by when
+ *  the source served or answered each, since looks that waited settle in another order. */
+// canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+// canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
+// canon:vv9nz7 — When uncertain, monitoring is noisy
+export function isDocumentTold(
+  state: OperationsState,
+  look: Row,
+  found: FoundChanged | FoundRemoved,
+  document: string,
+): boolean {
+  const [key, number] = [String(look.address_key), Number(look.look)];
+  const isAny = found.found === "removed" || found.judged === "undetermined";
+  const told = state.rows(
+    sql`SELECT * FROM ${LOOK} WHERE address_key = ${key} AND look <> ${number} AND word = ${found.found} AND ((told = 1 AND against = ${document}) OR told_before = ${document}) AND (${bit(isAny)} = 1 OR (document = ${textOrNull(look.document)} AND json_extract(found, '$.judged') IS NOT 'undetermined'))`,
+  );
+  if (told.length === 0) return false;
+  const copies = new Set([document]);
+  for (const row of state.rows(
+    sql`SELECT document, against FROM ${LOOK} WHERE word = 'unchanged' AND (document = ${document} OR against = ${document})`,
+  ))
+    for (const one of [row.document, row.against]) if (one !== null) copies.add(String(one));
+  const isAnew = (row: Row): boolean =>
+    found.found === "removed"
+      ? wasServed(row) || archivedAt(row) > 0
+      : copies.has(String(row.document)) ||
+        (row.word === "removed" && ((isSet(row.told) && row.against === document) || row.told_before === document));
+  const now = servedAt(look);
+  return told.some((one) => {
+    const then = servedAt(one);
+    const between = state.rows(
+      sql`SELECT * FROM ${LOOK} WHERE address_key = ${key} AND look <> ${number} AND COALESCE(served_ms, at_ms) BETWEEN ${Math.min(then, now)} AND ${Math.max(then, now)} AND (route IS NOT 'archive' OR served_ms IS NOT NULL)`,
+    );
+    return !between.some(isAnew);
+  });
 }

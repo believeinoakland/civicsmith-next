@@ -425,7 +425,7 @@ export const REMOVAL_WINDOW_HOURS: 24 = REMOVAL_WINDOW_HOURSImpl;
  *  as the publisher's word that the document still stands; what it found; the document it is judged against and the
  *  one it brought or met, each `null` where there is none; whether that one was new to the record (`isNew`), which is
  *  said once; whether either was drawn by a browser, when what the page holds is undetermined whatever was found; and
- *  whether it flagged what cites the document (`flagged`).
+ *  whether it flagged what it found (`flagged`), which is this act's own, whatever another act's look flagged.
  *
  *  **Several addresses.** A request's addresses are tried in order until one gives the document, and each one tried
  *  has a look of its own. Each is judged by itself: where the version judged against came from an address that now
@@ -449,10 +449,12 @@ export const REMOVAL_WINDOW_HOURS: 24 = REMOVAL_WINDOW_HOURSImpl;
  *  an application's shell is served or held; and `unchanged` where a look finds again what one of those three had been
  *  written for, or another copy that says the same; an archive's copy writes it only on the version judged against,
  *  taken since the other was written and since the source last answered otherwise. What cites either is flagged at the
- *  first two. These are facts of the source, and everyone who sees the document is told them, with their instant and
- *  never by whose look. An ordinary confirmation is written as `unchanged` only by an act made for no project: a
- *  project's own is kept with its looks, since a fresh date beside a document would tell others that someone watches
- *  it. No other finding writes anything there. */
+ *  first two, once for one change or removal, whichever acts' looks at that address find it: a document told of one is
+ *  told of it again only after its source was found since to serve that document again, or was written of otherwise,
+ *  and of a removal also after anything was served there since. These are facts of the source, and everyone who sees
+ *  the document is told them, with their instant and never by whose look. An ordinary confirmation is written as
+ *  `unchanged` only by an act made for no project: a project's own is kept with its looks, since a fresh date beside a
+ *  document would tell others that someone watches it. No other finding writes anything there. */
 // canon:5hsemp — Each monitored document is checked at its own cadence, and what was seen is recorded as a look
 // canon:sygewt — Every look is recorded, including one that found nothing
 // canon:agpbh2 — How change is detected, by kind of source

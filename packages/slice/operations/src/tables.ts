@@ -58,7 +58,9 @@ export const ADDRESS = table(
 /** Every look at one address for a watch or a request: `found` is what it found, as JSON, and `word` that finding's
  *  name. `standing` is which of its act's standings it was made in. `settled` is written last. A look that waits is asked
  *  about again from `check_ms`. `served_ms` is when the source served what it met, or an archive took its copy of it; and
- *  where a capture that went on by itself brought nothing, when that was known. */
+ *  where a capture that went on by itself brought nothing, when that was known. `told` is whether the look told the
+ *  document it was judged against of a change or a removal, and `told_before` the version served just before that it
+ *  told so. */
 // canon:sygewt — Every look is recorded, including one that found nothing
 export const LOOK = table(
   "look",
@@ -66,14 +68,20 @@ export const LOOK = table(
   ["look"],
   "act",
   "exported",
-  created((t) => [
-    sql`CREATE TABLE ${t} (look INTEGER PRIMARY KEY, act TEXT NOT NULL, standing INTEGER NOT NULL, at TEXT NOT NULL, at_ms INTEGER NOT NULL, as_member TEXT NOT NULL, because TEXT NOT NULL, address TEXT NOT NULL, address_key TEXT NOT NULL, moved_to TEXT, route TEXT, word TEXT NOT NULL, found TEXT NOT NULL, against TEXT, document TEXT, is_new INTEGER NOT NULL DEFAULT 0, rendered INTEGER NOT NULL DEFAULT 0, flagged INTEGER NOT NULL DEFAULT 0, settled INTEGER NOT NULL, check_ms INTEGER, served_ms INTEGER)`,
-    sql`CREATE INDEX ${t}_by_act ON ${t} (act, look)`,
-    sql`CREATE INDEX ${t}_by_address ON ${t} (act, address_key, look)`,
-    sql`CREATE INDEX ${t}_unsettled ON ${t} (settled, check_ms)`,
-    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-    sql`CREATE INDEX ${t}_by_against ON ${t} (against)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (look INTEGER PRIMARY KEY, act TEXT NOT NULL, standing INTEGER NOT NULL, at TEXT NOT NULL, at_ms INTEGER NOT NULL, as_member TEXT NOT NULL, because TEXT NOT NULL, address TEXT NOT NULL, address_key TEXT NOT NULL, moved_to TEXT, route TEXT, word TEXT NOT NULL, found TEXT NOT NULL, against TEXT, document TEXT, is_new INTEGER NOT NULL DEFAULT 0, rendered INTEGER NOT NULL DEFAULT 0, flagged INTEGER NOT NULL DEFAULT 0, settled INTEGER NOT NULL, check_ms INTEGER, served_ms INTEGER)`,
+      sql`CREATE INDEX ${t}_by_act ON ${t} (act, look)`,
+      sql`CREATE INDEX ${t}_by_address ON ${t} (act, address_key, look)`,
+      sql`CREATE INDEX ${t}_unsettled ON ${t} (settled, check_ms)`,
+      sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+      sql`CREATE INDEX ${t}_by_against ON ${t} (against)`,
+    ],
+    (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN told INTEGER NOT NULL DEFAULT 0`,
+      sql`ALTER TABLE ${t} ADD COLUMN told_before TEXT`,
+    ],
+  ),
 );
 
 /** The looks that found something new, each once, in the order they were settled. */
