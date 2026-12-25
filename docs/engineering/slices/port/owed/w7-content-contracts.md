@@ -9,7 +9,7 @@ The papers are [`slice-content.ts`](../../splits/contracts/slice-content.ts) and
 
 `main` has the drawing's 174 items, none more and none fewer. Each stands in exactly one paper, 135 with their words unchanged but for the handle; `RegistrationRefused` stands in both, one for each start. 16 items are new, 6 of them renditions' own binding and forgetter. `slice/content` stands 1,750 bytes under the 90,000 past which a contract is cut again. Whatever is added to it later is measured first, and what goes next is whether a passage survives into another copy.
 
-What stands under "Met" holds on `main` once the code has landed. The papers rest on wave 6 and on `RefusalFact` of `kernel/ops`, so both land before this code.
+What stands under "Met" holds on `main` once the code has landed. The papers rest on wave 6, which lands before this code, and on `RefusalFact` of `kernel/ops`, which `main` has.
 
 ## Met
 
@@ -40,7 +40,7 @@ Imports name the right package already, everywhere. What changes:
 - `slice/assistant`: no handle, since the composition root registers its `translator`. The comment on `translator` says `slice/renditions` for `slice/content`.
 - `ui/document`: shows that a passage was read only in part, or not at all, and the words of `useLimit` beside a translation. The door gives a picture as bytes alone, so whoever shows one shows the limit of its document. After the landing.
 - `ui/find`: shows `readInPart` of a piece found. After.
-- `slice/contradiction`: `SideShown.wordsAbsent` may be `not_read`, by its type. At its own job, in wave 9: it reads `observationsChangedAfter`. What was said of a side that is a passage of an expunged observation goes then as it does for a document, since any reason or quotation may repeat it; today it stays.
+- `slice/contradiction`: `SideShown.wordsAbsent` may be `not_read`, by its type. At its own job, in wave 9: it reads `observationsChangedAfter`. What was said of a side that is a passage of an expunged observation goes then as it does for a document, since any reason or quotation may repeat it; today it stays, a flaw of `main` with the notice `np4yqcjs2`.
 - `slice/standing`: `StandingStart` gets `readonly contents: Contents`, and `startStanding` registers with it what removes the id of an expunged observation from what each question knows and was asked to look in; its forgetter of a document does the same already, and fits. **In the landing,** so that no contract on `main` promises what no code does.
 - `slice/find`: nothing. An expunged item goes from its index and its selections by its own promise (`forgetFound`), at its consumer's next run, and is in no answer until then. So it isn't among `forgetters`.
 - `slice/steps`, `slice/docket`, `slice/inquiry`: nothing. They keep an id and an address in another scope, and show neither once the piece isn't held.
@@ -49,7 +49,7 @@ Imports name the right package already, everywhere. What changes:
 - Tests' worlds that start `slice/content`: `slice/case-drafts`, `contradiction`, `docket`, `find`, `import`, `inquiry`, `registers`, `standing`, `steps`, and `tools/world`. **None must start `slice/renditions`,** since no test of theirs asks for a copy, a picture or a translation. Each gives `startContent` three things that content needs no longer (`derived`, `capturing`, `scheduler`), which don't compile on the day. How they go beforehand is under "Owes".
 - **For whoever holds `qs50tj6m6`,** once Bob has answered: `observed` of `slice/content` keeps whose words an account relays (`Relays`), and so may name who told a member something, as may the words of an account and what a member says they compared (`attestation`). They keep the class `exported`. Nobody was asked about these tables yet.
 - **The plan of the splits, for the coordinator:**
-  - `splits/ORDER.md`, the row of wave 7: 2 + 5 + 0 stays, if the jobs of wave 6 take the worlds; else 2 others. Under "Contract first": "wave 6 and `kernel/ops`' `RefusalFact`". "What each wave makes stale": after `content`, `slice/inquiry`, `slice/standing` and the ten worlds named above.
+  - `splits/ORDER.md`, the row of wave 7: 2 + 5 + 0 stays, if the jobs of wave 6 take the worlds; else 2 others. Under "Contract first": "wave 6" (`RefusalFact` of `kernel/ops` has landed). "What each wave makes stale": after `content`, `slice/inquiry`, `slice/standing` and the ten worlds named above.
   - `splits/README.md`, the row of content: `content` 85 (88 bound), `renditions` 50 (52 bound), measured on the contracts.
   - `splits/content.md`, at its head: "The contracts are in `contracts/`. `slice/assistant` takes no handle; `renditions` asks content a third thing, whether an observation is still held; `PlaceFinding` changes, so `slice/inquiry` changes with it; and `slice/standing` lands with the family, since it forgets an expunged observation in content's transaction: see [`w7-content-contracts.md`](../port/owed/w7-content-contracts.md)."
 
@@ -73,6 +73,7 @@ For whoever moves the code, by piece.
 - `slice/content`, `PlaceMalformed`: from `readExtent`, `field` as a value and `reason` as a code of `found/passages`; of a place that is too long, `size` and `bound`. Of a value that is no place at all there is nothing to tell but the code.
 - `slice/content`, `readingChanged`: `now` is `null` for a text cleared: every piece and attestation with a chain that rested on the reading is marked. A `now` with no chain still marks nothing. `asRead` compares the address as well as the reading, and must go on doing so, since one reading's chain may move.
 - `slice/content`, `observationsChangedAfter`: `expunged` holds every expunging from now on, with `hold` `null` where none stood, and serves this feed and `observationsExpungedUnderHold`, which gives the others alone. A withdrawal has a position of its own. `administrators_only` stays its class, and the comment on `CONTENT_PACKAGE` says what it holds. `contentRebuild` starts this feed again too.
+- `slice/content`, `attestText`: a passage read only in part may be confirmed, for the words given. Bob is asked whether he agrees (`q5n1hj04j`); if not, it is one refusal more.
 - `slice/content`, one test walks each table of states: a piece, an observation; `slice/renditions` one for a copy.
 - Tests: `covering`, `picturing`, `travelling`, and what `leaving`, `passages` and `searching` ask of marks, `carry` and `translateContent` go to `slice/renditions`, with `images.ts`. Its world starts the real content.
 
