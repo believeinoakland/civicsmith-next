@@ -1,26 +1,21 @@
 // The slate: what is due now, with all a member needs to do it by hand.
-import type { InformationId } from "@civicsmith/intake-capture";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type {
-  DueAct,
-  NamedRequestId,
-  NotRunning,
-  OperationsPage,
-  PositionMalformed,
-  RequestFields,
-  SweepFields,
-  SweepId,
-  WatchId,
-} from "../contract.ts";
-import { fieldsOf } from "./acting.ts";
-import { listActs } from "./listing.ts";
+import {
+  actRunning,
+  actsInOrder,
+  type NamedRequestId,
+  type NotRunning,
+  type OperationsPage,
+  type PositionMalformed,
+  type SweepId,
+  type WatchId,
+} from "@civicsmith/slice-standing-acts";
+import type { DueAct, RequestFields, SweepFields } from "../contract.ts";
 import type { WatchFields } from "./looking.ts";
-import { accept, refuse } from "./outcome.ts";
-import { pauseNow } from "./pausing.ts";
-import { dueOf, whyNot } from "./schedule.ts";
+import { refuse } from "./outcome.ts";
+import { fieldsOf } from "./sight.ts";
 import type { OperationsState } from "./state.ts";
-import { at, textOrNull } from "./values.ts";
 
 const PAUSES: readonly NotRunning[] = ["fetching_paused", "pause_unread"];
 
@@ -31,23 +26,26 @@ export async function dueSlate(
   ctx: CallContext,
   { after, limit }: { readonly after: string | null; readonly limit: number },
 ): Promise<Outcome<OperationsPage<DueAct>, PositionMalformed>> {
-  const listing = { kinds: ["watch", "request", "sweep"], project: null, keys: [], after, limit } as const;
-  const page = listActs(state, ctx, listing, (row): DueAct | null => {
-    const due = dueOf(state, row);
-    if (due === null || due > state.now()) return null;
-    if (whyNot(state, row).some((why) => !PAUSES.includes(why))) return null;
-    const common = { due: at(due), project: textOrNull<Id<string>>(row.project) };
-    if (row.kind === "request")
-      return { ...common, of: "request", act: String(row.act) as NamedRequestId, fields: fieldsOf<RequestFields>(row) };
-    if (row.kind === "sweep")
-      return { ...common, of: "sweep", act: String(row.act) as SweepId, fields: fieldsOf<SweepFields>(row) };
-    return {
-      ...common,
-      of: "watch",
-      act: String(row.act) as WatchId,
-      address: fieldsOf<WatchFields>(row).address,
-      against: textOrNull(row.against) as InformationId | null,
-    };
+  const { acts } = state.given;
+  const asked = {
+    kinds: ["watch", "request", "sweep"],
+    project: null,
+    among: null,
+    order: "turn",
+    after,
+    limit,
+  } as const;
+  const page = actsInOrder(acts, ctx, asked, (act): DueAct | null => {
+    const running = actRunning(acts, act);
+    if (!running.due || running.next === null) return null;
+    if (!running.runs && running.why.some((why) => !PAUSES.includes(why))) return null;
+    const common = { due: running.next, project: act.project };
+    if (act.kind === "request")
+      return { ...common, of: "request", act: act.act as NamedRequestId, fields: fieldsOf<RequestFields>(act) };
+    if (act.kind === "sweep")
+      return { ...common, of: "sweep", act: act.act as SweepId, fields: fieldsOf<SweepFields>(act) };
+    const { address } = fieldsOf<WatchFields>(act);
+    return { ...common, of: "watch", act: act.act as WatchId, address, against: act.over };
   });
-  return page.ok ? accept({ ...page.value, paused: pauseNow(state) }) : refuse("position_malformed");
+  return page.ok ? page : refuse("position_malformed");
 }

@@ -23,29 +23,21 @@ import {
   parseSettingAside,
   type WorkKind,
 } from "@civicsmith/kernel-work";
+import { FREQUENCIES } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { ARCHIVE_SAVES, isObject, PAGES_AS } from "./fields.ts";
-import { NAMED_REQUEST_ID, SWEEP_ID, WATCH_ID } from "./ids.ts";
 import { MODEL_USES } from "./model-uses.ts";
 import { named, PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import {
-  expungeGround,
-  frequencyReason,
-  keysAre,
-  standingProposal,
-  standingWordsItem,
-  standingWork,
-} from "./shapes.ts";
+import { frequencyReason, keysAre, standingProposal, standingWork } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
-import { FREQUENCIES } from "./values.ts";
 
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 export const OPERATIONS_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "corpus",
   tables: TABLES,
-  idKinds: Object.freeze([WATCH_ID, NAMED_REQUEST_ID, SWEEP_ID]),
+  idKinds: Object.freeze([]),
   dependsOn: Object.freeze(
     [
       "intake-capture",
@@ -66,6 +58,7 @@ export const OPERATIONS_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze
       "kernel-store",
       "kernel-work",
       "slice-looks",
+      "slice-standing-acts",
     ].map((name) => named(`@civicsmith/${name}`)),
   ),
 }) as PackageDeclaration<CorpusScope>;
@@ -133,13 +126,12 @@ export const TARGET = "standing_act";
 type Weighed = { readonly rung: Rung } | { readonly rung: null; readonly ground: Ground };
 const rung = (of: Rung): Weighed => ({ rung: of });
 
-/** Declares an act of a member's in their own session. `reaches` says that its effect cannot be taken back outside; the
- *  terminal one, an expunging, can never be undone. */
+/** Declares an act of a member's in their own session. `reaches` says that its effect cannot be taken back outside. */
 function authored<A, T extends JsonValue, Codes extends string>(
   name: string,
   weight: Weighed,
   parse: (input: unknown) => Outcome<A, Codes>,
-  more: { readonly on?: typeof TARGET; readonly reaches?: true; readonly asksPassword?: boolean } = {},
+  more: { readonly on?: typeof TARGET; readonly reaches?: true } = {},
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -150,8 +142,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
       target: more.on ?? null,
       dryRun: false,
       nature: "authored",
-      weight: { ...weight, neverUndone: weight.rung === "terminal", effectOutside: more.reaches === true },
-      asksPassword: more.asksPassword,
+      weight: { ...weight, neverUndone: false, effectOutside: more.reaches === true },
       parse,
     }),
     `the op ${name}`,
@@ -330,61 +321,7 @@ export const sweepPassedOver: typeof C.sweepPassedOver = look(
   parser<Args<typeof C.sweepPassedOver>>({ sweep: text, run: number, ...paged }),
 );
 
-// ---- any act ----
-
-export const stopAct: typeof C.stopAct = authored(
-  "stop_act",
-  rung("reversible"),
-  parser<Args<typeof C.stopAct>>({ act: text, reason: orNull(text) }),
-  ON,
-);
-
-export const takeOverAct: typeof C.takeOverAct = authored(
-  "take_over_act",
-  rung("reversible"),
-  parser<Args<typeof C.takeOverAct>>({ act: text }),
-  ON,
-);
-
-export const actHistory: typeof C.actHistory = look(
-  "act_history",
-  parser<Args<typeof C.actHistory>>({ act: text, ...paged }),
-);
-
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export const expungeStandingWords: typeof C.expungeStandingWords = authored(
-  "expunge_standing_words",
-  rung("terminal"),
-  parser<Args<typeof C.expungeStandingWords>>({
-    item: (value) => standingWordsItem(value) ?? undefined,
-    ground: (value) => expungeGround(value) ?? undefined,
-  }),
-  { asksPassword: true },
-);
-
-// ---- the pause, and what is due ----
-
-// canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-export const pauseFetching: typeof C.pauseFetching = authored(
-  "pause_fetching",
-  rung("reasoned"),
-  parser<Args<typeof C.pauseFetching>>({ reason: orNull(text) }),
-);
-
-// The pause is put back by `pauseFetching`.
-// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
-// canon:2044b9 — A rung is read off what the system enforces, and the system assigns and publishes it
-export const resumeFetching: typeof C.resumeFetching = authored(
-  "resume_fetching",
-  rung("reversible"),
-  parser<Args<typeof C.resumeFetching>>({}),
-);
-
-export const fetchingPauses: typeof C.fetchingPauses = look(
-  "fetching_pauses",
-  parser<Args<typeof C.fetchingPauses>>(paged),
-);
+// ---- what is due ----
 
 export const dueSlate: typeof C.dueSlate = look("due_slate", parser<Args<typeof C.dueSlate>>(paged));
 

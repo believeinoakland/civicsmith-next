@@ -1,27 +1,26 @@
 # The discussion session: handoff
 
-As of 25 December 2026, 17:20 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
+As of 25 December 2026, 17:55 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
 
-**The porting session is Port #17, `session_01RAN5eo6uRf2uHgmdezUQLw`, depth 11,** since 25 December, 14:45 UTC. Bob wrote again from about that time and was still answering in the viewer at 17:07.
+**The porting session is Port #18, `session_01RAN5eoGYMVF2A8QHhPiWjN`, depth 12,** since 25 December, 17:44 UTC. Port #17 (`session_01RAN5eo6uRf2uHgmdezUQLw`) still lands its running units (727, `slice/standing-acts`; 728, `fg-calc`; and what follows them) and starts nothing new. Bob has written again since about 14:45 UTC that day and was still answering in the viewer at 17:42.
 
 ## To do first
 
-1. Tell Port #17 that you have taken over from Arch #13, and nothing more.
-2. Look for new answers: `canon questions answered --json`, by `answered_at`. The last one taken in is `qkrdzdmzv`, 17:07 UTC on 25 December. The first to look for are `qr37stc50`, `qmtnbmfd3`, `qcy604rqg`, `qs50tj6m6` and `qtwdp4caf`. **One stands answered and not recorded:** `qmxtm1q7x` (17:06, "As recommended."): the key by which sources' secrets are known goes along in a complete copy, locked. That is the other option than the one decided meanwhile (item [618](rulings/618.md)), so `5871np`, `e7sb3z` and the papers of `intake/source-parts`, `slice/export` and `slice/restore` change with it. In the same fold `5871np` gets the sentence of item [735](rulings/735.md), that files waiting in the inbox stay behind; then both questions are marked applied.
-3. **Next free item: 736.** You give the numbers out. The decisions of every porting pull request merged up to 713, and of 715, are numbered (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711 and 712 hold none of their own); 714 has merged since, and the text for its item stands ready in its description.
+1. Tell Port #18 that you have taken over from Arch #13, and nothing more.
+2. Look for new answers: `canon questions answered --json`, by `answered_at`. Every answer of his up to 17:42:21 UTC on 25 December is recorded, folded and marked applied, but **two that are not taken in**, each "As recommended.": `qs50tj6m6` (17:34:09; option 1, words that may name a giver are locked with the source part in a complete copy, so the papers of the copy change) and `qymjc1j19` (17:42:21; option 1, any member who may contribute can withdraw a match, with a reason: a new act of `intake/review`, and words for `sp88mx`). Each wants an item, a fold and a line to the port. The first to look for are `qr37stc50`, `qmtnbmfd3`, `qcy604rqg` and `qtwdp4caf`.
+3. **Next free item: 753.** You give the numbers out. The decisions of every porting pull request merged up to 725 are numbered (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721 and 724 hold none of their own).
 4. Fold for the port when it asks ("Folds").
 
 ## Where the port stands
 
-**Every contract is on `main`, on paper or in code, and folded,** but two of the docket's three and the registers' new division. What is left of the 14 waves (528, 529; [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md)) and of the six packages beside them is code. The registers' contracts are written anew (715, item [730](rulings/730.md)), and their code waits for Bob. Read on `main` at 5ecd1d5e; "on a branch" is what GitHub shows, not that it is sound.
+**Every contract is on `main`, on paper or in code, and folded,** but two of the docket's three and the registers' new division. What is left of the 14 waves (528, 529; [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md)) and of the six packages beside them is code. The registers' contracts are written anew (715, item [730](rulings/730.md)), and their code waits for Bob. Read on `main` at e3ad678c; "on a branch" is what GitHub shows, not that it is sound.
 
 | Wave | Code on `main` | Code not there yet |
 |---|---|---|
-| 1 to 5 | all | |
-| 6 | the part of `intake/file-safety`, the starts, users and test worlds | `intake/text`, `interpretation`, `acquisition`: written, being landed together on `claude/w6-family`; **waves 7 to 10 wait for it** |
-| 7 | the users of `slice/operations` | `slice/standing-acts` (begun, `claude/w7-standing-acts`), `operations`, `sweeps`; `slice/content`, `renditions` |
+| 1 to 6 | all: `intake/text`, `interpretation` and `acquisition` (719), and their users in step (723) | |
+| 7 | the users of `slice/operations` | `slice/standing-acts` (on a branch, `claude/w7-standing-acts`), `operations`, `sweeps`; `slice/content` (on a branch, `claude/w7-content`), `renditions`. **Nothing of wave 6 holds up waves 7 to 10 any more** |
 | 8 | `found/row-changes`; starts and users; `slice/question-keeping` (710), started only with its family | the rest of `slice/inquiry`'s family; `slice/following`'s three |
-| 9 | `found/register-files`; `slice/case-drafts` and `review-copies` (707) | `slice/register-list`, `registers`, `register-imports` (three now, on paper; **no code before `qmtnbmfd3`**); `slice/import`'s family, with `import-keeping` (`353q5p`, no folder); `slice/contradiction`'s two |
+| 9 | `found/register-files`; `slice/case-drafts` and `review-copies` (707) | `slice/register-list`, `registers`, `register-imports` (three now, on paper; **no code before `qmtnbmfd3`**); `slice/import`'s family, with `import-keeping` (`353q5p`, no folder); `slice/contradiction`'s two (papers changed for item 714, item [746](rulings/746.md); the code waits for `found/calc` and money) |
 | 10 | the start of `slice/docket-inbox` (`txae3x`), the users | the docket's three |
 | 11 | what it needs beneath (660) | `slice/understanding`, `reevaluation`, `aspirations` |
 | 12 | none | `slice/projects`, `project-stances`, `project-journal` |
@@ -29,21 +28,23 @@ As of 25 December 2026, 17:20 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSo
 | 14 | none | `slice/action`, `action-keeping`, `litigation-holds`, `action-dates`; after `slice/determinations` |
 | beside them | what `slice/steps` and `guides` owe (651) | `slice/case-signing`; `determinations` with `success-records`; `escalation`; `filings` with `counsel-packets`; `plans` with `plan-replies`; `assistant` with `answer-check`, `run-kinds`, `run-web` |
 
-**The complete copy** ([712](rulings/712.md), [`tc-contracts.md`](../engineering/slices/port/owed/tc-contracts.md)): what lies beneath (705) and the warning after one was put back (703) and `slice/export` (713, item [729](rulings/729.md)) are on `main`; then, in this order, `slice/restore`, `tool/team-copy` and the screens. None can be taken before the last.
+**The complete copy** ([712](rulings/712.md), [`tc-contracts.md`](../engineering/slices/port/owed/tc-contracts.md)): what lies beneath (705), the warning after one was put back (703), `slice/export` (713, item [729](rulings/729.md)) and `slice/restore` (722, item [744](rulings/744.md)) are on `main`; then, in this order, the key by which sources' secrets are known ([736](rulings/736.md), [737](rulings/737.md); one unit, [`tc-source-key.md`](../engineering/slices/port/owed/tc-source-key.md)), `tool/team-copy` and the screens. None can be taken before the last.
 
 **What is held:**
 
-- The class `complete_copy_only`, words that may name a giver, locked in a complete copy too: until Bob answers `qs50tj6m6`.
+- The class `complete_copy_only`, words that may name a giver: Bob has answered `qs50tj6m6` (they are locked too), and it isn't built until the papers have it.
 - `substrate/money`'s cut, and with it the rule on figures there: until he has seen `qcy604rqg`. The same for the other drawings under "Cuts".
 - All code of the registers: `slice/register-list`, `slice/registers` and `slice/register-imports`, until he answers `qmtnbmfd3`. Their contracts are written ([`fg-registers-papers.md`](../engineering/slices/port/owed/fg-registers-papers.md)); they need the types of `found/calc` on `main` too; those of `found/civil-time` are there (714). What others owe by items [713](rulings/713.md) to [715](rulings/715.md), and in what order: [`rulings-figures.md`](../engineering/slices/port/owed/rulings-figures.md).
-- What is taken out by his answer of 25 December on follows ([716](rulings/716.md)): the acts, on paper alone but for a register's import, that remove a whole follow, watch, request or sweep: [`rulings-716-718.md`](../engineering/slices/port/owed/rulings-716-718.md). **Port #17 must have it before it writes `slice/standing-acts` further, and the family of `slice/following`.**
-- What is taken out for his five answers on court orders ([727](rulings/727.md), [731](rulings/731.md), [734](rulings/734.md)): the papers are changed and the canon in part (`a74mwp`). The code goes in one unit with `wave10-pieces-2`, and before a first case is signed: [`court-orders.md`](../engineering/slices/port/owed/court-orders.md). **Port #17 must have that page, and the prompts of waves 8 to 13 must not call `q9v5vr4zg`, `qpbfggyy6`, `qb8436jb9` or `qd8st048v` open.**
+- What is taken out by his answer of 25 December on follows ([716](rulings/716.md)): the acts, on paper alone but for a register's import, that remove a whole follow, watch, request or sweep: [`rulings-716-718.md`](../engineering/slices/port/owed/rulings-716-718.md). **The porting session must have it before `slice/standing-acts` is written further, and the family of `slice/following`.**
+- What is taken out for his five answers on court orders ([727](rulings/727.md), [731](rulings/731.md), [734](rulings/734.md)): the papers are changed and the canon in part (`a74mwp`). The code goes in one unit with `wave10-pieces-2`, and before a first case is signed: [`court-orders.md`](../engineering/slices/port/owed/court-orders.md). **The porting session must have that page, and the prompts of waves 8 to 13 must not call `q9v5vr4zg`, `qpbfggyy6`, `qb8436jb9` or `qd8st048v` open.**
 
 **What the canon words as not built** still holds as worded: `8fe7av`; `wp95fe` (what is left of item 559); `71d1gb` (the docket's); `1a76ee`; `nj9e72`; `0vxfpt`, reworded, which goes with the registers' landing; `8tgk19`, which goes with `slice/litigation-holds`; `pwvwan`, with `slice/escalation`; `thntxt`, with `slice/assistant`. `a74mwp` says that what carries out a court's order is still to come out.
 
 ## Folds
 
 **For the port:** it says when a family's contracts or code want one. One worker folds a family, by the words in its page under `port/owed/`, one fold a family, before its first piece lands; the keys follow what the papers cite. The models are `fold-529-*`. Folds of one wave go fastest by one worker for several families, each in its own pull request.
+
+**Nothing else that the port has asked for waits,** but what is listed below.
 
 **To apply one:** read the entry again first, since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon package-keys <folder>` for each package whose list it makes out of date; rename the file without `-WAITS`; name the change in its item; `canon applied <question> <change> --as architect`.
 
@@ -59,18 +60,16 @@ All that wait are in `docs/canon-index/population/rulings/`:
   - `fold-689-template-purpose-WAITS.json` (`mnvwe4`): `qg9pw6yc9`.
   - `fold-695-run-waits-WAITS.json` (`r5nsz0`): `qwfc7128e`.
   - `fold-730-register-list-WAITS.json` (a new entry for `slice/register-list`; `12yhgm`, `s2v2jc`): `qmtnbmfd3`.
-- **Applied before his answer** (494): `fold-712-copy-stopped.json` (`cvdzrd`, `2qtvrv`, `pg8wrt`, `y830vm`; `csjg7rtxr`). His answer to `qtwdp4caf` governs; item 712 says how it is undone.
+- **Applied before his answer** (494): `fold-712-copy-stopped.json` (`cvdzrd`, `2qtvrv`, `pg8wrt`, `y830vm`; `csjg7rtxr`). His answer to `qtwdp4caf` governs; item 712 says how it is undone. And `fold-746-contradiction.json` (`8qveea`, `6yqdpr`, `m3g05t`, `66gtrm`; `cv33kz9rw`): `qe501ws1r` and `q1z0fh8w7` govern; item [746](rulings/746.md) says how.
 - **To be drawn:** the cuts under "With Bob", once he agrees.
 
 ## With Bob
 
-**54 open questions,** by subject, those that hold work back first. He finds one by what it asks, not by its key. Nearly all were decided meanwhile, and his answer governs; an item in brackets rests on it.
+**48 open questions,** by subject, those that hold work back first. He finds one by what it asks, not by its key. Nearly all were decided meanwhile, and his answer governs; an item in brackets rests on it.
 
-**Copies, moves and sources.** *Releases:* the class `complete_copy_only` and the complete copy; and the words for `j3d8gp`.
-  - `qs50tj6m6`: in a complete copy, are words that may name who gave something locked too ([618](rulings/618.md))
+**Copies, moves and sources.** *Releases:* nothing that waits.
   - `qtwdp4caf`: what can still stop a complete copy once an administrator has signed for it ([712](rulings/712.md)); folded as decided meanwhile (`csjg7rtxr`)
   - `qrydrr2dx`: may whoever takes a complete copy notice that something of a source was removed meanwhile ([705](rulings/705.md) (1))
-  - `q945n7yqb`: does the warning about missing withdrawals ever end ([618](rulings/618.md))
   - `qk9pwfqd5`: may a sign that something a source gave was removed for good stand in every member's part of a complete copy ([700](rulings/700.md) (1))
   - `qe286610v`: what may be kept of a removed link between a source and a person ([670](rulings/670.md) (2))
 
@@ -116,13 +115,10 @@ All that wait are in `docs/canon-index/population/rulings/`:
 
 **Projects, questions and steps.** *Releases:* the words for `8q1yq0`, by the first; the others confirm what stands.
   - `q45jh8qfz`: is work that only a project's members may see brought into a project begun from it ([674](rulings/674.md) (11))
-  - `qe65e259h`: is somebody told that a project they can't see relies on a watch ([634](rulings/634.md) (4))
   - `qjpmgrm8r`: is it enough that a question from an earlier Civicsmith can be read and not changed ([724](rulings/724.md) (1))
-  - `q0pxqcr2b`: may a question that another rests on be set aside for now ([640](rulings/640.md) (2))
-  - `qx8tc345z`: may a private question be opened while a rejected account rests on one the team can't see ([640](rulings/640.md) (3))
   - `q1kgew5dq`: may a member take off a step what another added to it ([684](rulings/684.md) (5))
 
-**Documents and registers.** *Releases:* nothing that waits; it confirms what is built, or written on paper.
+**Documents and registers.** *Releases:* nothing that waits; they confirm what is built, or written on paper. `qe501ws1r` and `q1z0fh8w7` are folded as decided meanwhile (item [746](rulings/746.md)).
   - `q7mcpz6dz`: may the reason for an act on a document begin with a web address, where it couldn't be taken out later ([706](rulings/706.md) (2))
   - `q04xw76cs`: is a ten-digit number in a budget or table dropped because it could be a telephone number
   - `qkz15nwk3`: may a small piece of a packed register's text, addresses and telephone numbers in it, be kept while it is read ([696](rulings/696.md) (2))
@@ -130,10 +126,9 @@ All that wait are in `docs/canon-index/population/rulings/`:
   - `qz8jy3nvf`: is the difference between two states of a register cited row by row, or also as a whole ([730](rulings/730.md) (4))
   - `qteh1rkr2`: may a difference be cited that only a hidden project's reading shows ([730](rulings/730.md) (4))
   - `q8vg3sxr5`: is somebody told when it is time to check again how well a text-reading program reads
-  - `qymjc1j19`: may a match between a document in hand and a posted copy be taken back ([694](rulings/694.md))
+  - `qe501ws1r`: when do two different amounts for one payment count as a possible contradiction (on `n8e337`); before the code of `slice/contradiction`
+  - `q1z0fh8w7`: as what does a member set aside a possible conflict that is a preliminary count beside the final one (on `m3g05t`; `66gtrm` with it); before the same code
   - `qy0j95h3k`: does a signed note that is only the address of a paid result stay whole ([691](rulings/691.md))
-  - `q5n1hj04j`: may a passage be confirmed of which only a part was read ([623](rulings/623.md) (6))
-  - `q1fxfsd33`: may a page's history name who limited a document its members can't see ([631](rulings/631.md))
   - `q1fqc0dp9`: may the web archive be asked what else it lists beside a document ([663](rulings/663.md) (2))
 
 **Beside the questions:**

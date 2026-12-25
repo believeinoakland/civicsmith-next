@@ -90,6 +90,8 @@ Stood in for, not started: authority (its readers are `w.authority`, over `w.her
 - `startQuestionFamily` of `tools/world-questions`: `slice/inquiry`, `slice/question-reading` and `slice/citing`; gives `inquiries`, `reading` and `citing`, the four readers to register, and `openerOf`.
 - `startContradictionFamily` of `tools/world-contradiction`: `slice/contradiction` and `slice/contradiction-acts`, with their readers registered; gives `contradictions` and `acts`.
 
+**Whoever rests on the acts by which the system fetches on its own** starts them by `startStandingActsFamily` of `tools/world-standing-acts`, by the same three lines: `slice/standing-acts` and `slice/operations`, over what `startCaptureFamily` and `startAcquisitionFamily` answered; gives `acts` and `operating`. `tools/world` starts none of them.
+
 **The pieces of the docket** alone have a whole world of their own to begin over: `startBeneathDocket` of `tools/world-docket` starts everything beneath `slice/docket` by the starters above, and none of the pieces; `published` of `@civicsmith/world-docket/cases` is a case ready made.
 
 **A world that isn't made of these starters** takes its clock from `@civicsmith/clock` too, by the same three lines, and never keeps a copy: `keepTime(START)`, and `timeless(env.FILES)` for its bucket.

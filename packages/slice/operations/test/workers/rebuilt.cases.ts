@@ -2,10 +2,10 @@
 import assert from "node:assert/strict";
 import { captureRebuild } from "@civicsmith/intake-capture";
 import * as kernelStore from "@civicsmith/kernel-store";
+import { actHistory, standingActsRebuild } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
 import {
-  actHistory,
   newsAfter,
   OPERATIONS_PACKAGE,
   operationsRebuild,
@@ -67,8 +67,9 @@ export const Cases = casesObject({
       // Neither a capture under way nor how far a feed was read leaves with a copy.
       assert.deepEqual(differ(), [own("open"), own("reached")]);
       rebuilt(captureRebuild(w.capturing));
+      rebuilt(standingActsRebuild(w.acts));
       rebuilt(operationsRebuild(w.operating));
-      assert.deepEqual(differ().sort(), ["act", "look", "open", "reached", "run", "run_link", "run_page"].map(own));
+      assert.deepEqual(differ().sort(), ["look", "open", "reached", "run", "run_link", "run_page"].map(own));
       const once = JSON.stringify(differing(state, copy));
       rebuilt(operationsRebuild(w.operating));
       assert.equal(JSON.stringify(differing(state, copy)), once, "done again, it comes to the same");

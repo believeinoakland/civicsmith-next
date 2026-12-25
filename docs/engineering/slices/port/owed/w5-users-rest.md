@@ -2,7 +2,7 @@
 
 ## Met
 
-Of "Owed by others" in [`w5-publication-contracts.md`](w5-publication-contracts.md), [`w5-analysis-contracts.md`](w5-analysis-contracts.md) and [`w5-sources-contracts.md`](w5-sources-contracts.md), of the second job under "Owes" in the first of them, and of the table under "Owes" in [`w5-starts.md`](w5-starts.md):
+Of "Owed by others" in [`w5-publication-contracts.md`](w5-publication-contracts.md), `w5-analysis-contracts.md` (in git) and [`w5-sources-contracts.md`](w5-sources-contracts.md), of the second job under "Owes" in the first of them, and of the table under "Owes" in `w5-starts.md` (in git):
 
 - `slice/import`, `inquiry`, `steps`: their worlds start the three families by `startPublishedFamily`, `startAnalysisFamily` and `startSourcesFamily`.
 - `slice/network`, `slice/restore`: their worlds start the published family by its starter. What `slice/restore` keeps has the declarations and readings of `substrate/datasets` and `substrate/patterns` too, and those of `slice/public-docket` come by the family.

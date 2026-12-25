@@ -79,7 +79,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   }
   /** Runs one firing, whatever stops in it. */
   const fireAnyhow = () => fire(w.scheduler);
-  /** The name a package's table has in the case's object. */
+  /** The name a package's table has in the case's object; an owner of "" is whichever package keeps a table so named. */
   function tableOf(owner: string, name: string): string {
     const tables = state.storage.sql
       .exec("SELECT name FROM sqlite_master WHERE type = 'table'")

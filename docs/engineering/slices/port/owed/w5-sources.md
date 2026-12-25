@@ -4,7 +4,7 @@ Pull request 406's changes to `intake/sources` came in first; then the code was 
 
 ## Met
 
-Everything under "Owes" and "Met" for the two in [`w5-sources-contracts.md`](w5-sources-contracts.md), but for `complete_copy_only`, and what [`w5-starts.md`](w5-starts.md) leaves to this landing. Of others' rows:
+Everything under "Owes" and "Met" for the two in [`w5-sources-contracts.md`](w5-sources-contracts.md), but for `complete_copy_only`, and what `w5-starts.md` (in git) leaves to this landing. Of others' rows:
 
 - `intake/inbox`, of [`w5-sources-contracts.md`](w5-sources-contracts.md): `InboxKindSpec.seen` is asked for a member who is away too; it says so.
 - `intake/sources`, of `p11-arrivals.md` on the branch of 406, "Owes": the five reads that don't ask `arrivalsUntold`: `withdrawalsWaiting` and `sameGiver` ask it, and `attributionOf` says why the rest don't.
@@ -53,7 +53,7 @@ Otherwise than the pages have it:
 
 ## For the canon
 
-Nothing beyond "For the canon" of [`w5-sources-contracts.md`](w5-sources-contracts.md), which is folded but for what waits for `qs50tj6m6` and `q945n7yqb`.
+Nothing beyond "For the canon" of [`w5-sources-contracts.md`](w5-sources-contracts.md), which is folded but for what goes with his answer to `qs50tj6m6`.
 
 ## Must act
 

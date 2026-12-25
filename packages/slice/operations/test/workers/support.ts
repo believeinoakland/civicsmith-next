@@ -105,6 +105,15 @@ import {
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
+import {
+  OPERATIONS_BUNDLES,
+  registerProjectStanding,
+  registerWorkOrder,
+  STANDING_ACTS_ITEMS,
+  STANDING_ACTS_PACKAGE,
+  type StandingActs,
+  startStandingActs,
+} from "@civicsmith/slice-standing-acts";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
 import { startTime, TIME_PACKAGE, TIME_WORK_KIND } from "@civicsmith/substrate-time";
@@ -117,7 +126,6 @@ import {
 } from "@civicsmith/world-acquisition";
 import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import {
-  OPERATIONS_BUNDLES,
   OPERATIONS_ITEMS,
   OPERATIONS_PACKAGE,
   type Operating,
@@ -126,9 +134,7 @@ import {
   type RestingSource,
   registerAlsoWatched,
   registerMeetingClock,
-  registerProjectStanding,
   registerRestingSources,
-  registerWorkOrder,
   STANDING_WORK,
   type SweepFields,
   startOperations,
@@ -175,6 +181,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
   tables: [],
   idKinds: [FIND],
   dependsOn: [
+    STANDING_ACTS_PACKAGE.name,
     OPERATIONS_PACKAGE.name,
     ...ACQUISITION_FAMILY.map(({ name }) => name),
     ...CAPTURE_FAMILY.map(({ name }) => name),
@@ -185,6 +192,8 @@ const ABOVE: PackageDeclaration<"corpus"> = {
     LOOKS_PACKAGE.name,
   ],
 };
+
+const FAMILY = [STANDING_ACTS_PACKAGE.name, OPERATIONS_PACKAGE.name];
 
 const session = (name: string): ResolvedCaller => ({
   caller: actor(name),
@@ -701,10 +710,31 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   value(registerReadingListener(text, nothing));
   value(registerTextIndex(text, { take: nothing, drop: nothing, current: nothing }));
 
+  // Standing acts first, which `tools/world-standing-acts` starts with this package, so by hand here.
+  const actsStore = bound(STANDING_ACTS_PACKAGE);
+  const acts: StandingActs = value(
+    startStandingActs({
+      store: actsStore,
+      ops: holdOf(STANDING_ACTS_PACKAGE),
+      record: corpus(STANDING_ACTS_PACKAGE, OPERATIONS_BUNDLES),
+      scheduler: schedulerOf(STANDING_ACTS_PACKAGE),
+      items: value(bindItemPackage(catalog, STANDING_ACTS_PACKAGE.name, [...STANDING_ACTS_ITEMS] as never)),
+      fetching,
+      capturing,
+      contribute,
+      position,
+      owners: owners as never,
+      custody: () => ({ administrators: [actor("ada")], founder: null }),
+      activeMember,
+      demandKnown: (kind) => kind === "subpoena",
+      clock,
+    }),
+  );
   const start: OperationsStart = {
+    acts,
     store: bound(OPERATIONS_PACKAGE),
     ops: holdOf(OPERATIONS_PACKAGE),
-    record: corpus(OPERATIONS_PACKAGE, OPERATIONS_BUNDLES),
+    record: corpus(OPERATIONS_PACKAGE),
     scheduler: schedulerOf(OPERATIONS_PACKAGE),
     work: value(bindWorkPackage(work, OPERATIONS_PACKAGE.name, [STANDING_WORK as never])),
     items: value(bindItemPackage(catalog, OPERATIONS_PACKAGE.name, [...OPERATIONS_ITEMS] as never)),
@@ -721,9 +751,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     contribute,
     position,
     owners: owners as never,
-    custody: () => ({ administrators: [actor("ada")], founder: null }),
-    activeMember,
-    demandKnown: (kind) => kind === "subpoena",
     zone: () => here.zone,
     clock,
   };
@@ -753,7 +780,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     value(registerAlsoWatched(operating, (document) => here.also.has(document)));
     value(
       registerProjectStanding(
-        operating,
+        acts,
         (project) => here.standing.get(project) ?? (here.standing.has(project) ? null : "open"),
       ),
     );
@@ -763,7 +790,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         return next === null ? null : at(next);
       }),
     );
-    value(registerWorkOrder(operating, ({ act }) => here.serves.get(act) ?? null));
+    value(registerWorkOrder(acts, ({ act }) => here.serves.get(act) ?? null));
   }
   await startScheduler(scheduler);
 
@@ -874,6 +901,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     clock,
     here,
     start,
+    acts,
     operating,
     scheduler,
     provenance,
@@ -905,11 +933,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       const by = { producedBy: { component: CAPTURE_PACKAGE.name, version: "1.0.0" }, actor: ctx.caller };
       value(transact(captureStore, by, (tx) => restrictBundles(captureRecord, tx, ctx, asked)));
     },
-    /** What operations puts before a caller, each producer having answered as its contract asks. */
+    /** What operations, and standing acts of its acts, put before a caller, each producer having answered as its contract asks. */
     items: async (who: CallerName): Promise<readonly ReadItem[]> => {
       const reading = value(await readItems(itemReader(catalog), await as(who), 200, new Promise(() => undefined)));
       return reading.producers
-        .filter(({ producer }) => producer.owner === OPERATIONS_PACKAGE.name)
+        .filter(({ producer }) => FAMILY.includes(producer.owner))
         .flatMap((one) => (one.answered ? one.items : assert.fail(`${one.producer.name} failed with ${one.failure}`)));
     },
     /** Runs work in a transaction of a package above. */
@@ -984,14 +1012,14 @@ const findingText = (document: string): string =>
     "## Body\nText.\n",
   );
 
-/** Every row of every table of operations', as text, for what must be nowhere in it. */
+/** Every row of every table of operations' and of standing acts', as text, for what must be nowhere in it. */
 export const everyRow = (w: World): string =>
   JSON.stringify(
     w.state.storage.sql
       .exec("SELECT name FROM sqlite_master WHERE type = 'table'")
       .toArray()
       .map(({ name }) => String(name))
-      .filter((name) => name.includes("slice_operations"))
+      .filter((name) => name.includes("slice_operations") || name.includes("slice_standing_acts"))
       .map((name) => [name, w.state.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()]),
   );
 

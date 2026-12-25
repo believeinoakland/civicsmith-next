@@ -1,16 +1,13 @@
 // Sources that a project's objective or finding rests on, proposed to its owners; and the watches that stand for a
 // watched investigation.
 import assert from "node:assert/strict";
+import { actHistory, registerProjectStanding, registerWorkOrder, stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  actHistory,
   declineWatch,
   proposedWatches,
   registerAlsoWatched,
-  registerProjectStanding,
   registerRestingSources,
-  registerWorkOrder,
-  stopAct,
   type Watch,
   watchDocument,
   watchInvestigation,
@@ -104,8 +101,8 @@ export const Cases = casesObject({
     assert.deepEqual((await proposed(w, "ann")).unread, ["finding"]);
     for (const register of [
       () => registerAlsoWatched(w.operating, () => false),
-      () => registerProjectStanding(w.operating, () => "open"),
-      () => registerWorkOrder(w.operating, () => null),
+      () => registerProjectStanding(w.acts, () => "open"),
+      () => registerWorkOrder(w.acts, () => null),
     ]) {
       assert.deepEqual(register(), { ok: true, value: true });
       assert.deepEqual(register(), { ok: false, code: "slot_filled" });

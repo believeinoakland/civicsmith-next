@@ -249,6 +249,61 @@ test("rows whose own periods overlap without being the same are never added, ove
   assert.deepEqual([plain.result.why, plain.trace[0].setAside], ["total_undetermined", named]);
 });
 
+test("amounts of different periods aren't added by way of a grouping without their period, nor of a table joined to them", () => {
+  const paid = (...days: string[]) => ({
+    fields: [{ name: "payer", type: "string" }, ...FIELDS],
+    rows: days.map((of, i) => ({ payer: `V-${i}`, of, v: String(i + 1) })),
+  });
+  const made = (t: object, ...steps: object[]) => {
+    const vendor = {
+      fields: [{ name: "id", type: "string" }, { ...FIELDS[0] }],
+      rows: [0, 1].map((i) => ({ id: `V-${i}`, of: "2024" })),
+    };
+    const bound = { t, vendor };
+    const inputs = Object.keys(bound).map((name) => ({ name, kind: "table" }));
+    const { objects, compared, streams } = bothWays(
+      { method: "bio-calc/2", inputs, steps, output: "r" } as Loose,
+      bound,
+      {
+        resolveId: (_space: string, id: string) => id,
+      },
+    );
+    assert.deepEqual(streams, compared);
+    return objects as Loose;
+  };
+  const [mixed, one, about] = [
+    paid("2024-06", "2024-07"),
+    paid("2024-06", "2024-06-01/2024-06-30"),
+    paid("2024-06~", "2024-06~"),
+  ];
+  for (const op of ["sum", "highest"]) {
+    const grouped = { as: "g", op: "group", from: "t", by: ["payer"], measure: { op, field: "v" } };
+    const sum = { as: "r", op: "sum", from: "g", field: op };
+    assert.equal(made(mixed, grouped, sum).code, "sum_mixed_period");
+    assert.equal(made(one, grouped, sum).result.value, "3");
+    assert.equal(made(about, grouped, sum).result.why, "total_undetermined");
+    // How many rows there are is no amount of a period.
+    const count = { ...grouped, measure: { op: "count" } };
+    assert.equal(made(mixed, count, { ...sum, field: "count" }).result.value, "2");
+  }
+  const join = { as: "j", op: "join", left: "vendor", right: "t", on: { left: "id", right: "payer" }, space: "vendor" };
+  assert.equal(made(mixed, join, { as: "r", op: "sum", from: "j", field: "t.v" }).code, "sum_mixed_period");
+  assert.equal(made(one, join, { as: "r", op: "sum", from: "j", field: "t.v" }).result.value, "3");
+  const months = { as: "r", op: "group", from: "j", by: ["of"], over: MONTH, measure: { op: "sum", field: "t.v" } };
+  const joined = made(mixed, join, months).result;
+  assert.deepEqual(
+    joined.rows.map((row: Loose) => [row.of, row["t.of"], row.sum.value]),
+    [
+      ["2024", "2024-06-01/2024-06-30", "1"],
+      ["2024", "2024-07-01/2024-07-31", "2"],
+    ],
+  );
+  assert.deepEqual(
+    joined.fields.map((f: Loose) => f.role),
+    [undefined, "period", undefined],
+  );
+});
+
 test("a sum finds the period by the column's role in the later version, and by its name in the older", () => {
   const rows = [
     { of: "2024-06", period: "a", v: "1" },

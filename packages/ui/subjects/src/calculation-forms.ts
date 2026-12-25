@@ -287,7 +287,8 @@ export function recipeOf(
   );
   // Only the later version finds the rows' periods in a column of another name than `period`.
   // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
-  const byRole = kind !== "count" && table.columns.some(({ name, role }) => role === "period" && name !== "period");
+  const adds = kind !== "count" && column !== null;
+  const byRole = adds && table.columns.some(({ name, role }) => role === "period" && name !== "period");
   const method: Calculation["method"] = byRole ? "bio-calc/2" : "bio-calc/1";
   return { method, inputs: [{ name: INPUT, kind: "table" }], steps, output: "result" };
 }
