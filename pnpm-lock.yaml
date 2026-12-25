@@ -5597,6 +5597,9 @@ importers:
       '@civicsmith/slice-ai-accounts':
         specifier: workspace:*
         version: link:../ai-accounts
+      '@civicsmith/slice-ai-catalog':
+        specifier: workspace:*
+        version: link:../ai-catalog
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../bias
