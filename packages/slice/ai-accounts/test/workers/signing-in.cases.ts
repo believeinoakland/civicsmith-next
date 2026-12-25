@@ -9,10 +9,8 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AiAccount,
   type AiAccountId,
-  aiAttention,
   beginSignIn,
   finishSignIn,
-  myAi,
   ownersAi,
   reconnectAccount,
   removeAccount,
@@ -57,8 +55,8 @@ const turnOn = (w: World, session: string, { account }: AiAccount) =>
   w.done(session, switchAccount, { account, on: true });
 /** What a member's step presents, in a call by whoever is given. */
 async function presents(w: World, session: string, who: string, by: unknown = session) {
-  const { hold } = value(await w.choose(session, w.asked(who)));
-  return value(await w.seam.credential(await w.admit(by), hold, true)).presents;
+  const { line } = value(await w.pays(who));
+  return value(await w.presents(by, line.account, who)).presents;
 }
 
 export const Cases = casesObject({
@@ -104,9 +102,8 @@ export const Cases = casesObject({
       assert.equal(given.program, programEnding("code-pasted").program);
       assert.deepEqual(given.signIn.reveal(), { signIn: id, member: held?.member, holder: held?.holder });
       assert.ok(!JSON.stringify(given).includes(PLANTED));
-      const { hold } = value(await w.choose(ann, w.asked("ann")));
-      refusedWith(await w.seam.credential(await w.admit(w.fay), hold, true), "hold_absent");
-      refusedWith(await w.seam.credential(await w.admit(await w.assistant(w.fay)), hold, true), "hold_absent");
+      for (const other of [w.fay, await w.assistant(w.fay)])
+        refusedWith(await w.presents(other, account.account, "ann"), "account_absent");
       assert.equal((await presents(w, ann, "ann", await w.assistant(ann))).by, "program");
     },
 
@@ -192,9 +189,7 @@ export const Cases = casesObject({
       });
       assert.equal(JSON.stringify(account).includes(receipt.connection), false);
       // canon:g9d4dd — A member's own subscription serves only that member
-      const { hold } = value(await w.choose(ann, w.asked("ann")));
-      for (const other of [w.fay, await w.assistant(w.fay)])
-        refusedWith(await w.seam.credential(await w.admit(other), hold, true), "hold_absent");
+      refusedWith(await w.presents(w.fay, account.account, "fay"), "account_absent");
       assert.equal((await presents(w, ann, "ann", await w.assistant(ann))).by, "keyholder");
       assert.equal((await presents(w, ann, "ann", w.scheduler)).by, "keyholder");
     },
@@ -283,7 +278,7 @@ export const Cases = casesObject({
     assert.equal((await w.holder.client.confirm(receipt)).ok, true);
     assert.equal((await w.done(w.fay, finishSignIn, receipt)).account.connection, "held");
     // What an account held before a sign-in began is not taken for what that sign-in brought.
-    const [, held] = (await w.look(w.fay, myAi, { project: null })).accounts;
+    const [, held] = (await w.mine(w.fay)).accounts;
     w.pass(MINUTE);
     await begun(w, w.fay, { account: held?.account as AiAccountId }, "keyholder");
     refusedWith(await w.act(w.fay, finishSignIn, receipt), "sign_in_absent");
@@ -369,15 +364,15 @@ export const Cases = casesObject({
     async (state) => {
       const w = await world(state);
       await turnOn(w, w.fay, (await seated(w, w.fay)).account);
-      const { hold } = value(await w.choose(w.fay, w.asked("fay")));
+      const { account } = value(await w.pays("fay")).line;
       const { signIn } = await begun(w, w.fay);
       const again = await world(state, { sealKey: undefined, session: w.fay });
-      refusedWith(await again.seam.credential(await again.admit(w.fay), hold, true), "seal_key_missing");
+      refusedWith(await again.presents(w.fay, account, "fay"), "seal_key_missing");
       refusedWith(await again.act(w.fay, finishSignIn, { signIn }), "seal_key_missing");
-      w.spoil("sealed");
-      refusedWith(await w.seam.credential(await w.admit(w.fay), hold, true), "secret_unreadable");
+      w.spoilSealed();
+      refusedWith(await w.presents(w.fay, account, "fay"), "secret_unreadable");
       refusedWith(await w.act(w.fay, finishSignIn, { signIn }), "secret_unreadable");
-      assert.deepEqual(await w.look(w.fay, aiAttention, {}), []);
+      assert.deepEqual(await w.waits(w.fay), []);
     },
 
   // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
@@ -483,12 +478,12 @@ export const Cases = casesObject({
       const ann = await w.member("ann");
       const { account } = (await seated(w, ann)).account;
       await w.done(ann, switchAccount, { account, on: true });
-      const standing = () => w.choose(w.scheduler, w.asked("ann", { use: "standing" }));
+      const standing = () => w.pays("ann", { use: "standing", unattended: true });
       refusedWith(await standing(), "use_switched_off");
-      const uses = { ...(await w.look(ann, myAi, { project: null })).accounts[0]?.uses, standing: true };
+      const uses = { ...(await w.mine(ann)).accounts[0]?.uses, standing: true };
       await w.done(ann, setAccountUses, { account, uses } as never);
-      const { hold } = value(await standing());
-      assert.equal(value(await w.seam.credential(await w.admit(w.scheduler), hold, true)).presents.by, "program");
+      value(await standing());
+      assert.equal((await presents(w, ann, "ann", w.scheduler)).by, "program");
     },
 
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
@@ -498,12 +493,12 @@ export const Cases = casesObject({
     const w = await world(state);
     const { account } = await passed(w, w.fay);
     await turnOn(w, w.fay, account);
-    const { hold } = value(await w.choose(w.fay, w.asked("fay")));
-    value(w.trouble(hold, { what: "credential_refused" }));
-    refusedWith(await w.choose(w.fay, w.asked("fay")), "not_connected");
-    assert.equal((await w.look(w.fay, aiAttention, {}))[0]?.about, "reconnect");
+    value(await w.pays("fay"));
+    w.trouble(account.account, "credential_refused");
+    refusedWith(await w.pays("fay"), "not_connected");
+    assert.equal((await w.waits(w.fay))[0]?.about, "reconnect");
     await passed(w, w.fay, { account: account.account });
-    value(await w.choose(w.fay, w.asked("fay")));
+    value(await w.pays("fay"));
   },
 
   "a team's subscription is signed in to for the team, and any member's work it pays for opens it": async (state) => {
@@ -535,7 +530,7 @@ export const Cases = casesObject({
       refusedWith(await w.act(w.fay, finishSignIn, receipt), "sign_in_waiting");
     };
     value(await w.act(w.fay, finishSignIn, receipt));
-    assert.equal((await w.look(w.fay, myAi, { project: null })).accounts.length, 1);
+    assert.equal((await w.mine(w.fay)).accounts.length, 1);
   },
 
   "an account removed while its sign-in is being finished stays removed, and what the sign-in brought is undone":
@@ -551,7 +546,7 @@ export const Cases = casesObject({
       };
       refusedWith(await w.act(w.fay, finishSignIn, receipt), "account_absent");
       w.holder.does.undoes = null;
-      assert.deepEqual((await w.look(w.fay, myAi, { project: null })).accounts, []);
+      assert.deepEqual((await w.mine(w.fay)).accounts, []);
       await w.fire(HOUR);
       await w.fire(HOUR);
       assert.equal(w.holder.connections.size, 0);
@@ -567,7 +562,7 @@ export const Cases = casesObject({
       await w.fire();
     };
     refusedWith(await w.act(w.fay, finishSignIn, receipt), "sign_in_absent");
-    assert.deepEqual((await w.look(w.fay, myAi, { project: null })).accounts, []);
+    assert.deepEqual((await w.mine(w.fay)).accounts, []);
   },
 
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
@@ -623,7 +618,7 @@ export const Cases = casesObject({
     await w.fire(HOUR);
     await w.fire(DAY);
     await w.later(0);
-    const [held] = (await w.look(w.fay, myAi, { project: null })).accounts;
+    const [held] = (await w.mine(w.fay)).accounts;
     assert.deepEqual([held?.way, held?.endsAt, held?.connectedBy], ["keyholder_token", ends, "fay"]);
   },
 
@@ -637,7 +632,7 @@ export const Cases = casesObject({
       await w.done(w.fay, reconnectAccount, { account, given, limitsTold: LIMITS } as never);
     };
     refusedWith(await w.act(w.fay, finishSignIn, receipt), "sign_in_absent");
-    const [held] = (await w.look(w.fay, myAi, { project: null })).accounts;
+    const [held] = (await w.mine(w.fay)).accounts;
     assert.deepEqual([held?.way, held?.connection, w.holder.connections.size], ["reference", "held", 0]);
   },
 
@@ -671,7 +666,7 @@ export const Cases = casesObject({
       await w.fire();
     };
     refusedWith(await w.act(w.fay, finishSignIn, receipt), "plan_not_offered");
-    assert.deepEqual((await w.look(w.fay, myAi, { project: null })).accounts, []);
+    assert.deepEqual((await w.mine(w.fay)).accounts, []);
   },
 
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
@@ -681,7 +676,7 @@ export const Cases = casesObject({
       const ann = await w.member("ann");
       await turnOn(w, ann, (await passed(w, ann)).account);
       await turnOn(w, w.fay, (await passed(w, w.fay, pass(TEAM))).account);
-      const about = async (who: string) => (await w.look(who, aiAttention, {})).map((one) => one.about);
+      const about = async (who: string) => (await w.waits(who)).map((one) => one.about);
       // One that does not answer says nothing of any account.
       w.holder.does.stands = { ok: false, code: "keyholder-unreachable", status: null };
       w.pass(DAY);
@@ -695,7 +690,7 @@ export const Cases = casesObject({
       session = await w.signedIn("ann");
       await w.later(0);
       assert.deepEqual([await about(session), await about(w.fay)], [["reconnect"], ["reconnect"]]);
-      refusedWith(await w.choose(session, w.asked("ann")), "not_connected");
+      refusedWith(await w.pays("ann"), "not_connected");
     },
 
   "a team's account alone with the keyholder is asked after too": async (state) => {
@@ -705,7 +700,7 @@ export const Cases = casesObject({
     await w.fire(DAY);
     await w.later(0);
     assert.deepEqual(
-      (await w.look(w.fay, aiAttention, {})).map((one) => one.about),
+      (await w.waits(w.fay)).map((one) => one.about),
       ["reconnect"],
     );
   },
@@ -720,10 +715,8 @@ export const Cases = casesObject({
     assert.deepEqual([account.endsAt, account.connection], [ends, "held"]);
     await turnOn(w, w.fay, account);
     w.pass(HOUR);
-    refusedWith(await w.choose(w.fay, w.asked("fay")), "not_connected");
-    assert.deepEqual(await w.look(w.fay, aiAttention, {}), [
-      { about: "reconnect", account: account.account, since: ends },
-    ]);
+    refusedWith(await w.pays("fay"), "not_connected");
+    assert.deepEqual(await w.waits(w.fay), [{ about: "reconnect", account: account.account, since: ends }]);
     w.holder.does.endsAt = null;
     const again = await passed(w, w.fay, { account: account.account }, "keyholder_token");
     assert.deepEqual([again.account.endsAt, again.account.connection], [null, "held"]);

@@ -1,5 +1,4 @@
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
-import { rawFiles } from "@civicsmith/intake-capture";
 import {
   FILE_SAFETY_ITEMS,
   FILE_SAFETY_PACKAGE,
@@ -10,7 +9,7 @@ import {
 import { bindSecretsPackage } from "@civicsmith/kernel-credentials";
 import { registerUseReader } from "@civicsmith/kernel-record";
 import { fileKey } from "@civicsmith/kernel-store";
-import { capturingOf } from "./intake-capture.ts";
+import { captureFamilyOf, capturingOf } from "./intake-capture.ts";
 import { credentialsOf } from "./kernel-credentials.ts";
 import { provenanceOf } from "./kernel-provenance.ts";
 import { at, starter, value, type World } from "./world.ts";
@@ -44,7 +43,7 @@ const started = starter("intake-file-safety", (w) => {
     startFileSafety({
       store: own.store,
       capturing: capturingOf(w),
-      raw: rawFiles(capturingOf(w)),
+      raw: captureFamilyOf(w).rawFiles,
       derived: w.files("derived", FILE_SAFETY_PACKAGE.name),
       keyOf: (files, digest) =>
         files === "derived"
