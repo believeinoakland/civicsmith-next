@@ -1,25 +1,30 @@
 # `w9-contradiction-contracts`: the contracts of `slice/contradiction` and `slice/contradiction-acts`, on paper
 
-The papers are [`slice-contradiction.ts`](../../splits/contracts/slice-contradiction.ts) and [`slice-contradiction-acts.ts`](../../splits/contracts/slice-contradiction-acts.ts), made from the contract of `slice/contradiction` as `main` had it at `e0ffd3c28`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers are [`slice-contradiction.ts`](../../splits/contracts/slice-contradiction.ts) and [`slice-contradiction-acts.ts`](../../splits/contracts/slice-contradiction-acts.ts), made from the contract of `slice/contradiction` as `main` had it at `e0ffd3c28`, and changed since for Bob's rule on figures (item 714), as [`fg-contradiction-papers.md`](fg-contradiction-papers.md) says. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound |
 |---|---|---|
-| `slice-contradiction.ts` | 87,258 | 89,790 |
-| `slice-contradiction-acts.ts` | 55,585 | 58,179 |
+| `slice-contradiction.ts` | 87,324 | 89,860 |
+| `slice-contradiction-acts.ts` | 55,964 | 58,560 |
 
-**Two pieces, as drawn.** The lower one came to 95,531 bytes at first, and to 90,016 bound before the last cuts; the drawing's reserve, the conflicts with an unseen record as a third package, wasn't needed. It would have cost a slot or a second feed inside the removal of what an expunged document left, and a second handle for `ui/document`'s screens. What brought it down: `CandidateState` holds the one table of states, which nothing repeats, and nine items that no act of the lower package uses stand in the upper. **It has 210 bytes to spare under 90,000,** so whoever adds a promise to it makes that cut first. It has two checkers, and the halves part at the section "the marks on a side" (about 46 and 42 KB). The upper one has one checker.
+**Two pieces, as drawn.** The lower one came to 95,531 bytes at first, and to 90,016 bound before the last cuts; the drawing's reserve, the conflicts with an unseen record as a third package, wasn't needed. It would have cost a slot or a second feed inside the removal of what an expunged document left, and a second handle for `ui/document`'s screens. What brought it down: `CandidateState` holds the one table of states, which nothing repeats, and nine items that no act of the lower package uses stand in the upper. **It has some 140 bytes to spare under 90,000:** what the rule on figures added found room only where its comments said a thing twice, and no more of that is left worth counting on. So whoever adds a promise to it makes that cut first. It has two checkers, and the halves part at the section "the marks on a side" (about 47 and 41 KB). The upper one has one checker.
 
-`main` has the 155 items of the drawing's list, none more and none fewer: 154 exported, and `ActRefused`, private, which stands in both papers, as `RegistrationRefused` does, since each start has it. Every other item stands in exactly one, shown by script. 122 read as they did but for how a constant is declared and where lines break; 33 are changed, as said under "Met". Eleven stand elsewhere than the drawing has them:
+`main` has the 155 items of the drawing's list, none more and none fewer: 154 exported, and `ActRefused`, private, which stands in the upper alone, where many acts use it. `RegistrationRefused` stands in both papers, since each start has it. Every other item stands in exactly one, shown by script. 122 read as they did but for how a constant is declared and where lines break; 33 are changed, as said under "Met"; since then the rule on figures changed eight of the lower's and four of the upper's, and thirteen more of the lower's lost words or citations said twice, as its own page lists. Eleven stand elsewhere than the drawing has them:
 
 - Up, since only the acts there refuse or use them: `RespectUnknown`, `CandidateClosed`, `CandidateTakenUp`, `SideNotHeld`, `NotStanding`, `RecommendationUnknown`, `PAIRING_KEYS`, `EvidenceAsked`; and `CONTRADICTION_REBUILD`, since the tables that are made again are the upper's. No code outside the package uses one, but `app/plane` for the last.
 - Down, and passed on by the upper, so that its users find them where they were: `JudgedNoConflict`, which the lower answers of two sides (`PairStanding`), and `QuoteAbsent`, which `raiseCandidate` refuses, since the lower keeps a quotation as its place in the side.
 
-`CONTRADICTION_ITEMS` is the one item divided: the four kinds for leads and duties go up with their doors; the kind for a conflict with an unseen record is `UNSEEN_ITEMS` below, where `askToResolve` and all that it tells are. The papers were type-checked together with those of waves 4 to 8, and with the contracts of `slice/case-preparation`, `determinations`, `understanding` and `assistant` and the source of `ui/document` on `main`. What stands under "Met" holds on `main` once the code has landed.
+`CONTRADICTION_ITEMS` is the one item divided: the four kinds for leads and duties go up with their doors; the kind for a conflict with an unseen record is `UNSEEN_ITEMS` below, where `askToResolve` and all that it tells are. The papers were type-checked together with those of waves 4 to 8, and with the contracts of `slice/case-preparation`, `determinations`, `understanding` and `assistant` and the source of `ui/document` on `main`. They were again for the rule on figures, with `found/calc` as `claude/fg-calc` has it. What stands under "Met" holds on `main` once the code has landed.
 
 ## Met
 
 On paper, for the unit that writes the code to make true. The notices are closed by its pull request, not by this one.
 
+- **The rule on figures** (item 714; the notices `n0fcppb25`, `nc85fdcgd` and `nqn2wz9ev` on the lower, `n0e5zrm71` and `n7vyqv7ex` on the upper), in the words of the papers:
+  - `standing` is a respect for any two sides but projects' conclusions, and what the record holds of it on each side is a fact (`RespectFact`), which can show it.
+  - `SideShown.standing` says it with the source's own words. It is asked for at each showing and kept nowhere. `JudgedSide.standing` tells whoever judges.
+  - Only what was misquoted or misread is wrong: `superseded` is no kind of error any more.
+  - Two states of one figure are no pair. Which two amounts for one payment are one is said once, in the table at `CandidateState`.
 - **What the upper piece is given,** by one hold, `CandidatesHold`, which the start of `slice/contradiction` answers beside its handle and the root gives to `slice/contradiction-acts` alone. No other package can raise a candidate or keep an act.
   - Writing, each in the caller's open transaction, waiting for nothing, told in the feed in the same commit: `raiseCandidate`, `keepAct`, `takenUpAs`, `holdRecommendation` (in no feed, since it is no act).
   - Reading: `candidateToActOn`, by a candidate, a question or a recommendation; `candidatesToTell`, the same page by page, for items and counts; `recommendationsOpen`; `pairsStanding` and `sidesShown`, for pairing. `questionsOnSide`, which the drawing has, is no promise: pairing reads which questions rest on a passage from its own table of legs, so the lower alone needs it, inside.
@@ -43,7 +48,7 @@ On paper, for the unit that writes the code to make true. The notices are closed
 
 ## Owed by others
 
-Every user again, from `main`. None takes a second handle in its source or contract today.
+What the rule on figures needs of the packages beneath is in [`fg-contradiction-papers.md`](fg-contradiction-papers.md), item by item. Every user again, from `main`. None takes a second handle in its source or contract today.
 
 | Package | Source | Tests |
 |---|---|---|
@@ -52,13 +57,13 @@ Every user again, from `main`. None takes a second handle in its source or contr
 | `slice/docket`, then `docket-signing` | nothing: marks, the feed and disclosures stay | its world starts both; its cases take their acts from the upper already |
 | `slice/assistant` | nothing: `MeasuredReader` comes from the upper already. Its comment on the reader names `slice/contradiction`: at its next job | nothing |
 | `slice/case-preparation`, `determinations`, `understanding` | nothing | none |
-| `ui/document` | nothing at the landing: 12 acts and `TurnedOut` come from the upper already. After it: below | nothing: `RESPECTS` stays below |
+| `ui/document` | `src/settling.ts`, for `standing` and `superseded`: below. 12 acts and `TurnedOut` come from the upper already. After the landing: below | nothing: `RESPECTS` stays below |
 | `tools/world` | `contradictionsOf` starts both | |
 | `ui/feed`, `tools/template` | nothing: they start by `tools/world` | |
 
 - `app/plane`, at the landing: `startContradiction` answers `contradictions` and `acting`; `startContradictionActs` after it, given `acting`, the opener (`bindQuestionOpener` for `CONTRADICTION_ACTS_PACKAGE`), `CONTRADICTION_WORK` and `CONTRADICTION_ITEMS`; `UNSEEN_ITEMS` bound for `CONTRADICTION_PACKAGE`; `safety`, `text`, `interpreting`, `reading` and `citing` to the lower. In `src/own.ts` the two packages and readings, and one rebuild, the upper's. To packages beneath it gives what it gives today: `contestedReader`, `restingReader`.
-- `edge/words`, at the landing: the acts, items and codes of each piece under its own name; what is said of `firstActOpens` (the words are there), `takingOpens`, `readInPart`, `unread` and `inPart`; the codes new in `concludeCandidate`, where they have no words there; `text_malformed` in `setAsideRecommendation`; the facts `side`, `respect`, `leg` and `words`.
-- `ui/document`, after the landing: `screen.contradictions.first-act` above the acts on Two documents in tension while `firstActOpens`, with the weight that `jzwjqt` asks, and before a respect is taken where `takingOpens`; `readInPart` beside a side's words; `acknowledged` and `limited` as a member concludes. On `main` it can't say `not_read` of a side yet: that comes with the landing of `slice/content` (`w7-content-contracts.md`).
+- `edge/words`, at the landing: the acts, items and codes of each piece under its own name; what is said of `firstActOpens` (the words are there), `takingOpens`, `readInPart`, `unread` and `inPart`; the codes new in `concludeCandidate`, where they have no words there; `text_malformed` in `setAsideRecommendation`; the facts `side`, `respect`, `leg` and `words`. For the rule on figures: `standing`, as a respect and as a fact; `superseded` goes; and `same_fact`, which says today that one side is more exact, is worded for two states of one figure too. The standings have their words with `found/calc`.
+- `ui/document`, after the landing: `screen.contradictions.first-act` above the acts on Two documents in tension while `firstActOpens`, with the weight that `jzwjqt` asks, and before a respect is taken where `takingOpens`; `readInPart` beside a side's words; `acknowledged` and `limited` as a member concludes. And for the rule on figures, with the landing and not after it, since the types of its source change: `standing` among the respects, and beside a side's date with the source's words; `superseded` no more among the errors, and in its place, for a member who means that there is a newer figure or text, how the two differ, with `standing` or `time_or_occasion`. On `main` it can't say `not_read` of a side yet: that comes with the landing of `slice/content` (`w7-content-contracts.md`).
 - `slice/docket-signing` and `slice/case-preparation`, each at its own job: `readInPart`, where a disclosure shows a side.
 - `slice/citing`, at its next job, in the words of `handBack` alone: "once what the package kept of it is gone" becomes "once nobody is answered what the package kept of it", since a litigation hold may keep the rows.
 - `slice/action`, then `slice/litigation-holds`: `over` in `contradictionsExpungedUnderHold`.
@@ -79,12 +84,15 @@ For whoever moves the code, by piece. Where a word below names a file, it is of 
   - Tables: `GONE` takes an observation as it takes a document; `UNDER_HOLD` gains `over`; one new, the questions to be handed back, exported, its bundle the question, filled by `hearGone` from the candidates with a side of what is gone, and by `tidy`. `SIDE.document` holds an observation's id already, so that it is found once it is gone.
   - `firstActOpens` is `hides`, since nobody else is answered such a candidate. `takingOpens` is that of the recommendation.
   - `readInPart` comes from `Content.readInPart` for a passage, and from `PassageText.read` for a rule, whose words are `not_read` where nothing was read there: today it says `no_text`. An amount, a claim and a conclusion are never in part.
+  - `SideShown.standing` is read where the date and the kind are (`shown`): of an amount from its money fact, of a passage or a rule by its document. The fact `standing` compares the two values there (`facts`, `respects`), and no `standing` that `reconcile` names is put beside it. `reconcile` and `ReconcileDimension` come from `substrate/money-sums`, whose op is called as money's is today, so neither start takes a handle of it.
   - The hold over a project's own words is `{ form: "bundle", bundle: project }`, where every word named is one project's asking or response; else the whole store.
 - `slice/contradiction-acts`:
   - *Goes up:* `pairing`, `judging`, `instructions`, `measured`, `acting`, `deciding`, `questions`, the four kinds of `items`, and the pairing half of `consumer`, with `HELD_*` and `EXPLORED`. That becomes two tables, joined by a number: the question and the respect explored for it, whose bundle is that question; and the question that explored it, whose bundle is that one. So a purge of either takes every row that names it, with no turn of the consumer (`loose` goes for it), and what is left names only what still stands. `declare`, `model-uses` and `limits` are divided by whose op or bound each is. `respectsFor` is worked out from `RESPECTS`.
   - Each act reads what must be waited for first, opens its transaction, asks `candidateToActOn` again there, judges, and writes by the hold. A refusal by the hold undoes the transaction, the question opened in it too. After the commit it arms the scheduler, and answers by `readCandidate`, called.
   - `flagCandidate`, where `raiseCandidate` answers one `already`: a lead that was dismissed is `reopened`, and one that could not be told between two things of the team's is then `said_to_conflict`, as `sayTheyConflict` does today.
   - `takeUpCandidate` gives `openFor` an `of` that counts by `timesTakenUp`; the fact `place` of a refusal by `readyLegs` tells which side it is.
+  - `same_payment` forms by the table at `CandidateState`, in the one place that judges a pair (`judge` in `pairing`), after `reconcile` found the two not consistent: none where both facts have a standing and the two differ; none where `statesOf` has them as two, or as one with one of them the later; a pair otherwise, `undetermined` on either side included. It is asked afresh each time, in the call's sight, so what a member says in money needs no feed and no table here.
+  - `MACHINE_INSTRUCTIONS`: the judge is told of `standing`, and that one fact in two states by what its sources say is `precision`; and `standing` is a respect that may be recommended. Both digests change; no AI has been measured under the older ones.
   - `sweepAmounts` goes: `factsChangedAfter`, read from its start, tells every fact.
   - Its consumer comes after the lower's, in the next phase.
 - *Tests.* Those of pairing, judging, deciding and questions go up; the lower's raise and keep by the hold, since they can't rest on the package above. The worlds of both are their own and started by hand: the starter below rests on both.
@@ -92,20 +100,14 @@ For whoever moves the code, by piece. Where a word below names a file, it is of 
 
 **In what order, and in how many pull requests:** three, `main` whole after each. The family needs what waves 4 to 8 bring: norms' feed, `text` and `interpreting`, `observationsChangedAfter`, `reading`, `citing` and `handBack`.
 
-1. *The users, one job, before the code.* `slice/contradiction-acts`, while it still passes its items on, gets its package and readings, which name no table yet, a start that is given today's handle and answers it as its own, and passes on the nine items that move up; `tools/world-contradiction`; `tools/world` and `slice/docket`'s world take it; `app/plane` calls the start. Five.
-2. *Both pieces together:* `slice/contradiction`, `slice/contradiction-acts`, `app/plane`, `edge/words`, and the inside of the starter. Five. No user and no world changes. The code is moved, but can't land piece by piece: an op's name is held once in the program, so what the upper provides leaves the lower in the same commit. One branch, the lower written and checked first, then the upper.
+1. *The users, one job, before the code:* done ([`w9-contradiction-users.md`](w9-contradiction-users.md)).
+2. *Both pieces together:* `slice/contradiction`, `slice/contradiction-acts`, `app/plane`, `edge/words`, `ui/document` for its one file on the rule on figures, and the inside of the starter. Six. No other user and no world changes but its own, which starts `substrate/money-sums`. **After** `found/calc` (`FigureStanding`), `substrate/money` and `substrate/money-sums` with their part of the rule; it doesn't wait for `intake/interpretation`. The code is moved, but can't land piece by piece: an op's name is held once in the program, so what the upper provides leaves the lower in the same commit. One branch, the lower written and checked first, then the upper.
 3. *`ui/document`,* one job, after it.
 
 ## For the canon
 
-By the architecture role, once this has merged and before a piece lands.
-
-- `v08051`, body: "Where the record disagrees with itself: a candidate, its two sides, what was done on it and how it stands; what is marked beside a side; what projects ask of each other about a conflict with a record some may not see; removing what may not be held; and what a case must disclose. Which pairs are formed, how one is judged and every act by which a member decides are `slice/contradiction-acts`', which alone is given the hold that raises a candidate and keeps an act on one."
-- `wt9dw8`, body: "Finding pairs that may conflict, having them judged, the measured test of the machine's judgment, and every act by which a member decides a candidate, takes it up as a question, explores a respect and concludes it. What a candidate is and how it stands is `slice/contradiction`'s, and this package keeps no copy of one." Its last sentence goes.
-- The keys that the two implement alike today, `gwcz4j` and `m9zjmh`, divided by which paper cites an entry under each:
-  - `slice/contradiction`: `gwcz4j`, `rwczhb`, `27qs2m`, `bwy2bc`, `mb1nzj`, `tz29hf`, `nyt6ht`, `dzt7vn`.
-  - `slice/contradiction-acts`: `gwcz4j`, `rwczhb`, `27qs2m`, `bwy2bc`, `mb1nzj`, `tz29hf`, `nyt6ht`.
-  - `dzt7vn` (Contradiction at publication) is the lower's alone, and so are, of the shared groups, `sgy3p3`, `7mtpmt`, `n6qh7z`, `nfpp2k`, `nh6ewp`, `pqp2ac` and `w6sevv`; the upper's alone are `hsjr9n`, `rdd7cd`, `nb602r`, `zhqat8`, `njqjbe` and `76shbk`. `8qveea` and `abaztj` are cited in the source alone, which goes up.
+- `v08051`, `wt9dw8` and the keys divided between the two: folded (item 645).
+- What the rule on figures asks: [`fg-contradiction-papers.md`](fg-contradiction-papers.md).
 - `jzwjqt`, `3b8zze`, `2tmbhk`, `d5kpaf`, `5qbxm3`, `m3nb22`, `72kdx3`, `gse9ge` and `j69h1r` hold as they are.
 
 ## Must act

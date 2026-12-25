@@ -15,6 +15,7 @@
 // What a refusal names is told in its facts, an id in its items; what a package beneath told of a refusal is passed on
 // with it; and nothing in either tells of a thing hidden from the caller.
 
+import type { FigureStanding } from "@civicsmith/found-calc";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
@@ -227,10 +228,11 @@ export type Pair = JoinedBy & {
  *  most `PAIRS_MAX`, and whether there were more; how many were not formed for want of what a document does not state,
  *  by what was wanting; how many of those formed have a side read only in part, or not at all, by whose silence nothing
  *  is said of it (`unread`); and, where none of its pairs is a candidate, why: `nothing_to_join`: the record holds
- *  nothing of the kind to bring together, which says that it is sparse there and never that it agrees; `not_formed`:
- *  only pairs that want a date or a kind; `awaiting_test`: pairs, of a key in `KEYS_AWAITING_TEST`; `not_judged`:
- *  pairs, of which some have been judged by nobody; `none_in_conflict`: pairs, each judged, and none said to conflict;
- *  `not_run`. A call with no recognized viewer is refused before it is answered. */
+ *  nothing of the kind to bring together, which says that it is sparse there, or only amounts that something tells
+ *  apart (`CandidateState` of `slice/contradiction`), and never that it agrees; `not_formed`: only pairs that want a
+ *  date or a kind; `awaiting_test`: pairs, of a key in `KEYS_AWAITING_TEST`; `not_judged`: pairs, of which some have
+ *  been judged by nobody; `none_in_conflict`: pairs, each judged, and none said to conflict; `not_run`. A call with no
+ *  recognized viewer is refused before it is answered. */
 // canon:6yqdpr — "No candidates" is never printed bare
 // canon:hsjr9n — Pairing is bounded, and the bound and whether it truncated are stated
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
@@ -271,9 +273,9 @@ export declare const pairsToCompare: Op<
 
 // ---- judging a pair ----
 
-/** A pair as whoever judges it is shown it, and nothing more: the key, both sides' words, the date and the kind of
- *  each one's document, and the role of each where the key is `opposite_roles`; and what the key joined them
- *  through, in words: the question asked, the entity's name or the passage both rest on. */
+/** A pair as whoever judges it is shown it, and nothing more: the key, both sides' words, the date and the kind of each
+ *  one's document, how settled its source says it is, and the role of each where the key is `opposite_roles`; and what
+ *  the key joined them through, in words: the question asked, the entity's name or the passage both rest on. */
 // canon:qtt0qv — The judgment sees only the two sides and their immediate context
 export type PairToJudge = {
   readonly key: PairingKey;
@@ -289,6 +291,7 @@ export type JudgedSide = {
   readonly words: string;
   readonly date?: string;
   readonly kind?: string;
+  readonly standing?: Exclude<FigureStanding, "undetermined">;
   readonly role?: SideRole;
   readonly inPart?: true;
 };
@@ -798,7 +801,8 @@ export declare const exploreRespect: Op<
 
 /** What a conflict turned out to be, as a member concludes it. Of a difference, each respect names the legs of the
  *  version concluded on that show it, the two sides' own not among them; and `wrongSubject`, which of the two passages'
- *  documents was taken to concern what joined the two and does not, where the member can say. */
+ *  documents was taken to concern what joined the two and does not, where the member can say. `corrected` is for what
+ *  was misquoted or misread: that there is a newer figure or text is `differ`, in `standing` or `time_or_occasion`. */
 // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 // canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion
@@ -819,7 +823,7 @@ export type TurnedOut =
       readonly kind: "corrected";
       readonly wrong: SideName;
       readonly reason: string;
-      readonly error: "misquoted" | "misread" | "superseded";
+      readonly error: "misquoted" | "misread";
     };
 /** A leg named to show a difference is not in the version, or is one of the two sides, or rests on the same as one. A
  *  fact names each `leg`. */
