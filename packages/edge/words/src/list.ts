@@ -1,14 +1,29 @@
-// The one list: every word under its key, made from the data in `words/` as the module loads.
+// The list: every word under its key, made from the data in `words/` as the module loads, and made anew once the rest of
+// the data has come.
 
+import { DATA } from "#data";
+import type { ActPair, Elsewhere, ItemKindWords, RefusalPair, Vocabulary } from "./bind.ts";
 import { OTHER_MEANINGS, PROTECTED_KEYS, PROTECTED_VOCABULARIES } from "./protected.ts";
-import { ACTS, WARNED_ACTS } from "./words/acts.ts";
-import { VOCABULARIES } from "./words/codes/index.ts";
-import { ITEMS } from "./words/items.ts";
 import { CLASSES, GRADES, MARKS, SCALES, WEIGHTS } from "./words/marks.ts";
-import { BROWSER_TOOL, CHECKER, FEED, TEAM_COPY } from "./words/programs.ts";
-import { OWNERS_REFUSALS, REFUSALS } from "./words/refusals.ts";
+import { REFUSED_WORDS } from "./words/outside/refusals.ts";
+import type { ScreenWord } from "./words/outside/screens.ts";
 import { REMEDIES } from "./words/remedies.ts";
-import { REFUSED_WORDS, SCREEN_WORDS, type ScreenWord } from "./words/screens.ts";
+
+type ByCode<T> = Readonly<Record<string, T>>;
+/** What the list is made of beside the fixed terms and the acts' own recommendations, which are always here: all of it
+ *  (`whole.ts`), or what somebody outside the team can meet (`outside.ts`). */
+export type Data = {
+  readonly isWhole: boolean;
+  readonly vocabularies: ByCode<Vocabulary<string, Elsewhere<string>>>;
+  readonly refusals: ByCode<RefusalPair>;
+  /** Of each owner named, every code by which it means something else. */
+  readonly ownersRefusals: ByCode<ByCode<RefusalPair>>;
+  readonly acts: ByCode<ActPair>;
+  readonly warnedActs: ByCode<ActPair>;
+  readonly items: ByCode<ItemKindWords>;
+  readonly programs: ByCode<ByCode<string>>;
+  readonly screens: ByCode<ScreenWord>;
+};
 
 export type ListedWord = {
   readonly key: string;
@@ -45,7 +60,7 @@ export function keyOfCode(vocabulary: string, code: string, en: string): string 
 /** The folder's name in a package's name, as the keys carry it: `standing` of `@civicsmith/slice-standing`. */
 export const shortOf = (owner: string): string => owner.replace(/^@civicsmith\/[a-z0-9]+-/, "");
 
-function* every(): Generator<ListedWord> {
+function* every(data: Data): Generator<ListedWord> {
   const plain = (key: string, en: string, isProtected = false): ListedWord => ({
     key,
     en,
@@ -60,16 +75,16 @@ function* every(): Generator<ListedWord> {
     }
   const warnings = new Set(PROTECTED_KEYS);
   const warning = new Set<string>(PROTECTED_VOCABULARIES);
-  for (const [vocabulary, { words }] of Object.entries(VOCABULARIES))
-    for (const [code, en] of Object.entries<string>(words)) {
+  for (const [vocabulary, { words }] of Object.entries(data.vocabularies))
+    for (const [code, en] of Object.entries(words)) {
       const key = `${vocabulary}.${code}`;
       if (keyOfCode(vocabulary, code, en) === key) yield plain(key, en, warning.has(vocabulary) || warnings.has(key));
     }
-  for (const [code, [says, next]] of Object.entries(REFUSALS)) {
+  for (const [code, [says, next]] of Object.entries(data.refusals)) {
     yield plain(`refusal.${code}.says`, says);
     yield plain(`refusal.${code}.next`, next);
   }
-  for (const [owner, own] of Object.entries(OWNERS_REFUSALS))
+  for (const [owner, own] of Object.entries(data.ownersRefusals))
     for (const [code, [says, next]] of Object.entries(own)) {
       yield plain(`refusal.${owner}.${code}.says`, says);
       yield plain(`refusal.${owner}.${code}.next`, next);
@@ -79,39 +94,88 @@ function* every(): Generator<ListedWord> {
   for (const [key, en] of Object.entries(REFUSED_WORDS)) yield plain(key, en);
   // canon:a7gkpc — What an act does is protected where the act is signed, terminal, irreversible or outward, since it is the warning before the act
   for (const [acts, isWarned] of [
-    [ACTS, false],
-    [WARNED_ACTS, true],
+    [data.acts, false],
+    [data.warnedActs, true],
   ] as const)
     for (const [name, [label, does]] of Object.entries(acts)) {
       yield { key: `act.${name}.label`, en: label, note: does, protected: true };
       yield plain(`act.${name}.does`, does, isWarned);
     }
-  for (const [kind, { name, says }] of Object.entries(ITEMS)) {
+  for (const [kind, { name, says }] of Object.entries(data.items)) {
     yield plain(`item.${kind}.name`, name);
     for (const [code, en] of Object.entries(says)) yield plain(`item.${kind}.says.${code}`, en);
   }
-  for (const [program, words] of [
-    ["checker", CHECKER],
-    ["team-copy", TEAM_COPY],
-    ["feed", FEED],
-  ] as const)
-    for (const [key, en] of Object.entries(words)) yield plain(`${program}.${key}`, en);
-  // What a member is told before they give a page, and that any site can say it is a team's.
-  for (const [key, en] of Object.entries(BROWSER_TOOL))
-    yield plain(`browser-tool.${key}`, en, /^(takes|leaves|cost)\.|^team\.any_site_can_say$/.test(key));
-  for (const [key, word] of Object.entries(SCREEN_WORDS) as [string, ScreenWord][])
-    yield plain(key, word.en, word.protected === true);
+  for (const [program, words] of Object.entries(data.programs))
+    for (const [key, en] of Object.entries(words)) {
+      // What a member is told before they give a page, and that any site can say it is a team's.
+      const isWarning = program === "browser-tool" && /^(takes|leaves|cost)\.|^team\.any_site_can_say$/.test(key);
+      yield plain(`${program}.${key}`, en, isWarning);
+    }
+  for (const [key, word] of Object.entries(data.screens)) yield plain(key, word.en, word.protected === true);
 }
 
 /** Every word by its key. Throws where two words share a key, which the tests would meet first. */
 // canon:hhvaht — The interface's words live in one place, each with a stable key
-function made(): ReadonlyMap<string, ListedWord> {
+function made(data: Data): ReadonlyMap<string, ListedWord> {
   const list = new Map<string, ListedWord>();
-  for (const word of every()) {
+  for (const word of every(data)) {
     if (list.has(word.key)) throw new Error(`two words have the key ${word.key}`);
     list.set(word.key, Object.freeze(word));
   }
   return list;
 }
 
-export const WORDS: ReadonlyMap<string, ListedWord> = made();
+// ---- what is here ----
+
+// Set once more at most, in a browser alone, and to the same for everyone: it holds nothing of a request.
+let data = DATA;
+let list = made(data);
+let coming: Promise<void> | null = null;
+let isLacking = false;
+let isByCode = false;
+
+export const held = (): Data => data;
+export const wordAt = (key: string): ListedWord | null => list.get(key) ?? null;
+export const listed = (): readonly ListedWord[] => {
+  if (!data.isWhole) lacks();
+  return [...list.values()];
+};
+
+/** Notes that something was asked for that may be among what has not come, and answers `null` in its place. */
+export function lacks(): null {
+  if (!data.isWhole) isLacking = true;
+  return null;
+}
+
+/** The same of the words of a refusal, which is said by its code where that will do. */
+export const lacksRefusal = (): null => (isByCode ? null : lacks());
+
+export function withWords<T>(read: () => T, refusalsByCode = false): { readonly read: T } | null {
+  isLacking = false;
+  isByCode = refusalsByCode;
+  try {
+    const value = read();
+    return isLacking ? null : { read: value };
+  } catch (failure) {
+    // What was read into a view for want of a word may break it, and is no defect.
+    if (isLacking) return null;
+    throw failure;
+  } finally {
+    isByCode = false;
+  }
+}
+
+export function bringWords(): Promise<void> {
+  if (data.isWhole) return Promise.resolve();
+  coming ??= import("./whole.ts").then(
+    ({ DATA: whole }) => {
+      list = made(whole);
+      data = whole;
+    },
+    (failure: unknown) => {
+      coming = null;
+      throw failure;
+    },
+  );
+  return coming;
+}

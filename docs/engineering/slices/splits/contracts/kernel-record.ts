@@ -304,8 +304,10 @@ export declare const RECORD_READINGS: OwnerReadings;
 /** Takes the handles that binding `RECORD_PACKAGE` returned and the reader of every project's id, those ended or hidden
  *  included, and returns what the record does over its own tables once a team's copy is put back: in every scope, and in
  *  each project's, the edges are read again from the document of every live bundle, and the bundles a gated deletion
- *  removed are noted again from the deletion record. The projects are read as the work begins, from the rows put back. The
- *  composition root registers it with the package that puts a copy back. */
+ *  removed are noted again from the deletion record; and where the copy did not carry the key of a feed it holds, the
+ *  feed is given a new one, so that it is read and written on, though no place kept in it before reads any longer. The
+ *  projects are read as the work begins, from the rows put back. The composition root registers it with the package that
+ *  puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:qa6me6 — An edge is written on the object that depends on its target
 export declare const recordRebuild: (stores: EveryScopeStores, projects: () => readonly Id<string>[]) => OwnerRebuild;

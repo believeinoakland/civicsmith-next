@@ -4,6 +4,8 @@
 
 > **Mended on reading all the drawings together, 24 December 2026.** The present binding is counted with `inbox`, but its names are not: `SOURCES_PACKAGE`, `Sources`, `SourcesStart` and `startSources` stay with `intake/sources`, and `inbox` writes its own under its own name.
 
+> **To be taken in by the contract job** (item 556, 25 December 2026, Bob): a source's records go into a team's *complete* copy, locked with the passphrases of the members who may see them, and can be opened after it is put back; what shows a document genuine and paid marks go into both kinds of copy. `m99y27` no longer says "never exported". Both pieces keep such rows. It adds promises to `intake/sources`, which stands at 76 KB: measure it.
+
 **In short**
 - Yes, it can be cut: two packages of about 55 and 76 KB.
 - `intake/inbox` keeps what arrives from outside and what members do with it. `intake/sources` keeps who a source is, what they consent to and what may be told of them.

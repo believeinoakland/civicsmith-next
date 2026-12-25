@@ -8,6 +8,9 @@
 
 import type { Branded, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { AddressVaried } from "@civicsmith/kernel-provenance";
+import { readPublicAddress as readPublicAddressImpl } from "./src/address.ts";
+import { readDriveAddress as readDriveAddressImpl } from "./src/drive.ts";
+import { addressVaried as addressVariedImpl } from "./src/series.ts";
 
 // ---- addresses ----
 
@@ -46,7 +49,7 @@ export type HostMalformed = "host_malformed";
 
 /** Takes a value from outside and returns it as a public address, or refuses it. Pure: it asks no one. */
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-export declare const readPublicAddress: (value: unknown) => Outcome<PublicAddress, AddressCode>;
+export const readPublicAddress: (value: unknown) => Outcome<PublicAddress, AddressCode> = readPublicAddressImpl;
 
 /** What a Google Drive address is. `document`, `spreadsheet` and `presentation` are fetched as the OpenDocument export
  *  named; `file`, whose address does not say its kind, is asked for as it was uploaded; `published` is an ordinary
@@ -64,7 +67,7 @@ export type DriveAddress =
 /** Takes a public address and returns what it is on Google Drive, or `null` when it is on none of Drive's hosts. The
  *  address to fetch is made here from the link alone. Pure. */
 // canon:s8x8sk — A Google Drive link keeps the link as the address, and the capture is the OpenDocument export with its hop recorded
-export declare const readDriveAddress: (address: PublicAddress) => DriveAddress | null;
+export const readDriveAddress: (address: PublicAddress) => DriveAddress | null = readDriveAddressImpl;
 
 /** Takes an address that was found and one that is asked for, and returns how the second was made from the first, for a
  *  receipt to say; or `null` where they are the same, or differ in anything but a date or a number of at most 4 figures.
@@ -73,7 +76,7 @@ export declare const readDriveAddress: (address: PublicAddress) => DriveAddress 
  *  was. Two years that name one budget are one date; two numbers never are, but where they are written just as a date
  *  is: nothing in an address tells number 7 of 2025 from July 2025. Pure. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
-export declare const addressVaried: (found: PublicAddress, asked: PublicAddress) => AddressVaried | null;
+export const addressVaried: (found: PublicAddress, asked: PublicAddress) => AddressVaried | null = addressVariedImpl;
 
 // ---- what a source answered ----
 

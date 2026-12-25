@@ -9,6 +9,7 @@ import {
   bindRecordPackage,
   bundleHistory,
   changesAfter,
+  deleteBundle,
   documentOutside,
   focusOf,
   type LimitAsked,
@@ -30,6 +31,7 @@ import {
   restrictBundles,
   type StandsOutside,
   standsOutside,
+  type VersionKey,
   wholeRestriction,
 } from "../../contract.ts";
 import {
@@ -398,6 +400,10 @@ export const Cases = casesObject({
       "apart",
       "apart",
     ]);
+    // A gated deletion leaves a bundle's history seen as the bundle was.
+    const removal = { bundle: theirs, base: `${theirs}#1` as VersionKey, reason: "A duplicate." };
+    value(inTx(caseStore(w), (tx) => deleteBundle(w.cases, tx, w.ctx.ann, removal)));
+    assert.equal(stands(theirs), "hidden");
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

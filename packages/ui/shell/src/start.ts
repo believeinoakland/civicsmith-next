@@ -1,6 +1,6 @@
 // The interface, running in a page: which screen is before the member, who they are, and everything around it.
 
-import { say, type Translated } from "@civicsmith/edge-words";
+import { bringWords, say, type Translated, withWords } from "@civicsmith/edge-words";
 import type { MemberFacts, MemberSettings, ownFacts, ownSettings, setOwnSettings } from "@civicsmith/kernel-authority";
 import type { signIn, signOut } from "@civicsmith/kernel-credentials";
 import type { OpDescription } from "@civicsmith/kernel-ops";
@@ -80,6 +80,8 @@ const MONTH = 30 * DAY;
 const PHONE = "(max-width: 760px)";
 
 type Said = { readonly said?: unknown };
+/** What the page is to hold, and its title, or `null` where that stays. */
+type Page = { readonly drawn: ReturnType<typeof draw>; readonly title: string | null };
 type Unread = Extract<Reading<unknown>, { readonly is: "refused" | "unreached" }>;
 
 /** The member is away and the page is locked: for whom, and since when; whether the page as it was is kept, or was
@@ -103,8 +105,9 @@ export async function startInterface(browser: Browser, parts: InterfaceParts): P
 class Running {
   readonly #browser: Browser;
   readonly #window: Browser["window"];
-  readonly #parts: InterfaceParts;
-  readonly #map: ReturnType<typeof mapOf>;
+  /** What the interface is put together from, as far as it has come, and its screens by their addresses. */
+  #parts: InterfaceParts;
+  #map: ReturnType<typeof mapOf>;
   readonly #device: Device;
   readonly #program: ReturnType<typeof programAt>;
   readonly #root: HTMLElement;
@@ -136,6 +139,7 @@ class Running {
   #panels: { assistant: Instance | null; guide: Instance | null } = { assistant: null, guide: null };
   #assistantOpen = false;
   #guideShown = false;
+  #guideBegun = false;
   #menuOpen = false;
   #ring: { readonly op: string; readonly again: boolean } | null = null;
   #onScreen: (screen: string) => void = () => {};
@@ -144,6 +148,17 @@ class Running {
   /** Why who is here is not known: the program was not reached, or could not say. */
   #unknown: Unread | null = null;
   #begun = false;
+  /** The parts that had not come, on their way. */
+  #bringing: Promise<boolean> | null = null;
+  /** What the last drawing asked for among the words that have not come: nothing, no more than a refusal's, which is
+   *  then said by its code, or something that nothing can stand for. */
+  #lacks: "nothing" | "a_refusal" | "more" = "nothing";
+  /** Whether those words are being brought in, for as long as it takes. */
+  #bringingWords = false;
+  /** How often in a row the rest of the parts, and the words, could not be had. */
+  readonly #missed = { rest: 0, words: 0 };
+  /** Whether a screen has just opened, and the reader is still to be brought to its head. */
+  #arriving = false;
   #away: Away | null = null;
   #retrying = false;
   #askingWho = false;
@@ -189,7 +204,13 @@ class Running {
     await this.#readWords();
     await this.#whoIsHere();
     this.#open();
-    this.#parts.guide?.begin({
+    this.#beginGuide();
+  }
+  #beginGuide(): void {
+    const { guide } = this.#parts;
+    if (guide === null || this.#guideBegun) return;
+    this.#guideBegun = true;
+    guide.begin({
       onScreen: (told) => {
         this.#onScreen = told;
       },
@@ -266,6 +287,67 @@ class Running {
     );
   }
 
+  // ---- what has not come ----
+
+  /** Brings in all the parts that have not come, and answers whether all are here. */
+  async #whole(): Promise<boolean> {
+    while (this.#parts.rest !== undefined) if (!(await this.#more())) return false;
+    return true;
+  }
+  /** Brings in what comes next of them, and answers whether it is here. */
+  #more(): Promise<boolean> {
+    const { rest } = this.#parts;
+    if (rest === undefined) return Promise.resolve(true);
+    this.#bringing ??= rest()
+      .then(
+        async (parts) => {
+          this.#missed.rest = 0;
+          this.#map = mapOf(parts.screens);
+          this.#parts = parts;
+          await this.#readWords();
+          if (!this.#ended) this.#beginGuide();
+          return true;
+        },
+        async () => {
+          this.#missed.rest += 1;
+          if (this.#missed.rest > 1) await this.#loadAnew(() => true);
+          return false;
+        },
+      )
+      .finally(() => {
+        this.#bringing = null;
+      });
+    return this.#bringing;
+  }
+
+  /** Brings the words that have not come, and draws again once they are here. Tries again for as long as they can't be had
+   *  and what is drawn asks for them. */
+  async #bringWords(): Promise<void> {
+    if (this.#bringingWords) return;
+    this.#bringingWords = true;
+    while (!this.#ended && this.#lacks !== "nothing") {
+      const isHere = await bringWords().then(
+        () => true,
+        () => false,
+      );
+      this.#missed.words = isHere ? 0 : this.#missed.words + 1;
+      this.#redraw();
+      if (isHere) break;
+      // A refusal said by its code can be read: the page, and what was typed in it, isn't given up for its words.
+      if (this.#missed.words > 1) await this.#loadAnew(() => this.#lacks === "more");
+      await new Promise<void>((resolve) => this.#later(resolve, RETRIED));
+    }
+    this.#bringingWords = false;
+    this.#missed.words = 0;
+  }
+
+  /** A file of the interface's own could not be had, and again could not. Where the program answers, the page is of a
+   *  release that the team has replaced meanwhile, whose files are gone: it is loaded anew, as the one that stands. */
+  async #loadAnew(isNeeded: () => boolean): Promise<void> {
+    const came = await this.#program.ask({ to: "op", op: SHELL_OPS.ownFacts.name, args: {} });
+    if (!this.#ended && came.is !== "unreached" && isNeeded()) this.#window.location.reload();
+  }
+
   // ---- who is here ----
 
   async #whoIsHere(tried = false): Promise<void> {
@@ -280,6 +362,9 @@ class Running {
     // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
     if (!wasHeard(facts)) return this.#askWhoLater(facts);
     if (!wasHeard(offered)) return this.#askWhoLater(offered);
+    // Whoever is signed in is met by the whole interface, and by nothing less: not even their way back is known to a part.
+    if (facts.is === "read" && !(await this.#whole())) return this.#askWhoLater({ is: "unreached" });
+    if (this.#ended) return;
     this.#unknown = null;
     const ops =
       offered.is === "read" && Array.isArray(offered.value) ? (offered.value as readonly OpDescription[]) : [];
@@ -434,6 +519,12 @@ class Running {
     if (this.#me !== null) {
       const going = this.#takeReturn();
       this.#replace(opens ?? going);
+    } else if (this.#unknown !== null) {
+      // Who they are is not known yet, or not all of the interface is here: they are led on from `/` once it is, on a page
+      // that is loaded anew meanwhile too.
+      const isThere = opens === this.#window.location.pathname;
+      if (opens !== null) this.#device.returnsTo = isThere ? null : opens;
+      if (!isThere) this.#replace("/");
     }
     this.#open();
   }
@@ -653,8 +744,12 @@ class Running {
   #open(): void {
     if (this.#ended || !this.#begun || this.#away !== null || this.#unknown !== null) return this.#redraw();
     const path = this.#window.location.pathname;
-    const home = this.#map.leading("home");
-    if (path === "/" && this.#me !== null && home !== null) this.#replace(`/${home.at.join("/")}`);
+    if (path === "/" && this.#me !== null) {
+      const going = this.#takeReturn();
+      const home = this.#map.leading("home");
+      if (going !== "/") this.#replace(going);
+      else if (home !== null) this.#replace(`/${home.at.join("/")}`);
+    }
     let opened = this.#map.open(this.#window.location.pathname);
     if (this.#me === null && (path === "/" || opened?.screen.frame === "working") && this.#lockedMeanwhile()) return;
     if (opened !== null && opened.screen.frame === "working" && this.#me === null) {
@@ -662,10 +757,21 @@ class Running {
       this.#replace("/");
       opened = this.#map.open("/");
     }
+    if (opened === null && this.#parts.rest !== undefined) {
+      this.#here?.end();
+      this.#here = null;
+      void this.#more().then((isHere) => {
+        if (this.#ended) return;
+        if (isHere) this.#open();
+        else this.#askWhoLater({ is: "unreached" });
+      });
+      return this.#redraw();
+    }
     const now = this.#window.location.pathname;
     const secret = this.#secret?.path === now ? this.#secret.value : null;
     this.#secret = null;
     if (now === this.#path && this.#here !== null && opened !== null && secret === null) return this.#redraw();
+    if (opened !== null) this.#missed.rest = 0;
     this.#path = now;
     this.#here?.end();
     this.#here = opened === null ? null : this.#instance({ ...opened, address: { ...opened.address, secret } });
@@ -673,11 +779,9 @@ class Running {
     this.#menuOpen = false;
     this.#ring = null;
     this.#tips.close();
+    this.#arriving = true;
     this.#redraw();
     this.#drawNow();
-    const main = this.#root.querySelector("main");
-    main?.scrollTo(0, 0);
-    main?.focus({ preventScroll: true });
     if (opened !== null) this.#onScreen(opened.screen.id);
   }
 
@@ -701,7 +805,8 @@ class Running {
       field.scrollIntoView({ block: "center" });
       return field.focus({ preventScroll: true });
     }
-    if (to.pathname !== "/" && this.#map.open(to.pathname) === null) return;
+    // The browser itself follows a link to what none of the screens here opens, and loads the page that does.
+    if (this.#map.open(to.pathname) === null) return;
     event.preventDefault();
     this.go(to.pathname);
   }
@@ -879,10 +984,12 @@ class Running {
       say: this.#say,
       figure: (value) => value.toLocaleString(this.#language),
       day: (value) => {
-        const when = new Date(`${value}T00:00:00Z`);
-        return Number.isNaN(when.getTime())
-          ? value
-          : when.toLocaleDateString(this.#language, { dateStyle: "long", timeZone: "UTC" });
+        if (/^\d{4}$/.test(value)) return value;
+        const month = /^\d{4}-\d\d$/.test(value);
+        const when = new Date(`${value}${month ? "-01" : ""}T00:00:00Z`);
+        if (Number.isNaN(when.getTime())) return value;
+        const shown = month ? ({ year: "numeric", month: "long" } as const) : ({ dateStyle: "long" } as const);
+        return when.toLocaleDateString(this.#language, { ...shown, timeZone: "UTC" });
       },
       moment: this.#moment,
       hour: this.#hour,
@@ -978,6 +1085,43 @@ class Running {
     const { document } = this.#window;
     const was = document.activeElement;
     const kept = was !== null && was !== this.#root && this.#root.contains(was) ? ancestry(was) : null;
+    const made = this.#madeWhole();
+    if (made === null) return;
+    const { drawn, title } = made;
+    patch(document, this.#root, drawn);
+    if (this.#away !== null) return this.#focus(kept);
+    if (title !== null) document.title = title;
+    this.#mark();
+    this.#here?.given.settle(this.#root.querySelector("main") ?? this.#root, this.#window);
+    const dock = this.#root.querySelector<HTMLElement>(".cs-dock");
+    if (dock !== null)
+      this.#panels[dock.dataset.panel === "guide" ? "guide" : "assistant"]?.given.settle(dock, this.#window);
+    this.#focus(kept);
+    if (!this.#arriving) return;
+    this.#arriving = false;
+    const main = this.#root.querySelector("main");
+    main?.scrollTo(0, 0);
+    main?.focus({ preventScroll: true });
+  }
+
+  /** What the page is to hold now, with every word of it; or `null` where some are on their way, and what was drawn
+   *  stands until they are here. Once they could not be had, a refusal without its words is said by its code, and
+   *  whatever else lacks one is said to be unread. */
+  #madeWhole(): Page | null {
+    const whole = withWords(() => this.#made());
+    if (whole !== null) {
+      this.#lacks = "nothing";
+      return whole.read;
+    }
+    const byCode = withWords(() => this.#made(), true);
+    this.#lacks = byCode === null ? "more" : "a_refusal";
+    void this.#bringWords();
+    if (this.#missed.words === 0) return null;
+    return (byCode ?? withWords(() => this.#made(true), true))?.read ?? null;
+  }
+
+  /** What the page is to hold now; with nothing of the screen, where that can't be read for want of its words. */
+  #made(isUnread = false): Page {
     // What an instance made of its view is drawn with that instance's own acts and fields, inside the one frame.
     const inner = (
       instance: Instance | null,
@@ -986,18 +1130,16 @@ class Running {
       const view = instance.view;
       return { content: this.#settledIn(instance, instance.draw(view)), view };
     };
-    if (this.#away !== null) {
-      patch(document, this.#root, draw(this.#lockedContent(this.#away), wordsAlone(this.#say)));
-      this.#focus(kept);
-      return;
-    }
-    const here = this.#here;
+    if (this.#away !== null)
+      return { drawn: draw(this.#lockedContent(this.#away), wordsAlone(this.#say)), title: null };
+    const unread = this.#unknown ?? (isUnread ? ({ is: "unreached" } as const) : null);
+    const here = isUnread ? null : this.#here;
     const { content, view } = inner(here);
     const screen = here?.screen ?? null;
     const body =
-      this.#unknown !== null
-        ? contentOf(couldNotRead("screen.shell.could-not-read", this.#unknown))
-        : !this.#begun
+      unread !== null
+        ? contentOf(couldNotRead("screen.shell.could-not-read", unread))
+        : !this.#begun || this.#bringing !== null
           ? contentOf(loading)
           : here === null
             ? this.#nothingThere()
@@ -1059,28 +1201,21 @@ class Running {
         signOut: () => void this.#signOut("signed_out"),
       },
     };
-    patch(
-      document,
-      this.#root,
-      draw(
-        framed(state, this.#window.innerWidth),
-        wordsAlone(this.#say, (value) => value.toLocaleString(this.#language)),
-      ),
+    const drawn = draw(
+      framed(state, this.#window.innerWidth),
+      wordsAlone(this.#say, (value) => value.toLocaleString(this.#language)),
     );
     const team = state.team?.name ?? null;
     const named = title === null ? null : textOf(draw(title, wordsAlone(this.#say)));
-    document.title =
-      named === null
-        ? (team ?? this.#say("screen.shell.civicsmith"))
-        : team === null
-          ? named
-          : this.#say({ key: "screen.shell.tab-title", values: { screen: named, team } });
-    this.#mark();
-    here?.given.settle(this.#root.querySelector("main") ?? this.#root, this.#window);
-    const dock = this.#root.querySelector<HTMLElement>(".cs-dock");
-    if (dock !== null)
-      this.#panels[dock.dataset.panel === "guide" ? "guide" : "assistant"]?.given.settle(dock, this.#window);
-    this.#focus(kept);
+    return {
+      drawn,
+      title:
+        named === null
+          ? (team ?? this.#say("screen.shell.civicsmith"))
+          : team === null
+            ? named
+            : this.#say({ key: "screen.shell.tab-title", values: { screen: named, team } }),
+    };
   }
 
   /** States at the head of the page whose Civicsmith it is, once that is known. The browser tool finds a team by it. */

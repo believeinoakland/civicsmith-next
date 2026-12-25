@@ -35,6 +35,7 @@ beforeEach(() => {
   here.asked.length = 0;
   here.answers.clear();
   here.needs = () => yes([]);
+  here.isRestGone = false;
   here.pages.clear();
   here.offered = [described("sign_in", "authored", { rung: null, ground: "own_settings" })];
   let likes: object = { language: null, pace: "promptly", theme: "device", sounds: false };

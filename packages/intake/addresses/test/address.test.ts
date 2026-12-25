@@ -1,14 +1,8 @@
-// Which addresses may be fetched, what one on Google Drive is, and which kinds of statement the team may sign: judged
-// from their text alone.
+// Which addresses may be fetched, what one on Google Drive is, and which was made from another: judged from their text
+// alone.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  addressVaried,
-  type PublicAddress,
-  parseStatementKind,
-  readDriveAddress,
-  readPublicAddress,
-} from "../contract.ts";
+import { addressVaried, type PublicAddress, readDriveAddress, readPublicAddress } from "../contract.ts";
 
 const read = (given: unknown): string => {
   const answer = readPublicAddress(given);
@@ -176,12 +170,4 @@ test("a published page, a folder and a form not known are told apart, and other 
   for (const link of ["https://docs.google.com/forms/d/e/x/viewform", "https://drive.google.com/file/d/short/view"])
     assert.deepEqual(drive(link), { shape: "unknown" }, link);
   assert.equal(drive("https://docs.google.com.example.gov/document/d/x"), null);
-});
-
-// canon:9s2frx — The team signs its own receipt for an archive-sourced capture
-test("a statement's kind is words, a slash and a version, and never the receipt's own in any version", () => {
-  for (const kind of ["week-seal/1", "docket/12"])
-    assert.deepEqual(parseStatementKind(kind), { ok: true, value: kind });
-  for (const kind of ["capture-receipt/1", "capture-receipt/2", "Week/1", "week", "week/0", "a--b/1", "a/1\n", null])
-    assert.deepEqual(parseStatementKind(kind), { ok: false, code: "statement_kind_malformed" }, String(kind));
 });
