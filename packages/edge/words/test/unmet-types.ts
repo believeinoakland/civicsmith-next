@@ -1383,7 +1383,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/obligations": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
-    between_packages: ["SightNotWhole"],
+    between_packages: ["ObligationChanged", "SightNotWhole"],
   },
   "substrate/organisations": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
