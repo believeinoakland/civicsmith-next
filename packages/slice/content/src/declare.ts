@@ -34,7 +34,7 @@ export const CONTENT_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
         (name) => `kernel-${name}`,
       ),
       ...["ties", "policies"].map((name) => `substrate-${name}`),
-      ...["capture", "gathering", "review", "withholding", "file-safety", "acquisition"].map(
+      ...["capture", "gathering", "review", "withholding", "file-safety", "text", "acquisition"].map(
         (name) => `intake-${name}`,
       ),
       "slice-basis",

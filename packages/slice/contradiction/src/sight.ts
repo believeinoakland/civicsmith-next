@@ -249,7 +249,7 @@ export class Eyes {
       }
       const place = this.placeOf(side);
       if (place === null || !this.inUse(place.document)) return given(null, "held");
-      const text = passageText(this.state.given.acquiring, this.ctx, place.document, place.extent);
+      const text = passageText(this.state.given.text, this.ctx, place.document, place.extent);
       return text.ok ? given(text.value.parts.map((part) => part.text).join("\n")) : given(null, "no_text");
     });
   }

@@ -156,7 +156,7 @@ function citations(state: InquiryState): ConsumerSpec {
         { document, address: String(row.address) as never },
       ]);
       if (piece !== null)
-        await interpretCited(state.given.acquiring, ctx, {
+        await interpretCited(state.given.interpreting, ctx, {
           document,
           part: piece.place,
           finding: question as Id<string>,
@@ -207,8 +207,8 @@ const positionIn = (state: InquiryState, feed: string): number | null => {
 
 /** What the feeds say is new since: documents read or served again, and pieces whose reading was replaced. */
 function feeds(state: InquiryState, limit: number) {
-  const { acquiring, capturing, contents } = state.given;
-  const read = readingsAfter(acquiring, positionIn(state, READINGS) as AcquisitionFeedPosition | null, limit);
+  const { text, capturing, contents } = state.given;
+  const read = readingsAfter(text, positionIn(state, READINGS) as AcquisitionFeedPosition | null, limit);
   const facts = factsChanged(capturing, positionIn(state, FACTS) as CaptureFeedPosition | null, limit);
   const stale = staleAfter(contents, positionIn(state, STALE) as StalePosition | null, limit);
   return { read, facts, stale };

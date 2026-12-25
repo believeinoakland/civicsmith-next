@@ -26,13 +26,13 @@
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
-import type { Acquiring } from "@civicsmith/intake-acquisition";
 import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { Audience } from "@civicsmith/intake-inbox";
-import type { PurposeWordsReader } from "@civicsmith/intake-interpretation";
+import type { Interpreting, PurposeWordsReader } from "@civicsmith/intake-interpretation";
 import type { AsideAct, Reviewing } from "@civicsmith/intake-review";
 import type { Sources } from "@civicsmith/intake-sources";
+import type { TextKeeping } from "@civicsmith/intake-text";
 import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
@@ -330,7 +330,8 @@ export type InquiryStart = {
   readonly contents: Contents;
   readonly capturing: Capturing;
   readonly reviewing: Reviewing;
-  readonly acquiring: Acquiring;
+  readonly text: TextKeeping;
+  readonly interpreting: Interpreting;
   readonly sources: Sources;
   readonly bias: Bias;
   readonly publication: Publication;
@@ -389,7 +390,7 @@ export const SURFACED_WAITS_DAYS: 30 = SURFACED_WAITS_DAYSImpl;
  *  of what each question serves (`registerWorkOrder`), and of those alike the longest waiting.
  *  - `inquiry-ageing` defers a surfaced question no member has acted on in `SURFACED_WAITS_DAYS`, saying that this is
  *    why. It loses nothing, and a member may still take it up.
- *  - `inquiry-citations` hands each part newly cited to acquisition to be interpreted, until acquisition answers.
+ *  - `inquiry-citations` hands each part newly cited to `intake/interpretation`, until it answers.
  *  - `inquiry-newer` works out, for each capture newer than one a leg cites, whether the passage stands there, and
  *    keeps only that its holder was told; of a passage whose own document was read again it does the same.
  *  - `inquiry-cascades` replays into the meaning scope every cascade set off in the corpus, whichever package's record
@@ -758,7 +759,7 @@ export type TargetUnknown = "target_unknown";
 /** What the leg names is retired, dismissed or divided, or is a published edition since deleted, and nothing newly
  *  cites it. The later edition can be cited, or the finding's own question. */
 // canon:qcd0r4 — Nothing the team has retired may be cited
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:1zq178 — A retired object is not citable by any path
 export type TargetRetired = "target_retired";
 /** The connection cited does not derive again by its method as of its date. */
@@ -1145,10 +1146,10 @@ export type LegConditionCode =
    *  froze it. */
   // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
   | "edition_withheld"
-  /** The edition was deleted, by a court's order or as unlawful to hold: the leg is undetermined. `slice/publication`
-   *  still gives the letters it froze, and they are not counted: nobody can check any more what they stood on, and a
-   *  leg would go on saying what the edition may not. The question's own strength never stands in for them. */
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  /** The edition was deleted whole: the leg is undetermined. `slice/publication` still gives the letters it froze, and
+   *  they are not counted: nobody can check any more what they stood on, and a leg would go on saying what the edition
+   *  may not. The question's own strength never stands in for them. */
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   // canon:q990ap — A leg on an edition since deleted is undetermined until a member cites something else
   // canon:t5sg25 — A citation names an edition, and is never silently redirected
   | "edition_deleted"
@@ -3002,7 +3003,7 @@ export const citedReader: (inquiries: Inquiries) => CitedReader = citedReaderImp
  *  the machine only suggested rests on nothing. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const restingReader: (inquiries: Inquiries) => RestingReader = restingReaderImpl;
-/** Takes the handle, and returns the reader `intake/acquisition` asks for a question's words (`registerPurposeWords`),
+/** Takes the handle, and returns the reader `intake/interpretation` asks for a question's words (`registerPurposeWords`),
  *  which answers `null` for a project: the composition root joins it with `slice/projects`'. */
 export const purposeWordsReader: (inquiries: Inquiries) => PurposeWordsReader = purposeWordsReaderImpl;
 /** Takes the handle, and returns the check `kernel/credentials` asks before a run over a question

@@ -247,7 +247,7 @@ export async function keepFile(state: ContentState, digest: Sha256Hex, bytes: Ui
   });
   // A run is removing the same bytes: they are put once they are gone.
   if (isGoing) return false;
-  const put = await putFile(state.given.derived, digest, bytes);
+  const put = await putFile(state.copies().derived, digest, bytes);
   if (put.ok) return true;
   if (put.code === "files_unavailable") return false;
   throw new TypeError(`content: a copy's file was refused (${put.code})`);
@@ -280,7 +280,7 @@ export async function clearFiles(state: ContentState): Promise<boolean> {
     return found;
   });
   for (const digest of going) {
-    const gone = await deleteFile(state.given.derived, digest as Sha256Hex);
+    const gone = await deleteFile(state.copies().derived, digest as Sha256Hex);
     if (gone.ok) state.write(null, (tx) => runIn(tx, sql`DELETE FROM ${COPY_FILE} WHERE digest = ${digest}`));
     else if (gone.code !== "files_unavailable")
       throw new TypeError(`content: a copy's file was not removed (${gone.code})`);
@@ -297,6 +297,7 @@ export const isCoveredCopy = (state: ContentState, document: string, copy: strin
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export const readCopy: typeof ReadCopy = async (contents: Contents, ctx, document, copy, range) => {
   const state = ContentState.of(contents);
+  state.copies();
   const holder = new Viewer(state, ctx).document(document);
   if (holder === null) return refuse("document_unknown");
   if (holder.heldFrom !== null) return refuse("document_not_in_use");
@@ -307,7 +308,7 @@ export const readCopy: typeof ReadCopy = async (contents: Contents, ctx, documen
   if (![range.offset, range.length].every((one) => Number.isSafeInteger(one) && one >= 0) || range.length === 0)
     return refuse("range_malformed");
   if (isCovered || stands === null || stands.is !== "clean" || !stands.copy.same)
-    return readFile(state.given.derived, copy, range);
+    return readFile(state.copies().derived, copy, range);
   // The document held nothing to clean, so that its copy is the file itself.
   const read = await readBytes(state, ctx, document, range);
   if (read.ok) return read;

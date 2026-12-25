@@ -1149,7 +1149,13 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_programs: ["ManifestMalformed"],
   },
   "slice/content": {
-    starting: ["CitedReaderRegistered", "RegistrationRefused", "RowPlacesRegistered", "TranslatorRegistered"],
+    starting: [
+      "CitedReaderRegistered",
+      "CopiesGivenInPart",
+      "RegistrationRefused",
+      "RowPlacesRegistered",
+      "TranslatorRegistered",
+    ],
     between_packages: [
       "CitedUnreadable",
       "CopyUnknown",

@@ -66,7 +66,7 @@ function placeNow(
   return accept({ ...made, rests: rows ? "rows" : "reading", chain });
 }
 
-/** Whether a piece of a page is another run of it than the one asked for: acquisition gives a page's runs together. */
+/** Whether a piece of a page is another run of it than the one asked for: `intake/text` gives a page's runs together. */
 const isOtherRun = (asked: Extent, part: Extent): boolean =>
   asked.kind === "pdf-page" &&
   part.kind === "pdf-page" &&
@@ -74,7 +74,7 @@ const isOtherRun = (asked: Extent, part: Extent): boolean =>
   part.run !== undefined &&
   asked.run !== part.run;
 
-/** The pieces as acquisition gives them, a picture's words being of no kind of part of the document's text. */
+/** The pieces as `intake/text` gives them, a picture's words being of no kind of part of the document's text. */
 function* textParts(parts: Iterable<PassagePart>, asked: Extent): Generator<Part> {
   for (const { kind, place, ...part } of parts)
     if (!isOtherRun(asked, place as Extent))
@@ -88,7 +88,7 @@ export function partsAt(
   document: Id<string>,
   place: Extent,
 ): Iterable<Part> | null {
-  const read = passageParts(state.given.acquiring, ctx, document, place);
+  const read = passageParts(state.given.text, ctx, document, place);
   return read.ok ? { [Symbol.iterator]: () => textParts(read.value, place) } : null;
 }
 

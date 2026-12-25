@@ -331,7 +331,13 @@ export const Cases = casesObject({
     const place = { kind: "doc-para", ref: "¶9", para: 8 };
     const report = await w.read("One paragraph.\n");
     const cited = { ...respect("scope"), shownBy: [{ passage: { document: report, place } }] };
-    assert.equal(await refused("ann", { respects: [cited] }), "place_outside");
+    // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+    assert.deepEqual(await w.ask("ann", C.sayHowTheyDiffer, { ...say, respects: [cited] }), {
+      ok: false,
+      code: "place_outside",
+      items: [report],
+      outside: { code: "extent_outside", field: "para", value: 8, figure: 1 },
+    });
     const shown = (document: string, where: JsonValue) => ({
       respects: [{ ...respect("scope"), shownBy: [{ passage: { document, place: where } }] }],
     });

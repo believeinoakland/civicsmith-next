@@ -114,6 +114,7 @@ export const Cases = casesObject({
           await narrow({}, "run"),
           await narrow({ leg: "none" }),
           await narrow({ place: { kind: "nowhere", ref: "x" } }),
+          await narrow({ place: null }),
           await narrow({ place: { kind: "document", ref: "document" } }),
           await narrow({ place: PARA(9) }),
           await narrow({ where: beside("none", "b") }),
@@ -123,12 +124,23 @@ export const Cases = casesObject({
           "assistant_fenced",
           "leg_unknown",
           "place_malformed",
+          "place_malformed",
           "not_narrower",
           "place_outside",
           "version_unknown",
           "version_name_refused",
         ],
       );
+      const unread = await w.ask("ann", C.narrowLeg, { question, leg, where: LIVE, place: PARA(-1) });
+      assert.deepEqual(unread, {
+        ok: false,
+        code: "place_malformed",
+        items: [document],
+        facts: [
+          { name: "field", value: "para" },
+          { name: "reason", code: "not_whole", owner: "@civicsmith/found-passages" },
+        ],
+      });
       const moved = await w.done("ann", C.narrowLeg, { question, leg, where: LIVE, place: PARA(0) });
       assert.deepEqual([moved.version, moved.leg.connection.letter], [null, "C"]);
       const made = await w.done("ann", C.narrowLeg, {
