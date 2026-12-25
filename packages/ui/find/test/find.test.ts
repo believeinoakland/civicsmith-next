@@ -67,7 +67,7 @@ function drawn<R, M>(screen: Screen<R, M>, { memory, readings = {}, subject = nu
     now: () => Date.parse(AT),
   } as unknown as ScreenView<R, M>);
   const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
-  return { keys, acts, says: (key: string) => keys.includes(key) };
+  return { view, keys, acts, says: (key: string) => keys.includes(key) };
 }
 
 // canon:rzqj80 — Every use of another package names an item of its contract
@@ -467,6 +467,57 @@ test("what is found is recorded by the act of its own kind, and nothing is until
     assert.deepEqual(foundIn([one], { open: { key: one.key, doing } }).acts, ["ask_standing", op]);
   assert.ok(foundIn([person]).says("screen.find-in.add-fact"));
   assert.ok(!foundIn([body]).says("screen.find-in.add-fact"));
+});
+
+/** What a view's act of this name sends, by what is typed and chosen. */
+function sentBy(view: unknown, op: string, given: object): unknown {
+  if (typeof view !== "object" || view === null) return undefined;
+  const at = view as {
+    readonly is?: string;
+    readonly op?: string;
+    readonly options?: { args: (given: object) => unknown };
+  };
+  if (at.is === "act" && at.op === op) return at.options?.args(given);
+  return Object.values(view)
+    .map((one) => sentBy(one, op, given))
+    .find((one) => one !== undefined);
+}
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+test("a figure found is recorded as settled as its document calls it, in its words and with their passage, and never as final unasked", () => {
+  const paid = match("e", "money", { as: "money", figure: null, fault: "not_a_figure" });
+  const own = { document: paid.document, extent: paid.place };
+  const cover = { kind: "pdf-page", ref: "page 1", page: 0 };
+  const sent = (more: Readonly<Record<string, string>>, elsewhere: object | null = null) => {
+    const given: Readonly<Record<string, string>> = {
+      figure: "$310,000",
+      kind: "payment",
+      phase: "adopted",
+      basis: "undetermined",
+      fiscal: "FY2022",
+      ...more,
+    };
+    const of = (name: string) => given[name.replace("money-", "").replace(`-${paid.key}`, "")];
+    const { view } = foundIn([paid], {
+      asked: { kinds: ["money"], term: null },
+      open: { key: paid.key, doing: "money" },
+      settledBy: { key: paid.key, looking: null, chosen: elsewhere },
+    });
+    return sentBy(view, "record_money_fact", {
+      typed: (name: string) => of(name) ?? "",
+      chosen: (name: string) => of(name) ?? null,
+    }) as { readonly standing?: unknown; readonly missing?: unknown };
+  };
+  assert.equal(sent({}).standing, null);
+  assert.equal(sent({ standing: "not_looked" }).standing, null);
+  assert.deepEqual(sent({ standing: "undetermined" }).standing, { standing: "undetermined" });
+  assert.deepEqual(sent({ standing: "final" }), { missing: "screen.find-in.money-standing-words-needed" });
+  const said = { standing: "preliminary", "standing-words": "unaudited" };
+  const standing = { standing: "preliminary", words: "unaudited" };
+  assert.deepEqual(sent(said).standing, { ...standing, passage: own });
+  assert.deepEqual(sent(said, { id: "INFO-9", name: "Cover", place: cover }).standing, {
+    ...standing,
+    passage: { document: "INFO-9", extent: cover },
+  });
 });
 
 // canon:crnvxr — Find

@@ -202,6 +202,7 @@ import { createEntity, ENTITIES_PACKAGE, ENTITIES_READINGS, startEntities } from
 import { INTEREST_CHECKS_PACKAGE, INTEREST_CHECKS_READINGS } from "@civicsmith/substrate-interest-checks";
 import { JUDGMENTS_PACKAGE, JUDGMENTS_READINGS } from "@civicsmith/substrate-judgments";
 import { MONEY_PACKAGE, MONEY_READINGS } from "@civicsmith/substrate-money";
+import { MONEY_SUMS_PACKAGE, MONEY_SUMS_READINGS } from "@civicsmith/substrate-money-sums";
 import { NORM_BINDING_PACKAGE, NORM_BINDING_READINGS } from "@civicsmith/substrate-norm-binding";
 import { NORMS_PACKAGE, NORMS_READINGS } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS } from "@civicsmith/substrate-obligations";
@@ -259,6 +260,7 @@ const KEPT: readonly (readonly [PackageDeclaration, OwnerReadings])[] = [
   [INTEREST_CHECKS_PACKAGE, INTEREST_CHECKS_READINGS],
   [JUDGMENTS_PACKAGE, JUDGMENTS_READINGS],
   [MONEY_PACKAGE, MONEY_READINGS],
+  [MONEY_SUMS_PACKAGE, MONEY_SUMS_READINGS],
   [NORMS_PACKAGE, NORMS_READINGS],
   [NORM_BINDING_PACKAGE, NORM_BINDING_READINGS],
   [OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS],

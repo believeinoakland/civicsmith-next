@@ -148,7 +148,7 @@ export const Cases = casesObject({
     const { version: base, fields, body } = value(readBundle(record, ann, id));
     const held = value(readOwnFile(record, ann, id, "held.json")).text;
     const landing = (one: typeof fields) =>
-      w.act(ann, (tx) =>
+      w.itself(ann, (tx) =>
         promote(record, tx, ann, {
           target: { bundle: id, base },
           writer: { writer: "authored" },
@@ -403,7 +403,7 @@ export const Cases = casesObject({
     const { fields } = value(readBundle(record, ann, asked(w, ann).id));
     const focus = { ...fields, object_type: "focus", schema: "focus@1", current_state: "surfaced" };
     const { bundle } = value(
-      w.act(ann, (tx) =>
+      w.itself(ann, (tx) =>
         promote(record, tx, ann, {
           target: { create: "focus" as never, year: 2026, slug: null },
           writer: { writer: "authored" },

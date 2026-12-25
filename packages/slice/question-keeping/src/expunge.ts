@@ -20,7 +20,7 @@ import { tellOwed } from "./flag.ts";
 import { never } from "./judge.ts";
 import { surfacedAs } from "./open.ts";
 import { planned, type Standing } from "./rows.ts";
-import { heldOf, isEarlier, runIn, type State, shaped, versionNumber, viewOf, Writing } from "./state.ts";
+import { heldOf, isEarlier, joined, runIn, type State, shaped, versionNumber, viewOf, Writing } from "./state.ts";
 import { EXPUNGING, STATES, toldBy } from "./states.ts";
 import { ACT, ACT_WORDS, LEG, LEG_NAMES, SURFACED, VERSION, WAIT } from "./tables.ts";
 import { targetSeen } from "./targets.ts";
@@ -87,14 +87,14 @@ function judged(state: State, ctx: CallContext, question: C.HeldQuestion, place:
 const emptied = (tx: Transaction, ctx: CallContext, { ground, hold }: Asked, table: TableDeclaration, key: Row) =>
   void must(expunge(tx, table, key, ground, ctx.caller, hold), "a table's rows");
 
-/** The words of a question's past acts go. A line about a suggestion held to a project is that project's to empty, and is
- *  left by any other expunging, which would otherwise tell of it. */
+/** The words of a question's past acts go. A line about a suggestion that some may not see is emptied as that suggestion
+ *  goes, and is left by any other expunging, which would otherwise tell of it. */
 function emptyActs(state: State, tx: Transaction, ctx: CallContext, question: C.QuestionId, asked: Asked): void {
   const words = state
     .rows(
-      sql`SELECT w.place, w.reason, w.words, a.over FROM ${ACT_WORDS} AS w JOIN ${ACT} AS a ON a.place = w.place WHERE w.question = ${question}`,
+      sql`SELECT w.place, w.reason, w.words, a.proposal FROM ${ACT_WORDS} AS w JOIN ${ACT} AS a ON a.place = w.place WHERE w.question = ${question}`,
     )
-    .map((row) => ({ row, goes: row.over === asked.over }));
+    .map((row) => ({ row, goes: row.proposal === (asked.suggestion?.proposal ?? null) }));
   if (!words.some(({ goes }) => goes)) return;
   emptied(tx, ctx, asked, ACT_WORDS, { question });
   for (const { row, goes } of words)
@@ -190,19 +190,28 @@ function without(question: Standing, places: readonly C.ExpungedPlace[]): Standi
   };
 }
 
+export const suggestionGone: typeof C.suggestionGone = (writing, open, question, proposal, limited) => {
+  const tx = joined(Writing.of(writing), open);
+  runIn(
+    tx,
+    sql`UPDATE ${ACT} SET stands = 0, limited = ${JSON.stringify(limited)} WHERE question = ${question} AND proposal = ${proposal}`,
+  );
+};
+
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export const expungeHeld: typeof C.expungeHeld = (writing, tx, ctx, before, asked) => {
+export const expungeHeld: typeof C.expungeHeld = (writing, open, ctx, before, asked) => {
   const state = Writing.of(writing);
-  const { places, ground, reason, hold, over } = asked;
+  const tx = joined(state, open);
+  const { places, ground, reason, hold, suggestion } = asked;
   const view = viewOf(state, ctx, before.id);
   if (view === null) return refuse("question_moved");
   const was = shaped(state, ctx, view);
   if (was.seen !== before.seen) return refuse("question_moved");
   if (isEarlier(state, ctx, view)) return refuse("question_earlier");
   const { id } = was;
-  never(over !== null && places.length > 0, "the removal of a project's suggestion names nothing else");
+  never(suggestion !== null && places.length > 0, "the removal of a suggestion names nothing else");
 
   const found = places.map((place) => judged(state, ctx, was, place));
   const facts = (which: (one: Judged) => boolean) => found.filter(which).map(({ fact }) => fact);
@@ -220,8 +229,8 @@ export const expungeHeld: typeof C.expungeHeld = (writing, tx, ctx, before, aske
   const now = state.instant();
   const by = { by: ctx.caller, at: now, ground };
   emptyActs(state, tx, ctx, id, asked);
-  if (over !== null) {
-    line(state, tx, id, "expunged", { reason, over }, by);
+  if (suggestion !== null) {
+    line(state, tx, id, "expunged", { reason, suggestion }, by);
     return accept(shaped(state, ctx, view));
   }
 

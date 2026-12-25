@@ -3,7 +3,6 @@
 ## Met
 
 - `intake/review` `LaterHeldReader` (flaw notice `nqykt2xjb`): it takes the documents asked about, `intake/interpretation` answers of them together (`statesOfDocuments`), each document read once, and `app/plane` passes them on. Who holds what is measured over the same days is looked up once, whoever it is of. `slice/find` no longer goes through a bounded number of holders: the later states of every document of an answer are looked for. It reads the documents' data once for an answer: `statesOfDocuments` tells how settled each says its data is too, `laterAmong` picks the later states out of that, and `reasonsBroughtIn` takes them.
-- `app/plane`: what is said of the limits under which a register is brought in (notice `n8s80dmv4`).
 
 ## Owed by others
 

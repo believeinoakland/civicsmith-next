@@ -1672,6 +1672,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **805** [The outside security tools have their package, `intake/file-tools`](rulings/805.md). 25 December, a session, under Bob's delegation
 - **806** [An import given again under its caller's mark is told what it wrote](rulings/806.md). 25 December, a session, under Bob's delegation
 - **807** [What counts as a member's reason in the last four packages of the substrate](rulings/807.md). 25 December, a session, under Bob's delegation
+- **808** [What is found is listed where a better document is held, by the words of its link](rulings/808.md). 25 December, a session, under Bob's delegation
+- **809** [A lesser document stands behind the later one on its page, and says why it is here](rulings/809.md). 25 December, a session, under Bob's delegation
+- **810** [What a member sees and chooses of a figure's standing and states](rulings/810.md). 25 December, a session, under Bob's delegation; how a fiscal year is asked for isn't settled there
+- **811** [How a choice reaches a contract's money, and a table's standing its facts](rulings/811.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

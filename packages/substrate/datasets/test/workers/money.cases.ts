@@ -4,16 +4,18 @@ import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { readFact } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { adoptBinding, bindingResolver, readMoneyIngest, writeMoneyFromTable } from "../../contract.ts";
+import { adoptBinding, bindingResolver, readMoneyIngest, stateTableData, writeMoneyFromTable } from "../../contract.ts";
 import {
   act,
   capture,
   column,
+  day,
   entity,
   fireOnce,
   identifier,
   later,
   looked,
+  page,
   refusedWith,
   spreadsheet,
   table,
@@ -298,6 +300,67 @@ export const Cases = casesObject({
         "binding_unknown",
       );
       refusedWith(await act(w, adoptBinding, adopting, bo), "binding_roles_refused");
+    },
+
+  // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+  "a money fact written from a table is as settled as the row says, or else as the table's source is said to call it, read afresh":
+    async (s) => {
+      const w = await world(s);
+      for (const number of ["V-100", "V-999"])
+        await identifier(w, await entity(w, "institution", number), "vendor", number);
+      const { payer_fund: _f, ...roles } = ROLES;
+      /** A table of rows paid on days of their own, each with a cell of `settled` where there is one; and its facts. */
+      const written = async (settled: readonly string[] | null, rows: number) => {
+        const lines = Array.from({ length: rows }, (_, i) => {
+          const cell = settled === null ? [] : [settled[i] ?? ""];
+          return ["V-100", "V-999", `${i + 1}.00`, `2025-03-${10 + i}`, ...cell].join(",");
+        });
+        const extra = settled === null ? [] : [column("settled", "string", { role: "standing" })];
+        const columns = [...COLUMNS.filter(({ name }) => name !== "fund"), ...extra];
+        const csv = `${columns.map(({ name }) => name).join(",")}\r\n${lines.join("\r\n")}\r\n`;
+        const t = value(await table(w, csv, columns)).written;
+        const { key } = await wrote(w, adoptBinding, { table: t.key, roles, reason: "It is so." });
+        const { ingest } = await wrote(w, writeMoneyFromTable, { binding: key, rows: null, reason: "all of it" });
+        await fireOnce(w);
+        const { items } = (await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 })).outcomes;
+        const facts = items.map((one) => ("written" in one ? one.written : assert.fail(JSON.stringify(one))));
+        const says = (said: object) =>
+          wrote(w, stateTableData, {
+            table: t.key,
+            capture: t.capture,
+            focus: null,
+            said: { standing: null, resolution: null, sourceDate: null, ...said },
+          });
+        const standings = async () => {
+          const read = [];
+          for (const fact of facts) read.push((await looked(w, readFact, { fact })).fact.standing);
+          return read;
+        };
+        const bound = () => value(bindingResolver(w.datasets)(w.ctx.ann, t.key, key));
+        return { says, standings, bound, document: w.fakes.captures.get(t.capture ?? "")?.document ?? "" };
+      };
+
+      const whole = await written(null, 1);
+      const undetermined = (why: string) => ({ standing: "undetermined", why });
+      assert.deepEqual(await whole.standings(), [undetermined("not_read")]);
+      const preliminary = { standing: "preliminary", words: "Unaudited", passage: page(whole.document) };
+      const date = day("2025-04-01");
+      await whole.says({ standing: preliminary, sourceDate: { date, reason: "The clerk's letter" } });
+      assert.deepEqual(await whole.standings(), [preliminary]);
+      assert.deepEqual(whole.bound()?.dated, date);
+      await whole.says({ standing: { standing: "undetermined" }, sourceDate: "undetermined" });
+      assert.deepEqual(await whole.standings(), [undetermined("not_stated")]);
+      assert.equal(whole.bound()?.dated, undefined);
+
+      const byRow = await written(["Final", "", "as filed"], 3);
+      const ofRows = [
+        { standing: "final", words: "Final", passage: null },
+        undetermined("not_stated"),
+        undetermined("row_says_other"),
+      ];
+      assert.deepEqual(await byRow.standings(), ofRows);
+      await byRow.says({ standing: { ...preliminary, passage: page(byRow.document) } });
+      assert.deepEqual(await byRow.standings(), ofRows, "the table's never takes the row's place");
     },
 
   "the binding resolver answers an adopted binding only for its table and only to a call that sees the table": async (

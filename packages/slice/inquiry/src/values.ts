@@ -1,40 +1,61 @@
-// Readers of values from outside and from rows. Pure.
-import { frontMatterCarries, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
+// Makers of the shared result shapes, and readers of arguments from outside. Pure.
+import type { Accepted, Outcome, Refused } from "@civicsmith/kernel-grammar";
+import { parseDraftMark } from "@civicsmith/kernel-work";
 
-export type Loose = { readonly [key: string]: unknown };
-export const isObject = (value: unknown): value is Loose =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** Whether a value is text that can be held and read back as sent: half of a surrogate pair has no UTF-8 form. */
-export const isText = (value: unknown): value is string => typeof value === "string" && !/\p{Cs}/u.test(value);
-
-/** What a record holds under a name members choose, which may be one every object has, such as `constructor`. */
-export const ownOf = <T>(held: Readonly<Record<string, T>>, name: string): T | undefined =>
-  Object.hasOwn(held, name) ? held[name] : undefined;
-
-/** Whether a text shows anything: more than white space, controls and invisible marks. */
-const shows = (value: string): boolean => /[^\s\p{Cc}\p{Cf}]/u.test(value);
-
-/** A text as a document carries it, the space around it dropped; or `null` for one that is blank, longer than its
- *  bound in characters, on more than one line, or that front matter cannot carry. It is never cut. */
-// canon:0c3kz4 — Front matter
-export function lineOf(value: string, most: number): string | null {
-  const text = value.trim();
-  return shows(text) && [...text].length <= most && frontMatterCarries(text) ? text : null;
+export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
+export function refuse<C extends string>(code: C): Refused<C>;
+export function refuse<C extends string, D extends object>(code: C, detail: D): Refused<C, D>;
+export function refuse(code: string, detail: object = {}): Refused<string, object> {
+  return { ok: false, code, ...detail };
+}
+/** An outcome's value; a refusal where none can arise is a defect and throws. */
+export function must<T>(
+  outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },
+  what: string,
+): T {
+  if (!outcome.ok) throw new Error(`inquiry: ${what} was refused (${outcome.code})`);
+  return outcome.value;
+}
+/** A refusal passed on, but for the one code that what was asked can't meet: that one is a defect and throws. */
+export function neverBy<K extends string, D extends object, X extends K>(
+  refused: Refused<K, D>,
+  defect: X,
+): Refused<Exclude<K, X>, D> {
+  if (refused.code === defect) throw new Error(`inquiry: the writing was refused as ${defect}`);
+  return refused as unknown as Refused<Exclude<K, X>, D>;
 }
 
-/** As `lineOf`, for a text that may be left out: `undefined` for one that is given and malformed. */
-export function lineOrNull(value: string | null, most: number): string | null | undefined {
-  return value === null ? null : (lineOf(value, most) ?? undefined);
-}
+export type Check = (value: unknown) => boolean;
+/** Text that can be held and read back as sent: half of a surrogate pair has no UTF-8 form. */
+export const text: Check = (value) => typeof value === "string" && !/\p{Cs}/u.test(value);
+export const orNull =
+  (check: Check): Check =>
+  (value) =>
+    value === null || check(value);
+export const listOf =
+  (check: Check, { least = 0, most = Number.POSITIVE_INFINITY } = {}): Check =>
+  (value) =>
+    Array.isArray(value) && value.length >= least && value.length <= most && value.every(check);
+export const oneOf =
+  (...checks: readonly Check[]): Check =>
+  (value) =>
+    checks.some((check) => check(value));
+/** An object that holds exactly the fields named. */
+export const fields =
+  (each: Readonly<Record<string, Check>>): Check =>
+  (value) =>
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.keys(value).every((key) => Object.hasOwn(each, key)) &&
+    Object.entries(each).every(
+      ([key, check]) => Object.hasOwn(value, key) && check((value as Readonly<Record<string, unknown>>)[key]),
+    );
+export const subject: Check = oneOf(fields({ entity: text }), fields({ document: text }));
+export const drafted: Check = (value) => parseDraftMark(value).ok;
 
-/** A page's limit: a larger one is read as the most, and one that is no positive whole number as 1. */
-export const limitOf = (value: number, most: number): number =>
-  Number.isSafeInteger(value) && value >= 1 ? Math.min(value, most) : 1;
-
-export const textOrNull = <T extends string = string>(value: unknown): T | null =>
-  value === null || value === undefined ? null : (String(value) as T);
-export const idOf = (value: unknown): Id<string> => String(value) as Id<string>;
-export const json = <T>(value: unknown): T => JSON.parse(String(value)) as T;
-/** A value of a contract's shape as the plain JSON it is. */
-export const plain = <T extends JsonValue = JsonValue>(value: unknown): T => value as T;
+/** A parser of an op's arguments. It checks what each is; the act judges what it holds. */
+export const parser =
+  <A>(check: Check) =>
+  (input: unknown): Outcome<A, "arguments_malformed"> =>
+    check(input) ? accept(input as A) : refuse("arguments_malformed");

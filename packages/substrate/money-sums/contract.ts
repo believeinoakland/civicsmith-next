@@ -17,14 +17,16 @@
 // - Said to be two: each counts, until a later act.
 // - Said to be one figure, their amounts equal: it counts once, whatever was chosen, by a state that gives its basis,
 //   period and debt part, where one does. Only in a debt's schedule does it wait, where its states fall on different
-//   dates (`contractMoneyReader`).
+//   dates and no choice tells which of them holds (`contractMoneyReader`).
 // - Said to be one figure, their amounts different, and nothing chosen, or a choice that doesn't settle it: the sum
 //   waits, and shows them all, none leading, until a choice is given with the question.
 // - The same, and a choice that settles it: the chosen one counts, and the others are named as left out.
 // - An adjustment: it counts only while the amount that it adjusts does. It is left out and named, and told alike,
 //   where the fact it adjusts is left out since another amount counts, is withdrawn, or isn't one that the call sees,
 //   unless a state that counts of that fact's figure has the same amount. An adjustment of an adjustment goes with that
-//   one. One of a fact that stands outside what is asked counts.
+//   one. One of a fact that stands outside what is asked counts. A contract's two sides are asked about together, and
+//   so are all the rows of a debt's schedule: while it isn't settled which amount of that fact's figure counts there, the
+//   sum that the adjustment is in waits for it too.
 // - One withdrawn: it isn't counted, and the figure stands by the states that are left.
 // - One that the call may not see: as if it weren't held, and nothing tells of it; but see the rule on sight.
 // - Any of these in a detector's run, where nobody is there to choose: what would wait or is undetermined makes the
@@ -193,19 +195,22 @@ export const registerPositionReader: (sums: MoneySums, reader: PositionReader) =
  *  interest apart. A fact concerning no dated event, or whose event is put off with no new day known, or canceled
  *  (`substrate/time`'s `dateGiven`), is in no row and is answered apart, with why (`DebtService.undated`). A figure is
  *  due once: a state that concerns no dated event goes with the states that do, and isn't told apart; and where the
- *  states of one figure fall on different dates, equal in amount or not, each of those rows waits (`states_to_choose`),
- *  naming them. Each reads with the call's sight. A date whose principal or interest the summation rule refuses is
- *  answered as that refusal on its row, with its facts, never as a figure, and the rest of the schedule is answered. A
- *  side with no fact the call may see, or whose events a hub or a bound cut from the walk, is answered as a refusal
- *  naming why, never as zero. It is given no choice, so a side that waits is answered as the refusal
- *  `states_to_choose`, or `one_or_two_unsaid`, with its facts; `contractChecks` takes a choice, and says what is waited
- *  for. */
+ *  states of one figure fall on different dates, equal in amount or not, it is due on the date of the one that was
+ *  chosen, or else each of those rows waits (`states_to_choose`), naming them, as it does where the one chosen concerns
+ *  no dated event. Where the one chosen is put off or canceled, no other counts in its place: the figure's others are
+ *  left out, and named so. Each reads with the call's sight. A date whose principal or interest the summation rule
+ *  refuses is answered as that refusal on its row, with its facts, never as a figure, and the rest of the schedule is
+ *  answered. A side with no fact the call may see, or whose events a hub or a bound cut from the walk, is answered as a refusal
+ *  naming why, never as zero. Each read takes what was chosen (`SumChosenAsked`, `null` for nothing), refuses it as
+ *  `contractChecks` does, and answers it with the result; and each side says what is left out, and one that waits what
+ *  it waits for. A longer period is suggested by `contractChecks` alone. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 // canon:ff7mcn — What was paid on a contract is the paid actual money facts concerning it, and those a member counted toward it
 // canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export const contractMoneyReader: (sums: MoneySums) => ContractMoneyReader = contractMoneyReaderImpl;
 
 /** Takes the handle and a function that gives the scheduler's own context, and returns the reader by which is told what
