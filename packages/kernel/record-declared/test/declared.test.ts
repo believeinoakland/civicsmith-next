@@ -319,6 +319,16 @@ test("a hold tells its package, its scope and the project it was opened on, whic
   assert.throws(() => onProject(cases, "" as Id<string>), TypeError);
 });
 
+// The class of each once had a static that answered the kernel to whoever had the hold or the projector.
+test("neither a hold nor a projector shows its holder the record kernel, by itself or by its class", () => {
+  const { record, notes } = started();
+  for (const handle of [notes, value(openProjector(record, pkg("slice-find"), ["corpus"]))]) {
+    assert.deepEqual(Reflect.ownKeys(handle), []);
+    assert.deepEqual(Reflect.ownKeys(Object.getPrototypeOf(handle)), ["constructor"]);
+    assert.deepEqual(Reflect.ownKeys(handle.constructor).sort(), ["length", "name", "prototype"]);
+  }
+});
+
 // canon:w090xd — The catalog is added to, never changed in place
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 test("what is kept at a place is kept once, in one record, at startup, and found by any handle on that record", () => {

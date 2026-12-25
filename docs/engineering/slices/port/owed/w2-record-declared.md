@@ -1,6 +1,6 @@
 # w2-record-declared: what packages tell the record as it starts
 
-`packages/kernel/record-declared` has the code and the contract that stood on paper, word for word, each function bound to its code: 63,919 bytes. `kernel/record` passes its 136 items on, and no user changes. The record's contract comes to 100,169 bytes, just over the limit, until `kernel/passages` takes its own, which is the next unit of the family.
+`packages/kernel/record-declared` has the code and the contract that stood on paper, each function bound to its code. Its words are the paper's but for one sentence of `RecordPlace`: no call leaves what is kept at a place changed (it said that no call changes it, which the record's guard against a row resolver asking again about its own row does while the resolver runs). `kernel/record` passes its 136 items on, and no user changes. The record's contract is just within the limit of 100,000 bytes, its head and two of its headings shortened for that; `kernel/passages` takes its own items out of it in the next unit of the family.
 
 ## Owes
 
@@ -11,3 +11,4 @@
 ## Must act
 
 - `kernel/record` * -> none: what is passed on now from `kernel/record-declared` promises what it did, under the same names, and nothing else has changed.
+- `kernel/record-declared` `RecordPlace` -> none: `kernel/record` alone uses it, and its guard already leaves what is kept there as it was.

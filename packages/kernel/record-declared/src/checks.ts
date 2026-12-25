@@ -10,7 +10,7 @@ import type {
   ScopesEmpty,
 } from "../contract.ts";
 import { checkId, type Judge } from "./catalog.ts";
-import { Hold } from "./kernel.ts";
+import { heldBy } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isLowerWords } from "./words.ts";
 
@@ -20,7 +20,7 @@ function addCheck(
   check: Omit<CheckSpec<string>, "judge">,
   judge: Judge,
 ): Outcome<CheckId, CheckMalformed | CheckTaken | ScopesEmpty> {
-  const { kernel, pkg } = Hold.of(given);
+  const { kernel, pkg } = heldBy(given);
   kernel.starting();
   if (!isLowerWords(check.name) || check.codes.length === 0 || !check.codes.every(isLowerWords)) {
     return refuse("check_malformed");

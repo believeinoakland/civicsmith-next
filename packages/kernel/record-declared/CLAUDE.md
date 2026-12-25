@@ -38,7 +38,7 @@ Rules a change must keep:
 
 ## How it is built
 
-`src/kernel.ts` holds the kernel and the holds. A hold and a projector lead to their kernel by a private field, and what is kept at places is private to the kernel, so what a package holds shows it nothing of another's. `src/declared.ts` makes the one answer of `declaredIn` when the record first asks. `CITES` is registered in every kernel as it is opened, under the name the record gives.
+`src/kernel.ts` holds the kernel and the holds. A hold and a projector lead to their kernel by a private field, which only a function of this package reads (`heldBy`, `openedBy`; never a static of the class, which a hold's holder reaches by its constructor), and what is kept at places is private to the kernel, so what a package holds shows it nothing of another's. `src/declared.ts` makes the one answer of `declaredIn` when the record first asks. `CITES` is registered in every kernel as it is opened, under the name the record gives.
 
 Nothing here touches storage, so the tests run in plain Node; that the record's reads and writes end the startup, and what it does with a declaration, is tested in `kernel/record`.
 

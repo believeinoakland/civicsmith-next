@@ -155,24 +155,29 @@ export function keepAt<V extends object>(record: RecordKernel, place: RecordPlac
 /** What a hold stands for: the kernel, the package, and for a project-scoped package the project it was opened on. */
 type Held = { readonly kernel: Kernel; readonly pkg: PackageEntry; readonly project: Id<string> | null };
 
+/** Returns what the hold stands for, or throws: one not made by `declarePackage` or `onProject` is a defect. It is no
+ *  member of the hold's class, which whoever has a hold reaches by it. */
+export let heldBy: (value: RecordHold) => Held;
+
 /** A package's hold. What it stands for is private to it, since its package has the hold and not the kernel. */
 export class Hold {
   readonly #held: Held;
+
+  static {
+    heldBy = (value) => {
+      if (value instanceof Hold) return value.#held;
+      throw new TypeError("record: a hold is made only by bindRecordPackage");
+    };
+  }
 
   constructor(held: Held) {
     this.#held = held;
     Object.freeze(this);
   }
-
-  /** Returns what the hold stands for, or throws: one not made by `declarePackage` or `onProject` is a defect. */
-  static of(value: RecordHold): Held {
-    if (value instanceof Hold) return value.#held;
-    throw new TypeError("record: a hold is made only by bindRecordPackage");
-  }
 }
 
 export const holdDeclared = (hold: RecordHold): HoldDeclared => {
-  const { pkg, project } = Hold.of(hold);
+  const { pkg, project } = heldBy(hold);
   return Object.freeze({ owner: pkg.name, scope: pkg.scope, project });
 };
 
@@ -264,7 +269,7 @@ export function declarePackage(
 
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 export function onProject(given: RecordHold, project: Id<string>): RecordHold {
-  const { kernel, pkg } = Hold.of(given);
+  const { kernel, pkg } = heldBy(given);
   if (pkg.scope !== "project") return given;
   if (typeof project !== "string" || project === "")
     throw new TypeError("record: a project's id is a non-empty string");
@@ -277,7 +282,7 @@ export function registerEdgeKind(
   name: string,
   meaning: string,
 ): Outcome<EdgeKind, EdgeKindMalformed | EdgeKindTaken, { readonly heldBy?: PackageName }> {
-  const { kernel, pkg } = Hold.of(given);
+  const { kernel, pkg } = heldBy(given);
   kernel.starting();
   if (!isLowerWords(name) || !isStated(meaning)) return refuse("edge_kind_malformed");
   const held = kernel.edgeKinds.get(name);
@@ -292,7 +297,7 @@ export function declareMechanicalOperation(
   name: string,
   fields: readonly string[],
 ): Outcome<MechanicalOperation, OperationMalformed | OperationTaken> {
-  const { kernel, pkg } = Hold.of(given);
+  const { kernel, pkg } = heldBy(given);
   kernel.starting();
   if (!isLowerWords(name) || fields.length === 0 || !fields.every(isLowerWords)) return refuse("operation_malformed");
   if (pkg.operations.has(name)) return refuse("operation_taken");

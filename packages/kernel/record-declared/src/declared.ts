@@ -9,14 +9,14 @@ import type {
   RecordPlace,
 } from "../contract.ts";
 import { applies } from "./catalog.ts";
-import { Hold, Kernel } from "./kernel.ts";
+import { Hold, heldBy, Kernel } from "./kernel.ts";
 import { OperationValue } from "./operations.ts";
-import { ProjectorValue } from "./projector.ts";
+import { openedBy, ProjectorValue } from "./projector.ts";
 import { rowKindOf } from "./row-kinds.ts";
 
 function kernelOf(of: RecordKernel | RecordHold | Projector): Kernel {
-  if (of instanceof Hold) return Hold.of(of as unknown as RecordHold).kernel;
-  if (of instanceof ProjectorValue) return ProjectorValue.of(of as unknown as Projector).kernel;
+  if (of instanceof Hold) return heldBy(of as unknown as RecordHold).kernel;
+  if (of instanceof ProjectorValue) return openedBy(of as unknown as Projector).kernel;
   return Kernel.of(of as RecordKernel);
 }
 

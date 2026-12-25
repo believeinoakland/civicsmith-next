@@ -1,8 +1,7 @@
 // The contract of `kernel/record`: the bundle, the one write path, the check gate, edges, state, the cascade, the
-// change feed and the audit. Packages that own bundle types declare them, their checks and their edge kinds through the
-// items of `kernel/record-declared`, which are passed on here; the record imports none of those packages.
-// Every write joins the caller's open transaction with the record's own handle in that scope, so the owner's own
-// refusals and writes, the checks, the bundle's new version and its change-feed row commit together or not at all.
+// change feed and the audit. What packages declare to it is in `kernel/record-declared`, passed on here; the
+// record imports none of those packages. Every write joins the caller's open transaction, so the owner's refusals and
+// writes, the checks, the new version and its change-feed row commit together or not at all.
 
 import type { ExtentBounds } from "@civicsmith/found-passages";
 import type {
@@ -298,7 +297,7 @@ export {
   registerUseReader,
 } from "@civicsmith/kernel-record-declared";
 
-// ---- the record kernel and a package's hold ----
+// ---- the record kernel and a hold ----
 
 /** Takes the clock every write's instant is read from and the randomness it draws from (only for the key under which
  *  the change feed's positions read under a context are made opaque), and returns a record kernel holding no package
@@ -1321,7 +1320,7 @@ export const restrictBundles: (
   { readonly citedBy?: readonly Id<string>[] }
 > = restrictBundlesImpl;
 
-// ---- what is kept beside the record, and rests on what is to be restricted ----
+// ---- what rests on what is to be restricted ----
 
 /** What a package that keeps facts drawn from documents is asked before some of them are restricted: the documents, the
  *  projects they are to be restricted to, and every project of the team, whose scopes may hold what cites a fact. */

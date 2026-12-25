@@ -8,19 +8,24 @@ import { accept, refuse } from "./outcome.ts";
 /** What a projector stands for: the kernel it reads through and the scopes it was opened on. */
 type Opened = { readonly kernel: Kernel; readonly scopes: readonly Scope[] };
 
+/** Returns what the projector stands for, or throws: one not made by `openProjector` is a defect. It is no member of the
+ *  projector's class, as `heldBy` is none of a hold's. */
+export let openedBy: (value: Projector) => Opened;
+
 /** A projector as `openProjector` made it. What it stands for is private to it, as a hold's is. */
 export class ProjectorValue {
   readonly #opened: Opened;
 
+  static {
+    openedBy = (value) => {
+      if (value instanceof ProjectorValue) return value.#opened;
+      throw new TypeError("record: a projector is made only by openProjector");
+    };
+  }
+
   constructor(opened: Opened) {
     this.#opened = opened;
     Object.freeze(this);
-  }
-
-  /** Returns what the projector stands for, or throws: one not made by `openProjector` is a defect. */
-  static of(value: Projector): Opened {
-    if (value instanceof ProjectorValue) return value.#opened;
-    throw new TypeError("record: a projector is made only by openProjector");
   }
 }
 
@@ -38,4 +43,4 @@ export function openProjector(
   return accept(new ProjectorValue({ kernel, scopes: Object.freeze([...scopes]) }) as unknown as Projector);
 }
 
-export const projectorScopes = (projector: Projector): readonly Scope[] => ProjectorValue.of(projector).scopes;
+export const projectorScopes = (projector: Projector): readonly Scope[] => openedBy(projector).scopes;

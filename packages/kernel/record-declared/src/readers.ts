@@ -20,7 +20,7 @@ import type {
   UseReader,
   UseReaderRegistered,
 } from "../contract.ts";
-import { Hold, Kernel } from "./kernel.ts";
+import { heldBy, Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
@@ -39,7 +39,7 @@ export function registerFileReferences(
   type: ObjectTypeName,
   reader: FileReferencesReader,
 ): Outcome<true, TypeNotOwned | FileReferencesRegistered> {
-  const { kernel, pkg } = Hold.of(given);
+  const { kernel, pkg } = heldBy(given);
   kernel.starting();
   if (typeof reader !== "function") throw new TypeError("record: a reader of files' references is a function");
   if (!pkg.types.has(type)) return refuse("type_not_owned");
@@ -54,7 +54,7 @@ export function registerFocusReader(
   type: ObjectTypeName,
   reader: FocusReader,
 ): Outcome<true, TypeNotOwned | FocusReaderRegistered | FocusMisplaced> {
-  const { kernel, pkg } = Hold.of(given);
+  const { kernel, pkg } = heldBy(given);
   kernel.starting();
   if (typeof reader !== "function") throw new TypeError("record: a focus reader is a function");
   if (!pkg.types.has(type)) return refuse("type_not_owned");
@@ -70,7 +70,7 @@ export function registerRestrictionJudge(
   type: ObjectTypeName,
   judge: RestrictionJudge,
 ): Outcome<true, TypeNotOwned | RestrictionJudgeRegistered | RestrictionJudgeMisplaced> {
-  const { kernel, pkg } = Hold.of(given);
+  const { kernel, pkg } = heldBy(given);
   kernel.starting();
   if (typeof judge !== "function") throw new TypeError("record: a judge of restrictions is a function");
   if (!pkg.types.has(type)) return refuse("type_not_owned");
@@ -86,7 +86,7 @@ export function registerReleaseJudge(
   type: ObjectTypeName,
   judge: ReleaseJudge,
 ): Outcome<true, TypeNotOwned | ReleaseJudgeRegistered | ReleaseJudgeMisplaced> {
-  const { kernel, pkg } = Hold.of(given);
+  const { kernel, pkg } = heldBy(given);
   kernel.starting();
   if (typeof judge !== "function") throw new TypeError("record: a judge of releases is a function");
   if (!pkg.types.has(type)) return refuse("type_not_owned");

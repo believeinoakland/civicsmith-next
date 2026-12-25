@@ -954,8 +954,8 @@ export const registerAuditCheck: <C extends string>(
 /** A place in every record, for what one package is given for that record as it starts and needs at each call: the
  *  readers registered with it, the handles it is bound with. What is kept there stands in the record kernel itself,
  *  which the composition root holds, and goes with it; so the package holds nothing between requests, but only this
- *  place, which never changes. It is reached with the place alone, so a package gives its place to nobody, and what it
- *  keeps there is changed by no call. `holds` is never set: it says of what type the place is. */
+ *  place, which never changes. It is reached with the place alone, so a package gives its place to nobody, and no call
+ *  leaves what is kept there changed. `holds` is never set: it says of what type the place is. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type RecordPlace<V extends object> = Branded<{ readonly holds?: V }, "RecordPlace">;
 

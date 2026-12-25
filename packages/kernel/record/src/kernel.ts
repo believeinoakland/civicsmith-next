@@ -50,7 +50,7 @@ export class Kernel {
   /** The record's handle in each scope a package was bound in. */
   readonly scopes = new Map<Scope, PackageStore | ProjectScopes>();
   /** The rows a resolver is judging now: resolvers answer synchronously, so the set holds only the ids of the one chain
-   *  of resolvers running. */
+   *  of resolvers running, and is empty again before the call goes on: no call leaves it changed. */
   readonly judging = new Set<string>();
 
   constructor(record: RecordKernel, clock: Clock, randomness: Randomness) {
