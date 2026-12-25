@@ -6,7 +6,7 @@ import type { VocabularyName } from "./words/codes/index.ts";
 
 /** Whole vocabularies of warnings, or of who can see what. */
 // canon:3t497w — A protected word changed from the assistant's draft is recorded as changed and waits on nobody
-export const PROTECTED_VOCABULARIES: readonly VocabularyName[] = ["capture.opening-tells"];
+export const PROTECTED_VOCABULARIES: readonly VocabularyName[] = ["withholding.opening-tells"];
 
 /** Single words of a vocabulary, by key. */
 export const PROTECTED_KEYS: readonly string[] = [
@@ -15,7 +15,6 @@ export const PROTECTED_KEYS: readonly string[] = [
   "browser.readable-by-changed-civicsmith",
   "browser.replaceable-by-hosting-account",
   "browser.written-by-civicsmith",
-  "capture.not_limited",
   "case-drafts.may_be_published_by_name",
   "case-drafts.what_leaves_cannot_be_revoked",
   "filings.no_legal_advice",
@@ -29,6 +28,7 @@ export const PROTECTED_KEYS: readonly string[] = [
   "member-sign-ins.record_names_you",
   "member-sign-ins.source_sees_your_address",
   "member-sign-ins.source_sees_your_sign_in",
+  "withholding.not_limited",
 ];
 
 /** Words of a vocabulary that are spelled as a fixed term is and mean something else, by key, so that each has a key of

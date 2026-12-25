@@ -601,20 +601,16 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["BodyInterrupted", "DriveAddress"],
   },
   "intake/capture": {
-    starting: [
-      "ContestedReaderRegistered",
-      "DocumentForgetterRegistered",
-      "DocumentForgetterUnexpected",
-      "NamedRequestsRegistered",
-      "PaidReaderRegistered",
-      "RegistrationRefused",
-      "RestingReaderRegistered",
-      "RestingReaderUnexpected",
-      "RunReaderRegistered",
-      "WatchedReaderRegistered",
+    starting: ["FollowsFilingRegistered", "PaidReaderRegistered", "RegistrationRefused"],
+    between_packages: [
+      "AddressServed",
+      "Arrived",
+      "ContentHash",
+      "DocumentFiling",
+      "FileArrived",
+      "FiledFile",
+      "HolderTold",
     ],
-    names: ["SizedKind", "StandingOrder"],
-    between_packages: ["Arrived", "ContentHash", "FileAbsent", "FileArrived", "HolderTold"],
   },
   "intake/captured-files": {
     starting: ["FilesUnstartable"],
@@ -656,6 +652,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["BytesJudged", "CaptureOver", "CaptureUnknown", "OtherFigure", "UseChange"],
     starting: ["RegistrationRefused", "WaitingFilesRegistered"],
   },
+  "intake/gathering": {
+    starting: ["NamedRequestsRegistered", "RunReaderRegistered"],
+    names: ["StandingOrder"],
+  },
   "intake/member-sign-ins": {
     between_packages: ["SignInOver"],
     starting: ["ConsumerUnregistered"],
@@ -663,6 +663,18 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "intake/sources": {
     between_packages: ["InboxKindMalformed", "Rests", "SecretKeyMalformed", "TimestampsShown", "WithheldReason"],
     starting: ["InboxKindTaken"],
+  },
+  "intake/review": {
+    starting: ["ContestedReaderRegistered", "WatchedReaderRegistered"],
+  },
+  "intake/withholding": {
+    starting: [
+      "DocumentForgetterRegistered",
+      "DocumentForgetterUnexpected",
+      "PublishedReaderRegistered",
+      "RestingReaderRegistered",
+      "RestingReaderUnexpected",
+    ],
   },
   "kernel/authority": {
     between_packages: ["FenceFenced", "FenceOpen", "MaterialKeptAway", "NotTheScheduler", "ProjectPrefix"],
