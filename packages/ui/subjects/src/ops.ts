@@ -149,10 +149,7 @@ type Owned = Pick<
     readonly withdrawMoneyFact: typeof money.withdrawFact;
     readonly withdrawNormFact: typeof norms.withdrawFact;
     readonly normRelationsOf: typeof norms.relationsOf;
-  } & Pick<
-    typeof obligations,
-    "arisingIn" | "declareObligation" | "namesOfObligations" | "occurrencesOf" | "readObligation"
-  > &
+  } & Pick<typeof obligations, "arisingIn" | "namesOfObligations" | "occurrencesOf" | "readObligation"> &
   Pick<typeof traverse, "explore"> &
   Pick<typeof capture, "heldDocument"> &
   Pick<typeof find, "search"> &
@@ -184,12 +181,8 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   createSet: opRef("create_money_set"),
   datedFactsFor: opRef("dated_facts_for"),
   decideQuestion: opRef("decide_question"),
-<<<<<<< HEAD
   declareBenchmark: opRef("declare_norm_benchmark"),
   declareNorm: opRef("declare_norm"),
-  declareObligation: opRef("declare_obligation"),
-=======
->>>>>>> origin/main
   declareProgression: opRef("declare_progression"),
   declareRelation: opRef("declare_relation"),
   declareTable: opRef("declare_table"),
