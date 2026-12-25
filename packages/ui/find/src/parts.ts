@@ -25,6 +25,7 @@ import {
   undetermined,
   type View,
   withIcon,
+  written,
 } from "@civicsmith/ui-shell";
 import type { Answer } from "./ops.ts";
 
@@ -93,6 +94,8 @@ export function turning(name: string, turned: Turned, next: string | null, turn:
 // ---- a document ----
 
 export type Told = Answer<"search">["documents"][number];
+/** What is told of the data of a document in a list. */
+export type DataTold = Told["data"];
 /** What a document is called: the name it came with, else its address, else how a source not captured is described. */
 export const namedAs = ({ name, address, uncaptured }: Pick<Told, "name" | "address" | "uncaptured">): string =>
   name?.trim() || address || uncaptured || "";
@@ -152,8 +155,74 @@ export function standsSo(held: Told): readonly View[] {
         ]),
     ...(held.text.text === "read" && held.text.complete === "partial" ? [said("screen.find.read-in-part")] : []),
     ...(held.releases.length === 0 ? [] : [said("screen.find.was-released")]),
-  ];
+    settledSo(held.data),
+  ].filter((one) => one !== null);
 }
+
+/** The most characters shown of the words by which a document says how settled its figures are. */
+const QUOTED = 90;
+const inItsWords = (words: string): View => {
+  const plain = words.replace(/\s+/g, " ").trim();
+  return called(`“${plain.length > QUOTED ? `${plain.slice(0, QUOTED)}…` : plain}”`);
+};
+/** How settled a document says its figures are, or that nobody has said yet; nothing of one that is out of use, which is
+ *  said of it already. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function settledSo({ standing }: DataTold): View | null {
+  if (standing === null) return null;
+  return together(
+    said("screen.find.settled"),
+    space,
+    typeof standing === "string"
+      ? undetermined(said(codeWord("interpretation", standing)))
+      : together(said(codeWord("calc.standing", standing.is)), space, inItsWords(standing.quote)),
+  );
+}
+
+/** What is said of a document whose figures the team holds in a later or more final state: which document has them so,
+ *  by its name where the list has it too (`nameOf`), and why this one was brought in, or that nobody has said yet. A
+ *  reason that was given is said to whoever reads the document. Where a later state can't be told, or wasn't looked for,
+ *  that is said, but not of one whose figures nobody has read, which `settledSo` says. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function besideLater({ standing, brought }: DataTold, nameOf: (id: string) => View | null): View | null {
+  if (brought === null) return layout("small", undetermined(said("screen.find.later-unlooked")));
+  const { why, reasons, later: told } = brought;
+  const later = [...new Map((told ?? []).map((one) => [one.document, one])).values()];
+  const here = later.flatMap(({ document }) => nameOf(document) ?? []);
+  const [first] = later;
+  const [given] = reasons;
+  const link =
+    first === undefined
+      ? told === null && standing !== "not_read"
+        ? undetermined(said("screen.find.later-untold"))
+        : null
+      : here.length > 0
+        ? together(said("screen.find.earlier-of"), space, joined(here))
+        : sentences(
+            said("screen.document.brought-later"),
+            together(said(codeWord("calc.standing", first.standing)), space, inItsWords(first.words)),
+            documentAt(first.document, "screen.find.later-open"),
+          );
+  const others = later.length - Math.max(here.length, 1);
+  const reason =
+    given !== undefined
+      ? together(said({ key: "screen.find.brought-by", values: { member: given.by } }), space, written(given.reason))
+      : first === undefined || why === "none_needed"
+        ? null
+        : said(codeWord("review.why-brought-in", why));
+  return link === null && reason === null
+    ? null
+    : layout(
+        "small",
+        line(link, others > 0 ? said({ key: "screen.find.later-more", values: { count: others } }) : null, reason),
+      );
+}
+/** The same of a document that an answer tells of, beside the others it tells of. */
+export const besideTold = ({ data }: Told, documents: readonly Told[]): View | null =>
+  besideLater(data, (id) => (documents.some(({ document }) => document === id) ? documentOf(documents, id) : null));
 
 // ---- a place in a document ----
 

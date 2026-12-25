@@ -5277,6 +5277,9 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
+      '@civicsmith/substrate-money-sums':
+        specifier: workspace:*
+        version: link:../../substrate/money-sums
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../../substrate/traverse
@@ -7370,6 +7373,9 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money
+      '@civicsmith/substrate-money-sums':
+        specifier: workspace:*
+        version: link:../../substrate/money-sums
       '@civicsmith/substrate-norm-binding':
         specifier: workspace:*
         version: link:../../substrate/norm-binding
@@ -8881,9 +8887,6 @@ importers:
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
-      '@civicsmith/kernel-scheduler':
-        specifier: workspace:*
-        version: link:../../kernel/scheduler
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
@@ -8906,6 +8909,9 @@ importers:
       '@civicsmith/kernel-instance':
         specifier: workspace:*
         version: link:../../kernel/instance
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test

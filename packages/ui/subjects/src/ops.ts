@@ -134,13 +134,16 @@ type Owned = Pick<
     | "attestFigure"
     | "authorityChain"
     | "createSet"
+    | "factLabelsOf"
     | "fundTypeOf"
     | "moneyOf"
     | "readFact"
     | "readSet"
     | "recordFact"
+    | "sayWhetherSame"
     | "setAsideMoneyProposal"
     | "setsOf"
+    | "stateStanding"
   > &
   Pick<typeof moneySums, "contractChecks" | "reconcile"> &
   Pick<
@@ -233,6 +236,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   explore: opRef("explore"),
   expunge: opRef("expunge_organisations_item"),
   expungeOfPerson: opRef("expunge_people_item"),
+  factLabelsOf: opRef("money_fact_labels"),
   factsDue: opRef("facts_due"),
   followLooks: opRef("follow_looks"),
   follows: opRef("follows"),
@@ -312,6 +316,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   responseStatuses: opRef("response_statuses"),
   reviseObligation: opRef("revise_obligation"),
   samePersonCandidates: opRef("same_person_candidates"),
+  sayWhetherSame: opRef("say_whether_money_is_same"),
   search: opRef("search"),
   sequence: opRef("event_sequence"),
   setAsideMoneyProposal: opRef("set_aside_money_proposal"),
@@ -319,6 +324,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   setsOf: opRef("money_sets_of"),
   spotCheck: opRef("spot_check"),
   staffingAt: opRef("staffing_at"),
+  stateStanding: opRef("state_money_standing"),
   stillStanding: opRef("still_standing"),
   structureAt: opRef("structure_at"),
   subjectsNamed: opRef("subjects_named"),
