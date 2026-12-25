@@ -3,6 +3,7 @@
 import type * as capture from "@civicsmith/intake-capture";
 import type * as text from "@civicsmith/intake-text";
 import type * as authority from "@civicsmith/kernel-authority";
+import type * as instance from "@civicsmith/kernel-instance";
 
 import type * as content from "@civicsmith/slice-content";
 import type * as find from "@civicsmith/slice-find";
@@ -146,7 +147,8 @@ type Owned = Pick<
     | "unbindWorkbookInput"
   > &
   Pick<typeof content, "myObservations" | "recordObservation"> &
-  Pick<typeof authority, "ownProjects"> & {
+  Pick<typeof authority, "ownProjects"> &
+  Pick<typeof instance, "deadlineRules" | "heldPlaces" | "proceedingKinds"> & {
     /** Two owners call an act by one name, so each stands here by its own. */
     readonly withdrawMoneyFact: typeof money.withdrawFact;
     readonly withdrawNormFact: typeof norms.withdrawFact;
@@ -183,6 +185,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   createEntity: opRef("create_entity"),
   createSet: opRef("create_money_set"),
   datedFactsFor: opRef("dated_facts_for"),
+  deadlineRules: opRef("deadline_rules"),
   decideQuestion: opRef("decide_question"),
   declareBenchmark: opRef("declare_norm_benchmark"),
   declareNorm: opRef("declare_norm"),
@@ -203,6 +206,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   giveReading: opRef("give_reading"),
   heldAt: opRef("held_at"),
   heldDocument: opRef("held_document"),
+  heldPlaces: opRef("held_places"),
   holderAt: opRef("holder_at"),
   holdEvent: opRef("hold_event"),
   identifierSubject: opRef("register_identifier_subject"),
@@ -226,6 +230,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   personAt: opRef("person_at"),
   personFactsOf: opRef("person_facts_of"),
   placeInStage: opRef("place_in_stage"),
+  proceedingKinds: opRef("proceeding_kinds"),
   proceedings: opRef("proceedings_held"),
   proposals: opRef("norm_proposals"),
   proposeDeadline: opRef("propose_deadline"),

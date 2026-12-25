@@ -8311,6 +8311,9 @@ importers:
       '@civicsmith/kernel-dimension':
         specifier: workspace:*
         version: link:../../kernel/dimension
+      '@civicsmith/kernel-instance':
+        specifier: workspace:*
+        version: link:../../kernel/instance
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
