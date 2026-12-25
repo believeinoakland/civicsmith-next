@@ -175,6 +175,37 @@ export const Cases = casesObject({
       assert.deepEqual(await Promise.all([first, second].map((one) => status(w, one))), [null, "modified"]);
       assert.deepEqual(news(w), ["changed"]);
     },
+  // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
+  "a source that changes again is told again where an archive alone showed that it had gone back": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", MINUTES, text(40));
+    const { watch } = await watchOf(w, "ann", document);
+    await w.settle();
+    serve(w, text(55));
+    assert.equal((await look(w, watch)).flagged, true);
+    // Before that change was met, the archive's copy says nothing of it.
+    w.pages.set(MINUTES, { status: 403 });
+    w.archive(MINUTES, text(40), START + 1);
+    for (let n = 0; n < 3; n += 1) await look(w, watch);
+    await w.pass(HOUR);
+    const [older] = await looks(w, "ann", watch);
+    assert.deepEqual([older?.route, older?.found.found], ["archive", "unchanged"]);
+    serve(w, text(55));
+    assert.equal((await look(w, watch)).flagged, false);
+
+    const back = w.clock.now();
+    w.pages.set(MINUTES, { status: 403 });
+    w.archive(MINUTES, text(40), back);
+    for (let n = 0; n < 3; n += 1) await look(w, watch);
+    await w.pass(3 * DAY);
+    const met = (await looks(w, "ann", watch)).find((one) => one.route === "archive");
+    assert.deepEqual([met?.found.found, met?.at !== older?.at], ["unchanged", true]);
+    serve(w, text(55));
+    assert.equal((await look(w, watch)).flagged, true);
+  },
   // canon:m3nb22 — A count is a disclosure
   // canon:2x4bv8 — Why the evidence is shared and the thinking is not
   // canon:4wqggq — A captured page that is only an application shell is "looked, indeterminate", never present

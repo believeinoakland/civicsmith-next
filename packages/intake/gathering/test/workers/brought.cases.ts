@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { documentFacts } from "@civicsmith/intake-capture";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type Arrival,
@@ -254,6 +255,19 @@ export const Cases = casesObject({
     assert.equal(documentFacts(w.capturing, [document])[0]?.name, null);
     w.active.delete("bo");
     assert.equal(codeOf(await bring(scheduler, "bo")), "member_gone");
+    // One that bo had from the publisher is filed for ann all the same, and its receipt says who had it.
+    const act = { directed: "act", kind: "import", act: "BRING-1" as Id<string> } as const;
+    const fetch = {
+      retrievedFrom: observed.locator.address,
+      onBehalfOf: actor("bo"),
+      directedBy: act,
+      signedInAs: null,
+    };
+    const his = stream(bytesOf("the file bo had"));
+    const had = value(
+      await admitImported(w.gathering, scheduler, { ...observed, fetch }, his, "b.txt", null, "B", actor("ann")),
+    );
+    assert.equal(receiptsOf(w.provenance, ann, had.capture)[0]?.fetch?.onBehalfOf, "bo");
     await assert.rejects(bring(scheduler), "a call that names nobody is a defect");
     await assert.rejects(bring(ann, "bo"), "and so is one that names another than its caller");
   },

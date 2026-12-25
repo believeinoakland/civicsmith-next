@@ -437,12 +437,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
     sent,
     stands,
     acts,
-    /** The latest look at an address that a caller may see. */
+    /** The latest look at an address that a caller may see, at whichever level. */
     looked: async (who: Who, address: string): Promise<Look | null> => {
       const ctx = value(await admitCaller(ops, who));
       const subject = { kind: "address", address } as const;
-      const [found] = subjectsLooked(looks, ctx, "internet", [{ subject, entered: null, trace: "none" }]);
-      return found?.looked === true ? found.latest : null;
+      const found = (["documents", "internet"] as const)
+        .flatMap((level) => subjectsLooked(looks, ctx, level, [{ subject, entered: null, trace: "none" }]))
+        .flatMap((one) => (one?.looked === true ? [one.latest] : []));
+      return found.reduce<Look | null>((last, one) => (last === null || one.at > last.at ? one : last), null);
     },
     /** Ann signs in at a site, whose secret there is "theirs". */
     signIn: async (site: string): Promise<void> => {

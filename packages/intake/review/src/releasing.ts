@@ -18,7 +18,7 @@ import { matchesOf } from "./matches.ts";
 import { heldOf } from "./seen.ts";
 import { actRefused, factsOf, isSeen, isSession, State } from "./state.ts";
 import { RELEASED_TOGETHER } from "./tables.ts";
-import { accept, isLine, isWords, must, refuse } from "./values.ts";
+import { accept, isReason, isWords, must, refuse } from "./values.ts";
 
 /** Why a document goes with no others in one release. */
 // canon:g4rm4t — Crucial or contested material is never released in a batch, and is shown as not eligible with the reason
@@ -100,7 +100,7 @@ export async function releaseRun(
   const isBatch = args.documents.length > 1;
   if (isBatch && args.alike === null) return refuse("batch_unacknowledged");
   const alike = isBatch ? args.alike : null;
-  if (!isLine(args.reason, REASON_MAX) || (alike !== null && !isWords(alike, WORDS_MAX)))
+  if (!isReason(args.reason, REASON_MAX) || (alike !== null && !isWords(alike, WORDS_MAX)))
     return refuse("words_malformed");
   const outcomes = args.documents.map(
     (one): ItemOutcome<C.ReleaseGiven, C.ReleaseCode> => ({
@@ -147,7 +147,7 @@ export async function retireRun(
     if (refused !== null) return refuse(refused);
     if (!isSeen(state, ctx, document)) return refuse("document_unknown");
     if (factsOf(state, [document])[0]?.state !== "verified") return refuse("not_verified");
-    if (!isLine(args.reason, REASON_MAX)) return refuse("words_malformed");
+    if (!isReason(args.reason, REASON_MAX)) return refuse("words_malformed");
     // A page's link to it is no citation, and goes first; where something else cites it, this is undone with the rest.
     // canon:gse9ge — Retirement is refused while a live edge cites the item
     withdrawLinks(hold, tx, ctx, linksTo, document);

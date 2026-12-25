@@ -49,13 +49,13 @@
     "@civicsmith/substrate-time": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/clock": "workspace:*",
     "@civicsmith/fleet-file-scanner": "workspace:*",
     "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/intake-member-sign-ins": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
     "@civicsmith/kernel-passages": "workspace:*",
-    "@civicsmith/slice-sweeps": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-policies": "workspace:*",
@@ -66,6 +66,7 @@
     "@civicsmith/world-acquisition": "workspace:*",
     "@civicsmith/world-capture": "workspace:*",
     "@civicsmith/world-norms": "workspace:*",
+    "@civicsmith/world-standing-acts": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",
     "typescript": "7.1.2"

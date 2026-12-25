@@ -343,7 +343,8 @@ export const Cases = casesObject({
     const jane = await rowOf(w, "Jane");
     const edgar = await rowOf(w, "Edgar");
     const asked = { row: jane.row, ground: { ground: "court_order", order: "No. 5" }, reason: "An order." } as const;
-    assert.equal(await w.refused("ann", removeRow, { ...asked, reason: " " }), "reason_malformed");
+    for (const reason of [" ", "https://db.example.com/?q=jane+doe"])
+      assert.equal(await w.refused("ann", removeRow, { ...asked, reason }), "reason_malformed");
     assert.equal(
       await w.refused("ann", removeRow, { ...asked, ground: { ground: "court_order", order: "" } }),
       "ground_incomplete",

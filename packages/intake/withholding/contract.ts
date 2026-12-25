@@ -218,10 +218,11 @@ export type GivingWay = {
 /** Takes the handle, the context of a member's own call, a document giving way, the copy as its bytes arrive, and what
  *  the calling package writes in the same commit once the copy is filed and before the document goes; and files the
  *  copy as a redacted copy at the document's letter, sight and weighing, expunging the document as `expungeDocument`
- *  does; or refuses, as where the copy is over its kind's limit, and leaves both as they were. It answers the copy,
+ *  does; or refuses, as where the copy is over its kind's limit or every arrival of the document is kept from the
+ *  caller (`document_unknown`, as `approveRedaction` has it), and leaves both as they were. It answers the copy,
  *  which waits for its own verdict, and whether a litigation hold covered the document or could not be asked. The
  *  calling package has seen that the member may expunge, that an active profile lists a demand named, that the words
- *  can be kept, and that the copy holds nothing of what was removed. What the hold's check answered is handed whole to
+ *  can be kept, the reason beginning with no web address, and that the copy holds nothing of what was removed. What the hold's check answered is handed whole to
  *  that package's own forgetter (`DocumentForgetter`), in the same commit. For the package that keeps the rows of
  *  public registers. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -655,7 +656,9 @@ export type RedactionApproved = "redaction_approved";
  *  (`expungeDocument`). The copy is filed by the one act of `intake/capture`, `fileDocument`, in the transaction that
  *  approves it. Opening a copy of limited material is refused to whoever could not open the material (`openToTeam`),
  *  and a copy that is to stay limited is refused where the team already holds the same bytes openly (`HeldOpenly` of
- *  `intake/capture`). The same member may redact and approve. Admitted to a session of a member who holds contribute;
+ *  `intake/capture`). It is refused with `document_unknown` to a caller who sees the original but from whom every
+ *  arrival of it is kept, as those of a file cut from an archive that is kept from them, since the copy's receipt rests
+ *  on one; whoever sees one may approve it. The same member may redact and approve. Admitted to a session of a member who holds contribute;
  *  its rung is reasoned, and it is never undone. */
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 // canon:xq84nv — Unredacted originals need no restricted tier of their own
@@ -670,6 +673,7 @@ export const approveRedaction: Op<
   | NotASession
   | CapabilityMissing
   | RedactionUnknown
+  | DocumentUnknown
   | RedactionApproved
   | CopyNotInUse
   | NotTheReceiver
@@ -927,9 +931,11 @@ export type AddressKept = { readonly address: string | null; readonly wholeElsew
  *  looks (`slice/looks`' `cutLookAddress`) hold under it. So it is not for this arrival alone, but for each other of
  *  that address, in this document or another, that is the same member's, or came signed in, or of which that cannot be
  *  told. Only one that is not the member's, was not signed in and is not marked keeps it whole, being public; then
- *  fetch and the log, which keep an address and not whose it was, keep it too, and `wholeElsewhere` says so. The
- *  captured bytes are never touched, so words that stand in the page itself stay, and so does what left before in an
- *  export or a published case.
+ *  fetch and the log, which keep an address and not whose it was, keep it too, and `wholeElsewhere` says so. A
+ *  reason for a weighing, a release, a retirement or a match, or for limiting, opening, handing on or removing a
+ *  document stays as it was given: it is never the address alone, since one that begins with an address is refused as
+ *  it is given (`words_malformed`). The captured bytes are never touched, so words that stand in the page itself stay,
+ *  and so does what left before in an export or a published case.
  *
  *  A request of an address so cut asks the source nothing more, since what is left names another page: parts still to
  *  be fetched read as not held (`address_cut_back`), a rendering or a login it waited for is given up, what needs

@@ -2,7 +2,7 @@
 import { normalizeAddress } from "@civicsmith/found-html-capture";
 import { canonicalJson, type Id, type Instant, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Fetch, isCopyStated, type Observation } from "@civicsmith/kernel-provenance";
+import { type Fetch, isObservationSound, type Observation } from "@civicsmith/kernel-provenance";
 import type { Actor } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { inOrder, isWords } from "./values.ts";
@@ -113,95 +113,21 @@ export const saidOf = (filing: C.DocumentFiling, by: Actor | null, unprotected: 
 
 // ---- whether it can be what happened ----
 
-const isBlank = (text: string): boolean => text.trim() === "";
-/** A text with each sign of it that is encoded written plainly, once; letters beyond ASCII part no address. */
-const decoded = (text: string): string =>
-  text.replace(/%([0-7][0-9a-f])/gi, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)));
-/** How often an address may be encoded within another and still be looked for. */
-const ENCODED_MOST = 4;
-/** The user name or password of an address itself, with a scheme before it or none and any number of slashes; and of one
- *  within it, which a colon and a slash show. */
-const LOGIN = /^\s*(?:[a-z][a-z0-9+.-]*:)?[\\/]*[^\\/?#]*@|:[\\/]+[^\\/?#&]*@/i;
-/** Whether an address, or one within it however often encoded, carries a user name or a password. */
-function carriesLogin(address: string): boolean {
-  let text = address;
-  for (let i = 0; i <= ENCODED_MOST; i += 1) {
-    if (LOGIN.test(text)) return true;
-    const plain = decoded(text);
-    if (plain === text) return false;
-    text = plain;
-  }
-  return false;
-}
-const isPlace = (text: string): boolean => !isBlank(text) && !/\p{Cc}/u.test(text) && !carriesLogin(text);
-/** Whether a name can be a member's: no package's, and in a call no member makes not the caller's. */
-const isMember = (ctx: CallContext, name: string): boolean =>
-  !isBlank(name) && !name.startsWith("@civicsmith/") && (ctx.class === "interface" || name !== ctx.caller);
-const isOwnCall = (ctx: CallContext, member: string): boolean => ctx.class === "interface" && ctx.caller === member;
-
-function isFetch(ctx: CallContext, fetch: Fetch): boolean {
-  const { directedBy, onBehalfOf, signedInAs } = fetch;
-  if (!isPlace(fetch.retrievedFrom) || !isMember(ctx, onBehalfOf)) return false;
-  const isOwn = isOwnCall(ctx, onBehalfOf);
-  if (directedBy.directed === "none") return isOwn;
-  if (isBlank(directedBy.act)) return false;
-  if ("varied" in directedBy) {
-    const { from, changed } = directedBy.varied;
-    const isNoChange = changed.some(({ was, now }) => isBlank(was) || isBlank(now) || was === now);
-    if ((directedBy.kind as string) !== "run" || !isPlace(from) || changed.length === 0 || isNoChange) return false;
-  }
-  if (signedInAs === null) return true;
-  return directedBy.kind === "run" ? isOwn || ctx.class === "scheduler" : directedBy.kind === "request" && isOwn;
-}
-
-/** Whether `kernel/provenance` would take what was observed, as its `ObservationMalformed` says, and whether what it
- *  takes in words is within the bound here: judged beforehand, since it judges only as it records, when a document is
- *  written already. */
+/** Whether `kernel/provenance` would take what was observed, and whether what it takes in words is within the bound
+ *  here: judged beforehand, since it records a receipt only once a document is written. */
 // canon:tkead5 — Every submission carries the bytes as obtained and, per document, its provenance
 export function judgeObserved(
   ctx: CallContext,
   observed: Observation,
   most: number,
 ): C.WordsMalformed | "observation_malformed" | null {
-  const wrong = "observation_malformed";
-  const address = addressOf(observed);
-  if (address !== null && !isPlace(address)) return wrong;
-  if ("locator" in observed && observed.locator.locator === "in_hand" && !isWords(observed.locator.custody, most))
-    return "words_malformed";
-  const fetch = fetchOf(observed);
-  if (fetch !== null && !isFetch(ctx, fetch)) return wrong;
-  switch (observed.route) {
-    case "direct":
-      return isPlace(observed.servedBy) && observed.otherOrigins.every(isPlace) ? null : wrong;
-    case "archive":
-      return isPlace(observed.archive) ? null : wrong;
-    case "upload":
-      if (isBlank(observed.source.giver)) return wrong;
-      return isWords(observed.source.giver, most) ? null : "words_malformed";
-    case "doorbell":
-      return isBlank(observed.source.receipt) ? wrong : null;
-    case "own_browser": {
-      const { copy, unprotected } = observed.source;
-      if (ctx.class !== "interface" || unprotected !== isHttp(observed.locator.address)) return wrong;
-      return copy === null || isCopyStated(copy) ? null : wrong;
-    }
-    case "in_person":
-      return isWords(observed.deviceOrSetting, most) && isWords(observed.attestation, most) ? null : "words_malformed";
-    case "unpacked":
-      return isBlank(observed.innerPath) ? wrong : null;
-    case "with_page":
-      return isPlace(observed.retrievedFrom) && isPlace(observed.servedBy) ? null : wrong;
-    case "redacted": {
-      const { madeBy, removed } = observed;
-      const isTold = removed.every((one) => !isBlank(one.class) && !isBlank(one.reason));
-      return isMember(ctx, madeBy) && removed.length > 0 && isTold ? null : wrong;
-    }
-    case "imported":
-      if (isBlank(observed.publisher) || (ctx.class !== "interface" && ctx.class !== "scheduler")) return wrong;
-      return null;
-    case "register_part":
-      return observed.servedBy === null || isPlace(observed.servedBy) ? null : wrong;
-  }
+  if (!isObservationSound(observed, ctx)) return "observation_malformed";
+  const words: readonly string[] = [
+    ...("locator" in observed && observed.locator.locator === "in_hand" ? [observed.locator.custody] : []),
+    ...(observed.route === "upload" ? [observed.source.giver] : []),
+    ...(observed.route === "in_person" ? [observed.deviceOrSetting, observed.attestation] : []),
+  ];
+  return words.every((one) => isWords(one, most)) ? null : "words_malformed";
 }
 
 /** Whether a giver stated, or the receipt given for a sender with no name, is the handle of one of these members. */

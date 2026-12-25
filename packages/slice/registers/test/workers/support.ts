@@ -1,7 +1,8 @@
-// Helpers shared by the cases run in workerd: every package following depends on, bound over the case's own object and
+// Helpers shared by the cases run in workerd: every package registers depends on, bound over the case's own object and
 // started as the composition root starts them; callers known by name; an internet and a scanner that answer as a case
-// has it; a stand-in for the text index, without which nothing is read; and following started over them.
+// has it; a stand-in for the text index, without which nothing is read; and registers started over them.
 import assert from "node:assert/strict";
+import { keepTime, MINUTE, START, timeless, WEEK } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import { type Combination, combine, get, type View } from "@civicsmith/found-jurisdictions";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
@@ -112,23 +113,7 @@ import {
   registerInterestSource,
   watchedReader,
 } from "@civicsmith/slice-follow-readings";
-import {
-  FOLLOW_BUNDLE,
-  FOLLOW_WORK,
-  FOLLOWING_ITEMS,
-  FOLLOWING_PACKAGE,
-  type FollowingStart,
-  startFollowing,
-} from "@civicsmith/slice-following";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
-import {
-  OPERATIONS_ITEMS,
-  OPERATIONS_PACKAGE,
-  type OperationsStart,
-  startOperations,
-} from "@civicsmith/slice-operations";
-import { OPERATIONS_BUNDLES } from "@civicsmith/slice-standing-acts";
-import { STANDING_WORK } from "@civicsmith/slice-sweeps";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import {
@@ -177,7 +162,18 @@ import {
   startAcquisitionFamily,
 } from "@civicsmith/world-acquisition";
 import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
+import {
+  FOLLOWING_FAMILY,
+  FOLLOWING_FAMILY_FORGETTERS,
+  FOLLOWING_FAMILY_RESTING,
+  startFollowingFamily,
+} from "@civicsmith/world-following";
 import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
+import {
+  STANDING_ACTS_FAMILY,
+  STANDING_ACTS_FAMILY_FORGETTERS,
+  startStandingActsFamily,
+} from "@civicsmith/world-standing-acts";
 import {
   ALERT_KEY,
   type AlertServiceName,
@@ -205,9 +201,8 @@ import {
   searchRegisters,
   startRegisters,
 } from "../../contract.ts";
-import { keepTime, MINUTE, START, timeless, WEEK } from "./time.ts";
 
-export * from "./time.ts";
+export * from "@civicsmith/clock";
 export type { CasesEnv };
 
 export function value<T>(
@@ -250,8 +245,8 @@ const ABOVE: PackageDeclaration<"corpus"> = {
   dependsOn: [
     REGISTERS_PACKAGE.name,
     CONTENT_PACKAGE.name,
-    FOLLOWING_PACKAGE.name,
-    OPERATIONS_PACKAGE.name,
+    ...FOLLOWING_FAMILY.map(({ name }) => name),
+    ...STANDING_ACTS_FAMILY.map(({ name }) => name),
     ...NORMS_FAMILY.map(({ name }) => name),
     OBLIGATIONS_PACKAGE.name,
     ORGANISATIONS_PACKAGE.name,
@@ -824,12 +819,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     forgetters: [
       FILE_SAFETY_PACKAGE.name,
       ...ACQUISITION_FAMILY_FORGETTERS,
-      OPERATIONS_PACKAGE.name,
-      FOLLOWING_PACKAGE.name,
+      ...STANDING_ACTS_FAMILY_FORGETTERS,
+      ...FOLLOWING_FAMILY_FORGETTERS,
       CONTENT_PACKAGE.name,
       REGISTERS_PACKAGE.name,
     ],
-    resting: [FOLLOWING_PACKAGE.name, REGISTERS_PACKAGE.name],
+    resting: [...FOLLOWING_FAMILY_RESTING, REGISTERS_PACKAGE.name],
     clock,
     randomness,
   });
@@ -916,21 +911,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const nothing = (): void => undefined;
   value(registerTextIndex(text, { take: nothing, drop: nothing, current: nothing }));
 
-  const operations: OperationsStart = {
-    store: bound(OPERATIONS_PACKAGE),
-    ops: holdOf(OPERATIONS_PACKAGE),
-    record: corpus(OPERATIONS_PACKAGE, OPERATIONS_BUNDLES),
-    scheduler: schedulerOf(OPERATIONS_PACKAGE),
-    work: value(bindWorkPackage(work, OPERATIONS_PACKAGE.name, [STANDING_WORK as never])),
-    items: value(bindItemPackage(catalog, OPERATIONS_PACKAGE.name, [...OPERATIONS_ITEMS] as never)),
+  const { acts, operating } = startStandingActsFamily({
+    holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
+    recordOf: corpus,
+    workOf: (of, kinds) => value(bindWorkPackage(work, of.name, [...kinds] as never)),
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, [...kinds])),
+    capture: { capturing, gathering, reviewing, withholding },
+    acquisition: { text, interpreting },
     fetching,
-    capturing,
-    gathering,
-    reviewing,
-    withholding,
     safety,
-    text,
-    interpreting,
     provenance,
     looks,
     contribute,
@@ -941,26 +930,25 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     demandKnown: (kind) => kind === "official_contact",
     zone: () => here.zone,
     clock,
-  };
-  const operating = value(startOperations(operations));
+  });
 
-  const followed: FollowingStart = {
-    store: bound(FOLLOWING_PACKAGE),
-    ops: holdOf(FOLLOWING_PACKAGE),
-    record: corpus(FOLLOWING_PACKAGE, [FOLLOW_BUNDLE]),
-    scheduler: schedulerOf(FOLLOWING_PACKAGE),
-    work: value(bindWorkPackage(work, FOLLOWING_PACKAGE.name, [FOLLOW_WORK as never])),
-    items: value(bindItemPackage(catalog, FOLLOWING_PACKAGE.name, [...FOLLOWING_ITEMS] as never)),
+  const activeOwners = ((project: Id<string>) => {
+    const held = owners(project);
+    return held === null ? null : { ...held, active: held.active.filter((one) => activeMember(one)) };
+  }) as never;
+  const activeProject = (project: Id<string>) => !here.closed.has(project);
+  const { readings, following } = startFollowingFamily({
+    holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
+    recordOf: corpus,
+    workOf: (of, kinds) => value(bindWorkPackage(work, of.name, [...kinds] as never)),
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, [...kinds])),
+    capture: { capturing, gathering, reviewing, withholding },
+    acquisition: { text, acquiring },
+    standingActs: { acts, operating },
     fetching,
-    capturing,
-    gathering,
-    reviewing,
-    withholding,
     safety,
-    text,
     provenance,
     looks,
-    operating,
     entities,
     time,
     calendar,
@@ -971,20 +959,17 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     contribute,
     position,
     joined,
-    owners: ((project: Id<string>) => {
-      const held = owners(project);
-      return held === null ? null : { ...held, active: held.active.filter((one) => activeMember(one)) };
-    }) as never,
-    activeProject: (project) => !here.closed.has(project),
+    owners: activeOwners,
+    activeProject,
     custody: () => ({ administrators: [actor("ada")], founder: null }),
     activeMember,
     demandKnown: (kind) => kind === "official_contact",
     clock,
     randomness,
-  };
-  const following = value(startFollowing(followed));
-  value(registerRestingReader(withholding, FOLLOWING_PACKAGE.name, followsResting(following)));
-  value(registerWatchedReader(reviewing, watchedReader(following)));
+  });
+  for (const name of FOLLOWING_FAMILY_RESTING)
+    value(registerRestingReader(withholding, name, followsResting(readings)));
+  value(registerWatchedReader(reviewing, watchedReader(readings)));
   const contents = value(
     startContent({
       store: bound(CONTENT_PACKAGE),
@@ -1025,7 +1010,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     safety,
     provenance,
     looks,
-    operating,
+    acts,
     contents,
     following,
     entities,
@@ -1035,8 +1020,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     contribute,
     position,
     joined,
-    owners: followed.owners,
-    activeProject: followed.activeProject,
+    owners: activeOwners,
+    activeProject,
     activeMember,
     demandKnown: (kind) => kind === "official_contact",
     clock,
@@ -1047,8 +1032,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   value(registerRowPlaces(contents, rowPlaces(registers)));
   value(registerRegisterFiles(text, rowPlaces(registers).holds));
   if (options.bare !== true) {
-    value(registerInterestSource(following, interestSource(registers)));
-    value(registerInterestTurns(registers, interestTurns(following)));
+    value(registerInterestSource(readings, interestSource(registers)));
+    value(registerInterestTurns(registers, interestTurns(readings)));
     value(registerProjectFacts(registers, (_ctx, project) => here.facts.get(project) ?? null));
   }
   await startScheduler(scheduler);
@@ -1258,7 +1243,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       const reading = value(await readItems(itemReader(catalog), await as(who), 200, new Promise(() => undefined)));
       return reading.producers
         .filter(
-          ({ producer }) => producer.owner === REGISTERS_PACKAGE.name || producer.owner === FOLLOWING_PACKAGE.name,
+          ({ producer }) =>
+            producer.owner === REGISTERS_PACKAGE.name || FOLLOWING_FAMILY.some(({ name }) => name === producer.owner),
         )
         .flatMap((one) => (one.answered ? one.items : assert.fail(`${one.producer.name} failed with ${one.failure}`)));
     },

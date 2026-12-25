@@ -1,6 +1,7 @@
 // The world the cases run in: every package import depends on, bound over the case's own object and started as the
 // composition root starts them; callers known by name; and import started over them, last.
 import assert from "node:assert/strict";
+import { keepTime, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import { type Combination, combine, get } from "@civicsmith/found-jurisdictions";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
@@ -74,25 +75,8 @@ import {
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
 import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
-import { VERSION_WORK } from "@civicsmith/slice-citing";
 import { CONTENT_PACKAGE, OBSERVATION, passageReader, registerCited, startContent } from "@civicsmith/slice-content";
-import {
-  INQUIRY_ITEMS,
-  INQUIRY_PACKAGE,
-  INQUIRY_TYPES,
-  type InquiryStart,
-  startInquiry,
-} from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
-import {
-  OPERATIONS_ITEMS,
-  OPERATIONS_PACKAGE,
-  type OperationsStart,
-  startOperations,
-} from "@civicsmith/slice-operations";
-import { citedReader, purposeWordsReader, questionCheck, restingReader } from "@civicsmith/slice-question-reading";
-import { OPERATIONS_BUNDLES } from "@civicsmith/slice-standing-acts";
-import { STANDING_WORK } from "@civicsmith/slice-sweeps";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import { ENTITIES_PACKAGE, entityOf, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
@@ -136,7 +120,13 @@ import { ANALYSIS_FAMILY, startAnalysisFamily } from "@civicsmith/world-analysis
 import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
 import { PUBLISHED_FAMILY, startPublishedFamily } from "@civicsmith/world-published";
+import { QUESTION_FAMILY, QUESTION_FAMILY_RESTING, startQuestionFamily } from "@civicsmith/world-questions";
 import { SOURCES_FAMILY, startSourcesFamily } from "@civicsmith/world-sources";
+import {
+  STANDING_ACTS_FAMILY,
+  STANDING_ACTS_FAMILY_FORGETTERS,
+  startStandingActsFamily,
+} from "@civicsmith/world-standing-acts";
 import {
   acceptedFindings,
   IMPORT_ITEMS,
@@ -146,9 +136,8 @@ import {
   startImport,
 } from "../../contract.ts";
 import { newKey } from "./case.ts";
-import { keepTime, START, timeless } from "./time.ts";
 
-export * from "./time.ts";
+export * from "@civicsmith/clock";
 export type { CasesEnv };
 
 export function value<T>(
@@ -172,8 +161,8 @@ export const ABOVE: PackageDeclaration<"meaning"> = {
   idKinds: [],
   dependsOn: [
     IMPORT_PACKAGE,
-    OPERATIONS_PACKAGE,
-    INQUIRY_PACKAGE,
+    ...STANDING_ACTS_FAMILY,
+    ...QUESTION_FAMILY,
     CONTENT_PACKAGE,
     MONEY_PACKAGE,
     ...ACQUISITION_FAMILY,
@@ -619,9 +608,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       FILE_SAFETY_PACKAGE.name,
       ...ACQUISITION_FAMILY_FORGETTERS,
       CONTENT_PACKAGE.name,
-      OPERATIONS_PACKAGE.name,
+      ...STANDING_ACTS_FAMILY_FORGETTERS,
     ],
-    resting: [INQUIRY_PACKAGE.name, IMPORT_PACKAGE.name],
+    resting: [...QUESTION_FAMILY_RESTING, IMPORT_PACKAGE.name],
     clock,
     randomness,
   });
@@ -883,21 +872,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     projects: active,
   });
   const whole: { ctx: CallContext | null } = { ctx: null };
-  const operations: OperationsStart = {
-    store: bound(OPERATIONS_PACKAGE),
-    ops: holdOf(OPERATIONS_PACKAGE),
-    record: corpus(OPERATIONS_PACKAGE, OPERATIONS_BUNDLES),
-    scheduler: schedulerOf(OPERATIONS_PACKAGE),
-    work: value(bindWorkPackage(work, OPERATIONS_PACKAGE.name, [STANDING_WORK as never])),
-    items: value(bindItemPackage(catalog, OPERATIONS_PACKAGE.name, [...OPERATIONS_ITEMS] as never)),
+  const { acts } = startStandingActsFamily({
+    holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
+    recordOf: corpus,
+    workOf: (of, kinds) => value(bindWorkPackage(work, of.name, [...kinds] as never)),
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, [...kinds])),
+    capture: { capturing, gathering, reviewing, withholding },
+    acquisition: { text, interpreting },
     fetching,
-    capturing,
-    gathering,
-    reviewing,
-    withholding,
     safety,
-    text,
-    interpreting,
     provenance,
     looks,
     contribute,
@@ -908,16 +891,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     demandKnown: () => true,
     zone: () => "America/Los_Angeles",
     clock,
-  };
-  const operating = value(startOperations(operations));
-  const inquiry: InquiryStart = {
-    store: bound(INQUIRY_PACKAGE),
-    ops: holdOf(INQUIRY_PACKAGE),
-    record: meaning(INQUIRY_PACKAGE, INQUIRY_TYPES),
-    scheduler: schedulerOf(INQUIRY_PACKAGE),
-    work: workOf(INQUIRY_PACKAGE, [VERSION_WORK]),
-    items: value(bindItemPackage(catalog, INQUIRY_PACKAGE.name, [...INQUIRY_ITEMS])),
-    dimension: dimensionOf(INQUIRY_PACKAGE),
+  });
+  const { reading, ...family } = startQuestionFamily({
+    holds,
+    recordOf: meaning,
+    dimensionOf,
+    workOf,
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, [...kinds])),
     dimensions: dimensionsReader(dimensions),
     contents,
     capturing,
@@ -947,12 +927,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       if (whole.ctx === null) throw new Error("the whole object is not started yet");
       return whole.ctx;
     },
-  };
-  const held = value(startInquiry(inquiry));
-  value(registerRestingReader(withholding, INQUIRY_PACKAGE.name, restingReader(held)));
-  value(registerQuestionCheck(credentials.root, questionCheck(held)));
-  value(registerPurposeWords(interpreting, purposeWordsReader(held)));
-  value(registerCited(contents, citedReader(held)));
+  });
+  for (const name of QUESTION_FAMILY_RESTING) value(registerRestingReader(withholding, name, family.resting));
+  value(registerQuestionCheck(credentials.root, family.questionCheck));
+  value(registerPurposeWords(interpreting, family.purposeWords));
+  value(registerCited(contents, family.cited));
   // The bucket as import reaches it, which a case may have fail for a while.
   const failing = new Proxy(bucket as object, {
     get: (target, name) => {
@@ -979,8 +958,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     withholding,
     safety,
     provenance,
-    operating,
-    inquiries: held,
+    acts,
+    reading,
     bias,
     publication,
     contribute,
@@ -1016,7 +995,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     clock,
     here,
     start,
-    inquiries: held,
+    reading,
     importing,
     /** What the key of every imported file begins with. */
     importedPrefix: fileKey(filesOf, "imported", sha256("")).slice(0, -64),

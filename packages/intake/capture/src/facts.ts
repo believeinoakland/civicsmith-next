@@ -3,6 +3,7 @@
 import { whyOutOfUse } from "@civicsmith/intake-captured-files";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { cascade, heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -170,7 +171,8 @@ export async function weighRun(
     if (ctx.class !== "interface" || ctx.session === null || ctx.away) return refuse("not_a_session");
     if (!state.given.contribute(ctx)) return refuse("capability_missing");
     if (!seesDocument(state, ctx, document)) return refuse("document_unknown");
-    if (!isWords(reason, WORDS_MAX)) return refuse("words_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    if (!isWords(reason, WORDS_MAX) || beginsWithAddress(reason)) return refuse("words_malformed");
     runIn(
       tx,
       sql`INSERT INTO ${COURSE} (n, document, did, at, by_actor, reason, classification, criticality) VALUES (${nextOf(tx, COURSE)}, ${document}, 'weighed', ${state.instant()}, ${ctx.caller}, ${reason}, ${weighing.classification}, ${weighing.criticality})`,

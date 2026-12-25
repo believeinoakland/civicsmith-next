@@ -15,6 +15,7 @@ type Met = Codes<
   | Steps.StepWaitState
   | At<Steps.StepLook, "found">
   | At<Steps.ProductShown, "found">
+  | Steps.TieMade
   | At<Steps.AwaitedAsked, "on">
   | At<Steps.StepsOf, "of">
   | At<Steps.StepAct, "did">
@@ -54,8 +55,10 @@ export const steps = vocabulary<Met>()({
   handed_to_run: "Handed to the assistant",
   outcome_judged: "A member said what it showed.",
   look_recorded: "A search was recorded.",
+  by_hand: "A member added it.",
+  by_act: "It came in for this step.",
   product_tied: "Something that came of it was added.",
-  product_untied: "Something was taken off it.",
+  product_untied: "That something came of it was taken back.",
   found_later: "What was looked for came later.",
   wait_set: "It waits for something.",
   wait_ended: "A wait ended.",

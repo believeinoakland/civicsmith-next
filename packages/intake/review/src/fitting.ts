@@ -2,6 +2,7 @@
 import { normalizeAddress } from "@civicsmith/found-html-capture";
 import { type AddressShortened, setDocumentEdge, withdrawLinks } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
+import { isSameAddress } from "@civicsmith/kernel-provenance";
 import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
 import { type Actor, append, expunge, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -91,11 +92,6 @@ export const forgetReviewed: typeof C.forgetReviewed = (handle, open, document, 
   runIn(tx, sql`DELETE FROM ${TO_JUDGE} WHERE of_what = 'page' AND what = ${document}`);
 };
 
-/** An address as it is told from another in words, with its scheme or not. */
-const bare = (words: string): string => {
-  const said = words.trim();
-  return normalizeAddress(/^https?:\/\//i.test(said) ? said : `https://${said}`).replace(/^https?:\/\//, "");
-};
 /** What members said of a document in an address and nothing more, by table and by column. */
 const SAID = [
   [ASIDE_ACT, "reason"],
@@ -108,8 +104,7 @@ const SAID = [
  *  and one of its key takes its place. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 function cutWords(tx: Transaction, document: string, cut: AddressShortened, by: Actor, hold: HoldAnswer): void {
-  const longer = bare(cut.address);
-  const isIt = (words: unknown): boolean => bare(String(words)) === longer;
+  const isIt = (words: unknown): boolean => words !== cut.kept && isSameAddress(String(words), cut.address);
   for (const [table, column] of SAID)
     for (const { write_order: _, ...row } of runIn(tx, sql`SELECT * FROM ${table} WHERE document = ${document}`)) {
       if (!isIt(row[column])) continue;

@@ -8,7 +8,7 @@ import {
   versionsReading,
 } from "@civicsmith/kernel-store";
 import { PACKAGE_NAME } from "./declare.ts";
-import { EVENTS_UNREAD, MATCH, OBLIGATION, PROPOSAL, RUN, TRANSITION, USE_LINK, VERSION } from "./tables.ts";
+import { CHANGED, EVENTS_UNREAD, MATCH, OBLIGATION, PROPOSAL, RUN, TRANSITION, USE_LINK, VERSION } from "./tables.ts";
 
 // An obligation's row says which of its versions it stands at, by the name the versions' own reading gives it.
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
@@ -39,6 +39,7 @@ export const OBLIGATIONS_READINGS: OwnerReadings = Object.freeze({
     [PROPOSAL.name]: SAYS_NOTHING,
     [RUN.name]: SAYS_NOTHING,
     [EVENTS_UNREAD.name]: SAYS_NOTHING,
+    [CHANGED.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

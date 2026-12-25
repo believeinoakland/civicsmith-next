@@ -8,7 +8,9 @@ import {
   documentsGone,
   expungeDocument,
   flagForRedaction,
+  giveWayToCopy,
   limitToProjects,
+  openToTeam,
   passOverCandidates,
   type Removal,
   redactDocument,
@@ -17,7 +19,7 @@ import {
 } from "../../contract.ts";
 import { zip } from "./archive.ts";
 import { NAME, nameIn, redactorOf } from "./redactor.ts";
-import { bytesOf, DUES, TIPS, value, type Who, type World, world } from "./world.ts";
+import { bytesOf, DUES, stream, TIPS, value, type Who, type World, world } from "./world.ts";
 
 const WORDS = `The plan is by ${NAME}, and by others.`;
 const COVERED = "The plan is by [removed], and by others.";
@@ -262,6 +264,33 @@ export const Cases = casesObject({
     const { redaction } = await made(w, "bo", file?.document ?? assert.fail("no file"));
     const copy = await approved(w, "bo", redaction, "as_original");
     assert.equal((await seen(w, "bo", copy))?.weighing.by, null);
+  },
+
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  "a copy of a file whose archive is kept from the caller is refused to them, and made by who sees both": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env, { redactor: redactorOf().redactor });
+    const archive = await w.bring("ann", zip({ "plan.txt": WORDS }), { name: "a.zip", limitedTo: [TIPS, DUES] });
+    await w.settle();
+    const file = madeFrom(w.capturing, archive)[0]?.document ?? assert.fail("no file");
+    await w.done("ann", openToTeam, { documents: [file], reason: "They let me." });
+    await w.done("ann", limitToProjects, { documents: [file], projects: [TIPS], reason: "In confidence." });
+    w.keptAway.set("bo", [DUES]);
+    const { redaction } = await made(w, "bo", file);
+    const refused = { ok: false, code: "document_unknown" };
+    assert.deepEqual(await approve(w, "bo", redaction, "as_original"), refused);
+    const ground = { ground: "confidential" } as const;
+    const way = {
+      document: file,
+      ground,
+      reason: "It names her.",
+      removed: { class: "other", reason: "A name." },
+    } as const;
+    const copy = stream(bytesOf("the rest"));
+    assert.deepEqual(await giveWayToCopy(w.withholding, await w.as("bo"), way, copy, () => {}), refused);
+    assert.ok(await approved(w, "ann", redaction, "as_original"));
   },
 
   "a redaction is not told to who may no longer see its copy": async (state, env) => {

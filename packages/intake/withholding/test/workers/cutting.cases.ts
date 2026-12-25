@@ -85,7 +85,8 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env, { redactor: redactorOf().redactor });
     const document = await w.fetched("ann", SEARCH, "what was found");
-    const removals = [SEARCH, ` ${SEARCH.replace("https://", "")} `, `Found at ${SEARCH}`].map(
+    const others = [SEARCH.replace("J+Doe", "J%20Doe"), "https://records.example.com/people/search/?page=2&name=J+Doe"];
+    const removals = [SEARCH, ` ${SEARCH.replace("https://", "")} `, ...others, `Found at ${SEARCH}`].map(
       (reason, page): Removal => ({ place: { at: "page", page }, class: "other", reason }),
     );
     await w.done("ann", flagForRedaction, { document, removals });
@@ -109,7 +110,7 @@ export const Cases = casesObject({
     const { candidates, redactions } = await w.done("ann", redactionsOf, { document });
     assert.deepEqual(
       candidates.map((one) => one.reason),
-      [PATH, PATH, `Found at ${SEARCH}`],
+      [PATH, PATH, PATH, PATH, `Found at ${SEARCH}`],
     );
     assert.deepEqual(redactions[0]?.removals, [{ ...covered, reason: PATH }]);
     assert.equal(w.rows("approval")[0]?.reason, PATH);

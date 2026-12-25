@@ -1,5 +1,7 @@
 # Splitting `slice/case-preparation`
 
+> The contracts are in [`contracts/`](contracts/), and hold where this drawing says otherwise: `case-evidence` 74 KB, `case-checks` 89, `case-preparation` 50. `VoidCause` stays with `slice/case-preparation`, and what moved is `MovedCause` of `slice/case-checks`; `judge` and `judgeNow` are `judgeCase` and `judgeCaseNow`; `slice/determinations` is told after the commit, by `tellOutcomes`: see [`w13-case-preparation-contracts.md`](../port/owed/w13-case-preparation-contracts.md).
+
 > **Mended on reading all the drawings together, 24 December 2026.** The packages beneath are named by their pieces. What of a person is covered, and the copies that travel, are asked of `slice/renditions`; `RecordCheck` and the checks of the document of `slice/case-judging`; orders of `slice/public-docket`.
 
 **In short.** Yes, it can be cut: into three. `slice/case-evidence` (what a draft's case rests on and how each thing in it may be told), about 54 KB; `slice/case-checks` (composing the case and judging it), about 65 KB; `slice/case-preparation` (the case prepared and held), about 44 KB. Today it is 116 KB, and about 125 with the mends its design already asks for.

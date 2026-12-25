@@ -963,7 +963,8 @@ export type CasePins = Branded<JsonValue, "CasePins">;
 
 /** What a case is composed from: the draft whole; how far the rest of the project's thinking would be opened; the case
  *  and edition it is to be, `null` while a new case has no id; the work under which the owner attested their ties
- *  (`attestTies` of `substrate/organisations`), `null` for not yet; and the instant it is prepared. */
+ *  (`attestTies` of `substrate/organisations`), `null` for not yet; and the instant it is prepared, which its caller
+ *  reads before it is composed. */
 export type CaseAsked = {
   readonly draft: DraftWhole;
   readonly opens: OpenedTo;
@@ -973,14 +974,17 @@ export type CaseAsked = {
 };
 
 /** A case composed: the document and its text, exactly as it would be signed, both `null` where something wanted leaves
- *  a part that can't be stated; the evidence in the form a review copy takes, what is not yet said left open; the
- *  draft's cites resolved; the entries of findings the caller can't see; everything wanted; the files it would carry;
- *  the calculations whose method notes it would publish, with who wrote each; and what it all rests on. */
+ *  a part that can't be stated; the evidence in the form a review copy takes, what is not yet said left open; what it
+ *  gives `thinkingOf`, by the record's own digest: every document and observation whose source it withholds, each once,
+ *  however far the project's thinking would be opened; the draft's cites resolved; the entries of findings the caller
+ *  can't see; everything wanted; the files it would carry; the calculations whose method notes it would publish, with
+ *  who wrote each; and what it all rests on. */
 export type CaseComposed = Pick<Composed, "evidence" | "cites" | "absent"> & {
   readonly asked: CaseAsked;
   readonly document: CaseDocument | null;
   readonly text: string | null;
   readonly wants: readonly CaseWant[];
+  readonly withheld: readonly Sha256Hex[];
   readonly files: readonly FileBehind[];
   readonly notes: readonly { readonly calculation: Id<"CALC">; readonly by: Actor }[];
   readonly pins: CasePins;

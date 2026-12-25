@@ -64,9 +64,6 @@
       "path": "../../slice/inquiry"
     },
     {
-      "path": "../../slice/operations"
-    },
-    {
       "path": "../../slice/public-read"
     },
     {

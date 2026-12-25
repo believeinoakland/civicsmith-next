@@ -2,6 +2,7 @@
 // stands, and says which of them is the rows; a second gives that list's elements.
 
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
+import { partText, type RecordParted } from "@civicsmith/found-register-files";
 import type { RowOver, SourceRow } from "../contract.ts";
 import { type JsonMeets, JsonTokens } from "./json-tokens.ts";
 import { ROW_CHARS_MAX } from "./limits.ts";
@@ -303,11 +304,8 @@ function listsJoined(into: Place, from: Place): void {
   }
 }
 
-type Part =
-  | { readonly isList: true; readonly items: JsonValue[] }
-  | { readonly isList: false; name: string; readonly entries: [string, JsonValue][] };
-
-/** The second reading: the chosen list's elements as rows. */
+/** The second reading: the chosen list's elements as rows. The tokens say where an element stands; its fields, and its
+ *  size, are what `found/register-files` finds in its text. */
 class JsonRows implements Walk, JsonMeets {
   readonly out: (SourceRow | RowOver)[] = [];
   readonly #root: Place;
@@ -317,10 +315,15 @@ class JsonRows implements Walk, JsonMeets {
   #names: readonly string[];
   /** Where the reader stands outside a row. */
   readonly #path: { readonly place: Place; readonly isList: boolean; name: string }[] = [];
-  /** The row being made, from the outermost in, and where it began. `null` between rows. */
-  #parts: Part[] | null = null;
+  /** Takes the elements as values that stand one after another. An object put before them says that those are the
+   *  records, whatever they hold. */
+  readonly #records = partText({ as: "json", having: null }, null);
+  #isFirstGiven = false;
+  /** The slice at hand, where it begins, and from where on it is of the row that is open, `null` between rows. */
+  #slice = "";
+  #base = 0;
+  #from: number | null = null;
   #depth = 0;
-  #from = 0;
   #first = true;
 
   constructor(root: Place, how: Chosen, key: string | null) {
@@ -328,13 +331,19 @@ class JsonRows implements Walk, JsonMeets {
     this.#how = how;
     this.#names = how.names ?? [];
     this.#key = key;
+    this.#records.take("{}\n");
   }
 
   push(slice: string): void {
+    this.#slice = slice;
     this.#tokens.push(slice);
+    if (this.#from !== null) this.#take(slice.slice(this.#from - this.#base), false);
+    this.#base += slice.length;
+    if (this.#from !== null) this.#from = this.#base;
   }
 
   end(): void {
+    this.#slice = "";
     this.#tokens.end();
   }
 
@@ -343,15 +352,13 @@ class JsonRows implements Walk, JsonMeets {
     return at === undefined ? this.#root === this.#how.place : at.isList && at.place === this.#how.place;
   }
 
-  opened(isList: boolean, at: number): void {
-    if (this.#depth > 0 || this.#standsInList()) {
-      if (this.#depth === 0) {
-        this.#parts = [];
-        this.#from = at;
-      }
+  begun(at: number): void {
+    if (this.#depth === 0 && this.#standsInList()) this.#from = at;
+  }
+
+  opened(isList: boolean): void {
+    if (this.#from !== null) {
       this.#depth++;
-      if (at - this.#from > ROW_CHARS_MAX) this.#parts = null;
-      this.#parts?.push(isList ? { isList, items: [] } : { isList, name: "", entries: [] });
       return;
     }
     const parent = this.#path.at(-1);
@@ -362,54 +369,56 @@ class JsonRows implements Walk, JsonMeets {
   }
 
   named(name: string): void {
-    const part = this.#depth > 0 ? this.#parts?.at(-1) : this.#path.at(-1);
-    if (part !== undefined && !part.isList) part.name = name;
+    const at = this.#path.at(-1);
+    if (this.#from === null && at !== undefined) at.name = name;
   }
 
-  valued(value: JsonValue, from: number, to: number): void {
-    if (this.#depth === 0) {
-      if (this.#standsInList()) this.#give(to - from, () => rowOf([{ field: "", value }], null));
-      return;
-    }
-    if (from - this.#from > ROW_CHARS_MAX) this.#parts = null;
-    this.#add(value);
+  valued(_value: JsonValue, _from: number, to: number): void {
+    if (this.#depth === 0 && this.#from !== null) this.#ended(to, "value");
   }
 
-  #add(value: JsonValue): void {
-    const part = this.#parts?.at(-1);
-    if (part === undefined) return;
-    if (part.isList) part.items.push(value);
-    else part.entries.push([part.name, value]);
-  }
-
-  closed(at: number): void {
-    if (this.#depth === 0) {
+  closed(at: number, isList: boolean): void {
+    if (this.#from === null) {
       this.#path.pop();
       return;
     }
     this.#depth--;
-    const part = this.#parts?.pop();
-    if (this.#depth > 0) {
-      if (part !== undefined) this.#add(part.isList ? part.items : Object.fromEntries(part.entries));
-      return;
-    }
-    this.#parts = null;
-    // The first element is met whole here, so what it names is taken here, however many columns there are.
-    if (this.#first && this.#how.headed && part?.isList === true) this.#names = part.items.map(String);
-    this.#give(at - this.#from, () => {
-      if (part === undefined) throw new Error("a row within the bound was not kept");
-      if (part.isList) return rowUnder(this.#names, part.items, this.#key);
-      return rowOf(
-        part.entries.map(([field, value]) => ({ field, value })),
-        this.#key,
-      );
-    });
+    if (this.#depth === 0) this.#ended(at, isList ? "list" : "object");
   }
 
-  #give(size: number, row: () => SourceRow): void {
+  #ended(at: number, is: "list" | "object" | "value"): void {
+    const from = this.#from ?? at;
+    this.#from = null;
+    this.#take(`${this.#slice.slice(from - this.#base, at - this.#base)}\n`, true, is);
+  }
+
+  #take(text: string, isWhole: boolean, is?: "list" | "object" | "value"): void {
+    for (const record of this.#records.take(text)) {
+      if (!this.#isFirstGiven) this.#isFirstGiven = true;
+      else if (isWhole) this.#give(record, is);
+    }
+  }
+
+  #give(record: RecordParted, is: "list" | "object" | "value" | undefined): void {
     const isHeader = this.#first && this.#how.headed;
     this.#first = false;
-    if (size > ROW_CHARS_MAX) this.out.push(rowOver(size));
-    else if (!isHeader) this.out.push(row());
+    if ("over" in record) {
+      this.out.push(rowOver(record.over));
+      return;
+    }
+    if (is === "object") {
+      this.out.push(
+        rowOf(
+          record.fields.map(({ field, value }) => ({ field: field ?? "", value })),
+          this.#key,
+        ),
+      );
+      return;
+    }
+    const values = record.fields.map(({ value }) => value);
+    // The first element is met whole here, so what it names is taken here, however many columns there are.
+    if (isHeader) this.#names = values.map(String);
+    else if (is === "list") this.out.push(rowUnder(this.#names, values, this.#key));
+    else this.out.push(rowOf([{ field: "", value: values[0] ?? null }], null));
   }
 }

@@ -81,7 +81,8 @@ export const Cases = casesObject({
     assert.equal(await refused("bo", { ground: "court_order", order: " " }), "ground_incomplete");
     const demand = { ground: "lawful_demand", demandKind: "a_letter", demand: "of 2 December" } as const;
     assert.equal(await refused("bo", demand), "demand_kind_unlisted");
-    assert.equal(await refused("bo", UNLAWFUL, "  "), "words_malformed");
+    for (const reason of ["  ", "https://db.example.com/?q=jane+doe"])
+      assert.equal(await refused("bo", UNLAWFUL, reason), "words_malformed");
     assert.ok(isHeld(w, document));
     const listed = { ...demand, demandKind: "records_statute" };
     assert.deepEqual((await remove(w, "bo", document, listed)).ground, listed);

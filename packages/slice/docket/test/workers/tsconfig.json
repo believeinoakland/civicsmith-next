@@ -168,6 +168,15 @@
     },
     {
       "path": "../../../question-reading"
+    },
+    {
+      "path": "../../../../../tools/world-questions"
+    },
+    {
+      "path": "../../../../../tools/world-contradiction"
+    },
+    {
+      "path": "../../../../../tools/clock"
     }
   ]
 }

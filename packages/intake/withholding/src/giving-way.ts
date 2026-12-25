@@ -63,6 +63,8 @@ export const giveWayToCopy: typeof C.giveWayToCopy = async (withholding, ctx, gi
         heldOpenly: "answer",
         copy: { withheld: [removed], made: "here", leftOut: [] },
       });
+      // Every arrival of the document is kept from the caller, so its copy can't state what it was made from.
+      if (!filed.ok && filed.code === "document_unknown") return refuse(filed.code);
       const copy = must(filed, "the filing of the copy that a document gives way to").document;
       also(tx, copy);
       const { underHold } = remove(state, tx, ctx, { document, ground, reason }, hold);

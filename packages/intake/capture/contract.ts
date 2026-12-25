@@ -342,11 +342,11 @@ export const WORDS_MAX: 2000 = WORDS_MAXImpl;
 
 /** The longest reason, in characters, for opening a document to the team, limiting one to projects, releasing one or
  *  retiring one (`openToTeam`, `limitToProjects` of `intake/withholding`, `releaseDocuments`, `retireDocument` of
- *  `intake/review`). The record keeps such a reason for good as one sentence, so it is one line too. */
+ *  `intake/review`). The record keeps it as one line. */
 export const REASON_MAX: 500 = REASON_MAXImpl;
 
 /** Words are blank or longer than `WORDS_MAX`; or a reason that `REASON_MAX` bounds is longer than that, or of more
- *  than one line. */
+ *  than one line; or one no cut reaches begins with an address. */
 export type WordsMalformed = "words_malformed";
 
 /** The document is not held, or the call may not see it; the two answer alike. */

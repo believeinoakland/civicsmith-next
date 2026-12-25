@@ -430,7 +430,8 @@ export type RunSignIn = Extract<SignIn, { readonly opening: unknown }>;
  *  itself, since only an arrival of the bytes can be owed one. What is captured is held at `collected`, is seen by
  *  every member whatever project it was captured for, and is never limited to projects: where the record holds the same
  *  bytes only in a document that is, they are filed as though they were new, and nothing tells of the other. A look is
- *  recorded in the same commit, for a document or for the address; one that brought nothing in names the project the
+ *  recorded in the same commit, for a document or for the address: among the documents where it brought one in, or where
+ *  one that is open to the team is held from the address, and else on the internet; one that brought nothing in names the project the
  *  member was working in and no other, and is shown to who sees that project. Where the member was working in none, it
  *  is shown to the whole team: the address, when it was tried and who tried, which the screen says before the member
  *  captures. So too where the attempt ends later with nothing in, withdrawn or with no right left to ask
@@ -1109,7 +1110,8 @@ export const admitPulled: (
  *  for it (`null` for none) and, in the scheduler's call alone, the member whose bringing in it finishes; and files it
  *  as analysis, whatever it says of itself, as brought in by that member; or refuses, the detail saying how many bytes
  *  had come when a file over its limit was stopped. In the scheduler's call the member is to be active still
- *  (`member_gone`), and that they held contribute as they asked is the calling package's to have seen. Naming none
+ *  (`member_gone`), and that they held contribute as they asked is the calling package's to have seen. Whom an earlier
+ *  fetch of the file presented as may be another, who may have left since. Naming none
  *  there, or another than the caller in a member's own call, is a defect and throws. A name or a media type that can't be
  *  held, blank or too long, is left out, and the file is filed without it. No archive is asked to save its
  *  address, whatever the team's setting: a save tells the public, and nobody chose that for a case. For the package

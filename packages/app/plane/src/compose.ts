@@ -52,6 +52,7 @@ import { registerRegisterFiles, startText, TEXT_PACKAGE, textReader } from "@civ
 import {
   heldInConfidence,
   type RestingReader,
+  registerPublishedReader,
   registerRestingReader,
   startWithholding,
   WITHHOLDING_ITEMS,
@@ -201,7 +202,12 @@ import {
   restingReader as contradictionResting,
   startContradiction,
 } from "@civicsmith/slice-contradiction";
-import { CONTRADICTION_ITEMS, CONTRADICTION_WORK } from "@civicsmith/slice-contradiction-acts";
+import {
+  CONTRADICTION_ACTS_PACKAGE,
+  CONTRADICTION_ITEMS,
+  CONTRADICTION_WORK,
+  startContradictionActs,
+} from "@civicsmith/slice-contradiction-acts";
 import {
   DOCKET_ITEMS,
   DOCKET_PACKAGE,
@@ -260,6 +266,7 @@ import {
 import {
   casesResting,
   PUBLICATION_PACKAGE,
+  placesCarrying,
   readPosition,
   restingDocuments,
   startPublication,
@@ -347,7 +354,14 @@ import {
   registerPartyReader,
   startContracts,
 } from "@civicsmith/substrate-contracts";
-import { bindingResolver, rosterSource } from "@civicsmith/substrate-datasets";
+import {
+  bindingResolver,
+  DATASETS_PACKAGE,
+  registerHypothesisTest as datasetsHypotheses,
+  datasetsResting,
+  rosterSource,
+  startDatasets,
+} from "@civicsmith/substrate-datasets";
 import {
   ENTITIES_PACKAGE,
   entitiesResting,
@@ -420,6 +434,7 @@ import {
   startOrganisations,
   TIE_ITEMS,
 } from "@civicsmith/substrate-organisations";
+import { PATTERNS_PACKAGE, startPatterns } from "@civicsmith/substrate-patterns";
 import {
   PEOPLE_PACKAGE,
   peopleOutside,
@@ -459,6 +474,7 @@ import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { isHypothesis, PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { jurisdictionOf } from "./profiles.ts";
+import { placeNamed } from "./published.ts";
 import { Strangers } from "./strangers.ts";
 
 export type Instance = Awaited<ReturnType<typeof compose>>;
@@ -1043,13 +1059,23 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       contracts,
     }),
   );
+  const datasets = kept(
+    startDatasets({
+      ...holds(DATASETS_PACKAGE),
+      ...common,
+      record: recordOf(DATASETS_PACKAGE),
+      time,
+      obligations,
+      captures: captureReader(safety),
+    }),
+  );
   const analysis = kept(
     startAnalysis({
       ...dimensional(ANALYSIS_PACKAGE, ANALYSIS_WORK_KINDS),
       ...common,
+      datasets,
       time,
       money,
-      organisations,
       obligations,
       norms,
       bindings,
@@ -1058,6 +1084,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),
     }),
   );
+  kept(startPatterns({ ...holds(PATTERNS_PACKAGE), ...common, record: recordOf(PATTERNS_PACKAGE), time, obligations }));
 
   // ---- the slices ----
 
@@ -1193,6 +1220,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       dimension: dimensionOf(CONTRADICTION_PACKAGE),
       opener: kept(bindQuestionOpener(citing, CONTRADICTION_PACKAGE.name)),
       inquiries,
+      reading,
+      citing,
       contents,
       withholding,
       text,
@@ -1200,6 +1229,19 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       entities,
       money,
       norms,
+    }),
+  );
+  kept(
+    startContradictionActs({
+      ...holds(CONTRADICTION_ACTS_PACKAGE),
+      ...common,
+      contradictions,
+      inquiries,
+      reading,
+      contents,
+      withholding,
+      entities,
+      money,
     }),
   );
   const steps = kept(
@@ -1243,6 +1285,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       record: recordOf(FOLLOWING_PACKAGE, [FOLLOW_BUNDLE]),
       work: workOf(FOLLOWING_PACKAGE, [FOLLOW_WORK]),
       items: itemsOf(FOLLOWING_PACKAGE, FOLLOWING_ITEMS),
+      acts: operating,
       operating,
       entities,
       time,
@@ -1264,7 +1307,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       work: workOf(REGISTERS_PACKAGE, [REGISTER_WORK]),
       items: itemsOf(REGISTERS_PACKAGE, REGISTERS_ITEMS),
       secrets: kept(bindSecretsPackage(credentials.sealed, REGISTERS_PACKAGE.name, [ALERT_KEY])),
-      operating,
+      acts: operating,
       contents,
       following,
       entities,
@@ -1283,8 +1326,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       files: filesOf("imported"),
       record: recordOf(IMPORT_PACKAGE),
       items: itemsOf(IMPORT_PACKAGE, IMPORT_ITEMS),
-      operating,
-      inquiries,
+      acts: operating,
+      reading,
       bias,
       publication,
       team,
@@ -1448,6 +1491,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [JUDGMENTS_PACKAGE.name]: proceedingsResting(judgments),
     [CONTRACTS_PACKAGE.name]: contractsResting(contracts, wholeNow),
     [OBLIGATIONS_PACKAGE.name]: dutiesResting(obligations, wholeNow),
+    [DATASETS_PACKAGE.name]: datasetsResting(datasets, common.hidden, stands),
     [ANALYSIS_PACKAGE.name]: analysesResting(analysis, common.hidden, stands),
     [PUBLICATION_PACKAGE.name]: casesResting(publication, digests),
     [OPERATIONS_PACKAGE.name]: actsResting(operating),
@@ -1461,6 +1505,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [CASE_DRAFTS_PACKAGE.name]: draftsResting(drafts),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
+  // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+  kept(
+    registerPublishedReader(withholding, (capture) =>
+      placesCarrying(publication, [capture]).flatMap(({ at }) => at.flatMap(placeNamed)),
+    ),
+  );
 
   kept(registerPurposeWords(interpreting, purposeWordsReader(reading)));
   kept(registerCited(contents, citedReader(reading)));
@@ -1476,6 +1526,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => moneyHypotheses(money, isHypothesis),
     () => organisationsHypotheses(organisations, isHypothesis),
     () => obligationsHypotheses(obligations, isHypothesis),
+    () => datasetsHypotheses(datasets, isHypothesis),
     () => analysisHypotheses(analysis, isHypothesis),
     () => registerOverlapKinds(ties, [...overlapKinds(organisations), ...Object.values(eventKinds(time).roles)]),
     () => registerGoverningLines(calendar, [lineKinds(organisations).lines.part_of]),
@@ -1488,11 +1539,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerMoneyReader(contracts, contractMoneyReader(money)),
     () => registerLineReader(money, lineReader(organisations)),
     () => moneyPositions(money, position),
-    () => registerBindingResolver(money, bindingResolver(analysis)),
+    () => registerBindingResolver(money, bindingResolver(datasets)),
     () => organisationsPositions(organisations, position),
     () => checksPositions(checks, position),
     () => registerBindingReader(people, bindingReader(obligations)),
-    () => registerRosterSource(organisations, "analysis", rosterSource(analysis)),
+    () => registerRosterSource(organisations, "datasets", rosterSource(datasets)),
     () => registerSourceReader(people, sourceReader(sources)),
     () => registerCommitmentsReader(bindings, commitmentsReader(obligations)),
     () => registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)),
