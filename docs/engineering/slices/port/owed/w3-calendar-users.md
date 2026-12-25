@@ -12,6 +12,10 @@ Of "Owed by others" in `w3-time-contracts.md`:
 - `tools/world`: `calendarOf`, which `obligationsOf` takes.
 - The worlds of `substrate/obligations`, `analysis` and `money`, and of `slice/following`, `registers`, `case-drafts`, `contradiction`, `docket`, `import`, `inquiry` and `steps`, start calendar.
 
+Of what pull request #519 (merge d699d700) left unstated:
+
+- The notices `nkfar3pdw` and `n99tmj158`: nobody must act on `analysesResting` and `calculationsOutside` of `substrate/analysis`, or on `PassageStanding` of `substrate/norms`. Their comments alone changed there, and name `kernel/passages` for what moved to it from `kernel/record`.
+
 ## Owes
 
 For the builder of `substrate/calendar`:
