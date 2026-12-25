@@ -2,11 +2,11 @@
 // being told; what another text of the document has too, under the same numbers, stays there.
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { accountOf, BATCH, producersOf } from "./held.ts";
+import { accountOf, BATCH, producersOf, wordsRead } from "./held.ts";
 import { completeOf } from "./missing.ts";
-import type { Body, State, Writing } from "./state.ts";
-import { BODY, ENDED, OF_BODY, PAGE, PAGE_PAST, READING, UNIT } from "./tables.ts";
-import { packed } from "./values.ts";
+import { type Body, LandingHold, State, Writing } from "./state.ts";
+import { BODY, ENDED, LANDING, OF_BODY, PAGE, PAGE_PAST, PICTURE_TRY, READING, TABLES, UNIT } from "./tables.ts";
+import { accept, packed, refuse } from "./values.ts";
 
 /** A text as its row stands now. */
 export function textAt(state: State, body: Body): Body {
@@ -15,7 +15,8 @@ export function textAt(state: State, body: Body): Body {
   return now;
 }
 
-function dropFromIndex(w: Writing, rows: readonly Row[]): void {
+/** Tells the index of units that are gone. */
+export function dropFromIndex(w: Writing, rows: readonly Row[]): void {
   const units = rows.map(({ n }) => n as unknown as C.UnitNumber);
   for (let i = 0; i < units.length; i += BATCH) w.index.drop(w.theirs, w.document, units.slice(i, i + BATCH));
 }
@@ -55,17 +56,64 @@ export function clearLeftOver(w: Writing, landing: Body): void {
     else if (one.side === "waiting" && (unsound || !one.told)) dropText(w, one, w.state.told(w.document));
   }
 }
-/** Clears the text a document holds, and tells what was cited from it. */
+/** Clears the text a document holds, and tells what was cited from it. Nothing is kept of what its pictures were asked,
+ *  since the engine was given the same bytes. */
 export function clearHeld(w: Writing, body: Body): void {
   const { why, chain } = accountOf(w.state, body);
   if (why === null) {
     leavePast(w, body, body.reading, null);
     const before = { reading: body.reading, chain };
-    w.listener(w.theirs, { document: w.document, capture: body.capture, before, now: null, pages: null, pictures: [] });
+    const pictures = [...wordsRead(w.state, body).values()].map((read) => ({
+      place: read.unit.place,
+      before: read.chain,
+      now: null,
+    }));
+    w.listener(w.theirs, { document: w.document, capture: body.capture, before, now: null, pages: null, pictures });
     tellEnded(w, null, body.reading);
   }
   dropText(w, body);
+  w.run(sql`DELETE FROM ${PICTURE_TRY} WHERE document = ${w.document}`);
+  // A reading of some of its pages that gave no word yet goes with it, and what it tried.
+  w.run(
+    sql`DELETE FROM ${PAGE_PAST} WHERE reading IN (SELECT reading FROM ${READING.held} WHERE document = ${w.document} AND n IS NULL)`,
+  );
+  w.run(sql`DELETE FROM ${READING.held} WHERE document = ${w.document} AND n IS NULL`);
 }
+
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+// canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
+export const voidText: typeof C.voidText = (landing, tx, document) => {
+  const state = LandingHold.of(landing);
+  const w = new Writing(state, tx, document);
+  w.run(sql`DELETE FROM ${LANDING} WHERE document = ${document}`);
+  const bodies = state.bodiesOf(document);
+  for (const body of bodies) if (body.side === "held") clearHeld(w, body);
+  for (const body of bodies) if (body.side === "waiting") dropText(w, body);
+  // What was refused whole, or had given no word, was never named to the index.
+  if (bodies.length > 0 && state.index !== null) w.index.current(tx, document, null);
+};
+
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const forgetText: typeof C.forgetText = (text, tx, document, ground, by, hold) => {
+  const state = State.of(text);
+  const w = new Writing(state, tx, document);
+  const units = state
+    .bodiesOf(document)
+    .flatMap((body) => w.run(sql`SELECT n FROM ${UNIT[body.side]} WHERE body = ${body.body}`));
+  for (const table of TABLES) {
+    if (table.bundleColumn === null) continue;
+    const forgot = w.expunge(table, { document }, ground, by, hold);
+    if (forgot.ok || forgot.code === "nothing_to_expunge") continue;
+    if (forgot.code === "ground_incomplete") return refuse(forgot.code);
+    throw new Error(`text: a document was not forgotten (${forgot.code})`);
+  }
+  if (units.length > 0) {
+    dropFromIndex(w, units);
+    w.index.current(tx, document, null);
+  }
+  return accept(true);
+};
 
 /** Writes into a reading's account what only its text told, as that text goes: how whole it was, who read it, and each
  *  page as it was where the text that stays differs. */
@@ -77,9 +125,7 @@ export function leavePast(
   stays: Body | null,
   complete: C.ReadingPast["complete"] = completeOf(w.state, body),
 ): void {
-  w.run(
-    sql`UPDATE ${READING.held} SET complete = ${complete}, producers = ${packed(producersOf(w.state, body))} WHERE reading = ${reading}`,
-  );
+  leaveHead(w, body, reading, complete);
   const last = stays ?? { side: body.side, body: -1 };
   w.run(
     sql`INSERT OR REPLACE INTO ${PAGE_PAST} (reading, page, document, producers, chars, digest)
@@ -89,9 +135,31 @@ export function leavePast(
   );
 }
 
-/** Writes that a reading ended, or that a text was cleared. */
-export function tellEnded(w: Writing, reading: C.ReadingId | null, before: C.ReadingId | null): void {
+/** Writes into a reading's account what of its text whole only that text told. */
+export function leaveHead(
+  w: Writing,
+  body: Body,
+  reading: C.ReadingId,
+  complete = completeOf(w.state, body) as C.ReadingPast["complete"],
+): void {
   w.run(
-    sql`INSERT INTO ${ENDED} (position, document, reading, before, at) VALUES (${w.next("ended")}, ${w.document}, ${reading}, ${before}, ${w.at})`,
+    sql`UPDATE ${READING.held} SET complete = ${complete}, producers = ${packed(producersOf(w.state, body))} WHERE reading = ${reading}`,
+  );
+}
+/** The place of a reading after those a document has had. */
+export function nextOf(w: Writing): number {
+  const [row] = w.run(sql`SELECT coalesce(max(n), 0) + 1 AS n FROM ${READING.held} WHERE document = ${w.document}`);
+  return Number(row?.n);
+}
+
+/** Writes that a reading ended, that a text was cleared, or that a request for pictures ended, which `asked` is. */
+export function tellEnded(
+  w: Writing,
+  reading: C.ReadingId | null,
+  before: C.ReadingId | null,
+  asked: string | null = null,
+): void {
+  w.run(
+    sql`INSERT INTO ${ENDED} (position, document, reading, before, at, asked) VALUES (${w.next("ended")}, ${w.document}, ${reading}, ${before}, ${w.at}, ${asked})`,
   );
 }

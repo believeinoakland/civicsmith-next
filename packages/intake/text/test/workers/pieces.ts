@@ -1,6 +1,7 @@
 // Pieces of readings as the ladder of `found/reading` gives them, made by hand: a document of pages, whose words say
 // which page and which reading they are of, and one of paragraphs.
 import type { Unit } from "@civicsmith/found-formats";
+import type { Rect } from "@civicsmith/found-passages";
 import {
   composeChain,
   type FinishedReading,
@@ -46,6 +47,8 @@ export type PageMade = {
   readonly unread?: PageUnread;
   readonly by?: PageProducer;
   readonly kept?: true;
+  /** Where the page paints pictures beside its text, whose words nobody read. */
+  readonly pictures?: readonly Rect[];
 };
 const unitsOf = (page: number, { words = [] }: PageMade): Unit[] =>
   words.map((text, run) => ({
@@ -69,11 +72,19 @@ const recordOf = (page: number, made: PageMade): PageRecord => {
     chars: text.length,
     glyphs: text.replace(/\s/g, "").length,
     textSha256: text === "" ? null : digestOf(text),
-    marks: [],
+    marks: (made.pictures ?? []).map((rect) => ({
+      page,
+      reason: "image-unread",
+      font: null,
+      codes: "",
+      count: 1,
+      rect,
+      areaShare: null,
+    })),
     unread: made.unread ?? null,
     refusal: null,
-    pictures: [],
-    unreadPictures: 0,
+    pictures: made.pictures ?? [],
+    unreadPictures: (made.pictures ?? []).length,
     legible: null,
     partlyLegible: false,
   };
@@ -87,6 +98,13 @@ const ENGINE = {
   measuredBy: "none",
   calibration: null,
 } as const;
+function made(parts: Parameters<typeof composeChain>[0]): Chain {
+  const composed = composeChain(parts, null);
+  if (!composed.ok || composed.chain === null) throw new Error(`no chain: ${JSON.stringify(composed)}`);
+  return composed.chain;
+}
+/** The chain of a picture's words read by an engine. */
+export const PICTURE_CHAIN: Chain = made([{ ...ENGINE, pages: [0] }]);
 /** The chain of the pages read so far. */
 export function chainOf(pages: ReadonlyMap<number, PageMade>): Chain | null {
   const read = [...pages].filter(([, { words }]) => (words ?? []).length > 0);
@@ -103,9 +121,10 @@ export function chainOf(pages: ReadonlyMap<number, PageMade>): Chain | null {
   return composed.chain;
 }
 
-/** A reading of a document of pages as its ladder goes: `piece` gives the next piece, and `finished` the end. */
-export function reading(total: number) {
-  const so = new Map<number, PageMade>();
+/** A reading of a document of pages as its ladder goes: `piece` gives the next piece, and `finished` the end. One of
+ *  some pages alone is given those held. */
+export function reading(total: number, held: Readonly<Record<number, PageMade>> | null = null) {
+  const so = new Map(Object.entries(held ?? {}).map(([page, made]) => [Number(page), made]));
   let n = 0;
   const written = () => [...so.values()].reduce((sum, { words = [] }) => sum + words.length, 0);
   const counters = () => ({ written: written(), skipped: 0, owed: 0, failed: 0 });
@@ -127,7 +146,7 @@ export function reading(total: number) {
         counters: counters(),
         progress: { of: "pages", read: so.size, total },
         first:
-          n > 0
+          n > 0 || held !== null
             ? null
             : {
                 detection: { ok: true, format: "pdf", variant: null, by: "signature", declared: "agrees" } as never,
@@ -158,17 +177,20 @@ export function reading(total: number) {
           producers: [{ producer: MAIN, pages: pages.map(({ page }) => page) }],
           pages: pages.map(({ page, producers, chars, textSha256 }) => ({ page, producers, chars, textSha256 })),
         },
-        facts: {
-          container: "pdf",
-          pages: total,
-          pageBoxes: new Map([[0, [0, 0, 612, 792]]]),
-          paragraphs: null,
-          slides: null,
-          shapes: null,
-          tables: null,
-          sheets: null,
-          parts: null,
-        },
+        facts:
+          held === null
+            ? {
+                container: "pdf",
+                pages: total,
+                pageBoxes: new Map([[0, [0, 0, 612, 792]]]),
+                paragraphs: null,
+                slides: null,
+                shapes: null,
+                tables: null,
+                sheets: null,
+                parts: null,
+              }
+            : null,
         counters: counters(),
         words: { read: written(), total: written() },
         totals: null,
@@ -182,8 +204,6 @@ export function reading(total: number) {
 
 /** A piece of a document of paragraphs, from one to another, with how far into its bytes it read. */
 export function paragraphs(n: number, words: readonly string[], from: number, read: number): PieceGiven {
-  const made = composeChain([{ ...LAYER, tier: null, container: "docx", pages: [] }], null);
-  if (!made.ok || made.chain === null) throw new Error("no chain");
   const units = words.map(
     (text, i): Unit => ({
       seq: from + i,
@@ -205,7 +225,7 @@ export function paragraphs(n: number, words: readonly string[], from: number, re
       ...piece,
       n,
       units,
-      chain: made.chain,
+      chain: made([{ ...LAYER, tier: null, container: "docx", pages: [] }]),
       progress: { of: "bytes", read, total: 1000 },
       first: n === 0 && piece.first !== null ? { ...piece.first, pageCount: null } : null,
     },

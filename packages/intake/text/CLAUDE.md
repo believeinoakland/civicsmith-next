@@ -50,9 +50,15 @@ An item whose code isn't there is bound to `later` (`src/later.ts`), which throw
 - `declare.ts`, `tables.ts`, `readings.ts`: the declaration, the tables, and a reading for each table that travels.
 - `state.ts`: the handle, the hold and the slots; which text of a document is told; the writing of one call.
 - `held.ts`: the rows of one text, read back and written. `missing.ts`: what of it was not read.
-- `landing.ts`: a reading begun and landed. `ending.ts`: how it ends. `clearing.ts`: what goes. `start.ts`: the start and the registrations.
+- `gate.ts`: what may land now, and whether a landing goes on. `pieces.ts`: a batch of units as it lands, in whichever text.
+- `landing.ts`: a reading begun and landed, how each page stands, and what a search answers from. `ending.ts`: how it ends.
+- `inPlace.ts`: some pages read again in the text held, from their first words to their end. `carrying.ts`: what a text is given of the one whose place it takes.
+- `pictures.ts`: which pictures stand beside a text, and where; how the words of one land.
+- `clearing.ts`: what goes, and what is forgotten. `start.ts`: the start and the registrations. `readings.ts` has the rebuild too.
 
 What was read stands in two tables of one shape, since a table travels in a copy whole or not at all: `…_waiting` for a text still landing, and the other for the one its document holds. A text that ends well is moved. A change to one of a pair is made to both, with the columns in one order.
+
+Pages read again in place have no text of their own: their landing's text is the one held, which is of their reading from the first words on. What each page was before stands in `PAGE_PAST`, under the reading before, and the provenance of that one under `before` in `SAYS` until the later one ends. The chain of such a reading is composed here, page by page, and never taken from the ladder's end, since the listener was told of it as each page landed.
 
 A text that a new landing takes the place of is not taken away as that begins, since the index may not be told then. The next call that lands or ends does it (`clearLeftOver`).
 

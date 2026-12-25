@@ -70,9 +70,11 @@ import {
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  askHold,
   bindEveryScope,
   bindPackage,
   fileKey,
+  type HoldAnswer,
   openFiles,
   openStore,
   type PackageDeclaration,
@@ -81,6 +83,7 @@ import {
   parseStoreName,
   registerHoldCheck,
   type Transaction,
+  tombstones,
   transact,
 } from "@civicsmith/kernel-store";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
@@ -374,9 +377,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   value(registerUseReader(record, useReader(safety)));
 
+  const own = held(TEXT_PACKAGE);
   const { text, landing } = value(
     startText({
-      ...held(TEXT_PACKAGE),
+      ...own,
       capturing,
       withholding,
       safety,
@@ -408,8 +412,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         },
         current: (_, document, reading) => {
           const of = indexOf(document);
+          // What stands of the reading before is of the one named from here on.
+          if (reading !== null)
+            for (const [number, { unit, reading: was }] of of.units)
+              if (was === of.current) of.units.set(number, { unit, reading });
           of.current = reading;
-          if (reading === null) return;
         },
       }),
     );
@@ -517,6 +524,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     now,
     text,
     landing,
+    /** Runs the work with what the litigation hold's check answers of a document. */
+    holding: <T>(document: Id<string>, work: (hold: HoldAnswer) => T): Promise<T> =>
+      askHold(own.store, { form: "bundle", bundle: document }, work),
+    /** What stands in the place of the package's rows that were expunged. */
+    tombstones: () => tombstones(own.store, 0, 200).tombstones,
     here,
     changes,
     as,
@@ -528,13 +540,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     mend,
     pass,
     digestOf: (words: string): Sha256Hex => sha256(words),
-    /** What a search would find of a document: the words the index holds, by number, and the reading it answers from. */
+    /** What a search would find of a document: the words the index holds of the reading it answers from, by number. */
     searched: (document: Id<string>) => {
-      const { current, units } = indexOf(document);
+      const { current, units: held } = indexOf(document);
+      const units = [...held].filter(([, { reading }]) => reading === current);
       return {
         current,
-        words: [...units].sort(([a], [b]) => a - b).map(([, { unit }]) => unit.text),
-        numbers: [...units.keys()].sort((a, b) => a - b),
+        words: units.sort(([a], [b]) => a - b).map(([, { unit }]) => unit.text),
+        numbers: units.map(([number]) => number).sort((a, b) => a - b),
       };
     },
     indexed: (document: Id<string>) => [...indexOf(document).units.values()].map(({ unit }) => unit),

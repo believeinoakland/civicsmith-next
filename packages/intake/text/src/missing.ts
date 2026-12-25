@@ -1,8 +1,9 @@
 // What of a text was not read: the one function that says it, from what the landing kept of each page and part. Every
 // answer on how whole a text is, or a place in it, comes of what it lists.
-import { type PageRecord, unreadStands } from "@civicsmith/found-reading";
+import { type PageRecord, type Tier, unreadStands } from "@civicsmith/found-reading";
+import { tiersEvidenced } from "@civicsmith/found-text-chain";
 import type * as C from "../contract.ts";
-import { holdsUnits, type Missed, missedOf, pagesIn } from "./held.ts";
+import { accountOf, holdsUnits, type Missed, missedOf, type PageKept, pagesIn } from "./held.ts";
 import type { Body, State } from "./state.ts";
 
 /** The marks of a page that tell of its pictures, which are counted by `PageRecord.unreadPictures`, or by which every
@@ -48,6 +49,30 @@ export function* missingOfPage(record: PageRecord, half: boolean): Generator<C.U
       partlyLegible: record.partlyLegible,
       undecoded,
     };
+}
+
+/** How a page counts among what was skipped and what is owed (`Counters` of `found/reading`). */
+export function counted(page: PageKept | null): { readonly skipped: number; readonly owed: number } {
+  let [skipped, owed] = [0, 0];
+  if (page !== null)
+    for (const item of missingOfPage(page.record, page.half)) {
+      if (item.of === "page") item.owed ? (owed += 1) : (skipped += 1);
+      else if (item.of === "page_in_part") {
+        owed += item.unreadPictures;
+        if (item.picturesUndetermined) skipped += 1;
+      }
+    }
+  return { skipped, owed };
+}
+/** The highest tier that gave a text any words, `null` for none. */
+export function tierOf(state: State, body: Body): Tier | null {
+  let tier = 0;
+  for (const { record } of pagesIn(state, body))
+    if (record.glyphs > 0) for (const one of record.producers) tier = Math.max(tier, one.tier ?? 0);
+  const { chain } = accountOf(state, body);
+  if (tier === 0 && chain !== null && holdsUnits(state, body))
+    for (const one of tiersEvidenced(chain)) tier = Math.max(tier, one.tier ?? 0);
+  return tier === 0 ? null : (tier as Tier);
 }
 
 /** Everything a text lacks and all else its readers stated of it, in the document's order. `ending` is why the rest is

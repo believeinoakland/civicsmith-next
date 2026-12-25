@@ -7,6 +7,7 @@ import type {
   OcrLine,
   PageProducer,
   PageRecord,
+  PictureRead,
   ReadingProvenance,
   StatedWhy,
 } from "@civicsmith/found-reading";
@@ -16,7 +17,7 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import { type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { Body, State, Writing } from "./state.ts";
-import { BESIDE, LINES, MISSED, PAGE, READING, SAYS, UNIT } from "./tables.ts";
+import { BESIDE, LINES, MISSED, PAGE, PICTURE_TRY, READING, SAYS, UNIT } from "./tables.ts";
 import { packed, unpacked } from "./values.ts";
 
 /** The most units one batch lands, and one call hands the index. */
@@ -50,7 +51,8 @@ export function written(w: Writing, rows: readonly object[], statement: (json: s
 // ---- what is told of a text whole ----
 
 /** What `SAYS` keeps, by name. `finished` is what the ladder said at the end that nothing else holds; `provenance` is
- *  without its pages, which `PAGE` has. */
+ *  without its pages, which `PAGE` has; and `before` is that of the reading some pages of which are read again in
+ *  place, until that ends. */
 export type Says = {
   readonly profile: C.DocumentProfile;
   readonly encoding: C.ReadingHeld["encoding"];
@@ -58,6 +60,7 @@ export type Says = {
   readonly totals: C.ReadingHeld["totals"];
   readonly facts: C.CitedFacts["facts"];
   readonly provenance: ReadingProvenance;
+  readonly before: ReadingProvenance;
   readonly structureEnd: unknown;
   readonly structureRefused: unknown;
 };
@@ -140,6 +143,8 @@ export type UnitKept = {
   readonly anchor: Extent | null;
   readonly lineRows: readonly number[] | null;
   readonly words: number;
+  /** The request a picture's words came of (`PICTURE_TRY.n`), `null` for the document's own text. */
+  readonly tried: number | null;
 };
 export const writeUnits = (w: Writing, body: Body, units: readonly UnitKept[]): void =>
   written(
@@ -154,8 +159,8 @@ export const writeUnits = (w: Writing, body: Body, units: readonly UnitKept[]): 
       lineRows: jsonOrNull(unit.lineRows),
     })),
     (json) =>
-      sql`INSERT INTO ${UNIT[body.side]} (body, n, document, seq, at_seq, page, kind, spot, place, text, lead, numbers, hidden, level, cell, anchor, line_rows, words)
-        SELECT ${body.body}, value ->> 'n', ${body.document}, value ->> 'seq', value ->> 'atSeq', value ->> 'page', value ->> 'kind', value ->> 'spot', value ->> 'place', value ->> 'text', value ->> 'lead', value ->> 'numbers', value ->> 'hidden', value ->> 'level', value ->> 'cell', value ->> 'anchor', value ->> 'lineRows', value ->> 'words'
+      sql`INSERT INTO ${UNIT[body.side]} (body, n, document, seq, at_seq, page, kind, spot, place, text, lead, numbers, hidden, level, cell, anchor, line_rows, words, try)
+        SELECT ${body.body}, value ->> 'n', ${body.document}, value ->> 'seq', value ->> 'atSeq', value ->> 'page', value ->> 'kind', value ->> 'spot', value ->> 'place', value ->> 'text', value ->> 'lead', value ->> 'numbers', value ->> 'hidden', value ->> 'level', value ->> 'cell', value ->> 'anchor', value ->> 'lineRows', value ->> 'words', value ->> 'tried'
         FROM json_each(${json})`,
   );
 
@@ -176,6 +181,7 @@ export const unitOf = (row: Row): UnitKept =>
     anchor: readOrNull(row.anchor),
     lineRows: readOrNull(row.line_rows),
     words: row.words,
+    tried: row.try,
   }) as unknown as UnitKept;
 
 /** A unit as the index is given it. A picture's words are a machine's whatever the document's chain says, which no
@@ -225,6 +231,27 @@ const pageOf = (row: Row): PageKept => ({
   record: unpacked(String(row.record)) as PageRecord,
   digestChecked: row.digest_checked === null ? null : row.digest_checked === 1,
 });
+/** One page of a text, `null` where the text never came to it. */
+export function pageAt(state: State, body: Body, page: number): PageKept | null {
+  const [row] = state.rows(sql`SELECT * FROM ${PAGE[body.side]} WHERE body = ${body.body} AND page = ${page}`);
+  return row === undefined ? null : pageOf(row);
+}
+/** The pages a text has words of its own on. */
+export const pagesWithWords = (state: State, body: Body): readonly number[] =>
+  state
+    .rows(
+      sql`SELECT DISTINCT page FROM ${UNIT[body.side]} WHERE body = ${body.body} AND page IS NOT NULL AND at_seq = 0 ORDER BY page`,
+    )
+    .map(({ page }) => Number(page));
+/** How many units of its own a text has, and their words; or those of one page. */
+export function countUnits(state: State, body: Body, page: number | null): { units: number; words: number } {
+  const [row] = state.rows(
+    page === null
+      ? sql`SELECT count(*) AS units, coalesce(sum(words), 0) AS words FROM ${UNIT[body.side]} WHERE body = ${body.body} AND at_seq = 0`
+      : sql`SELECT count(*) AS units, coalesce(sum(words), 0) AS words FROM ${UNIT[body.side]} WHERE body = ${body.body} AND seq = ${page} AND at_seq = 0 AND page = ${page}`,
+  );
+  return { units: Number(row?.units), words: Number(row?.words) };
+}
 export function* pagesIn(state: State, body: Body): Generator<PageKept> {
   let after = -1;
   for (;;) {
@@ -262,8 +289,11 @@ export function producersOf(state: State, body: Body): readonly PageProducer[] {
   return [...new Set(each)].map((one) => unpacked(one) as PageProducer);
 }
 /** Who read what, as the ladder said it at the end; `null` for a reading that nobody finished. */
-export function provenanceOf(state: State, body: Body): ReadingProvenance | null {
-  const kept = says(state, body, "provenance");
+export function provenanceOf(
+  state: State,
+  body: Body,
+  kept: ReadingProvenance | null = says(state, body, "provenance"),
+): ReadingProvenance | null {
   if (kept === null || kept.pages === null) return kept;
   const pages = [...pagesIn(state, body)].map(({ record: { page, producers, chars, textSha256 } }) => ({
     page,
@@ -317,4 +347,30 @@ export function writeBeside(w: Writing, body: Body, lists: Readonly<Record<strin
         sql`INSERT INTO ${table} (body, list, n, document, item) SELECT ${body.body}, ${list}, value ->> 'n', ${body.document}, value ->> 'item' FROM json_each(${json})`,
     );
   }
+}
+
+// ---- the words of its pictures ----
+
+/** One request for a picture that ended: what the engine gave, without its words. */
+export type Tried = {
+  readonly n: number;
+  readonly spot: string;
+  readonly asked: C.ReadingAsked;
+  readonly read:
+    | Omit<Extract<PictureRead, { readonly ok: true }>, "text" | "lines">
+    | Extract<C.PictureGave["read"], { readonly ok: false }>;
+};
+/** The words held of a text's pictures, each with the chain it was read by, by the picture's place. */
+export type WordsRead = { readonly unit: UnitKept; readonly chain: Chain };
+export function wordsRead(state: State, body: Body): ReadonlyMap<string, WordsRead> {
+  const rows = state.rows(
+    sql`SELECT u.*, t.read AS tried_read FROM ${UNIT[body.side]} u JOIN ${PICTURE_TRY} t ON t.n = u.try WHERE u.body = ${body.body} AND u.at_seq > 0 ORDER BY u.seq, u.at_seq, u.n`,
+  );
+  return new Map(
+    rows.map((row) => {
+      const read = unpacked(String(row.tried_read)) as Tried["read"];
+      if (!read.ok) throw new Error("text: a picture's words came of a request that gave none");
+      return [String(row.spot), { unit: unitOf(row), chain: read.chain }];
+    }),
+  );
 }

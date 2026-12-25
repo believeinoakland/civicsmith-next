@@ -2,12 +2,10 @@
 // filled after it.
 import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import type * as C from "../contract.ts";
+import { forgetText } from "./clearing.ts";
 import { PACKAGE_NAME } from "./declare.ts";
-import { later } from "./later.ts";
 import { LandingHold, State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
-
-const forgetText = later<typeof C.forgetText>("forgetText");
 
 export const startText: typeof C.startText = (start) => {
   const state = new State(start);
@@ -33,5 +31,12 @@ export const registerReadingListener: typeof C.registerReadingListener = (text, 
   const state = State.of(text);
   if (state.listener !== null) return refuse("reading_listener_registered");
   state.listener = listener;
+  return accept(true);
+};
+
+export const registerRegisterFiles: typeof C.registerRegisterFiles = (text, holds) => {
+  const state = State.of(text);
+  if (state.registers !== null) return refuse("register_files_registered");
+  state.registers = holds;
   return accept(true);
 };

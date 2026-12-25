@@ -29,6 +29,7 @@
 //   a reading's account     its row in `READING`
 //   landing                 `n` is `null`
 //   current                 it is the reading of the text told, and has an `n`
+//   of pages, no word yet   it is the landing's, among those of the held, and its `n` is `null`
 //   past, or an attempt     any other with an `n`; an attempt has its `why`, as has one refused whole
 //
 //   a picture beside a text its rows
@@ -39,19 +40,34 @@
 // Which place answers each fact, and no other:
 //
 //   which text is told, and whether it may be given       `State.told`
-//   whether a landing goes on                             `landingOf` (`landing.ts`)
+//   whether a landing goes on                             `landingOf` (`gate.ts`)
 //   whether a document is a register's file               `State.isRegisterFile`
 //   what text is missing, and so how whole a text is      `missing.ts`
 //   whether a machine read a page's words                 `machineRead` (`held.ts`), from the chain
 //   how a landing would end                               `judgeEnd` (`ending.ts`), for `bodyText` and `endBody` alike
 //   which pages two texts differ on                       `pagesDiffer` (`ending.ts`)
+//   what a page was before it was read again in place     `PAGE_PAST`, of the reading before
+//   which pictures stand beside a text, and where         `picturesBeside` (`pictures.ts`)
 //   the order of a document's readings                    `READING.n`
 //   the numbers given                                     `NUMBERED` and `COUNT`
 
 import { documentFacts } from "@civicsmith/intake-capture";
 import { soundSince } from "@civicsmith/intake-file-safety";
 import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
-import { joinTransaction, type Row, read, run, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
+import {
+  type Actor,
+  type ExpungeGround,
+  expunge,
+  type HoldAnswer,
+  joinTransaction,
+  type Row,
+  read,
+  run,
+  type Statement,
+  sql,
+  type TableDeclaration,
+  type Transaction,
+} from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { BODY, COUNT, type Side } from "./tables.ts";
 import { must } from "./values.ts";
@@ -149,6 +165,10 @@ export class Writing {
   }
   run(statement: Statement): readonly Row[] {
     return must(run(this.tx, statement), "a statement");
+  }
+  /** Removes a table's rows of a document for good, leaving a tombstone. */
+  expunge(table: TableDeclaration, key: Row, ...act: [ExpungeGround, Actor, HoldAnswer]): ReturnType<typeof expunge> {
+    return expunge(this.tx, table, key, ...act);
   }
   get index(): C.TextIndex {
     if (this.state.index === null) throw new Error("text: no text index is registered");
