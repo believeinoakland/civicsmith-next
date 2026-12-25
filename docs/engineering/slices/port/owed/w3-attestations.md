@@ -24,4 +24,6 @@ What is owed, asked and held over a capture, the team's receipts and keys, the s
 - `intake/attestations` * -> none: each item promises what it did when it was passed on, `Attesting` is given already by everybody who takes it, and what is new asks nothing of anybody.
 - `intake/fetch` * -> none: what has gone was taken from `intake/attestations` by every user already, the start's two readers are out of `app/plane` and the worlds here, and what is new is for `intake/attestations` alone.
 - `intake/member-sign-ins` * -> none: three items more, for `intake/attestations` alone.
-- `intake/fetch` `keepBrowser`, `intake/capture` `captureAddress` and `cutPaidAddress`, `slice/case-preparation` `readyEvidence` -> none: their comments name the package that has each item now, and promise what they did.
+- `intake/fetch` `keepBrowser` -> none: its comment names the package that has the item now, and promises what it did.
+- `intake/capture` `captureAddress`, `cutPaidAddress` -> none: the same.
+- `slice/case-preparation` `readyEvidence` -> none: the same.
