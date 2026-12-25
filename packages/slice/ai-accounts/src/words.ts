@@ -50,3 +50,7 @@ export const recipient: Read<Catalog.Recipient> = record<Catalog.Recipient>({
   provider: id as Read<Catalog.AiProviderId>,
   host: id as Read<Catalog.AiProviderId>,
 });
+
+/** Whether what the list says of an AI or a plan ends it. */
+export const hasEnded = (standing: Catalog.ListedStanding["standing"]): boolean =>
+  standing === "lapsed" || standing === "retired";

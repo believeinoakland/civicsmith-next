@@ -1,53 +1,47 @@
 // Whose account pays for a step, by which AI, and with how much room. Everything is judged from the tables with nothing
 // awaited in between, so the room answered is held before another step can ask.
-import type { AiPart, Figure, PartResult } from "@civicsmith/found-ai-gate";
+import type { Figure, PartResult } from "@civicsmith/found-ai-gate";
 import type { PositionCode, ProjectId } from "@civicsmith/kernel-authority";
 import type { ForTeam } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
-import type * as C from "../contract.ts";
-import { wake } from "./access.ts";
-import { type Account, healthOf, lineOf, liveAccount, servedBy } from "./account.ts";
-import { isAsked, ruledOutOn, type ServingAi } from "./catalog.ts";
-import { type Days, daysFor, instantOf } from "./days.ts";
+import type * as C from "../../contract.ts";
+import { unitOf } from "../amounts.ts";
+import type { AccountToPay, KeptFromServing, WorkToPay } from "../between.ts";
+import { instantOf } from "../instants.ts";
+import { boundBy, type Decimal, decimal, isAbove, least, moneyOf, plain, ZERO } from "../money.ts";
+import { accept, refuse } from "../outcome.ts";
+import { isSession, keyOf, memberOf, ownerOf, placeIn, sameOwner } from "../owners.ts";
+import type { Put } from "../running.ts";
+import { flag, said, whole } from "../shapes.ts";
+import { ASKED_PARTS, ID_MAX, isAtGateway } from "../words.ts";
+import { type Days, daysFor } from "./days.ts";
 import { estimateFor, together, typicalCost } from "./estimates.ts";
-import { type Against, against, againstLoan, covers, freeLeft, isMeasurable, unitOf } from "./limits.ts";
-import { isLentFor, loanTo, settleLoans } from "./loans.ts";
-import { boundBy, type Decimal, decimal, isAbove, least, moneyOf, plain, ZERO } from "./money.ts";
-import { accept, refuse } from "./outcome.ts";
-import { isSession, keyOf, memberOf, namedTo, ownerOf, ownersNow, placeIn, placeOf, sameOwner } from "./owners.ts";
-import { sequenceFor } from "./ranking.ts";
-import { setting } from "./settings.ts";
-import { flag, said, whole } from "./shapes.ts";
-import type { AiState, Put } from "./state.ts";
-import { END_USER, TOLD, USE_HOLD } from "./tables.ts";
-import { ASKED_PARTS, ID_MAX, isAtGateway } from "./words.ts";
+import { type Against, against, againstFree, againstLoan, covers } from "./limits.ts";
+import { isAsked, onPlan, type ServingAi, servedBy } from "./serving.ts";
+import { namedTo, placeOf } from "./standing.ts";
+import type { UseState } from "./state.ts";
+import { END_USER, USE_HOLD } from "./tables.ts";
 
 /** How long a step's room is held where nothing ends it: longer than a step of several slow calls, and short enough
  *  that one cut short does not keep its room for long. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 const HOLD_MS = 30 * 60_000;
 
-/** A piece of work as an account is judged for it. */
-export type Work = {
-  /** Whose use it is counted as: the member whose act it is, or no one. */
-  readonly member: Actor | null;
+/** A piece of work as an account is judged for it. It is counted as the use of its `member`. */
+export type Work = WorkToPay & {
   /** The member told, whose own checks bind it; `null` where the paying account's owners stand for it. */
   readonly answers: Actor | null;
   readonly act: string;
-  readonly part: AiPart;
-  readonly use: C.AiUse;
-  readonly project: ProjectId | null;
-  /** Whether it is done with nobody there who asked for it. */
-  readonly isUnattended: boolean;
   readonly room: Omit<C.Room, "money">;
 };
 
 /** What judging needs, read once for the call. */
 type Bench = {
-  readonly state: AiState;
+  readonly state: UseState;
   readonly catalog: Catalog.CatalogNow;
   readonly days: Days;
 };
@@ -57,7 +51,7 @@ type Refusal<Code extends string = C.ChooseCode> = {
   readonly code: Code;
 } & C.ChooseDetail;
 
-type Serves = { readonly ok: true; readonly held: Account; readonly view: ServingAi; readonly room: C.Room };
+type Serves = { readonly ok: true; readonly pay: AccountToPay; readonly view: ServingAi; readonly room: C.Room };
 /** Why work goes on past an account that cannot serve it, where it does though it is the first. */
 type Passes = "limit" | "free_amount_used" | "no_credit" | "no_ai_offered" | "unattended_ruled_out";
 type Cannot = Refusal & { readonly passes: Passes | null };
@@ -72,37 +66,41 @@ const PASSED_AS: { readonly [C in NoRoom]: Passes | null } = {
 
 // ---- one account ----
 
-/** Judges one account for a piece of work: its own state first, then its AIs, then its provider, then its limits. */
+/** The code by which work is refused for what keeps an account from serving it. */
+const KEPT: { readonly [B in KeptFromServing["by"]]: C.ChooseCode } = {
+  off: "account_off",
+  stopped: "account_stopped",
+  not_connected: "not_connected",
+  warning_unaccepted: "warning_unaccepted",
+  use_switched_off: "use_switched_off",
+  unattended_ruled_out: "unattended_ruled_out",
+};
+
+/** Judges one account for a piece of work: what keeps it from serving first, then its AIs, then its provider, then its
+ *  limits. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
-export function judge(bench: Bench, held: Account, work: Work): Serves | Cannot {
+export function judge(bench: Bench, pay: AccountToPay, work: Work): Serves | Cannot {
   const { state, catalog } = bench;
+  const { account, owner } = pay.line;
   const cannot = (code: C.ChooseCode, detail: C.ChooseDetail = {}, passes: Cannot["passes"] = null): Cannot => ({
     ok: false,
     code,
-    account: held.account,
-    payer: held.owner,
+    account,
+    payer: owner,
     ...detail,
     passes,
   });
-  if (!held.isOn) return cannot("account_off");
-  // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
-  if (held.stop !== null) return cannot("account_stopped");
-  if (held.connection !== "held" && held.connection !== "not_needed") return cannot("not_connected");
-  if (!isWarningAccepted(catalog, held)) return cannot("warning_unaccepted");
-  if (!pays(held, work)) return cannot("use_switched_off");
-  if (work.isUnattended) {
-    const words = ruledOutOn(catalog, held);
-    if (words !== null)
-      return cannot("unattended_ruled_out", { ruledOut: [{ account: held.account, words }] }, "unattended_ruled_out");
-  }
+  const [kept] = pay.keptBy;
+  if (kept?.by === "unattended_ruled_out")
+    return cannot(kept.by, { ruledOut: [{ account, words: kept.words }] }, "unattended_ruled_out");
+  if (kept !== undefined) return cannot(KEPT[kept.by]);
 
-  const served = servedBy(catalog, held).map((view) => ({
+  const served = servedBy(catalog, pay).map((view) => ({
     view,
-    why: catalog.offered(view.ai, held, { part: work.part, project: work.project, member: work.answers }),
+    why: catalog.offered(view.ai, onPlan(pay), { part: work.part, project: work.project, member: work.answers }),
   }));
   const offered = served.flatMap(({ view, why }) => (why.length === 0 && isAsked(view) ? [view] : []));
-  const prefers =
-    work.member === null ? null : setting(state, { kind: "member", member: work.member }, "prefers")?.value;
+  const prefers = work.member === null ? null : state.accounts.prefers(work.member);
   // canon:62q7rj — Your AI
   const view = offered.find((one) => one.ai === prefers) ?? offered[0];
   if (view === undefined)
@@ -112,33 +110,21 @@ export function judge(bench: Bench, held: Account, work: Work): Serves | Cannot 
       "no_ai_offered",
     );
 
-  const health = healthOf(held, state.nowMs());
+  const { health } = pay;
   // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
   if (health.state === "down") return cannot("provider_down");
   if (health.state === "no_credit") return cannot("no_credit", {}, "no_credit");
   if (health.state === "at_provider_limit") return cannot("limit_reached", { until: health.until }, "limit");
 
-  const room = roomFor(bench, held, view, work);
-  return "code" in room ? cannot(room.code, room.detail, PASSED_AS[room.code]) : { ok: true, held, view, room };
-}
-
-// canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted
-export function isWarningAccepted(catalog: Catalog.CatalogNow, held: Account): boolean {
-  const warning = catalog.plan(held.plan)?.trainsOnContent ?? null;
-  return warning === null || warning.version === held.warning?.version;
-}
-
-/** Whether an account pays for a use: for both the part and, where nobody asked at that moment, that use. */
-function pays(held: Account, { part, use }: Work): boolean {
-  if (part === "explore" || use === "explore" || use === "connection_test") return true;
-  return held.uses[part] && held.uses[use];
+  const room = roomFor(bench, pay, view, work);
+  return "code" in room ? cannot(room.code, room.detail, PASSED_AS[room.code]) : { ok: true, pay, view, room };
 }
 
 /** The room a step may take within what the limits that stop leave, or which limit leaves none. */
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
 export function roomFor(
   { state, catalog, days }: Bench,
-  held: Account,
+  { line: { account, plan }, limits, loan, free: given }: AccountToPay,
   view: ServingAi,
   work: Work,
 ): C.Room | { readonly code: NoRoom; readonly detail: C.ChooseDetail } {
@@ -148,48 +134,53 @@ export function roomFor(
   let taken: C.ChooseDetail | null = null;
   /** The money a step may take where so much is left, or less if another limit has said so. */
   const holdTo = (free: Decimal, currency: string): void => {
-    const wants = most ?? typicalCost(state, catalog, view, held.plan, work.part, currency);
+    const wants = most ?? typicalCost(state, catalog, view, plan, work.part, currency);
     const part = wants === null ? free : least(decimal(wants.amount), free);
     money = moneyOf(money === null ? part : least(decimal(money.amount), part), currency);
   };
-  const given = freeLeft(state, catalog, held);
-  if (given !== null) {
-    const { isReached, free, currency, until } = given;
-    if (!isMeasurable(catalog, held, { currency })) return { code: "money_not_measurable", detail: {} };
+  // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+  if (given !== null && !given.goesPast) {
+    if (!given.measurable) return { code: "money_not_measurable", detail: {} };
+    const { isReached, free, until } = againstFree(state, plan, given.most);
     if (isReached) return { code: "free_amount_used", detail: { until } };
     if (!isAbove(free, ZERO)) taken = { until };
-    holdTo(free, currency);
+    holdTo(free, given.most.currency);
   }
   type Binds = {
     readonly limit: NonNullable<C.ChooseDetail["limit"]>;
     readonly amount: C.Amount;
+    readonly measurable: boolean;
     readonly stands: () => Against;
   };
-  const binding = held.limits
+  const binding = limits
     .filter((limit) => limit.does === "stop" && covers(limit, work.use))
     // A limit on each member's use says nothing of work that is no member's.
     .filter((limit) => limit.counts === "everyone" || work.member !== null)
     .map(
-      ({ covers: what, counts, per, ...limit }): Binds => ({
-        limit: { covers: what, counts, per },
+      ({ measurable, ...limit }): Binds => ({
+        limit: { covers: limit.covers, counts: limit.counts, per: limit.per },
         amount: limit.amount,
-        stands: () => against(state, held, { covers: what, counts, per, ...limit }, days, work.member),
+        measurable,
+        stands: () => against(state, account, limit, days, work.member),
       }),
     );
   // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
-  const loan = isLentFor(held, work) && work.project !== null ? loanTo(state, held, work.project) : null;
-  if (loan !== null)
+  if (loan !== null && work.project !== null) {
+    const { limit, measurable, lender } = loan;
+    const lent = { project: work.project, limit, lender };
     binding.push({
-      limit: { covers: "all", counts: "everyone", per: loan.limit.per },
-      amount: loan.limit.amount,
-      stands: () => againstLoan(state, held, loan, days),
+      limit: { covers: "all", counts: "everyone", per: limit.per },
+      amount: limit.amount,
+      measurable,
+      stands: () => againstLoan(state, account, lent, days),
     });
-  for (const { limit, amount, stands } of binding) {
+  }
+  for (const { limit, amount, measurable, stands } of binding) {
     const detail: C.ChooseDetail = { limit };
-    const unit = unitOf(amount);
-    if (!isMeasurable(catalog, held, unit)) return { code: "money_not_measurable", detail };
+    if (!measurable) return { code: "money_not_measurable", detail };
     const { isReached, free } = stands();
     if (isReached) return { code: "limit_reached", detail };
+    const unit = unitOf(amount);
     if (unit === "tokens") tokens = Math.min(tokens, Math.floor(Number(plain(free))));
     else if (unit === "calls") calls = Math.min(calls, Number(plain(free)));
     else holdTo(free, unit.currency);
@@ -201,24 +192,11 @@ export function roomFor(
 // ---- whose account ----
 
 /** Who was given the act's latest step, where it had one. */
-function stepBefore(state: AiState, act: string): Pick<Account, "account" | "owner"> | null {
+function stepBefore(state: UseState, act: string): Pick<C.AccountLine, "account" | "owner"> | null {
   const row = state.row(
     sql`SELECT account, owner FROM ${USE_HOLD} WHERE act = ${act} ORDER BY made_ms DESC, rowid DESC LIMIT 1`,
   );
   return row === null ? null : { account: row.account as C.AiAccountId, owner: ownerOf(String(row.owner)) };
-}
-
-/** Whether a recipient may be sent the work: the member it is for was told of it, or, for work of no one member's, one
- *  of the paying account's owners. */
-// canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
-export function isTold(state: AiState, { answers }: Work, payer: C.AccountOwner, to: Catalog.Recipient): boolean {
-  const who = answers === null ? ownersNow(state, payer) : [answers];
-  return who.some(
-    (member) =>
-      state.row(
-        sql`SELECT 1 AS held FROM ${TOLD} WHERE member = ${member} AND provider = ${to.provider} AND host = ${to.host}`,
-      ) !== null,
-  );
 }
 
 /** What ends the search wherever along the accounts it is met. */
@@ -226,7 +204,7 @@ const ENDS: ReadonlySet<C.ChooseCode> = new Set(["use_switched_off", "provider_d
 
 type Decided = Serves & { readonly movedFrom: C.Chosen["movedFrom"] };
 type Along = {
-  readonly list: readonly Account[];
+  readonly list: readonly AccountToPay[];
   readonly passed: ReadonlyMap<string, Passes>;
   /** Those among the accounts met whose provider rules the work out, with its words. */
   readonly ruledOut: RuledOut;
@@ -241,15 +219,15 @@ type Asked = { readonly agreed: readonly C.AccountOwner[]; readonly instead: C.A
  *  room steps under way hold, which waits. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 function along(bench: Bench, work: Work): Along {
-  const list = sequenceFor(bench.state, work);
+  const list = bench.state.accounts.mayPay(work);
   const passed = new Map<string, Passes>();
   const ruledOut: RuledOut[number][] = [];
   let first: Cannot | null = null;
-  for (const held of list) {
-    const judged = judge(bench, held, work);
+  for (const pay of list) {
+    const judged = judge(bench, pay, work);
     if (judged.ok) return { list, passed, ruledOut, end: judged };
     ruledOut.push(...(judged.ruledOut ?? []));
-    if (judged.passes !== null) passed.set(held.account, judged.passes);
+    if (judged.passes !== null) passed.set(pay.line.account, judged.passes);
     else if (first === null || ENDS.has(judged.code)) return { list, passed, ruledOut, end: judged };
     first ??= judged;
   }
@@ -284,19 +262,20 @@ function decideAmong(
     serves = end;
   } else {
     const down = !end.ok && end.code === "provider_down" ? end.account : undefined;
-    const picked = down === undefined || down === instead ? undefined : list.find((held) => held.account === instead);
+    const picked =
+      down === undefined || down === instead ? undefined : list.find(({ line }) => line.account === instead);
     if (picked === undefined) return { ok: false, code: "pick_not_open" };
     const judged = judge(bench, picked, work);
     if (!judged.ok) return withoutPasses(judged);
     serves = judged;
   }
 
-  const { held, view } = serves;
-  const before = stepBefore(state, work.act);
+  const { pay, view } = serves;
+  const { account, owner, plan } = pay.line;
   // Who paid for the act so far, or who pays first where nothing of it was done yet.
-  const from = before ?? first;
+  const from = stepBefore(state, work.act) ?? first.line;
   // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
-  if (!sameOwner(held.owner, from.owner) && !agreed.some((owner) => sameOwner(owner, held.owner))) {
+  if (!sameOwner(owner, from.owner) && !agreed.some((one) => sameOwner(one, owner))) {
     // canon:m8v6tg — A refusal never names a project the caller cannot see
     const payer = namedTo(state, work.member, from.owner);
     return {
@@ -304,37 +283,26 @@ function decideAmong(
       code: "payer_not_agreed",
       account: from.account,
       ...(payer === null ? {} : { payer }),
-      next: {
-        account: held.account,
-        payer: held.owner,
-        adds: estimateFor(state, catalog, view, held.plan, work.part),
-      },
+      next: { account, payer: owner, adds: estimateFor(state, catalog, view, plan, work.part) },
     };
   }
-  if (!isTold(state, work, held.owner, view.recipient))
-    return {
-      ok: false,
-      code: "recipient_not_told",
-      account: held.account,
-      payer: held.owner,
-      recipient: view.recipient,
-    };
+  // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
+  if (!state.accounts.told(work.answers, owner, view.recipient))
+    return { ok: false, code: "recipient_not_told", account, payer: owner, recipient: view.recipient };
   return {
     ...serves,
     movedFrom:
-      from.account === held.account
+      from.account === account
         ? null
         : {
             account: from.account,
-            why: passed.get(from.account) ?? (isDown(state, from.account) ? "down" : "changed"),
+            why: passed.get(from.account) ?? (isDown(state, from.account, work) ? "down" : "changed"),
           },
   };
 }
 
-function isDown(state: AiState, account: C.AiAccountId): boolean {
-  const held = liveAccount(state, account);
-  return held !== null && healthOf(held, state.nowMs()).state === "down";
-}
+const isDown = (state: UseState, account: C.AiAccountId, work: Work): boolean =>
+  state.accounts.forWork(account, work)?.health.state === "down";
 
 function withoutPasses({ passes: _, ...refusal }: Cannot): Refusal {
   return refusal;
@@ -349,9 +317,9 @@ function workOf(ctx: CallContext, asked: C.UseAsked): Work | null {
   if (!isPart || (use !== part && use !== "standing" && use !== "suggestion" && use !== "reply")) return null;
   if (!isRoom(room) || said(ID_MAX)(act) === undefined || flag(asked.present) === undefined) return null;
   const member = asked.for === ("team" satisfies ForTeam) ? null : asked.for;
-  const isUnattended = use === "standing" || !isAttended(ctx, asked.present);
+  const unattended = use === "standing" || !isAttended(ctx, asked.present);
   const upTo = { tokens: room.tokens, calls: room.calls };
-  return { member, answers: member, act, part, use, project, isUnattended, room: upTo };
+  return { member, answers: member, act, part, use, project, unattended, room: upTo };
 }
 
 /** Whether a call has a person there behind it, by its caller's word. The scheduler's has none, whatever is said. */
@@ -364,8 +332,8 @@ export const isRoom = (room: Omit<C.Room, "money">): boolean =>
  *  list. Whatever is judged is read after it, in one go. */
 type Ready = { readonly place: Outcome<unknown, PositionCode>; readonly days: Days };
 
-export async function ready(state: AiState, ctx: CallContext, work: Pick<Work, "project" | "member">): Promise<Ready> {
-  await settleLoans(state);
+export async function ready(state: UseState, ctx: CallContext, work: Pick<Work, "project" | "member">): Promise<Ready> {
+  await state.accounts.ready();
   const place = await placeFor(state, ctx, work);
   const days = await daysFor(state, ctx);
   await state.catalog.ready();
@@ -373,7 +341,7 @@ export async function ready(state: AiState, ctx: CallContext, work: Pick<Work, "
 }
 
 async function placeFor(
-  state: AiState,
+  state: UseState,
   ctx: CallContext,
   { project, member }: Pick<Work, "project" | "member">,
 ): Promise<Outcome<unknown, PositionCode>> {
@@ -391,7 +359,7 @@ async function placeFor(
 // canon:50n2r8 — Keep-away binds every account
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 // canon:m8v6tg — A refusal never names a project the caller cannot see
-export function barred(state: AiState, ctx: CallContext, work: Work, { place }: Ready): Refusal | null {
+export function barred(state: UseState, ctx: CallContext, work: Work, { place }: Ready): Refusal | null {
   const no = (code: C.ChooseCode): Refusal => ({ ok: false, code });
   const kept = state.keptNow();
   if (kept === null) return no("keep_away_unreadable");
@@ -403,21 +371,17 @@ export function barred(state: AiState, ctx: CallContext, work: Work, { place }: 
   if (!place.ok) return no(place.code);
   if (project !== null && kept.projects.includes(project)) return no("project_kept_away");
   // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-  if (work.use === "suggestion" && (member === null || !wantsSuggestions(state, member))) return no("suggestions_off");
+  if (work.use === "suggestion" && (member === null || !state.given.suggests(member))) return no("suggestions_off");
   return null;
 }
 
-// canon:1kt4pe — Choose what your account pays for, and whether the assistant may suggest things without being asked
-export const wantsSuggestions = (state: AiState, member: Actor): boolean =>
-  setting(state, { kind: "member", member }, "suggestions")?.value === true;
-
-export const benchOf = (state: AiState, days: Days): Bench => ({ state, catalog: state.catalog.now(), days });
+export const benchOf = (state: UseState, days: Days): Bench => ({ state, catalog: state.catalog.now(), days });
 
 // ---- holding ----
 
 /** The name a member goes by with a provider, drawn when it is first needed. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
-function endUser(state: AiState, put: Put, member: Actor | null, provider: Catalog.AiProviderId): C.EndUserId | null {
+function endUser(state: UseState, put: Put, member: Actor | null, provider: Catalog.AiProviderId): C.EndUserId | null {
   if (member === null) return null;
   const row = state.row(sql`SELECT name FROM ${END_USER} WHERE member = ${member} AND provider = ${provider}`);
   if (row !== null) return row.name as C.EndUserId;
@@ -427,13 +391,16 @@ function endUser(state: AiState, put: Put, member: Actor | null, provider: Catal
 }
 
 /** The door a call under an account's key goes by, or `null` where the gateway adds none or the list names none. */
-const doorOf = (catalog: Catalog.CatalogNow, { plan, way }: Account): C.Chosen["door"] =>
-  isAtGateway(way) ? (catalog.plan(plan)?.keyDoor ?? null) : null;
+const doorOf = (catalog: Catalog.CatalogNow, { line, way }: AccountToPay): C.Chosen["door"] =>
+  isAtGateway(way) ? (catalog.plan(line.plan)?.keyDoor ?? null) : null;
 
 /** What a step was given to ask its AI by, as its hold keeps it: once the account asks it otherwise, what the account
  *  presents no longer fits what the step would send. */
-export const askedAs = (catalog: Catalog.CatalogNow, held: Account, form: Catalog.AskedAi["form"]): string | null =>
-  form === null ? null : JSON.stringify([form.adapter.name, doorOf(catalog, held)]);
+export const askedAs = (
+  catalog: Catalog.CatalogNow,
+  pay: AccountToPay,
+  form: Catalog.AskedAi["form"],
+): string | null => (form === null ? null : JSON.stringify([form.adapter.name, doorOf(catalog, pay)]));
 
 /** How often an AI raised what was not there, from how often what it raised was: the same counts seen from the other
  *  side, and the interval turned with them. */
@@ -452,38 +419,39 @@ export function hold(
   { state, catalog }: Bench,
   ctx: CallContext,
   work: Work,
-  { held, view, room }: Serves,
+  { pay, view, room }: Serves,
   movedFrom: C.Chosen["movedFrom"],
   also: (put: Put) => void = () => undefined,
 ): C.Chosen {
   const id = state.draw("hold") as C.UseHoldId;
+  const { account, owner, plan } = pay.line;
   const found = view.form.parts[work.part];
   const now = state.nowMs();
-  const prices = catalog.plan(held.plan)?.money === "none" ? null : view.prices;
+  const prices = catalog.plan(plan)?.money === "none" ? null : view.prices;
   // Kept whether or not a limit in money stands now, for one set later counts what this step's calls leave unstated.
   const money =
     room.money ??
     boundBy(prices, "most", room.tokens, room.calls) ??
-    typicalCost(state, catalog, view, held.plan, work.part, null);
+    typicalCost(state, catalog, view, plan, work.part, null);
   const user = state.write(ctx.caller, (put) => {
     put(
       sql`INSERT INTO ${USE_HOLD} (hold, account, owner, member, made_by, act, part, use, project, ai, plan, names, prices, made_ms, lapses_ms, tokens, calls, money, currency, unattended, asked_by)
-        VALUES (${id}, ${held.account}, ${keyOf(held.owner)}, ${work.member}, ${ctx.caller}, ${work.act}, ${work.part}, ${work.use}, ${work.project}, ${view.ai}, ${held.plan},
-          ${JSON.stringify([view.model, ...view.answersAs])}, ${prices === null ? null : JSON.stringify(prices)}, ${now}, ${now + HOLD_MS}, ${room.tokens}, ${room.calls}, ${money?.amount ?? null}, ${money?.currency ?? null}, ${work.isUnattended ? 1 : 0}, ${askedAs(catalog, held, view.form)})`,
+        VALUES (${id}, ${account}, ${keyOf(owner)}, ${work.member}, ${ctx.caller}, ${work.act}, ${work.part}, ${work.use}, ${work.project}, ${view.ai}, ${plan},
+          ${JSON.stringify([view.model, ...view.answersAs])}, ${prices === null ? null : JSON.stringify(prices)}, ${now}, ${now + HOLD_MS}, ${room.tokens}, ${room.calls}, ${money?.amount ?? null}, ${money?.currency ?? null}, ${work.unattended ? 1 : 0}, ${askedAs(catalog, pay, view.form)})`,
     );
     also(put);
     return endUser(state, put, work.member ?? work.answers, view.recipient.provider);
   });
   return {
     hold: id,
-    account: held.account,
-    payer: held.owner,
+    account,
+    payer: owner,
     ai: view.ai,
     aiName: view.name,
     model: view.model,
     adapter: view.form.adapter,
     address: view.address,
-    door: doorOf(catalog, held),
+    door: doorOf(catalog, pay),
     recipient: view.recipient,
     endUser: user,
     partLimits: found.limits,
@@ -496,15 +464,15 @@ export function hold(
 
 /** Has the alarm set where a step was held in a project, whose name the upkeep takes out once the project is purged. */
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
-export async function wakeFor(state: AiState, project: ProjectId | null): Promise<void> {
-  if (project !== null) await wake(state);
+export async function wakeFor(state: UseState, project: ProjectId | null): Promise<void> {
+  if (project !== null) await arm(state.given.scheduler);
 }
 
 // ---- what the seam asks ----
 
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
 export async function choose(
-  state: AiState,
+  state: UseState,
   ctx: CallContext,
   asked: C.UseAsked,
 ): Promise<Outcome<C.Chosen, C.ChooseCode, C.ChooseDetail>> {
@@ -522,7 +490,7 @@ export async function choose(
 }
 
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
-export async function others(state: AiState, ctx: CallContext, asked: C.UseAsked) {
+export async function others(state: UseState, ctx: CallContext, asked: C.UseAsked) {
   const work = workOf(ctx, asked);
   if (work === null) return [];
   const waited = await ready(state, ctx, work);
@@ -531,17 +499,18 @@ export async function others(state: AiState, ctx: CallContext, asked: C.UseAsked
   const { list, end } = along(bench, work);
   if (end === null || end.ok || end.code !== "provider_down" || end.account === undefined) return [];
   const down = end.account;
-  return list.flatMap((held) => {
-    if (held.account === down) return [];
-    const judged = judge(bench, held, work);
+  return list.flatMap((pay) => {
+    const { line } = pay;
+    if (line.account === down) return [];
+    const judged = judge(bench, pay, work);
     if (!judged.ok) return [];
-    const { view } = judged;
+    const { ai, recipient } = judged.view;
     return [
       {
-        account: lineOf(bench.catalog, held),
-        ai: view.ai,
-        adds: estimateFor(state, bench.catalog, view, held.plan, work.part),
-        recipientToTell: isTold(state, work, held.owner, view.recipient) ? null : view.recipient,
+        account: line,
+        ai,
+        adds: estimateFor(state, bench.catalog, judged.view, line.plan, work.part),
+        recipientToTell: state.accounts.told(work.answers, line.owner, recipient) ? null : recipient,
       },
     ];
   });
@@ -550,7 +519,7 @@ export async function others(state: AiState, ctx: CallContext, asked: C.UseAsked
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 // canon:agmh6r — One act may start several AI steps under one estimate, each within the limits
 export async function estimate(
-  state: AiState,
+  state: UseState,
   ctx: CallContext,
   steps: readonly { readonly asked: C.UseAsked; readonly times: number }[],
 ): Promise<C.ActEstimate> {
@@ -571,7 +540,7 @@ export async function estimate(
       notServed.push(ruledOut === undefined ? { step, code } : { step, code, ruledOut });
       continue;
     }
-    const one = estimateFor(state, bench.catalog, decided.view, decided.held.plan, work.part);
+    const one = estimateFor(state, bench.catalog, decided.view, decided.pay.line.plan, work.part);
     if (one.known) known.push({ estimate: one, times });
     else notEstimated.push(step);
   }

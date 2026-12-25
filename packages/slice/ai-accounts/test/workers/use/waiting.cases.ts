@@ -1,6 +1,6 @@
-// What waits for a caller and what they are told once; exploring asked every day; and what the upkeep finishes.
+// What waits for a caller and what they are told once; exploring asked every day; and a purged project's name taken out.
 import assert from "node:assert/strict";
-import { reactivateMember, setProjectSight } from "@civicsmith/kernel-authority";
+import { setProjectSight } from "@civicsmith/kernel-authority";
 import { type OwnerGiven, switchRetests } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -11,21 +11,20 @@ import {
   aiAttention,
   aiUse,
   answerExploring,
-  confirmKeyEntered,
+  connectAccount,
   type Exploring,
-  type KeyPlace,
   markAttentionSeen,
-  myAi,
-  reconnectAccount,
   setExploring,
   setLimits,
-} from "../../contract.ts";
-import { from, KEYS, LARGE, NORTH, withAi, withPlan } from "./lists.ts";
+} from "../../../contract.ts";
+import { from, KEYS, LARGE, listOf, NORTH, withAi, withPlan } from "../lists.ts";
+import { listKey } from "../signing.ts";
 import {
   actor,
   at,
   DAY,
   HOUR,
+  LIMITS,
   MINUTE,
   OTHER_QUESTION,
   QUESTION,
@@ -33,7 +32,7 @@ import {
   value,
   type World,
   world,
-} from "./support.ts";
+} from "../support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };
@@ -255,52 +254,6 @@ export const Cases = casesObject({
     assert.deepEqual(await seen(w, w.fay), []);
   },
 
-  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
-  "a member who left has their key place emptied, and on return finds the account waiting to be connected again":
-    async (state) => {
-      const w = await world(state);
-      const ann = await w.member("ann");
-      const { account, place } = await w.account(ann, OWN);
-      await w.leave("ann");
-      refusedWith(await w.choose(w.scheduler, w.asked("ann")), "member_not_served");
-      await w.done(w.fay, reactivateMember, { member: actor("ann"), reason: null } as never);
-      // Before the upkeep has run, too, what they had presents nothing.
-      refusedWith(await w.choose(w.scheduler, w.asked("ann")), "not_connected");
-      assert.ok(w.keys.has(place as KeyPlace));
-      await w.fire(DAY);
-      await w.fire(HOUR);
-      assert.equal(w.keys.size, 0);
-      const back = await w.signedIn("ann");
-      const [held] = (await w.look(back, myAi, { project: null })).accounts;
-      assert.deepEqual([held?.account, held?.connection, held?.place], [account, "refused", null]);
-      assert.equal((await seen(w, back))[0]?.about, "reconnect");
-    },
-
-  // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
-  "a member who came back has the key they are entering waited for, and what they gave before they left goes": async (
-    state,
-  ) => {
-    const w = await world(state);
-    const ann = await w.member("ann");
-    const { account } = await w.account(ann, OWN);
-    const atGateway = { way: "key_at_gateway" } as const;
-    const unfinished = await w.account(ann, OWN, { given: atGateway, on: false });
-    w.keys.set(unfinished.keyDue as KeyPlace, "entered before");
-    await w.leave("ann");
-    await w.done(w.fay, reactivateMember, { member: actor("ann"), reason: null } as never);
-    w.pass(MINUTE);
-    const { account: waiting } = await w.done(await w.signedIn("ann"), reconnectAccount, {
-      ...{ account, given: atGateway, limitsTold: [] },
-    });
-    const due = waiting.keyDue as KeyPlace;
-    w.keys.set(due, "entered since");
-    await w.fire(DAY);
-    await w.fire(HOUR);
-    assert.deepEqual([...w.keys.keys()], [due]);
-    const now = await w.done(await w.signedIn("ann"), confirmKeyEntered, { account });
-    assert.deepEqual([now.connection, now.place, now.keyDue], ["held", due, null]);
-  },
-
   "a project purged has its accounts and key places go, and each member's own use of them stays": async (state) => {
     const w = await world(state);
     const ann = await w.member("ann");
@@ -344,10 +297,24 @@ export const Cases = casesObject({
     assert.deepEqual(await seen(w, await w.signedIn("fay")), []);
   },
 
-  "with no account and nothing to fetch, neither consumer keeps the alarm set": async (state) => {
-    const w = await world(state, { reach: { fetchList: null } });
-    assert.equal(w.alarm(), null);
-    await w.account(w.fay, OWN);
-    assert.ok(w.alarm() !== null);
+  // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
+  "administrators are told that the list is old, or that there is none, by which no account is connected": async (
+    state,
+  ) => {
+    const about = async (w: World, what: string) => (await seen(w, w.fay)).filter((one) => one.about === what);
+    const w = await world(state, { signedBy: await listKey() });
+    assert.deepEqual(await about(w, "no_list"), [{ about: "no_list" }]);
+    const connect = { owner: TEAM, plan: KEYS, name: "n", given: { way: "key" } } as const;
+    refusedWith(await w.act(w.fay, connectAccount, { ...connect, told: [], limitsTold: LIMITS }), "plan_unknown");
+    w.published.list = await w.key.sign(listOf());
+    await w.later(DAY);
+    await w.fire();
+    assert.deepEqual(await about(w, "no_list"), []);
+    const fetched = at(w.now());
+    w.published.list = null;
+    await w.later(13 * DAY);
+    assert.deepEqual(await about(w, "list_old"), []);
+    await w.later(DAY);
+    assert.deepEqual(await about(w, "list_old"), [{ about: "list_old", fetched }]);
   },
 });

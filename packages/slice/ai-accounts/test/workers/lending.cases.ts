@@ -5,10 +5,8 @@ import { type OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AiAccountId,
-  agreeToRecipient,
   aiAttention,
   aiChanges,
-  aiUse,
   beginSignIn,
   confirmKeyEntered,
   endLoan,
@@ -19,21 +17,18 @@ import {
   myAi,
   openingStatement,
   orderAccounts,
-  ownersAi,
   rankAccounts,
   reconnectAccount,
   removeAccount,
   type SignInShown,
   setLimits,
   switchAccount,
-  type UseAsked,
 } from "../../contract.ts";
+import { calls, lent } from "./lent.ts";
 import {
   BUILT_IN,
   byProgram,
   CLOUD,
-  dollars,
-  from,
   KEYED,
   KEYS,
   LARGE,
@@ -48,26 +43,6 @@ import {
 import { actor, at, DAY, LIMITS, refusedWith, value, type World, world } from "./support.ts";
 
 const OWN: OwnerGiven = { kind: "own" };
-const calls = (most: number, per: LoanLimit["per"] = "day"): LoanLimit => ({ per, amount: { in: "calls", most } });
-
-/** The harbor project, which ann owns and bob and cyd joined, with bob's account lent to it. */
-async function lent(state: DurableObjectState, limit: LoanLimit = calls(2), list: object = listOf()) {
-  const w = await world(state, { list });
-  const [ann, bob, cyd] = [await w.member("ann"), await w.member("bob"), await w.member("cyd")];
-  const project = await w.project(ann, "The Harbor");
-  await w.join(project, ann, "bob", bob);
-  await w.join(project, ann, "cyd", cyd);
-  for (const session of [ann, cyd]) await w.done(session, agreeToRecipient, NORTH);
-  const { account } = await w.account(bob, OWN, { name: "Bob's key" });
-  const lend = (change: object = {}, session = bob) =>
-    w.act(session, lendAccount, { account, project, limit, toldTheyPay: true, ...change });
-  const ask = (session: string, who: string, change: Partial<UseAsked> = {}) =>
-    w.choose(session, w.asked(who, { project, ...change }));
-  const owner = { kind: "project", project } as const;
-  const listed = async (session = ann) => (await w.look(session, ownersAi, { of: owner })).order.accounts;
-  return { w, ann, bob, cyd, project, owner, account, lend, ask, listed };
-}
-
 /** The plan of keys, whose provider's own program takes one too. */
 const KEY_IN_PROGRAM = withPlan(KEYS, { ways: ["key", "program_key"], signIn: { by: "program", program: KEYED } });
 /** Gives an account's key to its provider's program, in place of what it presented. */
@@ -117,64 +92,6 @@ export const Cases = casesObject({
     assert.deepEqual([chosen.account, chosen.payer], [account, { kind: "member", member: "bob" }]);
     // It serves that project's work and no other of a teammate's.
     assert.equal(value(await w.choose(cyd, w.asked("cyd"))).payer.kind, "team");
-  },
-
-  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
-  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
-  "the lender's limit holds teammates together, two at once as well, and never the lender": async (state) => {
-    const { w, ann, bob, cyd, project, account, lend, ask } = await lent(state);
-    value(await lend());
-    const [one, two] = [
-      value(await ask(ann, "ann", { room: { tokens: 100, calls: 1 } })),
-      value(await ask(cyd, "cyd")),
-    ];
-    // Of two calls the first step holds one, so the second has room for one.
-    assert.deepEqual([one.room.calls, two.room.calls], [1, 1]);
-    refusedWith(await ask(cyd, "cyd"), "room_taken");
-    const mine = value(await ask(bob, "bob"));
-    assert.deepEqual([mine.account, mine.room.calls], [account, 2]);
-    value(w.seam.count(w.made(mine.hold)));
-    for (const { hold } of [one, two]) {
-      value(w.seam.count(w.made(hold)));
-      w.seam.end(hold);
-    }
-    const refusal = refusedWith(await ask(cyd, "cyd"), "limit_reached");
-    assert.deepEqual([refusal.account, refusal.limit], [account, { covers: "all", counts: "everyone", per: "day" }]);
-    value(await ask(bob, "bob"));
-
-    const [held] = (await w.look(bob, myAi, { project })).accounts;
-    const loan = held?.lentTo[0];
-    assert.deepEqual([loan?.project, loan?.used, loan?.limit], [project, { in: "calls", most: 2 }, calls(2)]);
-    const told = (await w.look(bob, aiAttention, {})).filter((note) => note.about === "loan_limit");
-    assert.deepEqual(told, [{ about: "loan_limit", account, loan }]);
-    // The lender sees what they paid for, by member and by name; a teammate sees neither that nor the limit.
-    const today = { from: from<never>("2026-12-22"), to: from<never>("2026-12-22") };
-    const lines = await w.look(bob, aiUse, { of: { kind: "account", account }, ...today });
-    assert.deepEqual(new Set(lines.map((line) => line.member)), new Set(["ann", "bob", "cyd"]));
-    refusedWith(await w.act(cyd, aiUse, { of: { kind: "account", account }, ...today }), "account_absent");
-    const [seen] = (await w.look(cyd, ownersAi, { of: { kind: "project", project } })).accounts;
-    assert.ok(seen !== undefined && !("lentTo" in seen) && "limits" in seen && seen.limits === null);
-
-    // Lent again with more, it goes on where it stood.
-    value(await lend({ limit: calls(3) }));
-    assert.equal(value(await ask(cyd, "cyd")).room.calls, 1);
-    await w.later(DAY);
-    const again = await w.signedIn("cyd");
-    assert.equal(value(await ask(again, "cyd")).room.calls, 2);
-  },
-
-  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
-  "a limit in money counts what teammates' calls cost": async (state) => {
-    const { w, bob, cyd, project, lend, ask } = await lent(state, {
-      per: "month",
-      amount: { in: "money", most: dollars("0.01") },
-    });
-    value(await lend());
-    await w.used(cyd, "cyd", { cost: dollars("0.004") }, { project });
-    await w.used(bob, "bob", { cost: dollars("5") }, { project });
-    assert.deepEqual(value(await ask(cyd, "cyd")).room.money, dollars("0.006"));
-    const [held] = (await w.look(bob, myAi, { project: null })).accounts;
-    assert.deepEqual(held?.lentTo[0]?.used, { in: "money", most: dollars("0.004") });
   },
 
   // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
@@ -464,23 +381,6 @@ export const Cases = casesObject({
     await takes({ ...listOf(), number: 3 });
     assert.equal(value(await ask(await w.signedIn("cyd"), "cyd")).account, account);
   },
-
-  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
-  // canon:g9d4dd — A member's own subscription serves only that member
-  "a teammate's step presents nothing more once the project it was lent to is purged, its name gone from the step too":
-    async (state) => {
-      const { w, project, lend, ask } = await lent(state);
-      value(await lend());
-      await w.later(DAY);
-      const cyd = await w.signedIn("cyd");
-      const { hold } = value(await ask(cyd, "cyd"));
-      value(await w.seam.credential(await w.admit(cyd), hold, true));
-      await w.purge(project);
-      await w.fire();
-      assert.ok(!w.everything().includes(project));
-      for (const by of [cyd, w.scheduler])
-        refusedWith(await w.seam.credential(await w.admit(by), hold, true), "account_absent");
-    },
 
   "a key in a program is lent only where it can be sealed for others and what opens it still does": async (state) => {
     const { w, bob, account, project } = await lent(state, calls(9), KEY_IN_PROGRAM);

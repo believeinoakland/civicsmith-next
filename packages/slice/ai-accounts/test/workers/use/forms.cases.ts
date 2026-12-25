@@ -17,8 +17,8 @@ import {
   setAccountAis,
   setAccountUses,
   switchAccount,
-} from "../../contract.ts";
-import { result, UNTESTED } from "./gate.ts";
+} from "../../../contract.ts";
+import { result, UNTESTED } from "../gate.ts";
 import {
   adapter,
   ai,
@@ -39,8 +39,8 @@ import {
   stated,
   withAi,
   withPlan,
-} from "./lists.ts";
-import { DAY, LIMITS, refusedWith, value, type World, world } from "./support.ts";
+} from "../lists.ts";
+import { DAY, LIMITS, refusedWith, value, type World, world } from "../support.ts";
 
 const OWN: OwnerGiven = { kind: "own" };
 const TEAM: OwnerGiven = { kind: "team" };

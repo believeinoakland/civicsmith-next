@@ -16,8 +16,8 @@ import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { accountToSet, answered, change, wake } from "./access.ts";
 import { type Account, federatedAs, liveAccount, type Presents, putAccount, putPresents } from "./account.ts";
-import { catalogNow, hasEnded } from "./catalog.ts";
-import { instantOf } from "./days.ts";
+import { catalogNow } from "./catalog.ts";
+import { instantOf } from "./instants.ts";
 import { dropLoansOf, endUnlendable, isLent } from "./loans.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
@@ -37,11 +37,12 @@ import {
 } from "./outside.ts";
 import { keyOf, maySet, memberOf } from "./owners.ts";
 import { emptyPlace, keepPlace, keyForm, newPlace } from "./places.ts";
+import { json, type Put } from "./running.ts";
 import { putChange } from "./settings.ts";
 import { said } from "./shapes.ts";
-import { type AiState, json, type Put } from "./state.ts";
+import type { AiState } from "./state.ts";
 import { ACCOUNT, LISTED, SIGN_IN, TOLD } from "./tables.ts";
-import { ACCOUNT_NAME_MAX, isTold } from "./words.ts";
+import { ACCOUNT_NAME_MAX, hasEnded, isTold } from "./words.ts";
 
 /** How long one caller has to finish a sign-in before another may try. */
 const FINISH_TERM = 2 * 60_000;
@@ -612,7 +613,7 @@ export async function finishSignIn(
   const before = await target(state, ctx, made);
   if (!before.ok) return before;
   // Two finishing at once would have one of them told it was refused, since what it brings is taken once.
-  const claim = acquireClaim(state.store, `finish ${row.sign_in}`, ctx.caller, FINISH_TERM);
+  const claim = acquireClaim(state.given.store, `finish ${row.sign_in}`, ctx.caller, FINISH_TERM);
   if (!claim.ok) return refuse("sign_in_waiting");
   try {
     const ended =
@@ -626,7 +627,7 @@ export async function finishSignIn(
       was: isAccount(before.value) ? before.value : null,
     });
   } finally {
-    releaseClaim(state.store, claim.value);
+    releaseClaim(state.given.store, claim.value);
   }
 }
 

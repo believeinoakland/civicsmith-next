@@ -3,9 +3,9 @@
 import type { AiPart } from "@civicsmith/found-ai-gate";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
-import type { ServingAi } from "./catalog.ts";
-import { type Decimal, decimal, isAbove, moneyOf, plus, product, ZERO } from "./money.ts";
-import type { AiState } from "./state.ts";
+import { type Decimal, decimal, isAbove, moneyOf, plus, product, ZERO } from "../money.ts";
+import type { Running } from "../running.ts";
+import type { ServingAi } from "./serving.ts";
 import { AI_CALL, USE_HOLD } from "./tables.ts";
 
 /** How many of a kind there must be before this copy's own steps are taken for what the next would be, and how many of
@@ -19,7 +19,7 @@ const spanOf = (counts: readonly number[]): Catalog.Span => ({ low: Math.min(...
 
 /** An estimate from this copy's latest steps of a part by an AI on a plan, asked in the one form, or `null` with too
  *  few. A step held before its form was kept is of none. */
-function fromSteps(state: AiState, { ai, form }: ServingAi, plan: Catalog.AiPlanId, part: AiPart): Known | null {
+function fromSteps(state: Running, { ai, form }: ServingAi, plan: Catalog.AiPlanId, part: AiPart): Known | null {
   const steps = state.rows(
     sql`SELECT h.hold AS hold, COUNT(*) AS calls, SUM(c.tokens) AS tokens, SUM(c.tokens IS NULL) AS untold, SUM(c.cost IS NULL) AS silent
       FROM ${USE_HOLD} h JOIN ${AI_CALL} c ON c.hold = h.hold
@@ -55,7 +55,7 @@ function fromSteps(state: AiState, { ai, form }: ServingAi, plan: Catalog.AiPlan
   };
 }
 
-const costsUnder = (state: AiState, hold: string): readonly Row[] =>
+const costsUnder = (state: Running, hold: string): readonly Row[] =>
   state.rows(
     sql`SELECT currency, cost, COUNT(*) AS n FROM ${AI_CALL} WHERE hold = ${hold} AND cost IS NOT NULL GROUP BY currency, cost`,
   );
@@ -66,7 +66,7 @@ const extreme = (sums: readonly Decimal[], end: "low" | "high"): Decimal =>
 /** What one step of a part would take by an AI on a plan. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export function estimateFor(
-  state: AiState,
+  state: Running,
   catalog: Catalog.CatalogNow,
   view: ServingAi,
   plan: Catalog.AiPlanId,
@@ -90,7 +90,7 @@ export function estimateFor(
 /** The most one step of a part has typically cost, in one currency or, given `null`, in whichever is known: by this
  *  copy's own steps, else by the list; `null` where neither tells of any. */
 export function typicalCost(
-  state: AiState,
+  state: Running,
   catalog: Catalog.CatalogNow,
   view: ServingAi,
   plan: Catalog.AiPlanId,

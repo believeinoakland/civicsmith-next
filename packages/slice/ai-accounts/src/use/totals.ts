@@ -1,7 +1,7 @@
 // Use added up from calls grouped by what they cost, so that a sum of money is exact and never of two currencies.
 import type { Row } from "@civicsmith/kernel-store";
 import type { UseTotals } from "@civicsmith/slice-ai-catalog";
-import { Purse } from "./money.ts";
+import { Purse } from "../money.ts";
 
 /** Takes rows of calls grouped by their cost at least (`calls`; `tokens`, and `untold`, the calls that stated none;
  *  `cost`; `currency`), adds up those that share a key, and answers each key's first row and totals, in the order
