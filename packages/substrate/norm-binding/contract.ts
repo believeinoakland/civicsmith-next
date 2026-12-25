@@ -3,12 +3,69 @@
 // norm read with all of that; and proposals of every kind, for a norm, a force or a relation too.
 //
 // The norm itself, its words, its forces and relations, and when it was in force are `substrate/norms`'s. For now this
-// contract only passes items on from `substrate/norms`: each is declared, explained, bound and started in that package,
-// and this one keeps and starts nothing. Whoever needs one of these items takes it from here.
+// package declares itself and is started, and has nothing of its own beyond that: every other item is passed on from
+// `substrate/norms`, where it is declared, explained and bound, and where what it holds is kept. Whoever needs one of
+// these items takes it from here, by this package's own handle.
 
-// ---- the handle ----
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { DryRunMismatch, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { RecordHold } from "@civicsmith/kernel-record";
+import type { Clock, MeaningScope, OwnerReadings, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import type { Entities } from "@civicsmith/substrate-entities";
+import type { Norms } from "@civicsmith/substrate-norms";
+import type { Time } from "@civicsmith/substrate-time";
+import { NORM_BINDING_PACKAGE as NORM_BINDING_PACKAGEImpl } from "./src/declare.ts";
+import { NORM_BINDING_READINGS as NORM_BINDING_READINGSImpl } from "./src/readings.ts";
+import { startNormBinding as startNormBindingImpl } from "./src/start.ts";
 
-export type { Norms as NormBindings } from "@civicsmith/substrate-norms";
+// ---- ids ----
+
+/** The id of an adoption, an imposition or a benchmark declaration. For now it is that of any fact of
+ *  `substrate/norms`'. */
+export type { FactId as BindingFactId } from "@civicsmith/substrate-norms";
+
+// ---- binding ----
+
+/** What this package declares to the store and to ops: its name, the meaning scope and its dependencies. It has no
+ *  table and no id kind yet: what the items below hold is in `substrate/norms`'. */
+export const NORM_BINDING_PACKAGE: PackageDeclaration<MeaningScope> = NORM_BINDING_PACKAGEImpl;
+
+/** What this package's rows name, for an export: no table yet, since it has none. The composition root registers it with
+ *  the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const NORM_BINDING_READINGS: OwnerReadings = NORM_BINDING_READINGSImpl;
+
+/** This package's handle: given by the composition root to the packages that ask whom a norm binds, and through which
+ *  the slot below is filled. For now it is `substrate/norms`' own. */
+export type NormBindings = Norms;
+
+/** What this package is given at startup: its store handle; its holds on ops and the record; the handles of norms,
+ *  entities and time; and the clock. It has no hold on work yet: `proposeToNorms`, which receives `NORMS_WORK_KIND`, is
+ *  an op of `substrate/norms`, and `kernel/work` binds a kind only to the package whose op receives it. */
+export type NormBindingStart = {
+  readonly store: PackageStore;
+  readonly ops: PackageOps;
+  readonly record: RecordHold;
+  readonly norms: Norms;
+  readonly entities: Entities;
+  readonly time: Time;
+  readonly clock: Clock;
+};
+
+/** A registration with a kernel package, or in `substrate/norms`' slot, was refused; the detail names which package
+ *  (`kernel`) and carries its code (`kernelCode`). */
+export type RegistrationRefused = "registration_refused";
+
+/** Takes what this package is given, and returns the handle, or refuses. It registers nothing and provides no op yet, so
+ *  it refuses nothing: `substrate/norms`' `startNorms` does both for the items below. Called once, at startup, after
+ *  `startNorms` and before the layers start. */
+export const startNormBinding: (
+  start: NormBindingStart,
+) => Outcome<
+  NormBindings,
+  RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
+  { readonly kernel?: string; readonly kernelCode?: string }
+> = startNormBindingImpl;
 
 // ---- the kind of work its proposals are made by ----
 
