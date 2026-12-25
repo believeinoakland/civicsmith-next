@@ -1484,6 +1484,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **618** [`intake/sources` is divided in three: `intake/inbox`, `intake/sources` and `intake/source-parts`](rulings/618.md). 25 December, a session, under Bob's delegation
 - **619** [The users of `substrate/norms` take the handle of `substrate/norm-binding` before the code moves](rulings/619.md). 25 December, a session, under Bob's delegation
 - **620** [`intake/acquisition` is divided in three: `intake/text`, `intake/interpretation` and `intake/acquisition`](rulings/620.md). 25 December, a session, under Bob's delegation
+- **621** [An order is held as an obligation from Proceeding, and what sets a date is chosen from cards](rulings/621.md). 25 December, a session, under Bob's delegation
+- **622** [The interest checks read whole and keep each match once](rulings/622.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
