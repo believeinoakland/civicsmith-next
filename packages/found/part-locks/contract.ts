@@ -73,8 +73,7 @@ export type MadeOf<T> =
 /** Takes a passphrase as the member typed it, a copy's id and the member's handle, each as it is written, and returns
  *  their lock for that copy. The same three always make the same lock, however the passphrase's characters are composed;
  *  another copy or handle makes another. That it was typed twice alike is the screen's to check. It takes a browser up
- *  to some seconds. For the browser alone: the program is never given a passphrase, and its runtime refuses so many
- *  rounds. */
+ *  to some seconds. For the browser alone: the program is never given a passphrase. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const lockFrom: (passphrase: string, copy: string, handle: string) => Promise<MadeOf<PartLock>> = lockFromImpl;
 
