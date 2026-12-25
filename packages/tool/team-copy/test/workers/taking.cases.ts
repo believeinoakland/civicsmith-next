@@ -20,10 +20,11 @@ import {
   write,
 } from "./support.ts";
 
+const LACKS = ["lacks.sources", "lacks.giver_words", "lacks.waiting_files", "lacks.earlier_parts"];
 const TAKEN = [
+  ...LACKS,
   "program.begun",
   "kind.reduced",
-  "lacks.reduced",
   "program.took",
   "program.completed",
   "verdict.verified",
@@ -71,7 +72,7 @@ export const Cases = casesObject({
     const known = await check(w, folder, "--fingerprint", fingerprint);
     assert.deepEqual(
       [known.status, known.keys],
-      [0, ["verdict.verified", "program.fingerprint", "kind.reduced", "lacks.reduced", "left_out.private_leads"]],
+      [0, ["verdict.verified", "program.fingerprint", "kind.reduced", ...LACKS, "left_out.private_leads"]],
     );
     // canon:k0cnxx — A team can leave
     for (const [leftOut, line] of [
@@ -93,7 +94,7 @@ export const Cases = casesObject({
     const again = await take(w, folder);
     assert.deepEqual(
       [again.status, again.keys],
-      [0, ["program.goes_on", ...TAKEN.slice(1, 3), ...TAKEN.slice(4)]],
+      [0, ["program.goes_on", "kind.reduced", ...TAKEN.slice(7, -1), ...LACKS, "left_out.private_leads"]],
       "its kind is said again, and nothing is taken twice",
     );
     assert.equal(fingerprintIn(again.lines), fingerprint);
@@ -107,10 +108,10 @@ export const Cases = casesObject({
     let runs = 0;
     for (let status = 2; status !== 0; runs += 1) {
       assert.ok(runs < 100, "it never ends");
-      // What is asked again on every run, before anything is had, is four calls at most.
+      // What is asked again on every run, before anything is had, is four calls at most, but for how far it is.
       let left = 5;
       const breaking: Civicsmith = async (op, args) =>
-        left-- > 0 || op === "export_progress" ? w.at("operator")(op, args) : { ok: false, code: "unreachable" };
+        op === "export_progress" || left-- > 0 ? w.at("operator")(op, args) : { ok: false, code: "unreachable" };
       const ran = await take(w, folder, breaking);
       status = ran.status;
       if (status !== 0) assert.deepEqual([status, ran.keys.at(-1)], [2, "refused.unreachable"]);
@@ -278,7 +279,7 @@ export const Cases = casesObject({
       const odd = await ends("refused.other", new MemoryFolder(), refusing("\u001b[2J"));
       assert.ok(!odd.lines.join().includes("\u001b"));
       assert.ok(
-        (await ends("refused.other", new MemoryFolder(), refusing("odd_code"))).lines[0]?.includes("|odd_code|"),
+        (await ends("refused.other", new MemoryFolder(), refusing("odd_code"))).lines.at(-1)?.includes("|odd_code|"),
       );
       const climbing: Civicsmith = async (op, args) => {
         const answered = await operator(op, args);

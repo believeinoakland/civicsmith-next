@@ -22,7 +22,8 @@ export const MANIFEST = "manifest.json";
 export const PARTS = "manifest";
 export const ROWS = "rows";
 export const RENDERINGS = "renderings";
-/** What the program keeps for itself, to go on from: which export the folder holds, and from where. */
+/** What the program keeps for itself, to go on from: which export the folder holds, from where, and which making of its
+ *  parts. */
 export const TAKING = "taking.json";
 
 /** A table, or, with neither owner nor table, a scope's markers. */
@@ -39,9 +40,10 @@ export const pageName = (place: Place, index: number): string => `${placeName(pl
 export const fileName = (files: ExportedFiles, sha256: Sha256Hex): string =>
   `files/${files}/${sha256.slice(0, 2)}/${sha256}`;
 
-/** A page of a complete copy's parts, apart from every other making's. */
+/** The folder one making of a complete copy's parts is in, apart from every other's. */
+export const makingName = (making: number): string => `sources/${making}`;
 export const sourceName = (making: number, { part, page }: Pick<SourcePageEntry, "part" | "page">): string =>
-  `sources/${making}/${part}/${page}.bin`;
+  `${makingName(making)}/${part}/${page}.bin`;
 
 export const placeOf = (entry: PageEntry | MarkersEntry): Place =>
   entry.entry === "page" ? entry : { scope: entry.scope, owner: null, table: null };
@@ -70,8 +72,8 @@ export async function readText(folder: CopyFolder, name: string): Read<string> {
   return { ok: true, value: text + decoder.decode() };
 }
 
-// Reads a file whole.
-async function readBytes(folder: CopyFolder, name: string): Read<Uint8Array> {
+/** Reads a file whole. */
+export async function readBytes(folder: CopyFolder, name: string): Read<Uint8Array> {
   const size = await folder.size(name);
   if (size === null) return { ok: false, code: "copy_lacks" };
   const bytes = new Uint8Array(size);

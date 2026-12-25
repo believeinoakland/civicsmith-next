@@ -312,7 +312,7 @@ export const CHECKER = {
 
 export const TEAM_COPY = {
   "program.usage":
-    "To take a copy:  take <folder> --from <address> --reason <text> [--render <format> ...]. To check one:  check <folder> [--fingerprint <fingerprint>]. To put one back:  put-back <folder> --to <address> --reason <text> [--fingerprint <fingerprint>]. To let the first administrator in:  let-in <handle> --to <address> --reason <text>",
+    "To take a copy:  take <folder> --from <address> --reason <text> [--complete] [--render <format> ...]. To check one:  check <folder> [--fingerprint <fingerprint>]. To put one back:  put-back <folder> --to <address> --reason <text> [--fingerprint <fingerprint>]. To let the first administrator in:  let-in <handle> --to <address> --reason <text>",
   "verdict.verified": "The copy is whole and unchanged.",
   "verdict.verified_with_remarks": "The copy is unchanged since it was made, with the remarks below.",
   "verdict.not_verified": "The copy is not whole, or was changed.",
@@ -362,6 +362,12 @@ export const TEAM_COPY = {
   "refused.class_refused": "Your team's Civicsmith does not accept this from here. It takes whoever installed it.",
   "refused.reason_malformed": "The reason is empty or too long.",
   "refused.readings_unready": "A part of the record can't be read for copying yet.",
+  "refused.sources_unready":
+    "What is held of your team's sources, and words that may name who gave something, can't all be locked for a complete copy yet. A reduced copy can still be taken.",
+  "refused.asking_absent":
+    "No complete copy is signed for that can begin now. Ask an administrator of your team to sign for one in Civicsmith, or take a reduced copy.",
+  "refused.signer_unaccepted":
+    "Whoever signed for this complete copy is no administrator now, or the key they signed with is not approved any more. Ask an administrator of your team to sign for another, or take a reduced copy.",
   "refused.export_unknown":
     "Your team's Civicsmith has no such copy under way. Use an empty folder to begin a new one.",
   "refused.export_ended":
@@ -389,29 +395,42 @@ export const TEAM_COPY = {
   "empty.in_part": "Only some of this will be there: {what}",
   "empty.unstated": "The copy does not say what became of this: {what}",
   "empty.withheld": "This will be empty, because the copy was made without it: {what}",
-  "kind.complete": "It is a complete copy.",
+  "kind.complete":
+    "It is a complete copy. What it holds of your team's sources, and the words that may name who gave something, are locked. They stay closed until the members who locked them open their parts.",
   "kind.reduced": "It is a reduced copy.",
-  "lacks.reduced":
-    "A reduced copy leaves out who your team's sources are, what is held of them, and words that may name who gave something.",
+  "lacks.sources": "Who your team's sources are and what is held of them is left out.",
+  "lacks.sources_unlocked":
+    "Whatever is held of your team's sources, or may name who gave something, is left out where nobody who may see it chose a passphrase in time. This is said of every complete copy. Only the members it concerns are told whether anything was.",
+  "lacks.giver_words": "Words that members may read and that may name who gave something are left out.",
+  "lacks.waiting_files": "Files still waiting in the inbox are left out.",
+  "lacks.earlier_parts": "The locked parts of an earlier copy that was put back are left out, opened or not.",
   "left_out.private_leads":
     "Leads that members have not shared with a project are left out. Each of these members is told in Civicsmith.",
   "left_out.unstated": "This copy was made before copies said what of members' writing they leave out.",
   "program.folder_unopened": "The folder can't be opened.",
   "program.folder_unwritten": "The folder can't be written to.",
   "program.folder_other": "The folder holds the copy of another Civicsmith. Use an empty one.",
+  "program.folder_kind":
+    "This folder holds a copy of the other kind than you asked for. To go on with it, run this again with --complete for a complete copy, or without it for a reduced one. To take the kind you asked for, use an empty folder.",
   "program.copy_unreadable": "The copy in this folder can't be read.",
   "program.unconnected":
     "There is no connection to your team's Civicsmith. Check its address, which begins with https://, and that the hosting account's credential is in the variable CIVICSMITH_OPERATOR_TOKEN, or in a file that CIVICSMITH_OPERATOR_TOKEN_FILE names.",
   "program.begun": "The copy {what} has begun. It has to be finished by {ends}.",
   "program.goes_on": "The copy {what} goes on where it stopped.",
+  "program.signed": "{what} is named as the administrator who signed for it, with the key {key}.",
+  "program.choosing":
+    "Members can choose passphrases for this copy until {ends}. Nothing is taken before that. Run this again after it, in the same way.",
+  "program.parts_unmade": "The locked parts of the copy are still being made. Run this again in a while to go on.",
   "program.took": "Taken: {what} ({count})",
-  "program.taking_again": "{count} parts changed while they were being taken, and are taken again.",
+  "program.taking_again": "Some of the copy has to be taken again, which is done now.",
   "program.restless": "The record changes faster than it can be copied. Run this again when less is going on.",
   "program.completed": "The copy {what} is finished.",
   "program.fingerprint": "The copy's fingerprint is {fingerprint}. Compare it with the one shown in Civicsmith.",
   "program.destroyed": "Removed from the record meanwhile, and destroyed in the folder: {what}",
   "program.outdated":
     "Something this copy holds has been removed from the record since. Take a new copy, and destroy this one.",
+  "program.parts_unfollowed":
+    "The locked parts of this copy may hold something that has been removed from the record since. Civicsmith never tells whether they do, so it isn't known whether this copy is up to date.",
   "program.more": "And {count} more.",
   "program.other": "Your team's Civicsmith answered with something this program does not recognize: {code} ({what})",
   "program.taken":
@@ -420,7 +439,9 @@ export const TEAM_COPY = {
   "program.writing": "The new Civicsmith is writing the copy {what}.",
   "program.put_back": "The copy {what} has been put back.",
   "program.enter_again":
-    "Passwords and keys are never copied. Members set new passwords, and keys have to be entered again.",
+    "Passwords, AI sign-ins and signing keys are never copied. Members set new passwords, and the rest has to be entered again.",
+  "program.unknown_secrets":
+    "After a complete copy, a source from before is recognized there by their secret phrase once a member who may see them has opened their part. After a reduced copy, none is.",
   "program.founder_first": "The founder, {what}, is let in first.",
   "program.may_enter": "{what} may be let in instead, if you give a reason. Every administrator is told it.",
   "program.let_in":
