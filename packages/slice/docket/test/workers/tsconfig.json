@@ -173,6 +173,9 @@
       "path": "../../../../../tools/world-questions"
     },
     {
+      "path": "../../../../../tools/world-contradiction"
+    },
+    {
       "path": "../../../../../tools/clock"
     }
   ]

@@ -200,7 +200,12 @@ import {
   restingReader as contradictionResting,
   startContradiction,
 } from "@civicsmith/slice-contradiction";
-import { CONTRADICTION_ITEMS, CONTRADICTION_WORK } from "@civicsmith/slice-contradiction-acts";
+import {
+  CONTRADICTION_ACTS_PACKAGE,
+  CONTRADICTION_ITEMS,
+  CONTRADICTION_WORK,
+  startContradictionActs,
+} from "@civicsmith/slice-contradiction-acts";
 import {
   DOCKET_ITEMS,
   DOCKET_PACKAGE,
@@ -1230,6 +1235,19 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       entities,
       money,
       norms,
+    }),
+  );
+  kept(
+    startContradictionActs({
+      ...holds(CONTRADICTION_ACTS_PACKAGE),
+      ...common,
+      contradictions,
+      inquiries,
+      reading,
+      contents,
+      withholding,
+      entities,
+      money,
     }),
   );
   const steps = kept(
