@@ -1537,6 +1537,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **671** [A failing follow's reason is read from its looks, and a revision asks the places' lists only for what is new](rulings/671.md). 25 December, a session, under Bob's delegation
 - **672** [A web page's table is compared with the one read before only where the page shows that they are one](rulings/672.md). 25 December, a session, under Bob's delegation
 - **673** [Find, following and operations take the handles of acquisition's family before its code lands](rulings/673.md). 25 December, a session, under Bob's delegation
+- **674** [`slice/projects` is divided into three: `slice/project-stances`, `slice/project-journal` and `slice/projects`](rulings/674.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
