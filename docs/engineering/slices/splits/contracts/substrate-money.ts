@@ -231,10 +231,10 @@ export type BindingKey = Sha256Hex;
  *  finds the table's facts by it, and shows them only to a call that sees that document. Absent, datasets names none; a
  *  search by document then misses those facts, and each says that its document's use is undetermined (`FactSource`).
  *  `standing` is how settled the table's source says its data is as a whole, as datasets holds it now and the call may
- *  see it; absent, nobody has said. It is read afresh and never copied, so a correction there holds here at once.
- *  `dated` is the date that a member said the table's source was made or given out on, which counts only where the
- *  document states none itself, and orders the states of a figure (`FigureState`); without `passage` it does nothing,
- *  since it is documents that are ordered. */
+ *  see it; absent, nobody has said, or the source says it row by row. It is read afresh and never copied, so a
+ *  correction there holds here at once. `dated` is the date that a member said the table's source was made or given out
+ *  on, which counts only where the document states none itself, and orders the states of a figure (`FigureState`);
+ *  without `passage` it does nothing, since it is documents that are ordered. */
 export type AdoptedBinding = {
   readonly binding: BindingKey;
   readonly table: TableKey;
@@ -813,7 +813,8 @@ export declare const stateStanding: Op<
 
 /** One row of a bound table, as `substrate/datasets` gives it, unchecked: the row's key (the decimal form of the row
  *  number its sheet gave it, as every `row` below is), and the fact's fields its adopted column roles give, each as the
- *  table holds it, a cell held undetermined left out: `amount`, `currency`, `kind`, `phase`, `stage`, `basis`,
+ *  table holds it, a cell held undetermined left out, but for one of `standing`, which is given in the words read
+ *  there, so that the table's standing never takes its place: `amount`, `currency`, `kind`, `phase`, `stage`, `basis`,
  *  `standing` and `period` (a day, an EDTF band, or a fiscal year's label), and `payer` and `payee` (each the
  *  identifier as written) with `payerSpace` and `payeeSpace` (the identifier space its column resolves through); and,
  *  where the binding names a side's fund, `payerFund` or `payeeFund` (the fund's identifier as written) with
@@ -1120,10 +1121,10 @@ export type StatesHeld = {
 };
 
 /** What `statesOf` answers: for each fact asked, in the order given, the figure it states, or `null` where no such fact
- *  is held or the call may not see it; `unsaid`, the facts asked that may state one payment though nobody has said so,
- *  each group those that hang together so; and `unseen`, whether a fact asked, another state of its figure, or a fact
- *  that an act on any of these names, was left out because the call may not see it. `unseen` is for the package that
- *  asks, which tells it to no caller of an op.
+ *  is held or the call may not see it; `unsaid`, the facts asked, but for withdrawn ones, that may state one payment
+ *  though nobody has said so, each group those that hang together so; and `unseen`, whether a fact asked, another state
+ *  of its figure, or a fact that an act on any of these names, was left out because the call may not see it. `unseen`
+ *  is for the package that asks, which tells it to no caller of an op.
  *
  *  Two facts may state one payment where every state of the one's figure is alike to every state of the other's (rule:
  *  which facts are alike), no act that holds says that they are two, and they come from two documents, with nothing

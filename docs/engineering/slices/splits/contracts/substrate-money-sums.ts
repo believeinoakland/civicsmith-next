@@ -9,12 +9,15 @@
 // Rule: which facts a sum counts. A fact comes into a sum with every other state of its figure, asked for or not.
 // Which state counts is chosen with each question (`SumChosen`), judged by `found/calc`'s `statesCounted`, and holds
 // for that answer alone. How the facts of one payment stand, what the sum does, and what moves it on:
-// - Told apart by what they state, or of one document: each counts, unless a member says that they are one.
-// - From two documents, and nothing tells them apart (`unsaid` of money's `statesOf`): the sum is undetermined and names
-//   them, until a member says whether they are one payment or two (`sayWhetherSame`).
+// - Told apart by what they state, or of one document: each counts, unless a member says, or has said, that they are
+//   one.
+// - In `unsaid` of money's `statesOf`, since they are from two documents and nothing tells them apart, or since a later
+//   act left open what an earlier one said: the sum is undetermined and names them, until a member says whether they
+//   are one payment or two (`sayWhetherSame`).
 // - Said to be two: each counts, until a later act.
 // - Said to be one figure, their amounts equal: it counts once, whatever was chosen, by a state that gives its basis,
-//   period and debt part, where one does.
+//   period and debt part, where one does. Only in a debt's schedule does it wait, where its states fall on different
+//   dates (`contractMoneyReader`).
 // - Said to be one figure, their amounts different, and nothing chosen, or a choice that doesn't settle it: the sum
 //   waits, and shows them all, none leading, until a choice is given with the question.
 // - The same, and a choice that settles it: the chosen one counts, and the others are named as left out.
@@ -329,7 +332,7 @@ export type ReconcileDimension =
 /** How two readings stand to one another, by money's `statesOf`: states of one figure, as a member said, with the one
  *  that is the earlier by their sources' own dates, or `undetermined` where these don't tell, or one of the two is
  *  withdrawn; two figures, as a member said, or as what they state or their one document tells; or undetermined, since
- *  they may state one payment and nobody has said whether they do. */
+ *  they may state one payment and nobody has said whether they do, or one of them is withdrawn and nobody had said. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type ReadingsRelated =
