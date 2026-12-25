@@ -59,7 +59,8 @@ export declare const INTEREST_CHECKS_PACKAGE: PackageDeclaration<MeaningScope>;
 export declare const INTEREST_CHECKS_READINGS: OwnerReadings;
 
 /** The kinds of record this package holds, each with its export class: checks with their switches and gates, and
- *  their results with whom they counted, to administrators alone. Read by the slice that exports or shares a pack. */
+ *  their results with whom they counted and whom they did not read whole, to administrators alone. Read by the slice
+ *  that exports or shares a pack. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 export declare const CHECK_EXPORT_CLASSES: Readonly<Record<"interest_check" | "check_result", ExportClass>>;
 
@@ -159,10 +160,12 @@ export type InterestCheck = {
 /** What a check raised, reaching members as "Noticed", the machine's, as a hypothesis: the check and version, the
  *  cited derivation (the lines, events and money facts it matched), the denominator as its check states it, and how
  *  many people the last completed run counted in it by a fact the call may see (`null` before a run has counted that
- *  version). `found` is when a run first raised it from these lines, events and money facts, and stays while each run
- *  since raises the same, whatever else its events are found to say; one from others, and one that comes back after a
- *  run that did not raise it, is found anew. Shown only where the call may see every input, and an event's saying
- *  what it was matched by. Held in the checks' own table, never on the person; never a fact, and never a "conflict". */
+ *  version). `found` is when a run first raised it from these lines, events and money facts by what the call may see,
+ *  what the events say and the sectors read included, and stays while each run since does: that a run raised it
+ *  earlier by something the call may not see is never told, by `found` or by an order made of it. One from others,
+ *  and one that comes back after a run that did not raise it, is found anew. Shown only where the call may see every
+ *  input, and an event's saying what it was matched by. Held in the checks' own table, never on the person; never a
+ *  fact, and never a "conflict". */
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:h98657 — A check's results go to their own table, never stored on the person
 // canon:m3nb22 — A count is a disclosure
@@ -202,7 +205,9 @@ export type GateMalformed = "gate_malformed";
 
 /** Takes a check's id (or `null` for a new one), a name, a condition and a denominator, and defines the check, or its
  *  next version, as the caller's act. The caller gives their reason, which is kept with the version. A new version is
- *  shown once its own gate is recorded, so no act takes it back. Rung: reasoned. */
+ *  shown once its own gate is recorded, so no act takes it back. It is refused where anything given is a hypothesis's
+ *  id, by `substrate/time`'s `noHypothesisCited`, and always until that test is filled. Rung: reasoned. */
+// canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 // canon:7a88x9 — A member may add checks, switch any off per project, and decides which "Noticed" items to pursue
 // canon:jwnkvm — A check is data-defined, naming line kinds and reaching at most two hops through "related to" and "associate of"
 export declare const defineCheck: Op<
@@ -269,9 +274,9 @@ export declare const checkResults: Op<
 
 /** Takes the handle, the call's context, a project, one check at one version, a position and a limit (at most 500),
  *  and answers a page of what that version noticed, exactly those that `checkResults` answers the call for the
- *  project, the latest found first and, of those found at one instant, in the order of their keys. The position tells
- *  nothing of those withheld; one naming a result not shown to the call, or no longer raised, is refused as one never
- *  made. Read by `slice/understanding`, for all that one finding gathers. */
+ *  project, the latest `found` first, as the call is told it, and, of those found at one instant, in the order of
+ *  their keys. The position tells nothing of those withheld; one naming a result not shown to the call, or no longer
+ *  raised, is refused as one never made. Read by `slice/understanding`, for all that one finding gathers. */
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
 // canon:m3nb22 — A count is a disclosure

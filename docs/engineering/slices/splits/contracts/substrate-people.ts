@@ -4,7 +4,8 @@
 // as of a date from what each owner holds; and holds the link from a source to a person, which is protected. It never
 // concludes about a person. Posts, memberships and ties are lines, `substrate/organisations`': each is read there at
 // every use and none is kept here, and a member's declared tie is never among them. What binds a person, and which
-// sources are held, it asks only through the slots below. Team-wide, in the meaning scope.
+// sources are held, it asks only through the slots below, and whether an id names a hypothesis, of `substrate/time`.
+// Team-wide, in the meaning scope.
 
 import type { DateTime, Validity } from "@civicsmith/found-civil-time";
 import type { DimensionHold, FindField, Grade, RelationshipKindName } from "@civicsmith/kernel-dimension";
@@ -63,7 +64,6 @@ import type {
   RemovedForGood,
   TextMalformed,
   Truncated,
-  UnderHoldPosition,
   ValidityMalformed,
   VocabularyUnknown,
 } from "@civicsmith/substrate-organisations";
@@ -206,8 +206,10 @@ export type ClaimBasisAsked =
 /** An identity claim: its id, the two person records (which stay two), its kind, basis and grade, the member's note,
  *  the dates it holds between (derived, never given: for a basis of two passages, the earlier and the later of their
  *  documents' dates; for identifiers or a member's word, both bounds not stated), who made it and when, and its
- *  withdrawal, or `null`. Its words
- *  are "claimed the same person, grade B, because …", never "is the same person". */
+ *  withdrawal, or `null`. Seen only with every document it cites and everything that a line corroborating it is seen
+ *  by, so that expunging such a line opens the claim to nobody it was hidden from: of one expunged, a document since
+ *  removed too counts as it was limited when it went. Its words are "claimed the same person, grade B, because …",
+ *  never "is the same person". */
 // canon:fr0bs2 — Identity claim
 // canon:dk21v7 — Identity claims link records and never merge them
 // canon:cm48q0 — Civicsmith says "claimed the same person, grade B, because …", never "is the same person"
@@ -235,7 +237,9 @@ export type ClaimEndsRefused = "claim_ends_refused";
 export type ClaimUnknown = "claim_unknown";
 
 /** Takes two person records, a kind, a basis, the grade the member decides and a note, and records the claim, as the
- *  member's act; the cluster is derived again at once. */
+ *  member's act; the cluster is derived again at once. It is refused where anything given is a hypothesis's id, by
+ *  `substrate/time`'s `noHypothesisCited`, and always until that test is filled. */
+// canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 // canon:k8hng6 — A member decides each identity claim and its grade, never above what its basis earns
 // canon:b2hfhj — There is one entity per person across every role and every source
 export declare const claimIdentity: Op<
@@ -329,9 +333,11 @@ export type PersonFact = {
 export type FactUnknown = "fact_unknown";
 
 /** Takes a person, a kind, the value as the document states it, a validity and the passage it cites, and records the
- *  fact, as the caller's act. There is no free-text biography. Of a home address its town, postal code and neighborhood
- *  are facts of their own, each citing the passage, which `localityReader` of `found/jurisdictions` can tell. Rung:
- *  reversible, by `withdrawPersonFact`. */
+ *  fact, as the caller's act. There is no free-text biography. Of a home address its town, postal code and
+ *  neighborhood are facts of their own, each citing the passage, which `localityReader` of `found/jurisdictions` can
+ *  tell. It is refused where anything given is a hypothesis's id, by `substrate/time`'s `noHypothesisCited`, and
+ *  always until that test is filled. Rung: reversible, by `withdrawPersonFact`. */
+// canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 // canon:t27rzp — No free-text biography and no second home for one fact; a gift is never also a line
 export declare const recordPersonFact: Op<
@@ -451,7 +457,9 @@ export declare const PERSON_FACT_TYPE: ObjectTypeName;
 
 /** The fields a search may ask. Of an identity claim: its `claim_kind`, and the entities it is `from` and `to`, its
  *  two records. Of a person fact: its `fact_kind`, and the person, as `from`. Of each: its `grade`, and when it was
- *  `recorded`. One look goes through at most `ORGANISATIONS_LOOK_MAX` of the records the caller may see.
+ *  `recorded`. One look goes through at most as many of the records the caller may see as `substrate/organisations`'
+ *  `ORGANISATIONS_LOOK_MAX` says, counted apart from the lines; past it the answer says it is bounded, and records
+ *  the caller may not see are never counted towards it.
  *
  *  Only standing records are answered, each as the call's sight allows: claims first, then person facts. Their texts
  *  are a claim's note and a member's word for it, and a person fact's value. The days asked are set against each
@@ -471,11 +479,11 @@ export type PersonItemAsked =
 
 /** Takes an identity claim, a person fact or a source link (`PersonItemAsked`) and a ground, and expunges it through
  *  `kernel/store`, leaving a tombstone and never the content, as the act of a named member in their own session, the
- *  authority that releases and redacts; never a machine's. Beside the tombstone of a claim or a fact is kept which
- *  people it was about and by which documents and lines it was seen, for `removedOfPerson`, and nothing else it said;
- *  of a source link not even that. None of these belongs to one bundle, so the hold asked is any in place: while one
- *  is, or it cannot be told, the confidential ground is refused, and the other three proceed with that recorded on
- *  the tombstone, which `peopleExpungedUnderHold` tells the package that keeps the holds: this act tells no one. A
+ *  authority that releases and redacts; never a machine's. Beside the tombstone of a claim or a fact is kept of whom
+ *  `removedOfPerson` tells it and by which documents and events it was seen, and nothing else it said; of a source
+ *  link not even that. None of these belongs to one bundle, so the hold asked is any in place: while one is, or it
+ *  cannot be told, the confidential ground is refused, and the other three proceed with that recorded on the
+ *  tombstone, which `peopleExpungedUnderHold` tells the package that keeps the holds: this act tells no one. A
  *  correction is a withdrawal, not this. Rung: terminal, and never undone. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -495,10 +503,12 @@ export declare const expungeOfPerson: Op<
   "authored"
 >;
 
-/** Takes a person, a position and a limit (at most 500), and answers a page of the identity claims naming them and
- *  the person facts of theirs that were expunged, latest first, each to a call that might see it if it still stood,
- *  as `substrate/organisations`' `linesRemovedOf` says of a line, whose answer stands beside this one on a person's
- *  page. Of a source link nothing is told, to anyone: it would say that somebody was a source. */
+/** Takes a person, a position and a limit (at most 500), and answers a page of the person facts of theirs that were
+ *  expunged, and of the identity claims whose first record (`a`) they were, latest first, each to a call that might
+ *  see it if it still stood, as `substrate/organisations`' `linesRemovedOf` says of a line, whose answer stands
+ *  beside this one on a person's page. The claim's other record is told nothing: told of at both, one removal would
+ *  say that the two were linked. Of a source link nothing is told, to anyone: it would say that somebody was a
+ *  source. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
@@ -509,18 +519,29 @@ export declare const removedOfPerson: Op<
   "look"
 >;
 
+/** A position in this package's feed of what was expunged under a litigation hold, of a type of its own, so that one
+ *  of another package's feed is never taken for it. Positions only increase, and are no count. */
+export type PeopleUnderHoldPosition = Branded<number, "PeopleUnderHoldPosition">;
+
+/** One of this package's expungings that went on under a hold, as `substrate/organisations`' `ExpungedDespiteHold`
+ *  says of its own, at its position in this package's feed. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export type PeopleExpungedDespiteHold = Omit<ExpungedDespiteHold, "position"> & {
+  readonly position: PeopleUnderHoldPosition;
+};
+
 /** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns this
  *  package's expungings under a litigation hold, as `substrate/organisations`' `linesExpungedUnderHold` returns its
  *  own; of a source link no more than of any other. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const peopleExpungedUnderHold: (
   people: People,
-  after: UnderHoldPosition | null,
+  after: PeopleUnderHoldPosition | null,
   limit: number,
-) => { readonly expunged: readonly ExpungedDespiteHold[]; readonly next: UnderHoldPosition | null };
+) => { readonly expunged: readonly PeopleExpungedDespiteHold[]; readonly next: PeopleUnderHoldPosition | null };
 
 /** The kinds of record this package holds, each with its export class: identity claims and person facts but contacts
- *  are exported, each with its citation; contacts and source links never; whom something removed for good was about,
+ *  are exported, each with its citation; contacts and source links never; of whom something removed for good is told,
  *  to administrators alone. Read by the slice that exports or shares a pack. Contacts are kept in a table apart from
  *  every other person fact's, so each table holds one class. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
@@ -531,11 +552,11 @@ export declare const PEOPLE_EXPORT_CLASSES: Readonly<
 
 /** Takes the handle, and returns the reader by which is told what here rests on documents that are about to be
  *  limited to some projects, by no edge of the record. An identity claim or a person fact is seen only with every
- *  document it names and every line that corroborates it, so one that names nothing besides goes with the documents.
- *  What counts is what is left behind: each standing claim that names one of them, or a line that goes with them,
- *  beside something that does not; and what cites, outside those projects, a claim or a person fact that goes. The
- *  composition root gives the reader to `intake/capture`'s `registerRestingReader`, and names this package among
- *  `CaptureStart.resting`. */
+ *  document it names and every line that corroborates it (`IdentityClaim`), so one that names nothing besides goes
+ *  with the documents. What counts is what is left behind: each standing claim that names one of them, or a line that
+ *  goes with them, beside something that does not, a line since expunged not being left behind; and what cites,
+ *  outside those projects, a claim or a person fact that goes. The composition root gives the reader to
+ *  `intake/capture`'s `registerRestingReader`, and names this package among `CaptureStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export declare const peopleResting: (people: People) => RestingReader;

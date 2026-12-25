@@ -445,8 +445,9 @@ export type LineBasis =
  *  through `tiesConcerning` read by the slice that publishes; and the member's own disclosure to a project
  *  (`discloseTie`), answered by `disclosedTies` to that project's joined participants as a `DisclosedTie`, at the
  *  attribution the member chose. No other read here answers or counts one, whoever calls, nor the line reader or the
- *  dimension read; so none reaches `substrate/people` or `substrate/interest-checks`, which read lines here. None is
- *  ever exported (`EXPORT_CLASSES`). */
+ *  dimension read; so none reaches `substrate/people` or `substrate/interest-checks`, which read lines here. One
+ *  expunged under a hold is told of as any line is (`linesExpungedUnderHold`). None is ever exported
+ *  (`EXPORT_CLASSES`). */
 // canon:h7483f — A member's declared tie is an ordinary tie on their handle, sourced to their own declaration
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
@@ -1038,16 +1039,21 @@ export declare const sectorFor: (
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 export declare const linesMark: (organisations: Organisations) => string;
 
-/** A line as a fact above rests on it: as the call may see it, a withdrawn one too, or `null`; and whether one is
- *  held at all, so that what rests on a line since expunged isn't hidden for good. */
-export type LineRestedOn = { readonly line: Line | null; readonly held: boolean };
+/** What a line is seen by, all of it needed to see the line: the document its passage lies in and the events that
+ *  bound it, none for a line that names neither; and whether the line is still held, or was expunged. */
+export type LineSeenBy = {
+  readonly held: boolean;
+  readonly documents: readonly Id<string>[];
+  readonly events: readonly Id<string>[];
+};
 
-/** Takes the handle, the call's context and a line's id, and answers it so. A member's declared tie is answered as
- *  one not held. Read by `substrate/people`, whose identity claims name lines. Internal: `held` is for the package
- *  that asks to judge by, and is told to nobody. */
+/** Takes the handle and a line's id, and answers what the line is seen by, a withdrawn one too, and one since
+ *  expunged by what was kept of it; `null` for no line, and for a member's declared tie. Read by `substrate/people`,
+ *  whose identity claims name lines, so that a line's expunging opens no claim it hid. Internal: it applies no sight,
+ *  and is told to nobody. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:ttfbje — A member's ties are seen by that member and by administrators
-export declare const lineRestedOn: (organisations: Organisations, ctx: CallContext, line: Id<string>) => LineRestedOn;
+export declare const lineSeenBy: (organisations: Organisations, line: Id<string>) => LineSeenBy | null;
 
 // ---- what organisations answers to a search ----
 
@@ -1292,11 +1298,13 @@ export type OwnTieCode = "own_tie_matched" | "tie_and_project" | "matched_subjec
 
 /** The kind of item organisations puts before members, for the composition root to bind to the catalog: one, a
  *  Noticed item for each project and each entity that a member's standing ties meet there (`TieNoticed`), told to
- *  that member and to administrators and seen by nobody else. It names the ties, the member, the project and at most
- *  100 of the money facts it was matched by, those the caller may see, all counted; it is raised when the first was
- *  noticed. It stays while a match does, the project told of the tie or not. No project sets it aside, and each may
- *  mute it for themself. It leads its member to `discloseTie`, while that can still be done, and doesn't stand for
- *  the attestation. Its key names neither tie, member nor project, so that what is kept of a mute tells of none. */
+ *  that member and to administrators and seen by nobody else. It rests on the matches that `tieMatches` answers the
+ *  call, and there is none without one, so that no project and no money fact hidden from the call raises one. It
+ *  names the ties, the member, the project and at most 100 of the money facts of those matches, all counted, and is
+ *  raised when the first of those matches was noticed. It stays while one does, the project told of the tie or not.
+ *  No project sets it aside, and each may mute it for themself. It leads its member to `discloseTie`, while that can
+ *  still be done, and doesn't stand for the attestation. Its key is made at random, so that what is kept of a mute
+ *  tells of none, and stays the same while any tie of the member's to that entity is held, a withdrawn one too. */
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
@@ -1325,11 +1333,11 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 
 /** Takes a line (`{ line }`) and a ground, and expunges the line through `kernel/store`, leaving a tombstone and
  *  never the content, as the act of a named member in their own session, the authority that releases and redacts;
- *  never a machine's. Beside the tombstone is kept which entities the line joined and by which documents and events
- *  it was seen, for `linesRemovedOf`, and nothing else it said; of a member's declared tie not even that. Expunging
- *  one expunges its disclosures and what the machine noticed of it. A line belongs to no one bundle, so the hold
- *  asked is any in place: while one is, or it cannot be told, the confidential ground is refused, and the other three
- *  proceed with that recorded on the tombstone, which `linesExpungedUnderHold` tells the package that keeps the
+ *  never a machine's. Beside the tombstone is kept which entity the line led from and by which documents and events
+ *  it was seen (`linesRemovedOf`, `lineSeenBy`), and nothing else it said; of a member's declared tie not even that.
+ *  Expunging one expunges its disclosures and what the machine noticed of it. A line belongs to no one bundle, so the
+ *  hold asked is any in place: while one is, or it cannot be told, the confidential ground is refused, and the other
+ *  three proceed with that recorded on the tombstone, which `linesExpungedUnderHold` tells the package that keeps the
  *  holds, for those owed word of it: this act tells no one. A correction is a withdrawal, not this. Rung: terminal,
  *  and never undone. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -1354,9 +1362,10 @@ export type RemovedForGood = {
   readonly at: Instant;
 };
 
-/** Takes an entity, a position and a limit (at most 500), and answers a page of the lines naming it that were
+/** Takes an entity, a position and a limit (at most 500), and answers a page of the lines leading from it that were
  *  expunged, latest first, each to a call that might see the line if it still stood: one that sees each document and
- *  event it was seen by, or, for a document no longer held, saw it as it was limited when the line was removed. Of a
+ *  event it was seen by, a document since removed as it was limited when it went, and one purged seen by nobody. The
+ *  entity a line led to is told nothing: told of at both, one removal would say that the two were joined. Of a
  *  member's declared tie nothing is told, to anyone, and what is withheld is neither counted nor hinted at by a
  *  position. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -1385,8 +1394,9 @@ export type ExpungedDespiteHold = {
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns those of
  *  this package's expungings, in order, each act once, for the package that keeps the holds, which alone can tell the
- *  hold's placer and the administrators. `next` is the position to read after, the one given where none is returned.
- *  Internal: it applies no sight. */
+ *  hold's placer and the administrators. A member's declared tie is among them, as any line, and nothing says that it
+ *  was one. `next` is the position to read after, the one given where none is returned. Internal: it applies no
+ *  sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const linesExpungedUnderHold: (
   organisations: Organisations,
@@ -1395,14 +1405,27 @@ export declare const linesExpungedUnderHold: (
 ) => { readonly expunged: readonly ExpungedDespiteHold[]; readonly next: UnderHoldPosition | null };
 
 /** The kinds of record this dimension holds, each with its export class: lines are exported, each with its citation,
- *  and so are the acts on offices; members' declared ties, their disclosures and what the machine noticed of them
- *  never; whom a line removed for good was about, to administrators alone. Read by the slice that exports or shares a
- *  pack. Declared ties are kept in tables apart from every other line's, so each table holds one class. */
+ *  and so are the acts on sectors and offices, the offices seeded and what the assistant proposed; members' declared
+ *  ties, their disclosures and what the machine noticed of them never; members' attestations on ties, and whom a line
+ *  removed for good led from, to administrators alone. Read by the slice that exports or shares a pack. Declared ties
+ *  are kept in tables apart from every other line's, so each table holds one class. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 // canon:gmza1f — Each fact about a person travels to another team with its citation
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 export declare const EXPORT_CLASSES: Readonly<
-  Record<"line" | "line_removed" | "office_act" | "member_tie" | "tie_disclosure" | "tie_noticed", ExportClass>
+  Record<
+    | "line"
+    | "line_removed"
+    | "sector"
+    | "seeded_office"
+    | "office_act"
+    | "member_tie"
+    | "tie_disclosure"
+    | "tie_noticed"
+    | "tie_attestation"
+    | "proposal",
+    ExportClass
+  >
 >;
 
 /** What organisations' rows name, for an export, stated for each table whose rows travel: no history, file or text.
