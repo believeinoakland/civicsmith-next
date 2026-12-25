@@ -6,12 +6,13 @@
 - `substrate/analysis`: [`fg-calc.md`](fg-calc.md), "Must act", its line on `Step` and `TraceStep` (`nbfjwbfsj`): the rows a period left out are named; every total composed here is of `bio-calc/2` (`n2wrjj1pq`), since [`fg-calc-case.md`](fg-calc-case.md) has the case packages carry it; and the assistant is told of `over` and the measures.
 - `substrate/analysis`: [`fg-money.md`](fg-money.md), "Must act", its line on `statesOf` (`nmbp3tgwf`).
 - `edge/words`: of [`rulings-figures.md`](rulings-figures.md), its line, what belongs to a calculation: the refusals, why a figure was left out, and what a refusal tells of each figure to choose among.
+- `edge/words`: the words of a list that looks for no later state, which nobody says any more (`nec9m2046`), are out.
 
 ## Owed by others
 
 - `ui/subjects`: no screen offers the choice, shows the figures behind a result, says what a cited figure measures, or shows a suggestion with its "accept". A form that is refused `figures_wait` shows the figures in the refusal's sentences alone. `main` has the ops and the words.
 - `slice/case-facts`, `slice/case-document`, `tool/case-checker`: a case has no place yet for what was chosen of a calculation's figures, nor for the figures behind its result, those left out among them. A calculation can be made again without them, over the inputs that `calculationForCase` answers.
-- `substrate/money-sums` and `substrate/analysis` both hold the rule that an adjustment counts only while the amount it adjusts does. A function of `substrate/money` beside `statesOf` is to be its one holder (flaw notice `nhxxe6ccj`).
+- `substrate/money-sums` and `substrate/analysis` both hold the rule that an adjustment counts only while the amount it adjusts does. A function of `substrate/money` beside `statesOf` is to be its one holder (flaw notice `nhxxe6ccj`). The two hold it alike now: the case that the notice names, in which they parted, is mended here.
 
 ## For the canon
 

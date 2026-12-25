@@ -150,6 +150,10 @@ export const Cases = casesObject({
     assert.equal(await sumOf([late, ofEarly]), "1250.00");
     assert.equal(await sumOf([late, further]), "1205.00");
     assert.equal(await sumOf([early, late, ofEarly, ofLate, further]), "1255.00");
+    // Of two amounts of one adjustment, the one that goes with what was chosen counts, with nothing more to choose.
+    const [more, less] = [await paid("$70.00", early), await paid("$80.00", late)];
+    await wrote(w, sayWhetherSame, { facts: [more, less], same: true, reason: "One fee." });
+    assert.equal(await sumOf([late, more, less]), "1280.00");
   },
 
   // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
