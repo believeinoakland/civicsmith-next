@@ -1,11 +1,11 @@
 # How `substrate/obligations` is split
 
-*Paper only, 25 December 2026, under rulings 528 and 529. Measured from `contract.ts` on `main` (98,462 bytes, bound to its code), item by item, by script. The whole contract was read, and which source file reads which table. Both contracts were put together by script and measured, with the new functions written out in full; they stand in no contract yet. No second reader has read this drawing. Bob has agreed to it (`qfs76g4mf`, item 770).*
+*Built on 25 December 2026 (pull request 780, item [803](../../../harvest/rulings/803.md)); drawn that day, under rulings 528 and 529. Measured from `contract.ts` on `main` (98,462 bytes, bound to its code), item by item, by script. The whole contract was read, and which source file reads which table. Both contracts were put together by script and measured, with the new functions written out in full; as built, the contracts are 77,670 and about 32,300 bytes, since the comment of each new function names who calls it. No second reader has read this drawing. Bob has agreed to it (`qfs76g4mf`, item 770).*
 
 **In short**
 - **Two packages:** `substrate/obligations` **77 KB** (every obligation held, every act and every read, all 9 tables) and, beneath it, `substrate/obligation-forms` **29 KB** (what an obligation says, how one that comes due is told, and what can be said of both from their text alone).
 - **Nobody who uses obligations changes a line.** `substrate/obligations` passes the forms on, as `kernel/record` does with what went beneath it. No table moves, and no member sees a difference.
-- **Nothing asks for it now.** What waves 7 to 14 and the six packages need of obligations is in already. So it is built when something is next to be added, and holds up nothing.
+- **Built with the first thing that had to be added:** a member's reason that begins with a web address is refused (`nrh3zb8ea`). The words of the lists stayed under `obligations` in `edge/words`, and not under the forms, since a word that moves takes a new key.
 - **Worst cost:** 313 KB of the 340 KB of source stay together, and the tests of a dozen packages run once more.
 - **The other cut,** by which occurrences get a package of their own above obligations, divides the code too, but changes about ten packages and a dozen test worlds. It is drawn below as the next one.
 
@@ -20,7 +20,7 @@ KB are thousands of bytes. `substrate/obligations` then has 13 KB to the 90 at w
 
 **What decides where a new item goes:** what is part of an obligation's fields, or of the one form in which every read tells an occurrence, goes to the forms. What an act is asked, and what one read alone answers, stays with it.
 
-**What is still asked of obligations: nothing.** No notice is open. The two reads of wave 11 (`overdueNow`, `obligationsChangedAfter`) and the mend of what is due before its trigger are in, and brought it from 92.7 to 98.5. [`w14-action-contracts.md`](../port/owed/w14-action-contracts.md) says of `startedBy` that it serves. The contracts on paper in [`contracts/`](contracts/) take no item that it doesn't have, and [`OWED.md`](../port/OWED.md) has only what others owe.
+**What was still asked of obligations when this was drawn: nothing.** The two reads of wave 11 (`overdueNow`, `obligationsChangedAfter`) and the mend of what is due before its trigger are in, and brought it from 92.7 to 98.5. [`w14-action-contracts.md`](../port/owed/w14-action-contracts.md) says of `startedBy` that it serves. The contracts on paper in [`contracts/`](contracts/) take no item that it doesn't have, and [`OWED.md`](../port/OWED.md) has only what others owe.
 
 ## Which cut disturbs fewest
 
