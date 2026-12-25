@@ -248,10 +248,23 @@ function isOlderCopy(state: OperationsState, ctx: CallContext, look: Row): boole
   return taken !== null && served !== null && taken <= served;
 }
 
+/** Whether a look that found the version judged against shows that its source serves it: at that look, or, by an
+ *  archive's copy, since the source last served another version there, as the looks before it have that: those of the
+ *  act given, or of every act for `null`. A copy that nothing dates shows no such thing. */
+// canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
+function showsStanding(state: OperationsState, look: Row, act: string | null): boolean {
+  if (look.route !== "archive") return true;
+  const taken = numberOrNull(look.served_ms);
+  if (taken === null) return false;
+  const [key, against] = [String(look.address_key), textOrNull(look.against)];
+  const other = state.row(
+    sql`SELECT MAX(CASE WHEN route IS 'archive' THEN COALESCE(served_ms, at_ms) ELSE at_ms END) AS last FROM ${LOOK} WHERE address_key = ${key} AND look < ${Number(look.look)} AND (${act} IS NULL OR act = ${act}) AND document IN (SELECT document FROM ${LOOK} WHERE against = ${against} AND address_key = ${key} AND word = 'changed' AND (${act} IS NULL OR act = ${act}))`,
+  );
+  return taken > Number(other?.last ?? 0);
+}
+
 /** Whether an earlier look flagged the same since the version judged against was taken for that, and none between found
- *  that the source served that one again since: at that look, or as an archive's copy taken after it was flagged shows;
- *  nor flagged that it was gone from there, before what is met now was served. An archive's copy that nothing dates
- *  shows no such thing. Of a change the same is this very version flagged as one; of a version that nobody can tell
+ *  that the source served that one again since (`showsStanding`); nor flagged that it was gone from there, before what is met now was served. Of a change the same is this very version flagged as one; of a version that nobody can tell
  *  from the one judged against, any flagged, whether or not it could be told: where part of the text is not read each
  *  new copy would else raise the same doubt again. */
 // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
@@ -265,10 +278,13 @@ function isTold(state: OperationsState, { row }: Asking, look: Row, { judged }: 
     sql`SELECT look, CASE WHEN route IS 'archive' THEN COALESCE(served_ms, at_ms) ELSE at_ms END AS served FROM ${LOOK} WHERE act = ${name} AND word = 'changed' AND (${bit(isUntold)} = 1 OR (document = ${textOrNull(look.document)} AND json_extract(found, '$.judged') IS NOT 'undetermined')) AND against = ${against} AND flagged = 1 AND look > ${Number(row.against_from)} AND look <> ${number} ORDER BY look DESC LIMIT 1`,
   );
   if (told === null) return false;
-  return (
-    state.row(
-      sql`SELECT look FROM ${LOOK} WHERE act = ${name} AND address_key = ${String(look.address_key)} AND against = ${against} AND ((word = 'unchanged' AND (route IS NOT 'archive' OR served_ms > ${Number(told.served)})) OR (word = 'removed' AND flagged = 1 AND at_ms < ${served})) AND look > ${Number(told.look)} AND look < ${number} LIMIT 1`,
-    ) === null
+  const since = state.rows(
+    sql`SELECT * FROM ${LOOK} WHERE act = ${name} AND address_key = ${String(look.address_key)} AND against = ${against} AND (word = 'unchanged' OR (word = 'removed' AND flagged = 1 AND at_ms < ${served})) AND look > ${Number(told.look)} AND look < ${number}`,
+  );
+  return !since.some(
+    (one) =>
+      one.word === "removed" ||
+      (showsStanding(state, one, name) && (one.route !== "archive" || Number(one.served_ms) > Number(told.served))),
   );
 }
 
@@ -280,6 +296,13 @@ type Telling = {
   /** Whether the source serves another version than the one judged against, whether or not that was told before. */
   readonly moved: boolean;
 };
+
+/** Whether an archive's copy shows that a source whose document reads as changed went back to it since that was said. */
+// canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
+function wentBack(state: OperationsState, look: Row, held: HeldDocument | null): boolean {
+  const said = held?.source ?? null;
+  return said?.status === "modified" && Number(look.served_ms) > msOf(said.at) && showsStanding(state, look, null);
+}
 
 /** Writes on the documents what a finding says of their source. A project's own ordinary confirmation is not written:
  *  a fresh date there would tell others that someone watches it. Nor is anything that an address the version did not
@@ -307,8 +330,13 @@ function writeSource(
   // canon:ah7554 — A shell with stable bytes and absent content is "unwatchable", and a check on a shell grades no change
   if (found.found === "indeterminate" && against !== null && (found.why === "shell" || found.why === "not_rendered"))
     if (isItsSource || isShell(heldAs(against))) stand(state, tx, ctx, against, "unwatchable");
-  if (document === null || !isItsSource || look.route === "archive") return;
+  if (document === null || !isItsSource) return;
   if (found.found !== "unchanged" && found.found !== "changed") return;
+  if (look.route === "archive") {
+    if (found.found === "unchanged" && against !== null && wentBack(state, look, heldAs(against)))
+      stand(state, tx, ctx, against, "unchanged");
+    return;
+  }
   const wasOther = (one: string) => (heldAs(one)?.source?.status ?? "unchanged") !== "unchanged";
   if (wasOther(document) || (found.found === "unchanged" && act.project === null))
     stand(state, tx, ctx, document, "unchanged");

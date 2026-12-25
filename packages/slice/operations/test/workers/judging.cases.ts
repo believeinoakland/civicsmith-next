@@ -217,6 +217,8 @@ export const Cases = casesObject({
     await w.settle();
     serve(w, text(55));
     assert.equal((await look(w, watch)).flagged, true);
+    await w.pass(HOUR);
+    const between = w.clock.now();
     // Before that change was met, the archive's copy says nothing of it.
     w.pages.set(MINUTES, { status: 403 });
     w.archive(MINUTES, text(40), START + 1);
@@ -224,18 +226,33 @@ export const Cases = casesObject({
     await w.pass(HOUR);
     const [older] = await looks(w, "ann", watch);
     assert.deepEqual([older?.route, older?.found.found], ["archive", "unchanged"]);
+    assert.equal(await status(w, document), "modified");
     serve(w, text(55));
     assert.equal((await look(w, watch)).flagged, false);
 
+    // Nor does one taken before the source last served the change.
+    w.pages.set(MINUTES, { status: 403 });
+    w.archive(MINUTES, text(40), between);
+    for (let n = 0; n < 3; n += 1) await look(w, watch);
+    await w.pass(HOUR);
+    const [earlier] = await looks(w, "ann", watch);
+    assert.deepEqual([earlier?.route, earlier?.found.found], ["archive", "unchanged"]);
+    assert.equal(await status(w, document), "modified");
+    serve(w, text(55));
+    assert.equal((await look(w, watch)).flagged, false);
+
+    await w.pass(MINUTE);
     const back = w.clock.now();
     w.pages.set(MINUTES, { status: 403 });
     w.archive(MINUTES, text(40), back);
     for (let n = 0; n < 3; n += 1) await look(w, watch);
     await w.pass(3 * DAY);
     const met = (await looks(w, "ann", watch)).find((one) => one.route === "archive");
-    assert.deepEqual([met?.found.found, met?.at !== older?.at], ["unchanged", true]);
+    assert.deepEqual([met?.found.found, met?.at !== earlier?.at], ["unchanged", true]);
+    assert.equal(await status(w, document), "unchanged");
     serve(w, text(55));
     assert.equal((await look(w, watch)).flagged, true);
+    assert.equal(await status(w, document), "modified");
   },
   // canon:m3nb22 — A count is a disclosure
   // canon:2x4bv8 — Why the evidence is shared and the thinking is not

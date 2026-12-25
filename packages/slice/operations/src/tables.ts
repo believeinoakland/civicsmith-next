@@ -88,7 +88,8 @@ export const NEWS = table(
   ]),
 );
 
-/** The captures begun and not done, each for the look it was asked for. `turn` is whose turn that was, and `served` how the copy came, once its end told it, both as JSON. */
+/** The captures begun and not done, each for the look it was asked for. `turn` is whose turn that was, and `served` how
+ *  the copy came, once its end told it, both as JSON. */
 export const OPEN = table(
   "open",
   "mutable",
