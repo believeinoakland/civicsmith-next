@@ -65,7 +65,8 @@ export type About = {
 };
 
 const FILES = new Map<Sha256Hex, Uint8Array>();
-function file(text: string): Sha256Hex {
+/** The digest of a file of these words, whose bytes an edition then carries. */
+export function file(text: string): Sha256Hex {
   const its = bytesOf(text);
   const digest = sha256(its);
   FILES.set(digest, its);

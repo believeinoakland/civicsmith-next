@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { fire } from "@civicsmith/kernel-scheduler";
-import { caseFilePath } from "@civicsmith/slice-case-judging";
-import { editionStanding, letInAgain } from "@civicsmith/slice-public-docket";
+import { caseFilePath, writeExtractedText } from "@civicsmith/slice-case-judging";
+import { barsOver, deletionsOf, editionStanding, foreseeEntry, letInAgain } from "@civicsmith/slice-public-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   armCaseFiles,
@@ -46,6 +46,7 @@ import {
   newCase,
   now,
   order,
+  overAsking,
   place,
   publish,
   refused,
@@ -284,6 +285,58 @@ export const Cases = casesObject({
         value(whereIs(w.publication, covered)),
         [{ at: at(one, 2), deletedBy: by }],
         "nothing comes back",
+      );
+    },
+
+  // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+  // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+  "an archive stated as a document too, and what a calculation was given, go with what they hold; a text without a word stays":
+    async (state, env) => {
+      const w = await world(state, env);
+      const of = newCase(w);
+      const [mail, mailText] = [file("the mail that brought the minutes"), file("the mail and the minutes, as text")];
+      const [scan, wordless] = [file("a scan of the same meeting"), file(writeExtractedText([]))];
+      const [MAIL_ID, SCAN_ID] = ["INFO-2026-0009-mail", "INFO-2026-0010-scan"];
+      w.now.archives.set(MINUTES, [mail]);
+      const [, lease] = caseOf(of).materials;
+      assert.ok(lease !== undefined);
+      const { leg, calculation, rentFile, askedFile } = overAsking(LEASE, MINUTES);
+      const materials = [
+        document(MINUTES, MINUTES_ID, { text: wordless, travels: { as: "whole", container: mail } }),
+        lease,
+        document(mail, MAIL_ID, { text: mailText }),
+        document(scan, SCAN_ID, { text: wordless }),
+      ];
+      const legs = [
+        ...finding().legs,
+        contentLeg(mail, MAIL_ID, "See the attachment."),
+        contentLeg(scan, SCAN_ID, "A room."),
+        leg,
+      ];
+      await publish(w, caseOf(of, { chain: [finding({ legs })], materials, calculations: [calculation] }));
+      await runCaseFiles(w);
+
+      const deleting = documentDeletion(MINUTES);
+      const foreseen = value(foreseeEntry(w.docket, entryOf(w, of, deleting), ANA_M, { brings: null }));
+      assert.deepEqual(
+        foreseen.otherForms.map(({ material }) => material),
+        [mail],
+      );
+      const by = { case: of, entry: await place(w, of, deleting) };
+      assert.deepEqual(deletionsOf(w.docket, at(of)).documents, [
+        { material: MINUTES, by },
+        { material: mail, by },
+      ]);
+      await runCaseFiles(w);
+      for (const digest of [MINUTES, mail, mailText, askedFile])
+        refused(await readPublishedFile(w.publication, digest, range), "file_deleted", { order: by });
+      for (const digest of [LEASE, LEASE_TEXT, scan, wordless, rentFile])
+        value(await readPublishedFile(w.publication, digest, range));
+      await sound(w, of);
+      const barred = barsOver(w.docket, { documents: [], files: [askedFile, wordless], words: [] });
+      assert.deepEqual(
+        barred.map(({ code, file: its }) => [code, its]),
+        [["material_unlawful", askedFile]],
       );
     },
 

@@ -13,7 +13,7 @@
 // cause (`DeletionGround`). One deletes an edition whole: from its commit no read gives anything the edition said, and
 // what stays is its number, its fingerprint, its stamps, its signing key among the team's, that each file it had was
 // published in it, and which documents it stated. One deletes a document from an edition that stays: every file of it
-// goes, by whichever fingerprint the edition states it; the edition's text, its conclusions, its manifest and the
+// goes, by whichever fingerprint the edition states it, and what was made from it for a calculation; the edition's text, its conclusions, its manifest and the
 // fingerprint stay, and the edition can never again be checked whole. The third deletes the copy that an earlier entry
 // carried, and that entry stays whole. What went is then destroyed, save what another edition or entry still carries,
 // where it stays readable until it is deleted there too.

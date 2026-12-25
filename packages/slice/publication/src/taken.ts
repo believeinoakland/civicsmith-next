@@ -3,13 +3,17 @@
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DeletionPlaced, EditionRef, EntryRef } from "@civicsmith/slice-public-docket";
+import { givenFrom } from "./contents.ts";
 import { add, inJson, type Kernel, text, whole } from "./kernel.ts";
 import { documentFiles } from "./reach.ts";
+import { documentAt } from "./standing.ts";
 import { ARCHIVES, DELETIONS, FILES, TAKEN } from "./tables.ts";
 
-/** Keeps every file that a document's deletion takes, and every archive written that holds one. What the docket names by
- *  a digest under which the edition states no document is that file alone. */
+/** Keeps every file that a document's deletion takes, what was made from it for a calculation among them, and every
+ *  archive written that holds one. What the docket names by a digest under which the edition states no document is that
+ *  file alone. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 export function take(
   kernel: Kernel,
   tx: Transaction,
@@ -19,7 +23,11 @@ export function take(
   for (const { at, material } of from) {
     const { case: of, edition } = at;
     const own = documentFiles(kernel, at, material);
-    const files = new Set(own.length === 0 ? [material] : own);
+    const its = documentAt(kernel, at);
+    const files = new Set([
+      ...(own.length === 0 ? [material] : own),
+      ...(its === null ? [] : givenFrom(its, material)),
+    ]);
     const archives = [...inJson(files)].flatMap((json) =>
       kernel
         .rows(

@@ -3,6 +3,7 @@
 // throwaway keys, whose signatures are made as `ssh-keygen` makes them; and the five steps by which an act crosses.
 import assert from "node:assert/strict";
 import { keepTime, type TestClock, timeless } from "@civicsmith/clock";
+import { evaluate, type Figure, type Recipe } from "@civicsmith/found-calc";
 import { readContainer, readPart } from "@civicsmith/found-formats-container";
 import { contentAddress, readExtent } from "@civicsmith/found-passages";
 import {
@@ -73,7 +74,15 @@ import {
   writeCaseDocument,
   writeFinding,
 } from "@civicsmith/slice-case-document";
-import { type CaseLeg, type ChainFinding, type CitedPassage, type Material } from "@civicsmith/slice-case-facts";
+import {
+  type CaseLeg,
+  type ChainFinding,
+  type CitedPassage,
+  calculationKey,
+  calculationResults,
+  type Material,
+  writeCalculationInput,
+} from "@civicsmith/slice-case-facts";
 import { MANIFEST_PATH, writeManifest } from "@civicsmith/slice-case-judging";
 import {
   appendDocketEntry,
@@ -931,3 +940,63 @@ export const everyRow = (w: World): string => {
 
 export const at = (of: Id<"CASE">, edition = 1): EditionRef => ({ case: of, edition });
 export const json = (given: unknown): string => JSON.stringify(given as JsonValue);
+
+/** A calculation of how far a rent is over what was asked, each figure read from a document of the case: a leg on it, the
+ *  calculation, and the file of each figure. */
+export function overAsking(rentFrom: Sha256Hex, askedFrom: Sha256Hex) {
+  const [rent, asked]: readonly Figure[] = [
+    { value: "4200", sign: "+", precision: "exact", asRead: "4,200 a month" },
+    { value: "3100", sign: "+", precision: "exact", asRead: "3,100 a month" },
+  ];
+  assert.ok(rent !== undefined && asked !== undefined);
+  const recipe: Recipe = {
+    method: "bio-calc/1",
+    inputs: [
+      { name: "rent", kind: "figure" },
+      { name: "asked", kind: "figure" },
+    ],
+    steps: [{ as: "over", op: "difference", a: "rent", b: "asked" }],
+    output: "over",
+  };
+  const evaluation = evaluate(recipe, { rent, asked }, {});
+  assert.ok(evaluation.ok);
+  const input = (name: string, figure: Figure, from: Sha256Hex) =>
+    ({
+      name,
+      is: "figure",
+      figure,
+      sha256: file(writeCalculationInput(figure)),
+      readFrom: [from],
+      people: false,
+      carried: true,
+    }) as const;
+  const inputs = [input("rent", rent, rentFrom), input("asked", asked, askedFrom)];
+  const calculation = "CALC-2026-0001-rent-over" as Id<"CALC">;
+  const leg = {
+    target: target({ kind: "calculation", calculation }),
+    role: "supports",
+    ground: null,
+    facts: finding().legs[0]?.facts,
+  } as unknown as CaseLeg;
+  const made: CaseDocument["calculations"][number] = {
+    calculation,
+    question: "How far over the asking rent was it?",
+    terms: { counts: "Rent over the asking rent", population: null, definition: null, measuresOn: null },
+    period: { value: "2024", precision: "edtf", zone: "America/Los_Angeles" },
+    kind: null,
+    recipe,
+    methodNote: null,
+    settings: { calendar: null, identifiers: [] },
+    moneyFacts: null,
+    inputs,
+    results: calculationResults(evaluation),
+    resultKey: calculationKey(recipe, inputs, "bio-calc/1"),
+    workbook: null,
+    method: "bio-calc/1",
+    recomputed: "agrees",
+    disclosed: null,
+  };
+  const [rentFile, askedFile] = inputs.map((its) => its.sha256);
+  assert.ok(rentFile !== undefined && askedFile !== undefined);
+  return { leg, calculation: made, rentFile, askedFile };
+}

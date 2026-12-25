@@ -487,6 +487,21 @@ test("an edition named elsewhere says what has become of it, an ended order says
   assert.ok(page(paged(whole(), {}, [other])).keys.includes("public-docket.withdrawn"));
   const stamped = { ...given, edition: { ...given.edition, standing: { ...STANDING, stamps: [stamp] } } };
   assert.ok(page({ given: stamped, each }).text.includes(entryAddress({ case: CASE, entry: 9 })));
+  // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+  const went = {
+    at: AT_ONCE,
+    is: "document_deleted",
+    entry: 8,
+    ground: "unlawful_to_hold",
+    material: LETTER,
+    reason: "x",
+  };
+  const without = { ...given, edition: { ...given.edition, standing: { ...STANDING, stamps: [went] } } };
+  const [before, after] = [page({ given, each }), page({ given: without, each })];
+  const count = (keys: readonly string[], key: string) => keys.filter((one) => one === key).length;
+  assert.equal(count(after.keys, "public-docket.unlawful_to_hold"), 2, "on the edition, and in the document's place");
+  assert.ok(after.keys.includes("screen.published.deleted"));
+  assert.ok(before.text.includes(fileAt(shaOf("cleaned"))) && !after.text.includes(fileAt(shaOf("cleaned"))));
   const places = [{ at: { case: CASE, edition: 2 }, deletedBy: ORDER }];
   const { keys } = drawn(publishedCase, {
     address: { subject: CASE },

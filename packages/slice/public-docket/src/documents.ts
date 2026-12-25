@@ -113,6 +113,13 @@ function alike(kernel: Kernel, documents: readonly DocumentId[], given: readonly
 /** Every document of the same bytes as one of some. */
 export const sameAs = (kernel: Kernel, documents: readonly DocumentId[]): Alike => alike(kernel, documents, []);
 
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const sameDocuments: typeof Contract.sameDocuments = (docket, given, files) => {
+  const { documents, digests, archives } = alike(Kernel.of(docket), given, files);
+  return { documents: [...documents], files: [...new Set([...digests, ...archives])] };
+};
+
 const holds = ({ digests, archives }: Alike, digest: Sha256Hex): boolean => digests.has(digest) || archives.has(digest);
 
 /** Whether a document is among them, by its id or by one of the digests it is told by, or is an archive that holds one. */
@@ -250,9 +257,25 @@ export function otherFormsOf(kernel: Kernel, of: Id<"CASE">, parts: readonly Ord
 
 const keyOf = ({ case: of, edition }: EditionRef): string => `${of} ${edition}`;
 
+/** How many digests the record is asked of at once. */
+const ASKED_AT_ONCE = 500;
+/** Whether a file is an archive that holds a document published, as was kept when that was published, or as the record
+ *  has learned since. */
+function isKnownArchive(kernel: Kernel, file: Sha256Hex): boolean {
+  if (kernel.one(sql`SELECT 1 AS held FROM ${BYTES} WHERE archive = ${file} LIMIT 1`) !== null) return true;
+  const published = kernel
+    .rows(sql`SELECT DISTINCT sha256 FROM ${BYTES} WHERE archive = ''`)
+    .map((row) => text(row, "sha256") as Sha256Hex);
+  for (let from = 0; from < published.length; from += ASKED_AT_ONCE)
+    if (kernel.start.containers(published.slice(from, from + ASKED_AT_ONCE)).some((its) => its.includes(file)))
+      return true;
+  return false;
+}
+
 /** What the deletion of a document takes from some editions of a case, or why it takes nothing: the document, with every
  *  other of the same bytes; and, for each edition that stands and carries anything of it, each fingerprint it states of
- *  it, and each other file there that holds it, an archive that came with another document above all, by its digest. */
+ *  it, and each other file there that holds it, by its digest: an archive that came with another document, or that is a
+ *  document there itself, though the document came in it too. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export function documentGoing(
   kernel: Kernel,
@@ -263,8 +286,11 @@ export function documentGoing(
   const standing = concerned.filter((at) => !isDeleted(kernel, at));
   const isStanding = (at: EditionRef): boolean => standing.some((one) => keyOf(one) === keyOf(at));
   const stating = editions.documentsStated({ materials: [material] }).filter((one) => isStanding(one.at));
-  const archive = kernel.one(sql`SELECT 1 AS held FROM ${BYTES} WHERE archive = ${material} LIMIT 1`);
-  if (stating.length === 0 && archive === null) return "material_unknown";
+  const isArchive = (): boolean =>
+    editions.carrying([material]).some(({ at }) => at.some(isStanding)) ? isKnownArchive(kernel, material) : false;
+  const wasTaken = (): boolean =>
+    standing.some((at) => documentsDeleted(kernel, at).some((one) => one.material === material));
+  if (stating.length === 0 && !isArchive()) return wasTaken() ? "already_deleted" : "material_unknown";
 
   const named = alike(kernel, [...new Set(stating.map((one) => one.document))], [material]);
   const forms = editions
@@ -272,6 +298,9 @@ export function documentGoing(
     .filter((one) => isStanding(one.at))
     .map(({ at, material: its }) => ({ at, material: its, files: editions.documentFiles(at, its) }));
   const holding = [...new Set([...named.digests, ...named.archives])];
+  const stated = new Set(
+    editions.documentsStated({ materials: holding }).map((one) => `${keyOf(one.at)} ${one.material}`),
+  );
   const carriers = new Map(
     editions
       .carrying([...new Set([...forms.flatMap(({ files }) => files), ...holding])])
@@ -280,14 +309,13 @@ export function documentGoing(
   const from = standing.flatMap((at) => {
     const isHere = (file: Sha256Hex): boolean => carriers.get(file)?.has(keyOf(at)) === true;
     const its = forms.filter((one) => keyOf(one.at) === keyOf(at) && one.files.some(isHere));
-    const beside = holding.filter((file) => isHere(file) && !its.some(({ files }) => files.includes(file)));
+    const beside = holding.filter(
+      (file) => isHere(file) && (stated.has(`${keyOf(at)} ${file}`) || !its.some(({ files }) => files.includes(file))),
+    );
     return [...new Set([...its.map((one) => one.material), ...beside])].map((one) => ({ at, material: one }));
   });
   if (from.length > 0) return { named, from };
-  const isGone =
-    forms.some(({ files }) => files.length > 0) ||
-    standing.some((at) => documentsDeleted(kernel, at).some((one) => one.material === material));
-  return isGone ? "already_deleted" : "material_unknown";
+  return forms.some(({ files }) => files.length > 0) || wasTaken() ? "already_deleted" : "material_unknown";
 }
 /** Each edition a document is deleted from, with what it goes by there. */
 export type DocumentPlaces = readonly { readonly at: EditionRef; readonly material: Sha256Hex }[];

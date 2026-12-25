@@ -74,6 +74,7 @@ import {
   keepBytes as keepBytesImpl,
   letInAgain as letInAgainImpl,
   orderOver as orderOverImpl,
+  sameDocuments as sameDocumentsImpl,
   unlawfulOver as unlawfulOverImpl,
 } from "./src/documents.ts";
 import {
@@ -250,7 +251,7 @@ export type StoredFileAsked = { readonly bytes: number; readonly removals: numbe
 /** A deletion as its entry places it, for `slice/publication` to carry out: the entry, the ground, the key it is
  *  signed by, and what goes: an edition whole; a document, in each of some editions, by each fingerprint that edition
  *  states of it, and by the digest of each file that holds it there beside, an archive that came with another document
- *  above all; or the copy an entry carries. */
+ *  or is a document there itself above all; or the copy an entry carries. */
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export type DeletionPlaced = { readonly by: EntryRef; readonly ground: DeletionGround; readonly key: SshPublicKey } & (
@@ -309,7 +310,8 @@ export type EntryMove = { readonly case: Id<"CASE">; readonly at: Instant } & (
  *    a document's own original, its copy or its text, and none for any other path.
  *  - `documentFiles`: every file by which an edition carries a document, by the fingerprint it states of it: its
  *    original, its copy, its text and each container it came in; none where it states no such document or carried
- *    nothing of it. An edition deleted since, or one the document was deleted from, answers as it did.
+ *    nothing of it. An edition deleted since, or one the document was deleted from, answers as it did, and one it
+ *    was deleted from gives each other file that went with it too. A text without a word is no document's.
  *  - `reached`: what one part of an order reaches in the editions, as they stand.
  *  - `carrying`: for each of some files, in the order given, every edition that stands and carries it, in its case
  *    file, as its manifest or as an archive, and from which it was not deleted.
@@ -771,11 +773,11 @@ export type EntryBody =
   /** One document, named by the fingerprint that one of the editions the entry concerns states of it, is deleted
    *  from each of these that carries it, under whichever fingerprint, on this ground and for this reason, for anyone
    *  to read. The editions stay, with a stamp that says so. The document goes, and it alone: its original, its copy,
-   *  its text, each container it came in, and each archive the record knows to hold it, which an edition may carry
-   *  with another document. Where no edition it concerns states the document, and one carries such an archive, the
-   *  archive's digest names it, and the archive goes. What the edition's own signed text says of it stays, and so
-   *  does a table given from it to a calculation, or an order withholds them. It reaches no copy that anyone else
-   *  holds. */
+   *  its text, though another document there reads word for word alike, each container it came in, each archive the
+   *  record knows to hold it, which an edition may carry with another document or as one, and what was made from it
+   *  for a calculation: each input read from it, and a workbook that holds one. Where no edition it concerns states
+   *  the document, and one carries such an archive, the archive's digest names it, and the archive goes. What the
+   *  edition's own signed text says of it stays, or an order withholds it. It reaches no copy that anyone else holds. */
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
   | {
       readonly kind: "document_deletion";
@@ -1351,6 +1353,18 @@ export const entriesStating: (
   limit: number,
 ) => readonly { readonly docket: EntryRef; readonly material: Sha256Hex; readonly file: Sha256Hex | null }[] =
   entriesStatingImpl;
+
+/** Takes the handle, documents, and digests of files that hold what they do, and returns what is the same by the rule
+ *  that judges an order or a deletion: every document published of the same bytes, those given among them; and every
+ *  digest given, that of their bytes, and each archive that the record knows now to hold any of these. Internal: it
+ *  says which fingerprints are of one document, so no reader is shown it. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const sameDocuments: (
+  docket: PublicDocket,
+  documents: readonly Id<string>[],
+  files: readonly Sha256Hex[],
+) => { readonly documents: readonly Id<string>[]; readonly files: readonly Sha256Hex[] } = sameDocumentsImpl;
 
 /** Takes the handle and documents, and returns every case with an entry that brings one of them, or another of the
  *  same bytes, carried or not, and whose copy wasn't deleted. */

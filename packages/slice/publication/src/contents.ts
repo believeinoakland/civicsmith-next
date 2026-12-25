@@ -11,7 +11,7 @@ import {
   writeFinding,
 } from "@civicsmith/slice-case-document";
 import { type CaseLeg, type ChainFinding } from "@civicsmith/slice-case-facts";
-import { type CaseFileEntry, recordsNamed } from "@civicsmith/slice-case-judging";
+import { type CaseFileEntry, recordsNamed, writeExtractedText } from "@civicsmith/slice-case-judging";
 import type { Naming, OwedFile } from "../contract.ts";
 import { covers } from "./paths.ts";
 
@@ -167,13 +167,19 @@ export const figureFilesAt = (document: CaseDocument, at: string): readonly Sha2
   );
 
 /** The digests of the files that hold a document's words again, since a calculation was given them: each input read from
- *  it, and a workbook that is given one. */
+ *  it, and a workbook or the readings of identifiers that are made of one. */
 export const givenFrom = (document: CaseDocument, material: Sha256Hex): readonly Sha256Hex[] =>
-  document.calculations.flatMap(({ inputs, workbook }) => {
-    const read = inputs.filter(({ readFrom }) => readFrom.includes(material));
-    const copies = read.length > 0 && workbook !== null ? [workbook.copy] : [];
-    return [...read.flatMap(({ sha256: input }) => (input === null ? [] : [input])), ...copies];
+  document.calculations.flatMap((one) => {
+    const read = one.inputs.filter(({ readFrom }) => readFrom.includes(material));
+    if (read.length === 0) return [];
+    const readings = "settings" in one ? one.settings.identifiers.map(({ sha256: its }) => its) : [];
+    return [...read.map(({ sha256: input }) => input), one.workbook?.copy ?? null, ...readings].filter(
+      (its) => its !== null,
+    );
   });
+
+/** The text of every document that has no words, such as a picture's: it holds nothing of any of them. */
+export const NO_WORDS: Sha256Hex = sha256(writeExtractedText([]));
 
 /** Whether a reader who cannot see what stands at a path can no longer tell which question some finding of the case
  *  is of. */

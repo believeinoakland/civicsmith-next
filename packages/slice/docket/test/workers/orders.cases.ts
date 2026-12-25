@@ -8,7 +8,7 @@ import { destroyedAt, publishedEdition, readPublishedFile, whereIs } from "@civi
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { rebuilt } from "@civicsmith/workers-test/copies";
 import * as C from "../../contract.ts";
-import { fileOf, publish } from "./editions.ts";
+import { asCoveredCopy, file, fileOf, publish } from "./editions.ts";
 import {
   actor,
   DAY,
@@ -345,6 +345,56 @@ export const Cases = casesObject({
         materials: [],
         findings: [{ inquiry, touched: true }],
       });
+      // What was destroyed there already is carried no more.
+      await remove(w, on(entered.entry));
+      assert.deepEqual(await all([{ part: "edition" }]), {
+        edition: 1,
+        materials: [],
+        findings: [{ inquiry, touched: true }],
+      });
+    },
+
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+  "a destroyed document that stands elsewhere as a covered copy, or in an archive the record learns of later, is told of there":
+    async (state, env) => {
+      const w = await world(state, env);
+      const one = await published(w);
+      const chained = { ...one.finding, office: OFFICE };
+      const theirs = await publish(
+        w,
+        { project: DUES, title: "The dues", findings: [chained], over: asCoveredCopy },
+        undefined,
+        "cy",
+      );
+      const mail = file("The mail that brought the minutes and a letter.\n");
+      const letter = await w.claimed("letter", "The port knew of it", "The Board approved the lease of pier two.\n");
+      const mailed = await publish(w, {
+        project: TIPS,
+        title: "The letter",
+        findings: [{ ...letter, office: OFFICE }],
+        over: ({ materials }) => ({
+          materials: materials.map((held) => ({ ...held, travels: { as: "whole", container: mail } }) as typeof held),
+        }),
+      });
+      await w.settle();
+      const still = async (who: "bo" | "cy") =>
+        (await w.items(who))
+          .filter((item) => item.kind.name === "docket_still_published")
+          .map((item) => [item.subject.id, item.summary.code]);
+      const { told } = await remove(w, deletion(one.case));
+      const copy = fileOf("The page, its address covered.\n");
+      const there = told.stays.find((one) => one.file === copy);
+      assert.deepEqual([there?.cause, there?.at.length], [true, 1]);
+      assert.equal(told.goes, 2, "the file and the archive that held it; the copy travels with the same text");
+      assert.deepEqual([await still("cy"), await still("bo")], [[[theirs.case, "unlawful_still_published"]], []]);
+
+      w.here.archives.set(fileOf(MINUTES), [mail]);
+      await w.pass(DAY);
+      assert.deepEqual(await still("bo"), [[mailed.case, "unlawful_still_published"]]);
+      await remove(w, deletion(mailed.case, { material: mail }));
+      await w.pass(DAY);
+      assert.deepEqual(await still("bo"), [], "it leaves by an act of the owner's");
     },
 
   // canon:0dzqr5 — A court order addressed to the team is complied with, never silently

@@ -13,7 +13,15 @@ import type {
   EditionsReached,
   OrderPartAsked,
 } from "@civicsmith/slice-public-docket";
-import { figureFilesAt, findingText, givenFrom, inFindingText, namesAFinding, saidOfMaterial } from "./contents.ts";
+import {
+  figureFilesAt,
+  findingText,
+  givenFrom,
+  inFindingText,
+  NO_WORDS,
+  namesAFinding,
+  saidOfMaterial,
+} from "./contents.ts";
 import { editionRef, inJson, type Kernel, text } from "./kernel.ts";
 import { covers, valueAt } from "./paths.ts";
 import { deletedBy, documentAt } from "./standing.ts";
@@ -80,7 +88,7 @@ export const carrying = (kernel: Kernel, files: readonly Sha256Hex[]): ReturnTyp
 /** The folder of a case file that holds what an edition keeps beside a fingerprint. */
 const folderOf = (material: Sha256Hex): string => caseFilePath({ is: "original", material }).replace(/[^/]*$/, "");
 
-/** Every file that an edition keeps beside a fingerprint it states of a document. */
+/** Every file that an edition keeps beside a fingerprint it states of a document, but for a text without a word. */
 function filesUnder(
   kernel: Kernel,
   material: Sha256Hex,
@@ -93,18 +101,20 @@ function filesUnder(
     )
     .flatMap((row) => {
       const entry = readCaseFilePath(text(row, "path"));
-      return entry === null ? [] : [{ sha256: text(row, "sha256") as Sha256Hex, is: entry.is }];
+      return entry === null || text(row, "sha256") === NO_WORDS
+        ? []
+        : [{ sha256: text(row, "sha256") as Sha256Hex, is: entry.is }];
     });
 }
 /** The files that hold a document whole, or its words. */
 const IS_IT: ReadonlySet<CaseFileEntry["is"]> = new Set(["original", "copy", "extracted_text", "container"]);
 
-/** Every file by which one edition carries, or carried, a document it states: the rows of its files stay, whatever was
- *  deleted since. */
+/** Every file by which one edition carries, or carried, a document it states, and each that went with it once it was
+ *  deleted there: the rows of its files stay, whatever was deleted since. */
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
 export function documentFiles(kernel: Kernel, { case: of, edition }: EditionRef, material: Sha256Hex): Sha256Hex[] {
   const folder = folderOf(material);
-  return kernel
+  const own = kernel
     .rows(
       sql`SELECT sha256, path FROM ${FILES} WHERE case_id = ${of} AND edition = ${edition} AND path >= ${folder} AND path < ${`${folder}~`} ORDER BY path`,
     )
@@ -112,6 +122,12 @@ export function documentFiles(kernel: Kernel, { case: of, edition }: EditionRef,
       const is = readCaseFilePath(text(row, "path"))?.is;
       return is !== undefined && IS_IT.has(is) ? [text(row, "sha256") as Sha256Hex] : [];
     });
+  const went = kernel
+    .rows(
+      sql`SELECT DISTINCT t.sha256 FROM ${TAKEN} t JOIN ${FILES} f ON f.case_id = t.case_id AND f.edition = t.edition AND f.sha256 = t.sha256 WHERE t.case_id = ${of} AND t.edition = ${edition} AND t.material = ${material} AND f.held = 'file' ORDER BY t.sha256`,
+    )
+    .map((row) => text(row, "sha256") as Sha256Hex);
+  return [...new Set([...own, ...went])].filter((file) => file !== NO_WORDS);
 }
 
 /** Finds what one part of an order reaches in the editions that stand, whatever case they are of. */

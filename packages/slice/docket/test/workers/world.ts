@@ -26,7 +26,7 @@ import {
   startCredentials,
 } from "@civicsmith/kernel-credentials";
 import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
-import type { Id, Instant, Outcome, TeamSlug } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import { MEMBERS_PACKAGE, ownFacts } from "@civicsmith/kernel-members";
 import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
 import {
@@ -318,6 +318,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     left: new Set<string>(),
     /** Whether a litigation hold stands, on everything or on one project; `null` where that cannot be told. */
     hold: false as boolean | null | string,
+    /** Which archives the record knows to hold some bytes. */
+    archives: new Map<Sha256Hex, readonly Sha256Hex[]>(),
     /** The projects nobody but their creator ever joined. */
     ownMatters: new Set<string>([MINE]),
     /** The projects hidden now, and when each was last made so. */
@@ -951,6 +953,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       if (whole.ctx === null) throw new Error("the whole object is not started yet");
       return heldDocuments(reviewing, whole.ctx, documents).map((one) => one?.capture ?? null);
     },
+    containers: (files) => files.map((one) => here.archives.get(one) ?? []),
   });
   const inquiries = value(
     startInquiry({

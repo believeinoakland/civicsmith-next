@@ -2,14 +2,21 @@
 // what a later edition could bring back, and where else the same files stand. It is told to an owner before they act, and worked out again as they do.
 import { holdersOf, type InformationId } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
-import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { askHold, sql } from "@civicsmith/kernel-store";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { ChainFinding } from "@civicsmith/slice-case-facts";
-import { type CaseFileEntry, readCaseFilePath } from "@civicsmith/slice-case-judging";
-import type { CourtOrder, EntryForeseen, OrderedPart, OrderRef, Withholding } from "@civicsmith/slice-public-docket";
-import { type CaseFile, caseFileOf, type FilePlace, placesCarrying } from "@civicsmith/slice-publication";
+import { type CaseFileEntry, readCaseFilePath, writeExtractedText } from "@civicsmith/slice-case-judging";
+import {
+  type CourtOrder,
+  type EntryForeseen,
+  type OrderedPart,
+  type OrderRef,
+  sameDocuments,
+  type Withholding,
+} from "@civicsmith/slice-public-docket";
+import { type CaseFile, caseFileOf, type FilePlace, placesCarrying, whereStands } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type Case, editionOf, entryAt, signedFacts } from "./cases.ts";
 import { findingsOf } from "./conflicts.ts";
@@ -40,11 +47,28 @@ export function copyCarried(state: DocketState, of: string, entry: number): Sha2
   return row !== null && Number(row.carried) === 1 ? (String(row.copy) as Sha256Hex) : null;
 }
 
+/** The text of every document that has no words: it holds nothing of any of them. */
+const NO_WORDS = sha256(writeExtractedText([]));
+
+/** What was made from some documents for an edition's calculations: each input read from one, and a workbook or the
+ *  readings of identifiers that are made of such an input. */
+function madeFrom({ calculations }: CaseDocument, materials: readonly string[]): readonly Sha256Hex[] {
+  return calculations.flatMap((one) => {
+    const read = one.inputs.filter(({ readFrom }) => readFrom.some((digest) => materials.includes(digest)));
+    if (read.length === 0) return [];
+    const readings = "settings" in one ? one.settings.identifiers.map((its) => its.sha256) : [];
+    return [...read.map((input) => input.sha256), one.workbook?.copy ?? null, ...readings].filter(
+      (digest) => digest !== null,
+    );
+  });
+}
+
 const IS_IT: ReadonlySet<string> = new Set(["original", "copy", "extracted_text", "container"]);
 
-/** The files of a case file that hold a document, by what it goes by there, wherever it lists them: `files`, whatever was
- *  deleted since, and `left`, those that weren't, each with the part it is in. */
-export function filesOf({ manifest, deleted }: CaseFile, materials: readonly string[]) {
+/** The files of a case file that hold a document or are made from it, by what it goes by there, wherever it lists them:
+ *  `files`, whatever was deleted since, and `left`, those that weren't, each with the part it is in. */
+export function filesOf({ manifest, deleted }: CaseFile, materials: readonly string[], facts: CaseDocument | null) {
+  const made = facts === null ? [] : madeFrom(facts, materials);
   const gone = new Set(deleted.map(({ path }) => path));
   const all = manifest.files.map((file) => ({ ...file, is: readCaseFilePath(file.path) }));
   const own = new Set(
@@ -52,9 +76,11 @@ export function filesOf({ manifest, deleted }: CaseFile, materials: readonly str
       .filter(
         ({ sha256: digest, is }) =>
           materials.includes(digest) ||
+          made.includes(digest) ||
           (is !== null && "material" in is && IS_IT.has(is.is) && materials.includes(is.material)),
       )
-      .map((file) => file.sha256),
+      .map((file) => file.sha256)
+      .filter((digest) => digest !== NO_WORDS),
   );
   const files = all.filter((file) => own.has(file.sha256));
   return { files, left: files.filter(({ path }) => !gone.has(path)) };
@@ -84,7 +110,7 @@ function filesGoing(state: DocketState, one: Case, what: C.DeletedWhat, foreseen
     const gone = new Set(deleted.map(({ path }) => path));
     const going =
       "material" in what
-        ? filesOf(file.value, materialsAt(what, foreseen, edition)).left
+        ? filesOf(file.value, materialsAt(what, foreseen, edition), signedFacts(state, { case: one.id, edition })).left
         : manifest.files
             .filter(({ path }) => !gone.has(path))
             .map((each) => ({ ...each, is: readCaseFilePath(each.path) }));
@@ -136,8 +162,9 @@ function namedByOrder(
     if (material !== null && materials.has(material) && one.is?.is !== "material_signature") files.add(one.sha256);
     if (files.has(one.sha256) && material !== null) materials.add(material);
   }
+  for (const digest of madeFrom(document, [...materials])) files.add(digest);
   return {
-    files: [...files],
+    files: [...files].filter((digest) => digest !== NO_WORDS),
     materials: [...materials].filter((material) => document.materials.some((one) => one.sha256 === material)),
     paths,
   };
@@ -225,6 +252,12 @@ const isHere = (one: Case, what: C.DeletedWhat, from: ReadonlySet<string>, file:
   return place.at.case === one.id && from.has(`${place.at.edition} ${file}`);
 };
 
+/** What each document destroyed alone in an edition went by there. */
+const destroyedIn = (state: DocketState, one: Case, edition: number): readonly Sha256Hex[] =>
+  (editionOf(state, one.id, edition)?.standing.stamps ?? []).flatMap((stamp) =>
+    stamp.is === "document_deleted" ? [stamp.material] : [],
+  );
+
 /** What the owner is told of a document's deletion: where it goes from, and what rests on it there. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 function documentTold(
@@ -252,8 +285,40 @@ function documentTold(
   return { from, otherForms: foreseen.otherForms, neverWhole: true };
 }
 
+/** What is the cause of a removal, as documents and files. */
+export type Held = Pick<Cause, "files" | "documents">;
+
+/** The same in every form it is known in now: each document published of the same bytes, and each file by which one stands
+ *  in public still, with each archive that holds one. Told to somebody, it leaves out each other document and archive of
+ *  the record that they may not see, since that these hold the same is said nowhere in public. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export function everyFormOf(state: DocketState, { files, documents }: Held, told: CallContext | null = null): Held {
+  if (files.length === 0 && documents.length === 0) return { files, documents };
+  const { publication, docket, capturing } = state.given;
+  const all = sameDocuments(docket, documents as readonly Id<string>[], files);
+  const sees = (document: string): boolean => told === null || heldNow(state, told, document) !== null;
+  const same = {
+    documents: all.documents.filter((one) => documents.includes(one) || sees(one)),
+    files: all.files.filter(
+      (one) => told === null || files.includes(one) || holdersOf(capturing, one).some(({ document }) => sees(document)),
+    ),
+  };
+  const standing = same.documents.flatMap((document) => {
+    const found: Sha256Hex[] = [];
+    for (let after: Parameters<typeof whereStands>[2] = null; ; ) {
+      const { items, next } = whereStands(publication, document, after, 200);
+      found.push(...items.flatMap(({ file }) => (file === null ? [] : [file])));
+      after = next;
+      if (after === null) return found;
+    }
+  });
+  return { documents: same.documents, files: [...new Set([...files, ...same.files, ...standing])] };
+}
+
 /** The documents of the record that hold a file that is a cause, or that it was made from, as they stand now. */
-export function documentsHolding(state: DocketState, { files, documents }: Pick<Cause, "files" | "documents">) {
+export function documentsHolding(state: DocketState, { files, documents }: Held) {
   const holding = files.flatMap((file) =>
     holdersOf(state.given.capturing, file).map(({ document }) => String(document)),
   );
@@ -273,13 +338,18 @@ export async function toldOf(
   const { what, ground } = asked;
   const cause = causeOf(state, one, asked, foreseen);
   const files = filesGoing(state, one, what, foreseen);
-  const going = [...new Set(files.map((file) => file.sha256))];
+  const going = new Set(files.map((file) => file.sha256));
+  const every = everyFormOf(state, cause, ctx);
   const from = new Set(files.map((file) => `${file.edition} ${file.sha256}`));
-  const carried = placesCarrying(state.given.publication, going).map(({ file, at }) => ({
-    file,
-    at: at.filter((place) => !isHere(one, what, from, file, place)),
-  }));
+  const carried = placesCarrying(state.given.publication, [...new Set([...going, ...every.files])]).map(
+    ({ file, at }) => ({
+      file,
+      at: at.filter((place) => !isHere(one, what, from, file, place)),
+    }),
+  );
   const document = "edition" in what ? signedFacts(state, { case: one.id, edition: what.edition }) : null;
+  // What was destroyed there before is carried no more.
+  const gone = "edition" in what ? destroyedIn(state, one, what.edition) : [];
   const order = ground.is === "court_order" ? entryAt(state, ground.order.case, ground.order.entry) : null;
   const says = order !== null && "entry" in order.says ? order.says.entry.body : null;
   const underHold = await askHold(state.given.store, { form: "whole" }, ({ stands }) => stands);
@@ -293,17 +363,19 @@ export async function toldOf(
             edition: what.edition,
             materials: document.materials
               .map((each) => each.sha256)
-              .filter((digest) => !cause.materials.includes(digest)),
+              .filter((digest) => !cause.materials.includes(digest) && !gone.includes(digest)),
             findings: findingsOf(document).map((finding) => ({
               inquiry: finding.inquiry,
-              touched: isTouched(document, finding, cause),
+              touched: isTouched(document, finding, { ...cause, materials: [...cause.materials, ...gone] }),
             })),
           },
-    goes: carried.filter(({ at }) => at.length === 0).length,
+    goes: carried.filter(({ file, at }) => going.has(file) && at.length === 0).length,
     stays: carried
       .filter(({ at }) => at.length > 0)
-      .map(({ file, at }) => ({ file, at: at as readonly AsData<FilePlace>[], cause: cause.files.includes(file) })),
-    held: documentsHolding(state, cause).filter((held): held is InformationId => heldNow(state, ctx, held) !== null),
+      .map(({ file, at }) => ({ file, at: at as readonly AsData<FilePlace>[], cause: every.files.includes(file) })),
+    held: documentsHolding(state, everyFormOf(state, cause)).filter(
+      (held): held is InformationId => heldNow(state, ctx, held) !== null,
+    ),
     underHold,
     elsewhere: true as const,
     host: true as const,

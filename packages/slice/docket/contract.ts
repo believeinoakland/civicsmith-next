@@ -264,7 +264,8 @@ export type RegistrationRefused = "registration_refused";
  *    each passage quoted from it still stands there, and keeps only that the owners were told (`DOCKET_ITEMS`).
  *  - `docket-late` keeps which findings of a newest standing edition may have a conflict found since it was signed, and
  *    which published editions and entries, and which documents of the record, still hold what was removed on a ground
- *    other than confidence: a document the record gave up, or a file deleted here (`DOCKET_ITEMS`). */
+ *    other than confidence: a document the record gave up, or a file deleted here (`DOCKET_ITEMS`). Where anything was
+ *    so removed it is due at every firing too, and looks for each archive that the record has learned since to hold it. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 // canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
@@ -1499,17 +1500,21 @@ export type DeletionSeen = Branded<string, "DeletionSeen">;
  *    (`OtherForm`); and `neverWhole`, always `true`: none of these editions can ever again be checked whole. It is
  *    `null` for anything else;
  *  - `whole`: for an edition, that all of it goes; and what a later edition could bring again: `materials`, by their
- *    digests, those it carries that the order names by no part of their own; and `findings`, where `touched` marks one
- *    that rests on what the order does name so, or whose own words it does, so that it returns only changed. Whether
- *    the order allows any of it is for the owner to read in it. It is `null` for anything else;
+ *    digests, those it carries still that the order names by no part of their own; and `findings`, where `touched` marks
+ *    one that rests on what the order does name so, or on a document deleted there before, or whose own words the order
+ *    does, so that it returns only changed. Whether the order allows any of it is for the owner to read in it. It is
+ *    `null` for anything else;
  *  - `goes`: how many files the team's copy would no longer hold;
  *  - `stays`: each file of what is deleted that another published edition or docket entry of the team's carries too,
  *    and where: it is still served there, and is destroyed only once the last of them is deleted, each by its own
  *    project's owner. `cause` marks a file of the document or the copy that is the cause, or of what an order for the
- *    whole edition names by itself, whose owners are then told;
+ *    whole edition names by itself, whose owners are then told; and so is each other file by which that document, or one
+ *    of the same bytes, stands elsewhere in another form or in an archive, though none of it goes here. Of these an
+ *    archive, or another document of the same bytes, is told only where the caller may see it, and its owners are told
+ *    all the same;
  *  - `held`: the documents the caller may see that hold in the team's record a file so marked, or that its published
- *    copy was made from, which an expunging of its own removes (`intake/withholding`), and never this. That there may be
- *    others is told to everyone alike, since whoever may act on one is told by an item (`DOCKET_ITEMS`);
+ *    copy was made from, or the same bytes, or an archive of them, which an expunging of its own removes
+ *    (`intake/withholding`), and never this. That there may be others is told to everyone alike, since whoever may act on one is told by an item (`DOCKET_ITEMS`);
  *  - `underHold`: whether a litigation hold stands, `null` where that could not be told. Neither ground waits for one,
  *    and the act records it (`docketExpungedUnderHold`);
  *  - `elsewhere`, always `true`: what was published may have been copied, brought in by other teams, or referred to in
@@ -1671,7 +1676,8 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *  when one is published. A project may set it aside.
  *
  *  A To-do for each published edition or docket entry that still carries what was removed as unlawful to hold, by a
- *  court's order or on a lawful demand, whether the record gave it up or `deleteForCause` deleted it elsewhere, to the
+ *  court's order or on a lawful demand, in whichever form, or in an archive that the record knows to hold it, or learns
+ *  of later, whether the record gave it up or `deleteForCause` deleted it elsewhere, to the
  *  owners of that case's project, naming the ground and the day and nothing else of what was removed: not the document,
  *  the other case, or who acted. It offers `beforeDeletion`, but for a lawful demand, which is no ground to delete what
  *  is published; it leaves by `deleteForCause`, once what was removed no longer stands there, or by the general
@@ -1679,7 +1685,8 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *  confidential ground nothing is said: what was published is public.
  *
  *  A To-do for each document of the record that still holds a file marked `cause` in `DeletionTold`, or that its
- *  published copy was made from, once that is deleted here, to whoever `intake/capture`'s `holdersOf` says is told, and
+ *  published copy was made from, or an archive the record learns later to hold it, once that is deleted here, to whoever
+ *  `intake/capture`'s `holdersOf` says is told, and
  *  seen only by who may see the document. It names the ground and the day, and offers
  *  `intake/withholding`'s `expungeDocument`; it leaves by the general "resolve", and by itself once the document is gone. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
