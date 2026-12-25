@@ -12,14 +12,14 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
-import { accountToSet, answered } from "./access.ts";
+import { accountToSet, answered, wake } from "./access.ts";
 import { type Account, liveAccount, ownersList, putLast } from "./account.ts";
 import { isMeasurable, isOneCurrency, isWellFormed, unitOf } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { destroyForLoans, openSignIn, sealForLoans, secretId } from "./outside.ts";
 import { memberOf, placeIn } from "./owners.ts";
 import { putChange } from "./settings.ts";
-import { type AiState, json, type Put } from "./state.ts";
+import { type AiState, json, MACHINE, type Put } from "./state.ts";
 import { ACCOUNT, LOAN } from "./tables.ts";
 
 type Answer<T, Code extends string> = Promise<Outcome<T, Code>>;
@@ -36,16 +36,32 @@ const lentOf = (row: Row): Lent => ({
 const isApi = (kind: Catalog.ListedPlan["kind"] | undefined, way: Catalog.ConnectWay): boolean =>
   kind === "pay_per_use" && way !== "program";
 
-/** Whether a member may lend here at all now: they are active and have joined the project. */
-const isThere = (state: AiState, member: Actor, project: ProjectId): boolean =>
-  memberOf(state, member).active && state.given.joined(project, member) === true;
+/** Whether a lender was there all the while since they lent: they are active, were not
+ *  deactivated since, and have been joined to the project from before they lent. */
+const isThere = (state: AiState, member: Actor, loan: Lent): boolean =>
+  !wasDeactivated(state, member, loan.since) &&
+  state.given.joined(loan.project, member) === true &&
+  state.given.joinedSince(loan.project, member) !== null &&
+  !hasJoinedAnew(state, member, loan);
+
+/** Whether a lender left the project after they lent, and has joined it again. */
+function hasJoinedAnew(state: AiState, member: Actor, { project, since }: Lent): boolean {
+  const joined = state.given.joinedSince(project, member);
+  return joined !== null && Date.parse(joined) > Date.parse(since);
+}
+
+function wasDeactivated(state: AiState, member: Actor, since: Instant): boolean {
+  const { active, left } = memberOf(state, member);
+  return !active || (left !== null && Date.parse(left) >= Date.parse(since));
+}
 
 /** An account's loan to a project as it stands now, or `null`. */
 // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
 export function loanTo(state: AiState, { account, owner }: Account, project: ProjectId): Lent | null {
-  if (owner.kind !== "member" || !isThere(state, owner.member, project)) return null;
+  if (owner.kind !== "member") return null;
   const row = state.row(sql`SELECT * FROM ${LOAN} WHERE account = ${account} AND project = ${project}`);
-  return row === null ? null : lentOf(row);
+  const loan = row === null ? null : lentOf(row);
+  return loan !== null && isThere(state, owner.member, loan) ? loan : null;
 }
 
 /** Every loan of an account that stands now. */
@@ -54,10 +70,10 @@ export function loansOf(state: AiState, { account, owner }: Account): readonly L
   return state
     .rows(sql`SELECT * FROM ${LOAN} WHERE account = ${account} ORDER BY lent_at, project`)
     .map(lentOf)
-    .filter(({ project }) => isThere(state, owner.member, project));
+    .filter((loan) => isThere(state, owner.member, loan));
 }
 
-/** The limit of every loan of an account, but one to `besides`; of one whose lender is away and may come back too. */
+/** The limit of every loan of an account, but one to `besides`; of one whose lender left and that is not ended yet too. */
 export const loanAmounts = (state: AiState, account: C.AiAccountId, besides: string | null): readonly C.Amount[] =>
   state
     .rows(sql`SELECT * FROM ${LOAN} WHERE account = ${account} ORDER BY project`)
@@ -65,7 +81,7 @@ export const loanAmounts = (state: AiState, account: C.AiAccountId, besides: str
     .filter(({ project }) => project !== besides)
     .map(({ limit }) => limit.amount);
 
-/** Whether an account has any loan, one whose lender is away and may come back among them. */
+/** Whether an account has any loan, one whose lender left and that is not ended yet among them. */
 export const isLent = (state: AiState, account: C.AiAccountId): boolean =>
   state.row(sql`SELECT 1 AS held FROM ${LOAN} WHERE account = ${account} LIMIT 1`) !== null;
 
@@ -199,14 +215,34 @@ export async function endLoan(
 const dropLoan = (put: Put, account: string, project: string): void =>
   put(sql`DELETE FROM ${LOAN} WHERE account = ${account} AND project = ${project}`);
 
-/** Ends every loan whose lender left the project or the team, so that one who comes back lends anew. */
+/** Ends every loan whose lender left the project or the team, so that one who comes back lends anew, and answers whether
+ *  there was one. Where it cannot be read whether they have joined, the loan serves nobody and is left be. */
 // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
-export function endLeftLoans(state: AiState, by: Actor): void {
-  for (const row of state.rows(sql`SELECT account, project FROM ${LOAN} ORDER BY account, project`)) {
-    const held = liveAccount(state, String(row.account));
-    if (held === null || loanTo(state, held, row.project as ProjectId) === null)
-      state.write(by, (put) => dropLoan(put, String(row.account), String(row.project)));
+export function endLeftLoans(state: AiState): boolean {
+  let hasEnded = false;
+  for (const row of state.rows(sql`SELECT * FROM ${LOAN} ORDER BY account, project`)) {
+    const owner = liveAccount(state, String(row.account))?.owner;
+    const loan = lentOf(row);
+    const { project, since } = loan;
+    if (
+      owner?.kind === "member" &&
+      !wasDeactivated(state, owner.member, since) &&
+      state.given.joined(project, owner.member) !== false &&
+      !hasJoinedAnew(state, owner.member, loan)
+    )
+      continue;
+    state.write(MACHINE, (put) => dropLoan(put, String(row.account), project));
+    hasEnded = true;
   }
+  return hasEnded;
+}
+
+/** Ends the same as a step is judged, so that a loan once refused for its lender's being away does not stand again when
+ *  they are back before the upkeep looks. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export async function settleLoans(state: AiState): Promise<void> {
+  if (endLeftLoans(state)) await wake(state);
 }
 
 /** Ends every loan of an account that may be lent no more, as it is connected another way or its plan changes, and says

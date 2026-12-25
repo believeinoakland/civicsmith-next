@@ -126,6 +126,8 @@ export function fakeKeyholder(clock: Clock) {
     endsAt: null as string | null,
     /** Done while a receipt is being confirmed. */
     meanwhile: async () => {},
+    /** Done once what a receipt stands for is in use, before that is answered. */
+    afterwards: async () => {},
     undoes: null as UndoCode | null,
     withdrawn: "confirmed" as "confirmed" | "not-confirmed" | "not-offered",
     replaced: "left" as "confirmed" | "not-confirmed" | "left",
@@ -154,7 +156,9 @@ export function fakeKeyholder(clock: Clock) {
       const replaced = held.connectedAt === null ? "nothing-held" : does.replaced;
       held.connectedAt = clock.now();
       held.waiting = null;
-      return { ok: true, held: heldOf(held), replaced };
+      const answer = { ok: true, held: heldOf(held), replaced } as const;
+      await does.afterwards();
+      return answer;
     },
     state: async (connection) => {
       if (does.stands !== null) return does.stands;

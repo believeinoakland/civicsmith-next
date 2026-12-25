@@ -20,7 +20,7 @@ import {
   switchAccount,
 } from "../../contract.ts";
 import { adapter, BUILT_IN, CLOUD, dollars, from, KEYS, LARGE, NORTH, SMALL, withAi, withPlan } from "./lists.ts";
-import { at, DAY, HOUR, LIMITS, PASSWORD, refusedWith, value, type World, world } from "./support.ts";
+import { at, DAY, HOUR, LIMITS, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };
@@ -31,7 +31,7 @@ const credential = async (w: World, hold: Parameters<World["seam"]["credential"]
 /** Connects an account again by a key. */
 async function anew(w: World, { account }: Pick<AiAccount, "account">, session = w.fay) {
   const given = { way: "key" } as const;
-  const args = { account, password: PASSWORD, given, limitsTold: LIMITS };
+  const args = { account, given, limitsTold: LIMITS };
   const { account: due } = await w.done(session, reconnectAccount, args);
   w.keys.set(due.keyDue as string, "new");
   return w.done(session, confirmKeyEntered, { account });
@@ -189,7 +189,7 @@ export const Cases = casesObject({
       refusedWith(await w.act(w.fay, switchAccount, { account, on: true }), "not_connected");
       const told = await w.look(w.fay, aiAttention, {});
       assert.deepEqual(told, [{ about: "reconnect", account, since: at(w.now()) }]);
-      const again = { account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
+      const again = { account, given: { way: "key" }, limitsTold: LIMITS } as const;
       const { account: due } = await w.done(w.fay, reconnectAccount, again);
       w.keys.set(due.keyDue as string, "new");
       refusedWith(await choose(w), "not_connected");
@@ -229,7 +229,7 @@ export const Cases = casesObject({
       );
 
       const given = { way: "key" } as const;
-      await w.done(ann, reconnectAccount, { account: own.account, password: PASSWORD, given, limitsTold: LIMITS });
+      await w.done(ann, reconnectAccount, { account: own.account, given, limitsTold: LIMITS });
       const [due] = (await w.look(ann, myAi, { project: null })).accounts;
       w.keys.set(due?.keyDue as string, "new");
       await w.done(ann, confirmKeyEntered, { account: own.account });

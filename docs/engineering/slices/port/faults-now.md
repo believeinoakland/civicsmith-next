@@ -8,6 +8,8 @@
 - **Notices raised: 95,** one for each item: 39 on packages with code, 56 on contracts without. Each says what goes wrong, what it breaks, how sure it is, and who mends it and when. The last eight, seven on `slice/filings` and the one on `slice/action` `RemovedUnderHold`, were raised once 469 was in, since `edge/words`, which it changed, takes those items. One is closed: row 31's.
 - **Left to mend before wave 2** (531, 532): nothing. Every row that holds is of a package written anew, or one of the nine of item 532.
 
+**Brought up to date again on 25 December** (origin/main at d699d700, pull request 519), by the notices still open and the descriptions of pull requests 499 to 519. Of sections 1 and 2 nothing more was mended: every notice they name is open, but row 31's. In section 3 one point was gone further into (`kernel/authority` `deactivateMember`), and one is gone (`substrate/money` `acceptMoneyProposal`). What was found since stands in section 7: 17 flaws, of which 6 are mended and 11 hold.
+
 By reading alone: no test or build was run, and no fault was reproduced. Nothing is installed, so no member or reader has met one.
 
 **47 faults hold in packages that have code. Beside them, the contracts of ten packages without code contradict the canon or themselves in 60 places** (section 2). 18 more are doubtful (section 3).
@@ -152,7 +154,7 @@ Read again on the evening of 24 December, now against the contracts: each holds.
 | slice/following and slice/operations, expunging under a hold of a thing of no project | a confidential expunging would go through (following-build D); `slice/action`, which holds the holds, has no code, so nothing can be held yet | **A flaw, and the one of `slice/action` `holdCheck`** (section 2, C1), which both ask: `nzpr2d8jd`. Once that answers as `5qbxm3` has it, neither needs a change. |
 | dist/ai-list and fleet/agent, field `store` | calls to an AI such as Mistral's would be refused (faults-on-main 10); no such AI is listed on main | **None on main.** The adapter can leave `store` out (`src/adapters/chat.ts`), and no AI that would need it is listed. |
 | slice/content `carriageLapsed` | an archive nobody asked about reads as lapsed (faults-on-main 17); its contract says so openly | **None.** The contract says that what can't be told counts as lapsed, and that is the careful way. |
-| kernel/authority `deactivateMember` | a member's sign-ins at sources go at the next wake (faults-on-main 21, there judged none) | **None.** `intake/fetch` says that its consumer destroys the sign-ins at its next wake where nobody tells it, and `dmfxpy` asks that they be destroyed, not at which instant. The member's access ends at once. |
+| kernel/authority `deactivateMember` | a member's sign-ins at sources go at the next wake (faults-on-main 21, there judged none) | **None.** `intake/fetch` says that its consumer destroys the sign-ins at its next wake where nobody tells it, and `dmfxpy` asks that they be destroyed, not at which instant. The member's access ends at once. Since 503 fetch is told of each departure once it is committed; what is left is `n5maxxv4s` (section 7). |
 | slice/standing | the id of an expunged observation stays, shown to nobody (faults-on-main 23, there judged none) | **None.** `d5kpaf` has a tombstone keep the key of what was removed. |
 | slice/publication `clearEdition` | a team's copy older than its last publishing could give an edition's number to another text (HANDOFF.md, case-signing-build); no contract speaks of it, and nothing can be signed yet | **None on main, and still to be settled.** No promise is broken: nobody can sign, and neither canon nor contract says what a copy put back is to do. case-signing-build.md has it answered in the contract round of `slice/publication` (wave 5), before a first case is signed. |
 | substrate/time, stages (`vh3ss6`) | two items can stand in a stage that holds one, and no act takes one out; OWED.md calls it undecided | **None.** `vh3ss6` now says that both stand, and that whoever may see both sees the conflict. An act that takes one out is a missing item, on OWED.md. |
@@ -162,7 +164,7 @@ Read again on the evening of 24 December, now against the contracts: each holds.
 | substrate/contracts | a contract for which the profile can't supply part of the key can't be held with its terms (V4); a gap between two canon entries | **None.** The code follows both entries: without a key a contract's terms can't be held (`1feb1y`), and the key is undetermined with the reason (`0cqtb8`). |
 | app/plane | limiting a document is refused where a member's connection names a slice's row; it can't be told, and nobody is offered such a connection | **None.** `72kdx3` has the limit refused where it can't be checked. OWED.md has the row. |
 | slice/export | the day a canceled event shows, and a town never being rendered (OWED.md) | **None.** The event is exported with its status beside its day, and `vkn739` allows a town to be published but doesn't ask it. |
-| substrate/money `acceptMoneyProposal` | lists a refusal that can't happen | **None.** A code that can't be met breaks no promise; it goes with the contract's next change (OWED.md). |
+| substrate/money `acceptMoneyProposal` | lists a refusal that can't happen | **None.** A code that can't be met breaks no promise; it goes with the contract's next change (OWED.md). It has gone since. |
 
 ## 4. Looked at, and no longer there
 
@@ -191,3 +193,27 @@ Read again on the evening of 24 December, now against the contracts: each holds.
 - The seven older reports were read in their sections of what is left, not whole.
 - The canon was asked for one entry (`21ce86`); other keys are cited as the sources give them.
 - Open notices on `main` when this was first written: 2, on `slice/projects` and `slice/understanding`, neither for a fault above.
+
+## 7. Found since, up to 25 December
+
+Raised as notices while waves 2 and 3 and the screens were built. "Mended by" is the pull request; the others hold, each with its notice open.
+
+| Item | What goes wrong | Harm | How sure | Notice | State |
+|---|---|---|---|---|---|
+| `substrate/time` `Event.putOff` | Whether an event was put off was told without regard to what the call may see. | P | as the pull request says | `n7tfaedzg` | **Mended** by 500 |
+| `substrate/time` `relationOf`, `neighboursOf` | The grade of an event's governing attestation was told to a call that may not see that attestation. | P | as the pull request says | `namzcrbh7` | **Mended** by 500 |
+| `substrate/time`, taking up a proposal | Taking up a proposed date marked stale took the mark away. | F | as the pull request says | `n800w5111` | **Mended** by 500 |
+| `substrate/time` `recordDatedFacts` | A date held ungraded took no letter that a later reading earned. | F | as the pull request says | `n6kdt9e6v` | **Mended** by 519 |
+| `substrate/time`, acts that draw a date | A passage of a finding or an event was taken for a document's; an event attested by a passage of itself could never be read again. | L | as the pull request says | `n7w8yvbcx` | **Mended** by 519 |
+| `kernel/record` `recordRebuild` | A rebuilt feed's new key was drawn by SQLite and not through `Randomness` (`kr2j97`). | minor | as the pull request says | `n45wrp3g6` | **Mended** by 511 |
+| `substrate/obligations` `DueBasis` | A day that an order states itself can be held only as the body's own commitment, with `lawSet` false (`f1g411`). It rests on the next row, which is mended first; then `DueAsk` of the calendar, then this, and last `ui/subjects`, where 512 took "Hold an order as an obligation" out until then. | F | seen in the code | `n1f8brdc2` | Holds |
+| `found/civil-time` `DueAnswer` | A stated date can't be asked or answered as one that law sets: the same fault, beneath. | F | seen in the code | `n5jmgdzwd` | Holds |
+| `kernel/instance` `placesToTurnTo` | No op lists the deadline rules or the kinds of proceeding that the places chosen give, so a member must know a rule's key to work out a due date (`43wr4h`). | R | seen in the code | `n7j9tkp30` | Holds |
+| `intake/fetch` `forgetMemberSignIns` | Where telling fetch of a departure failed, a member brought back before its next wake keeps their browser and sign-ins (`dmfxpy`). | P | seen in the code | `n5maxxv4s` | Holds; mended as `intake/member-sign-ins` gets its code |
+| `substrate/time` `overdueRaised` | A stage overdue again from the same day, after its event was off for a while, isn't told to a reader that had read past it. | F | seen in the code | `nyxxf5yaz` | Holds; `substrate/calendar`'s, with its code |
+| `slice/inquiry` `BasisShown` | In a copy put back, a leg that names a purged document is shown to a member, with its id (`arfayn`). | P | seen in the code | `n67v3w6ae` | Holds; wave 8 |
+| `substrate/organisations` `expunge` | What is expunged under a litigation hold is told to nobody (`5qbxm3`). | F | seen in the code | `n210vpge2` | Holds; wave 4 |
+| `substrate/organisations` `checkResults` | The position of a page tells more than its results: every way in which their events matched, those included that only a limited document states (`p80hn5`, `8vc2p7`). | P | seen in the code | `nb4vpjd8x` | Holds; wave 4, with `substrate/interest-checks` |
+| `slice/bias`, its `CLAUDE.md` | It says that `substrate/time` fills the slot `registerMeasure`; it is `substrate/calendar`'s `lateStage`. No code changes. | minor | seen | `nw93zrhr5` | Holds |
+| `intake/file-safety`, a test of its grades | It fails on a loaded machine and passes alone (`56px7a`). | minor | seen once, its cause not proven | `negpjgnty` | Holds |
+| `slice/restore`, a test | The same: the runtime resets its object for a storage timeout under load. | minor | seen once, its cause not known | `n23gykytp` | Holds |

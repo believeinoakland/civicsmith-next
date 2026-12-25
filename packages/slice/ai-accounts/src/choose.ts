@@ -14,7 +14,7 @@ import { isAsked, ruledOutOn, type ServingAi } from "./catalog.ts";
 import { type Days, daysFor, instantOf } from "./days.ts";
 import { estimateFor, together, typicalCost } from "./estimates.ts";
 import { type Against, against, againstLoan, covers, freeLeft, isMeasurable, unitOf } from "./limits.ts";
-import { isLentFor, loanTo } from "./loans.ts";
+import { isLentFor, loanTo, settleLoans } from "./loans.ts";
 import { boundBy, type Decimal, decimal, isAbove, least, moneyOf, plain, ZERO } from "./money.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isSession, keyOf, memberOf, namedTo, ownerOf, ownersNow, placeIn, placeOf, sameOwner } from "./owners.ts";
@@ -365,6 +365,7 @@ export const isRoom = (room: Omit<C.Room, "money">): boolean =>
 type Ready = { readonly place: Outcome<unknown, PositionCode>; readonly days: Days };
 
 export async function ready(state: AiState, ctx: CallContext, work: Pick<Work, "project" | "member">): Promise<Ready> {
+  await settleLoans(state);
   const place = await placeFor(state, ctx, work);
   const days = await daysFor(state, ctx);
   await state.catalog.ready();

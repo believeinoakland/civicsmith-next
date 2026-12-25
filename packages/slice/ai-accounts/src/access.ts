@@ -10,7 +10,7 @@ import { catalogNow } from "./catalog.ts";
 import { type Days, daysFor } from "./days.ts";
 import { freeOf, loanStandingsOf, standingsOf } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isSession, maySet } from "./owners.ts";
+import { isActiveSession, maySet } from "./owners.ts";
 import { putChange } from "./settings.ts";
 import type { AiState, Put } from "./state.ts";
 
@@ -26,7 +26,7 @@ export async function accountToSet(
   id: string,
   { orRemoved = false } = {},
 ): Promise<Outcome<Account, Codes>> {
-  if (!isSession(ctx)) return refuse("not_a_session");
+  if (!isActiveSession(state, ctx)) return refuse("not_a_session");
   const held = orRemoved ? heldAccount(state, id) : liveAccount(state, id);
   if (held === null) return refuse("account_absent");
   const { owner } = held;

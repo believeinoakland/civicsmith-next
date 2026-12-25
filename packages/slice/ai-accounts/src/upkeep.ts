@@ -1,5 +1,6 @@
 // The two consumers. What each has to do is found from the tables whenever it is asked, and each marks when it began
 // before it does anything, so one that fails or is cut short waits its turn and never keeps the alarm firing.
+import type { Held } from "@civicsmith/fleet-keyholder";
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -7,7 +8,7 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
-import { accountsBeyondTeam, liveAccount } from "./account.ts";
+import { type Account, accountsBeyondTeam, liveAccount, putPresents } from "./account.ts";
 import { refusedBy } from "./calls.ts";
 import { DAY_MS, instantOf, utcDay } from "./days.ts";
 import { endLeftLoans } from "./loans.ts";
@@ -24,7 +25,7 @@ import {
 } from "./outside.ts";
 import { keyOf, memberOf, TEAM } from "./owners.ts";
 import { emptyPlace, PLACE_GRACE, placeMade, strayPlaces } from "./places.ts";
-import { setting } from "./settings.ts";
+import { putChange, setting } from "./settings.ts";
 import { type AiState, MACHINE } from "./state.ts";
 import { ACCOUNT, AI_CALL, EXPLORE_ASK, LISTED, OPENING, ORDER_RULE, SIGN_IN, USE_HOLD } from "./tables.ts";
 
@@ -35,6 +36,9 @@ const RETRY = 15 * 60_000;
 const SIGN_IN_GRACE = PLACE_GRACE;
 /** The most UTC days of counts sent at one run: a copy that could not reach the service catches up over several. */
 const COUNT_DAYS = 31;
+
+/** How far the keyholder's clock and this one may stand apart. */
+const CLOCKS_APART = 60_000;
 
 const PHASE = must(parsePhase(0), "the consumers' phase");
 
@@ -154,7 +158,7 @@ export const upkeepConsumer = (state: AiState): ConsumerSpec =>
   consumer(state, "ai-accounts-upkeep", "upkeep_ran", nextUpkeep, async (_, ctx) => {
     // Room is held only until its instant, so a step cut short gives its room back with nothing written here.
     endLeft(state);
-    endLeftLoans(state, MACHINE);
+    endLeftLoans(state);
     dropLapsed(state);
     for (const { place, due } of strayPlaces(state)) if (due <= state.nowMs()) await emptyPlace(state, place);
     for (const { secret, made } of straySecrets(state))
@@ -187,8 +191,29 @@ async function askKeyholder(state: AiState): Promise<void> {
     const held = liveAccount(state, String(account));
     if (held === null || held.connectionName === null) continue;
     const found = await keyholderOf(state).state(held.connectionName);
-    if (found.ok && found.state !== "held") refusedBy(state, held, MACHINE);
+    if (!found.ok) continue;
+    if (found.state === "held") takeNewer(state, held, found.held);
+    else refusedBy(state, held, MACHINE);
   }
+}
+
+/** Records a token that the keyholder put in use for an account as a sign-in was finished, where the finishing was cut
+ *  short before it could be recorded and nobody asked again: its AI is then told anew, and it ends when that token
+ *  does. A sign-in still open may yet be finished by its member. */
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+// canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+function takeNewer(state: AiState, was: Account, token: Held): void {
+  const { account, connectionName, route } = was;
+  const now = liveAccount(state, account);
+  if (now?.generation !== was.generation || connectionName === null || route === null) return;
+  if (Date.parse(token.connectedAt) <= Date.parse(was.connected) + CLOCKS_APART) return;
+  if (state.row(sql`SELECT 1 AS held FROM ${SIGN_IN} WHERE connection_name = ${connectionName}`) !== null) return;
+  const way = token.way === "entered" ? "keyholder_token" : "keyholder";
+  const endsAt = token.endsAt === null ? null : instantOf(Date.parse(token.endsAt));
+  state.write(MACHINE, (put) => {
+    putPresents(state, put, account, { way, route, connectionName, endsAt }, was.connectedBy);
+    putChange(state, put, was.owner, MACHINE, "reconnected", account, { way });
+  });
 }
 
 /** Ends what the accounts of members who left present, and does away with those of projects that were purged. A key that

@@ -311,7 +311,8 @@ export function putAccount(
 }
 
 /** Records what an account presents now, in place of whatever it did; a key still to be entered is waited for, and what
- *  the account presented before goes on. */
+ *  the account presented before goes on. The built-in AI's account the team was given stays one that nobody connected,
+ *  whoever connects it again, since an outside account goes before it for that. */
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
 export function putPresents(state: AiState, put: Put, account: C.AiAccountId, presents: Presents, by: Actor | null) {
   if ("due" in presents)
@@ -329,7 +330,7 @@ export function putPresents(state: AiState, put: Put, account: C.AiAccountId, pr
   put(
     sql`UPDATE ${ACCOUNT} SET way = ${presents.way}, place = ${place}, key_due = NULL, due_way = NULL, route = ${route}, secret = ${secret}, loan_secret = ${loanSecret}, connection_name = ${connection}, ends_at = ${endsAt}, federated = ${federated}, unnamed_at = NULL, reference = ${reference},
         connection = ${presents.way === "built_in" ? "not_needed" : "held"}, refused_at = NULL, generation = generation + 1,
-        connected_by = ${by}, connected_at = ${state.now()}, health = NULL, tested = NULL
+        connected_by = CASE WHEN connected_by IS NULL THEN NULL ELSE ${by} END, connected_at = ${state.now()}, health = NULL, tested = NULL
       WHERE account = ${account}`,
   );
 }
