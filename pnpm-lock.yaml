@@ -726,6 +726,9 @@ importers:
       '@civicsmith/kernel-record-declared':
         specifier: workspace:*
         version: link:../../kernel/record-declared
+      '@civicsmith/kernel-record-forms':
+        specifier: workspace:*
+        version: link:../../kernel/record-forms
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
@@ -3234,6 +3237,9 @@ importers:
       '@civicsmith/kernel-record-declared':
         specifier: workspace:*
         version: link:../record-declared
+      '@civicsmith/kernel-record-forms':
+        specifier: workspace:*
+        version: link:../record-forms
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../store
@@ -3266,6 +3272,25 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/kernel/record-forms:
+    dependencies:
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../ops
+      '@civicsmith/kernel-record-declared':
+        specifier: workspace:*
+        version: link:../record-declared
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../store
+    devDependencies:
       typescript:
         specifier: 7.1.2
         version: 7.1.2
