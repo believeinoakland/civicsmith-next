@@ -72,7 +72,9 @@ export const linesMark = (organisations: Organisations): string => linesMarkOf(O
 const ABOVE = ["part_of", "acts_for"] as const satisfies readonly LineKind[];
 
 /** A digest of every line of those kinds that led from the body, each with whether it was withdrawn, and of every line
- *  from it since expunged, of which no kind is kept. All three are only ever added to, so no mark comes again. */
+ *  from it since expunged, of which no kind is kept. No mark comes again: an expunging takes a line and its withdrawal
+ *  away but adds to what is kept of those expunged, which only grows, and between two of them the lines and the
+ *  withdrawals only grow. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export function linesAboveMark(organisations: Organisations, body: Id<string>): string {
   const state = OrgState.of(organisations).serve();

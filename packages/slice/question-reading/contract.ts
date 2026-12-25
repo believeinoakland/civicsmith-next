@@ -1186,14 +1186,15 @@ export const chainOf: (
  *  reasons share an origin otherwise than they did, or other legs are independent evidence beside each other, as
  *  `chainOf` finds both; and, though neither is so, once a document that one of these legs is taken from was said to
  *  have another issuer, a calculation came to stand otherwise (`standingMark` of `substrate/analysis`), or a line that
- *  puts the issuer of a law here, or a body above it, under another changed (`linesAboveMark` of
- *  `substrate/organisations`). Else it is the same. So one of these undone since leaves it another than it was at
- *  first. Not so where what changed was who gave a document or the version a question beneath stands on, of which the
- *  feeds of `intake/sources` and `slice/inquiry` tell: undone, it gives the first mark again. In a team's copy put back
- *  it may be another where a person gave a document, since who did is told there only once a member opens their part,
- *  or where the copy left out what is kept of the lines expunged. Internal: it applies no sight, and is told to nobody;
- *  whoever holds one with the ids it is of could find by trial what it says, so a package that keeps one lets it leave
- *  in no export but the team's own copy. */
+ *  puts the issuer of a law here, or a body above it, under another changed, or any line that led from such a body was
+ *  expunged, since what is kept of one doesn't say its kind (`linesAboveMark` of `substrate/organisations`). Else it is
+ *  the same. So one of these undone since leaves it another than it was at first. Not so where what changed was who
+ *  gave a document or the version a question beneath stands on, of which the feeds of `intake/sources` and
+ *  `slice/inquiry` tell: undone, it gives the first mark again. In a team's copy put back it may be another where a
+ *  person gave a document, since who did is told there only once a member opens their part, or where the copy left out
+ *  what is kept of the lines expunged. Internal: it applies no sight, and is told to nobody; whoever holds one with the
+ *  ids it is of could find by trial what it says, so a package that keeps one lets it leave in no export but the team's
+ *  own copy. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
 // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
