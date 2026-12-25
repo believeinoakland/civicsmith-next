@@ -1,4 +1,4 @@
-// The operator's check of the index against what the record and acquisition hold, and its making again.
+// The operator's check of the index against what the record and `intake/text` hold, and its making again.
 import { type UnitsPosition, unitsHeld } from "@civicsmith/intake-text";
 import { dimensions } from "@civicsmith/kernel-dimension";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -28,13 +28,13 @@ const START: Place = { in: "documents", after: "" };
 const isAsKept = (row: Row | undefined, now: Readonly<Record<string, SqlValue>>): boolean =>
   row !== undefined && Object.entries(now).every(([column, value]) => row[column] === value);
 
-/** Whether a document's text in the index is all that acquisition holds of its current reading, each unit as it was
+/** Whether a document's text in the index is all that `intake/text` holds of its current reading, each unit as it was
  *  given and word for word. */
 function textDiffers(state: FindState, document: Id<string>, reading: string | null): boolean {
   let after: UnitsPosition | null = null;
   let n = 0;
   do {
-    const held = unitsHeld(state.given.acquiring, document, after, 200);
+    const held = unitsHeld(state.given.text, document, after, 200);
     if (!held.ok) return n > 0 || reading !== null;
     if (held.value.reading !== reading) return true;
     const kept = new Map(

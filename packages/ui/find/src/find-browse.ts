@@ -1,6 +1,7 @@
 // All that the record holds, with no words given: a list or one table, what a member watches and what somebody asked the
 // team to look at again; or what was placed in a theme.
 
+import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
   called,
@@ -62,6 +63,24 @@ const watching = (item: { readonly kind: string; readonly id: string }, on: bool
     args: () => ({ item, on }),
   });
 
+type Flagged = NonNullable<NonNullable<Listed["marks"]>["flagged"]>;
+
+/** Why somebody asked for a second look, in their words; or, of a note removed for good, by whom, when and on what
+ *  ground. */
+// canon:2fvj3r — Expunging
+const noteOf = ({ note, expunged }: Flagged): View | null =>
+  expunged === null
+    ? note === null
+      ? null
+      : written(note)
+    : together(
+        said({ key: "screen.find.flag-note-removed", values: { member: asText(expunged.by) } }),
+        called(", "),
+        moment(asText(expunged.at)),
+        called(". "),
+        said(codeWord("store", expunged.ground)),
+      );
+
 /** What was marked on something: the member's own watch, told to nobody else, and that the team is asked to look at it
  *  again, by whom and why. */
 // canon:25nyjs — A watch mark is read back only to the member who set it
@@ -74,7 +93,7 @@ const marksOf = ({ marks, awaitsReview }: Listed): readonly View[] => [
         sentences(
           strong(said("screen.find.flagged")),
           said({ key: "screen.find.flagged-by", values: { member: asText(marks.flagged.by) } }),
-          marks.flagged.note === "" ? null : written(marks.flagged.note),
+          noteOf(marks.flagged),
         ),
       ]
     : []),
@@ -218,7 +237,10 @@ export function browsing(view: FindView): View {
                 sortedBy: ({ changed }) => changed ?? "",
               },
             ],
-            panel: (item) => layout("stack", line(...marksOf(item)), endOf(item)),
+            panel: (item) => {
+              const marks = marksOf(item);
+              return layout("stack", marks.length === 0 ? null : paragraph(line(...marks)), endOf(item));
+            },
             hold,
             empty: said(EMPTY),
           })

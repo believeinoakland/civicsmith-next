@@ -266,6 +266,41 @@ test("watching and flagging are offered only for a kind that a mark can be set o
   assert.ok(!picked("inquiry", "plan").keys.includes("screen.find.mark-one"));
 });
 
+// canon:2fvj3r — Expunging
+test("of a note removed for good it is said by whom and on what ground, and of one held it isn't", () => {
+  const flagged = (told: object) =>
+    drawn(find, {
+      readings: {
+        listed: yes({
+          items: [
+            {
+              kind: "document",
+              id: "INFO-1",
+              name: "Budget",
+              state: null,
+              changed: AT,
+              awaitsReview: false,
+              marks: { watched: false, flagged: { by: "bo", at: AT, ...told } },
+            },
+          ],
+          next: null,
+          limit: 25,
+          total: 1,
+          awaitingReview: 0,
+          leftOut: [],
+          within: { in: "whole", widenedFrom: null },
+          unread: false,
+          at: AT,
+        }),
+      },
+    });
+  const removed = flagged({ note: null, expunged: { by: "ana", at: AT, ground: "confidential" } });
+  assert.ok(removed.says("screen.find.flagged-by"));
+  assert.ok(removed.says("screen.find.flag-note-removed") && removed.says("store.confidential"));
+  const held = flagged({ note: "The total looks wrong.", expunged: null });
+  assert.ok(held.says("screen.find.flagged-by") && !held.says("screen.find.flag-note-removed"));
+});
+
 const match = (key: string, kind: string, read: object) => ({
   key,
   kind,

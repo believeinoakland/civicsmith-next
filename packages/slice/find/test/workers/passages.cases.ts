@@ -8,12 +8,16 @@ import {
   type Words,
   wordsMatch,
 } from "@civicsmith/found-query";
+import { type UnitNumber, unitsHeld } from "@civicsmith/intake-text";
+import { type Transaction, transact } from "@civicsmith/kernel-store";
 import { cite } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { checkIndex, countMatches } from "../../contract.ts";
+import { FindState } from "../../src/state.ts";
+import { textIndex } from "../../src/text-index.ts";
 import { asked, everyPage, hitsOf, idsOf, laneOf, searched, sorted } from "./asks.ts";
-import { container, docx, PNG, pdf, tracked } from "./made.ts";
-import { bytesOf, everyRow, fakeOcr, sha256Of, value, world } from "./support.ts";
+import { container, docx, PNG, pdf, SCAN, tracked } from "./made.ts";
+import { actor, bytesOf, everyRow, fakeOcr, pkg, sha256Of, value, world } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:88715r — The index is maintained in the same write that changes what it indexes
@@ -310,6 +314,61 @@ export const Cases = casesObject({
     assert.deepEqual([...after].sort(), [...before].sort());
     assert.deepEqual((await w.done("operator", checkIndex, { after: null, limit: 50 })).faults, []);
   },
+
+  // canon:88715r — The index is maintained in the same write that changes what it indexes
+  // canon:bjba2f — The index holds the text of the capture's current chain only
+  "where a page alone is read again and the index is given its words alone, those of the others stay found throughout":
+    async (state, env) => {
+      const ocr = fakeOcr();
+      ocr.say("page 1", ["The pier stands."]);
+      const w = await world(state, env, { ocr });
+      const document = await w.read(pdf([{ text: ["The mole stands."] }, SCAN]), { name: "piers.pdf" });
+      const held = () => value(unitsHeld(w.start.text, document, null, 10));
+      const before = held();
+      ocr.say("page 1", ["The quay stands."]);
+      ocr.state.engine = { ...ocr.state.engine, version: "9.9.9" };
+      await w.again(document, [1]);
+      const after = held();
+      const isIn = ({ units }: typeof before, unit: UnitNumber) => units.some((one) => one.unit === unit);
+      const [gone, come] = [
+        before.units.filter(({ unit }) => !isIn(after, unit)),
+        after.units.filter(({ unit }) => !isIn(before, unit)),
+      ];
+      assert.deepEqual([gone.length, come.length, after.units.length], [1, 1, 2]);
+      assert.notEqual(after.reading, before.reading);
+      // The index is put back as it was before, and told what came, what went and which reading is current, and
+      // nothing of the units that stand, so that they are found by `current` alone.
+      const index = textIndex(FindState.of(w.finding));
+      const by = { producedBy: { component: pkg("slice-above"), version: "1.0.0" }, actor: actor("ann") };
+      const told = (work: (tx: Transaction) => void) =>
+        value(transact(w.aboveStore, by, (tx) => (work(tx), { ok: true as const, value: true })));
+      told((tx) => {
+        index.drop(
+          tx,
+          document,
+          [...before.units, ...after.units].map(({ unit }) => unit),
+        );
+        index.take(tx, document, before.reading, before.units);
+        index.current(tx, document, before.reading);
+      });
+      told((tx) => {
+        index.take(tx, document, after.reading, come);
+        index.current(tx, document, after.reading);
+        index.drop(
+          tx,
+          document,
+          gone.map(({ unit }) => unit),
+        );
+      });
+      for (const _ of ["at once", "settled"]) {
+        const answer = await searched(w, "stands");
+        assert.equal(hitsOf(answer, "passages").length, 2);
+        assert.deepEqual(answer.tally?.none, []);
+        assert.deepEqual(idsOf(await searched(w, "pier"), "passages"), []);
+        assert.deepEqual((await w.done("operator", checkIndex, { after: null, limit: 50 })).faults, []);
+        await w.settle();
+      }
+    },
 
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
   "words an engine read in a page or in a picture beside the text are found and labeled": async (state, env) => {
