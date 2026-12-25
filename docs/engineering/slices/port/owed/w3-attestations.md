@@ -12,8 +12,6 @@ What is owed, asked and held over a capture, the team's receipts and keys, the s
 
 - `ui/document`: shows `captureAttestations`, the late ones said to be late (`a91wgz`). `edge/words` has the words, those of why no web archive is asked among them.
 - `ui/document`, `ui/intake`: ask for the words of an asking's kind and of why it failed by `attestations` in place of `fetch` (`codeWord`) when next changed. Nothing is wrong till then: `fetch`'s vocabulary leads to the same words.
-- `intake/capture`, in its new contract (wave 4): two comments name `archiveSaving` and `cutAddress` as `intake/fetch`'s; both are `intake/attestations`'.
-- `slice/case-preparation`: a comment of its contract names `timestampMade` as `intake/fetch`'s; it is `intake/attestations`'.
 
 ## Owes
 
@@ -26,3 +24,4 @@ What is owed, asked and held over a capture, the team's receipts and keys, the s
 - `intake/attestations` * -> none: each item promises what it did when it was passed on, `Attesting` is given already by everybody who takes it, and what is new asks nothing of anybody.
 - `intake/fetch` * -> none: what has gone was taken from `intake/attestations` by every user already, the start's two readers are out of `app/plane` and the worlds here, and what is new is for `intake/attestations` alone.
 - `intake/member-sign-ins` * -> none: three items more, for `intake/attestations` alone.
+- `intake/fetch` `keepBrowser`, `intake/capture` `captureAddress` and `cutPaidAddress`, `slice/case-preparation` `readyEvidence` -> none: their comments name the package that has each item now, and promise what they did.

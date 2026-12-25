@@ -346,9 +346,9 @@ export const registerUnattendedGate: (
  *  presented, with the hints it sent beside it, in place of what was kept before, for the fetches later made for them
  *  when they are not there. A package calls it where a member's act creates or takes over standing intent, before that
  *  act's own transaction: it commits by itself, so it is not called inside a transaction. Fetch keeps it itself at each
- *  of its authored ops and at each fetch made in a member's own call, never at a look. A browser that presents none is
- *  kept as presenting none. A context of any other class, or of a member who is away, keeps nothing. No item answers
- *  what is kept. */
+ *  fetch made in a member's own call, and it is kept at each authored op of this package, of `intake/member-sign-ins`
+ *  and of `intake/attestations`, never at a look. A browser that presents none is kept as presenting none. A context of
+ *  any other class, or of a member who is away, keeps nothing. No item answers what is kept. */
 // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
 export const keepBrowser: (fetching: Fetching, ctx: CallContext) => void = keepBrowserImpl;
 

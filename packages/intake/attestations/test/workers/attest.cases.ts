@@ -146,6 +146,20 @@ async function begun(state: DurableObjectState, options?: Parameters<typeof worl
   return { w, ann: await w.as("ann") };
 }
 
+/** An address that holds what a member searched for, and what is kept of it once cut back. */
+const PAID = "https://paid.example.org/results?name=jane+doe";
+const KEPT = "https://paid.example.org/results";
+
+/** Cuts back the address of an arrival at `PAID`, as the package that keeps paid marks does. */
+const cutBack = (w: World, ctx: CallContext, { document, receipt }: Held) =>
+  askHold(w.start.store, { form: "whole" }, (hold) =>
+    w.inTx((tx) => {
+      const arrivals = [{ document, at: receipt.at }];
+      value(cutReceiptAddress(w.provenance, tx, ctx, { arrivals, kept: KEPT, hold }));
+      cutAddress(w.attesting, tx, web(PAID), web(KEPT));
+    }),
+  );
+
 const standing = (w: World, ctx: CallContext, capture: Sha256Hex): Attestations =>
   value(attestationsOf(w.attesting, ctx, capture));
 
@@ -1169,65 +1183,103 @@ export const Cases = casesObject({
   "a result whose address was cut back is never saved at what is left of it": async (state) => {
     const { w, ann } = await begun(state);
     value(registerHoldCheck(w.store, async () => false));
-    const paid = "https://paid.example.org/results?name=jane+doe";
-    const kept = "https://paid.example.org/results";
-    const cutBack = ({ document, receipt }: Held) =>
-      askHold(w.start.store, { form: "whole" }, (hold) =>
-        w.inTx((tx) => {
-          const arrivals = [{ document, at: receipt.at }];
-          value(cutReceiptAddress(w.provenance, tx, ann, { arrivals, kept, hold }));
-          cutAddress(w.attesting, tx, web(paid), web(kept));
-        }),
-      );
     const told = ({ capture }: Held) => {
       const { owed, noArchiveSave } = standing(w, ann, capture);
       return [owed.includes("archive_save"), noArchiveSave];
     };
     // A copy an archive had made goes with the address, and is not asked for again.
-    const archived = w.capture(ann, "saved", direct(ann, paid), "ask");
+    const archived = w.capture(ann, "saved", direct(ann, PAID), "ask");
     await atWake(w);
-    assert.deepEqual([told(archived), saved(w.net)], [[false, null], [paid]]);
+    assert.deepEqual([told(archived), saved(w.net)], [[false, null], [PAID]]);
     // One still owed when the address is cut is dropped at the next run.
-    const owed = w.capture(ann, "owed", direct(ann, paid), "ask");
-    await cutBack(archived);
-    await cutBack(owed);
+    const owed = w.capture(ann, "owed", direct(ann, PAID), "ask");
+    await cutBack(w, ann, archived);
+    await cutBack(w, ann, owed);
     await atWake(w);
     for (const held of [archived, owed]) {
       assert.deepEqual(told(held), [false, "address_cut"]);
       refusedWith(await save(w, "ann", held.capture), "not_archivable");
       value(await retryAttestations(w.attesting, ann, held.capture));
     }
-    assert.deepEqual(saved(w.net), [paid]);
+    assert.deepEqual(saved(w.net), [PAID]);
     // One fetched signed in as well could have had none, cut or not.
-    const signedIn = w.capture(ann, "signed in", direct(ann, paid, "member"), "ask");
-    await cutBack(signedIn);
+    const signedIn = w.capture(ann, "signed in", direct(ann, PAID, "member"), "ask");
+    await cutBack(w, ann, signedIn);
     assert.deepEqual(told(signedIn), [false, "signed_in"]);
   },
 
-  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-  "a copy an archive names after its address was cut back is not kept": async (state) => {
+  // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+  "a save whose copy went with an address cut back is owed for another arrival's address": async (state) => {
     const { w, ann } = await begun(state);
     value(registerHoldCheck(w.store, async () => false));
-    const paid = "https://paid.example.org/results?name=jane+doe";
-    const kept = "https://paid.example.org/results";
-    const { capture, document, receipt } = w.capture(ann, "result", direct(ann, paid), "declined");
-    let answer = () => {};
-    w.net.waits = new Promise((settle) => {
-      answer = settle;
-    });
-    const asked = save(w, "ann", capture);
-    while (w.net.sent.length === 0) await new Promise((settle) => setImmediate(settle));
-    await askHold(w.start.store, { form: "whole" }, (hold) =>
-      w.inTx((tx) => {
-        const arrivals = [{ document, at: receipt.at }];
-        value(cutReceiptAddress(w.provenance, tx, ann, { arrivals, kept, hold }));
-        cutAddress(w.attesting, tx, web(paid), web(kept));
-      }),
-    );
-    answer();
-    refusedWith(await asked, "not_archivable");
-    assert.deepEqual([saved(w.net), standing(w, ann, capture).attempts], [[paid], []]);
+    const open = (n: number) => direct(ann, `https://open.example.org/${n}`);
+    const told = (capture: Sha256Hex) => {
+      const { owed, noArchiveSave, coAttested } = standing(w, ann, capture);
+      return [owed.includes("archive_save"), noArchiveSave, coAttested];
+    };
+    // The copy had spared the address of an arrival that came before the cut.
+    const before = w.capture(ann, "before", direct(ann, PAID), "ask");
+    await atWake(w);
+    w.clock.advance(MINUTE);
+    w.capture(ann, "before", open(1), "ask");
+    assert.equal(await armAttestations(w.attesting), null);
+    assert.deepEqual(saved(w.net), [PAID]);
+    await cutBack(w, ann, before);
+    assert.deepEqual(told(before.capture), [true, null, false]);
+    await atWake(w);
+    assert.deepEqual(told(before.capture), [false, null, true]);
+    // One that comes after it is owed what its own act asks, and no more.
+    for (const [n, choice, after] of [
+      [2, "ask", [false, null, true]],
+      [3, "declined", [false, "declined", false]],
+    ] as const) {
+      w.clock.advance(MINUTE);
+      const { capture, ...held } = w.capture(ann, `after ${n}`, direct(ann, PAID), "ask");
+      await atWake(w);
+      await cutBack(w, ann, { capture, ...held });
+      assert.deepEqual(told(capture), [false, "address_cut", false]);
+      await atWake(w);
+      w.clock.advance(MINUTE);
+      w.capture(ann, `after ${n}`, open(n), choice);
+      if (choice === "ask") await atWake(w);
+      assert.deepEqual(told(capture), after);
+    }
+    assert.deepEqual(saved(w.net), [PAID, "https://open.example.org/1", PAID, "https://open.example.org/2", PAID]);
   },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "a copy an archive names after its address was cut back is not kept, and an address left at another home is asked for":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      value(registerHoldCheck(w.store, async () => false));
+      const open = "https://open.example.org/doc";
+      w.capture(ann, "elsewhere", direct(ann, open), "declined", TIPS);
+      for (const [bytes, asked, copies] of [
+        ["result", [PAID], 0],
+        ["elsewhere", [PAID, PAID, open], 1],
+      ] as const) {
+        w.clock.advance(MINUTE);
+        const held = w.capture(ann, bytes, direct(ann, PAID), "declined");
+        const before = w.net.sent.length;
+        let answer = () => {};
+        w.net.waits = new Promise((settle) => {
+          answer = settle;
+        });
+        const asking = save(w, "ann", held.capture);
+        while (w.net.sent.length === before) await new Promise((settle) => setImmediate(settle));
+        await cutBack(w, ann, held);
+        w.net.waits = null;
+        answer();
+        if (copies === 0) refusedWith(await asking, "not_archivable");
+        else {
+          value(await asking);
+          await atWake(w);
+        }
+        assert.deepEqual(saved(w.net), asked);
+        const { attempts } = standing(w, ann, held.capture);
+        assert.equal(attempts.filter(({ kind }) => kind === "archive_save").length, copies);
+      }
+    },
 
   // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
   "a document captured signed in takes with it what is remembered for its member at that place, and nothing else":

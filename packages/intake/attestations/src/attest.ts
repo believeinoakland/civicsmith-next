@@ -325,6 +325,10 @@ const coAttested = (receipts: readonly Receipt[], attempts: readonly Attestation
   (holds(attempts, "archive_save") ||
     !receipts.some(({ hops }) => hops.some(({ asserts }) => asserts.locator.locator === "address")));
 
+/** Whether a save is owed that can still be asked for: one whose address was cut back waits only to be dropped. */
+const isSaveOwed = (receipts: readonly Receipt[], wanted: Row | null): boolean =>
+  wanted?.state === "owed" && latestSavable(receipts) !== null;
+
 /** Why no archive save is asked, or `null`, as while one is owed or held or was left after its last try. One wanted at an
  *  address cut back since, whose copy went with it or was never made, is asked for no more. */
 function whyNoSave(
@@ -335,7 +339,7 @@ function whyNoSave(
   attempts: readonly AttestationAttempt[],
 ): NoArchiveSave | null {
   if (wanted?.state === "ended") return "team_turned_off";
-  if (wanted?.state === "owed" || (wanted !== null && holds(attempts, "archive_save"))) return null;
+  if (isSaveOwed(receipts, wanted) || (wanted !== null && holds(attempts, "archive_save"))) return null;
   if (latestSavable(receipts) === null) return unsavable(receipts);
   if (wanted !== null) return null;
   const unsaved = state.row(
@@ -392,7 +396,7 @@ function standingOf(
       ...(wantedAt(state, capture, "day_end_timestamp", receipts)?.state === "owed"
         ? (["day_end_timestamp"] as const)
         : []),
-      ...(save?.state === "owed" ? (["archive_save"] as const) : []),
+      ...(isSaveOwed(receipts, save) ? (["archive_save"] as const) : []),
       ...(signatures.some((row) => row.signature === null) ? (["signed_receipt"] as const) : []),
     ],
     noArchiveSave,
@@ -543,7 +547,9 @@ async function attest(
       return keepAskings(state, capture, kind, whose, { ...got, given });
     }
     const got = await askArchiveSave(state, address);
-    if (got.given !== null && !stillWhole(state, capture, address, whose)) return { outcome: "gone" };
+    // A failure names no address, and is kept as every asking is.
+    const isFailure = got.given === null && got.failures.length > 0;
+    if (!isFailure && !stillWhole(state, capture, address, whose)) return { outcome: "gone" };
     const given = got.given === null ? null : { ...got.given, states: null, token: null };
     return keepAskings(state, capture, kind, whose, { ...got, given });
   } finally {
@@ -659,25 +665,22 @@ export async function requestArchiveSaveRun(
   ctx: CallContext,
   given: string,
 ): Promise<Outcome<ArchiveCopyHeld | AttestationFailed | AttestationPaced, CaptureUnseen | NotArchivable>> {
-  const found = seen(state, ctx, given);
-  if (!found.ok) return found;
-  const { capture, receipts } = found.value;
-  const address = latestSavable(receipts);
-  if (address === null) return refuse("not_archivable");
-  const document = homeOf(receipts.filter((receipt) => savable(receipt) !== null));
-  keepBrowser(state.fetching, ctx);
-  saveAskedFor(state, capture, document, ctx.caller);
-  const whose: For = { asked: "later", actor: ctx.caller, document, ctx };
-  let brought = await attest(state, capture, "archive_save", address, whose);
-  if (brought.outcome === "gone") {
-    const left = seen(state, ctx, given);
-    if (!left.ok || wantedRow(state, capture, "archive_save", document) === null) return refuse("capture_unseen");
-    if (latestSavable(left.value.receipts) === null) return refuse("not_archivable");
-    // Another arrival's address may still be saved, and is asked for in its turn.
-    brought = { kind: "archive_save", outcome: "paced", until: state.instant() };
+  for (;;) {
+    const found = seen(state, ctx, given);
+    if (!found.ok) return found;
+    const { capture, receipts } = found.value;
+    const address = latestSavable(receipts);
+    if (address === null) return refuse("not_archivable");
+    const document = homeOf(receipts.filter((receipt) => savable(receipt) !== null));
+    keepBrowser(state.fetching, ctx);
+    saveAskedFor(state, capture, document, ctx.caller);
+    const whose: For = { asked: "later", actor: ctx.caller, document, ctx };
+    const brought = await attest(state, capture, "archive_save", address, whose);
+    // The address went while the archive was asked: that of another arrival, which may be at another home, is asked for.
+    if (brought.outcome === "gone") continue;
+    await oweWhenPaced(state, capture, document, brought, whose, "archive_save");
+    return accept(brought as ArchiveCopyHeld | AttestationFailed | AttestationPaced);
   }
-  await oweWhenPaced(state, capture, document, brought, whose, "archive_save");
-  return accept(brought as ArchiveCopyHeld | AttestationFailed | AttestationPaced);
 }
 
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
@@ -736,12 +739,16 @@ export async function retryAttestations(
       await oweWhenPaced(state, one, document, brought, whose, kind);
     }
     // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
-    const chosen = receipts.filter((receipt) => {
+    const chosen = (receipt: Receipt): boolean => {
       const because = wantedRow(state, one, "archive_save", receipt.document)?.because;
       return because === "asked" || (because === "setting" && archiveSavingNow(state).on);
-    });
-    const from = chosen.findLast((receipt) => savable(receipt) !== null);
-    if (from !== undefined && !saved()) {
+    };
+    while (!saved()) {
+      // Read again after one whose address went while the archive was asked.
+      const from = receiptsOf(state.provenance, ctx, one).findLast(
+        (receipt) => savable(receipt) !== null && chosen(receipt),
+      );
+      if (from === undefined) break;
       const saving: For = { ...whose, document: from.document };
       const brought = await attest(state, one, "archive_save", savable(from), saving, saved);
       if (brought.outcome === "paced")
@@ -749,6 +756,7 @@ export async function retryAttestations(
           sql`UPDATE ${WANTED} SET state = 'owed', ended = NULL, due = ${Date.parse(brought.until)} WHERE capture = ${one} AND kind = 'archive_save' AND document = ${from.document} AND state <> 'held'`,
           ctx.caller,
         );
+      if (brought.outcome !== "gone") break;
     }
     await signReceipts(
       state,
@@ -811,14 +819,11 @@ async function work(state: AttestationsState, ctx: CallContext, row: Row): Promi
   // An archive is asked only for an address that came at this document, never for one another home's receipt states.
   // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
   const receipts = receiptsOf(state.provenance, ctx, capture).filter((receipt) => receipt.document === document);
-  if (receipts.length === 0) {
-    // What the capture was is gone from the record, and nothing is asked over what no receipt shows.
-    state.put(sql`DELETE FROM ${WANTED} WHERE capture = ${capture} AND kind = ${kind} AND document = ${document}`);
-    return true;
-  }
   const address = latestSavable(receipts);
-  if (kind === "archive_save" && address === null) {
-    to("left");
+  if (receipts.length === 0 || (kind === "archive_save" && address === null)) {
+    // What the capture was is gone from the record, and nothing is asked over what no receipt shows; or its address was
+    // cut back, and whether another is saved is for the act that brings it in.
+    state.put(sql`DELETE FROM ${WANTED} WHERE capture = ${capture} AND kind = ${kind} AND document = ${document}`);
     return true;
   }
   if (kind === "archive_save" && row.because === "setting" && !archiveSavingNow(state).on) {
