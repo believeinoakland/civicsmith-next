@@ -1,14 +1,14 @@
 # The discussion session: handoff
 
-As of 25 December 2026, 18:25 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
+As of 25 December 2026, 18:35 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
 
-**The porting session is Port #18, `session_01RAN5eoGYMVF2A8QHhPiWjN`, depth 12,** since 25 December, 17:44 UTC. Port #17 (`session_01RAN5eo6uRf2uHgmdezUQLw`) still lands its running units (up to 733 all are merged) and starts nothing new. Bob has written again since about 14:45 UTC that day and was still answering in the viewer at 18:22, one every minute or two.
+**The porting session is Port #18, `session_01RAN5eoGYMVF2A8QHhPiWjN`, depth 12,** since 25 December, 17:44 UTC. Port #17 (`session_01RAN5eo6uRf2uHgmdezUQLw`) still lands its running units (up to 733 all are merged) and starts nothing new. Bob has written again since about 14:45 UTC that day and was still answering in the viewer at 18:25, one every minute or two.
 
 ## To do first
 
 1. Tell Port #18 that you have taken over from Arch #13, and nothing more.
-2. Look for new answers: `canon questions answered --json`, by `answered_at`. Every answer of his up to 18:21:40 UTC on 25 December is recorded (items 753 to 766), folded and marked applied, but for `qy191a3bt` (item [762](rulings/762.md)), which is applied with the fold of `intake/file-safety`'s cut ("Folds"). `q8bgcn5hw` and `q0vwmc08p`, of 23 and 24 December, are recorded (436, 491) and only not marked. The first to look for are `qr37stc50`, `qmtnbmfd3`, `qcy604rqg` and `qtwdp4caf`. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
-3. **Next free item: 767.** You give the numbers out. The decisions of every porting pull request merged up to 725 are numbered (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721 and 724 hold none of their own).
+2. Look for new answers: `canon questions answered --json`, by `answered_at`. Every answer of his up to 18:25:30 UTC on 25 December is recorded (items 753 to 768), folded and marked applied, but for `qy191a3bt` (item [762](rulings/762.md)), which is applied with the fold of `intake/file-safety`'s cut ("Folds"). `q8bgcn5hw` and `q0vwmc08p`, of 23 and 24 December, are recorded (436, 491) and only not marked. The first to look for are `qr37stc50`, `qmtnbmfd3`, `qcy604rqg` and `qtwdp4caf`. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
+3. **Next free item: 769.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, are numbered (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721 and 724 hold none of their own).
 4. Fold for the port when it asks ("Folds").
 
 ## Where the port stands
@@ -32,7 +32,7 @@ As of 25 December 2026, 18:25 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSo
 
 **What is held:**
 
-- The class `complete_copy_only`, words that may name a giver: Bob has it locked (item [753](rulings/753.md)); Port #18 is writing the papers, in team-copy-5.
+- The class `complete_copy_only`, words that may name a giver: Bob has it locked (item [753](rulings/753.md)); the papers are on `main` (735, item [767](rulings/767.md)), and two units build it, `claude/tc-names-beneath` and `claude/tc-names-intake`.
 - `substrate/money`'s cut, and with it the rule on figures there: until he has seen `qcy604rqg`. The same for the other drawings under "Cuts".
 - All code of the registers: `slice/register-list`, `slice/registers` and `slice/register-imports`, until he answers `qmtnbmfd3`. Their contracts are written ([`fg-registers-papers.md`](../engineering/slices/port/owed/fg-registers-papers.md)); the types they need of `found/calc` (728) and `found/civil-time` (714) are there. What others owe by items [713](rulings/713.md) to [715](rulings/715.md), and in what order: [`rulings-figures.md`](../engineering/slices/port/owed/rulings-figures.md).
 - What is taken out by his answer of 25 December on follows ([716](rulings/716.md)): the acts, on paper alone but for a register's import, that remove a whole follow, watch, request or sweep: [`rulings-716-718.md`](../engineering/slices/port/owed/rulings-716-718.md). **The porting session must have it before the family of `slice/following` is written.**
@@ -53,17 +53,16 @@ All that wait are in `docs/canon-index/population/rulings/`:
 - **For code, the docket's second** (wave 10): `fold-529-w10-docket-2-pieces-WAITS.json`. The porting session asks for it right before the pull request of the three pieces lands, never sooner. It retires `71d1gb`, and no longer `399deg`, which is gone. `slice/docket-signing` gets a new key, since a fold can't bring `7j5xwa` back. Narrow `wp95fe` with it.
 - **For the code on court orders:** `fold-734-court-orders-code-WAITS.json`, not tried. The porting session asks for it right before that unit's pull request merges. It retires six rules and rewords ten entries, `693q64` and `7jqj2r` by what `qr37stc50` leaves (and has what item [761](rulings/761.md) added to `7jqj2r` and `0ww3af`); it raises notices on many packages that owe nothing, which are closed at once.
 - **For the cut of `intake/file-safety`** (item [762](rulings/762.md)): Port #18 is writing its contracts (`claude/fs-contracts`), and asks for the fold by `port/owed/fs-contracts.md`. Until then `ywmjnp`, `jz11mv`, `gg7971`, `mmht2j`, `2ssvay` and `cvskqv` stay as they are. Mark `qy191a3bt` applied with it.
-- **For an answer of Bob's, two,** none tried; each only if he agrees as recommended:
-  - `fold-695-run-waits-WAITS.json` (`r5nsz0`): `qwfc7128e`.
+- **For an answer of Bob's, one,** not tried; each only if he agrees as recommended:
   - `fold-730-register-list-WAITS.json` (a new entry for `slice/register-list`; `12yhgm`, `s2v2jc`): `qmtnbmfd3`.
 - **Applied before his answer** (494): `fold-712-copy-stopped.json` (`cvdzrd`, `2qtvrv`, `pg8wrt`, `y830vm`; `csjg7rtxr`). His answer to `qtwdp4caf` governs; item 712 says how it is undone. And `fold-746-contradiction.json` (`8qveea`, `6yqdpr`, `m3g05t`, `66gtrm`; `cv33kz9rw`): `qe501ws1r` and `qz33zdg6k` govern; item [746](rulings/746.md) says how.
 - **To be drawn:** the cuts under "With Bob", once he agrees.
 
 ## With Bob
 
-**23 open questions,** by subject, those that hold work back first. He finds one by what it asks, not by its key. Nearly all were decided meanwhile, and his answer governs; an item in brackets rests on it.
+**20 open questions,** by subject, those that hold work back first. He finds one by what it asks, not by its key. Nearly all were decided meanwhile, and his answer governs; an item in brackets rests on it.
 
-**Copies, moves and sources.** *Releases:* by the first, a part of team-copy-5's papers.
+**Copies, moves and sources.** *Releases:* by the first, a part of `claude/tc-names-intake`.
   - `q8mcrynqk`: is the name of whoever told a member something locked in a complete copy too (asked by Port's unit, on `j69h1r`, beside item [753](rulings/753.md))
   - `qtwdp4caf`: what can still stop a complete copy once an administrator has signed for it ([712](rulings/712.md)); folded as decided meanwhile (`csjg7rtxr`)
   - `qrydrr2dx`: may whoever takes a complete copy notice that something of a source was removed meanwhile ([705](rulings/705.md) (1))
@@ -75,14 +74,6 @@ All that wait are in `docs/canon-index/population/rulings/`:
   - `qdpvwq3f9`: keeping the team's record, in two (693)
   - `qfs76g4mf`: what offices and bodies owe, in two (694)
   - *Not drawn:* `intake/capture` and `slice/find` have no room either.
-  - Folded already, so his answer makes it certain before its code: `qvh9kvwwa`, running the assistant, in four ([695](rulings/695.md))
-
-**Duties.** *Releases:* nothing that waits.
-  - `q7q96sef1`: is a duty that comes overdue anew told to members again ([693](rulings/693.md) (7))
-
-**The assistant.** *Releases:* the waiting fold for `r5nsz0`; and which languages its check is written for.
-  - `qwfc7128e`: how long its work may wait for its member before it ends by itself ([695](rulings/695.md))
-  - `q97rryc59`: may it answer in a language that its check can't read ([695](rulings/695.md))
 
 **Published cases, editions and the docket.** *Releases:* by the first, how far the code on court orders is taken out, and the waiting fold for it.
   - `qr37stc50`: may one document in a published case still be destroyed because it is unlawful to possess ([734](rulings/734.md))
@@ -91,6 +82,7 @@ All that wait are in `docs/canon-index/population/rulings/`:
   - `qjpmgrm8r`: is it enough that a question from an earlier Civicsmith can be read and not changed ([724](rulings/724.md) (1))
 
 **Documents and registers.** *Releases:* nothing that waits; they confirm what is built, or written on paper. `qe501ws1r` and `qz33zdg6k` are folded as decided meanwhile (item [746](rulings/746.md)).
+  - `qt1a9dbw8`: what becomes of a passage a member cited from a scan, once a page of it is read later and gives other words (on `yvq76s`; raised by Port's unit)
   - `q7mcpz6dz`: may the reason for an act on a document begin with a web address, where it couldn't be taken out later ([706](rulings/706.md) (2))
   - `q04xw76cs`: is a ten-digit number in a budget or table dropped because it could be a telephone number
   - `qkz15nwk3`: may a small piece of a packed register's text, addresses and telephone numbers in it, be kept while it is read ([696](rulings/696.md) (2))
