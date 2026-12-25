@@ -574,7 +574,7 @@ export const Cases = casesObject({
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  "what was raised ends for a member who can no longer read its day, and is raised anew, whatever day a limited document gives":
+  "what was raised ends for a member who reads that a meeting moved and not to which day, and is raised anew, whatever day a limited document gives":
     async (s) => {
       const { w, read, status, scan, bodies, meeting } = await twoOverdue(s);
       const [council, board] = bodies;
@@ -589,7 +589,7 @@ export const Cases = casesObject({
         await governs(told.attestations.find(({ by }) => "datedFact" in by && by.datedFact === fact.id)?.id);
         await status("rescheduled");
         const { when, putOff } = value(await act(w, readEvent, { event: meeting }, w.ctx.bo));
-        assert.deepEqual([when, putOff], [null, true]);
+        assert.deepEqual([when?.value, putOff], ["2026-12-01", true], hidden);
         await scan(++day);
         assert.deepEqual(read(null, w.ctx.bo).told, [board], hidden);
         await governs(attestations[0]?.id);

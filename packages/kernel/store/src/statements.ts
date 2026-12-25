@@ -34,6 +34,7 @@ import { accept, refuse } from "./outcome.ts";
 import { APPEND_ONLY_MARK, columnsOf, type PackageEntry, physicalName, type StoreState, tableExists } from "./state.ts";
 import { ExposureState, TableDecl } from "./tables.ts";
 import { judgeText, type StatementUse } from "./text.ts";
+import { noteWrite } from "./watch.ts";
 
 type Part = TableDecl | ExposureState | MigratingToken | SqlValue;
 
@@ -198,7 +199,10 @@ export function execute(store: StoreState, written: Written): Outcome<Ran, RunRe
     const bindings: EngineValue[] = written.bindings.map(engineValue);
     const cursor = store.engine.sql.exec(written.text, ...bindings);
     const rows = rowsOf(cursor.toArray());
-    return accept<Ran>({ rows, rowsWritten: cursor.rowsWritten });
+    const { rowsWritten } = cursor;
+    // A statement of the schema puts no row in a table that stands, and a start runs hundreds.
+    if (rowsWritten > 0 && !/^\s*(?:CREATE|ALTER|DROP)\s/i.test(written.text)) noteWrite(store, written.text);
+    return accept<Ran>({ rows, rowsWritten });
   } catch (error) {
     return refusalOf(store, written, error);
   }
