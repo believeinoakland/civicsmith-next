@@ -66,13 +66,13 @@ export function startFind(
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
 function register(state: FindState, finding: Finding): Detail | null {
-  const { acquiring, capturing, scheduler } = state.given;
+  const { acquiring, scheduler, withholding } = state.given;
   const each: readonly (readonly [string, () => Registered])[] = [
     ["intake-acquisition", () => registerTextIndex(acquiring, textIndex(state))],
     [
-      "intake-capture",
+      "intake-withholding",
       () =>
-        registerDocumentForgetter(capturing, PACKAGE_NAME, (tx, document, ground, by) =>
+        registerDocumentForgetter(withholding, PACKAGE_NAME, (tx, document, ground, by) =>
           forgetFound(finding, tx, document, ground, by),
         ),
     ],

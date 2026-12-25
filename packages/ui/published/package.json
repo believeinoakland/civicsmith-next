@@ -14,7 +14,6 @@
     "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
-    "@civicsmith/intake-inbox": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/slice-basis": "workspace:*",
@@ -23,7 +22,6 @@
     "@civicsmith/slice-docket": "workspace:*",
     "@civicsmith/slice-public-docket": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
-    "@civicsmith/slice-publication": "workspace:*",
     "@civicsmith/slice-review-copies": "workspace:*",
     "@civicsmith/ui-shell": "workspace:*"
   },

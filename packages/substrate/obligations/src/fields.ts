@@ -4,8 +4,8 @@
 // rules the record's gate keeps for a bundle are kept here for a row: one obligation object, no amount held.
 import { expandRecurrence, type Lead, localDay } from "@civicsmith/found-civil-time";
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
-import { type CallContext, call } from "@civicsmith/kernel-ops";
+import type { Id, Outcome, Refused } from "@civicsmith/kernel-grammar";
+import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { type ClauseRef, clauseAt, type VersionNumber } from "@civicsmith/substrate-contracts";
 import { type CitedPassage, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
@@ -39,9 +39,18 @@ import {
   stringsIn,
 } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
+import { type Field, fault, field, type ObligorFault, tells, textTold, timeFault } from "./told.ts";
 
 /** The codes reading a value's shape answers. */
 export type ShapeCode = "arguments_malformed" | "text_malformed" | "vocabulary_unknown" | "date_malformed";
+
+/** Why a value's shape is refused, a text or a word of a list with which it is. */
+type Misshapen =
+  | Exclude<ShapeCode, "text_malformed" | "vocabulary_unknown">
+  | Refused<"text_malformed" | "vocabulary_unknown", OffendingItems>;
+
+const badText = (code: Field, given: unknown) => refuse("text_malformed", textTold(code, given));
+const notListed = (list: Field) => refuse("vocabulary_unknown", tells(field(list)));
 
 /** The codes judging an obligation's fields answers. */
 export type FieldCode =
@@ -128,10 +137,10 @@ const POLICY_KINDS: ReadonlySet<string> = new Set(["policy", "commitment"]);
 /** The entity kinds that are organisations, which carry a sector. */
 const ORGANISATION_KINDS: ReadonlySet<string> = new Set(["institution", "body", "movement"]);
 
-const id = (value: unknown): string | ShapeCode => idText(value) ?? "arguments_malformed";
-const idOrNull = (value: unknown): string | null | ShapeCode => (value === null ? null : id(value));
+const id = (value: unknown): string | Misshapen => idText(value) ?? "arguments_malformed";
+const idOrNull = (value: unknown): string | null | Misshapen => (value === null ? null : id(value));
 
-function ids(value: unknown): readonly string[] | ShapeCode {
+function ids(value: unknown): readonly string[] | Misshapen {
   if (!Array.isArray(value) || value.length > LIST_MAX) return "arguments_malformed";
   const out: string[] = [];
   for (const one of value) {
@@ -142,7 +151,7 @@ function ids(value: unknown): readonly string[] | ShapeCode {
   return out;
 }
 
-function path(value: unknown): PortionPath | null | ShapeCode {
+function path(value: unknown): PortionPath | null | Misshapen {
   if (value === null) return null;
   const read = parsePortionPath(value);
   return read.ok ? read.path : "arguments_malformed";
@@ -159,13 +168,8 @@ function lead(value: unknown): Lead | null {
   return value as Lead;
 }
 
-const isCode = (value: unknown): value is ShapeCode => typeof value === "string" && SHAPE_CODES.has(value);
-const SHAPE_CODES: ReadonlySet<string> = new Set([
-  "arguments_malformed",
-  "text_malformed",
-  "vocabulary_unknown",
-  "date_malformed",
-]);
+const isBad = (value: unknown): value is Misshapen =>
+  value === "arguments_malformed" || value === "date_malformed" || (isObject(value) && value.ok === false);
 
 /** A date-time from outside, or its code. */
 function when(value: unknown) {
@@ -173,7 +177,7 @@ function when(value: unknown) {
   return read === "shape" ? "arguments_malformed" : read === "date" ? "date_malformed" : read;
 }
 
-function clauseRef(value: unknown): ClauseRef | ShapeCode {
+function clauseRef(value: unknown): ClauseRef | Misshapen {
   if (!isObject(value) || !keysAre(value, ["instrument", "version", "path"])) return "arguments_malformed";
   const instrument = value.instrument;
   let held: ClauseRef["instrument"];
@@ -188,28 +192,28 @@ function clauseRef(value: unknown): ClauseRef | ShapeCode {
   else return "arguments_malformed";
   if (!Number.isSafeInteger(value.version) || (value.version as number) < 1) return "arguments_malformed";
   const at = path(value.path);
-  if (at === null || isCode(at)) return "arguments_malformed";
+  if (at === null || isBad(at)) return "arguments_malformed";
   return { instrument: held, version: value.version as VersionNumber, path: at };
 }
 
-function source(value: unknown): ObligationSource | ShapeCode {
+function source(value: unknown): ObligationSource | Misshapen {
   if (!isObject(value)) return "arguments_malformed";
-  if (!oneOf(SOURCE_KINDS, value.kind)) return "vocabulary_unknown";
+  if (!oneOf(SOURCE_KINDS, value.kind)) return notListed("source_kind");
   switch (value.kind) {
     case "norm":
     case "court": {
       if (!keysAre(value, ["kind", "norm", "path"])) return "arguments_malformed";
       const norm = id(value.norm);
       const at = path(value.path);
-      if (isCode(norm)) return norm;
-      if (isCode(at)) return at;
+      if (isBad(norm)) return norm;
+      if (isBad(at)) return at;
       return { kind: value.kind, norm: norm as NormId, path: at };
     }
     case "recommendation": {
       if (!keysAre(value, ["kind", "cites", "by"])) return "arguments_malformed";
       const cites = passage(value.cites);
       const by = idOrNull(value.by);
-      if (cites === null || isCode(by)) return "arguments_malformed";
+      if (cites === null || isBad(by)) return "arguments_malformed";
       return { kind: "recommendation", cites, by: by as EntityId | null };
     }
     case "practice": {
@@ -217,48 +221,48 @@ function source(value: unknown): ObligationSource | ShapeCode {
       const cites = passages(value.cites);
       if (cites === null) return "arguments_malformed";
       const statement = memberText(value.statement);
-      if (statement === null) return "text_malformed";
+      if (statement === null) return badText("practice_statement", value.statement);
       return { kind: "practice", statement, cites };
     }
     case "dependency": {
       if (!keysAre(value, ["kind", "why"])) return "arguments_malformed";
       const why = memberText(value.why);
-      return why === null ? "text_malformed" : { kind: "dependency", why };
+      return why === null ? badText("source_why", value.why) : { kind: "dependency", why };
     }
     case "clause": {
       if (!keysAre(value, ["kind", "clause", "contract"])) return "arguments_malformed";
       const clause = clauseRef(value.clause);
       const contract = id(value.contract);
-      if (isCode(clause)) return clause;
-      if (isCode(contract)) return contract;
+      if (isBad(clause)) return clause;
+      if (isBad(contract)) return contract;
       return { kind: "clause", clause, contract: contract as EntityId };
     }
   }
-  return "vocabulary_unknown";
+  return notListed("source_kind");
 }
 
-function trigger(value: unknown): Trigger | ShapeCode {
+function trigger(value: unknown): Trigger | Misshapen {
   if (!isObject(value)) return "arguments_malformed";
   switch (value.kind) {
     case "event": {
       if (!keysAre(value, ["kind", "eventKind", "entity"])) return "arguments_malformed";
       if (typeof value.eventKind !== "string" || !Object.hasOwn(EVENT_KINDS, value.eventKind))
-        return "vocabulary_unknown";
+        return notListed("event_kind");
       const entity = id(value.entity);
-      if (isCode(entity)) return entity;
+      if (isBad(entity)) return entity;
       return { kind: "event", eventKind: value.eventKind as EventKind, entity: entity as EntityId };
     }
     case "recurrence": {
       if (!keysAre(value, ["kind", "rrule", "start", "zone"])) return "arguments_malformed";
       if (typeof value.rrule !== "string" || typeof value.zone !== "string") return "arguments_malformed";
       const start = when(value.start);
-      if (isCode(start)) return start;
+      if (isBad(start)) return start;
       return { kind: "recurrence", rrule: value.rrule, start, zone: value.zone };
     }
     case "date": {
       if (!keysAre(value, ["kind", "date"])) return "arguments_malformed";
       const date = when(value.date);
-      if (isCode(date)) return date;
+      if (isBad(date)) return date;
       return { kind: "date", date };
     }
     case "source": {
@@ -266,7 +270,7 @@ function trigger(value: unknown): Trigger | ShapeCode {
       return isWords(value.source) ? { kind: "source", source: value.source } : "arguments_malformed";
     }
   }
-  return "vocabulary_unknown";
+  return notListed("trigger_kind");
 }
 
 /** A stated day from outside: the date, or `null` for the trigger's, and the passage that states it. */
@@ -274,10 +278,10 @@ function stated(value: Readonly<Record<string, unknown>>) {
   const cites = passage(value.cites);
   if (cites === null) return "arguments_malformed";
   const date = value.date === null ? null : when(value.date);
-  return isCode(date) ? date : { date, cites };
+  return isBad(date) ? date : { date, cites };
 }
 
-function due(value: unknown): DueBasis | ShapeCode {
+function due(value: unknown): DueBasis | Misshapen {
   if (!isObject(value)) return "arguments_malformed";
   switch (value.basis) {
     case "rule": {
@@ -286,14 +290,14 @@ function due(value: unknown): DueBasis | ShapeCode {
         if (!keysAre(value, ["basis", "statedBy", "norm", "date", "cites"]) || statedBy !== "law")
           return "arguments_malformed";
         const norm = idOrNull(value.norm);
-        if (isCode(norm)) return norm;
+        if (isBad(norm)) return norm;
         const read = stated(value);
-        return isCode(read) ? read : { basis: "rule", statedBy, norm: norm as NormId | null, ...read };
+        return isBad(read) ? read : { basis: "rule", statedBy, norm: norm as NormId | null, ...read };
       }
       if (!keysAre(value, ["basis", "rule", "office"]) || typeof value.rule !== "string" || value.rule.length === 0)
         return "arguments_malformed";
       const office = idOrNull(value.office);
-      if (isCode(office)) return office;
+      if (isBad(office)) return office;
       return { basis: "rule", rule: value.rule, office: office as EntityId | null };
     }
     case "commitment": {
@@ -301,13 +305,13 @@ function due(value: unknown): DueBasis | ShapeCode {
       const another = statedBy === "report" || statedBy === "contract";
       if (!keysAre(value, ["basis", "date", "cites", ...(another ? ["statedBy"] : [])])) return "arguments_malformed";
       const read = stated(value);
-      if (isCode(read)) return read;
+      if (isBad(read)) return read;
       return another ? { basis: "commitment", statedBy, ...read } : { basis: "commitment", ...read };
     }
     case "window": {
       if (!keysAre(value, ["basis", "date"])) return "arguments_malformed";
       const date = value.date === null ? null : when(value.date);
-      if (isCode(date)) return date;
+      if (isBad(date)) return date;
       return { basis: "window", date };
     }
     case "dependency": {
@@ -315,39 +319,42 @@ function due(value: unknown): DueBasis | ShapeCode {
       const read = lead(value.lead);
       if (read === null) return "arguments_malformed";
       const why = memberText(value.why);
-      if (why === null) return "text_malformed";
+      if (why === null) return badText("due_why", value.why);
       return { basis: "dependency", lead: read as DueBasis extends { lead: infer L } ? L : never, why };
     }
   }
-  return "vocabulary_unknown";
+  return notListed("basis_kind");
 }
 
-function performance(value: unknown): Performance | ShapeCode {
+function performance(value: unknown): Performance | Misshapen {
   if (!isObject(value) || !keysAre(value, ["act", "moneyFacts", "reaches"])) return "arguments_malformed";
   const facts = ids(value.moneyFacts);
   const reaches = ids(value.reaches);
-  if (isCode(facts)) return facts;
-  if (isCode(reaches)) return reaches;
+  if (isBad(facts)) return facts;
+  if (isBad(reaches)) return reaches;
   const act = memberText(value.act);
-  if (act === null) return "text_malformed";
+  if (act === null) return badText("act", value.act);
   return { act, moneyFacts: facts as MoneyFactId[], reaches: reaches as EntityId[] };
 }
 
-function exceptions(value: unknown): readonly ObligationException[] | ShapeCode {
+function exceptions(value: unknown): readonly ObligationException[] | Misshapen {
   if (!Array.isArray(value) || value.length > LIST_MAX) return "arguments_malformed";
   const out: ObligationException[] = [];
-  for (const one of value) {
+  for (const [at, one] of value.entries()) {
     if (!isObject(one) || !keysAre(one, ["words", "cites"])) return "arguments_malformed";
     const cites = passage(one.cites);
     if (cites === null) return "arguments_malformed";
     const words = memberText(one.words);
-    if (words === null) return "text_malformed";
+    if (words === null) {
+      const { facts = [] } = textTold("exception_words", one.words);
+      return refuse("text_malformed", tells({ name: "position", value: at + 1 }, ...facts));
+    }
     out.push({ words, cites });
   }
   return out;
 }
 
-function reported(value: unknown): readonly ReportedStatus[] | ShapeCode {
+function reported(value: unknown): readonly ReportedStatus[] | Misshapen {
   if (!Array.isArray(value) || value.length > LIST_MAX) return "arguments_malformed";
   const out: ReportedStatus[] = [];
   for (const one of value) {
@@ -360,33 +367,33 @@ function reported(value: unknown): readonly ReportedStatus[] | ShapeCode {
   return out;
 }
 
-function matter(value: unknown): Matter | null | ShapeCode {
+function matter(value: unknown): Matter | null | Misshapen {
   if (value === null) return null;
   if (isObject(value) && keysAre(value, ["proceeding"])) {
     const at = id(value.proceeding);
-    return isCode(at) ? at : { proceeding: at as EntityId };
+    return isBad(at) ? at : { proceeding: at as EntityId };
   }
   if (isObject(value) && keysAre(value, ["document"])) {
     const at = id(value.document);
-    return isCode(at) ? at : { document: at as Id<string> };
+    return isBad(at) ? at : { document: at as Id<string> };
   }
   return "arguments_malformed";
 }
 
-function delegation(value: unknown): ObligationFields["delegation"] | ShapeCode {
+function delegation(value: unknown): ObligationFields["delegation"] | Misshapen {
   if (value === null) return null;
   if (!isObject(value) || !keysAre(value, ["norm", "path"])) return "arguments_malformed";
   const norm = id(value.norm);
   const at = path(value.path);
-  if (isCode(norm)) return norm;
-  if (isCode(at)) return at;
+  if (isBad(norm)) return norm;
+  if (isBad(at)) return at;
   return { norm: norm as NormId, path: at };
 }
 
-/** An obligation's fields from outside, read into their shape, or the first code their shape meets. Pure. */
-export function readFields(value: unknown): ObligationFields | ShapeCode {
+/** An obligation's fields from outside, read into their shape, or the first refusal their shape meets. Pure. */
+export function readFields(value: unknown): ObligationFields | Misshapen {
   if (!isObject(value) || !keysAre(value, FIELD_KEYS)) return "arguments_malformed";
-  if (!oneOf(MODALITIES, value.modality)) return "vocabulary_unknown";
+  if (!oneOf(MODALITIES, value.modality)) return notListed("modality");
   const obligor = id(value.obligor);
   const obligee = idOrNull(value.obligee);
   const actingFor = idOrNull(value.actingFor);
@@ -396,7 +403,7 @@ export function readFields(value: unknown): ObligationFields | ShapeCode {
   const focus = idOrNull(value.focus);
   const observers = ids(value.observers);
   for (const one of [obligor, obligee, actingFor, enforcer, commitsTo, reviews, focus, observers])
-    if (isCode(one)) return one;
+    if (isBad(one)) return one;
   const read = {
     performance: performance(value.performance),
     source: source(value.source),
@@ -407,7 +414,7 @@ export function readFields(value: unknown): ObligationFields | ShapeCode {
     reported: reported(value.reported),
     delegation: delegation(value.delegation),
   };
-  for (const one of Object.values(read)) if (isCode(one)) return one;
+  for (const one of Object.values(read)) if (isBad(one)) return one;
   return {
     modality: value.modality,
     obligor: obligor as EntityId,
@@ -429,18 +436,19 @@ export function readFields(value: unknown): ObligationFields | ShapeCode {
   };
 }
 
-/** The refusal of a value from outside that names a hypothesis anywhere, in a text too, or of a hypothesis test not
- *  yet registered; `null` where neither. */
+/** The refusal of a value from outside that names a hypothesis anywhere, in a text too, with the first it names, or of a
+ *  hypothesis test not yet registered; `null` where neither. */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export function hypothesisFence(
   state: ObligationsState,
   values: readonly unknown[],
-): "hypothesis_cited" | "hypotheses_unreadable" | null {
+): Refused<"hypothesis_cited" | "hypotheses_unreadable", OffendingItems> | null {
   const test = state.slots.hypothesis;
-  if (test === null) return "hypotheses_unreadable";
+  if (test === null) return refuse("hypotheses_unreadable");
   // A member's words may name one among others, so each word of a text is asked as well as the text whole.
   const named = stringsIn(values).flatMap((value) => [value, ...value.split(/[^A-Za-z0-9_-]+/)]);
-  return named.some((value) => idText(value) !== null && test(value as Id<string>)) ? "hypothesis_cited" : null;
+  const cited = named.find((value) => idText(value) !== null && test(value as Id<string>));
+  return cited === undefined ? null : refuse("hypothesis_cited", { items: [cited as Id<string>] });
 }
 
 /** Every passage the fields cite in their own right (a recommendation's, practice's, a cited due date's, an
@@ -564,7 +572,7 @@ export function judgeProposed(
   | "entity_unknown"
   | "stated_day_refused" {
   const fields = readFields(value);
-  if (typeof fields === "string") return "arguments_malformed";
+  if (isBad(fields)) return "arguments_malformed";
   const held = judgeHeld(state, ctx, fields, proposed);
   if (held === "portion_unknown") return "norm_unknown";
   if (held === "commitment_refused") return "arguments_malformed";
@@ -609,9 +617,10 @@ async function tiedTo(state: ObligationsState, ctx: CallContext, organisation: s
   return false;
 }
 
-/** For a person named obligor under a held law or order, whether it binds them on the day, as the norms core answers
- *  it from the record (by issue, adoption, incorporation or a held law's imposition; otherwise undetermined for a law,
- *  with why); `null` for any other obligor or source, and where the core does not answer for the call. */
+/** For a person named obligor under a held law or order, whether it binds them on the day, as
+ *  `substrate/norm-binding` answers it from the record (by issue, adoption, incorporation or a held law's imposition;
+ *  otherwise undetermined for a law, with why); `null` for any other obligor or source, and where that does not answer
+ *  for the call. */
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
@@ -630,9 +639,9 @@ export function obligorBinding(
 }
 
 /** Whether the obligor may owe the obligation: an office or a public body; a person only where the source is a held
- *  law or order the norms core does not answer as not binding them; an organisation outside government only where it
- *  names the public body it acts for, a line or the source's issuer ties it to that body, its own policy is not the
- *  source, and an enforcer is named. */
+ *  law or order `substrate/norm-binding` does not answer as not binding them; an organisation outside government only
+ *  where it names the public body it acts for, a line or the source's issuer ties it to that body, its own policy is
+ *  not the source, and an enforcer is named. A refusal says which of these it is, by what the call may see alone. */
 // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -643,28 +652,31 @@ async function judgeObligor(
   state: ObligationsState,
   ctx: CallContext,
   fields: ObligationFields,
-): Promise<"obligor_refused" | "enforcer_missing" | null> {
+): Promise<Refused<"obligor_refused" | "enforcer_missing", OffendingItems> | null> {
+  const no = (why: ObligorFault) => refuse("obligor_refused", tells(fault(why)));
   const obligor = entityOf(state.entities, ctx, fields.obligor);
-  if (!obligor.ok) return "obligor_refused";
+  if (!obligor.ok) return refuse("obligor_refused");
   const norm = sourceNorm(state, ctx, fields.source);
   const issuer = norm !== null && typeof norm === "object" && "entity" in norm.issuer ? norm.issuer.entity : null;
   if (obligor.value.kind === "person") {
-    if (norm === null || typeof norm !== "object" || !LAW_KINDS.has(norm.kind)) return "obligor_refused";
+    if (norm === null || typeof norm !== "object" || !LAW_KINDS.has(norm.kind)) return no("person_without_law");
     // Undetermined is an answer, held with its reason on every read; only a law the core answers does not bind the
     // person (a benchmark declared for them) refuses them.
     const now = state.now();
     const today = localDay(now, state.zone());
     const binding = obligorBinding(state, ctx, fields, typeof today === "string" ? today : now.slice(0, 10));
-    return binding === null || binding.answer === "benchmark" ? "obligor_refused" : null;
+    if (binding === null) return refuse("obligor_refused");
+    return binding.answer === "benchmark" ? no("person_not_bound") : null;
   }
   if (await isPublic(state, ctx, fields.obligor)) return null;
-  if (!ORGANISATION_KINDS.has(obligor.value.kind)) return "obligor_refused";
+  if (!ORGANISATION_KINDS.has(obligor.value.kind)) return no("not_office_or_body");
   if (norm !== null && typeof norm === "object" && POLICY_KINDS.has(norm.kind) && issuer === fields.obligor)
-    return "obligor_refused";
+    return no("own_policy");
   const body = fields.actingFor;
-  if (body === null || !(await isPublic(state, ctx, body))) return "obligor_refused";
-  if (issuer !== body && !(await tiedTo(state, ctx, fields.obligor, body))) return "obligor_refused";
-  return fields.enforcer === null ? "enforcer_missing" : null;
+  if (body === null) return no("acting_for_unnamed");
+  if (!(await isPublic(state, ctx, body))) return no("acting_for_not_public");
+  if (issuer !== body && !(await tiedTo(state, ctx, fields.obligor, body))) return no("no_tie_seen");
+  return fields.enforcer === null ? refuse("enforcer_missing") : null;
 }
 
 /** The jurisdiction's response vocabulary's codes. */
@@ -706,18 +718,19 @@ export async function judgeFields(
   state: ObligationsState,
   ctx: CallContext,
   value: unknown,
-): Promise<{ readonly ok: true; readonly value: ObligationFields } | { readonly ok: false; readonly code: FieldCode }> {
+): Promise<Outcome<ObligationFields, FieldCode, OffendingItems>> {
   const fence = hypothesisFence(state, [value]);
-  if (fence !== null) return refuse(fence);
-  if (amountKey(leadAside(value)) !== null) return refuse("amount_held");
+  if (fence !== null) return fence;
+  const amount = amountKey(leadAside(value));
+  if (amount !== null) return refuse("amount_held", tells(field(amount)));
   const fields = readFields(value);
-  if (typeof fields === "string") return refuse(fields);
+  if (isBad(fields)) return typeof fields === "string" ? refuse(fields) : fields;
   const held = judgeHeld(state, ctx, fields);
   if (held !== null) return refuse(held);
   for (const fact of fields.performance.moneyFacts)
     if (!factOf(state.money, ctx, fact).ok) return refuse("fact_unknown");
   const obligor = await judgeObligor(state, ctx, fields);
-  if (obligor !== null) return refuse(obligor);
+  if (obligor !== null) return obligor;
   if (fields.trigger.kind === "recurrence") {
     const t = fields.trigger;
     const day = t.start.value.slice(0, 10);
@@ -728,7 +741,10 @@ export async function judgeFields(
       from: { value: day, precision: "day", zone: t.zone },
       to: { value: day, precision: "day", zone: t.zone },
     });
-    if ("refused" in expanded) return refuse("recurrence_malformed");
+    if ("refused" in expanded) {
+      const part = expanded.part === undefined ? [] : [{ name: "value", value: expanded.part }];
+      return refuse("recurrence_malformed", tells(timeFault(expanded.refused), ...part));
+    }
   }
   if ("rule" in fields.due && !ruleHeld(state, fields.due.rule)) return refuse("rule_unknown");
   const statuses = responseStatuses(state);

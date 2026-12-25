@@ -19,8 +19,9 @@ import type { Acquiring, NothingReads, TextRepair, TextShown } from "@civicsmith
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { AsData, HeldWhy } from "@civicsmith/intake-file-safety";
 import type { CellShown, ContentUnread, Named } from "@civicsmith/intake-interpretation";
-import type { HeldDocument } from "@civicsmith/intake-review";
+import type { HeldDocument, Reviewing } from "@civicsmith/intake-review";
 import type { ReadKind, UnitNumber } from "@civicsmith/intake-text";
+import type { WithholdingActs } from "@civicsmith/intake-withholding";
 import type { ArgumentsMalformed, EveryProjectReader, NotASession } from "@civicsmith/kernel-authority";
 import type { DimensionsReader, FindItem, SearchLevel } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, JsonValue, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
@@ -110,10 +111,11 @@ export type Finding = Branded<object, "Finding">;
 
 /** What find is given at startup: its store handle; its hold on the record and its projector, opened on every scope
  *  whose bundles hold text the team writes and on the corpus, and which scopes those are; the reader of every project's
- *  id, for that projection alone; the dimensions' registry; the handles of capture, provenance, acquisition, content
- *  and entities; its holds on ops and the scheduler; the team's jurisdiction, in whose zone a day is read; the view of
- *  the active profiles, whose language's words "find in this" reads by; the clock; and the randomness its selections'
- *  ids are drawn from. */
+ *  id, for that projection alone; the dimensions' registry; the handles of capture, review (what is held of a
+ *  document, and those newer), withholding (which tells of a document expunged), provenance, acquisition, content and
+ *  entities; its holds on ops and the scheduler; the team's jurisdiction, in whose zone a day is read; the view of the
+ *  active profiles, whose language's words "find in this" reads by; the clock; and the randomness its selections' ids
+ *  are drawn from. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FindStart = {
   readonly store: PackageStore;
@@ -123,6 +125,8 @@ export type FindStart = {
   readonly everyProject: EveryProjectReader;
   readonly dimensions: DimensionsReader;
   readonly capturing: Capturing;
+  readonly reviewing: Reviewing;
+  readonly withholding: WithholdingActs;
   readonly provenance: Provenance;
   readonly acquiring: Acquiring;
   readonly contents: Contents;
@@ -161,10 +165,10 @@ export type FindConsumer =
   // canon:22rztf — A selection is a lease whose term is published when it is made
   | "selection-sweep";
 
-/** Takes what find is given; gives acquisition its text index (`registerTextIndex`); gives capture what forgets a
- *  removed document (`forgetFound`); registers its consumers; provides every op below; and returns the handle, or
- *  refuses. Called once by the composition root, at startup, after every dimension has registered; the root then fills
- *  the slots below.
+/** Takes what find is given; gives acquisition its text index (`registerTextIndex`); gives withholding what
+ *  forgets a removed document (`forgetFound`); registers its consumers; provides every op below; and returns the
+ *  handle, or refuses. Called once by the composition root, at startup, after every dimension has registered; the root
+ *  then fills the slots below.
  *
  *  A document's text is searched from the commit that lands it: each batch as it is read, only the current reading's,
  *  and none while the document is out of use. It is kept with whoever may see the document, set in the same
@@ -608,7 +612,7 @@ export type LaneHits =
   | { readonly of: "subjects"; readonly hits: readonly SubjectHit[] }
   | { readonly of: "records"; readonly hits: readonly RecordHit[] };
 
-/** A document a hit names, as `intake/capture` answers it to the call: its name, address, state, grade, how its source
+/** A document a hit names, as `intake/review` answers it to the call: its name, address, state, grade, how its source
  *  stands, why it is out of use, and the rest; with where its text stands, so that a hit in a document read in part, or
  *  one held and why, is told as that; and the releases of its file's holds, which whoever shows its words shows beside
  *  them. */
@@ -1464,7 +1468,7 @@ export const findRebuild: (finding: Finding) => OwnerRebuild = findRebuildImpl;
  *  ground and the member, and removes from the index what the record held of the document, its name, its address and
  *  every other fact; its text goes by acquisition's own act (`TextIndex.drop`). It lets go of every selection, whoever
  *  holds it, that has the document or a passage of it in it, and of every one made of a search, since the words typed
- *  may be those removed; each then answers as one whose term ended. It is given to capture's
+ *  may be those removed; each then answers as one whose term ended. It is given to withholding's
  *  `registerDocumentForgetter`, and throws rather than leave any. An item of the team's that is expunged is in no
  *  answer from then on, and it and such selections are gone from the tables at the consumer's next run.
  *

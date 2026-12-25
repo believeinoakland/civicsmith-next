@@ -23,10 +23,9 @@
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { Acquiring } from "@civicsmith/intake-acquisition";
-import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { ContestedReader } from "@civicsmith/intake-review";
-import type { RestingReader } from "@civicsmith/intake-withholding";
+import type { RestingReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -218,12 +217,12 @@ export type DemandKindReader = () => readonly string[];
 
 /** What this package is given at startup: its store handle; its holds on ops, the record, the scheduler, work, bound
  *  with `CONTRADICTION_WORK`, items, bound with `CONTRADICTION_ITEMS`, and the registry of dimensions; its hold on
- *  the questions it opens and concludes; the handles of the packages whose records a side is; authority's readers,
- *  with whether a project is hidden and whether it is a member's own matter; the kinds of lawful demand; the
- *  scheduler's own context, admitted by the composition root once the whole Durable Object is started; the clock and the
- *  randomness. That context sees the whole record, so that where a conflict stands is the same whoever is told of it;
- *  nothing is written under it, and what is read under it is shown to nobody who may not see it. What a document is
- *  called and the dates it states are read through ops alone. */
+ *  the questions it opens and concludes; the handles of the packages whose records a side is, and of withholding,
+ *  which tells of a document expunged; authority's readers, with whether a project is hidden and whether it is a
+ *  member's own matter; the kinds of lawful demand; the scheduler's own context, admitted by the composition root once
+ *  the whole Durable Object is started; the clock and the randomness. That context sees the whole record, so that where
+ *  a conflict stands is the same whoever is told of it; nothing is written under it, and what is read under it is shown
+ *  to nobody who may not see it. What a document is called and the dates it states are read through ops alone. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ContradictionStart = {
   readonly store: PackageStore;
@@ -236,7 +235,7 @@ export type ContradictionStart = {
   readonly opener: QuestionOpener;
   readonly inquiries: Inquiries;
   readonly contents: Contents;
-  readonly capturing: Capturing;
+  readonly withholding: WithholdingActs;
   readonly acquiring: Acquiring;
   readonly entities: Entities;
   readonly money: Money;
@@ -257,10 +256,10 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what this package is given; registers with the record the resolver of its ids; registers its dimension, its
  *  producer of items and its consumer; provides every op below; and returns the handle, or refuses. Called once by the
- *  composition root, at startup, which then gives `contestedReader` and `restingReader` to `intake/capture`. Every op that looks admits a
- *  member's session and the assistant, but for `unseenConflicts` and `conflictResponses`, which a session alone may
- *  call; both that propose admit the two; every authored op admits a session of a member who holds contribute; and none
- *  admits a caller with no credential.
+ *  composition root, at startup, which then gives `contestedReader` to `intake/review` and `restingReader` to
+ *  `intake/withholding`. Every op that looks admits a member's session and the assistant, but for `unseenConflicts` and
+ *  `conflictResponses`, which a session alone may call; both that propose admit the two; every authored op admits a
+ *  session of a member who holds contribute; and none admits a caller with no credential.
  *
  *  **Dimension.** Its one relationship kind is `in_tension_with`, derived: it joins what the two sides are of (a
  *  question, a document, a norm, a money fact) for each candidate the call may see that is not dismissed and both of
@@ -274,7 +273,7 @@ export type RegistrationRefused = "registration_refused";
  *  once a day for what a passage, a rule or an amount is of, and for what was purged, whose owners tell of no such
  *  change. It wants no wake with nothing to do.
  *
- *  **A document expunged** (`intake/capture`'s `documentsGone`): the consumer removes, on its ground and in the name of
+ *  **A document expunged** (`intake/withholding`'s `documentsGone`): the consumer removes, on its ground and in the name of
  *  the member who expunged it, every candidate a side of which is a passage of it, an amount read from it or a rule whose
  *  words are its, with every reason, quotation, recommendation, asking and response on it, since any may repeat it; and
  *  it from what shows a difference, leaving a tombstone for each table. From the moment the document is gone nobody is
@@ -1907,7 +1906,7 @@ export const contradictionsChangedAfter: (
 ) => { readonly changes: readonly ContradictionChanged[]; readonly next: ContradictionPosition | null } =
   contradictionsChangedAfterImpl;
 
-/** Takes the handle, and returns the reader `intake/capture` asks whether a document is contested
+/** Takes the handle, and returns the reader `intake/review` asks whether a document is contested
  *  (`registerContested`): whether a passage of it, or an amount read from one, is a side of a conflict that a member
  *  raised or took up and that nobody has resolved or dismissed. A lead that only a machine has seen makes no
  *  document contested. One the call may not see both sides of is not counted, unless the call is told of it as an
@@ -1916,7 +1915,7 @@ export const contradictionsChangedAfter: (
 // canon:gmn2hs — A candidate is shown only to a member who may see both sides
 export const contestedReader: (contradictions: Contradictions) => ContestedReader = contestedReaderImpl;
 
-/** Takes the handle, and returns the reader `intake/capture` asks what rests on documents about to be limited to some
+/** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to some
  *  projects (`registerRestingReader`): the conflicts seen by somebody outside those projects, a side of which is of one
  *  of them or whose difference one shows, that a member raised or did anything on. What only a machine found rests on
  *  nothing. */

@@ -6,7 +6,7 @@ import { abandonFile, readFile, sql } from "@civicsmith/kernel-store";
 import { type Begun, begunOf, madeOf, make, partsMake, saveUpload, snapshot } from "./begun.ts";
 import { removeWrong } from "./bytes.ts";
 import { afterRest, claimed, type Ended, restsUntil } from "./resting.ts";
-import { type FileRow, fileOf, fileRow, keep, runIn, type State, settle } from "./state.ts";
+import { FIRED, type FileRow, fileOf, fileRow, giveAnew, keep, runIn, type State, settle } from "./state.ts";
 import { BEGUN, FILE } from "./tables.ts";
 import { must } from "./values.ts";
 
@@ -17,9 +17,8 @@ const WINDOW = 8 * 1024 * 1024;
 /** What `read_to` is while a file is being made again. */
 const MADE_AGAIN = -1;
 
-/** The position at the last firing. A file given since then wants a firing, whoever judges it. */
-const FIRED = "position at the last firing";
-const isNewsOwed = (state: State): boolean => state.lastGiven() > Number(state.kept(FIRED) ?? 0);
+/** Whether a file was given since the last firing. */
+const isNewsOwed = (state: State): boolean => state.lastGiven() > state.lastFired();
 
 /** The file that has waited longest to be read back. */
 function nextUnread(state: State): FileRow | null {
@@ -75,7 +74,8 @@ async function readBack(state: State, file: FileRow, budget: Budget): Promise<St
  *  none do, what is held stays as it is and is said to be altered. */
 async function notItsOwn(state: State, file: FileRow, budget: Budget): Promise<Step> {
   for (const begun of madeOf(state, file.capture)) {
-    const isSound = await partsMake(state, begun, file.capture);
+    // One part is what is held itself, and was just read.
+    const isSound = begun.parts > 1 && (await partsMake(state, begun, file.capture));
     if (!standsAt(state, file)) return "settled";
     if (isSound === null) return "files_unavailable";
     if (!isSound) {
@@ -90,10 +90,14 @@ async function notItsOwn(state: State, file: FileRow, budget: Budget): Promise<S
     if (!standsAt(state, file)) return "settled";
     if (!(await removeWrong(state, file.capture))) return "files_unavailable";
     if (!standsAt(state, file)) return "settled";
+    state.write((tx) => giveAnew(tx, file.capture));
     setRead(state, file, MADE_AGAIN, null);
     return makeAgain(state, { ...file, readTo: MADE_AGAIN, readHash: null }, budget);
   }
-  state.write((tx) => settle(state, tx, file, "altered"));
+  state.write((tx) => {
+    giveAnew(tx, file.capture);
+    settle(state, tx, file, "altered");
+  });
   return "settled";
 }
 /** Marks a file begun as one whose parts are needed no more. */

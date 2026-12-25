@@ -13,7 +13,13 @@ import {
 } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
-import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
+import {
+  type CallContext,
+  call,
+  type ForeignCode,
+  type OffendingItems,
+  type RefusalFact,
+} from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { readInstance } from "@civicsmith/substrate-calendar";
 import type { ContractMoney, DebtService, MoneySide } from "@civicsmith/substrate-contracts";
@@ -33,7 +39,7 @@ import { documentsInUse, readCites } from "./citations.ts";
 import { parseContractChecks, parseFlowChecks, parseStateParameter } from "./declare.ts";
 import { factSeen, withdrawnOf } from "./facts.ts";
 import { eventsConcerning, eventsRelated } from "./flows.ts";
-import { hypothesisFence } from "./judge.ts";
+import { hypothesisFence, type Judging, refused } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
 import { rowNow } from "./period.ts";
 import { contractOf, latestActs } from "./sets.ts";
@@ -41,6 +47,7 @@ import { json, text } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { sumOf } from "./sums.ts";
 import { CHECK_PARAMETER, CONCERN, FACT, MONEY_SET } from "./tables.ts";
+import { calcFault, fault, field, tells } from "./told.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -265,14 +272,17 @@ const parameterView = (row: Row): CheckParameter => ({
   at: text(row.made_at) as Instant,
 });
 
-/** A share as stated, as a proportion: `10%` reads as 0.1, `0.1` as itself; `null` for anything else. */
-export function shareFigure(value: string): Figure | null {
+/** A share as stated, as a proportion: `10%` reads as 0.1, `0.1` as itself; for anything else, what is wrong with it. */
+function shareFigure(value: string): Judging<Figure, "figure_malformed"> {
+  const wrong = (why: RefusalFact) => refuse("figure_malformed", tells(field("share"), why));
   const parsed = parseFigure(value);
-  if (!parsed.ok || parsed.precision === "range" || parsed.sign === "-" || parsed.currency !== undefined) return null;
-  if (parsed.unit !== undefined && parsed.unit !== "percent") return null;
+  if (!parsed.ok) return wrong(calcFault(parsed.fault));
+  if (parsed.precision === "range" || parsed.sign === "-" || parsed.currency !== undefined)
+    return wrong(fault("not_a_share"));
+  if (parsed.unit !== undefined && parsed.unit !== "percent") return wrong(fault("not_a_share"));
   if (parsed.unit === undefined) return { value: parsed.value, sign: "+", precision: parsed.precision };
   const decimal = parseDecimal(parsed.value);
-  if (decimal === null) return null;
+  if (decimal === null) return wrong(fault("not_a_share"));
   const shifted = { n: decimal.n, s: decimal.s + 2 } as Decimal;
   return { value: decimalText(shifted), sign: "+", precision: parsed.precision };
 }
@@ -301,10 +311,10 @@ export async function stateParameterRun(
   const fence = hypothesisFence(state, Object.values(args.value));
   if (fence !== null) return fence;
   const { check, name, cites } = args.value;
-  if (!Object.hasOwn(CHECK_PARAMETERS, check)) return refuse("vocabulary_unknown");
+  if (!Object.hasOwn(CHECK_PARAMETERS, check)) return refuse("vocabulary_unknown", tells(field("check")));
   if (!CHECK_PARAMETERS[check as AmountCheckName].includes(name)) return refuse("parameter_unknown");
   const value = shareFigure(args.value.value);
-  if (value === null) return refuse("figure_malformed");
+  if (refused(value)) return value;
   const read = await readCites(state.record, ctx, cites);
   if (!read.ok) return read;
   const cited = read.value;

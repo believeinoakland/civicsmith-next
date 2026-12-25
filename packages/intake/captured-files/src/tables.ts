@@ -29,10 +29,30 @@ const table = (
  *  |-----------|-----------------------------------------|----------------------------------------------------------|-----------|
  *  | `coming`  | its bytes are being put whole           | `held` once they are; `making` where parts come of it    | not held  |
  *  | `making`  | its bytes are being made of parts       | `unread` once they are; `held` where it is put whole     | not held  |
- *  | `unread`  | made of parts and not read back         | `held` as read back, or put whole; `altered`             | held; not given to be judged |
- *  | `held`    | its bytes are its digest's              | `going`; `unread` where they are found not to be so       | held, and given |
+ *  | `unread`  | made of parts and not read back, or `held` before and in doubt | `held` as read back, or put whole; `altered` | held; given only where it was already |
+ *  | `held`    | its bytes were its digest's when put or read back | `going`; `unread` where they are found not to be so, or may not be as the same bytes come in parts | held, and given |
  *  | `altered` | its bytes are not, nor are its parts    | `held` or `unread` as the same bytes come again; `going` | held; given as not sound |
  *  | `going`   | being cleared                           | no row once its bytes are gone; `coming` or `making` as it is kept again | not held |
+ *
+ *  Bytes held may be altered in the bucket, and whether they are is for whoever judges files to say: no state here does.
+ *  It is asked as the same bytes come again to a file that is `held`:
+ *
+ *  | The judge says of it                       | The same bytes come whole                   | They come in parts                          |
+ *  |--------------------------------------------|---------------------------------------------|---------------------------------------------|
+ *  | altered, of any document that names it so  | read; put again where wrong; given again    | `unread`, the parts kept; given again once it is `held` or `altered` |
+ *  | nothing that can be told, or more documents name it than are asked about | read; put again, and given again, where wrong | `unread`, the parts kept; given again only where found wrong. In one part: kept once, as it was read when that came |
+ *  | anything else                              | kept once                                   | kept once                                   |
+ *
+ *  It is not asked of a file found sound and given again since the last firing, which is kept once: whoever judges
+ *  files has not been woken for it yet, and would say what it said before (`sound_from`, the first position the file
+ *  had when it was last made `held`). So many documents are asked about that to read the file would cost no more
+ *  (`naming.ts`): one that more name is read whole at every arrival. One part is the whole itself, so it can't make the
+ *  file again: where that is altered by the end, the file is given as not sound until its bytes come again.
+ *
+ *  Bytes found wrong are removed only once their like stands in parts, the file being `unread` by then: so what is cut
+ *  off leaves them as they were, or a file that `capture-read-back` makes of those parts. A file of one byte or none
+ *  has no parts: it is `unread` meanwhile too, and what is cut off leaves it `altered`, with no bytes, until they come
+ *  again.
  *
  *  Whether it is named is what `named`, `work` and `outside` say, and when it is cleared is `clear_at`, in any state:
  *
@@ -44,6 +64,8 @@ const table = (
  *  | let go by the last that named it        | `null`            | then; `LONG_AGO` where a purge took that name |
  *  | the same, kept again since it was named | when last kept    | a day after that    |
  *
+ *  An arrival that is refused keeps nothing: a file held has the day it had, and one that was `coming` is due at once.
+ *
  *  A purge takes names away without a word to this package, so the tables of names set `clear_at` themselves as their
  *  rows go (`lettingGo`). A purge of the whole store leaves this table, and the parts', so that the bytes it leaves
  *  named by nothing are cleared.
@@ -53,7 +75,7 @@ const table = (
 export const FILE = table(
   "file",
   (t) => [
-    sql`CREATE TABLE ${t} (capture TEXT PRIMARY KEY, bytes INTEGER NOT NULL, kind TEXT NOT NULL, format TEXT, state TEXT NOT NULL, since TEXT NOT NULL, kept_from TEXT, clear_at TEXT, read_to INTEGER NOT NULL DEFAULT 0, read_hash TEXT, turn INTEGER NOT NULL DEFAULT 0)`,
+    sql`CREATE TABLE ${t} (capture TEXT PRIMARY KEY, bytes INTEGER NOT NULL, kind TEXT NOT NULL, format TEXT, state TEXT NOT NULL, since TEXT NOT NULL, kept_from TEXT, clear_at TEXT, read_to INTEGER NOT NULL DEFAULT 0, read_hash TEXT, turn INTEGER NOT NULL DEFAULT 0, sound_from INTEGER)`,
     sql`CREATE INDEX ${t}_by_clear ON ${t} (clear_at) WHERE clear_at IS NOT NULL`,
     sql`CREATE INDEX ${t}_by_unread ON ${t} (since) WHERE state = 'unread'`,
   ],
@@ -84,6 +106,16 @@ export const PART = table(
   (t) => [
     sql`CREATE TABLE ${t} (begun TEXT NOT NULL, place INTEGER NOT NULL, capture TEXT NOT NULL, bytes INTEGER NOT NULL, held INTEGER NOT NULL, PRIMARY KEY (begun, place, capture))`,
     sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
+  ],
+  { purge: "exempt" },
+);
+/** The digests whose bytes were removed, each until `clear_at`, a claim's term later, when they are removed once more
+ *  unless a row wants them then: a put begun before the removal may have landed after it, by a call cut off since. */
+export const REMOVED = table(
+  "removed",
+  (t) => [
+    sql`CREATE TABLE ${t} (capture TEXT PRIMARY KEY, clear_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_clear ON ${t} (clear_at)`,
   ],
   { purge: "exempt" },
 );
@@ -143,6 +175,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   FILE,
   BEGUN,
   PART,
+  REMOVED,
   NAMED,
   WORK,
   OUTSIDE,

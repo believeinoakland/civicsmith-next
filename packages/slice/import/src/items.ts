@@ -12,12 +12,11 @@ import {
 } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import type { EntryBody } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
 import { standingAccepted, unstatedOf, unstatedSince } from "./acceptances.ts";
 import { bringingShown, type Held, heldRead } from "./bringings.ts";
 import * as D from "./declare.ts";
-import { entryRead, lastRead } from "./docket.ts";
+import { ENTRY_KINDS, entryRead, lastRead } from "./docket.ts";
 import { type Edition, editionOf, editionRead, editionsOf, importedOf } from "./editions.ts";
 import { marksOf } from "./findings.ts";
 import { questionsOn } from "./flags.ts";
@@ -61,23 +60,6 @@ export const BRINGING_PAUSED: ItemKind<C.BringingPausedCode> = must(
   }),
   "the kind of item for a bringing in whose member left",
 );
-/** Every kind of entry there is: one `slice/publication` adds does not compile until it is told of here. */
-const ENTRY_KINDS = Object.keys({
-  response: true,
-  statement: true,
-  reaction: true,
-  receipt: true,
-  new_edition: true,
-  disclosure: true,
-  outcome: true,
-  withdrawal: true,
-  deletion: true,
-  copy_deletion: true,
-  standing_granted: true,
-  standing_withdrawn: true,
-  take_back: true,
-  court_order: true,
-} satisfies Record<EntryBody["kind"], true>) as readonly EntryBody["kind"][];
 export const DOCKET_ENTRY: ItemKind<C.DocketEntryCode> = must(
   declareItemKind<C.DocketEntryCode>({
     ...base(3, "docket_entry"),

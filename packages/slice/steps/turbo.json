@@ -5,7 +5,11 @@
     "test": {
       "inputs": [
         "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
         "!test/**/{costs,finds,planning,waits}.{test,cases}.ts"
       ]
     },
@@ -13,7 +17,11 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{declared,doing,expunging,finds,leaving,planning,proposals,shapes,sight,steps,waits}.{test,cases}.ts"
       ]
@@ -22,7 +30,11 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{costs,declared,doing,expunging,leaving,planning,proposals,shapes,sight,steps,waits}.{test,cases}.ts"
       ]
@@ -31,7 +43,11 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{costs,declared,doing,expunging,finds,leaving,proposals,shapes,sight,steps,waits}.{test,cases}.ts"
       ]
@@ -40,7 +56,11 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{costs,declared,doing,expunging,finds,leaving,planning,proposals,shapes,sight,steps}.{test,cases}.ts"
       ]

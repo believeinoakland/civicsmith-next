@@ -29,7 +29,7 @@ export const FIND_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
       ...["authority", "dimension", "grammar", "ops", "provenance", "record", "scheduler", "store"].map(
         (name) => `kernel-${name}`,
       ),
-      ...["acquisition", "capture", "file-safety"].map((name) => `intake-${name}`),
+      ...["acquisition", "capture", "file-safety", "review", "withholding"].map((name) => `intake-${name}`),
       "slice-content",
       "substrate-entities",
     ].map((name) => named(`@civicsmith/${name}`)),

@@ -303,8 +303,8 @@ export async function finishRun(
 // canon:wtjztg — The evidence stays shared, with named exceptions
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 function teamsFile(state: ImportState, ctx: CallContext, document: string): Sha256Hex | null {
-  const { capturing, record } = state.given;
-  const [held = null] = heldDocuments(capturing, ctx, [document as Id<string>]);
+  const { record, reviewing } = state.given;
+  const [held = null] = heldDocuments(reviewing, ctx, [document as Id<string>]);
   if (held === null || held.limitedTo !== null) return null;
   const row = heldAndVisible(record, ctx, document as Id<string>);
   return row.ok && row.value.held === "bundle" && row.value.inUse ? held.capture : null;
