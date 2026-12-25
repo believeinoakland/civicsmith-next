@@ -25,8 +25,10 @@ test("the tables that hold every lead, private ones among them, and what they al
 });
 
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
-test("no table names a bundle, so only a purge of the whole store clears a look, and each table of looks is append-only", () => {
-  assert.ok(tables.every((table) => table.bundleColumn === null));
+// canon:0c6kn6 — Purge
+test("no table of looks names a bundle, so only a purge of the whole store clears one; what was taken from a source names it; and each table of looks is append-only", () => {
+  const naming = tables.filter((table) => table.bundleColumn !== null).map((table) => String(table.name));
+  assert.deepEqual(naming.sort(), ["look_found", "look_words", "message_found"]);
   for (const name of ["look", "lead_look"])
     assert.equal(tables.find((table) => String(table.name) === name)?.mode, "append-only");
 });

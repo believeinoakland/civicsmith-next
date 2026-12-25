@@ -5,6 +5,7 @@ import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/k
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type {
+  AddressSeen,
   CutAddress,
   FrontierChannel,
   FrontierLooked,
@@ -32,12 +33,12 @@ import { EARLIER_TRACES, FRONTIER_CHANNELS, FRONTIER_PARTS, LOOKS_PAGE_MAX, oneO
 import { leadsRead } from "./leads.ts";
 import { openedOf, readMissing } from "./missing.ts";
 import { accept, refuse } from "./outcome.ts";
-import { pageOf, subjectAt } from "./reads.ts";
-import { lookOf, type Place, rowOf, type SubjectAt, standingAt, walk } from "./rows.ts";
-import { isCode, isObject, json, keyOf, leadKey, pageLimit, subjectOf, textOrNull } from "./shapes.ts";
+import { pageOf } from "./reads.ts";
+import { lookOf, type Place, rowOf, type SubjectAt, standingAt, walkRows } from "./rows.ts";
+import { isCode, isObject, json, leadKey, matchOf, matchOfRow, pageLimit, subjectOf, textOrNull } from "./shapes.ts";
 import { Viewer } from "./sight.ts";
 import type { LooksState } from "./state.ts";
-import { LEAD, LEAD_LOOK, LEAD_SHARE, LOOK, LOOK_WORDS, SEEN } from "./tables.ts";
+import { LEAD, LEAD_LOOK, LEAD_SHARE, LOOK, LOOK_FOUND, LOOK_WORDS, SEEN } from "./tables.ts";
 
 /** How many rows of the subjects looked at are read at a time. */
 const WALK = 100;
@@ -58,15 +59,9 @@ class Unread {
 type At = { readonly ms: number; readonly written: number; readonly onLead: boolean };
 type Written = Omit<At, "onLead">;
 
-/** How the looks at a row's subject are found: by its words, where they stand apart and are held, or by its key. */
-function subjectKeyOf(row: Row): SubjectAt {
-  const words = textOrNull(row.words ?? null);
-  return words === null ? { key: String(row.subject_key) } : { subject: String(row.subject), words };
-}
-
 const levelRows = (state: LooksState, level: SearchLevel, { ms, written }: Written): readonly Row[] =>
   state.rows(
-    sql`SELECT l.*, s.revisits, s.last_seen, s.latest_ms, s.written, w.words FROM ${SEEN} AS s JOIN ${LOOK} AS l ON l.id = s.look LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id WHERE s.level = ${level} AND (s.latest_ms, s.written) < (${ms}, ${written}) ORDER BY s.latest_ms DESC, s.written DESC LIMIT ${WALK}`,
+    sql`SELECT l.*, s.revisits, s.last_seen, s.latest_ms, s.written, w.words, w.source, f.address AS found, f.source AS found_source FROM ${SEEN} AS s JOIN ${LOOK} AS l ON l.id = s.look LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id LEFT JOIN ${LOOK_FOUND} AS f ON f.look = l.id WHERE s.level = ${level} AND (s.latest_ms, s.written) < (${ms}, ${written}) ORDER BY s.latest_ms DESC, s.written DESC LIMIT ${WALK}`,
   );
 
 /** The looks on the leads the call may read, latest first: the lead's reach is applied before any latest is chosen. */
@@ -97,7 +92,7 @@ function* standings(
     for (const row of rows) {
       at = { ms: Number(row.latest_ms), written: Number(row.written) };
       if (lookOf(viewer, row) === null) continue;
-      const subject = onLead ? { lead: String(row.subject_key) } : subjectKeyOf(row);
+      const subject = onLead ? { lead: String(row.subject_key) } : matchOfRow(row);
       const key = JSON.stringify(subject);
       const known = met.get(key);
       const looked = known === undefined ? standingAt(viewer, level, subject) : known;
@@ -176,27 +171,31 @@ const isKnownHow = (value: unknown): value is KnownHow =>
 
 const NOWHERE: KnownHow = { foundIn: null, throughHunch: false };
 
-/** Whether what is held of a subject names nothing that could be looked at again: an address cut back, or a run's search
- *  of the open web, of which no words are held. */
+/** Whether what is told of a subject names nothing that could be looked at again: an address cut back or not told, or a
+ *  run's search of the open web, of which no words are held. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:arfq6z — What each level's looks record
-const namesNothing = (subject: SubjectSeen): subject is CutAddress | WebSearchSubject =>
-  subject.kind === "cut_address" || subject.kind === "web_search";
+const namesNothing = (
+  subject: SubjectSeen,
+): subject is CutAddress | WebSearchSubject | (AddressSeen & { readonly address: null }) =>
+  subject.kind === "cut_address" ||
+  subject.kind === "web_search" ||
+  (subject.kind === "address" && subject.address === null);
 
 /** Whether the reader of what could be read better is asked about a subject: not where it names nothing to look at
- *  again, or its words are expunged. */
+ *  again, or its words are not told. */
 const repairable = (subject: SubjectSeen): boolean =>
   !namesNothing(subject) &&
   !("words" in subject && subject.words === null) &&
   !(subject.kind === "reference" && subject.reference === null);
 
 /** A subject as the channels are asked about it, or `null` where they are not: a lead, which only its own channel
- *  knows of, one that names nothing to look at again, and one whose words are expunged. */
+ *  knows of, one that names nothing to look at again, and one whose words are not told. */
 function askable(subject: SubjectSeen): LookSubject | null {
   if (subject.kind === "lead" || subject.kind === "run" || namesNothing(subject)) return null;
   if (subject.kind === "described") return subject.words === null ? null : { kind: "described", words: subject.words };
   if (subject.kind === "reference") return subject.reference === null ? null : (subject as ReferenceSubject);
-  return subject;
+  return subject as LookSubject;
 }
 
 /** How each channel of the level knows of each subject, in the channels' order. */
@@ -436,7 +435,7 @@ function knownOf(value: unknown): Known | null {
   const { trace } = value;
   if (subject === null || (entered !== null && !entered.ok) || !isKnownHow(value)) return null;
   return {
-    subject: subjectAt(subject),
+    subject: matchOf(subject),
     seen: subject,
     entered: entered?.value ?? null,
     trace,
@@ -470,7 +469,7 @@ function leadsPage(
 
 const latestRows = (state: LooksState, level: SearchLevel, { ms, place }: Place, size: number): readonly Row[] =>
   state.rows(
-    sql`SELECT l.*, s.revisits, s.last_seen, s.latest_ms, s.place, w.words FROM ${SEEN} AS s JOIN ${LOOK} AS l ON l.id = s.look LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id WHERE s.level = ${level} AND (s.latest_ms, s.place) < (${ms}, ${place}) ORDER BY s.latest_ms DESC, s.place DESC LIMIT ${size}`,
+    sql`SELECT l.*, s.revisits, s.last_seen, s.latest_ms, s.place, w.words, w.source, f.address AS found, f.source AS found_source FROM ${SEEN} AS s JOIN ${LOOK} AS l ON l.id = s.look LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id LEFT JOIN ${LOOK_FOUND} AS f ON f.look = l.id WHERE s.level = ${level} AND (s.latest_ms, s.place) < (${ms}, ${place}) ORDER BY s.latest_ms DESC, s.place DESC LIMIT ${size}`,
   );
 
 /** How many of a level's subjects stand in each state, by their latest look the call may see. Rows are walked latest
@@ -480,12 +479,8 @@ const latestRows = (state: LooksState, level: SearchLevel, { ms, place }: Place,
 function tallyOf(viewer: Viewer, level: SearchLevel): LookTally {
   const counts: Record<LookState, number> = { present: 0, partial: 0, looked_absent: 0, looked_indeterminate: 0 };
   const subjects = new Set<string>();
-  for (const look of walk(viewer, (from, size) => latestRows(viewer.state, level, from, size))) {
-    const { subject } = look;
-    const wordless =
-      (subject.kind === "described" && subject.words === null) ||
-      (subject.kind === "reference" && subject.reference === null);
-    const key = wordless ? look.id : keyOf(subject);
+  for (const [look, row] of walkRows(viewer, (from, size) => latestRows(viewer.state, level, from, size))) {
+    const key = JSON.stringify(matchOfRow(row));
     if (subjects.has(key)) continue;
     if (subjects.size === TALLY_MAX) return { ...counts, bounded: true };
     subjects.add(key);
