@@ -21,7 +21,7 @@ import { seesTiesOf } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { contactIn } from "./contacts.ts";
 import { CAPACITIES, LINE_ID, LINE_KINDS, LINE_ROLES, oneOf, PROCEEDING_LINKS, ROW_ID } from "./declare.ts";
-import { must, refuse } from "./outcome.ts";
+import { aboutField, must, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import {
@@ -88,7 +88,7 @@ export const testimony = (author: Actor): Grade => ({ scale: "testimony", letter
 
 /** A line's refusal as an act answers it. */
 export const refusalOf = ({ code, detail, ...why }: LineRefusal): Refused<LineCode, OffendingItems> =>
-  refuse(code, { ...(detail === null ? {} : { detail }), ...why });
+  refuse(code, { ...(detail === null ? {} : aboutField(detail)), ...why });
 
 /** The entity an id from outside names, as the call reads it, or `null`. */
 export function entityAt(state: OrgState, ctx: CallContext, id: unknown): Entity | null {

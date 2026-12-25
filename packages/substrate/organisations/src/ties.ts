@@ -4,7 +4,7 @@
 import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
-import { type Actor, parseActor, type Row, sql } from "@civicsmith/kernel-store";
+import { type Actor, allocateId, parseActor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId, Page } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import type {
@@ -30,14 +30,15 @@ import {
   parseDiscloseTie,
   parseMemberArgs,
   parseTieMatches,
+  ROW_ID,
   TIE_KINDS,
 } from "./declare.ts";
 import { entityAt, holdLine, isTie, lineRow, lineView, testimony, withdrawalOf } from "./lines.ts";
-import { accept, refuse } from "./outcome.ts";
+import { aboutField, accept, must, refuse } from "./outcome.ts";
 import { periodic, runPass } from "./passes.ts";
 import { json, memberText, pageLimit, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
-import { MEMBER_TIE, MEMBER_TIE_WITHDRAWAL, TIE_ATTESTATION, TIE_DISCLOSURE, TIE_NOTICED } from "./tables.ts";
+import { MEMBER_TIE, MEMBER_TIE_WITHDRAWAL, TIE_ATTESTATION, TIE_DISCLOSURE, TIE_ITEM, TIE_NOTICED } from "./tables.ts";
 import { NOT_STATED } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -68,14 +69,14 @@ export async function declareTieRun(
   const entity = entityAt(state, ctx, args.value.entity);
   if (entity === null) return refuse("entity_refused");
   const kind = args.value.kind;
-  if (!oneOf(TIE_KINDS, kind)) return refuse("vocabulary_unknown", { detail: "kind" });
+  if (!oneOf(TIE_KINDS, kind)) return refuse("vocabulary_unknown", aboutField("kind"));
   const capacity = args.value.capacity;
   if (kind === "holds" ? !oneOf(CAPACITIES, capacity) : capacity !== null)
-    return refuse("vocabulary_unknown", { detail: "capacity" });
-  if (!oneOf(ATTRIBUTIONS, args.value.attribution)) return refuse("vocabulary_unknown", { detail: "attribution" });
+    return refuse("vocabulary_unknown", aboutField("capacity"));
+  if (!oneOf(ATTRIBUTIONS, args.value.attribution)) return refuse("vocabulary_unknown", aboutField("attribution"));
   const attribution = args.value.attribution;
   const note = memberText(args.value.note);
-  if (note === null) return refuse("text_malformed", { detail: "note" });
+  if (note === null) return refuse("text_malformed", aboutField("note"));
   // A declared tie is a line, and no line names a hypothesis.
   // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
   const hypothesis = hypothesisIn(state, args.value);
@@ -211,7 +212,7 @@ function disclosureOf(row: Row): TieDisclosure {
 }
 
 /** How a project names an entity: among its entities, or as the payee of a money fact it holds the call may see. */
-function namedBy(
+export function namedBy(
   state: OrgState,
   ctx: CallContext,
   concerns: { readonly entities: readonly EntityId[]; readonly moneyFacts: readonly MoneyFactId[] },
@@ -265,7 +266,7 @@ export async function discloseTieRun(
   if (namedBy(state, ctx, concerns, line.to.entity).length === 0) return refuse("project_not_concerned");
   if (concerns.published) return refuse("project_published");
   const attribution = args.value.attribution;
-  if (!oneOf(ATTRIBUTIONS, attribution)) return refuse("vocabulary_unknown", { detail: "attribution" });
+  if (!oneOf(ATTRIBUTIONS, attribution)) return refuse("vocabulary_unknown", aboutField("attribution"));
   const cover = attribution === "cover" ? state.cover(ctx.caller) : null;
   if (attribution === "cover" && cover === null) return refuse("cover_absent");
   const [held] = state.rows(
@@ -361,7 +362,7 @@ function lineViewOfTie(state: OrgState, tie: Row): Pick<DisclosedTie, "kind" | "
 }
 
 /** A match as held, but its denominator, which each reader is given as they may see it. */
-function noticedOf(row: Row): Omit<TieNoticed, "denominator"> {
+export function noticedOf(row: Row): Omit<TieNoticed, "denominator"> {
   return {
     project: text(row.project) as Id<string>,
     tie: text(row.tie) as LineId,
@@ -380,9 +381,34 @@ const standingTies = (state: OrgState): readonly Row[] =>
  *  and money facts of the project the call may see. */
 // canon:m3nb22 — A count is a disclosure
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
-function denominatorSeen(state: OrgState, ctx: CallContext, ties: number, concerns: ProjectConcerns | null): string {
+export function comparedWith(
+  state: OrgState,
+  ctx: CallContext,
+  ties: number,
+  concerns: ProjectConcerns | null,
+): { readonly ties: number; readonly entities: number; readonly facts: number } {
   const facts = (concerns?.moneyFacts ?? []).filter((fact) => factOf(state.money, ctx, fact).ok).length;
-  return `ties=${ties};entities=${concerns?.entities.length ?? 0};money_facts=${facts}`;
+  return { ties, entities: concerns?.entities.length ?? 0, facts };
+}
+
+/** Which matches held the call may be told of, and how many ties of a member stand. A match is told where the call may
+ *  see the member's ties, the project, and the money fact cited; one of a tie since withdrawn is held until the next
+ *  pass, and is no longer one. */
+// canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
+// canon:m3nb22 — A count is a disclosure
+export function matchesSeen(
+  state: OrgState,
+  ctx: CallContext,
+): { readonly seen: (row: Row) => boolean; readonly standingOf: (member: string) => number } {
+  const standing = new Map(standingTies(state).map((tie) => [text(tie.id), text(tie.from_member)]));
+  return {
+    seen: (row) => {
+      const { tie, member, project, through } = noticedOf(row);
+      if (!seesTiesOf(ctx, member) || !standing.has(tie) || !seesProject(ctx, project)) return false;
+      return !("vendor" in through) || factOf(state.money, ctx, through.vendor).ok;
+    },
+    standingOf: (member) => [...standing.values()].filter((one) => one === member).length,
+  };
 }
 
 /** A page of what the machine noticed matching a member's standing ties: to that member and administrators alone,
@@ -405,22 +431,16 @@ export async function tieMatchesRun(
   // Another's ties answer as a member's who has none, whom no position is one of.
   if (!seesTiesOf(ctx, member))
     return after === null ? accept({ items: [], next: null }) : refuse("position_malformed");
-  // A match of a tie since withdrawn is held until the next pass, and is no longer one.
-  const standing = new Set(
-    standingTies(state)
-      .filter((tie) => text(tie.from_member) === member)
-      .map((tie) => text(tie.id)),
-  );
-  const seen = (row: Row): boolean => {
-    const { tie, project, through } = noticedOf(row);
-    if (!standing.has(tie)) return false;
-    return seesProject(ctx, project) && (!("vendor" in through) || factOf(state.money, ctx, through.vendor).ok);
-  };
+  const { seen, standingOf } = matchesSeen(state, ctx);
+  const standing = standingOf(member);
   const denominators = new Map<string, string>();
   const denominatorOf = (project: Id<string>): string => {
-    const held = denominators.get(project) ?? denominatorSeen(state, ctx, standing.size, reader.concerns(ctx, project));
-    denominators.set(project, held);
-    return held;
+    const held = denominators.get(project);
+    if (held !== undefined) return held;
+    const { ties, entities, facts } = comparedWith(state, ctx, standing, reader.concerns(ctx, project));
+    const said = `ties=${ties};entities=${entities};money_facts=${facts}`;
+    denominators.set(project, said);
+    return said;
   };
   // A position is a match's own key, which says what the match does, never its number, which would tell how many the
   // machine noticed before it, other members' and hidden projects' among them.
@@ -448,6 +468,17 @@ export async function tieMatchesRun(
 /** How long the match waits before it runs again with nothing marked due: projects change in the slice that holds
  *  them, which tells organisations nothing. */
 const MATCH_EVERY_MS = 60 * 60 * 1000;
+
+/** Draws the key of the item about a member's ties to an entity in a project, where none is held yet. */
+function keyItem(state: OrgState, tx: Transaction, member: string, project: string, entity: string): void {
+  const held = sql`SELECT 1 AS held FROM ${TIE_ITEM} WHERE member = ${member} AND entity = ${entity} AND project = ${project}`;
+  if (runIn(tx, held).length > 0) return;
+  const id = must(allocateId(tx, ROW_ID, state.year(), null), "an item's key");
+  runIn(
+    tx,
+    sql`INSERT INTO ${TIE_ITEM} (id, member, project, entity) VALUES (${id}, ${member}, ${project}, ${entity})`,
+  );
+}
 
 /** Matches every standing declared tie against every project the scheduler's call may see, through the project reader
  *  and money's `factOf`, fetching nothing: one project per unit of a pass, within its budget, each match held once in
@@ -488,11 +519,15 @@ export function matchTies(state: OrgState, ctx: CallContext, began: number): Pro
         }
       const at = state.now();
       return (tx) => {
-        for (const one of wanted)
+        for (const one of wanted) {
+          // A tie expunged since it was read leaves nothing noticed of it.
+          if (runIn(tx, sql`SELECT 1 AS held FROM ${MEMBER_TIE} WHERE id = ${one.tie}`).length === 0) continue;
+          keyItem(state, tx, one.member, project, one.entity);
           runIn(
             tx,
             sql`INSERT INTO ${TIE_NOTICED} (match_key, tie, project, member, entity, through, made_at, pass) VALUES (${one.key}, ${one.tie}, ${project}, ${one.member}, ${one.entity}, ${one.through}, ${at}, ${pass}) ON CONFLICT (match_key) DO UPDATE SET pass = excluded.pass`,
           );
+        }
       };
     },
     end: (tx, pass) => {

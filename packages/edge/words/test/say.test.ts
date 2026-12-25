@@ -404,6 +404,7 @@ test("a sentence of an item asks only for the values its package gives with that
     expertise_declared: ["member", "expertise"],
     project_ownerless: ["project"],
     key_pending: ["member"],
+    own_tie_matched: ["member", "entity", "kinds", "ties", "told", "paid", "entities", "facts"],
   };
   for (const [kind, { says }] of Object.entries(ITEMS))
     for (const [code, en] of Object.entries(says))

@@ -70,6 +70,7 @@ export const ORGANISATIONS_PACKAGE: PackageDeclaration<MeaningScope> = Object.fr
     named("@civicsmith/kernel-dimension"),
     named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/kernel-work"),
+    named("@civicsmith/kernel-notice"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-time"),
     named("@civicsmith/substrate-money"),
@@ -211,9 +212,14 @@ export const ORGANISATION_KINDS: readonly string[] = Object.freeze(["institution
 export const EXPORT_CLASSES: typeof C.EXPORT_CLASSES = Object.freeze({
   line: "exported",
   line_removed: "administrators_only",
+  sector: "exported",
+  seeded_office: "exported",
+  office_act: "exported",
   member_tie: "never",
   tie_disclosure: "never",
   tie_noticed: "never",
+  tie_attestation: "administrators_only",
+  proposal: "exported",
 });
 
 /** Whether a value is one of a closed list. */
@@ -387,6 +393,18 @@ export const sectorsOf: typeof C.sectorsOf = lookOp("sectors_of", parseSectorsOf
 export const parseNothing = (_input: unknown): Outcome<Record<never, never>, never> => ({ ok: true, value: {} });
 export const seedOffices: typeof C.seedOffices = authoredOp("seed_offices", parseNothing, MACHINERY);
 
+/** The most offices one call names. */
+const OFFICES_MAX = 200;
+const parseOfficeList = parser<Args<typeof C.confirmOffices>>({ offices: "texts" });
+export const parseOffices = (input: unknown): Outcome<Args<typeof C.confirmOffices>, C.ArgumentsMalformed> => {
+  const args = parseOfficeList(input);
+  return args.ok && args.value.offices.length > OFFICES_MAX ? { ok: false, code: "arguments_malformed" } : args;
+};
+export const officesAsHeld: typeof C.officesAsHeld = lookOp("offices_as_held", parseOffices);
+export const confirmOffices: typeof C.confirmOffices = authoredOp("confirm_offices", parseOffices, REVERSIBLE);
+export const parseCorrectOffice = parser<Args<typeof C.correctOffice>>({ office: "text", to: "text" });
+export const correctOffice: typeof C.correctOffice = authoredOp("correct_office", parseCorrectOffice, REVERSIBLE);
+
 // ---- reads of lines and structure ----
 
 export const parseReadLine = parser<Args<typeof C.readLine>>({ line: "text" });
@@ -468,6 +486,13 @@ export const expunge: typeof C.expunge = authoredOp(
   ["interface"],
   true,
 );
+
+export const parseLinesRemovedOf = parser<Args<typeof C.linesRemovedOf>>({
+  entity: "text",
+  after: "text?",
+  limit: "number",
+});
+export const linesRemovedOf: typeof C.linesRemovedOf = lookOp("lines_removed_of", parseLinesRemovedOf);
 
 // ---- what the assistant proposes ----
 

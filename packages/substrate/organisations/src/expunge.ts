@@ -1,6 +1,6 @@
 // Expunging: a named member's act, in their own session, on one of the four grounds, through `kernel/store`, leaving a
-// tombstone and never the content, and beside it by what the line was seen. Expunging a member's declared tie expunges its disclosures and what the machine
-// noticed of it in the same act.
+// tombstone and never the content, and beside it by what the line was seen. Expunging a member's declared tie expunges
+// its disclosures and what the machine noticed of it in the same act.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import {
@@ -18,8 +18,16 @@ import { parseExpunge } from "./declare.ts";
 import { isTie, keepRemoved, lineRow, lineView, moveLinesMark } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, keysAre, text } from "./shapes.ts";
-import type { OrgState } from "./state.ts";
-import { LINE, LINE_WITHDRAWAL, MEMBER_TIE, MEMBER_TIE_WITHDRAWAL, TIE_DISCLOSURE, TIE_NOTICED } from "./tables.ts";
+import { type OrgState, runIn } from "./state.ts";
+import {
+  LINE,
+  LINE_WITHDRAWAL,
+  MEMBER_TIE,
+  MEMBER_TIE_WITHDRAWAL,
+  TIE_DISCLOSURE,
+  TIE_ITEM,
+  TIE_NOTICED,
+} from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -46,7 +54,8 @@ function demandListed(state: OrgState, kind: string): boolean {
 
 const isSaid = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
 
-/** Expunges a line the caller may see, on the ground named. No row here belongs to one bundle, so the hold asked is any over the whole store. */
+/** Expunges a line the caller may see, on the ground named. No row here belongs to one bundle, so the hold asked is any
+ *  over the whole store. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -105,6 +114,14 @@ function expungeUnder(
     }
     keepRemoved(state, tx, row);
     if (!isTie(row)) moveLinesMark(tx);
+    else {
+      // What an item was muted by goes with the last tie it told of, a withdrawn one counted.
+      const [member, entity] = [text(row.from_member), text(row.to_entity)];
+      runIn(
+        tx,
+        sql`DELETE FROM ${TIE_ITEM} WHERE member = ${member} AND entity = ${entity} AND NOT EXISTS (SELECT 1 FROM ${MEMBER_TIE} WHERE from_member = ${member} AND to_entity = ${entity})`,
+      );
+    }
     return accept({ expunged: true as const });
   });
 }

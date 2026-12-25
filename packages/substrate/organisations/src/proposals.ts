@@ -22,7 +22,7 @@ import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { kindOf } from "./declare.ts";
 import { basisInUse, citedBy, entityAt, holdLine, judgeLine, type LineCode, refusalOf } from "./lines.ts";
-import { accept, refuse } from "./outcome.ts";
+import { aboutField, accept, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
@@ -271,6 +271,7 @@ async function registerPerson(
       // Refused as `createEntity` refuses; the kind is fixed, so its kind refusal is a defect here.
       // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
       if (created.code === "kind_unknown") throw new TypeError("organisations: a person is not an entity kind");
+      if (created.code === "text_malformed") return refuse(created.code, aboutField("label"));
       return refuse(created.code);
     }
     person = created.value.written.entity;

@@ -10,7 +10,7 @@ import { administers, inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { ORGANISATION_KINDS, oneOf, parseNothing, parseSectorsOf, parseSetSector, SECTORS } from "./declare.ts";
 import { entityAt, moveLinesMark } from "./lines.ts";
-import { accept, refuse } from "./outcome.ts";
+import { aboutField, accept, refuse } from "./outcome.ts";
 import { isObject, json, passage, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import { SECTOR, SEEDED_OFFICE } from "./tables.ts";
@@ -38,7 +38,7 @@ export async function setSectorRun(
   const entity = entityAt(state, ctx, args.value.entity);
   if (entity === null || !ORGANISATION_KINDS.includes(entity.kind)) return refuse("entity_refused");
   const sector = args.value.sector;
-  if (!oneOf(SECTORS, sector)) return refuse("vocabulary_unknown", { detail: "sector" });
+  if (!oneOf(SECTORS, sector)) return refuse("vocabulary_unknown", aboutField("sector"));
   const cited = stated === null ? null : await citePassage(state.record, ctx, stated);
   if (cited !== null && !cited.ok) return cited;
   const basis = cited === null ? null : cited.value;
@@ -154,7 +154,7 @@ export async function seedOfficesRun(
       });
       // The label is the profile's words; any other refusal of these fixed arguments is a defect here.
       // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
-      if (made.code === "text_malformed") return refuse("text_malformed", { detail: entry.entry });
+      if (made.code === "text_malformed") return refuse("text_malformed", aboutField(entry.entry));
       throw new TypeError(`organisations: seeding an office was refused (${made.code})`);
     }
     const office = made.value.written.entity;

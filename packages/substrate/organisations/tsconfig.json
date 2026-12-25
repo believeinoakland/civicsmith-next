@@ -53,6 +53,9 @@
     },
     {
       "path": "../../kernel/work"
+    },
+    {
+      "path": "../../kernel/notice"
     }
   ]
 }

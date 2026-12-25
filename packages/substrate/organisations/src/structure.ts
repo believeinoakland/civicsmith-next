@@ -19,7 +19,7 @@ import {
   STRUCTURE_KINDS,
 } from "./declare.ts";
 import { bare, entityAt, isTie, lineRow, linesAt, lineView } from "./lines.ts";
-import { accept, refuse } from "./outcome.ts";
+import { aboutField, accept, refuse } from "./outcome.ts";
 import { pageLimit } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
 import { readDate, standsAt, startOf } from "./validity.ts";
@@ -57,7 +57,7 @@ export async function structureAtRun(
   const entity = entityAt(state, ctx, args.value.entity);
   if (entity === null) return refuse("entity_refused");
   const kinds = args.value.kinds ?? STRUCTURE_KINDS;
-  if (!kinds.every((kind) => oneOf(STRUCTURE_KINDS, kind))) return refuse("vocabulary_unknown", { detail: "kind" });
+  if (!kinds.every((kind) => oneOf(STRUCTURE_KINDS, kind))) return refuse("vocabulary_unknown", aboutField("kind"));
   const at = readDate(state, args.value.at);
   if (at === null) return refuse("date_malformed");
   const read = linesAt(state, ctx, entity.id, kinds as LineKind[], "both", false, FANOUT);

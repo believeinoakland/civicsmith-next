@@ -144,6 +144,20 @@ export const SEEDED_OFFICE = table(
   ]),
 );
 
+/** Every act of an administrator on an office, in the order made: it is confirmed as it stands (`corrected_to` null), or
+ *  is really another. The latest governs, every earlier one kept. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export const OFFICE_ACT = table(
+  "office_act",
+  "exported",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, office TEXT NOT NULL, corrected_to TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_office ON ${t} (office, seq)`,
+  ]),
+);
+
 /** Each member's latest attestation for a work product: the entities it names (as JSON) and when. */
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
 export const TIE_ATTESTATION = table(
@@ -187,6 +201,21 @@ export const TIE_NOTICED = table(
     ],
     (t) => [sql`ALTER TABLE ${t} DROP COLUMN denominator`],
   ),
+);
+
+/** The key of the item that tells of a member's ties to an entity that a project concerns, drawn at random when the first
+ *  match is noticed: what is kept elsewhere of a mute then tells of no tie, as a digest of the tie's id would to whoever
+ *  has the id. It stays when the match goes, so that one that comes back is the same item, and goes with the last tie of
+ *  the member's to the entity to be expunged. */
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export const TIE_ITEM = table(
+  "tie_item",
+  "never",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, member TEXT NOT NULL, project TEXT NOT NULL, entity TEXT NOT NULL, UNIQUE (member, entity, project))`,
+  ]),
 );
 
 /** How many times a line was recorded, corrected, withdrawn or expunged, or a sector set, in one row: told to the
@@ -239,9 +268,11 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   MEMBER_TIE_WITHDRAWAL,
   SECTOR,
   SEEDED_OFFICE,
+  OFFICE_ACT,
   TIE_ATTESTATION,
   TIE_DISCLOSURE,
   TIE_NOTICED,
+  TIE_ITEM,
   LINES_MARK,
   RUN,
   PROPOSAL,

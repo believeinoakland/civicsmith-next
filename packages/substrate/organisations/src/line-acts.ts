@@ -33,7 +33,7 @@ import {
   refusalOf,
   withdrawalOf,
 } from "./lines.ts";
-import { accept, refuse } from "./outcome.ts";
+import { aboutField, accept, refuse } from "./outcome.ts";
 import { isObject, json, memberText, pageLimit, text } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
 import { LINE } from "./tables.ts";
@@ -93,7 +93,7 @@ export async function withdrawLineRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = memberText(args.value.reason);
-  if (reason === null) return refuse("text_malformed", { detail: "reason" });
+  if (reason === null) return refuse("text_malformed", aboutField("reason"));
   const row = lineRow(state, args.value.line);
   if (row === null || lineView(state, ctx, row, "ties") === null) return refuse("line_unknown");
   if (withdrawalOf(state, row) !== null) return refuse("line_withdrawn");
@@ -196,7 +196,7 @@ export async function importSourceLinesRun(
     }
     const hypothesis = hypothesisIn(state, row);
     if (!hypothesis.ok) {
-      out.push({ key, refused: hypothesis.code, detail: hypothesis.hypothesis ?? null });
+      out.push({ key, refused: hypothesis.code, detail: hypothesis.items?.[0] ?? null });
       continue;
     }
     const line = { ...judged, from: { entity: judged.from }, attribution: null, machine: true } as const;
@@ -243,7 +243,7 @@ export async function linesOfRun(
   const entity = entityAt(state, ctx, args.value.entity);
   if (entity === null) return refuse("entity_refused");
   const kinds = args.value.kinds ?? LINE_KINDS;
-  if (!kinds.every((kind) => oneOf(LINE_KINDS, kind))) return refuse("vocabulary_unknown", { detail: "kind" });
+  if (!kinds.every((kind) => oneOf(LINE_KINDS, kind))) return refuse("vocabulary_unknown", aboutField("kind"));
   // The position is the last line answered, by its opaque id: a count in it would tell how many lines the caller may
   // not see, and declared ties, were recorded between two it sees.
   // canon:ttfbje — A member's ties are seen by that member and by administrators

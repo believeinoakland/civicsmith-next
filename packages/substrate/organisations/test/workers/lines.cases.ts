@@ -5,9 +5,13 @@ import { cascadesSetOff } from "@civicsmith/kernel-record";
 import { setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  confirmOffices,
+  correctOffice,
   importSourceLines,
   type Line,
   linesOf,
+  type OfficeState,
+  officesAsHeld,
   readLine,
   recordLine,
   type SectorHeld,
@@ -521,6 +525,80 @@ export const Cases = casesObject({
     const own = await entity(w, "office", "Deputy Clerk");
     assert.equal(seededOffice(w.organisations, w.ctx.ann, own), null);
   },
+
+  // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+  "a refusal tells its caller which argument it is about, and which hypothesis was named": async (s) => {
+    const w = await world(s);
+    const [pat, office] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Town Clerk")];
+    const told = async (fields: Record<string, unknown>) => {
+      const asked = await act(w, recordLine, lineArgs(pat, office, fields));
+      if (asked.ok) return null;
+      const { ok: _, ...refusal } = asked;
+      return refusal;
+    };
+    const field = (value: string) => [{ name: "field", value }];
+    assert.deepEqual(await told({ capacity: "loud" }), { code: "vocabulary_unknown", facts: field("capacity") });
+    assert.deepEqual(await told({ title: " " }), { code: "text_malformed", facts: field("title") });
+    assert.deepEqual(await told({ to: "ENT-2026-9999" }), { code: "entity_refused", facts: field("to") });
+    w.hypotheses.add("HYP-2026-0004");
+    const basis = { testimony: { author: "ann", statement: "HYP-2026-0004" } };
+    assert.deepEqual(await told({ basis }), { code: "hypothesis_cited", items: ["HYP-2026-0004"] });
+  },
+
+  // canon:8a58kc — Places and offices
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  "an office says where it comes from and how it stands; an administrator confirms a list, or corrects one to another":
+    async (s) => {
+      const w = await world(s);
+      const [seeded] = (await wrote(w, seedOffices, {}, w.ctx.admin)).created;
+      const clerk = seeded?.office as string;
+      const [named, other] = [
+        await entity(w, "office", "Clerk's Office"),
+        await entity(w, "office", "Clerk of Harbor"),
+      ];
+      const [body, unseen] = [await entity(w, "body", "Town of Harbor"), "ENT-2026-9999"];
+      const held = (...offices: string[]) =>
+        looked<unknown, readonly OfficeState[], string>(w, officesAsHeld, { offices });
+      const none = { seeded: null, latest: null, readAs: null };
+      assert.deepEqual(await held(named, clerk), [
+        { office: named, ...none },
+        { office: clerk, ...none, seeded },
+      ]);
+      const refused = await act(w, confirmOffices, { offices: [named, body, unseen] }, w.ctx.admin);
+      assert.deepEqual(refused.ok ? null : [refused.code, refused.items], ["entity_refused", [body, unseen]]);
+      assert.deepEqual((await held(named))[0]?.latest, null, "all or none");
+      refusedWith(await act(w, confirmOffices, { offices: [named] }), "not_an_administrator");
+      refusedWith(await act(w, officesAsHeld, { offices: Array(201).fill(named) }), "arguments_malformed");
+      const correct = (office: string, to: string, ctx = w.ctx.admin) => act(w, correctOffice, { office, to }, ctx);
+      refusedWith(await correct(named, clerk, w.ctx.ann), "not_an_administrator");
+      const [state] = await wrote(w, confirmOffices, { offices: [named, named] }, w.ctx.admin);
+      assert.deepEqual([state?.latest?.correctedTo, state?.latest?.by, state?.readAs], [null, "ada", null]);
+      w.clock.advance(1000);
+      const again = await wrote(w, confirmOffices, { offices: [named] }, w.ctx.admin);
+      assert.deepEqual(again, [state], "one confirmed already is left as it is");
+      value(await correct(other, named));
+      const corrected = value(await correct(named, clerk)).written;
+      assert.deepEqual([corrected.latest?.correctedTo, corrected.readAs], [clerk, clerk]);
+      const [first] = await held(other);
+      assert.deepEqual([first?.latest?.correctedTo, first?.readAs], [named, clerk], "read as the last one leads to");
+      const field = async (asked: ReturnType<typeof correct>) => {
+        const answer = await asked;
+        return answer.ok ? null : [answer.code, answer.facts];
+      };
+      const about = (end: string) => ["entity_refused", [{ name: "field", value: end }]];
+      assert.deepEqual(await field(correct(body, clerk)), about("office"));
+      for (const [from, to] of [
+        [clerk, body],
+        [clerk, clerk],
+        [clerk, other],
+      ] as const)
+        assert.deepEqual(await field(correct(from, to)), about("to"));
+      await wrote(w, confirmOffices, { offices: [named] }, w.ctx.admin);
+      assert.deepEqual(
+        (await held(other, named)).map(({ readAs }) => readAs),
+        [named, null],
+      );
+    },
 
   // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
   "two seedings at once create each office once, each entry claimed before its entity is made": async (s) => {
