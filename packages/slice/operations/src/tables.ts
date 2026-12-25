@@ -80,6 +80,8 @@ export const LOOK = table(
     (t) => [
       sql`ALTER TABLE ${t} ADD COLUMN told INTEGER NOT NULL DEFAULT 0`,
       sql`ALTER TABLE ${t} ADD COLUMN told_before TEXT`,
+      // Until now a look told what it flagged, of the version it was judged against and the one served just before.
+      sql`UPDATE ${t} AS l SET told = 1, told_before = (SELECT CASE WHEN b.document IN (l.document, l.against) THEN NULL ELSE b.document END FROM ${t} b WHERE b.act = l.act AND b.address_key = l.address_key AND b.look < l.look AND b.document IS NOT NULL AND b.route IS NOT 'archive' ORDER BY b.look DESC LIMIT 1) WHERE flagged = 1`,
     ],
   ),
 );

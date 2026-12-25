@@ -130,17 +130,19 @@ export const stateContentHash: typeof C.stateContentHash = (capturing, open, ctx
 
 // canon:32mpwv — A publisher's withdrawal is a separate axis from the lifecycle state
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
-export const recordSourceStatus: typeof C.recordSourceStatus = (capturing, open, ctx, document, status) => {
+export const recordSourceStatus: typeof C.recordSourceStatus = (capturing, open, ctx, document, status, only) => {
   const state = State.of(capturing);
   notAway(ctx);
   if (!seesDocument(state, ctx, document)) return refuse("document_unknown");
   const tx = state.join(open);
-  runIn(
-    tx,
-    sql`UPDATE ${DOCUMENT} SET source_status = ${status}, source_at = ${state.instant()} WHERE document = ${document}`,
-  );
-  putChanged(tx, document);
-  if (status !== "modified" && status !== "removed") return accept({ flagged: [] });
+  if (only !== "flag") {
+    runIn(
+      tx,
+      sql`UPDATE ${DOCUMENT} SET source_status = ${status}, source_at = ${state.instant()} WHERE document = ${document}`,
+    );
+    putChanged(tx, document);
+  }
+  if (only === "status" || (status !== "modified" && status !== "removed")) return accept({ flagged: [] });
   const reached = cascade(state.given.record, tx, ctx, { cause: "source_status", source: document });
   if (!reached.ok) throw new TypeError(`capture: a document was no source of an event (${reached.code})`);
   return accept({ flagged: reached.value.flagged });

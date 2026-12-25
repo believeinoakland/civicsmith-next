@@ -405,8 +405,9 @@ export const Cases = casesObject({
     const [ann, scheduler] = [await w.as("ann"), await w.as(SCHEDULER)];
     const { document } = await w.captured("ann", "a page", fetched(w, "ann", PAGE));
     const reading = await w.reading(document);
-    const say = (status: Parameters<typeof recordSourceStatus>[4]) =>
-      value(w.act(scheduler, (tx) => recordSourceStatus(w.capturing, tx, scheduler, document, status))).flagged;
+    type Status = Parameters<typeof recordSourceStatus>[4];
+    const say = (status: Status, only?: "status" | "flag") =>
+      value(w.act(scheduler, (tx) => recordSourceStatus(w.capturing, tx, scheduler, document, status, only))).flagged;
     assert.deepEqual([say("unchanged"), say("unwatchable")], [[], []]);
     assert.equal(value(flagOn(w.start.record, ann, reading)), null);
     assert.deepEqual([say("modified"), say("modified"), say("removed")], [[reading], [reading], [reading]]);
@@ -414,6 +415,9 @@ export const Cases = casesObject({
     const [seen] = documentsSeen(w.hold, ann, [document]);
     assert.deepEqual([seen?.source, seen?.state], [{ status: "removed", at: at(w.now()) }, "collected"]);
     assert.deepEqual(changedIn(w).all, [document]);
+    const stands = () => documentsSeen(w.hold, ann, [document])[0]?.source?.status;
+    assert.deepEqual([say("modified", "flag"), stands()], [[reading], "removed"]);
+    assert.deepEqual([say("modified", "status"), stands()], [[], "modified"]);
     const secret = await w.captured("ann", "in confidence", limited());
     const cy = await w.as("cy");
     const refused = w.act(cy, (tx) => recordSourceStatus(w.capturing, tx, cy, secret.document, "removed"));

@@ -1,6 +1,6 @@
 // The looks as they are kept: how one is told to a call, how a run of failures stands, and since when a source has
 // answered that there is nothing at an address.
-import type { InformationId } from "@civicsmith/intake-capture";
+import type { InformationId, SourceStatus } from "@civicsmith/intake-capture";
 import { fallbackFigures } from "@civicsmith/intake-fetch";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -272,7 +272,6 @@ export function isRemovalTold(
  *  the source served or answered each, since looks that waited settle in another order. */
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
 // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
-// canon:vv9nz7 — When uncertain, monitoring is noisy
 export function isDocumentTold(
   state: OperationsState,
   look: Row,
@@ -303,4 +302,22 @@ export function isDocumentTold(
     );
     return !between.some(isAnew);
   });
+}
+
+/** Whether a settled look of any act found the source of a document later than the look given did, and to stand
+ *  otherwise than the status given: a look that waited settles after others that were made since. */
+// canon:e395cv — An information item's source status
+// canon:hdw49z — The wait for a scan has no promised length, and the document says that it is waiting and since when
+export function isOvertaken(
+  state: OperationsState,
+  look: Row,
+  document: string,
+  status: SourceStatus["status"],
+): boolean {
+  const isChange = bit(status === "modified");
+  return (
+    state.row(
+      sql`SELECT look FROM ${LOOK} WHERE address_key = ${String(look.address_key)} AND look <> ${Number(look.look)} AND settled = 1 AND COALESCE(served_ms, at_ms) > ${servedAt(look)} AND (route IS NOT 'archive' OR served_ms IS NOT NULL) AND ((document = ${document} AND word IN ('first', 'unchanged', 'changed')) OR (against = ${document} AND (word = 'unchanged' OR (word = 'removed' AND json_extract(found, '$.confirmed') = 1) OR (word = 'indeterminate' AND json_extract(found, '$.why') IN ('shell', 'not_rendered')))) OR (${isChange} = 0 AND (told_before = ${document} OR (against = ${document} AND word = 'changed' AND json_extract(found, '$.judged') IS NOT 'routine')))) LIMIT 1`,
+    ) !== null
+  );
 }

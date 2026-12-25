@@ -1497,7 +1497,10 @@ export const useJudged: (capturing: Capturing, documents: readonly Id<string>[])
  *  a document and how its source now stands, and records that beside the document's own state; or refuses. A call that
  *  says modified or removed tells of a change or a removal just found, and flags what cites the document, whatever the
  *  status was before. The caller makes one such call for each change it finds, and none again for a change it told
- *  before, since this package can't tell the two apart. Both copies stay, and the document stays citable. */
+ *  before, since this package can't tell the two apart. Where the two part, it says which `only` it means: `status`,
+ *  how the source stands, flagging nobody, as where one that served something else in between serves again what was told
+ *  before; or `flag`, a change or a removal just found of a source that is known to stand otherwise by now, which flags
+ *  and leaves the status and its instant. Both copies stay, and the document stays citable. */
 // canon:e395cv — An information item's source status
 // canon:32mpwv — A publisher's withdrawal is a separate axis from the lifecycle state
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
@@ -1508,6 +1511,7 @@ export const recordSourceStatus: (
   ctx: CallContext,
   document: Id<string>,
   status: SourceStatus["status"],
+  only?: "status" | "flag",
 ) => Outcome<{ readonly flagged: readonly Id<string>[] }, DocumentUnknown> = recordSourceStatusImpl;
 
 /** Answers whether one arrival of a document, by the member who brought it and its instant, was a result of a paid or
