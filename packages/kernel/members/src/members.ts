@@ -227,10 +227,10 @@ export function unconfirmedExpertiseReader(root: MembersRoot): UnconfirmedExpert
 export const pairingPublished = (member: MemberRow): boolean =>
   member.pairingMember ?? member.pairingAdministrator ?? false;
 
-/** A member as a caller sees them: the cover only to an administrator, or where the pairing is published. */
-// canon:0mywrp — Only administrators see cover and handle together
+/** A member as a caller sees them, with the cover where the caller may see it or the pairing is published. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 // canon:t9bwdt — The record shows handles
-export function factsOf(auth: Members, member: MemberRow, viewerAdministers: boolean): MemberFacts {
+export function factsOf(auth: Members, member: MemberRow, seesCover: boolean): MemberFacts {
   return {
     member: member.member,
     active: member.active,
@@ -238,7 +238,7 @@ export function factsOf(auth: Members, member: MemberRow, viewerAdministers: boo
     founder: member.founder,
     capabilities: capabilitiesOf(member),
     expertise: expertiseOf(expertiseEntries(auth, member.member, null)),
-    cover: viewerAdministers || pairingPublished(member) ? (member.cover as MemberFacts["cover"]) : null,
+    cover: seesCover || pairingPublished(member) ? (member.cover as MemberFacts["cover"]) : null,
   };
 }
 
@@ -629,20 +629,20 @@ export function provideMembers(auth: Members, pkg: PackageOps): Unprovided | nul
       const admin = auth.administrator(ctx);
       return admin.ok ? accept(hostingHolderOf(auth)) : admin;
     }) ??
-    // canon:0mywrp — Only administrators see cover and handle together
+    // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
     provide(pkg, H.memberFacts, args.memberArg, (ctx, { member }) => {
       const session = auth.session(ctx);
       if (!session.ok) return session;
       const target = auth.member(member);
       if (target === null) return refuse("member_absent");
-      return accept(factsOf(auth, target, session.value.member.administrator));
+      const caller = session.value.member;
+      return accept(factsOf(auth, target, caller.administrator || caller.member === member));
     }) ??
     // canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
     provide(pkg, H.ownFacts, args.noArgs, (ctx) => {
       const session = auth.session(ctx);
       if (!session.ok) return session;
-      const own = session.value.member;
-      return accept(factsOf(auth, own, own.administrator));
+      return accept(factsOf(auth, session.value.member, true));
     }) ??
     provide(pkg, H.ownSettings, args.noArgs, (ctx) => {
       const session = auth.session(ctx);

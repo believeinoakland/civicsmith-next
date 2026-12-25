@@ -39,7 +39,7 @@ export function activeMemberReader(root: MembersRoot): ActiveMemberReader {
   return (member) => auth.member(member)?.active === true;
 }
 
-// canon:0mywrp — Only administrators see cover and handle together
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 export function coverReader(root: MembersRoot): CoverReader {
   const auth = Members.of(root);
   return (member) => (auth.member(member)?.cover as Cover | undefined) ?? null;

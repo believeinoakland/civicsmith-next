@@ -730,42 +730,42 @@ export const Cases = casesObject({
     refusedWith(await w.act("bare:ann", membersWithExpertise, { label: label("x") }), "not_a_session");
   },
 
-  // canon:0mywrp — Only administrators see cover and handle together
+  // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
   // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
   // canon:t9bwdt — The record shows handles
-  "the cover is shown only to administrators, or where the pairing is published, the member's choice governing": async (
-    state,
-  ) => {
-    const w = world(state);
-    await w.founded();
-    await w.member("ann");
-    await w.member("bea");
-    const coverAsSeen = async (by: string) =>
-      (await w.look(`session:${by}`, memberFacts, { member: actor("ann") })).cover;
-    assert.equal(await coverAsSeen("bea"), null);
-    assert.equal(await coverAsSeen("fay"), "cover of ann");
-    assert.deepEqual(await w.done("session:fay", setPairingPublished, { member: actor("ann"), published: true }), {
-      member: "ann",
-      published: true,
-    });
-    assert.equal(await coverAsSeen("bea"), "cover of ann");
-    assert.deepEqual(await w.done("session:ann", setPairingPublished, { member: actor("ann"), published: false }), {
-      member: "ann",
-      published: false,
-    });
-    await w.done("session:fay", setPairingPublished, { member: actor("ann"), published: true });
-    assert.equal(await coverAsSeen("bea"), null, "the member's own choice governs");
-    refusedWith(
-      await w.act("session:bea", setPairingPublished, { member: actor("ann"), published: true }),
-      "not_yours",
-    );
-    refusedWith(
-      await w.act("session:bea", setPairingPublished, { member: actor("zed"), published: true }),
-      "member_absent",
-    );
-    refusedWith(await w.act("session:bea", memberFacts, { member: actor("zed") }), "member_absent");
-    assert.equal((await w.look("session:bea", ownFacts, {})).cover, null);
-  },
+  "the cover is shown only to administrators and to the member, or where the pairing is published, the member's choice governing":
+    async (state) => {
+      const w = world(state);
+      await w.founded();
+      await w.member("ann");
+      await w.member("bea");
+      const coverAsSeen = async (by: string) =>
+        (await w.look(`session:${by}`, memberFacts, { member: actor("ann") })).cover;
+      assert.equal(await coverAsSeen("bea"), null);
+      assert.equal(await coverAsSeen("fay"), "cover of ann");
+      assert.deepEqual(await w.done("session:fay", setPairingPublished, { member: actor("ann"), published: true }), {
+        member: "ann",
+        published: true,
+      });
+      assert.equal(await coverAsSeen("bea"), "cover of ann");
+      assert.deepEqual(await w.done("session:ann", setPairingPublished, { member: actor("ann"), published: false }), {
+        member: "ann",
+        published: false,
+      });
+      await w.done("session:fay", setPairingPublished, { member: actor("ann"), published: true });
+      assert.equal(await coverAsSeen("bea"), null, "the member's own choice governs");
+      refusedWith(
+        await w.act("session:bea", setPairingPublished, { member: actor("ann"), published: true }),
+        "not_yours",
+      );
+      refusedWith(
+        await w.act("session:bea", setPairingPublished, { member: actor("zed"), published: true }),
+        "member_absent",
+      );
+      refusedWith(await w.act("session:bea", memberFacts, { member: actor("zed") }), "member_absent");
+      assert.equal((await w.look("session:bea", ownFacts, {})).cover, "cover of bea");
+      assert.equal(await coverAsSeen("ann"), "cover of ann", "her own, though she keeps it apart");
+    },
 
   // canon:yxpsw8 — Setup asks who holds the hosting account and records it
   "an administrator records who holds the hosting account": async (state) => {

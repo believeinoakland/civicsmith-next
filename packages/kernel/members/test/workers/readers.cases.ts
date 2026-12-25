@@ -66,7 +66,7 @@ export const Cases = casesObject({
     assert.equal(active(actor("bea")), true);
   },
 
-  // canon:0mywrp — Only administrators see cover and handle together
+  // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
   "the reader of covers answers what an administrator gave, a deactivated member's too, and nothing for no member":
     async (state) => {
       const w = world(state);

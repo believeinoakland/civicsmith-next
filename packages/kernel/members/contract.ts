@@ -303,7 +303,7 @@ export type MemberStanding = Pick<MemberFacts, "member" | "active" | "administra
 
 /** A member as the administrators' roster shows them, but for their projects: their facts, always with the cover; who
  *  invited them, `null` for the founder; and how they came. */
-// canon:0mywrp — Only administrators see cover and handle together
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 // canon:dbway1 — Joins by website or link are listed for the administrators
 export type MemberRostered = MemberFacts & {
   readonly invitedBy: Actor | null;
@@ -371,7 +371,7 @@ export const activeMemberReader: (root: MembersRoot) => ActiveMemberReader = act
 /** Answers the cover an administrator gave a member, or `null` for a handle no member holds. It asks no caller and
  *  judges nothing: whoever holds it shows a cover only where the member let it stand for them, and never beside their
  *  handle. */
-// canon:0mywrp — Only administrators see cover and handle together
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 export type CoverReader = (member: Actor) => Cover | null;
 
 /** Takes this package's hold, and returns the reader of members' covers, for the packages that show one in a member's
@@ -601,9 +601,10 @@ export type Confirmation = {
 export type Expertise = { readonly label: ExpertiseLabel; readonly confirmations: readonly Confirmation[] };
 
 /** A member as a caller may see them: the handle, whether active, whether an administrator or the founder, the
- *  capabilities held, and expertise; the cover only to an administrator, or where the member's pairing is published. */
+ *  capabilities held, and expertise; the cover only to an administrator, to the member themselves, or where the member's
+ *  pairing is published. */
 // canon:t9bwdt — The record shows handles
-// canon:0mywrp — Only administrators see cover and handle together
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
 export type MemberFacts = {
   readonly member: Actor;
@@ -1255,7 +1256,7 @@ export const waysToJoin: Op<
 // ---- reading members ----
 
 /** Takes a member, and answers what the caller may see of them. Admitted to a member's session. */
-// canon:0mywrp — Only administrators see cover and handle together
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 export const memberFacts: Op<
   { readonly member: Actor },
   MemberFacts,
@@ -1263,8 +1264,8 @@ export const memberFacts: Op<
   "look"
 > = memberFactsImpl;
 
-/** Takes nothing, and answers the caller's own facts: what the interface offers a session follows from them. Admitted
- *  to a member's session. */
+/** Takes nothing, and answers the caller's own facts, their cover among them: what the interface offers a session
+ *  follows from them. Admitted to a member's session. */
 // canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
 export const ownFacts: Op<Record<never, never>, MemberFacts, NotASession, "look"> = ownFactsImpl;
 
