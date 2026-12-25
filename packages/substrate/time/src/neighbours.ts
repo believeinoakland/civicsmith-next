@@ -1,6 +1,5 @@
 // Time's read for traversal: the participations, the concerns and the relations between events with a node at one end,
-// presented in the one shape every owner's relationships take, and paged with calendar's placements, which one
-// dimension registers with them.
+// presented in the one shape every owner's relationships take.
 import type { Validity } from "@civicsmith/found-civil-time";
 import type {
   Grade,
@@ -44,7 +43,6 @@ export function kindOrder(names: KindNames): readonly RelationshipKindName[] {
     ...ROLES.map((role) => names.roles[role]),
     names.concerns,
     ...RELATION_KINDS.map((kind) => names.relations[kind]),
-    names.placed,
   ];
 }
 
@@ -102,8 +100,8 @@ const relationship = (
 
 /** One page of the node's relationships of the kinds asked, by kind in the order registered and then by id; or, when
  *  the node's set of any kind asked is over the hub bound, the size of its set of the kinds asked, with no items. A
- *  participation runs from the entity to the event, a concern from the event to what it concerns, a relation from its
- *  first event to its second, and a placement from the item placed to the entity its instance follows. */
+ *  participation runs from the entity to the event, a concern from the event to what it concerns, and a relation from
+ *  its first event to its second. */
 // canon:rypd6q — Every relationship the record holds is presented in one shape, each owner registering its kinds
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
 export function neighboursOf(
@@ -111,7 +109,6 @@ export function neighboursOf(
   names: KindNames,
   ctx: CallContext,
   ask: NeighboursAsk,
-  placements: readonly Relationship[],
 ): Outcome<NeighboursPage, ForeignCode> {
   const after = afterCursor(ask.after);
   if (after === undefined) return { ok: false, code: "position_malformed" as ForeignCode };
@@ -163,7 +160,6 @@ export function neighboursOf(
       relationship(text(row.id), text(row.from_event), text(row.to_event), name, json<Grade>(row.grade), cites, at),
     );
   }
-  for (const placed of placements) add(placed.kind, placed);
   const sizes = new Map<number, number>();
   for (const item of items) sizes.set(item.order, (sizes.get(item.order) ?? 0) + 1);
   if ([...sizes.values()].some((size) => size > HUB_BOUND))

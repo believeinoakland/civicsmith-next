@@ -56,7 +56,7 @@ import {
   signIn,
   startCredentials,
 } from "@civicsmith/kernel-credentials";
-import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
+import { bindDimensionPackage, createDimensions } from "@civicsmith/kernel-dimension";
 import {
   canonicalJson,
   declareIdKind,
@@ -206,7 +206,6 @@ import {
   TIME_WORK_KIND,
   timeRebuild,
 } from "@civicsmith/substrate-time";
-import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import {
   RESTORE_PACKAGE,
   RESTORE_READINGS,
@@ -399,7 +398,6 @@ export async function whole(
       clock,
     ),
   );
-  const traverse = value(startTraverse(value(bindOpsPackage(ops, TRAVERSE_PACKAGE)), dimensionsReader(dimensions)));
   const time = value(
     startTime({
       ...bound(TIME_PACKAGE),
@@ -408,7 +406,6 @@ export async function whole(
       scheduler: value(bindSchedulerPackage(scheduler, TIME_PACKAGE)),
       work: value(bindWorkPackage(work, TIME_PACKAGE.name, [TIME_WORK_KIND as never])),
       entities,
-      traverse,
       jurisdiction: () => current,
       clock,
     }),

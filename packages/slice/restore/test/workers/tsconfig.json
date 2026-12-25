@@ -117,9 +117,6 @@
     },
     {
       "path": "../../../../substrate/time"
-    },
-    {
-      "path": "../../../../substrate/traverse"
     }
   ]
 }

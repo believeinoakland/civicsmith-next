@@ -438,7 +438,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       scheduler: schedulerOf(TIME_PACKAGE),
       work: value(bindWorkPackage(work, TIME_PACKAGE.name, [TIME_WORK_KIND as never])),
       entities,
-      traverse,
       jurisdiction: jurisdiction as never,
       clock,
     }),

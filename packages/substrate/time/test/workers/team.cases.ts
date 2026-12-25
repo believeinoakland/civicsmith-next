@@ -328,4 +328,53 @@ export const Cases = casesObject({
     ];
     assert.deepEqual(JSON.parse(String(kept?.put_off_from)), { days, after: [], said: {} });
   },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "what put an event off, as held before what gave its day then was kept, reads on after it": async (s) => {
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    const opened = () => value(openStore(s.storage, value(parseStoreName("harbor-team")), testClock(), randomness));
+    // The table as its first step made it.
+    const stated = value(declareTable({ ...STATED, migrations: STATED.migrations.slice(0, 1) } as never));
+    const tables = TIME_PACKAGE.tables.map((one) => (one === STATED ? stated : one));
+    const before = value(bindPackage(opened(), { ...TIME_PACKAGE, tables }));
+    const at = "2026-12-01T00:00:00Z";
+    const day = (date: string) => `{"precision":"day","value":"${date}","zone":"America/Los_Angeles"}`;
+    const attested = (seq: number, form: string) =>
+      sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, directness, grade, author, made_at) VALUES (${seq}, ${`att-${seq}`}, ${`EVT-2026-${seq}`}, ${form}, ${"direct"}, ${"{}"}, ${"ann"}, ${at})`;
+    const held = (seq: number) =>
+      sql`INSERT INTO ${WHEN} (event, governing, value) VALUES (${`EVT-2026-${seq}`}, ${`att-${seq}`}, ${day("2026-10-01")})`;
+    const status = (event: string, part: string, said: string) =>
+      sql`INSERT INTO ${stated} (event, part, value, attestation, author, made_at) VALUES (${event}, ${part}, ${said}, ${"att-1"}, ${"ann"}, ${at})`;
+    const writing = { producedBy: { component: TIME_PACKAGE.name, version: "test" }, actor: actor("ann") };
+    value(
+      transact(before, writing, (tx) => {
+        for (const statement of [
+          attested(1, "testimony"),
+          attested(2, "source_row"),
+          held(1),
+          held(2),
+          status("EVT-2026-1", "status", '"rescheduled"'),
+          status("EVT-2026-2", "status", '"postponed"'),
+          status("EVT-2026-3", "status", '"rescheduled"'),
+          status("EVT-2026-1", "status", '"canceled"'),
+          status("EVT-2026-1", "place", "null"),
+        ])
+          value(run(tx, statement));
+        return { ok: true as const, value: null };
+      }),
+    );
+    const after = value(bindPackage(opened(), TIME_PACKAGE));
+    assert.deepEqual(
+      value(read(after, sql`SELECT put_off_from FROM ${STATED} ORDER BY seq`)).map((row) =>
+        row.put_off_from === null ? null : JSON.parse(String(row.put_off_from)),
+      ),
+      [
+        { after: [], days: [{ by: "att-1", row: null }], said: {} },
+        { after: [], days: [{ by: "att-2", row: JSON.parse(day("2026-10-01")) }], said: {} },
+        null,
+        null,
+        null,
+      ],
+    );
+  },
 });

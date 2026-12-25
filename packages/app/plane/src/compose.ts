@@ -153,6 +153,7 @@ import {
   BIAS_PACKAGE,
   biasSetText,
   POLICY_STATEMENTS_WORK,
+  registerMeasure,
   registerTeamDescription,
   startBias,
 } from "@civicsmith/slice-bias";
@@ -305,10 +306,13 @@ import {
 } from "@civicsmith/substrate-analysis";
 import {
   CALENDAR_PACKAGE,
+  LATE_STAGE,
+  lateStage,
   registerGoverningLines,
   registerInForceResolver,
   registerLiveDeadlines,
   registerTimeItems,
+  stagesResting,
   startCalendar,
   TIME_ITEMS,
 } from "@civicsmith/substrate-calendar";
@@ -660,8 +664,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       traverse,
     }),
   );
-  // The items are time's own until calendar holds the code that raises them.
-  kept(registerTimeItems(calendar, itemsOf(TIME_PACKAGE, TIME_ITEMS)));
+  kept(registerTimeItems(calendar, itemsOf(CALENDAR_PACKAGE, TIME_ITEMS)));
 
   // ---- intake: what is fetched, given, scanned and read ----
 
@@ -1167,6 +1170,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [ENTITIES_PACKAGE.name]: entitiesResting(entities),
     [TIES_PACKAGE.name]: connectionsResting(ties, stands),
     [TIME_PACKAGE.name]: eventsResting(time),
+    [CALENDAR_PACKAGE.name]: stagesResting(calendar),
     [MONEY_PACKAGE.name]: factsResting(money, wholeNow),
     [ORGANISATIONS_PACKAGE.name]: linesResting(organisations, wholeNow),
     [NORMS_PACKAGE.name]: normsResting(norms),
@@ -1224,6 +1228,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerSuggestionsReader(analysis, suggestionsReader(aiAccounts)),
     () => registerTextOriginCheck(policies, "member_account", memberAccounts(contents)),
     () => registerTeamDescription(bias, teamDescriptionReader(instance)),
+    () => registerMeasure(bias, LATE_STAGE, lateStage(calendar)),
   ])
     kept<unknown>(register());
 
@@ -1288,6 +1293,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     everyProject,
     provenance,
     time,
+    calendar,
     looks,
     capturing,
     acquiring,

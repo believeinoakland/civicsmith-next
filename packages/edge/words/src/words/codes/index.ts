@@ -171,6 +171,7 @@ import { standing } from "./slice-standing.ts";
 import { steps, stepsStepProposalPropose } from "./slice-steps.ts";
 import { webSearch } from "./slice-web-search.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
+import { calendar, calendarStageReadingState } from "./substrate-calendar.ts";
 import { contracts, contractsPeriodBoundStated } from "./substrate-contracts.ts";
 import { entities } from "./substrate-entities.ts";
 import { judgments, judgmentsTreatment } from "./substrate-judgments.ts";
@@ -182,7 +183,7 @@ import { organisations, organisationsPersonFactKind } from "./substrate-organisa
 import { policies } from "./substrate-policies.ts";
 import { standards } from "./substrate-standards.ts";
 import { ties } from "./substrate-ties.ts";
-import { time, timeRole, timeSequenceBy, timeStageReadingState } from "./substrate-time.ts";
+import { time, timeRole, timeSequenceBy } from "./substrate-time.ts";
 import { traverse } from "./substrate-traverse.ts";
 import { caseChecker, caseCheckerUnmet } from "./tool-case-checker.ts";
 
@@ -347,6 +348,8 @@ export const VOCABULARIES = {
   analysis,
   "analysis.lint-kind": analysisLintKind,
   "analysis.target-reading.definition": analysisTargetReadingDefinition,
+  calendar,
+  "calendar.stage-reading.state": calendarStageReadingState,
   contracts,
   "contracts.period-bound.stated": contractsPeriodBoundStated,
   entities,
@@ -363,7 +366,6 @@ export const VOCABULARIES = {
   standards,
   ties,
   time,
-  "time.stage-reading.state": timeStageReadingState,
   "time.role": timeRole,
   "time.sequence.by": timeSequenceBy,
   traverse,
