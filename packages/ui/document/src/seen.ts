@@ -33,6 +33,9 @@ export type Reads = {
   readonly unread: Unread;
   readonly resting: Resting;
   readonly pieces: Pieces;
+  /** Those of the same passages at whose place more may stand than was read, with their words, which tell whether
+   *  anything was. */
+  readonly inPart: PiecesRead;
   readonly links: Links;
   readonly verdicts: Answer<"linkVerdicts">;
   readonly parts: Answer<"partsOf">;

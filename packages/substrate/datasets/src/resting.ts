@@ -16,6 +16,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type { Column, CountedOutside, CountedRef, Datasets } from "../contract.ts";
 import { declarationsOf, usesOf } from "./datasets.ts";
 import { heldList, listOf } from "./lists.ts";
+import { standsBy } from "./said.ts";
 import { json, text } from "./shapes.ts";
 import { DatasetsState } from "./state.ts";
 import type { Rests } from "./stated.ts";
@@ -90,8 +91,8 @@ class Outside {
     return [...on, ...this.#madeIn(row.focus)];
   }
 
-  /** One declaration of a table, with what a column of it is resolved through: it is seen still without that
-   *  crosswalk's table, and loses what tells whom its values name. */
+  /** One declaration of a table, with what a column of it is resolved through and the document that says how settled its
+   *  data is: it is seen still without that crosswalk's table, and without that document, and loses what each tells. */
   // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
   declaration(row: Row): readonly Told[] {
     const own = this.#seenBy(row);
@@ -102,8 +103,21 @@ class Outside {
     );
     return [
       ...own,
-      ...walks.flatMap((one): readonly Told[] => (one === "goes" ? ["loses"] : one === null ? [null] : [])),
+      ...[...walks, this.#settled(row)].flatMap((one): readonly Told[] =>
+        one === "goes" ? ["loses"] : one === null ? [null] : [],
+      ),
     ];
+  }
+
+  /** How the document stands by which whoever sees a declaration is told how settled its data is: that of the last
+   *  standing said that isn't hidden from them already. */
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  #settled(row: Row): Told {
+    for (const says of standsBy(this.#state, Number(row.seq))) {
+      const stands = says === null || says === row.document ? "apart" : this.id(says);
+      if (stands !== "hidden") return stands;
+    }
+    return "apart";
   }
 
   /** How a table is seen, whatever its columns are resolved through. */

@@ -37,6 +37,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { wordsMissing } from "./citing.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
   AT,
@@ -154,9 +155,11 @@ export function sideShown(title: Phrase, one: Side, held: boolean): View {
     whence(one),
     words !== null
       ? layout("passage", written(words))
-      : undetermined(said(wordsAbsent === null ? "screen.contradiction.no-words" : codeWord("content", wordsAbsent))),
+      : wordsAbsent === null
+        ? undetermined(said("screen.contradiction.no-words"))
+        : wordsMissing(wordsAbsent),
     // canon:8ghvb1 — Undetermined is a first-class answer
-    words !== null && readInPart ? layout("small", said("screen.document.more-stands-here")) : null,
+    readInPart && wordsAbsent !== "not_read" ? layout("small", said("screen.document.more-stands-here")) : null,
     layout(
       "small",
       line(

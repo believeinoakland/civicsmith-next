@@ -32,7 +32,7 @@ Otherwise than the pages have it:
 - `intake/sources`, `entry` has `confirmed` and `judged`: a part can't say that an entry confirms a claim its member doesn't see, and says whether it counted.
 - `intake/sources`, a withdrawal has `judged` too: by it, and by `begun`, a consent from the copy between is in doubt where no part says that the withdrawal was known there.
 - `intake/sources`, `giver` has `pulled`; and of an expunged document a part holds the statement that governs alone, without who made it or why.
-- A table more in each, `gone`, `leaves_locked`: a digest of the id of each item expunged by itself, and of each entry whose expunged detail not only its readers could see. Every part holds every one, so that no part of an earlier copy brings one back to whoever sees it no longer. What it tells is how many there were (`inboxLocked`, `sourcesLocked`); whether that is right is for Bob to say (`qk9pwfqd5`).
+- A table more in each, `gone`, `leaves_locked`: a digest of the id of each item expunged by itself, and of each entry whose expunged detail not only its readers could see. Every part holds every one, so that no part of an earlier copy brings one back to whoever sees it no longer. What it tells is how many there were (`inboxLocked`, `sourcesLocked`); Bob agrees (`qk9pwfqd5`, item 769 (b)).
 - `intake/sources` takes `provenance` again, for an arrival's own address. Every world gives it to `startSourcesFamily` already.
 - `intake/sources`, a part's row of a question doesn't say who asked it, but to them: no read tells it.
 - `edge/words`: a vocabulary `inbox` stands beside `sources`, with the codes that are the inbox's.

@@ -34,6 +34,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { dataOn } from "./calculation-data.ts";
 import { askDraw, askDrawsFrom, askSamples, cellSaid, drawsListed } from "./calculation-draw.ts";
 import { aCheck, aNote, aTable, aWorkbook, DAYS_FIELD, type From, tieAnInput, workOut } from "./calculation-forms.ts";
 import {
@@ -95,7 +96,7 @@ import {
   tableAt,
 } from "./parts.ts";
 
-const SOURCES: readonly SourceKey[] = ["table", "workbook", "cites", "photo", "sample", "account"];
+const SOURCES: readonly SourceKey[] = ["table", "workbook", "cites", "photo", "sample", "account", "standing"];
 const ROWS = 20;
 /** How many cells of a column stand for what it holds. */
 const EXAMPLES = 5;
@@ -569,13 +570,14 @@ const overThis = ({ readings, memory, remember }: CalculationView): View =>
 
 /** A table that was read in: its columns, what could not be read of it, and its first rows. */
 const tableOn = (view: CalculationView): View =>
-  state(atTimes(view.readings.table) ?? { is: "waiting" }, ({ given: { table, rows }, more: { from } }) =>
+  state(atTimes(view.readings.table) ?? { is: "waiting" }, ({ given: { table, rows }, more: { from, says } }) =>
     together(
       layout("note", sourceOf(table, from)),
       layout("note", readInBy(table, from)),
       table.vintage === null ? null : layout("note", vintageOf(table)),
       table.supersededBy === null ? null : layout("note", newerOf(table)),
       table.unordered === null ? null : layout("note", unorderedOf(table)),
+      dataOn(view, table, atTimes(says)),
       layout(
         "sheet",
         ...table.columns.map(({ name, type, unit }, nth) =>
@@ -723,6 +725,9 @@ export const calculation: Screen<Reads, Memory> = {
       ...(of.of === "table" && {
         table: bundled(look(OPS.readTable, { table: of.id, after: null, limit: ROWS }), ({ table }) => ({
           ...(table.capture !== null && { from: askFile(table.capture) }),
+          ...("passage" in table.standing && {
+            says: look(OPS.heldDocument, { document: table.standing.passage.document }),
+          }),
         })),
         draws: askDrawsFrom(of.id, memory.turnedDraws[of.id] ?? []),
       }),
@@ -738,7 +743,13 @@ export const calculation: Screen<Reads, Memory> = {
       }),
       ...(of.of === "nothing" && { samples: askSamples(memory.turnedSamples) }),
       ...(sample !== null && { drawn: askDraw(sample, memory.turnedThings), spot: askSpot(sample) }),
-      ...((form === "work" || form === "workbook" || form === "saw" || form === "visit" || of.of === "trail") && {
+      ...((form === "work" ||
+        form === "workbook" ||
+        form === "saw" ||
+        form === "visit" ||
+        form === "table" ||
+        form === "data" ||
+        of.of === "trail") && {
         zone: placeZone(now),
       }),
       ...(document !== null && { chosen: look(OPS.heldDocument, { document }) }),
