@@ -18,6 +18,7 @@ for (const cases of [
   "versions",
   "cascades",
   "expunge",
+  "cut",
   "projector",
   "purged",
   "readings",

@@ -113,6 +113,7 @@ import {
   recordReevaluation as recordReevaluationImpl,
 } from "./src/cascade.ts";
 import { cascadesSetOff as cascadesSetOffImpl, replayCascade as replayCascadeImpl } from "./src/cascade-feed.ts";
+import { cutEdgeNotes as cutEdgeNotesImpl } from "./src/cut.ts";
 import { deleteBundle as deleteBundleImpl } from "./src/deletion.ts";
 import { expungeHistory as expungeHistoryImpl } from "./src/expunge.ts";
 import { readFile as readFileImpl, readOwnFile as readOwnFileImpl } from "./src/file-references.ts";
@@ -462,13 +463,20 @@ export const readOwnFile: (
   BundleUnknown | FileUnknown | FileLarge | TypeNotOwned | FilesUndeclared
 > = readOwnFileImpl;
 
+/** A version of which the note of an edge was cut back (`cutEdgeNotes`), as its tombstone holds it: the version, the
+ *  member and the instant. It was not removed then: it stood on as it was, but for the note. What was cut, and of which
+ *  edge, is told nowhere. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type VersionCut = { readonly version: VersionKey; readonly by: Actor; readonly at: Instant };
+
 /** Takes a package's hold, the call's context, a bundle's id, a position to read after (0 for the newest) and a limit,
  *  and returns, newest first, the bundle's revisions, its state history, its kept branches, its deletion entry (or
  *  `null` while it is live), its releases, each time it was restricted after its creation, what an expunging removed of
- *  its history, and the position to read the next page after; or refuses as `readBundle` does, except that a deleted bundle the
- *  context may see is answered, its versions expunged or not: a restricted bundle's history, after its deletion too, is
- *  seen only as the bundle was. A release and a restriction name only the projects the reader sees. Facts only: why the team has the
- *  bundle is answered from what it holds. */
+ *  its history, each version of which only a note was cut (`cutEdgeNotes`), and the position to read the next page after;
+ *  or refuses as `readBundle` does, except that a deleted bundle the context may see is answered, its versions expunged
+ *  or not: a restricted bundle's history, after its deletion too, is seen only as the bundle was. A release and a
+ *  restriction name only the projects the reader sees. Facts only: why the team has the bundle is answered from what it
+ *  holds. */
 // canon:w31zh2 — Why the team has something is always answerable from the record's own state
 // canon:vts0jw — A deletion needs a reason, preservation and a cascade
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -487,6 +495,7 @@ export const bundleHistory: (
     readonly releases: readonly ReleaseEntry[];
     readonly restrictions: readonly RestrictionEntry[];
     readonly expunged: readonly ExpungedEntry[];
+    readonly cut: readonly VersionCut[];
     readonly next: number;
   },
   BundleUnknown
@@ -1164,6 +1173,55 @@ export const withdrawEdges: (
   withdrawn: EdgesWithdrawn,
 ) => Outcome<true, BundleUnknown | TypeNotOwned> = withdrawEdgesImpl;
 
+// ---- cutting the notes of edges ----
+
+/** Notes to cut: the kind of the edges, a bundle they lead from or to, a function that takes a note and answers the
+ *  shorter one, or `null` to leave it, and what the litigation hold's check answered of the whole store. */
+export type EdgeNotesCut = {
+  readonly kind: EdgeKind;
+  readonly bundle: Id<string>;
+  readonly shorter: (note: string) => string | null;
+  readonly hold: HoldAnswer;
+};
+
+/** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
+ *  context of a member's own call and what to cut, and puts the shorter note in the place of the longer on every edge of
+ *  that kind from the bundle or to it, severed ones too: in every bundle of the package's types held where the hold is,
+ *  or deleted from there, whether or not the caller sees it, and in every version still held, a kept branch included.
+ *  Returns `true` whatever it reached, an edge or none; or refuses, and writes nothing.
+ *
+ *  Each version so cut keeps all but the note, and with it its document's digest and size: its key, its place, its base,
+ *  who wrote it and how, its instant and its stamp. No version is made and no change is told in the feed, so a match
+ *  stays whose it was, and `withdrawEdges` withdraws what it did before. The longer texts go from the store, and no
+ *  tombstone names their digests. Each version cut leaves a tombstone on the confidential ground in the caller's name,
+ *  by which a projector is told to read it again (`RowsExpunged`), which the bundle's history tells apart from a removal
+ *  (`VersionCut`), and which accounts for no gap in that history (`RECORD_READINGS`).
+ *
+ *  The version's key being the same, no write can tell that its base was read before the cut: one composed then brings
+ *  the longer note back, and lands as any other. So the package composes a write to such a bundle from what is held in
+ *  the write's own transaction, or cuts again after one that wasn't.
+ *
+ *  Refused is a bundle the caller may not see, or of a type not the package's, one deleted being named as one held; a
+ *  call that is no member's own; any cut in the published scope, whose editions stand with the notes they have; and a
+ *  hold that stands, or can't be told, which is judged before any edge is looked for. No check of the gate runs.
+ *
+ *  Internal: for the package that owns the bundles' type, in an act of its own that it has judged. The kind may be one
+ *  that another package registered and handed to it. `CITES`, a kind nobody registered, an answer asked of one bundle,
+ *  and a note answered that isn't shorter, or that front matter can't carry on its one line, are defects and throw. It
+ *  reads the document of every version held where the hold is, so it is for a rare act. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+export const cutEdgeNotes: (
+  hold: RecordHold,
+  tx: Transaction,
+  ctx: CallContext,
+  cut: EdgeNotesCut,
+) => Outcome<true, BundleUnknown | TypeNotOwned | ExpungingUnauthored | EditionsStand | HoldInPlace | HoldUnknown> =
+  cutEdgeNotesImpl;
+
 // ---- restricting what is held ----
 
 /** A restriction asked for: held bundles the whole team may see, restricted together; the projects their sight is to be
@@ -1467,8 +1525,9 @@ export type BundleChanged = { readonly happened: "changed"; readonly change: Cha
 // canon:0c6kn6 — Purge
 export type BundlePurged = { readonly happened: "purged"; readonly bundle: Id<string> };
 /** An expunging removed rows from a table of a package in the place's scope: the package, the table and the key named,
- *  as the store's tombstone holds them. The projection drops what it holds from those rows and reads again what is
- *  left. */
+ *  as the store's tombstone holds them, a version's bundle always among them. The projection drops what it holds from
+ *  those rows and reads again what is left, which may be the same rows: a version of which a note was cut is still held
+ *  (`cutEdgeNotes`), and so are the texts its bundle's versions name. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type RowsExpunged = {
