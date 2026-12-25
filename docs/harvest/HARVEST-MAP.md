@@ -1561,6 +1561,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **695** [The assistant is four packages, and an answer keeps for each reader only what they may still see it rest on](rulings/695.md). 25 December, a session, under Bob's delegation
 - **696** [A public register's file is read from any place in it by `found/register-files`, which alone says where a record ends](rulings/696.md). 25 December, a session, under Bob's delegation
 - **697** [What a look took from a document goes with the document, and what the team asked stays](rulings/697.md). 25 December, a session, under Bob's delegation
+- **698** [The published record is two packages in code, and what an order reaches is judged by the document](rulings/698.md). 25 December, a session, under Bob's delegation
+- **699** [A window of an entity's events is found by the days each event covers](rulings/699.md). 25 December, a session, under Bob's delegation
+- **700** [The inbox and the sources are two packages in code, and no part of an older copy brings back what was expunged](rulings/700.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

@@ -7,8 +7,9 @@ import { docketEntryAt, publicDocketRebuild, settleNumbers } from "@civicsmith/s
 import { destroyedAt, publishedEdition, readPublishedFile, whereIs } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { rebuilt } from "@civicsmith/workers-test/copies";
+import { asCoveredCopy, fileOf, publish } from "@civicsmith/world-docket/cases";
+import { held as file } from "@civicsmith/world-published/publishers";
 import * as C from "../../contract.ts";
-import { asCoveredCopy, file, fileOf, publish } from "./editions.ts";
 import {
   actor,
   DAY,
