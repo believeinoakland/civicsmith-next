@@ -370,21 +370,24 @@ export const productOf = (row: Row): C.Product => {
   if (row.kind === "lead") return { lead: target as Id<"LEAD"> };
   return { piece: { document: idOf(target), address: String(row.address) } } as C.Product;
 };
-/** The marks of the acts that count for a tie. */
-const broughtTo = (row: Row): readonly string[] => json<readonly string[]>(row.brought);
-/** Whether a tie is a member's alone, no act counting for it. */
-const isByHand = (row: Row): boolean => bit(row.by_hand) && broughtTo(row).length === 0;
-/** An act as a tie keeps it: known again when its package names it, and naming to nobody else, in an export either, a
+/** A tie as its product's row keeps it: `mark` is that of the act that brought the product, and `null` for a tie a
+ *  member made by hand. */
+type Tie = {
+  readonly tied: C.StepActId;
+  readonly by: Actor | null;
+  readonly at: Instant;
+  readonly mark: string | null;
+};
+const tiesOf = (row: Row): readonly Tie[] => json<readonly Tie[]>(row.ties);
+const madeOf = (one: Tie): C.TieMade => (one.mark === null ? "by_hand" : "by_act");
+/** An act as its tie keeps it: known again when its package names it, and naming to nobody else, in an export either, a
  *  run that may have been over a hidden project. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 const markOf = (tied: string, by: C.BroughtBy): string => sha256(`${tied} ${by}`);
 const productShown = (row: Row): C.ProductShown => ({
   found: "product",
-  tied: String(row.tied) as C.StepActId,
   product: productOf(row),
-  by: textOrNull<Actor>(row.by_actor),
-  at: String(row.at) as Instant,
-  byHand: isByHand(row),
+  ties: tiesOf(row).map((one) => ({ tied: one.tied, by: one.by, at: one.at, made: madeOf(one) })),
 });
 
 /** Whether something is held that the call may see: a piece where its document is seen and it was made there, which
@@ -395,13 +398,15 @@ async function isHeld(eyes: Eyes, product: C.ProductAsked): Promise<boolean> {
   return (await call(eyes.state.given.ops, eyes.ctx, readContent, product.piece)).ok;
 }
 
-const tieOf = (state: StepsState, step: string, { kind, target, address }: Target): Row | null =>
+const productRow = (state: StepsState, step: string, { kind, target, address }: Target): Row | null =>
   state.row(
     sql`SELECT * FROM ${PRODUCT} WHERE step = ${step} AND kind = ${kind} AND target = ${target} AND address = ${address}`,
   );
+/** What the history says of a tie made or taken back. */
+const tieSaid = (row: Row, one: Tie) => ({ product: productOf(row), tie: one.tied, made: madeOf(one) });
 
-/** Ties something to a step, by hand where nothing is said to have brought it, or as what an act made for it. What is
- *  tied already stands, and is from then on the act's too, or the member's where none had tied it by hand. */
+/** Ties something to a step, by hand where nothing is said to have brought it, or as what an act made for it, beside
+ *  the ties it has. A tie that stands already, that member's own or that act's, is not made twice. */
 function tie(
   state: StepsState,
   tx: Transaction,
@@ -410,50 +415,38 @@ function tie(
   doing: Doing,
   by: C.BroughtBy | null,
 ): Row {
-  const held = tieOf(state, step.id, target);
-  if (held === null) {
-    const tied = newAct(state);
-    const at = state.instant();
-    const { kind, target: named, address } = target;
-    runIn(
-      tx,
-      sql`INSERT INTO ${PRODUCT} (tied, step, bundle, kind, target, address, by_actor, at, by_hand, brought) VALUES (${tied}, ${step.id}, ${step.bundle}, ${kind}, ${named}, ${address}, ${doing.by}, ${at}, ${by === null ? 1 : 0}, ${canonicalJson(by === null ? [] : [markOf(tied, by)])})`,
-    );
-    const row = tieOf(state, step.id, target) as Row;
-    keepAct(state, tx, step, { did: "product_tied", doing, act: tied, at, said: { product: productOf(row) } });
-    return row;
-  }
-  if (by === null) {
-    if (bit(held.by_hand)) return held;
-    const hand = keepAct(state, tx, step, { did: "product_tied", doing, said: { product: productOf(held) } });
-    runIn(tx, sql`UPDATE ${PRODUCT} SET by_hand = 1, hand = ${hand} WHERE n = ${Number(held.n)}`);
-    return { ...held, by_hand: 1, hand };
-  }
-  const [marks, mark] = [broughtTo(held), markOf(String(held.tied), by)];
-  if (marks.includes(mark)) return held;
-  const brought = canonicalJson([...marks, mark]);
-  runIn(tx, sql`UPDATE ${PRODUCT} SET brought = ${brought} WHERE n = ${Number(held.n)}`);
-  return { ...held, brought };
-}
-
-/** Leaves a tie to the member who made it by hand, once no act counts for it. */
-function leaveByHand(state: StepsState, tx: Transaction, row: Row): void {
-  const n = Number(row.n);
-  runIn(tx, sql`UPDATE ${PRODUCT} SET brought = '[]' WHERE n = ${n}`);
-  if (row.hand === null) return;
-  const mine = state.row(sql`SELECT act, by_actor, at FROM ${ACT} WHERE act = ${String(row.hand)}`);
-  if (mine === null) throw new TypeError("steps: the act of a tie made by hand is not held");
+  const held = productRow(state, step.id, target);
+  const ties = held === null ? [] : tiesOf(held);
+  const isMade = ({ mark, tied, by: tier }: Tie): boolean =>
+    by === null ? mark === null && tier === doing.by : mark === markOf(tied, by);
+  if (held !== null && ties.some(isMade)) return held;
+  const tied = newAct(state);
+  const at = state.instant();
+  const made: Tie = { tied, by: doing.by, at, mark: by === null ? null : markOf(tied, by) };
+  const all = canonicalJson(plain([...ties, made]));
+  const { kind, target: named, address } = target;
   runIn(
     tx,
-    sql`UPDATE ${PRODUCT} SET tied = ${String(mine.act)}, by_actor = ${textOrNull(mine.by_actor)}, at = ${String(mine.at)}, hand = NULL WHERE n = ${n}`,
+    held === null
+      ? sql`INSERT INTO ${PRODUCT} (tied, step, bundle, kind, target, address, ties) VALUES (${tied}, ${step.id}, ${step.bundle}, ${kind}, ${named}, ${address}, ${all})`
+      : sql`UPDATE ${PRODUCT} SET ties = ${all} WHERE n = ${Number(held.n)}`,
   );
+  const row = productRow(state, step.id, target) as Row;
+  keepAct(state, tx, step, { did: "product_tied", doing, act: tied, at, said: tieSaid(row, made) });
+  return row;
 }
 
-/** Ends a tie. The history keeps that it was. */
+/** Takes one tie back, and with the last the product off the step. The history keeps that it was. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-function untie(state: StepsState, tx: Transaction, step: Step, row: Row, doing: Doing): void {
-  runIn(tx, sql`DELETE FROM ${PRODUCT} WHERE n = ${Number(row.n)}`);
-  keepAct(state, tx, step, { did: "product_untied", doing, said: { product: productOf(row) } });
+function untie(state: StepsState, tx: Transaction, step: Step, row: Row, gone: Tie, doing: Doing): void {
+  const [n, left] = [Number(row.n), tiesOf(row).filter((one) => one.tied !== gone.tied)];
+  runIn(
+    tx,
+    left.length === 0
+      ? sql`DELETE FROM ${PRODUCT} WHERE n = ${n}`
+      : sql`UPDATE ${PRODUCT} SET ties = ${canonicalJson(plain(left))} WHERE n = ${n}`,
+  );
+  keepAct(state, tx, step, { did: "product_untied", doing, said: tieSaid(row, gone) });
 }
 
 // canon:hc236e — A chance find needs no step, and a document that came without one shows who brought it and from where
@@ -477,18 +470,23 @@ export async function untieRun(
   state: StepsState,
   ctx: CallContext,
   args: { readonly step: string; readonly tied: string },
-): Answer<{ readonly untied: true }, ActRefused | C.ProductNotTied | C.TieRecorded> {
+): Answer<{ readonly untied: true }, ActRefused | C.ProductNotTied> {
   const eyes = new Eyes(state, ctx);
   const first = actedOn(eyes, args.step);
   if (!first.ok) return first;
-  const tied = () => state.row(sql`SELECT * FROM ${PRODUCT} WHERE step = ${first.value.id} AND tied = ${args.tied}`);
-  const row = tied();
-  if (row === null || !(await eyes.product(productOf(row)))) return refuse("product_not_tied");
+  const own = (): { readonly row: Row; readonly mine: Tie } | null => {
+    for (const row of state.rows(sql`SELECT * FROM ${PRODUCT} WHERE step = ${first.value.id}`)) {
+      const mine = tiesOf(row).find((one) => one.tied === args.tied && one.mark === null && one.by === ctx.caller);
+      if (mine !== undefined) return { row, mine };
+    }
+    return null;
+  };
+  const asked = own();
+  if (asked === null || !(await eyes.product(productOf(asked.row)))) return refuse("product_not_tied");
   return act(state, ctx, args.step, (tx, step) => {
-    const now = tied();
+    const now = own();
     if (now === null) return refuse("product_not_tied");
-    if (!isByHand(now)) return refuse("tie_recorded");
-    untie(state, tx, step, now, asMember(ctx));
+    untie(state, tx, step, now.row, now.mine, asMember(ctx));
     return accept({ untied: true as const });
   });
 }
@@ -535,15 +533,9 @@ export function productWithdrawn(
   const doing = bringing(ctx);
   state.write(ctx, (tx) => {
     // Whoever may see the step or the product: a mistake is taken back all the same, and nothing is answered.
-    const row = tieOf(state, id, targetOf(product));
-    if (row === null) return;
-    const marks = broughtTo(row);
-    const left = marks.filter((mark) => mark !== markOf(String(row.tied), by));
-    if (left.length === marks.length) return;
-    if (left.length > 0)
-      runIn(tx, sql`UPDATE ${PRODUCT} SET brought = ${canonicalJson(left)} WHERE n = ${Number(row.n)}`);
-    else if (bit(row.by_hand)) leaveByHand(state, tx, row);
-    else untie(state, tx, stepNow(state, id), row, doing);
+    const row = productRow(state, id, targetOf(product));
+    const gone = row === null ? undefined : tiesOf(row).find((one) => one.mark === markOf(one.tied, by));
+    if (row !== null && gone !== undefined) untie(state, tx, stepNow(state, id), row, gone, doing);
   });
 }
 
@@ -574,7 +566,7 @@ export async function findsRun(
     limitOf(args.limit, STEPS_PAGE_MAX),
     async (row) => {
       if (row.look !== null) return lookShown(eyes, lookRow(state, String(row.look)));
-      // One untied since is brought by the step no longer.
+      // A product stands where it was first tied, by whichever ties are left; without one it is the step's no longer.
       const tied = row.tied === null ? null : state.row(sql`SELECT * FROM ${PRODUCT} WHERE tied = ${String(row.tied)}`);
       return tied !== null && (await eyes.product(productOf(tied))) ? productShown(tied) : null;
     },

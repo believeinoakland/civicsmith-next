@@ -6,10 +6,6 @@ import type { CitedPassage } from "@civicsmith/substrate-entities";
 
 /** The most characters a question, terms, a reason, a note or a method note's part holds. */
 export const PROSE_MAX = 2000;
-/** The most characters a column's name, a gold set's name or a saved query's words hold. */
-export const NAME_MAX = 400;
-/** The most items one list from outside holds, and the most one page answers. */
-export const LIST_MAX = 500;
 /** The most characters an id or a key from outside holds. */
 const ID_MAX = 200;
 /** How deep a value from outside may nest before it is refused as malformed. */
@@ -88,10 +84,6 @@ export function passage(value: unknown): CitedPassage | null {
   return read.ok ? ({ document, extent: read.extent } as unknown as CitedPassage) : null;
 }
 
-/** A whole number from 1 to the most one page answers, or `null`. */
-export const pageLimit = (value: number): number | null =>
-  Number.isInteger(value) && value >= 1 && value <= LIST_MAX ? value : null;
-
 /** Text from a row. */
 export const text = (value: unknown): string => String(value);
 /** Text from a row, or `null`. */
@@ -107,9 +99,3 @@ export const shaKey = (value: unknown): string | null =>
 /** A whole number from outside within the bounds given, or `null`. */
 export const wholeIn = (value: unknown, low: number, high: number): number | null =>
   typeof value === "number" && Number.isInteger(value) && value >= low && value <= high ? value : null;
-
-/** A position from outside a read of rows numbered from 1 made, or `null`; `null` given reads as the start, 0. */
-export function seqAfter(after: string | null): number | null {
-  if (after === null) return 0;
-  return /^(0|[1-9]\d{0,14})$/.test(after) ? Number(after) : null;
-}

@@ -8,7 +8,7 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { type Period as ContractPeriod, clauseAt, periodOf as contractPeriod } from "@civicsmith/substrate-contracts";
 import { factOf } from "@civicsmith/substrate-money";
 import { type InForceAnswer, inForce, normOf } from "@civicsmith/substrate-norms";
-import { eventOf } from "@civicsmith/substrate-time";
+import { type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
 
 import type {
   InForceRead,
@@ -142,38 +142,48 @@ export function periodOf(state: ObligationsState, ctx: CallContext, fields: Obli
 const focusSeen = (ctx: CallContext, fields: ObligationFields): ObligationFields =>
   fields.focus === null || seesProject(ctx, fields.focus) ? fields : { ...fields, focus: null };
 
-/** The latest act on each event of a power, by event, as known at the instant (or now): whether it links, who made it,
- *  when and why. */
-export function latestLinks(
+/** A member's act on a use of a power: whether it links, who made it, when and why. */
+export type LinkAct = {
+  readonly linked: boolean;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: string;
+};
+
+/** The events a power has acts on that the call may see, as known at the instant (or now), each once by the id it stands
+ *  under though acts were made on others merged into it since, with the latest act on any of them. */
+// canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
+export function usesSeen(
   state: ObligationsState,
+  ctx: CallContext,
   power: string,
   asOf: string | null = null,
-): ReadonlyMap<
-  string,
-  { readonly linked: boolean; readonly by: Actor; readonly at: Instant; readonly reason: string }
-> {
-  const out = new Map<
-    string,
-    { readonly linked: boolean; readonly by: Actor; readonly at: Instant; readonly reason: string }
-  >();
+): ReadonlyMap<EventId, { readonly event: Event; readonly act: LinkAct }> {
+  const read = new Map<string, Event | null>();
+  const out = new Map<EventId, { readonly event: Event; readonly act: LinkAct }>();
   for (const row of state.rows(sql`SELECT * FROM ${USE_LINK} WHERE obligation = ${power} ORDER BY seq`)) {
     if (asOf !== null && text(row.made_at) > asOf) continue;
-    out.set(text(row.event), {
+    const named = text(row.event);
+    if (!read.has(named)) {
+      const found = eventOf(state.time, ctx, named);
+      read.set(named, found.ok ? found.value : null);
+    }
+    const event = read.get(named) ?? null;
+    if (event === null) continue;
+    const act = {
       linked: Number(row.linked) === 1,
       by: text(row.author) as Actor,
       at: text(row.made_at) as Instant,
       reason: text(row.reason),
-    });
+    };
+    out.set(event.id, { event, act });
   }
   return out;
 }
 
 /** How many of a power's events stand linked and the call may see. */
-export function useCount(state: ObligationsState, ctx: CallContext, power: string): number {
-  let n = 0;
-  for (const [event, act] of latestLinks(state, power)) if (act.linked && eventOf(state.time, ctx, event).ok) n += 1;
-  return n;
-}
+export const useCount = (state: ObligationsState, ctx: CallContext, power: string): number =>
+  [...usesSeen(state, ctx, power).values()].filter(({ act }) => act.linked).length;
 
 /** Whether the call may read why an obligation was proposed: words about the passage the proposal was read from, so only
  *  where the call may see that passage's document. */

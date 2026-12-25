@@ -7,7 +7,28 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../fleet/archive-worker"
+    },
+    {
+      "path": "../../found/formats"
+    },
+    {
+      "path": "../../found/formats-container"
+    },
+    {
+      "path": "../../found/html-capture"
+    },
+    {
+      "path": "../../found/recognisers"
+    },
+    {
+      "path": "../../found/runtime-limits"
+    },
+    {
       "path": "../capture"
+    },
+    {
+      "path": "../captured-files"
     },
     {
       "path": "../fetch"
@@ -19,7 +40,13 @@
       "path": "../../kernel/authority"
     },
     {
+      "path": "../../kernel/dimension"
+    },
+    {
       "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/notice"
     },
     {
       "path": "../../kernel/ops"

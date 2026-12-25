@@ -1,12 +1,16 @@
 // Detectors: defined as data and versioned, switched per project, gated, run by the scheduler, read as "Noticed".
 import assert from "node:assert/strict";
+import type { Page } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   actInSet,
   createSet,
+  type DetectorId,
   defineDetector,
+  detectorNoticedBy,
   detectorResults,
   detectors,
+  type Noticed,
   recordDetectorGate,
   switchDetector,
   withdrawFact,
@@ -24,6 +28,7 @@ import {
   PROJECT_B,
   party,
   refusedWith,
+  value,
   valueOf,
   type World,
   world,
@@ -45,6 +50,13 @@ const PAYEE_SHARE = {
     { op: "compare", as: "past", a: "portion", b: "share" },
   ],
   output: "past",
+};
+
+/** The same over each payee's own facts alone, so that every payee is noticed, and one withheld without the others. */
+const OWN_FACTS = {
+  ...PAYEE_SHARE,
+  inputs: PAYEE_SHARE.inputs.filter((one) => one.name !== "population"),
+  steps: PAYEE_SHARE.steps.map((step) => ("from" in step ? { ...step, from: "facts" } : step)),
 };
 
 const definition = (more: Record<string, unknown> = {}) => ({
@@ -342,12 +354,6 @@ export const Cases = casesObject({
   "a position among the results tells nothing of those withheld between, and one withheld is refused as never made":
     async (s) => {
       const w = await world(s);
-      // Each payee's result reads its own facts alone, so one is withheld without the others.
-      const own = {
-        ...PAYEE_SHARE,
-        inputs: PAYEE_SHARE.inputs.filter((one) => one.name !== "population"),
-        steps: PAYEE_SHARE.steps.map((step) => ("from" in step ? { ...step, from: "facts" } : step)),
-      };
       const payees: string[] = [];
       for (const [name, restricted] of [
         ["Acme Paving", false],
@@ -358,7 +364,7 @@ export const Cases = casesObject({
         await fact(w, document(w, restricted), { payee: party(payee) }, w.ctx.admin);
         payees.push(payee);
       }
-      const { detector } = await wrote(w, defineDetector, definition({ condition: own }));
+      const { detector } = await wrote(w, defineDetector, definition({ condition: OWN_FACTS }));
       await wrote(w, recordDetectorGate, { detector, version: 1, goldSet: "g", falseAlarmRate: 0 }, w.ctx.admin);
       await fireOnce(w);
       const page = (after: string | null, ctx = w.ctx.ann) =>
@@ -376,6 +382,61 @@ export const Cases = casesObject({
       const elsewhere = { project: PROJECT_A, after: first.next, limit: 1 };
       refusedWith(await act(w, detectorResults, elsewhere, w.ctx.bo), "position_malformed");
     },
+
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "what one version noticed is paged from the latest found, exactly what the project is answered of it": async (s) => {
+    const w = await world(s);
+    const gated = async () => {
+      const { detector } = await wrote(w, defineDetector, definition({ condition: OWN_FACTS }));
+      await wrote(w, recordDetectorGate, { detector, version: 1, goldSet: "g", falseAlarmRate: 0 }, w.ctx.admin);
+      return detector as DetectorId;
+    };
+    const detector = await gated();
+    await gated();
+    const paid = async (name: string, restricted: false | typeof PROJECT_B) => {
+      const payee = await entity(w, "institution", name);
+      await fact(w, document(w, restricted), { payee: party(payee) }, w.ctx.admin);
+      return payee;
+    };
+    const first = await paid("Acme Paving", false);
+    await fireOnce(w);
+    w.clock.advance(60_000);
+    const together = [await paid("Civic Works", false), await paid("Delta Lighting", false)].sort();
+    await paid("Beta Supply", PROJECT_B);
+    await fireOnce(w);
+    const page = (after: string | null, limit = 1, ctx = w.ctx.ann, project = PROJECT_A) =>
+      detectorNoticedBy(w.money, ctx, { project, detector, version: 1, after, limit });
+    const read: Noticed[] = [];
+    let after: string | null = null;
+    do {
+      const { items, next }: Page<Noticed> = value(page(after));
+      read.push(...items);
+      after = next;
+    } while (after !== null);
+    assert.deepEqual(
+      [
+        read
+          .slice(0, 2)
+          .map((one) => one.subject)
+          .sort(),
+        read[2]?.subject,
+      ],
+      [together, first],
+    );
+    const answered = (await results(w)).items.filter((one) => one.check === detector);
+    const bySubject = (items: typeof read) => [...items].sort((a, b) => (a.subject < b.subject ? -1 : 1));
+    assert.deepEqual(bySubject(read), bySubject(answered));
+    // The administrator sees the one withheld from the member, whose position is none to them.
+    const whole = value(page(null, 4, w.ctx.admin)).items;
+    assert.equal(whole.length, 4);
+    const hidden = whole.findIndex((one) => !read.some(({ subject }) => subject === one.subject));
+    const position = value(page(null, hidden + 1, w.ctx.admin)).next;
+    refusedWith(page(position), "position_malformed");
+    w.contributors.add("ann");
+    await wrote(w, switchDetector, { detector, project: PROJECT_A, on: false });
+    assert.deepEqual(value(page(null)), { items: [], next: null });
+  },
 
   // canon:qqdv3m — A detector's subject is never a person, and no result says "violation", "breach", "conflict" or "suspicious"
   "a payee that is a person is never a subject": async (s) => {

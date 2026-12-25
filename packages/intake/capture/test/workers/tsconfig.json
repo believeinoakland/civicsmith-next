@@ -8,10 +8,40 @@
   "include": ["*.ts"],
   "references": [
     {
-      "path": "../../../../kernel/members"
+      "path": "../.."
     },
     {
-      "path": "../.."
+      "path": "../../../../intake/attestations"
+    },
+    {
+      "path": "../../../../intake/captured-files"
+    },
+    {
+      "path": "../../../../intake/fetch"
+    },
+    {
+      "path": "../../../../intake/member-sign-ins"
+    },
+    {
+      "path": "../../../../kernel/grammar"
+    },
+    {
+      "path": "../../../../kernel/ops"
+    },
+    {
+      "path": "../../../../kernel/provenance"
+    },
+    {
+      "path": "../../../../kernel/record"
+    },
+    {
+      "path": "../../../../kernel/scheduler"
+    },
+    {
+      "path": "../../../../kernel/store"
+    },
+    {
+      "path": "../../../../../tools/clock"
     },
     {
       "path": "../../../../../tools/workers-test/test/workers"

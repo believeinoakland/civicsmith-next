@@ -14,6 +14,7 @@ import type { ActId, OperationsConsumer, SweepFields } from "../contract.ts";
 import { fieldsOf } from "./acting.ts";
 import { backlogOf } from "./backlog.ts";
 import { recordStop } from "./bundles.ts";
+import { noteServed } from "./fetching.ts";
 import type { ActKind } from "./ids.ts";
 import { noteKind } from "./judging.ts";
 import { judgeAgain, noteIdle, noteMissed, takeTurn, takeUp } from "./looking.ts";
@@ -262,7 +263,11 @@ const waitsOn = (state: OperationsState): { readonly judged: boolean; readonly c
   captured: state.row(sql`SELECT 1 AS waits FROM ${OPEN} LIMIT 1`) !== null,
 });
 
-type Feed = (after: number, limit: number) => { readonly count: number; readonly next: number | null };
+/** One page of a feed: how much it held, where the next begins, and what is kept of it as it is read. */
+type Feed = (
+  after: number,
+  limit: number,
+) => { readonly count: number; readonly next: number | null; readonly keep?: (tx: Transaction) => void };
 const feedsOf = (state: OperationsState): Readonly<Record<keyof typeof FEEDS, Feed>> => {
   const from = <P>(after: number): P | null => (after === 0 ? null : (after as unknown as P));
   const told = (items: readonly unknown[], next: unknown) => ({
@@ -272,7 +277,10 @@ const feedsOf = (state: OperationsState): Readonly<Record<keyof typeof FEEDS, Fe
   return {
     ended: (after, limit) => {
       const { ended, next } = requestsEnded(state.given.gathering, from<CaptureFeedPosition>(after), limit);
-      return told(ended, next);
+      const keep = (tx: Transaction): void => {
+        for (const { request, served } of ended) if (served !== null) noteServed(tx, request, served);
+      };
+      return { ...told(ended, next), keep };
     },
     uses: (after, limit) => {
       const { changes, next } = useChangesAfter(state.given.safety, from<SafetyFeedPosition>(after), limit);
@@ -295,9 +303,12 @@ function drain(state: OperationsState, ...names: readonly (keyof typeof FEEDS)[]
   const feeds = feedsOf(state);
   for (const name of names)
     for (;;) {
-      const { count, next } = feeds[name](state.reached(name), FEED_PAGE);
+      const { count, next, keep } = feeds[name](state.reached(name), FEED_PAGE);
       if (count === 0 || next === null) break;
-      state.write(null, (tx) => setReached(tx, name, next));
+      state.write(null, (tx) => {
+        keep?.(tx);
+        setReached(tx, name, next);
+      });
       if (count < FEED_PAGE) break;
     }
 }

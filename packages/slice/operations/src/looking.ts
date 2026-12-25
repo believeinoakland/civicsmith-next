@@ -7,7 +7,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CannotTell, Found, Look, NotRunning, RequestFields } from "../contract.ts";
 import { isClosed } from "./address.ts";
-import { askUnder, type Came, endOf, requestOf } from "./fetching.ts";
+import { askUnder, type Came, endOf, requestOf, servedOf } from "./fetching.ts";
 import { note } from "./history.ts";
 import { judge, noteKind, settle } from "./judging.ts";
 import { fallbackFrom, OWN_STOPS, removedAs } from "./looks.ts";
@@ -56,6 +56,9 @@ type Made = {
   readonly came: Came;
 };
 
+const servedMs = (came: Came): number | null =>
+  came.came !== "document" || came.servedAt === null ? null : msOf(came.servedAt);
+
 /** Writes a look that was made, not settled, answering its number. */
 // canon:sygewt — Every look is recorded, including one that found nothing
 function write(state: OperationsState, tx: Transaction, act: Row, { by, because, address, came }: Made): number {
@@ -64,7 +67,7 @@ function write(state: OperationsState, tx: Transaction, act: Row, { by, because,
   const found: Found = came.came === "document" ? { found: "waiting", for: "reading", since: at(now) } : came.found;
   const [row] = runIn(
     tx,
-    sql`INSERT INTO ${LOOK} (act, at, at_ms, as_member, because, address, address_key, moved_to, route, word, found, against, document, is_new, settled, check_ms) VALUES (${String(act.act)}, ${at(now)}, ${now}, ${by}, ${because}, ${String(address.address)}, ${String(address.address_key)}, ${came.movedTo}, ${came.route}, ${found.found}, ${written(found)}, ${textOrNull(act.against)}, ${document}, ${bit(came.came === "document" && came.isNew)}, 0, ${now + DAY}) RETURNING look`,
+    sql`INSERT INTO ${LOOK} (act, at, at_ms, as_member, because, address, address_key, moved_to, route, word, found, against, document, is_new, settled, check_ms, served_ms) VALUES (${String(act.act)}, ${at(now)}, ${now}, ${by}, ${because}, ${String(address.address)}, ${String(address.address_key)}, ${came.movedTo}, ${came.route}, ${found.found}, ${written(found)}, ${textOrNull(act.against)}, ${document}, ${bit(came.came === "document" && came.isNew)}, 0, ${now + DAY}, ${servedMs(came)}) RETURNING look`,
   );
   return Number(row?.look);
 }
@@ -295,7 +298,7 @@ export async function takeUp(state: OperationsState, ctx: CallContext, open: Row
   const ended: Came | null =
     request === null
       ? { came: "found", found: { found: "not_sent", why: "act_not_in_force" }, movedTo: null, route: null }
-      : endOf(state, ctx, request, Number(open.asked_ms));
+      : endOf(state, ctx, request, Number(open.asked_ms), servedOf(open));
   if (ended === null && request !== null) return again(state, ctx, act, open, request.until);
   if (ended === null) return;
   const [address] = state.rows(
@@ -345,7 +348,7 @@ async function answer(
   state.write(null, (tx) => {
     runIn(
       tx,
-      sql`UPDATE ${LOOK} SET as_member = ${by}, document = ${document}, against = ${textOrNull(act.against)}, is_new = ${bit(isNew)}, moved_to = ${movedTo}, route = ${route} WHERE look = ${number} AND settled = 0`,
+      sql`UPDATE ${LOOK} SET as_member = ${by}, document = ${document}, against = ${textOrNull(act.against)}, is_new = ${bit(isNew)}, moved_to = ${movedTo}, route = ${route}, served_ms = ${servedMs(came)} WHERE look = ${number} AND settled = 0`,
     );
     settle(state, tx, ctx, number, judged);
   });

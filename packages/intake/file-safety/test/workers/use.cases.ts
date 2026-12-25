@@ -560,18 +560,19 @@ export const Cases = casesObject({
       return { ok: true, verdicts: targets.map(({ digest }) => w.scanner.verdict("clamav", digest, CLEAN)) };
     };
     await w.pass(WEEK);
-    // Capture gives it again as it does a file whose parts no longer make it.
-    const feed = String(
-      state.storage.sql
-        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%capture%file_given'")
-        .one().name,
-    );
-    const give = (sound: 0 | 1) =>
-      state.storage.sql.exec(
-        `INSERT INTO "${feed}" (document, holds, capture, sound) SELECT document, holds, capture, ? FROM "${feed}" LIMIT 1`,
-        sound,
+    // It is given again as one whose bytes prove to be others, or are put again.
+    const give = (stands: "altered" | "held") => {
+      const { sql } = state.storage;
+      sql.exec("UPDATE corpus__intake_captured_files__last_position SET position = position + 1 WHERE feed = 'files'");
+      sql.exec(
+        "UPDATE corpus__intake_captured_files__given SET position = (SELECT position FROM corpus__intake_captured_files__last_position WHERE feed = 'files')",
       );
-    give(0);
+      sql.exec(
+        "UPDATE corpus__intake_captured_files__file SET state = ?, sound_from = (SELECT position FROM corpus__intake_captured_files__given)",
+        stands,
+      );
+    };
+    give("altered");
     assert.equal(await w.why(document), "file_altered", "it is so before any run takes that up");
     await w.fire();
     w.clock.advance(MINUTE);
@@ -581,7 +582,7 @@ export const Cases = casesObject({
     delete w.scanner.answers.scan;
     await w.pass(2 * WEEK);
     assert.equal(await w.why(document), "file_altered");
-    give(1);
+    give("held");
     await w.fire();
     assert.equal(await w.why(document), null);
   },

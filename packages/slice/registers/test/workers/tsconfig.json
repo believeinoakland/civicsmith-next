@@ -77,13 +77,19 @@
       "path": "../../../../substrate/organisations"
     },
     {
-      "path": "../../../sweeps"
-    },
-    {
       "path": "../../../../../tools/world-acquisition"
     },
     {
       "path": "../../../../../tools/world-capture"
+    },
+    {
+      "path": "../../../../../tools/clock"
+    },
+    {
+      "path": "../../../../../tools/world-following"
+    },
+    {
+      "path": "../../../../../tools/world-standing-acts"
     }
   ]
 }

@@ -114,6 +114,7 @@ import {
   dueDate as dueDateImpl,
   lateStage as lateStageImpl,
   overdueRaised as overdueRaisedImpl,
+  progressionsHolding as progressionsHoldingImpl,
   registerGoverningLines as registerGoverningLinesImpl,
   registerInForceResolver as registerInForceResolverImpl,
   registerLiveDeadlines as registerLiveDeadlinesImpl,
@@ -627,7 +628,7 @@ export const decideQuestion: Op<
 > = decideQuestionImpl;
 
 /** Takes a progression and an entity, and answers the instance, read against the current version at the moment
- *  asked. */
+ *  asked. Admitted to the scheduler's class too, for the housekeeping of a package whose work an instance bears on. */
 export const readInstance: Op<
   { readonly progression: string; readonly entity: string },
   Instance,
@@ -635,13 +636,25 @@ export const readInstance: Op<
   "look"
 > = readInstanceImpl;
 
-/** Takes a set of entities (at most 500), a position and a limit, and answers a page of their instances. */
+/** Takes a set of entities (at most 500), a position and a limit, and answers a page of their instances. Admitted to
+ *  the scheduler's class too, for the housekeeping of a package whose work an instance bears on. */
 export const instancesFor: Op<
   { readonly over: readonly string[]; readonly after: string | null; readonly limit: number },
   Page<Instance>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = instancesForImpl;
+
+/** Takes the handle, a call's context and a document's or an event's id (any it answers to), and returns the keys of the
+ *  progressions in a stage of which it stands, though it was placed there as an event since merged into it. The context
+ *  serves only to know an event's ids: one whose event it may not see is looked for by the id given alone. Internal: it
+ *  applies no sight, waits for nothing, and serves the order of work alone. */
+// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+export const progressionsHolding: (
+  calendar: Calendar,
+  ctx: CallContext,
+  item: Id<string>,
+) => readonly ProgressionKey[] = progressionsHoldingImpl;
 
 /** Takes the handle, and answers the name `kernel/dimension` gave calendar's one relationship kind, `placed_in_stage`:
  *  from an item standing in a stage (the head's rule "an item in a stage") to the entity its instance follows, graded
@@ -654,9 +667,9 @@ export const stageKinds: (calendar: Calendar) => { readonly placed: Relationship
 /** Takes the handle, and returns the reader by which is told what here rests on documents that are about to be limited
  *  to some projects, by no edge of the record: what a member placed in a stage and nobody has taken out, be it such a
  *  document or an event seen by those documents alone; gave for skipping one; or stated a definition by. Each is told
- *  by the entity its instance follows, or by the progression's key. The composition root gives it to `intake/capture`'s
- *  `registerRestingReader`, and names this package among `CaptureStart.resting`. What rests there of events themselves
- *  is told by `substrate/time`'s `eventsResting`. */
+ *  by the entity its instance follows, or by the progression's key. The composition root gives it to
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. What rests
+ *  there of events themselves is told by `substrate/time`'s `eventsResting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const stagesResting: (calendar: Calendar) => RestingReader = stagesRestingImpl;

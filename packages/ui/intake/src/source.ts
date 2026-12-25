@@ -113,7 +113,12 @@ const GENUINE = ["issuer", "public_copy", "other"] as const satisfies ShownGenui
 const among = <T extends string>(all: readonly T[], value: string | null): T | null =>
   all.find((one) => one === value) ?? null;
 
-const word = (code: Parameters<typeof codeWord<"sources">>[1]): View => said(codeWord("sources", code));
+/** What a source may consent to, and to whom it may be shown, whose words are the inbox's, where they answer it. */
+const ASKED = [EVERYTHING, PSEUDONYM, "team", "public"] as const;
+type Asked = (typeof ASKED)[number];
+const isAsked = (code: string): code is Asked => ASKED.some((one) => one === code);
+const word = (code: Parameters<typeof codeWord<"sources">>[1] | Asked): View =>
+  said(isAsked(code) ? codeWord("inbox", code) : codeWord("sources", code));
 const entryNamed = ({ revealed }: SourceEntry): View =>
   word(revealed.kind === "attribute" ? revealed.attribute : revealed.kind);
 /** An entry's name with the day it was recorded, which tells it from another of its kind. */

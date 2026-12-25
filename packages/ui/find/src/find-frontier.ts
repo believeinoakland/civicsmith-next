@@ -3,6 +3,7 @@
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import {
   called,
+  expunged,
   field,
   identifier,
   layout,
@@ -46,17 +47,21 @@ const PART: Readonly<Record<Part, Phrase>> = {
 type Entry = Reads["frontier"]["entries"]["items"][number];
 type Subject = Extract<Entry, { readonly looked: false }>["subject"];
 
+/** Stands for an address or a document's own words where they are not told: gone for good, or not while the document is
+ *  out of use. */
+const untold = (withheld: true | undefined): View => (withheld ? said("screen.find.words-held") : expunged);
+
 /** What was looked for, or could be. Words that were removed for good are said to be. */
 function subjectOf(subject: Subject | Extract<Entry, { readonly looked: true }>["latest"]["subject"]): View {
   switch (subject.kind) {
     case "address":
-      return identifier(subject.address);
+      return subject.address === null ? untold(subject.withheld) : identifier(subject.address);
     case "described":
     case "lead":
       return subject.words === null ? said(codeWord("looks", "not_said")) : written(subject.words);
     case "reference":
       return line(
-        subject.reference === null ? said(codeWord("looks", "not_said")) : written(subject.reference),
+        subject.reference === null ? untold(subject.withheld) : written(subject.reference),
         together(said("screen.find.named-in"), space, documentAt(asText(subject.document))),
       );
     default:
@@ -90,11 +95,7 @@ function entered(entry: Entry): View {
     });
   }
   const { latest, candidate, repair, lastVerified } = entry;
-  const better =
-    repair === null
-      ? null
-      : (foreignCodeWord("@civicsmith/intake-acquisition" as never, repair) ??
-        foreignCodeWord("@civicsmith/intake-capture" as never, repair));
+  const better = repair === null ? null : foreignCodeWord("@civicsmith/intake-acquisition" as never, repair);
   return row({
     key: valueOf(latest.subject, latest.at),
     mark: withIcon("search"),

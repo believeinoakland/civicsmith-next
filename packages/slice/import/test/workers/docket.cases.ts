@@ -189,7 +189,7 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
   "an edition its publisher deleted says so and why, and this team's copy stays": async (state, env: CasesEnv) => {
     const w = await world(state, env);
@@ -207,7 +207,7 @@ export const Cases = casesObject({
     assert.equal(item?.summary.values.ground, "court_order");
   },
 
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
   "the copy of an entry its publisher deleted is told of, moves no edition and is never taken back": async (
     state,

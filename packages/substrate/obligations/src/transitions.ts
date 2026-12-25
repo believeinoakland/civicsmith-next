@@ -18,9 +18,22 @@ import type {
   TransitionCause,
 } from "../contract.ts";
 import { parseTransitions } from "./declare.ts";
+import { fillFeed, tell } from "./feed.ts";
 import { obligorBinding } from "./fields.ts";
-import { fieldsOf, heldIds, inForceOn, periodOf, seenHeld } from "./held.ts";
-import { askOf, dayOf, deriveOccurrence, instancesOf, isKey, transitionOf, windowStart } from "./occurrences.ts";
+import { fieldsOf, type Held, heldIds, inForceOn, periodOf, seenHeld } from "./held.ts";
+import { lastAhead } from "./how-far.ts";
+import { givenNow, recorded } from "./named.ts";
+import {
+  askOf,
+  dayOf,
+  deriveOccurrence,
+  type Instance,
+  instancesOf,
+  isKey,
+  occurrenceKey,
+  transitionOf,
+  windowStart,
+} from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { type Rests, sameMatch, transitionSight } from "./rests.ts";
 import { canonical, isCalendarDateText, json, pageLimit, secondOf, text } from "./shapes.ts";
@@ -89,9 +102,44 @@ const byDay = (a: OccurrenceTrigger, b: OccurrenceTrigger): number => {
   return x < y ? -1 : x > y ? 1 : 0;
 };
 
+/** The references of the instances recorded with an obligation's occurrences that a trigger of the kind may give outside
+ *  the days it is looked in. An event trigger's events are all listed whatever their days, so it needs none; a
+ *  recurrence's instances never move, so those behind the present day are what the days have left behind. */
+function recordedRefs(
+  state: ObligationsState,
+  obligation: string,
+  kind: OccurrenceTrigger["kind"],
+  today: string,
+): readonly string[] {
+  if (kind === "event") return [];
+  return state
+    .rows(
+      sql`SELECT DISTINCT json_extract(trigger, '$.ref') AS ref FROM ${TRANSITION} WHERE obligation = ${obligation} AND json_extract(trigger, '$.kind') = ${kind}`,
+    )
+    .map(({ ref }) => text(ref))
+    .filter((ref) => kind !== "recurrence" || ref > today);
+}
+
+/** The instance recorded with an occurrence, as the obligation gives it now wherever its day lies; `null` where none was
+ *  recorded or it is given no more. */
+function stillGiven(
+  state: ObligationsState,
+  ctx: CallContext,
+  held: Held,
+  kind: OccurrenceTrigger["kind"],
+  ref: string,
+): Instance | null {
+  const { trigger, resting, unread } = recorded(state, ctx, held, occurrenceKey(text(held.row.id), kind, ref));
+  const [missed] = unread;
+  if (missed !== undefined) return { unread: missed };
+  return trigger?.ref === ref ? { trigger, resting } : null;
+}
+
 /** Derives a part of one standing obligation's occurrences as of the firing's instant, at most so many and those after
  *  the instance given, and appends a transition for each whose state differs from the last recorded, with what that state
- *  rests on. A firing repeated appends nothing more. A withdrawn obligation is no longer adopted, so nothing more is
+ *  rests on. Where a due date can come before its trigger, triggers still ahead are gone through too (`lastAhead`). An
+ *  occurrence once recorded is derived for as long as the obligation gives it, though its trigger, moved or counted from
+ *  otherwise since, lies outside the days looked in: what was recorded last would else stand though it is so no more. A firing repeated appends nothing more. A withdrawn obligation is no longer adopted, so nothing more is
  *  recorded for it. Occurrences whose trigger source could not be read are not derived, so nothing is recorded for them.
  *  Until an event trigger's events are read to the last, and where one could not be read, the obligation is marked so. A
  *  contract's period is read beside a clause's obligation. Answers how many instances it went through, and the last where
@@ -109,11 +157,17 @@ async function recordPart(
   if (held === null || held.row.withdrawn_at !== null) return { done: 0, next: null };
   const today = dayOf(state, asOf);
   const fields = fieldsOf(held);
-  const instances = await instancesOf(state, ctx, id, fields, windowStart(state, held, today), today);
-  const left = instances.refs.filter((ref) => ref > after);
+  const days = { from: windowStart(state, held, today), to: lastAhead(state, fields, today), today };
+  const instances = await instancesOf(state, ctx, id, fields, days);
+  const { kind } = fields.trigger;
+  const beside = recordedRefs(state, id, kind, today);
+  const refs = beside.length === 0 ? instances.refs : [...new Set([...instances.refs, ...beside])].sort();
+  const left = refs.filter((ref) => ref > after);
   const part = left.slice(0, most);
   const next = left.length > part.length ? (part.at(-1) ?? null) : null;
-  const read = part.map(instances.read).filter((one) => one !== null);
+  const read = part
+    .map((ref) => instances.read(ref) ?? stillGiven(state, ctx, held, kind, ref))
+    .filter((one) => one !== null);
   const inForce = inForceOn(state, ctx, fields, today, periodOf(state, ctx, fields));
   const derived = read
     .flatMap((one) => ("unread" in one ? [] : [one]))
@@ -131,6 +185,7 @@ async function recordPart(
     for (const { occurrence, rests } of derived) {
       const last = lastRecorded(state, id, occurrence.key);
       if (last !== undefined && last.state === occurrence.state) continue;
+      tell(state, tx, { obligation: id as ObligationId, occurrence: occurrence.key, did: "state_recorded", at });
       must(
         append(tx, TRANSITION, {
           obligation: id,
@@ -183,9 +238,14 @@ export function transitionsConsumer(state: ObligationsState): ConsumerSpec {
       const [run] = served.rows(sql`SELECT * FROM ${RUN}`);
       const isUnderWay = run !== undefined && run.cursor !== null;
       if (!isUnderWay)
-        moved(
-          sql`INSERT INTO ${RUN} (one, cursor, due, last_ms) VALUES (1, '', 0, 0) ON CONFLICT (one) DO UPDATE SET cursor = '', due = 0, under = NULL, instance = NULL`,
-        );
+        inTransaction(served, ctx, (tx) => {
+          fillFeed(tx);
+          runIn(
+            tx,
+            sql`INSERT INTO ${RUN} (one, cursor, due, last_ms) VALUES (1, '', 0, 0) ON CONFLICT (one) DO UPDATE SET cursor = '', due = 0, under = NULL, instance = NULL`,
+          );
+          return accept(true);
+        });
       const cursor = isUnderWay ? text(run.cursor) : "";
       const afterIn = (id: string): string => (isUnderWay && run.under === id ? text(run.instance) : "");
       const asOf = secondOf(Date.parse(began)) as Instant;
@@ -350,7 +410,7 @@ function withdrawnBy(state: ObligationsState): (obligation: string) => boolean {
  *  leaves it out, so its recorded changes reach no "Noticed" and no live deadline while that stands. */
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 // canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
-function benchmarkedFor(state: ObligationsState, ctx: CallContext): (obligation: string) => boolean {
+export function benchmarkedFor(state: ObligationsState, ctx: CallContext): (obligation: string) => boolean {
   const today = dayOf(state, state.now());
   const memo = new Map<string, boolean>();
   return (obligation) => {
@@ -405,9 +465,9 @@ export function overdueNoticedRead(
 
 /** The live deadlines time reads under the name `obligations`: each occurrence of a standing obligation whose last
  *  recorded transition leaves it pending, overdue or undetermined, where the call may see that transition and the
- *  obligation is not a person's under a law that is a benchmark for them today, with what
- *  its due date is counted from, read from the recorded transitions alone: the last of each occurrence, picked in
- *  storage. */
+ *  obligation is not a person's under a law that is a benchmark for them today and still gives what started it, with
+ *  what its due date is counted from as that stands now. Which they are is read from the recorded transitions alone: the
+ *  last of each occurrence, picked in storage. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export function liveDeadlinesRead(
@@ -417,20 +477,19 @@ export function liveDeadlinesRead(
   const seen = transitionSight(state, ctx);
   const benchmarked = benchmarkedFor(state, ctx);
   const out: LiveDeadline[] = [];
-  const fieldsByObligation = new Map<string, ReturnType<typeof fieldsOf> | null>();
+  const byObligation = new Map<string, Held | null>();
   for (const row of state.rows(
     sql`SELECT t.*, MAX(t.write_order) AS last FROM ${TRANSITION} AS t JOIN ${OBLIGATION} AS o ON o.id = t.obligation WHERE o.withdrawn_at IS NULL GROUP BY t.obligation, t.occurrence ORDER BY t.obligation, t.occurrence`,
   )) {
     const state_ = text(row.state);
     if (state_ !== "pending" && state_ !== "overdue" && state_ !== "undetermined") continue;
     const obligation = text(row.obligation);
-    if (!fieldsByObligation.has(obligation)) {
-      const held = seenHeld(state, ctx, obligation);
-      fieldsByObligation.set(obligation, held === null ? null : fieldsOf(held));
-    }
-    const fields = fieldsByObligation.get(obligation);
-    if (fields === null || fields === undefined || benchmarked(obligation) || !seen(row)) continue;
-    const ask = askOf(fields, json<OccurrenceTrigger>(row.trigger));
+    if (!byObligation.has(obligation)) byObligation.set(obligation, seenHeld(state, ctx, obligation));
+    const held = byObligation.get(obligation) ?? null;
+    if (held === null || benchmarked(obligation) || !seen(row)) continue;
+    const { triggerSource } = json<Rests>(row.rests);
+    const trigger = givenNow(state, ctx, held, json<OccurrenceTrigger>(row.trigger), triggerSource);
+    const ask = trigger === null ? null : askOf(fieldsOf(held), trigger);
     if (ask !== null) out.push({ deadline: text(row.occurrence), ask });
   }
   return accept(out);

@@ -74,6 +74,7 @@ import type * as NormBinding from "@civicsmith/substrate-norm-binding";
 import type * as Norms from "@civicsmith/substrate-norms";
 import type * as Obligations from "@civicsmith/substrate-obligations";
 import type * as Organisations from "@civicsmith/substrate-organisations";
+import type * as Patterns from "@civicsmith/substrate-patterns";
 import type * as People from "@civicsmith/substrate-people";
 import type * as Policies from "@civicsmith/substrate-policies";
 import type * as Standards from "@civicsmith/substrate-standards";
@@ -153,6 +154,7 @@ type OfOps =
   | RefusedBy<typeof Norms>
   | RefusedBy<typeof Obligations>
   | RefusedBy<typeof Organisations>
+  | RefusedBy<typeof Patterns>
   | RefusedBy<typeof People>
   | RefusedBy<typeof Policies>
   | RefusedBy<typeof Standards>
@@ -379,11 +381,11 @@ export const REFUSALS = {
   ],
   not_derived_yet: ["The copy is still being made.", "Come back to it in a few minutes."],
   not_in_hand: [
-    "This document was not handed over or picked up in person.",
+    "This wasn't given to you or obtained in person.",
     "Use this only for something a person gave you or you collected yourself.",
   ],
   not_posted: [
-    "The posted copy did not come from its publisher or an archive, is limited to certain projects, or is this same document.",
+    "The posted copy did not come from its publisher or an archive, is limited to certain projects, was retired, or is this same document.",
     "Capture the copy at its public address first, then link the two.",
   ],
   not_the_capturer: ["You did not capture this document.", "Ask the member who did."],
@@ -395,10 +397,17 @@ export const REFUSALS = {
     "This document has not been released for use yet.",
     "Wait until its check has ended, or see why it is held.",
   ],
-  nothing_captured: ["Nothing was captured of this document, so there is no file.", "Capture it first."],
+  nothing_captured: [
+    "Nothing was captured of this source, so there is no file, and no page or links of it to show.",
+    "Capture it first.",
+  ],
   page_over_bound: [
-    "This page has more parts or links than are kept, so no copy of it was made.",
+    "This page is larger, or has more parts or links, than can be read here, so no copy of it was made and its links are not listed.",
     "Save the page yourself, or capture the documents it links to one by one.",
+  ],
+  page_unreadable: [
+    "This page can't be read, so its links are not known and no copy of it was made. The page itself is held.",
+    "Open the original, or capture the page again.",
   ],
   part_malformed: [
     "A piece of the file arrived out of order or with the wrong size.",
@@ -466,7 +475,10 @@ export const REFUSALS = {
   ],
   system_unknown: ["The places your team works in name no such records system.", "Choose one of the systems offered."],
   upload_incomplete: ["Part of the file has not arrived yet.", "Let the upload finish, then try again."],
-  upload_unknown: ["You have no upload under way by that name.", "Start the upload again."],
+  upload_unknown: [
+    "You have no upload under way by that name, or what had arrived of it is gone.",
+    "Start the upload again.",
+  ],
   act_not_in_force: [
     "There is no request or watch in force that asks for this fetch.",
     "Open the request or watch to see whether it has ended.",
@@ -665,12 +677,16 @@ export const REFUSALS = {
   ],
   given_malformed: ["The date it was given can't be read, or lies in the future.", "Check the date."],
   no_secret: [
-    "This source has no secret by which they could answer.",
+    "This source has no secret by which they could answer, or it came from before your team's copy was put back and can't be recognized here.",
     "Ask the source yourself and record what they say.",
   ],
   not_given: [
     "No person gave you this, so there is no source to name for it.",
     "Its page already says where it came from.",
+  ],
+  not_in_doubt: [
+    "This agreement is in no doubt against that withdrawal, or a member has said already which of the two holds.",
+    "Open the source's history to see how it stands. If something changed, record it as a new agreement or withdrawal.",
   ],
   not_the_bringer: ["Another member brought this in, and is still on the team.", "Ask that member."],
   readers_missing: [
@@ -1861,6 +1877,10 @@ export const REFUSALS = {
     "Work on those instead. They are listed on its page.",
   ],
   question_moved: ["The question has changed since you read it.", "Read it again as it now stands, then decide."],
+  question_over: [
+    "This question holds as much as it can, so there is no room for what you wrote.",
+    "Say it in fewer words, or divide the question.",
+  ],
   regrouping_unexplained: ["The reasons were grouped before, and you did not say why that should change.", "Say why."],
   requirement_held: ["A question already asks about that requirement.", "Open the one named here."],
   requirement_unknown: ["There is no such rule, or part of one, that you can see.", "Choose it again."],
@@ -2015,7 +2035,10 @@ export const REFUSALS = {
     "A member has already said what this step showed for that question.",
     "There is nothing more to do.",
   ],
-  product_not_tied: ["This step has no such result that you can see.", "Reload the step."],
+  product_not_tied: [
+    "You have added no such result to this step, that you can see.",
+    "Reload the step. Only whoever added a result can take that back.",
+  ],
   product_unknown: ["There is nothing by that name that you can see.", "Choose it again."],
   questions_over: ["This step serves as many questions as it can.", "Plan another step for the rest."],
   seen_apart: [
@@ -2041,7 +2064,6 @@ export const REFUSALS = {
     "What was looked for can't be recorded, or is something you can't see.",
     "Say again what you looked for.",
   ],
-  tie_recorded: ["This was recorded as the step's when it was made, so it stays.", "There is nothing more to do."],
   wait_circle: ["The steps would end up waiting for each other.", "Remove one of the waits named here."],
   waits_over: ["This step has as many waits as it can hold.", "End one of them first."],
   engine_takes_no_key: ["This search engine needs no key.", "There is nothing more to do."],
@@ -2100,6 +2122,10 @@ export const REFUSALS = {
     "Choose it again. It is named here.",
   ],
   item_not_drawn: ["This was not part of the sample.", "Judge only what the sample shows."],
+  estimate_over: [
+    "More of this sample has been judged than an estimate can be worked out from.",
+    "Draw a smaller sample, of up to 2,000.",
+  ],
   none_judged: ["Nothing in this sample has been judged yet.", "Judge at least one thing."],
   not_a_contributor: [
     "You have not joined this project, or were not given the ability to add to the record.",
@@ -2951,9 +2977,7 @@ export const OWNERS_REFUSALS = {
   analysis: {
     capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
-    set_unknown: ["There is no such set or sample that you can see.", "Go back to the list of sets."],
     finding_unknown: ["The check of this workbook reported no such thing.", "Look at what the check lists."],
-    ids_over: ["There are too many things for one set.", "Choose fewer, up to 100,000."],
   },
   authority: {
     nothing_to_expunge: [
@@ -2965,16 +2989,10 @@ export const OWNERS_REFUSALS = {
     fact_unknown: ["The places your team works in hold no such local fact.", "Choose one from the list."],
   },
   capture: {
-    hand_over_absent: [
-      "The time for sending this file is over, or it was sent already.",
-      "Begin again where you said how it came.",
+    words_malformed: [
+      "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that begins with a web address.",
+      "Write something, shorten it, put it on a single line, or say why before you give the address.",
     ],
-    letter_malformed: [
-      "A copy received from someone can't be given that grade.",
-      "Choose one of the letters offered for received copies.",
-    ],
-    link_unknown: ["The page has no link at that place.", "Open the page again and choose a link it shows."],
-    part_unknown: ["The page has no such part.", "Open the page again and choose a part it shows."],
   },
   content: {
     not_an_owner: [
@@ -2983,10 +3001,20 @@ export const OWNERS_REFUSALS = {
     ],
   },
   contradiction: {
+    hunch_uncleared: [
+      "This version rests on something that the question now holds as a hunch that was never cleared.",
+      "Write another version from this one, in which that stays a hunch, and conclude on that.",
+    ],
     words_missing: [
       "You gave no words of your own for something you did not take from a recommendation.",
       "Say in your own words how the two differ.",
     ],
+  },
+  datasets: {
+    capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
+    table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
+    set_unknown: ["There is no such set or sample that you can see.", "Go back to the list of sets."],
+    ids_over: ["There are too many things for one set.", "Choose fewer, up to 100,000."],
   },
   export: {
     part_unknown: ["This export has no part of that number.", "Go back to the export to see its parts."],
@@ -3016,6 +3044,17 @@ export const OWNERS_REFUSALS = {
     ],
     reading_unknown: ["There is no such reading that you can see.", "Open what you follow to see its readings."],
     not_asked: ["You are not being asked about that any more.", "There is nothing more to do."],
+  },
+  gathering: {
+    hand_over_absent: [
+      "The time for sending this file is over, or it was sent already.",
+      "Begin again where you said how it came.",
+    ],
+    letter_malformed: [
+      "A copy received from someone can't be given that grade.",
+      "Choose one of the letters offered for received copies.",
+    ],
+    part_unknown: ["The page has no such part.", "Open the page again and choose a part it shows."],
   },
   import: {
     not_accepted: ["A finding named here is not accepted, or no longer.", "Reload the page to see which are."],
@@ -3079,10 +3118,21 @@ export const OWNERS_REFUSALS = {
     part_unknown: ["The register has no such part.", "Choose one of the parts it lists."],
     plan_unknown: ["You have no such plan, or it is more than a week old.", "Plan it again."],
     reading_under_way: ["It is being read now.", "Wait until the reading ends, or stop it."],
+    reason_malformed: [
+      "The reason is empty, longer than fits, or begins with a web address.",
+      "Say why in your own words, or shorten it.",
+    ],
     reading_unknown: ["There is no such reading.", "Open what was brought in to see its readings."],
     standing_unknown: [
       "There is nothing of that name being watched that you can see.",
       "Go back to the list of what was brought in, or of the alerts.",
+    ],
+  },
+  review: {
+    link_unknown: ["The page has no link at that place.", "Open the page again and choose a link it shows."],
+    words_malformed: [
+      "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that begins with a web address.",
+      "Write something, shorten it, put it on a single line, or say why before you give the address.",
     ],
   },
   ties: {
@@ -3093,6 +3143,12 @@ export const OWNERS_REFUSALS = {
     ],
     rule_unknown: ["There is no such rule for finding connections.", "Choose one from the list."],
   },
+  withholding: {
+    words_malformed: [
+      "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that begins with a web address.",
+      "Write something, shorten it, put it on a single line, or say why before you give the address.",
+    ],
+  },
   ...OUTSIDE_OWNERS_REFUSALS,
 } as const satisfies {
   analysis: OwnRefusals<typeof Analysis>;
@@ -3101,11 +3157,13 @@ export const OWNERS_REFUSALS = {
   capture: OwnRefusals<typeof Capture>;
   content: OwnRefusals<typeof Content>;
   contradiction: OwnRefusals<typeof Contradiction>;
+  datasets: OwnRefusals<typeof Datasets>;
   export: OwnRefusals<typeof Export>;
   feed: OwnRefusals<typeof Feed>;
   "file-safety": OwnRefusals<typeof FileSafety>;
   find: OwnRefusals<typeof Find>;
   following: OwnRefusals<typeof Following>;
+  gathering: OwnRefusals<typeof Gathering>;
   import: OwnRefusals<typeof Import>;
   inquiry: OwnRefusals<typeof Inquiry>;
   "interest-checks": OwnRefusals<typeof InterestChecks>;
@@ -3118,5 +3176,7 @@ export const OWNERS_REFUSALS = {
   people: OwnRefusals<typeof People>;
   "public-docket": OwnRefusals<typeof PublicDocket>;
   registers: OwnRefusals<typeof Registers>;
+  review: OwnRefusals<typeof Review>;
   ties: OwnRefusals<typeof Ties>;
+  withholding: OwnRefusals<typeof Withholding>;
 };

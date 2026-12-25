@@ -17,6 +17,9 @@
       "path": "packages/found/row-changes/test"
     },
     {
+      "path": "packages/found/register-files/test"
+    },
+    {
       "path": "packages/found/civil-time/test"
     },
     {
@@ -188,7 +191,7 @@
       "path": "packages/intake/captured-files/test"
     },
     {
-      "path": "packages/intake/capture/test"
+      "path": "packages/intake/capture"
     },
     {
       "path": "packages/intake/gathering"

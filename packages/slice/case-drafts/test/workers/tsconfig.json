@@ -167,10 +167,13 @@
       "path": "../../../../../tools/world-sources"
     },
     {
-      "path": "../../../citing"
+      "path": "../../../question-reading"
     },
     {
-      "path": "../../../question-reading"
+      "path": "../../../../../tools/world-questions"
+    },
+    {
+      "path": "../../../../../tools/clock"
     }
   ]
 }

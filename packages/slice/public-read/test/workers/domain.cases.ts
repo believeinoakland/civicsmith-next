@@ -339,7 +339,7 @@ export const Cases = casesObject({
     const before = claim(w);
     while (w.asked.length < 7) await new Promise((done) => setTimeout(done, 1));
     // While a check waits, the consumer makes none beside it.
-    assert.deepEqual(ranOf(await fire(w.scheduler)), []);
+    assert.deepEqual(await ranOf(w), []);
     w.now.origin = "https://moved.example.org";
     moving();
     assert.deepEqual(verdictOf(await before), null);

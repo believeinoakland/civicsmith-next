@@ -32,7 +32,7 @@ Three consumers: `late-archives`, at every firing, has the docket withhold an ar
 
 ## Dependencies
 
-`slice/public-docket`, `slice/case-document`, `slice/case-facts`, `slice/case-judging`, `slice/basis`, `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages` (a type), `kernel/credentials`, `kernel/scheduler`, `found/signatures`; and, for types of the case document's own fields, `found/calc`, `found/civil-time` and `found/passages`. No third-party dependency.
+`slice/public-docket`, `slice/case-document`, `slice/case-facts`, `slice/case-judging`, `slice/basis`, `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages` (a type), `kernel/credentials`, `kernel/scheduler`, `found/signatures`, `intake/withholding` (a type); and, for types of the case document's own fields, `found/calc`, `found/civil-time` and `found/passages`. No third-party dependency.
 
 ## Where things are
 

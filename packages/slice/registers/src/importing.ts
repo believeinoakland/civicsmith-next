@@ -306,7 +306,7 @@ export async function stopReading(
   if (row === null) return refuse("import_unknown");
   const last = readingRow(state, Number(row.last));
   if (last === null || !isUnderWay(String(last.doing))) return refuse("nothing_under_way");
-  state.write(ctx.caller, (tx) => cutReading(state, tx, Number(row.last), { why: "stopped", by: ctx.caller }));
+  state.write(ctx.caller, (tx) => cutReading(state, tx, ctx, Number(row.last), { why: "stopped", by: ctx.caller }));
   return accept(toldNow(state, ctx, id));
 }
 

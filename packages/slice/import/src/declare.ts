@@ -26,9 +26,16 @@ const DEPENDENCIES = [
   ),
   "found-signatures",
   ...["fetch", "capture", "file-safety", "gathering", "review", "withholding"].map((name) => `intake-${name}`),
-  ...["basis", "bias", "case-document", "inquiry", "operations", "public-read", "publication"].map(
-    (name) => `slice-${name}`,
-  ),
+  ...[
+    "basis",
+    "bias",
+    "case-document",
+    "inquiry",
+    "public-read",
+    "publication",
+    "question-reading",
+    "standing-acts",
+  ].map((name) => `slice-${name}`),
   "tool-case-checker",
 ];
 

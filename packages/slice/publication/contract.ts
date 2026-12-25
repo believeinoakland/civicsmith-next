@@ -38,6 +38,7 @@
 // missing.
 
 import type { SshPublicKey } from "@civicsmith/found-signatures";
+import type { PublishedReader } from "@civicsmith/intake-withholding";
 import type { KeyAbsent, KeyUnaccepted } from "@civicsmith/kernel-credentials";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, PackageOps } from "@civicsmith/kernel-ops";
@@ -1041,8 +1042,8 @@ export const editionsNaming: (
  *  carried or not, and whose copy wasn't deleted since (`casesBringing` of `slice/public-docket`). What is published
  *  is read by everybody, so whichever projects are named, such a case is outside them; an edition deleted names
  *  nothing any more, and an order that withholds a naming changes nothing here. The composition root fills the
- *  reader from `intake/capture`, gives what this returns to `registerRestingReader` of `intake/withholding`, and
- *  names this package among `WithholdingStart.resting` there. */
+ *  reader from `heldDocuments` of `intake/review`, gives what this returns to `registerRestingReader` of
+ *  `intake/withholding`, and names this package among that one's `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const casesResting: (publication: Publication, captures: CaptureReader) => RestingReader = casesRestingImpl;
 
@@ -1129,19 +1130,12 @@ export const placesCarrying: (
  *  record, where its bytes stand in public: of what `placesCarrying` answers for the one digest, each path of an
  *  edition's case file at which it is listed, two paths being two places, and each entry whose captured copy it is,
  *  whatever an order withholds. An archive that holds it is no place, nor is a manifest, an entry's own text, an
- *  edition that knows it by its fingerprint alone, or what was deleted. It answers at once and writes nothing. The composition root
- *  registers it (`registerPublishedReader`). */
+ *  edition that knows it by its fingerprint alone, or what was deleted. It answers at once and writes nothing. The
+ *  composition root registers it (`registerPublishedReader`). */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-export const publishedPlaces: (
-  publication: Publication,
-) => (
-  capture: Sha256Hex,
-) => readonly (
-  | { readonly case: Id<"CASE">; readonly edition: number; readonly path: string }
-  | { readonly case: Id<"CASE">; readonly entry: number }
-)[] = publishedPlacesImpl;
+export const publishedPlaces: (publication: Publication) => PublishedReader = publishedPlacesImpl;
 
 /** Takes the handle and a docket entry that deleted an edition, a document or a copy, and returns when the last of
  *  what it removes was destroyed, or `null` while something is left, and for any other entry. What another edition

@@ -246,7 +246,7 @@ export type RegistrationRefused = "registration_refused";
  *
  *  **Inbox kinds.** `docket_response` is what someone sends who says they are the subject, or hold the subject's
  *  rights, and `docket_submission` what anyone else sends. Both are seen by every member. A member may discard the
- *  second there (`intake/sources`' `discardItems`), and never the first, since each response of the subject's has to be
+ *  second there (`intake/inbox`'s `discardItems`), and never the first, since each response of the subject's has to be
  *  listed: it ends by `fileToDocket`, which files it as theirs for any member and as anything else for an owner alone,
  *  or by `setClaimAside`, an owner's act.
  *
@@ -1729,7 +1729,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  response of the subject's ends without an owner's act. One being placed stops (`FilingBarred`). It reaches the
  *  team's record alone, never the public docket, and not the document, which `intake/withholding` expunges: where one is
  *  removed there that a public entry still carries, the owners are told (`DOCKET_ITEMS`). It answers the inbox items
- *  that still hold the same words, which `intake/sources` expunges. Under a litigation hold the confidential ground
+ *  that still hold the same words, which `intake/inbox` expunges. Under a litigation hold the confidential ground
  *  waits, and the other three go on. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action

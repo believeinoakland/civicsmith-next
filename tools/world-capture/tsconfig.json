@@ -8,6 +8,7 @@
   "references": [
     { "path": "../../packages/intake/attestations" },
     { "path": "../../packages/intake/capture" },
+    { "path": "../../packages/intake/captured-files" },
     { "path": "../../packages/intake/fetch" },
     { "path": "../../packages/intake/gathering" },
     { "path": "../../packages/intake/member-sign-ins" },

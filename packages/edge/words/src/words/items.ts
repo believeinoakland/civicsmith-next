@@ -34,7 +34,8 @@ export const ITEMS = {
       already_held: "Your team already held this.",
       not_whole: "This was captured, and some of its parts or files are missing.",
       needs_login: "This waits for you to sign in at its source.",
-      brought_nothing: "Nothing could be captured.",
+      brought_nothing: "Nothing was captured from {address}.",
+      stopped_here: "Civicsmith stopped each time it worked on this. That says nothing about the site.",
     },
   },
   capture_request_paused: {
@@ -46,11 +47,18 @@ export const ITEMS = {
   removed_bytes_held: {
     name: "Something removed elsewhere is still held here",
     says: {
-      removed_elsewhere: "The same file was removed elsewhere in your team's record, and is still held here.",
+      removed_elsewhere: "The same file was removed elsewhere in your team's record on {on}, and is still held here.",
       unlawful_to_hold: "It was removed because it is unlawful to hold.",
       confidential: "It was removed because it was given in confidence.",
       court_order: "It was removed because a court ordered it.",
       lawful_demand: "It was removed because a lawful demand required it.",
+    },
+  },
+  consent_in_doubt: {
+    name: "An agreement of a source is in doubt",
+    says: {
+      earlier_withdrawal_found:
+        "A withdrawal from before your team's copy was put back came to light. Until a member says which holds, nothing is shown by this agreement.",
     },
   },
   scan_hold_placed: {
@@ -91,9 +99,10 @@ export const ITEMS = {
     },
   },
   removed_file_held: {
-    name: "A file removed elsewhere is still in the inbox",
+    name: "A file removed elsewhere is still held here",
     says: {
-      removed_elsewhere: "The same file was removed elsewhere in your team's record, and is still held in the inbox.",
+      removed_elsewhere:
+        "The same file was removed elsewhere, and is still held here, in your team's record or in its inbox.",
       unlawful_to_hold: "It was removed because it is unlawful to hold.",
       confidential: "It was removed because it was given in confidence.",
       court_order: "It was removed because a court ordered it.",

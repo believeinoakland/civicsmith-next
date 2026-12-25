@@ -1,7 +1,9 @@
 // A team's whole record put back: every merged package's tables, what each package rebuilds, and the first
 // administrator let in.
 import assert from "node:assert/strict";
-import { companionOf, digestsOf, linksOf } from "@civicsmith/intake-review";
+import { archiveEntries } from "@civicsmith/intake-gathering";
+import { companionOf, digestsOf, heldDocument, linksOf } from "@civicsmith/intake-review";
+import { redactionsOf } from "@civicsmith/intake-withholding";
 import { endorseAdministrator, joinRequests } from "@civicsmith/kernel-authority";
 import { issueResetLink, resetPassword } from "@civicsmith/kernel-credentials";
 import { sha256 } from "@civicsmith/kernel-grammar";
@@ -17,6 +19,9 @@ import { filled, made, PASSWORD, WEEK, whole } from "./whole.ts";
 /** The packages that work over tables of their own once a copy is put back. */
 const REBUILDING = [
   "intake-capture",
+  "intake-captured-files",
+  "intake-gathering",
+  "intake-review",
   "kernel-record",
   "slice-bias",
   "slice-guides",
@@ -39,23 +44,32 @@ const NEVER_LEFT = [
   "head__kernel_members__invitations",
   "meaning__slice_bias__position_key",
 ];
-/** How far work on the clock had come, which begins again: a document of capture's is marked due, and what is made of it
- *  is made again. */
+/** How far work on the clock had come, which begins again: a page's plan, what is made of a document and its links are
+ *  made again, and an archive's file is given again as sound. */
 const BEGUN_AGAIN = [
-  "corpus__intake_capture__companion",
-  "corpus__intake_capture__digest",
-  "corpus__intake_capture__document",
-  "corpus__intake_capture__link",
-  "corpus__intake_capture__sweep",
+  "corpus__intake_gathering__plan",
+  "corpus__intake_gathering__sound",
+  "corpus__intake_review__companion",
+  "corpus__intake_review__derived_file",
+  "corpus__intake_review__digest",
+  "corpus__intake_review__link",
+  "corpus__intake_review__making",
   "head__slice_network__positions",
   "meaning__slice_bias__pass",
   "published__slice_publication__archiving",
 ];
-/** Capture's files, each given again to whoever judges files, under the next number and with no upload that keeps it. */
+/** The captured files, each given again to whoever judges files, and each document due again, under the next number; how
+ *  far the feeds of both were read; and the upload that kept a file, which stays behind. */
 const GIVEN_AGAIN = [
-  "corpus__intake_capture__file",
-  "corpus__intake_capture__file_given",
+  "corpus__intake_capture__due",
   "corpus__intake_capture__last_number",
+  "corpus__intake_captured_files__begun",
+  "corpus__intake_captured_files__file",
+  "corpus__intake_captured_files__given",
+  "corpus__intake_captured_files__kept",
+  "corpus__intake_captured_files__last_position",
+  "corpus__intake_gathering__kept",
+  "corpus__intake_review__kept",
 ];
 /** When a timestamp service was last asked, which the new copy asks for itself. */
 const ASKED_AGAIN = ["corpus__intake_fetch__allowance"];
@@ -77,7 +91,7 @@ export const Cases = casesObject({
       const old = await whole(s, env, "whole-old");
       assert.deepEqual(restoreUnready(old.restoring), [], "every table is read, and every derived one is rebuilt");
       assert.deepEqual(old.rebuilds.map(({ owner }) => owner.slice(owner.indexOf("/") + 1)).sort(), REBUILDING);
-      const { project, lead, page } = await filled(old);
+      const { project, lead, page, archive, copy: redacted } = await filled(old);
       const fay = await old.signedIn("fay");
       await made(old, fay, endorseAdministrator, { candidate: { member: "ann" } });
       const reads = async (w: typeof old, ctx: typeof fay) => ({
@@ -86,9 +100,16 @@ export const Cases = casesObject({
         page: value(await call(w.caller, ctx, linksOf, { document: page, after: null, limit: 9 })),
         looked: { ...value(await companionOf(w.reviewing, ctx, page as never)), made: null },
         digests: digestsOf(w.reviewing, ctx, page as never),
+        files: value(
+          await call(w.caller, ctx, archiveEntries, { document: archive, state: null, after: null, limit: 9 }),
+        ),
+        redactions: value(await call(w.caller, ctx, redactionsOf, { document: page })),
+        copy: value(await call(w.caller, ctx, heldDocument, { document: redacted })),
       });
       const before = await reads(old, fay);
       assert.equal(before.page.items.length, 1, "the page's one link is read");
+      assert.equal(before.files.counts.filed, 1, "the archive's one file is a document");
+      assert.equal(before.copy.redactedFrom, page);
       const held = holding(s);
       const copy = await taken(old as unknown as World);
       await emptied(s);

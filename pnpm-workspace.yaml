@@ -10,10 +10,13 @@ packages:
   - "tools/world-acquisition"
   - "tools/world-analysis"
   - "tools/world-capture"
+  - "tools/world-contradiction"
+  - "tools/world-following"
   - "tools/world-norms"
   - "tools/world-published"
   - "tools/world-questions"
   - "tools/world-sources"
+  - "tools/world-standing-acts"
 
 # Why each patch is made is in the CLAUDE.md of the package that holds it.
 patchedDependencies:

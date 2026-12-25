@@ -37,7 +37,6 @@
     "@civicsmith/slice-case-facts": "workspace:*",
     "@civicsmith/slice-case-judging": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
-    "@civicsmith/slice-operations": "workspace:*",
     "@civicsmith/slice-public-docket": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
     "@civicsmith/slice-publication": "workspace:*",
@@ -46,6 +45,7 @@
     "@civicsmith/tool-case-checker": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/clock": "workspace:*",
     "@civicsmith/fleet-file-scanner": "workspace:*",
     "@civicsmith/found-calc": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
@@ -61,7 +61,6 @@
     "@civicsmith/slice-citing": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
-    "@civicsmith/slice-sweeps": "workspace:*",
     "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
@@ -79,7 +78,9 @@
     "@civicsmith/world-capture": "workspace:*",
     "@civicsmith/world-norms": "workspace:*",
     "@civicsmith/world-published": "workspace:*",
+    "@civicsmith/world-questions": "workspace:*",
     "@civicsmith/world-sources": "workspace:*",
+    "@civicsmith/world-standing-acts": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",
     "typescript": "7.1.2"
