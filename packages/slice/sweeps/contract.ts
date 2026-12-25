@@ -103,6 +103,7 @@ import {
   openStandingProposals as openStandingProposalsImpl,
   proposeStanding as proposeStandingImpl,
   ratifySweep as ratifySweepImpl,
+  readSweep as readSweepImpl,
   STANDING_WORK as STANDING_WORKImpl,
   SWEEPS_PACKAGE as SWEEPS_PACKAGEImpl,
   sweepPassedOver as sweepPassedOverImpl,
@@ -413,6 +414,12 @@ export const sweeps: Op<
   "look"
 > = sweepsImpl;
 
+/** Takes a sweep's id, and answers the sweep as `sweeps` would, or `act_unknown`, alike for one not held and one the
+ *  call may not see. Admitted to a member's session and to the assistant. */
+// canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export const readSweep: Op<{ readonly sweep: string }, Sweep, ArgumentsMalformed | ActUnknown, "look"> = readSweepImpl;
+
 /** Why a link that matched was passed over, and not fetched. */
 // canon:1g9bz7 — What a sweep's run does
 export type LinkSkipped =
@@ -541,15 +548,16 @@ export type DueAct = { readonly due: Instant; readonly project: Id<string> | nul
   | { readonly of: "watch"; readonly act: WatchId; readonly address: string; readonly against: InformationId | null }
 );
 
-/** Takes a position (or `null`) and a limit, and answers what is due now, the longest due first, as the call may see it:
- *  the slate an edge writes to a file. Admitted to a member's session and to the assistant. */
+/** Takes a project (`null` for any), a position (or `null`) and a limit, and answers what is due now, the longest due
+ *  first, as the call may see it: the slate an edge writes to a file. Admitted to a member's session and to the
+ *  assistant. */
 // canon:t39epn — Due slate
 // canon:4ser98 — Unattended fetching can be paused, and the due slate exported to run by hand
 // canon:hnwasj — Pause unattended fetching and read its due slate
 export const dueSlate: Op<
-  { readonly after: string | null; readonly limit: number },
+  { readonly project: string | null; readonly after: string | null; readonly limit: number },
   OperationsPage<DueAct>,
-  ArgumentsMalformed | PositionMalformed,
+  ArgumentsMalformed | ProjectUnknown | PositionMalformed,
   "look"
 > = dueSlateImpl;
 

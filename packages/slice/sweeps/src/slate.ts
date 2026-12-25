@@ -9,11 +9,11 @@ import {
   type NotRunning,
   type OperationsPage,
   type PositionMalformed,
+  type ProjectUnknown,
   type SweepId,
   type WatchId,
 } from "@civicsmith/slice-standing-acts";
 import type { DueAct, SweepFields } from "../contract.ts";
-import { refuse } from "./outcome.ts";
 import { fieldsOf } from "./sight.ts";
 import type { SweepsState } from "./state.ts";
 
@@ -24,18 +24,18 @@ const PAUSES: readonly NotRunning[] = ["fetching_paused", "pause_unread"];
 export async function dueSlate(
   state: SweepsState,
   ctx: CallContext,
-  { after, limit }: { readonly after: string | null; readonly limit: number },
-): Promise<Outcome<OperationsPage<DueAct>, PositionMalformed>> {
+  { project, after, limit }: { readonly project: string | null; readonly after: string | null; readonly limit: number },
+): Promise<Outcome<OperationsPage<DueAct>, ProjectUnknown | PositionMalformed>> {
   const { acts } = state.given;
   const asked = {
     kinds: ["watch", "request", "sweep"],
-    project: null,
+    project,
     among: null,
     order: "turn",
     after,
     limit,
   } as const;
-  const page = actsInOrder(acts, ctx, asked, (act): DueAct | null => {
+  return actsInOrder(acts, ctx, asked, (act): DueAct | null => {
     const running = actRunning(acts, act);
     if (!running.due || running.next === null) return null;
     if (!running.runs && running.why.some((why) => !PAUSES.includes(why))) return null;
@@ -46,5 +46,4 @@ export async function dueSlate(
       return { ...common, of: "sweep", act: act.act as SweepId, fields: fieldsOf<SweepFields>(act) };
     return { ...common, of: "watch", act: act.act as WatchId, address: act.called, against: act.over };
   });
-  return page.ok ? page : refuse("position_malformed");
 }
