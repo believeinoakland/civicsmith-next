@@ -21,16 +21,17 @@
 // one supersedes the other only where the dates that their documents state of themselves put it after
 // (`substrate/time`'s `statedOrder`), whichever was declared first; for a document that states none, as the call sees
 // it, the date that a member gave it with that declaration (`SourceDate`) stands in its place. Where these don't settle
-// it, neither supersedes the other. Only of two readings of one capture at one extent, as when a column's type is corrected, does the one declared
-// later supersede. A table read from several files under one vintage key and period supersedes by any one of them, and is
+// it, neither supersedes the other. Only of two readings of one capture at one extent, as when a column's type is
+// corrected, does the one declared later supersede. A table read from several files under one vintage key and period supersedes by any one of them, and is
 // superseded only by what is later than every one, so no two ever supersede each other there. It is worked out at each
 // read, from the dates as they stand then, and from the declarations and dates that the call may see.
 //
 // Rule: what is said of a table's data. A member says, as a table is declared or later (`stateTableData`), how settled
 // its source calls the data, of which period its rows are, and the date of a source that states none. None of them is
 // part of what the table is, so its key stays as it is; each that nobody said, and no cell tells, is undetermined, and
-// nothing is refused or waits for it. Each is said of one declaration, and seen with it; a standing is seen besides only by who sees the
-// document of the passage that says it, and any other is told the last one they may see. What was said before is kept.
+// nothing is refused or waits for it. Each is said of one declaration, and seen with it; a standing is seen besides only
+// by who sees the document of the passage that says it, and any other is told the last one they may see. What was said
+// before is kept.
 
 import type { FieldType, FigureStanding, PeriodOver } from "@civicsmith/found-calc";
 import type { CivilPeriod, DateTime, Validity } from "@civicsmith/found-civil-time";
