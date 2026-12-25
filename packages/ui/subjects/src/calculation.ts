@@ -36,7 +36,19 @@ import {
 } from "@civicsmith/ui-shell";
 import { dataOn } from "./calculation-data.ts";
 import { askDraw, askDrawsFrom, askSamples, cellSaid, drawsListed } from "./calculation-draw.ts";
-import { aCheck, aNote, aTable, aWorkbook, DAYS_FIELD, type From, tieAnInput, workOut } from "./calculation-forms.ts";
+import { askLabels, chosenInLine, figureSaid, figuresShown, overSaid } from "./calculation-figures.ts";
+import {
+  aCheck,
+  aNote,
+  askSuggested,
+  askTrial,
+  aTable,
+  aWorkbook,
+  DAYS_FIELD,
+  type From,
+  tieAnInput,
+  workOut,
+} from "./calculation-forms.ts";
 import {
   type Acceptance,
   BEGUN,
@@ -71,6 +83,7 @@ import {
   vintageOf,
 } from "./calculation-tables.ts";
 import { lookForSource } from "./choosing.ts";
+import type { FactLabels } from "./money-page.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -163,6 +176,15 @@ function againstTarget({ target }: Calculation): ViewPart {
   );
 }
 
+/** What the money figures behind the result are called, once that is read. */
+function labelsRead({ readings }: CalculationView): Reading<FactLabels> {
+  const rests = atTimes(readings.rests);
+  return rests?.is === "read"
+    ? only(rests.value.more[LABELS_READ], (one) => ("labels" in one ? one.labels : null))
+    : { is: "waiting" };
+}
+const LABELS_READ = "labels";
+
 /** How it was worked out: each step, what went in and how good each is, and where it stands. */
 function method(view: CalculationView, given: Calculation, names: Names, from: From): View {
   const { results, methodNote, inputs, grade, accepted, passagesUndetermined } = given;
@@ -202,6 +224,7 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
             ),
           ),
       methodNote === null ? null : written(methodNote),
+      figuresShown(given, names, labelsRead(view)),
       subsection(
         "screen.calculation.inputs",
         layout(
@@ -215,7 +238,10 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
               words:
                 inputs.length === 1 ? inputSaid(input, names) : inLine(called(input.name), inputSaid(input, names)),
               end: how === undefined ? null : gradeOf(how.grade),
-              beneath: how === undefined ? null : said(codeWord("analysis", how.why)),
+              beneath: [
+                how === undefined ? null : said(codeWord("analysis", how.why)),
+                "figure" in input.ref ? figureSaid(input.ref.says) : null,
+              ],
             });
           }),
         ),
@@ -235,7 +261,7 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
         opens(view, "table", "screen.calculation.declare-table"),
         accepting(view, given),
       ),
-      formsOn(view, from),
+      formsOn(view, from, names),
     ),
   );
 }
@@ -295,24 +321,48 @@ const ofIts = (output: Parameters<typeof partsOfStep>[0]): ViewPart => {
   const parts = partsOfStep(output);
   return parts === null ? null : partsSaid(parts);
 };
+type Steps = NonNullable<Calculation["recipe"]>["steps"];
+/** A field of what a step reads. What a grouping measured goes by the column it measured, never by the grammar's name. */
+// canon:07x2fv — The member works it out, with the method shown and the share with its denominator
+function fieldSaid(steps: Steps, from: string, name: string): View {
+  const read = steps.find(({ as }) => as === from);
+  if (read?.op === "select" || read?.op === "span" || read?.op === "sort") return fieldSaid(steps, read.from, name);
+  if (read?.op !== "group" || read.measure.op !== name) return called(name);
+  return read.measure.op === "count"
+    ? said(codeWord("calc", "count"))
+    : fieldSaid(steps, read.from, read.measure.field);
+}
 /** What a step asked of a row, as its recipe has it. */
 const conditionsOf = ({ recipe }: Calculation, step: string): readonly ViewPart[] => {
-  const one = recipe?.steps.find(({ as }) => as === step);
+  const steps = recipe?.steps ?? [];
+  const one = steps.find(({ as }) => as === step);
   if (one?.op === "select")
     return one.where.map(({ field: name, test, value }) =>
       inLine(
-        name === DAYS_FIELD ? said("screen.calculation.days-between") : called(name),
+        name === DAYS_FIELD ? said("screen.calculation.days-between") : fieldSaid(steps, one.from, name),
         said(`screen.calculation.test-${test}`),
         called(Array.isArray(value) ? value.join(" – ") : String(value)),
       ),
     );
   if (one?.op === "span") return [inLine(called(one.start), called(one.end), said(codeWord("calc", one.unit)))];
-  return one?.op === "sum" ? [called(one.field)] : [];
+  if (one?.op === "group")
+    return [
+      inLine(
+        one.measure.op === "count" ? null : fieldSaid(steps, one.from, one.measure.field),
+        said(codeWord("calc", one.measure.op)),
+        together(
+          said("screen.calculation.group-by"),
+          gapless,
+          inLine(one.over === undefined ? null : overSaid(one.over), ...one.by.map((name) => called(name))),
+        ),
+      ),
+    ];
+  return one?.op === "sum" ? [fieldSaid(steps, one.from, one.field)] : [];
 };
 
-const formsOn = (view: CalculationView, from: From | null): ViewPart => {
+const formsOn = (view: CalculationView, from: From | null, names?: Names): ViewPart => {
   const { form } = view.memory;
-  if (form === "work") return section("screen.calculation.work", workOut(view, from));
+  if (form === "work") return section("screen.calculation.work", workOut(view, from, names));
   if (form === "table") return section("screen.calculation.declare-table", aTable(view));
   return form === "workbook" ? section("screen.calculation.add-workbook", aWorkbook(view)) : null;
 };
@@ -555,7 +605,7 @@ const overThis = ({ readings, memory, remember }: CalculationView): View =>
                 mark: withIcon("finding"),
                 words: strong(link(calculationAt(one.id), written(one.question))),
                 end: resultSaid(one),
-                beneath: doubtOf(one),
+                beneath: [doubtOf(one), chosenInLine(one)],
               }),
             ),
           ),
@@ -683,7 +733,9 @@ const askSpot = (draw: string): Ask<SpotRead> => look(OPS.spotCheck, { draw, con
 const askRests = (calculation: string, { draw, turnedThings, turnedDraws }: Memory) =>
   bundled<Calculation, Record<string, Rested>>(look(OPS.readCalculation, { calculation }), (is) => {
     const rested = draw === null ? drawIn(is) : null;
+    const labels = askLabels(is.results);
     return Object.fromEntries<Ask<Rested>>([
+      ...(labels === null ? [] : [[LABELS_READ, taken(labels, (one): Rested => ({ labels: one }))] as const]),
       ...(rested === null
         ? []
         : ([
@@ -712,6 +764,7 @@ export const calculation: Screen<Reads, Memory> = {
     const document = (form === "workbook" ? source.workbook : source.table).chosen?.passage.document ?? null;
     const input = of.of === "table" || of.of === "draw" ? of.id : null;
     const sample = of.of === "draw" ? of.id : draw;
+    const [suggested, trial] = [askSuggested(of), askTrial(memory)];
     return {
       ...(of.of === "calculation" && {
         read: named(look(OPS.readCalculation, { calculation: of.id }), ({ inputs }) => ({
@@ -751,6 +804,10 @@ export const calculation: Screen<Reads, Memory> = {
         form === "data" ||
         of.of === "trail") && {
         zone: placeZone(now),
+      }),
+      ...((form === "work" || of.of === "trail") && {
+        ...(suggested !== null && { suggested }),
+        ...(trial !== null && { trial }),
       }),
       ...(document !== null && { chosen: look(OPS.heldDocument, { document }) }),
       ...Object.fromEntries(

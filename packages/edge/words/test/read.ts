@@ -200,6 +200,7 @@ export const READ_AS: Readonly<
     refusal: ["ChangedFirst", "NothingThere"],
   },
   "slice/case-facts": {
+    "money-sums": ["FigureLeftOutWhy"],
     redaction: ["LeftOutOfCopy"],
   },
   "slice/content": {

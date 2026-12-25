@@ -1677,6 +1677,12 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **810** [What a member sees and chooses of a figure's standing and states](rulings/810.md). 25 December, a session, under Bob's delegation; how a fiscal year is asked for is a flaw to mend
 - **811** [How a choice reaches a contract's money, and a table's standing its facts](rulings/811.md). 25 December, a session, under Bob's delegation
 - **812** [How the question family does what its contracts say](rulings/812.md). 25 December, a session, under Bob's delegation
+- **813** [The later states of a list of documents are read together, each document once](rulings/813.md). 25 December, a session, under Bob's delegation
+- **814** [Which documents stand behind a calculation, and how a norm stands where no call asks](rulings/814.md). 25 December, a session, under Bob's delegation
+- **815** [What the marks of what a held case rests on tell](rulings/815.md). 25 December, a session, under Bob's delegation
+- **816** [Which figures a calculation counts, and how it says so](rulings/816.md). 25 December, a session, under Bob's delegation
+- **817** [How a member chooses a calculation's figures, and what a published case tells of them](rulings/817.md). 25 December, a session, under Bob's delegation
+- **818** [What a figure of harm or of success rests on](rulings/818.md). 25 December, a session, under Bob's delegation; on paper
 
 ### Leaning, not yet firm
 

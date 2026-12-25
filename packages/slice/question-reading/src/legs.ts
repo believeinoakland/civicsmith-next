@@ -28,6 +28,12 @@ export type LegRead = {
   readonly conditions: readonly Raised[];
 };
 
+/** What of a leg read is enough to tell what it comes from. */
+export type LegTraced = Pick<LegRead, "held"> & {
+  readonly earns: Pick<Earns, "now" | "rows" | "startedBy">;
+  readonly facts: Pick<LegFacts, "inherits">;
+};
+
 /** Reads a leg: what it earns, what became of what it names, and so the facts it is graded by. */
 export async function readLeg(look: Look, held: HeldLeg, about: readonly Subject[], asked: For): Promise<LegRead> {
   const earns = await earnsOf(look, held.target, about);
@@ -119,7 +125,7 @@ function ownBounds(held: HeldLeg, earns: Earns, counts: ReturnType<typeof weight
 }
 
 // canon:656z9m — A finding that rests on another finding or a published case inherits that strength as one leg
-function inheritsFrom(now: Now): LegFacts["inherits"] {
+export function inheritsFrom(now: Now): LegFacts["inherits"] {
   switch (now.kind) {
     case "inquiry":
       return now.question === null ? { from: "unread" } : { from: "finding", finding: now.question.id };

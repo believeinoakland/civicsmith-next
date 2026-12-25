@@ -1387,6 +1387,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       sources,
       publication,
       entities,
+      organisations,
       norms,
       obligations,
       analysis,

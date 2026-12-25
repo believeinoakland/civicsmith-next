@@ -173,6 +173,8 @@ type Owned = Pick<
     | "recomputeWorkbook"
     | "recordMethodNote"
     | "recordSecondCheck"
+    | "suggestResolution"
+    | "trialEvaluation"
     | "unbindWorkbookInput"
   > &
   Pick<typeof content, "myObservations" | "recordObservation"> &
@@ -328,9 +330,11 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   stillStanding: opRef("still_standing"),
   structureAt: opRef("structure_at"),
   subjectsNamed: opRef("subjects_named"),
+  suggestResolution: opRef("suggest_resolution"),
   tablesHeld: opRef("tables_held"),
   testify: opRef("testify_resolution"),
   timeline: opRef("timeline"),
+  trialEvaluation: opRef("trial_evaluation"),
   unbindWorkbookInput: opRef("unbind_workbook_input"),
   versionsOf: opRef("norm_versions_of"),
   withdrawAlias: opRef("withdraw_alias"),

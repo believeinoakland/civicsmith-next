@@ -94,6 +94,7 @@ import type {
   EvidenceRefused,
   FigureFrom,
   FigureRead,
+  FigureRefused,
   NothingThere,
   PositionMalformed,
   Stirred,
@@ -107,9 +108,7 @@ import type { DemandKindReader, ProjectStances, WordsGone } from "@civicsmith/sl
 import type { CaseUnknown, EditionRef, EditionUnknown } from "@civicsmith/slice-public-docket";
 import type { Publication } from "@civicsmith/slice-publication";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
-import type { Analysis, CalculationUnknown } from "@civicsmith/substrate-analysis";
 import type { Entities } from "@civicsmith/substrate-entities";
-import type { FactUnknown, Money } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { EventId, EventUnknown, Time } from "@civicsmith/substrate-time";
@@ -160,8 +159,6 @@ export type SuccessRecordsStart = {
   readonly bindings: NormBindings;
   readonly time: Time;
   readonly entities: Entities;
-  readonly analysis: Analysis;
-  readonly money: Money;
   readonly contribute: ContributeReader;
   readonly demandKinds: DemandKindReader;
   readonly jurisdiction: () => Jurisdiction;
@@ -248,10 +245,12 @@ export type OwnActsUnreadable = "own_acts_unreadable";
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type SuccessUnknown = "success_unknown";
 /** A success record as it is read. A sequence says that it is no cause. The matter is `null` where the call may not see
- *  it. `stirred` says what moved since the record was made: a question it is shown by was reopened or has another
- *  answer, a calculation has a changed input, or the record flagged something it cites, which another in its place
- *  clears. Whether a piece still stands in a newer copy is asked where the piece is read. */
+ *  it. Each figure tells what stands behind a calculation's result, or how settled a fact about money is and whether
+ *  another state of it is held (`FigureRead`). `stirred` says what moved since the record was made: a question it is
+ *  shown by was reopened or has another answer, a figure moved (`figureNow`), or the record flagged something it cites,
+ *  which another in its place clears. Whether a piece still stands in a newer copy is asked where the piece is read. */
 // canon:fnwdmj — Success record
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 export type SuccessShown = {
@@ -289,8 +288,7 @@ export declare const recordSuccess: Op<
   | DeterminationUnknown
   | EventUnknown
   | EvidenceRefused
-  | CalculationUnknown
-  | FactUnknown
+  | FigureRefused
   | DayMalformed
   | SuccessUnshown
   | CauseOwnActOnly
