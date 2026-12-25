@@ -22,13 +22,13 @@ What passes upward is one slot more: `slice/import` is told of each change benea
 On paper, for the units that write the code to make true. The notices are closed by the pull request named with each, not by this one.
 
 - `slice/import`, "Which case, team and edition a document came with, asked by the document" (p11-ui-document): `editionsOfDocument` of `slice/import`, under the caller's sight, with who accepted.
-- `slice/import`, `slice/public-read`, "telling whoever would build on an edition what was taken from it" (`w5-publication-contracts.md`, `9gnsh8`), import's part: `PublisherStanding.taken` (`TakenFromEdition`), shown with every edition listed. It holds what entries deleted, with the reason, and what orders withhold, as the publisher's pages list it, so a member is told though nobody watches the docket. A withdrawal, or a deletion whole, that the pages alone list is told likewise (`PublisherStanding.listed`). Such a page is unsigned and moves nothing, and each place says so: `move` is `null`, `listed` stands apart from `withdrawn` and `deleted`, and `MaterialTaken` says whether an entry or the listing shows it, on findings and on what a case of this team's takes. `acceptImported` judges by `seen`, which what the pages newly say, and a key that stands otherwise, make stale (`publisher_read`), so they are told before they accept, and once.
+- `slice/import`, `slice/public-read`, "telling whoever would build on an edition what was taken from it" (`w5-publication-contracts.md`, `9gnsh8`), import's part: `PublisherStanding.taken` (`TakenFromEdition`), shown with every edition listed. It holds what entries deleted, with the reason, as the publisher's pages list it, so a member is told though nobody watches the docket. A withdrawal that the pages alone list is told likewise (`PublisherStanding.listed`). Such a page is unsigned and moves nothing, and each place says so: `move` is `null`, `listed` stands apart from `withdrawn`, and `MaterialTaken` says whether an entry or the listing shows it, on findings and on what a case of this team's takes. `acceptImported` judges by `seen`, which what the pages newly say, and a key that stands otherwise, make stale (`publisher_read`), so they are told before they accept, and once.
 - `PublisherMove`, `PublisherStanding` (`ruling-606.md`; notices `nwyam7e8z`, `nz2svs4qt`; `693q64`): a document deleted from an edition that stands is a move of its own (`document_deleted`), of one edition or all through a number, and marks none as deleted. What follows of it:
   - A finding that rested on the document says so (`ImportedFinding.taken`, `AcceptedWorkFacts.taken`), and `Weighed` and `readRerun` say how the edition stands with its publisher. Its mark, strength and acceptance change in nothing: the check is of the copy held here, which loses nothing.
-  - An edition brought in since lacks the document (`NotCome`, `deleted_there`), which is a gap of its findings. An edition its publisher deleted whole ends its bringing in by the same code, no longer by `not_published_there`.
-  - It is raised on acceptances and told by the feed to the members whose work rests on the edition, as for a withdrawal: the recommendation of `qd8st048v`, taken while Bob is away (item 494) though that question says the other option holds meanwhile, and asked of him as `qb8436jb9`. If he takes the second option, `acceptancesRaised` and `importChangesAfter` leave it out, and nothing else changes. It sets off no cascade, since the edition stands, as `slice/question-keeping` has it of this team's own.
-  - *Decided:* that an order withholds a document at the publisher's is told where the edition is shown, and raises nothing: `pvj60k` names the entries that reach people's work, and an order may end. Asked in `qb8436jb9` too; if he wants it told, the same two lists take it in.
-- The two new kinds of entry, `document_deletion` and `response_withdrawn`: `DocketEntryCode` has them by its type, `AcceptanceRaisedCode` has `document_deleted_by_publisher`.
+  - An edition brought in since lacks the document (`NotCome`, `deleted_there`), which is a gap of its findings.
+  - It raises nothing and isn't in `importChangesAfter`: only a new edition or a withdrawal reaches the work that rests on an edition (`pvj60k`, which stands as worded, [727](../../../../harvest/rulings/727.md), [734](../../../../harvest/rulings/734.md)). Who watches the docket is told of the entry, and who opens the edition or would accept it reads it there (`9gnsh8`). It sets off no cascade, since the edition stands.
+  - Nothing is written for a court's order at a publisher's, nor for an edition deleted whole: neither exists any longer ([727](../../../../harvest/rulings/727.md), [734](../../../../harvest/rulings/734.md)).
+- The two new kinds of entry, `document_deletion` and `response_withdrawn`: `DocketEntryCode` has them by its type; no code of `AcceptanceRaisedCode` tells of one.
 - `slice/determinations` C3 (`determinations-build.md`): `movesOf` of `slice/import`, which waits for nothing.
 - `AcceptedWorkFacts` and `acceptedFindings`, as `w8-inquiry-contracts.md` takes them: `reading: QuestionReading` in import's start, for `registerAcceptedFindings`; `restingOn` by its op, no handle. The words of a flag are what a case prints, and `Flag` says so. `slice/understanding` reads the cause `flagged` from the flags of `importedEdition` and `importedFindings`, each with `cleared`, once the feed tells of the edition.
 - `acts: StandingActs` (`w7-operations-contracts.md`): in the start of `slice/import-arrivals` alone, for the pause.
@@ -43,7 +43,7 @@ On paper, for the units that write the code to make true. The notices are closed
   - a document that was filed already went alone, by withholding's feed. One that waits, is held back or came altered now goes in the same way, by `expungeImported` at `document`.
 
   The four grounds stay (`9vk4q9`): the two of `693q64` are for what this team published itself. `ImportedMaterial` says of each document on what ground, when and by whom, and the history has a line of the act for each edition; the check and the gaps say only that the file was removed here. Who removed one where it was filed is withholding's to tell.
-- *Not touched: an edition whose own signed text holds the words.* It goes whole, as before, and waits for `q9v5vr4zg`, which is asked of the team's own published cases. If Bob's answer is to hold for an imported edition too, `at: "edition"` and `removeEdition` change with it. A table of a document given to a calculation is no document either, and goes with the edition alone.
+- *An edition whose own signed text holds the words* goes whole from this team's record, as before. A table of a document given to a calculation is no document either, and goes with the edition alone.
 - Expunging: three acts, `expungeImported`, `expungeDocketEntry` and `expungeAppliedWords`, each with its feed and `over`.
 - What no design named, and the papers mend:
   - The hold on expunging a project's applied statement is asked of that project, no longer of the whole team: `5qbxm3` stops the confidential ground only where a hold covers the material.
@@ -67,12 +67,12 @@ On paper, for the units that write the code to make true. The notices are closed
 
   No world of another package starts `slice/import`.
 - `app/plane`: `startImportKeeping`, `startImport`, `startImportLens`, `startImportArrivals`, in that order; the files of imported cases to the first; `held` and `writing` to `import` and `import-arrivals`, `held` to `import-lens`, `within` of `startImport` to the two above; `IMPORT_ITEMS` bound for `IMPORT_ARRIVALS_PACKAGE`; `subjectNamed` to the lens; `importsStandingBehind(arrivals)` among the readers of what a watch's member leaves; `importsResting(held)` of `import-keeping` under `IMPORT_KEEPING_PACKAGE`; no `scheduler` to `import` and no `record` to `import-arrivals`; four packages and readings in the lists of `src/own.ts`. No reader given beneath changes: `importsResting` to `intake/withholding`, and the reader of accepted findings, which `startImport` registers itself.
-- `edge/words`: three new acts, `editions_of_document`, `expunge_docket_entry`, `expunge_applied_words`; the place `document` of `expungeImported` and of the history, and what is said of one `removed`, with its ground; the codes `deleted_there`, `document_deleted_by_publisher`, `document_deleted`, the entries' two new kinds, and what is said of `taken` and of `listed`, by which of the two it is shown; the acts and codes of each piece under its own package. `publisher_read` needs no words: no member is told it.
+- `edge/words`: three new acts, `editions_of_document`, `expunge_docket_entry`, `expunge_applied_words`; the place `document` of `expungeImported` and of the history, and what is said of one `removed`, with its ground; the codes `deleted_there`, `document_deleted`, the entries' two new kinds, and what is said of `taken` and of `listed`, by which of the two it is shown; the acts and codes of each piece under its own package. `publisher_read` needs no words: no member is told it.
 - `ui/document`: names the team, the edition and who accepted it, from `editionsOfDocument`. When next opened.
 - `slice/public-read`: `CasePage` gives which files were deleted and by which entry (`CaseFile.deleted`), as `w5-publication-contracts.md` has it, from which `deleted_there` comes.
 - `slice/determinations`, contract alone: `movesOf` for what moved since a determination.
 - `slice/litigation-holds` (`slice/action` today), by the root: three feeds in place of one, `importsExpungedUnderHold`, `entriesExpungedUnderHold`, `appliedExpungedUnderHold`. The last may name a project, so what it tells goes to those who may see the project.
-- `slice/understanding`, then `slice/reevaluation`: the comments on `importChangesAfter` and `ACCEPTANCE_RAISED` name `slice/understanding`; wave 11 names `slice/reevaluation` there. A move `document_deleted` is told as a withdrawal is.
+- `slice/understanding`, then `slice/reevaluation`: the comments on `importChangesAfter` and `ACCEPTANCE_RAISED` name `slice/understanding`; wave 11 names `slice/reevaluation` there. A move `document_deleted` is told to nobody by them.
 - **The plan of the splits, for the coordinator:**
   - `splits/ORDER.md`, the row of wave 9: **M** `import-keeping` with `import`, then `import-lens` and `import-arrivals`; one piece more; "Contract first": "all of `import-keeping`"; no job for users. "Canon entries": one new, for `import-keeping`. "How a split goes", point 4: "In that of `import`, `import-keeping` lands first, in one pull request with what `slice/import` then no longer keeps."
   - `splits/README.md`, the row of import: `import-keeping` 82 (84 bound), `import` 55 (57), `import-arrivals` 47 (49), `import-lens` 26 (27), measured on the contracts.
@@ -107,7 +107,7 @@ For whoever moves the code, by piece. The code stands in `packages/slice/import/
   - Its own scheduler hold arms `import-bring` and `import-dockets` alone, so `completeWith`, `stopBringing` and `checkAgain` call `armImportsHeld` too.
   - `expungeDocketEntry` answers `nothing_there` where neither it nor `forgetMove` finds anything.
   - A file its store answers as gone (`case_file_gone`) is one that was expunged meanwhile (`removed_here`).
-  - A file its publisher deleted is asked for nowhere by itself, as one an order withholds isn't (`withheldFrom`).
+  - A file its publisher deleted is asked for nowhere by itself.
   - It registers the kind `import` with provenance, which the receipts that `import-keeping` files name.
 - `slice/import-lens`, from `weighing` and `rerunning`: reads by `editionInHand`, `findingsInHand` and `editionPage` within its transaction and by `documentInHand` before it. `expungeAppliedWords` asks the hold of the application's project, or of the whole store for one of the team's.
 - Every expunging asks for the password (`asksPassword`, items 462 and 463): all three.
@@ -120,7 +120,7 @@ For whoever moves the code, by piece. The code stands in `packages/slice/import/
 2. *`slice/import-lens`,* with `slice/import`, `app/plane` and `edge/words`: four. Its items leave import, which gets `ImportHold` and `registerWrittenOn`.
 3. *`slice/import-arrivals`,* with the same three: four. Its items leave import, which gets `registerCaseWatched`, `noteAct` and `acceptancesRaised`. It may go before the second; then it brings `ImportHold`.
 
-- **Asked of Bob:** `qb8436jb9` on `pvj60k`: that members whose work rests on an edition are told of a document deleted from it (which `qd8st048v`, still open, asks and recommends), and not of one that an order only withholds.
+- **Settled:** members whose work rests on an edition aren't told of a document deleted from it ([727](../../../../harvest/rulings/727.md), [734](../../../../harvest/rulings/734.md)).
 
 ## For the canon
 
@@ -135,7 +135,7 @@ By the architecture role, once this has merged and before a piece lands.
   - `slice/import`: `ctgmk2`, `pvj60k`, `c0y74n`, `f5vcfd`, `t036mr`, `962bct`, `e7763z`, `nzqapm`, `renb8p`, `hps4gm`; and `6vd4ys` of `5mwm51`.
   - `slice/import-arrivals`: `ctgmk2`, `72gswq`, `d9hd76`, `pvj60k`, `nzqapm`, `5mwm51`; and `4k6wt1` of `f5vcfd`.
   - `slice/import-lens`: `p8cfbw`, `962bct`, `y1wem8`, `jkcfra`, `qgyxh3`; and `zp4ajy`, which no contract cites, and which is its rerun and its weighing by the open checker.
-- `pvj60k` waits for `qd8st048v` and `qb8436jb9`. `mtb4xp`, `7jqj2r`, `9gnsh8`, `693q64`, `2tmbhk`, `d5kpaf`, `5qbxm3` and `j69h1r` hold as they are.
+- `pvj60k` stands as worded. `7jqj2r`, `9gnsh8`, `693q64`, `2tmbhk`, `d5kpaf`, `5qbxm3` and `j69h1r` hold as they are.
 
 ## Must act
 

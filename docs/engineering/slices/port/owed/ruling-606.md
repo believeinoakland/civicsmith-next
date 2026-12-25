@@ -4,7 +4,7 @@ Item [606](../../../../harvest/rulings/606.md), folded in the canon (`c0mgmem2q`
 
 **The rule in short.** Two grounds destroy one document of an edition: an order that requires it, and that it is unlawful to possess. The edition stays, says what was done and why, and keeps its number, its fingerprint, its fingerprint for that document, and its conclusions. A whole edition is deleted on one ground alone: an order that names the whole edition and requires its deletion. The captured copy of a docket entry goes as today.
 
-**Open with Bob (`q9v5vr4zg`):** what must be destroyed and stands in the edition's own signed words. Until he answers, words that an order names are withheld and nothing more. Whoever writes the contracts below looks for his answer first.
+**Taken back in part** ([727](../../../../harvest/rulings/727.md), [731](../../../../harvest/rulings/731.md), [734](../../../../harvest/rulings/734.md)): a court's order is no ground any more, no edition is deleted whole, and an edition's own signed words are never touched. What this page asks of an order, or of a whole edition, holds no longer; [`court-orders.md`](court-orders.md) says what comes out. A document that is unlawful to possess stays as it is built until Bob answers `qr37stc50`.
 
 ## Owed by others
 

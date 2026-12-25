@@ -32,7 +32,7 @@
 // caller needs to mend what they sent: which place given is at fault, from 0 (`place`), and of a text over its limit
 // its `size` and the `bound`; and it passes on what a package beneath told as it refused, the bound a passage lies
 // `outside` among it. It tells only what the caller sent or may see. A fault, a want or a notice that would tell of a
-// person, a source, a tie or a court order is told to owners alone, and none says who a source or an unnamed member is,
+// person, a source or a tie is told to owners alone, and none says who a source or an unnamed member is,
 // why a timestamp may not be shown, or that a member has left.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
@@ -326,12 +326,11 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
  *  withdrawal that waits, that one waits is all that is said, and never at which document, though the owner may see it.
  *
  *  `not_publishable` is that the published record would refuse the case as it stands (`foreseeEdition` of
- *  `slice/publication`), by its own reason `why`, and, where a docket entry stands in the way, which (`order`): a
- *  document or words that a court order names, or a document that was deleted as unlawful to hold and that no owner let
- *  in again. Each is told whichever edition it is, since a next edition is judged by its documents and never by what an
- *  earlier one was allowed. Where the reason lies behind a document, in the archive it was cut from or the file its row
- *  came from, the document is named and not what is behind it. It is told to owners alone. The finding does without the
- *  document, or an owner acts on the entry in the docket.
+ *  `slice/publication`), by its own reason `why`, and, where a docket entry stands in the way, which: a document that
+ *  was deleted as unlawful to hold and that no owner let in again. Each is told whichever edition it is, since a next
+ *  edition is judged by its documents and never by what an earlier one was allowed. Where the reason lies behind a
+ *  document, in the archive it was cut from or the file its row came from, the document is named and not what is behind
+ *  it. It is told to owners alone. The finding does without the document, or an owner acts on the entry in the docket.
  *
  *  What is to be done of each thing that tells the hour (`HourToldBy`):
  *  - `timestamp`, `archived_copy`: it is left out (`leaveOutOfCase` of `slice/case-evidence`), or the finding does
@@ -353,9 +352,7 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
-// canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export type CaseFault = { readonly told: MissingToldTo } & (
   | ({ readonly check: "withdrawal_waiting"; readonly name: null; readonly hour: null } & {
       readonly [Place in keyof FaultPlace]: null;
@@ -492,11 +489,11 @@ export type CaseWant = {
 
 /** Why a check would no longer hold: what moved. `edition_overtaken` is that another edition of the case was published
  *  since, another edition it states moved on, or another case published a version of a finding it states;
- *  `order_moved`, that a court order on what it states or brings began or ended, or something it brings was deleted for
- *  cause, which says nothing of an edition. `check_fails` is a check with no cause of its own here, or one whose cause
- *  is told to owners alone: a person named without a basis or on another than was recorded, a tie, evidence that is not
- *  independent, or that this version of the program holds the text of a case to another form than the one it was
- *  prepared in. `checkCase` of `slice/case-preparation` tells an owner which. */
+ *  `material_deleted`, that something it brings was deleted for cause, which says nothing of an edition. `check_fails`
+ *  is a check with no cause of its own here, or one whose cause is told to owners alone: a person named without a basis
+ *  or on another than was recorded, a tie, evidence that is not independent, or that this version of the program holds
+ *  the text of a case to another form than the one it was prepared in. `checkCase` of `slice/case-preparation` tells an
+ *  owner which. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
@@ -543,7 +540,7 @@ export type MovedCause =
   // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
   | "determination_changed"
   | "edition_overtaken"
-  | "order_moved"
+  | "material_deleted"
   | "check_fails";
 
 /** What tells that something a check covers moved.
@@ -647,7 +644,7 @@ export declare const CHECKED: EachOnce<{
   readonly home_detail_told: CheckedLine<[], ["check_fails"], ["pinned"], "now", false>;
   readonly unpublished_reference: CheckedLine<[], ["check_fails"], ["published"]>;
   readonly independence_misstated: CheckedLine<[], ["check_fails"], ["questions", "sources", "pinned"], "now", false>;
-  readonly edition_misstated: CheckedLine<[], ["edition_overtaken", "order_moved"], ["published"]>;
+  readonly edition_misstated: CheckedLine<[], ["edition_overtaken"], ["published"]>;
   readonly tie_undisclosed: CheckedLine<[], ["check_fails"], ["pinned"]>;
   readonly standard_misstated: CheckedLine<[], ["standard_changed"], ["norms"]>;
   readonly stake_misstated: CheckedLine<[], ["stake_changed"], ["now"]>;
@@ -662,7 +659,7 @@ export declare const CHECKED: EachOnce<{
   readonly framing_carried: CheckedLine<["factual_only"], [], [], "prepared", false>;
   readonly not_publishable: CheckedLine<
     [],
-    ["order_moved", "edition_overtaken", "preparer_changed", "material_removed", "check_fails"],
+    ["material_deleted", "edition_overtaken", "preparer_changed", "material_removed", "check_fails"],
     ["published", "now"]
   >;
   readonly material_not_presentable: CheckedLine<
@@ -690,12 +687,11 @@ export declare const CHECKED: EachOnce<{
 export declare const FORESEEN_VOIDS: {
   readonly [R in EditionRefusal]: R extends
     | "edition_held"
-    | "edition_deleted"
     | "edition_stale"
     | "finding_edition_differs"
     ? "edition_overtaken"
-    : R extends "material_under_order" | "words_under_order" | "material_unlawful"
-      ? "order_moved"
+    : R extends "material_unlawful"
+      ? "material_deleted"
       : R extends "signer_not_owner"
         ? "preparer_changed"
         : R extends "bytes_unknown"
@@ -792,8 +788,8 @@ export type CaseNotice =
       readonly shown: ShownGenuine;
       readonly by: Actor;
     }
-  /** Something was taken for cause from the last edition of this case, which stands: a document destroyed, or something
-   *  a court order withholds; by which entries. This edition is judged by its own documents (`not_publishable`). */
+  /** Something was taken for cause from the last edition of this case, which stands: a document destroyed as
+   *  unlawful to hold; by which entries. This edition is judged by its own documents (`not_publishable`). */
   // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
   | { readonly notice: "taken_from_the_last"; readonly at: EditionRef; readonly by: AsData<RemovedFrom["by"]> }
   /** A document was fetched signed in, so it may hold a key to that member's session. */
@@ -1057,8 +1053,8 @@ export type CaseJudged = {
  *  now or as of when it was prepared, as the table has it.
  *
  *  It asks the published record what it would refuse (`foreseeEdition` of `slice/publication`) and gives each as
- *  `not_publishable`; but for a new case that it has no id yet. That takes a text; an order or a deletion waits for
- *  none: `orderOver` and `unlawfulOver` of `slice/public-docket` are asked of all that a case reaches, what it states
+ *  `not_publishable`; but for a new case that it has no id yet. That takes a text; a deletion waits for none:
+ *  `unlawfulOver` of `slice/public-docket` is asked of all that a case reaches, what it states
  *  and the archive or file behind it, and each is told once. A check that throws, or whose thing can't be read, is that
  *  check's fault or want, never passed over. Of a case composed that something wanted leaves without a document, it
  *  judges the parts that could be stated. It writes nothing and waits; `slice/case-preparation` therefore asks
@@ -1066,7 +1062,6 @@ export type CaseJudged = {
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
 // canon:8ghvb1 — Undetermined is a first-class answer
-// canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
 export declare const judgeCase: (
   checking: Checking,
   ctx: CallContext,
@@ -1123,7 +1118,6 @@ export declare const whatMoved: (checking: Checking, of: CaseKept, after: MovedM
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-// canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
 export declare const judgeCaseNow: (
   checking: Checking,
   ctx: CallContext,

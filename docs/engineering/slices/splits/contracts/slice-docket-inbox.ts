@@ -237,7 +237,6 @@ export type ResponseTold = "subject_is_listed" | "withdrawal_is_told" | "stays_l
  *  before they give it: `docketDoor` tells a sender so, and a member who files a response for somebody learns it here,
  *  so as to tell them. Admitted to a member's session and to the assistant. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:qvby4n — Whoever sends a response is told first that it will be listed, and that taking it back is told of too
 export declare const subjectsOf: Op<
   { readonly case: string; readonly edition: number },
@@ -259,9 +258,8 @@ export type StandingGiven = {
   readonly ended: { readonly by: number; readonly day: EntryDay } | null;
 };
 
-/** Takes a case, a position (or `null`) and a limit, and answers the standing given on its docket, oldest first, save
- *  what an entry that a court order withholds gave; what one it withholds ended is ended (`endOfGrant` of
- *  `slice/public-docket`). */
+/** Takes a case, a position (or `null`) and a limit, and answers the standing given on its docket, oldest first
+ *  (`endOfGrant` of `slice/public-docket`). */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export declare const standingOf: Op<
   { readonly case: string; readonly after: string | null; readonly limit: number },
@@ -325,11 +323,10 @@ export type SenderTold =
   | "contact_stays"
   | "not_evidence";
 
-/** Takes a published case, and answers what someone about to respond needs: its editions, those withdrawn, withheld by
- *  an order or deleted included; who the newest one names, by `subjectsNamed` of `slice/docket`; what they are told;
- *  the largest file; and the bounds, for one who claims standing and for one who claims none, each with whether it is
- *  in effect for them now. Admitted to a caller with no credential, and to a member's session. It counts as nothing
- *  sent. */
+/** Takes a published case, and answers what someone about to respond needs: its editions, those withdrawn included; who
+ *  the newest one names, by `subjectsNamed` of `slice/docket`; what they are told; the largest file; and the bounds,
+ *  for one who claims standing and for one who claims none, each with whether it is in effect for them now. Admitted to
+ *  a caller with no credential, and to a member's session. It counts as nothing sent. */
 // canon:3w96wr — A would-be knocker is told whenever a limit is in effect
 // canon:wphg6m — A limit the team publishes is a bound it holds, counted in the same transaction as the write
 // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision

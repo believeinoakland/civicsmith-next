@@ -1595,6 +1595,11 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **728** [To correct an office that a member named is to say which office it really is](rulings/728.md). 25 December, Bob
 - **729** [A complete copy goes by one table of its states, and whether its locked parts stand is settled as it is sealed](rulings/729.md). 25 December, a session, under Bob's delegation
 - **730** [The papers of the registers take in the rule on a register's files, and `slice/registers` is cut again](rulings/730.md). 25 December, a session, under Bob's delegation
+- **731** [Words that would have to be destroyed in a published edition's own text: Civicsmith doesn't support that](rulings/731.md). 25 December, Bob
+- **732** [A day that a report recommends is held as a commitment, and told as the report's](rulings/732.md). 25 December, Bob
+- **733** [A member may accept a spreadsheet that Civicsmith found to differ, or couldn't work out; what was found is kept and shown](rulings/733.md). 25 December, Bob
+- **734** [Court orders against something published are taken out: the canon in part and the papers now, the code and its rules together later](rulings/734.md). 25 December, a session, under Bob's delegation
+- **735** [Files still waiting in the inbox stay behind when a team's copy is made](rulings/735.md). 25 December, Bob
 
 ### Leaning, not yet firm
 
