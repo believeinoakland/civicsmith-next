@@ -47,7 +47,7 @@ import {
 import { accept, refuse } from "./outcome.ts";
 import { boundedList, idText, isObject, json, keysAre, memberText, NAME_MAX, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
-import { ATTESTATION, EVENT, PARTICIPANT, STATED } from "./tables.ts";
+import { ATTESTATION, PARTICIPANT, STATED } from "./tables.ts";
 
 /** A source's row as judged: its identifier, the event it states, and who took part as the source states it. */
 type SourceRow = {
@@ -393,12 +393,6 @@ export async function importSourceRowsRun(
       );
       const up = larger === undefined ? null : standing(state, larger.event, tx);
       if (up === null || up === own.event) continue;
-      // Held within a larger event by another statement, a member's among them, it stays there.
-      const [placed] = runIn(
-        tx,
-        sql`SELECT 1 AS held FROM ${EVENT} WHERE id = ${own.event} AND within IS NOT NULL AND within_by <> ${own.attestation}`,
-      );
-      if (placed !== undefined) continue;
       // An event never lies within itself: a row whose larger event lies within it is kept out, and the change logged.
       // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
       if (withinLoops(state, tx, own.event, up))

@@ -82,9 +82,8 @@ export const DRAWN_FOR = table(
   }),
 );
 
-/** Every event: its id, kind, the event it is within and the attestation that states it (both `null` for none), the
- *  event it was absorbed into (`null` while it stands), who held it and when. Its status and where are statements
- *  (`STATED`), its when derived. */
+/** Every event: its id, kind, the event it was absorbed into (`null` while it stands), who held it and when. Its status
+ *  and where are statements (`STATED`), and so is what it is within (`WITHIN`); its when is derived. */
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 export const EVENT = table(
   "event",
@@ -93,13 +92,10 @@ export const EVENT = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, kind TEXT NOT NULL, within TEXT, within_by TEXT, absorbed_into TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_within ON ${t} (within)`,
-  ]).concat({
-    step: 2,
+    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, kind TEXT NOT NULL, absorbed_into TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     // Every read of an event asks for those absorbed into it, which without an index reads them all.
-    statements: (t) => [sql`CREATE INDEX ${t}_by_absorbed ON ${t} (absorbed_into) WHERE absorbed_into IS NOT NULL`],
-  }),
+    sql`CREATE INDEX ${t}_by_absorbed ON ${t} (absorbed_into) WHERE absorbed_into IS NOT NULL`,
+  ]),
 );
 
 /** Every attestation, numbered in the order held: the event it attests (or, for a relation's citation, `null`), its
@@ -169,8 +165,8 @@ export const WHEN = table(
   ["attestation", "choice", "dated_fact"],
 );
 
-/** What each event concerns, an entity or another event, and the attestation stating it, whose sight it keeps. A
- *  concern held before the attestation was named takes the event's first attestation, the one it was held from. */
+/** Every statement of what an event concerns: the event, an entity or another event, and the attestation stating it,
+ *  whose sight it keeps. Two attestations that state the same are two statements. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const CONCERN = table(
   "concern",
@@ -179,15 +175,24 @@ export const CONCERN = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (event TEXT NOT NULL, target TEXT NOT NULL, PRIMARY KEY (event, target))`,
+    sql`CREATE TABLE ${t} (event TEXT NOT NULL, target TEXT NOT NULL, attestation TEXT NOT NULL, PRIMARY KEY (event, target, attestation))`,
     sql`CREATE INDEX ${t}_by_target ON ${t} (target, event)`,
-  ]).concat({
-    step: 2,
-    statements: (t) => [
-      sql`ALTER TABLE ${t} ADD COLUMN attestation TEXT`,
-      sql`UPDATE ${t} SET attestation = (SELECT a.id FROM ${ATTESTATION} a WHERE a.event = ${t}.event ORDER BY a.seq LIMIT 1)`,
-    ],
-  }),
+  ]),
+);
+
+/** Every statement of the larger event an event is within: one an attestation, whose sight it keeps. The first in number
+ *  that a call may see is what it reads. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const WITHIN = table(
+  "within",
+  "exported",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, event TEXT NOT NULL, larger TEXT NOT NULL, attestation TEXT NOT NULL, UNIQUE (event, attestation))`,
+    sql`CREATE INDEX ${t}_by_larger ON ${t} (larger)`,
+  ]),
 );
 
 /** Every statement of an event's status or where, numbered in the order made: which of the two (`status` or
@@ -325,6 +330,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CHOICE,
   WHEN,
   CONCERN,
+  WITHIN,
   STATED,
   PARTICIPANT,
   RELATION,

@@ -364,12 +364,12 @@ export const Cases = casesObject({
       const elsewhere = await within(other.id, testimony("I was there."));
       const again = await wrote(w, mergeEvents, { keep: keep.id, absorb: elsewhere.id, reason: "The same vote." });
       assert.equal(again.event.within, session.id, "the kept event's own stands");
-      // A session found to be the vote it holds lies in none.
+      // A session found to be the vote it holds lies never in itself, but where the vote was also said to lie.
       const inner = await within(keep.id, testimony("It was part of it."));
       const outer = await event(w);
       await wrote(w, mergeEvents, { keep: outer.id, absorb: keep.id, reason: "One and the same." });
       const last = await wrote(w, mergeEvents, { keep: session.id, absorb: outer.id, reason: "One and the same." });
-      assert.equal(last.event.within, null);
+      assert.equal(last.event.within, other.id);
       assert.equal(value(await act(w, readEvent, { event: inner.id })).within, session.id);
     },
 });

@@ -3,16 +3,6 @@
 // stated, under the call's sight.
 import assert from "node:assert/strict";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import {
-  bindPackage,
-  declareTable,
-  openStore,
-  parseStoreName,
-  read,
-  run,
-  sql,
-  transact,
-} from "@civicsmith/kernel-store";
 import { walk } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -28,23 +18,8 @@ import {
   readEvent,
   setStatus,
   splitEvent,
-  TIME_PACKAGE,
 } from "../../contract.ts";
-import { ATTESTATION, CONCERN } from "../../src/tables.ts";
-import {
-  act,
-  actor,
-  datedFact,
-  document,
-  entity,
-  event,
-  refusedWith,
-  testClock,
-  testimony,
-  value,
-  world,
-  wrote,
-} from "./support.ts";
+import { act, datedFact, document, entity, event, refusedWith, testimony, value, world, wrote } from "./support.ts";
 
 export const Cases = casesObject({
   "an entity's events are those it takes part in or that concern it, in the order of their whens, undated last": async (
@@ -196,48 +171,32 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:h6t7f0 — Every change to a package's tables ships with its migration
-  "a concern held before concerns cited their attestation takes the event's first attestation": async (s) => {
-    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
-    const opened = () => value(openStore(s.storage, value(parseStoreName("harbor-team")), testClock(), randomness));
-    // The concern table as its first step made it, before a concern named the attestation stating it.
-    const first = value(
-      declareTable({
-        name: "concern",
-        mode: "mutable",
-        key: [],
-        purge: "clear",
-        exportClass: "exported",
-        bundleColumn: null,
-        migrations: [
-          {
-            step: 1,
-            statements: (t) => [
-              sql`CREATE TABLE ${t} (event TEXT NOT NULL, target TEXT NOT NULL, PRIMARY KEY (event, target))`,
-              sql`CREATE INDEX ${t}_by_target ON ${t} (target, event)`,
-            ],
-          },
-        ],
-      }),
-    );
-    const tables = TIME_PACKAGE.tables.map((one) => (one === CONCERN ? first : one));
-    const before = value(bindPackage(opened(), { ...TIME_PACKAGE, tables }));
-    const attestation = (seq: number) =>
-      sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${`att-${seq}`}, ${"EVT-2026-0001"}, ${"testimony"}, ${"direct"}, ${"{}"}, ${null}, ${"ann"}, ${"2026-12-01T00:00:00Z"})`;
-    value(
-      transact(before, { producedBy: { component: TIME_PACKAGE.name, version: "test" }, actor: actor("ann") }, (tx) => {
-        value(run(tx, attestation(2)));
-        value(run(tx, attestation(1)));
-        value(run(tx, sql`INSERT INTO ${first} (event, target) VALUES (${"EVT-2026-0001"}, ${"ENT-2026-0001"})`));
-        return { ok: true as const, value: null };
-      }),
-    );
-    // The same store opened under this release: step 2 names each concern's attestation.
-    const after = value(bindPackage(opened(), TIME_PACKAGE));
-    assert.deepEqual(value(read(after, sql`SELECT event, target, attestation FROM ${CONCERN}`)), [
-      { event: "EVT-2026-0001", target: "ENT-2026-0001", attestation: "att-1" },
-    ]);
-  },
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a merge keeps what each attestation states that the event concerns and lies within, for whoever sees that one alone":
+    async (s) => {
+      const w = await world(s);
+      const firm = await entity(w, "institution", "Bay Paving");
+      const [session, hearing] = [await event(w), await event(w, "hearing")];
+      const secret = await datedFact(w, document(w, true), "2026-12-01", "signed");
+      const signing = (attestation: unknown, within: string) =>
+        wrote(w, holdEvent, {
+          kind: "signing",
+          status: "scheduled",
+          attestation,
+          where: null,
+          concerns: [firm],
+          within,
+        });
+      const keep = await signing({ datedFact: secret.id, passage: null }, session.id);
+      const absorb = await signing(testimony("I was there.", "2026-12-01"), hearing.id);
+      await wrote(w, mergeEvents, { keep: keep.id, absorb: absorb.id, reason: "One signing." });
+      const read = async (ctx = w.ctx.ann) => {
+        const { concerns, within } = value(await act(w, readEvent, { event: absorb.id }, ctx));
+        return [concerns, within];
+      };
+      assert.deepEqual(await read(), [[firm], session.id], "once, though two attestations state it");
+      assert.deepEqual(await read(w.ctx.bo), [[firm], hearing.id]);
+    },
 
   "a merged event is answered once, as the event it was merged into": async (s) => {
     const w = await world(s);

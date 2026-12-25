@@ -71,7 +71,19 @@ import { accept, must, refuse } from "./outcome.ts";
 import { relationOf } from "./relations.ts";
 import { idText, isObject, LIST_MAX, memberText, text, textOrNull } from "./shapes.ts";
 import { rowsIn, runIn, type TimeState } from "./state.ts";
-import { ALIAS, ATTESTATION, CHANGE, CHOICE, CONCERN, EVENT, PARTICIPANT, RELATION, STATED, WHEN } from "./tables.ts";
+import {
+  ALIAS,
+  ATTESTATION,
+  CHANGE,
+  CHOICE,
+  CONCERN,
+  EVENT,
+  PARTICIPANT,
+  RELATION,
+  STATED,
+  WHEN,
+  WITHIN,
+} from "./tables.ts";
 import { type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -635,10 +647,11 @@ function heldWhenIn(tx: Transaction, event: EventId): string | null {
 }
 
 /** Merges the absorbed event into the kept one: its attestations, participants, choices, concerns, relations and
- *  aliases move, and its id becomes an alias of the kept event. The kept event's governing attestation stays
- *  governing, as each call sees it, and so does the larger event it is held within; where it has none, the absorbed
- *  one's is held for it, with the attestation stating it, unless the kept event would then lie within itself. Where a
- *  date moves, for the kept event or for what rested on the absorbed one's, the cascade is set off. */
+ *  aliases move, and its id becomes an alias of the kept event. Each statement moves with the attestation stating it,
+ *  though the kept event holds the same from another. The kept event's governing attestation stays governing, as each
+ *  call sees it, and so does the larger event it is held within; what the absorbed one was held within comes behind it.
+ *  Nothing is left that would have the kept event lie within itself or concern itself. Where a date moves, for the kept
+ *  event or for what rested on the absorbed one's, the cascade is set off. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export async function mergeEventsRun(
@@ -677,28 +690,42 @@ export async function mergeEventsRun(
     for (const { seq } of runIn(tx, sql`SELECT seq FROM ${STATED} WHERE event = ${keep} ORDER BY seq`))
       runIn(tx, sql`UPDATE ${STATED} SET seq = ${nextSeq(tx, STATED)} WHERE seq = ${Number(seq)}`);
     runIn(tx, sql`UPDATE ${STATED} SET event = ${keep} WHERE event = ${absorb}`);
+    // canon:p80hn5 — A fact from a public document follows that document's visibility
     runIn(
       tx,
-      sql`INSERT INTO ${CONCERN} (event, target, attestation) SELECT ${keep}, target, attestation FROM ${CONCERN} WHERE event = ${absorb} AND target <> ${keep} ON CONFLICT DO NOTHING`,
+      sql`INSERT INTO ${CONCERN} (event, target, attestation) SELECT ${keep}, target, attestation FROM ${CONCERN} WHERE event = ${absorb} ON CONFLICT DO NOTHING`,
     );
-    runIn(tx, sql`DELETE FROM ${CONCERN} WHERE event = ${absorb}`);
-    runIn(tx, sql`UPDATE OR IGNORE ${CONCERN} SET target = ${keep} WHERE target = ${absorb}`);
+    runIn(
+      tx,
+      sql`INSERT INTO ${CONCERN} (event, target, attestation) SELECT event, ${keep}, attestation FROM ${CONCERN} WHERE target = ${absorb} ON CONFLICT DO NOTHING`,
+    );
+    runIn(
+      tx,
+      sql`DELETE FROM ${CONCERN} WHERE event = ${absorb} OR target = ${absorb} OR (event = ${keep} AND target = ${keep})`,
+    );
     runIn(tx, sql`UPDATE ${RELATION} SET from_event = ${keep} WHERE from_event = ${absorb}`);
     runIn(tx, sql`UPDATE ${RELATION} SET to_event = ${keep} WHERE to_event = ${absorb}`);
+    runIn(tx, sql`UPDATE ${ALIAS} SET event = ${keep} WHERE event = ${absorb}`);
     runIn(
       tx,
-      sql`UPDATE ${RELATION} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${now}, withdrawn_reason = ${reason} WHERE from_event = ${keep} AND to_event = ${keep} AND withdrawn_at IS NULL`,
+      sql`INSERT INTO ${WITHIN} (event, larger, attestation) SELECT ${keep}, larger, attestation FROM ${WITHIN} WHERE event = ${absorb} ORDER BY seq ON CONFLICT DO NOTHING`,
     );
-    runIn(tx, sql`UPDATE ${ALIAS} SET event = ${keep} WHERE event = ${absorb}`);
-    runIn(tx, sql`UPDATE ${EVENT} SET within = NULL, within_by = NULL WHERE id = ${keep} AND within = ${absorb}`);
-    runIn(tx, sql`UPDATE ${EVENT} SET within = ${keep} WHERE within = ${absorb}`);
+    runIn(tx, sql`DELETE FROM ${WITHIN} WHERE event = ${absorb}`);
+    runIn(tx, sql`UPDATE ${WITHIN} SET larger = ${keep} WHERE larger = ${absorb}`);
+    // Whatever would now close a loop leads out of the kept event, so nothing else is asked.
     // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
-    const [own] = runIn(tx, sql`SELECT within FROM ${EVENT} WHERE id = ${keep}`);
-    const [moving] = runIn(tx, sql`SELECT within, within_by FROM ${EVENT} WHERE id = ${absorb}`);
-    if (own?.within === null && moving !== undefined && moving.within !== null && moving.within_by !== null) {
-      const larger = text(moving.within) as EventId;
-      if (!withinLoops(state, tx, keep, larger)) holdWithin(tx, keep, larger, text(moving.within_by));
-    }
+    const inKept = (larger: unknown) => withinLoops(state, tx, keep, text(larger) as EventId);
+    for (const { seq, larger } of runIn(tx, sql`SELECT seq, larger FROM ${WITHIN} WHERE event = ${keep}`))
+      if (inKept(larger)) runIn(tx, sql`DELETE FROM ${WITHIN} WHERE seq = ${Number(seq)}`);
+    for (const { seq, to_event } of runIn(
+      tx,
+      sql`SELECT seq, to_event FROM ${RELATION} WHERE from_event = ${keep} AND (kind = 'within' OR to_event = ${keep}) AND withdrawn_at IS NULL`,
+    ))
+      if (inKept(to_event))
+        runIn(
+          tx,
+          sql`UPDATE ${RELATION} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${now}, withdrawn_reason = ${reason} WHERE seq = ${Number(seq)}`,
+        );
     runIn(tx, sql`UPDATE ${EVENT} SET absorbed_into = ${keep} WHERE id = ${absorb}`);
     runIn(tx, sql`DELETE FROM ${WHEN} WHERE event = ${absorb}`);
     logChange(state, tx, ctx, keep, "merged_in", absorb, reason);
@@ -755,11 +782,15 @@ export async function splitEventRun(
     const now = state.now();
     runIn(
       tx,
-      sql`INSERT INTO ${EVENT} (id, kind, within, within_by, absorbed_into, author, made_at) SELECT ${id}, kind, within, within_by, NULL, ${ctx.caller}, ${now} FROM ${EVENT} WHERE id = ${event}`,
+      sql`INSERT INTO ${EVENT} (id, kind, absorbed_into, author, made_at) SELECT ${id}, kind, NULL, ${ctx.caller}, ${now} FROM ${EVENT} WHERE id = ${event}`,
     );
     runIn(
       tx,
       sql`INSERT INTO ${CONCERN} (event, target, attestation) SELECT ${id}, target, attestation FROM ${CONCERN} WHERE event = ${event}`,
+    );
+    runIn(
+      tx,
+      sql`INSERT INTO ${WITHIN} (event, larger, attestation) SELECT ${id}, larger, attestation FROM ${WITHIN} WHERE event = ${event} ORDER BY seq`,
     );
     runIn(
       tx,
@@ -871,7 +902,7 @@ export function withinLoops(state: TimeState, tx: Transaction | null, from: Even
       for (const row of rowsIn(
         state,
         tx,
-        sql`SELECT to_event FROM ${RELATION} WHERE from_event = ${node} AND kind = 'within' AND withdrawn_at IS NULL UNION SELECT within AS to_event FROM ${EVENT} WHERE id = ${node} AND within IS NOT NULL`,
+        sql`SELECT to_event FROM ${RELATION} WHERE from_event = ${node} AND kind = 'within' AND withdrawn_at IS NULL UNION SELECT larger AS to_event FROM ${WITHIN} WHERE event = ${node}`,
       )) {
         const up = text(row.to_event);
         if (up === from) return true;

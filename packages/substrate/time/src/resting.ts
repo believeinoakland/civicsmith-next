@@ -17,7 +17,7 @@ import type { EventId, Time } from "../contract.ts";
 import { standing } from "./events.ts";
 import { json, text } from "./shapes.ts";
 import { TimeState } from "./state.ts";
-import { ALIAS, ATTESTATION, CONCERN, DATED_FACT, EVENT, PARTICIPANT, RELATION, STATED } from "./tables.ts";
+import { ALIAS, ATTESTATION, CONCERN, DATED_FACT, EVENT, PARTICIPANT, RELATION, STATED, WITHIN } from "./tables.ts";
 
 /** Something still seen outside the projects, part of which goes with the documents. */
 const LEFT_BEHIND: readonly StandsOutside[] = ["apart", "goes"];
@@ -61,7 +61,7 @@ class Outside {
     const seen = this.seen(event);
     if (seen !== "apart") return seen;
     const parts = this.#state.rows(
-      sql`SELECT p.names, a.form, a.passage, f.document AS fact_document FROM (SELECT attestation, target AS names FROM ${CONCERN} WHERE event = ${event} UNION ALL SELECT attestation, NULL FROM ${STATED} WHERE event = ${event} UNION ALL SELECT within_by, within FROM ${EVENT} WHERE id = ${event} AND within IS NOT NULL) p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact`,
+      sql`SELECT p.names, a.form, a.passage, f.document AS fact_document FROM (SELECT attestation, target AS names FROM ${CONCERN} WHERE event = ${event} UNION ALL SELECT attestation, NULL FROM ${STATED} WHERE event = ${event} UNION ALL SELECT attestation, larger FROM ${WITHIN} WHERE event = ${event}) p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact`,
     );
     const lost = parts.some((part) => {
       const stated = this.attestation(part);
@@ -117,7 +117,7 @@ export function eventsResting(time: Time): RestingReader {
     const going = listed(goneIds);
     const naming = state
       .rows(
-        sql`SELECT event FROM ${CONCERN} WHERE attestation IN (SELECT value FROM json_each(${citing})) OR target IN (SELECT value FROM json_each(${going})) UNION SELECT event FROM ${STATED} WHERE attestation IN (SELECT value FROM json_each(${citing})) UNION SELECT id FROM ${EVENT} WHERE within_by IN (SELECT value FROM json_each(${citing})) OR within IN (SELECT value FROM json_each(${going}))`,
+        sql`SELECT event FROM ${CONCERN} WHERE attestation IN (SELECT value FROM json_each(${citing})) OR target IN (SELECT value FROM json_each(${going})) UNION SELECT event FROM ${STATED} WHERE attestation IN (SELECT value FROM json_each(${citing})) UNION SELECT event FROM ${WITHIN} WHERE attestation IN (SELECT value FROM json_each(${citing})) OR larger IN (SELECT value FROM json_each(${going}))`,
       )
       .map((row) => standing(state, row.event))
       .filter((event): event is EventId => event !== null);
