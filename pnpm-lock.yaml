@@ -3775,9 +3775,48 @@ importers:
 
   packages/slice/citing:
     dependencies:
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
+      '@civicsmith/intake-interpretation':
+        specifier: workspace:*
+        version: link:../../intake/interpretation
+      '@civicsmith/intake-review':
+        specifier: workspace:*
+        version: link:../../intake/review
+      '@civicsmith/intake-text':
+        specifier: workspace:*
+        version: link:../../intake/text
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/slice-bias':
+        specifier: workspace:*
+        version: link:../bias
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../content
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../inquiry
+      '@civicsmith/slice-question-reading':
+        specifier: workspace:*
+        version: link:../question-reading
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
     devDependencies:
       typescript:
         specifier: 7.1.2
@@ -5966,9 +6005,60 @@ importers:
 
   packages/slice/question-reading:
     dependencies:
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
+      '@civicsmith/intake-review':
+        specifier: workspace:*
+        version: link:../../intake/review
+      '@civicsmith/intake-sources':
+        specifier: workspace:*
+        version: link:../../intake/sources
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../kernel/record
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../content
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../inquiry
+      '@civicsmith/slice-publication':
+        specifier: workspace:*
+        version: link:../publication
+      '@civicsmith/substrate-analysis':
+        specifier: workspace:*
+        version: link:../../substrate/analysis
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../../substrate/norms
+      '@civicsmith/substrate-obligations':
+        specifier: workspace:*
+        version: link:../../substrate/obligations
     devDependencies:
       typescript:
         specifier: 7.1.2
@@ -9296,6 +9386,9 @@ importers:
       '@civicsmith/world-published':
         specifier: workspace:*
         version: link:../world-published
+      '@civicsmith/world-questions':
+        specifier: workspace:*
+        version: link:../world-questions
       '@civicsmith/world-sources':
         specifier: workspace:*
         version: link:../world-sources
@@ -9553,6 +9646,94 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  tools/world-questions:
+    dependencies:
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../packages/found/civil-time
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../packages/intake/capture
+      '@civicsmith/intake-interpretation':
+        specifier: workspace:*
+        version: link:../../packages/intake/interpretation
+      '@civicsmith/intake-review':
+        specifier: workspace:*
+        version: link:../../packages/intake/review
+      '@civicsmith/intake-sources':
+        specifier: workspace:*
+        version: link:../../packages/intake/sources
+      '@civicsmith/intake-text':
+        specifier: workspace:*
+        version: link:../../packages/intake/text
+      '@civicsmith/intake-withholding':
+        specifier: workspace:*
+        version: link:../../packages/intake/withholding
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../packages/kernel/authority
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../packages/kernel/credentials
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../packages/kernel/dimension
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../packages/kernel/grammar
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../packages/kernel/notice
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../packages/kernel/ops
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../packages/kernel/record
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../packages/kernel/scheduler
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../packages/kernel/store
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../packages/kernel/work
+      '@civicsmith/slice-bias':
+        specifier: workspace:*
+        version: link:../../packages/slice/bias
+      '@civicsmith/slice-citing':
+        specifier: workspace:*
+        version: link:../../packages/slice/citing
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../../packages/slice/content
+      '@civicsmith/slice-inquiry':
+        specifier: workspace:*
+        version: link:../../packages/slice/inquiry
+      '@civicsmith/slice-publication':
+        specifier: workspace:*
+        version: link:../../packages/slice/publication
+      '@civicsmith/slice-question-reading':
+        specifier: workspace:*
+        version: link:../../packages/slice/question-reading
+      '@civicsmith/substrate-analysis':
+        specifier: workspace:*
+        version: link:../../packages/substrate/analysis
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../packages/substrate/entities
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../../packages/substrate/norms
+      '@civicsmith/substrate-obligations':
+        specifier: workspace:*
+        version: link:../../packages/substrate/obligations
+    devDependencies:
       typescript:
         specifier: 7.1.2
         version: 7.1.2
