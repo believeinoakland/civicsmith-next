@@ -802,6 +802,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "TargetKindMalformed",
     ],
   },
+  "kernel/passages": {
+    starting: ["NewerDocumentsReaderRegistered", "PassageReaderRegistered", "StandsOutside"],
+    between_packages: ["NotCitableYet"],
+  },
   "kernel/provenance": {
     starting: [
       "ActReaderRegistered",
@@ -840,14 +844,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "kernel/record": {
-    starting: [
-      "AnnotationEmpty",
-      "FilesUndeclared",
-      "NewerDocumentsReaderRegistered",
-      "PassageReaderRegistered",
-      "StandsOutside",
-      "VersionReaderTaken",
-    ],
+    starting: ["AnnotationEmpty", "FilesUndeclared", "VersionReaderTaken"],
     between_packages: [
       "AddressedAnnotation",
       "AnnotationAddressed",
@@ -873,7 +870,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "HeldRow",
       "HistoryExpunged",
       "IdUnknown",
-      "NotCitableYet",
       "NotFlagged",
       "OverlappingDivergence",
       "PendingAnnotation",

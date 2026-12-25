@@ -10,7 +10,6 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
-    "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-record-declared": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",

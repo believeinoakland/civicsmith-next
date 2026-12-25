@@ -91,6 +91,9 @@ export const READ_AS: Readonly<
   "kernel/grammar": {
     refusal: ["InstantMalformed", "TeamSlugMalformed"],
   },
+  "kernel/passages": {
+    refusal: ["DocumentNotInUse", "ObservationWithdrawn", "PassageUnknown", "PassagesUnreadable"],
+  },
   "kernel/provenance": {
     provenance: [
       "BytesUnresolved",
@@ -107,16 +110,7 @@ export const READ_AS: Readonly<
     refusal: ["CaptureUnseen", "CapturerAsSource", "ObservationMalformed"],
   },
   "kernel/record": {
-    refusal: [
-      "DocumentNotInUse",
-      "ObservationWithdrawn",
-      "PassageUnknown",
-      "PassagesUnreadable",
-      "ReasonMissing",
-      "ReleaseNotOwner",
-      "ReleaseUnrestricted",
-      "RetirementCited",
-    ],
+    refusal: ["ReasonMissing", "ReleaseNotOwner", "ReleaseUnrestricted", "RetirementCited"],
   },
   "kernel/record-declared": {
     refusal: [

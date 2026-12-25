@@ -2876,6 +2876,12 @@ export const OWNERS_REFUSALS = {
     finding_unknown: ["The check of this workbook reported no such thing.", "Look at what the check lists."],
     ids_over: ["There are too many things for one set.", "Choose fewer, up to 100,000."],
   },
+  authority: {
+    nothing_to_expunge: [
+      "There are no such words that you can see, or they are already gone.",
+      "Reload the page to see what is still there.",
+    ],
+  },
   capture: {
     hand_over_absent: [
       "The time for sending this file is over, or it was sent already.",
@@ -2935,12 +2941,6 @@ export const OWNERS_REFUSALS = {
   },
   looks: {
     part_unknown: ["That is not a part of the list of places nobody has looked.", "Choose one of the parts offered."],
-  },
-  members: {
-    nothing_to_expunge: [
-      "There are no such words that you can see, or they are already gone.",
-      "Reload the page to see what is still there.",
-    ],
   },
   money: {
     set_unknown: ["There is no such set of money figures.", "Go back to the list of sets."],
@@ -3007,6 +3007,7 @@ export const OWNERS_REFUSALS = {
   ...OUTSIDE_OWNERS_REFUSALS,
 } as const satisfies {
   analysis: OwnRefusals<typeof Analysis>;
+  authority: OwnRefusals<typeof Authority>;
   capture: OwnRefusals<typeof Capture>;
   content: OwnRefusals<typeof Content>;
   contradiction: OwnRefusals<typeof Contradiction>;
@@ -3017,7 +3018,6 @@ export const OWNERS_REFUSALS = {
   import: OwnRefusals<typeof Import>;
   inquiry: OwnRefusals<typeof Inquiry>;
   looks: OwnRefusals<typeof Looks>;
-  members: OwnRefusals<typeof Members>;
   money: OwnRefusals<typeof Money>;
   norms: OwnRefusals<typeof Norms>;
   obligations: OwnRefusals<typeof Obligations>;
