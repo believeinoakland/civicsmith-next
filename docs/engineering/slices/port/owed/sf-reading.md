@@ -4,7 +4,6 @@
 
 - `found/reading`: a page of an unencrypted PDF that the PDF worker failed on is told as settled (`nc94tqyb9`; the row stands in `w6-acquisition-contracts.md`).
 - `found/reading`: a letter for a transcribed page whose model is calibrated (`ne0rqxjts`; the same file).
-
 - `intake/acquisition`: a PDF or OCR worker that answered with an HTTP status was always told to the ladder as ended, so an outage settled a page for good; and one that was truly ended on a range was asked no more, so that the ladder's halves came to nothing. The two are now told apart by whether the worker still says its version (`drive.ts`, `pictures.ts`), and wave 6's paper says so (`startAcquisition`).
 - `intake/acquisition`: a whole reading made again replaced better text held where a page's worker had been ended on it or had refused it (`finish.ts`, `gaveLess`).
 
