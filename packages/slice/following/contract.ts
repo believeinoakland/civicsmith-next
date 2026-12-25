@@ -595,8 +595,9 @@ export type BodyProgress = {
  *  taken up from a proposal, `null` for one a member wrote; the member behind it; whether it is being read, or why not;
  *  its last day, `null` stating that none is set; its last reading, `null` for none yet; when it last reached the
  *  source; how many readings in a row reached nothing that could be read (`FollowUnreadCode`), since when, those
- *  that the team's own pacing held back, or its own browser or copy stopped at, counted apart (`heldBack`); for a body how far its reading has come; and whether an open plan, or a project other than
- *  its own, relies on it, which is said and never whose. */
+ *  that the team's own pacing held back, or its own browser or copy stopped at, counted apart (`heldBack`); for a body
+ *  how far its reading has come; and whether an open plan, or a project other than its own, relies on it, which is said
+ *  and never whose. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -2090,12 +2091,11 @@ export const KEEP_OR_STOP: ItemKind<KeepOrStopCode> = KEEP_OR_STOPImpl;
 export const COPY_DUE: ItemKind<CopyDueCode> = COPY_DUEImpl;
 
 /** Something followed is not being read: a Status item for each follow or policy's watch that is overdue by more than
- *  one whole cadence; whose last reading reached nothing it could read, at any address, was held back, or was stopped by the
- *  team's own browser or copy; or that is
- *  not read for a reason a member can end. It offers `readFollowNow`, `followLooks`, for a follow that leads elsewhere
- *  `followSubject`, by which a member follows the address it leads to, and where the browser of the member behind it
- *  was never read `takeOverFollow`. None is raised while fetching is paused, nor beside `FOLLOW_PAUSED`, `KEEP_OR_STOP`
- *  or `COPY_DUE`. */
+ *  one whole cadence; whose last reading reached nothing it could read, at any address, was held back, or was stopped
+ *  by the team's own browser or copy; or that is not read for a reason a member can end. It offers `readFollowNow`,
+ *  `followLooks`, for a follow that leads elsewhere `followSubject`, by which a member follows the address it leads to,
+ *  and where the browser of the member behind it was never read `takeOverFollow`. None is raised while fetching is
+ *  paused, nor beside `FOLLOW_PAUSED`, `KEEP_OR_STOP` or `COPY_DUE`. */
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
