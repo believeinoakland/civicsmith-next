@@ -23,7 +23,6 @@ type Met = Codes<
   | FileSafety.FileNotInUse
   | FileSafety.ScanNotFresh
   | At<FileSafety.SafeCopy, "copy">
-  | At<FileSafety.SecurityTool, "state">
   | FileSafety.FindingKind
 >;
 
@@ -115,12 +114,6 @@ export const fileSafety = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     made: "Made",
     kept_back: "Made, and held back",
     not_made: "Not made",
-    untested: "Not tested yet",
-    on: "On",
-    test_failed: "Failed its test",
-    switched_off: "Switched off",
-    handling_changed: "Off, because how it handles files has changed",
-    not_offered: "No longer offered",
     downloader: "A program that fetches others",
     dropper: "A program that installs others",
     trojan: "A program that hides what it does",

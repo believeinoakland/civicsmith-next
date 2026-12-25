@@ -2,22 +2,9 @@
 import assert from "node:assert/strict";
 import type { ReadItem } from "@civicsmith/kernel-notice";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { askDeeperCheck, releaseHold, takeBackRelease } from "../../contract.ts";
-import {
-  CATALOG,
-  type CallerName,
-  CLEAN,
-  foundAs,
-  HOUR,
-  PAGE,
-  TIPS,
-  WEEK,
-  type World,
-  warnedOf,
-  world,
-} from "./support.ts";
+import { releaseHold, takeBackRelease } from "../../contract.ts";
+import { type CallerName, CLEAN, foundAs, HOUR, PAGE, TIPS, WEEK, type World, warnedOf, world } from "./support.ts";
 
-const HOST = { host: "scan.city.example" };
 const of = async (w: World, who: CallerName, name: string): Promise<readonly ReadItem[]> =>
   (await w.items(who)).filter(({ kind }) => String(kind.name) === name);
 const says = (items: readonly ReadItem[]) => items.map(({ summary, detail }) => [summary.code, detail.code]);
@@ -98,7 +85,7 @@ export const Cases = casesObject({
   // canon:zwx918 — A document from a site known to be bad is still captured, as high risk, and opens first in the safe view
   "the member a file was captured for, alone, is told once that its every address is listed": async (state, env) => {
     const w = await world(state, env);
-    await w.tool("cloudflare-intel");
+    await w.reputation();
     w.scanner.list(PAGE);
     const document = await w.fetched("bo", PAGE, "the minutes");
     await w.settle();
@@ -110,66 +97,6 @@ export const Cases = casesObject({
       (await of(w, "bo", "address_listed")).map(({ id }) => id),
       [item?.id],
     );
-  },
-
-  // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-  // canon:n3yhs6 — A tool that requires a private mode is checked for it on every call, before anything is sent
-  "administrators are told of a tool in trouble while it lasts, once for each time, and of nothing it was sent": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const tool = await w.tool("metadefender-core", { ...HOST, everyFile: true, monthlyBudget: 2 });
-    const trouble = (who: CallerName = "adm") => of(w, who, "security_tool_in_trouble");
-    assert.deepEqual(await trouble(), []);
-    w.scanner.answers.scanWith = { ok: false, code: "private-mode-not-honored" };
-    const document = await w.scanned("ann", "a file", { name: "secret name" });
-    const [off] = await trouble();
-    assert.deepEqual([off?.summary.code, acts(off)], ["switched_off", ["test_security_tool", "remove_security_tool"]]);
-    assert.ok(!JSON.stringify(off).includes(document) && !JSON.stringify(off).includes("secret"));
-    assert.deepEqual(await trouble("ann"), []);
-    const { testSecurityTool } = await import("../../contract.ts");
-    await w.done("adm", testSecurityTool, { tool: tool.tool });
-    assert.deepEqual(await trouble(), []);
-    await w.scanned("ann", "another file");
-    // Its budget was two calls, both made: it is off, and that is what is told.
-    assert.deepEqual(
-      (await trouble()).map(({ summary }) => summary.code),
-      ["switched_off"],
-    );
-    assert.notEqual((await trouble())[0]?.id, off?.id, "off a second time is another item");
-    delete w.scanner.answers.scanWith;
-    await w.done("adm", testSecurityTool, { tool: tool.tool });
-    const [spent] = await trouble();
-    assert.deepEqual([spent?.summary.code, acts(spent)], ["budget_spent", ["remove_security_tool"]]);
-    w.clock.advance(10 * 24 * HOUR);
-    assert.deepEqual(await trouble(), [], "a new month has a budget of its own");
-    w.scanner.answers.tools = { ...CATALOG, offered: [] };
-    await w.scanned("ann", "a third file");
-    assert.deepEqual(
-      (await trouble()).map(({ summary }) => summary.code),
-      ["not_offered"],
-    );
-  },
-
-  // canon:qqk2mf — Every outside tool states its data handling before it is enabled
-  "a copy the scanner could not delete is a to-do for administrators, by its random name alone": async (state, env) => {
-    const w = await world(state, env);
-    const core = await w.tool("metadefender-core", HOST);
-    w.scanner.answers.scanWith = ({ target }) => ({
-      ok: true,
-      verdicts: [{ ...w.scanner.verdict("metadefender-core", target.digest, CLEAN), copyLeft: "blob-7f3a" }],
-    });
-    const document = await w.scanned("ann", "a file");
-    await w.done("ann", askDeeperCheck, { document, file: null, tools: [core.tool] });
-    await w.settle();
-    const [item] = await of(w, "adm", "copy_left_behind");
-    assert.deepEqual(
-      [item?.subject.id, item?.door, item?.addressed],
-      ["blob-7f3a", "general_resolve", [{ to: "administrators" }]],
-    );
-    assert.ok(!JSON.stringify(item).includes(document));
-    assert.deepEqual(await of(w, "ann", "copy_left_behind"), []);
   },
 
   // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items

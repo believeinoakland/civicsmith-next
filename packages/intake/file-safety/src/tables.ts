@@ -1,6 +1,6 @@
 // File safety's tables, in the corpus scope: the files taken in and when each is next scanned, whether their stored
-// bytes are still theirs, their verdict notes and holds, the copies made, the deeper checks, the team's tools and their use, and the hourly counts. No table
-// holds a member beside a file, but for those whose words released a hold.
+// bytes are still theirs, their verdict notes and holds, the copies made, the deeper checks, and the hourly counts. No
+// table holds a member beside a file, but for those whose words released a hold.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -143,29 +143,6 @@ export const DERIVED = table(
   [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN put_until INTEGER NOT NULL DEFAULT 0`] }],
 );
 
-/** The team's outside tools, never with a secret: `secrets` names those kept sealed. `seen` is the digest of the
- *  handling statement its administrator was shown; `troubles` how often it came to be in trouble. */
-// canon:mnm1vy — AI providers and file safety tools have two catalogs, sharing only the sealed keeping of a secret
-export const TOOL = table("tool", { key: ["tool"], stays: true }, (t) => [
-  sql`CREATE TABLE ${t} (tool_no INTEGER PRIMARY KEY AUTOINCREMENT, tool TEXT NOT NULL UNIQUE, offered TEXT NOT NULL, kinds TEXT NOT NULL, region TEXT, host TEXT, settings TEXT NOT NULL, secrets TEXT NOT NULL, handling TEXT NOT NULL, seen TEXT NOT NULL, max_bytes INTEGER, keeping INTEGER NOT NULL, every_file INTEGER NOT NULL, budget INTEGER NOT NULL, added_by TEXT NOT NULL, added TEXT NOT NULL, tested TEXT, state TEXT NOT NULL, state_since TEXT NOT NULL, troubles INTEGER NOT NULL DEFAULT 0, list_due INTEGER, sent_to INTEGER, sent_tries INTEGER NOT NULL DEFAULT 0, sent_due INTEGER)`,
-]);
-
-/** How many calls each tool was used for in a calendar month, for the budget. */
-export const SPENT = table("spent", { key: ["tool", "month"], stays: true }, (t) => [
-  sql`CREATE TABLE ${t} (tool TEXT NOT NULL, month TEXT NOT NULL, calls INTEGER NOT NULL, spent_at TEXT, PRIMARY KEY (tool, month))`,
-]);
-
-/** The same by document, so that a count of them is taken through a reader's sight. */
-// canon:m3nb22 — A count is a disclosure
-export const USED = table("used", { key: ["tool", "month", "document"], ofDocument: true }, (t) => [
-  sql`CREATE TABLE ${t} (tool TEXT NOT NULL, month TEXT NOT NULL, document TEXT NOT NULL, calls INTEGER NOT NULL, PRIMARY KEY (tool, month, document))`,
-]);
-
-/** The copies the scanner left in the organization's own storage, by their random names. */
-export const LEFT = table("left_copy", { key: ["name"], stays: true }, (t) => [
-  sql`CREATE TABLE ${t} (left_no INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, offered TEXT NOT NULL, at TEXT NOT NULL)`,
-]);
-
 /** This package's own figures of each hour, for log tools alone. */
 // canon:a13q0z — Security figures forwarded to a team's log tool are counts only, and an unread figure is sent as absent
 export const COUNT = table("count", { key: ["hour", "kind"], stays: true }, (t) => [
@@ -190,10 +167,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   SUBMITTED,
   COPY,
   DERIVED,
-  TOOL,
-  SPENT,
-  USED,
-  LEFT,
   COUNT,
   MARK,
 ]);

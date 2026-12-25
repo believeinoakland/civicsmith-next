@@ -1,9 +1,10 @@
 // The team's outside tools as their rows keep them: which are on, whose they are, and what is left of a month's budget.
 import type { Handling, OfferedToolId, ToolKind } from "@civicsmith/fleet-file-scanner";
+import type { AsData, OutsideTool, ToolId } from "@civicsmith/intake-file-safety";
 import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { AsData, SecurityTool, ToolId } from "../contract.ts";
-import { runIn, type SafetyState } from "./state.ts";
+import type { SecurityTool } from "../contract.ts";
+import { runIn, type ToolsState } from "./state.ts";
 import { SPENT, TOOL, USED } from "./tables.ts";
 import { json, jsonOrNull, monthOf, numberOrNull, textOrNull } from "./values.ts";
 
@@ -62,26 +63,17 @@ const toolOf = (row: Row): ToolRow => ({
   sentDue: numberOrNull(row.sent_due),
 });
 
-export const toolRows = (state: SafetyState): readonly ToolRow[] =>
+export const toolRows = (state: ToolsState): readonly ToolRow[] =>
   state.rows(sql`SELECT * FROM ${TOOL} ORDER BY tool_no`).map(toolOf);
 
-export function toolRow(state: SafetyState, tool: string): ToolRow | null {
+export function toolRow(state: ToolsState, tool: string): ToolRow | null {
   const row = state.row(sql`SELECT * FROM ${TOOL} WHERE tool = ${tool}`);
   return row === null ? null : toolOf(row);
 }
 
-/** The tools of a kind that are used now. */
-export const toolsOn = (state: SafetyState, kind: ToolKind): readonly ToolRow[] =>
-  toolRows(state).filter((tool) => tool.state === "on" && tool.kinds.includes(kind));
-
-/** Whether a tool of a kind, or of any for `null`, is on, or that one where it is named. */
-export const isOn = (state: SafetyState, kind: ToolKind | null, offered?: string): boolean =>
-  toolRows(state).some(
-    (tool) =>
-      tool.state === "on" &&
-      (kind === null || tool.kinds.includes(kind)) &&
-      (offered === undefined || tool.offered === offered),
-  );
+/** The tools that are on, of a kind or, for `null`, of any. */
+export const toolsOn = (state: ToolsState, kind: ToolKind | null): readonly ToolRow[] =>
+  toolRows(state).filter((tool) => tool.state === "on" && (kind === null || tool.kinds.includes(kind)));
 
 /** Whether what a tool is sent reaches an outside company: it does unless the tool is on the organization's own
  *  servers, the catalog's own code names no company as its recipient, and no other company works for its maker. */
@@ -93,21 +85,33 @@ export function isOutsideCompany({ ownServers, recipient, subProcessors }: AsDat
 }
 
 /** How many calls of a tool were made in the present month. */
-export const callsMade = (state: SafetyState, { tool }: ToolRow): number =>
+export const callsMade = (state: ToolsState, { tool }: ToolRow): number =>
   Number(
     state.row(sql`SELECT calls FROM ${SPENT} WHERE tool = ${tool} AND month = ${monthOf(state.now())}`)?.calls ?? 0,
   );
 
-export const isSpent = (state: SafetyState, tool: ToolRow): boolean => callsMade(state, tool) >= tool.budget;
+export const isSpent = (state: ToolsState, tool: ToolRow): boolean => callsMade(state, tool) >= tool.budget;
+
+/** A tool that is on, as file safety is told of it. */
+export const outsideTool = (state: ToolsState, row: ToolRow): OutsideTool => ({
+  tool: row.tool,
+  offered: row.offered,
+  handling: row.handling,
+  kinds: row.kinds,
+  maxBytes: row.maxBytes,
+  everyFile: row.everyFile,
+  outsideCompany: isOutsideCompany(row.handling),
+  spent: isSpent(state, row),
+});
 
 /** When the present month's budget was spent, or `null`. */
-export const spentAt = (state: SafetyState, { tool }: ToolRow): Instant | null =>
+export const spentAt = (state: ToolsState, { tool }: ToolRow): Instant | null =>
   textOrNull(
     state.row(sql`SELECT spent_at FROM ${SPENT} WHERE tool = ${tool} AND month = ${monthOf(state.now())}`)?.spent_at,
   );
 
 /** Counts a call of a tool against its budget, before it is made. */
-export function spend(state: SafetyState, tx: Transaction, { tool, budget }: ToolRow, document: string): void {
+export function spend(state: ToolsState, tx: Transaction, { tool, budget }: ToolRow, document: string): void {
   const month = monthOf(state.now());
   const [now] = runIn(
     tx,
@@ -122,7 +126,7 @@ export function spend(state: SafetyState, tx: Transaction, { tool, budget }: Too
 }
 
 /** Puts a tool into a state; one it is in already is left as it is. `on` ends its trouble. */
-export function setToolState(state: SafetyState, tx: Transaction, tool: ToolId, to: ToolState): void {
+export function setToolState(state: ToolsState, tx: Transaction, tool: ToolId, to: ToolState): void {
   const isTrouble = to !== "on" && to !== "untested" ? 1 : 0;
   runIn(
     tx,

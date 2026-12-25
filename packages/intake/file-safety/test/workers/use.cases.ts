@@ -22,7 +22,6 @@ import {
 } from "../../contract.ts";
 import {
   at,
-  CATALOG,
   CLEAN,
   DAY,
   everyRow,
@@ -273,7 +272,7 @@ export const Cases = casesObject({
   // canon:nwtrhw — An encrypted original is never opened as safe, and no password prompt is built
   "encryption found by anyone outweighs any clean word, until its finder has looked inside": async (state, env) => {
     const w = await world(state, env);
-    await w.tool("metadefender-core", { host: "scan.city.example", everyFile: true });
+    w.tools.set("metadefender-core", { everyFile: true });
     w.scanner.say("metadefender-core", "locked", { result: "encrypted", type: "pdf" });
     const document = await w.scanned("ann", "locked");
     const use = await w.use("ann", document);
@@ -286,7 +285,7 @@ export const Cases = casesObject({
   // canon:h5ts2y — A file no scan can clear stays held: encrypted, unscannable and too large to scan are lasting states, never a clear verdict
   "a file the built-in scanner could not look at whole is cleared by another scanner that did": async (state, env) => {
     const w = await world(state, env);
-    await w.tool("metadefender-core", { host: "scan.city.example", everyFile: true });
+    w.tools.set("metadefender-core", { everyFile: true });
     w.scanner.say("clamav", "huge", { result: "not-scanned", reason: "too-large" });
     const document = await w.scanned("ann", "huge");
     assert.equal(await w.why(document), null);
@@ -591,14 +590,9 @@ export const Cases = casesObject({
   // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
   "work that ends after its document was expunged writes nothing of it, and sends it nowhere": async (state, env) => {
     const w = await world(state, env);
-    const own = CATALOG.offered.find(({ tool }) => tool === "metadefender-core")?.handling;
-    w.scanner.answers.tools = {
-      ...CATALOG,
-      offered: CATALOG.offered.map((one) => (one.tool === "joe-sandbox" && own ? { ...one, handling: own } : one)),
-    };
-    await w.tool("cloudflare-intel");
-    await w.tool("metadefender-core", { host: "scan.city.example", everyFile: true });
-    await w.tool("joe-sandbox", { everyFile: true });
+    await w.reputation();
+    w.tools.set("metadefender-core", { everyFile: true });
+    w.tools.set("joe-sandbox", { everyFile: true, outsideCompany: false });
     const ends = async (
       method: "scan" | "scanWith" | "submitToSandbox" | "checkAddress",
       limitedTo: [string] | null,

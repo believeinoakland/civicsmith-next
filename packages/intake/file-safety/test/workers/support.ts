@@ -3,7 +3,6 @@
 // file safety started over them.
 import assert from "node:assert/strict";
 import { keepTime, START, timeless } from "@civicsmith/clock";
-import type { OfferedToolId } from "@civicsmith/fleet-file-scanner";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
@@ -25,12 +24,7 @@ import {
   registerPauseReader,
   startAuthority,
 } from "@civicsmith/kernel-authority";
-import {
-  bindSecretsPackage,
-  CREDENTIALS_PACKAGE,
-  registerQuestionCheck,
-  startCredentials,
-} from "@civicsmith/kernel-credentials";
+import { CREDENTIALS_PACKAGE, registerQuestionCheck, startCredentials } from "@civicsmith/kernel-credentials";
 import {
   type Id,
   type Instant,
@@ -112,7 +106,7 @@ import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import {
-  addSecurityTool,
+  armFileSafety,
   captureReader,
   FILE_SAFETY_ITEMS,
   FILE_SAFETY_PACKAGE,
@@ -120,15 +114,14 @@ import {
   type FileSafetyStart,
   type FileUse,
   fileSafetyOf,
-  type SecurityTool,
+  lookUpAgain,
+  registerOutsideTools,
   startFileSafety,
-  TOOL_KEY,
-  testSecurityTool,
-  toolCatalog,
   useOf,
   useReader,
 } from "../../contract.ts";
 import { teamBrowser } from "./browser.ts";
+import { standIn } from "./door.ts";
 import { internet } from "./internet.ts";
 import { fakeScanner } from "./scanner.ts";
 
@@ -225,9 +218,10 @@ const TAKE_CONTEXT = value(
 );
 
 export type Options = {
-  readonly figures?: FileSafetyStart["figures"];
-  /** Whether a key to seal secrets under is set. */
-  readonly unsealed?: true;
+  /** Whether nothing fills the slot for the outside tools. */
+  readonly noDoor?: true;
+  /** The tools of a world started before over the same object. */
+  readonly tools?: ReturnType<typeof standIn>;
   /** What is done with what file safety is given, before it is started. */
   readonly before?: (start: FileSafetyStart) => void;
   /** When it is started, for one made again over the same object: a restart. */
@@ -291,9 +285,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   value(registerHoldCheck(store, async () => false));
   const members = value(startMembers(stores.members, holds.members, clock, randomness));
   const authority = value(startAuthority(stores.authority, holds.authority, clock, randomness, members.asked));
-  const sealKey = options.unsealed ? undefined : "a seal key of these cases only, long enough";
   const credentials = value(
-    startCredentials(stores.credentials, holds.credentials, clock, randomness, undefined, sealKey),
+    startCredentials(stores.credentials, holds.credentials, clock, randomness, undefined, undefined),
   );
   value(
     registerClassResolver(ops, async (presented): Promise<Outcome<ResolvedCaller, string>> => {
@@ -473,17 +466,17 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ops: holds.safety,
     record: safetyHold,
     scheduler: schedulerOf(FILE_SAFETY_PACKAGE),
-    secrets: value(bindSecretsPackage(credentials.sealed, FILE_SAFETY_PACKAGE.name, [TOOL_KEY])),
     items: value(bindItemPackage(catalog, FILE_SAFETY_PACKAGE.name, [...FILE_SAFETY_ITEMS])),
     provenance,
     contribute,
     activeMember,
-    figures: options.figures ?? null,
     clock,
     randomness,
   };
   options.before?.(start);
   const safety = value(startFileSafety(start));
+  const tools = options.tools ?? standIn();
+  if (!options.noDoor) value(registerOutsideTools(safety, tools.door));
   value(registerUseReader(record, useReader(safety)));
 
   let taken: CallContext | undefined;
@@ -598,28 +591,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     return cascades.map(({ event }) => `${event.cause} ${event.source}`);
   }
 
-  /** Adds a tool of the catalog as its administrator, tested and on, answering it. */
-  async function tool(offered: OfferedToolId, given: Partial<ToolAdded> = {}): Promise<SecurityTool> {
-    const added = await done("adm", addSecurityTool, await adding(offered, given));
-    return done("adm", testSecurityTool, { tool: added.tool });
-  }
-  async function adding(offered: string, given: Partial<ToolAdded> = {}): Promise<ToolAdded> {
-    const listed = await done("adm", toolCatalog, {});
-    const entry = listed.offered.find((one) => one.offered === offered);
-    return {
-      offered,
-      region: null,
-      host: null,
-      settings: {},
-      credentials: Object.fromEntries((entry?.credentials ?? []).map((name) => [name, `the ${name}`])),
-      seen: entry?.seen ?? "",
-      keepingConfirmed: false,
-      everyFile: false,
-      monthlyBudget: 900,
-      ...given,
-    };
-  }
-
   return {
     state,
     store,
@@ -644,8 +615,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     bring,
     fetched,
     flagged,
-    tool,
-    adding,
+    tools,
     /** A file brought in and scanned. */
     scanned: async (who: CallerName, bytes: Uint8Array | string, given: Partial<FileStated> = {}) => {
       const document = await bring(who, bytes, given);
@@ -676,6 +646,21 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
           (tx) => ({ ok: true as const, value: work(tx) }),
         ),
       ),
+    /** Has a tool of web reputation turned on, as `intake/file-tools` does it. */
+    reputation: async (): Promise<void> => {
+      value(
+        transact(
+          stores.above,
+          { producedBy: { component: ABOVE.name, version: "1.0.0" }, actor: actor("adm") },
+          (tx) => {
+            lookUpAgain(safety, tx);
+            tools.set("cloudflare-intel");
+            return { ok: true as const, value: true };
+          },
+        ),
+      );
+      await armFileSafety(safety);
+    },
     /** What a member's queue holds of file safety's. */
     items: async (who: CallerName): Promise<readonly ReadItem[]> => {
       const reading = value(await readItems(itemReader(catalog), await as(who), 200, new Promise(() => undefined)));
@@ -699,10 +684,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     fire: () => fire(scheduler),
   };
 }
-
-type ToolAdded = Parameters<
-  typeof addSecurityTool extends Op<infer A, infer _T, infer _C, infer _N> ? (given: A) => void : never
->[0];
 
 /** Every row of every table of file safety's, as text, for what must be nowhere in it. */
 export const everyRow = (w: World): string =>

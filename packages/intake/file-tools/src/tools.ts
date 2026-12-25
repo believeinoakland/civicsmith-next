@@ -1,5 +1,5 @@
-// The team's outside tools: the catalog they are chosen from, adding, testing and removing one, and calling one that
-// is on. Whether a tool may still be used is judged by the catalog of the scanner that answers, before each use.
+// The team's outside tools: the catalog they are chosen from, adding, testing and removing one, and the one door by which
+// anything reaches one that is on. Whether a tool may still be used is judged by the catalog of the scanner that answers, before each use.
 import type {
   CredentialName,
   Handling,
@@ -10,6 +10,16 @@ import type {
   ToolEntry,
   ToolTested,
 } from "@civicsmith/fleet-file-scanner";
+import {
+  type AsData,
+  armFileSafety,
+  lookUpAgain,
+  type NotSent,
+  type OutsideTools,
+  type ScannerAbsent,
+  type ScannerUnreachable,
+  type ToolId,
+} from "@civicsmith/intake-file-safety";
 import type { NotASession } from "@civicsmith/kernel-authority";
 import {
   destroySecret,
@@ -19,40 +29,37 @@ import {
   type SealedSecretId,
   sealedSecrets,
 } from "@civicsmith/kernel-credentials";
-import { canonicalJson, type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
-  AsData,
   addSecurityTool,
   HandlingSeen,
-  ScannerAbsent,
-  ScannerUnreachable,
   SecretsUnready,
   SecurityTool,
   ToolCatalogShown,
-  ToolId,
   ToolNotAdded,
   ToolOffered,
   ToolUnknown,
 } from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
-import { isHeld, limitedTo, sees } from "./files.ts";
 import { TOOL_KEY } from "./keys.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { runIn, type SafetyState } from "./state.ts";
-import { FILE, LEFT, TOOL, USED } from "./tables.ts";
+import { isLimited, runIn, sees, type ToolsState } from "./state.ts";
+import { LEFT, TOOL, USED } from "./tables.ts";
 import {
   callsMade,
   isOutsideCompany,
   isSpent,
+  outsideTool,
   setToolState,
   spend,
   type ToolRow,
   toolRow,
   toolRows,
+  toolsOn,
 } from "./tool-rows.ts";
-import { at, CLAIM_MS, MONTHLY_BUDGET, monthOf, msOf, written } from "./values.ts";
+import { ADDING_MS, MONTHLY_BUDGET, monthOf, msOf, written } from "./values.ts";
 
 const asData = <T>(value: T): AsData<T> => value as AsData<T>;
 
@@ -61,7 +68,7 @@ const asData = <T>(value: T): AsData<T> => value as AsData<T>;
 const seenOf = ({ tool, handling, license }: ToolEntry): HandlingSeen =>
   sha256(canonicalJson({ tool, handling, license } as unknown as JsonValue)) as string as HandlingSeen;
 
-async function catalogNow(state: SafetyState): Promise<Outcome<ToolCatalog, ScannerAbsent | ScannerUnreachable>> {
+async function catalogNow(state: ToolsState): Promise<Outcome<ToolCatalog, ScannerAbsent | ScannerUnreachable>> {
   const catalog = await state.scanner.tools();
   if (catalog.ok) return accept(catalog);
   return refuse(catalog.code === "scanner-absent" ? "scanner_absent" : "scanner_unreachable");
@@ -84,7 +91,7 @@ const offeredTool = (entry: ToolEntry): ToolOffered => ({
 });
 
 export async function toolCatalog(
-  state: SafetyState,
+  state: ToolsState,
 ): Promise<Outcome<ToolCatalogShown, ScannerAbsent | ScannerUnreachable>> {
   const catalog = await catalogNow(state);
   if (!catalog.ok) return catalog;
@@ -100,7 +107,7 @@ export async function toolCatalog(
 /** Judges every tool of the team's by the catalog of the scanner that answers now. */
 // canon:qqk2mf — Every outside tool states its data handling before it is enabled
 // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
-export async function judgeTools(state: SafetyState): Promise<Outcome<true, ScannerAbsent | ScannerUnreachable>> {
+export async function judgeTools(state: ToolsState): Promise<Outcome<true, ScannerAbsent | ScannerUnreachable>> {
   if (toolRows(state).length === 0) return accept(true);
   const catalog = await catalogNow(state);
   if (!catalog.ok) return catalog;
@@ -119,7 +126,7 @@ export async function judgeTools(state: SafetyState): Promise<Outcome<true, Scan
 // ---- how a tool is shown ----
 
 // canon:m3nb22 — A count is a disclosure
-export function toolShown(state: SafetyState, ctx: CallContext, tool: ToolRow): SecurityTool {
+export function toolShown(state: ToolsState, ctx: CallContext, tool: ToolRow): SecurityTool {
   const used = state.rows(
     sql`SELECT document, calls FROM ${USED} WHERE tool = ${tool.tool} AND month = ${monthOf(state.now())}`,
   );
@@ -143,12 +150,12 @@ export function toolShown(state: SafetyState, ctx: CallContext, tool: ToolRow): 
   };
 }
 
-export const securityTools = (state: SafetyState, ctx: CallContext): readonly SecurityTool[] =>
+export const securityTools = (state: ToolsState, ctx: CallContext): readonly SecurityTool[] =>
   toolRows(state).map((tool) => toolShown(state, ctx, tool));
 
 // ---- adding one ----
 
-type Asked = ArgsOf<typeof addSecurityTool>;
+type Adding = ArgsOf<typeof addSecurityTool>;
 
 const isText = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
 const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -178,7 +185,7 @@ function isHost(given: string, isPublic: boolean): boolean {
 }
 
 /** The settings a tool is to be asked with, or why they are not taken. `host` and `region` are given apart. */
-function settingsRefused(entry: ToolEntry, { settings, region, host }: Asked): ToolNotAdded | null {
+function settingsRefused(entry: ToolEntry, { settings, region, host }: Adding): ToolNotAdded | null {
   const regions = entry.regions === null ? null : Object.keys(entry.regions);
   if (regions === null ? region !== null : region === null || !regions.includes(region)) return "region_unknown";
   const apart: readonly SettingName[] = ["host", "region"];
@@ -211,11 +218,7 @@ function settingsRefused(entry: ToolEntry, { settings, region, host }: Asked): T
 
 /** A generic tool's handling, as its administrator states it. */
 // canon:qqk2mf — Every outside tool states its data handling before it is enabled
-function statedHandling(
-  state: SafetyState,
-  entry: ToolEntry,
-  stated: unknown,
-): Outcome<AsData<Handling>, ToolNotAdded> {
+function statedHandling(state: ToolsState, entry: ToolEntry, stated: unknown): Outcome<AsData<Handling>, ToolNotAdded> {
   const given = isObject(stated) ? stated : {};
   const parts = [
     ["recipient", "recipient"],
@@ -250,7 +253,7 @@ function statedHandling(
 }
 
 /** Why a tool of the catalog may not be added as asked, or its handling as it is to be kept. */
-function judged(state: SafetyState, entry: ToolEntry, asked: Asked): Outcome<AsData<Handling>, ToolNotAdded> {
+function judged(state: ToolsState, entry: ToolEntry, asked: Adding): Outcome<AsData<Handling>, ToolNotAdded> {
   if (asked.seen !== seenOf(entry)) return refuse("handling_not_shown");
   const badly = settingsRefused(entry, asked);
   if (badly !== null) return refuse(badly);
@@ -277,16 +280,16 @@ function judged(state: SafetyState, entry: ToolEntry, asked: Asked): Outcome<AsD
 /** Destroys the sealed keys no tool names: an adding that was cut short leaves its own. One kept a moment ago may be of
  *  an adding still under way. */
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
-function destroyLoose(state: SafetyState, ctx: CallContext): void {
+function destroyLoose(state: ToolsState, ctx: CallContext): void {
   const named = new Set(toolRows(state).flatMap(({ secrets }) => Object.values(secrets)));
   for (const { id, kept, destroyed } of sealedSecrets(state.given.secrets))
-    if (destroyed === null && !named.has(id) && msOf(kept) < state.now() - CLAIM_MS)
+    if (destroyed === null && !named.has(id) && msOf(kept) < state.now() - ADDING_MS)
       destroySecret(state.given.secrets, ctx, id);
 }
 
 type Added = Outcome<SecurityTool, NotASession | ScannerAbsent | ScannerUnreachable | ToolNotAdded | SecretsUnready>;
 
-export async function addTool(state: SafetyState, ctx: CallContext, asked: Asked): Promise<Added> {
+export async function addTool(state: ToolsState, ctx: CallContext, asked: Adding): Promise<Added> {
   const catalog = await catalogNow(state);
   if (!catalog.ok) return catalog;
   const { offered, refused, held } = catalog.value;
@@ -315,7 +318,7 @@ export async function addTool(state: SafetyState, ctx: CallContext, asked: Asked
     }
     secrets[name] = kept.value.id;
   }
-  const tool = state.drawn("tool") as ToolId;
+  const tool = state.drawn() as ToolId;
   const now = state.instant();
   state.write(ctx.caller, (tx) =>
     runIn(
@@ -332,7 +335,7 @@ const found = <T>(value: T | null): Outcome<T, "absent"> => (value === null ? re
 
 /** A tool as the scanner is told of it for one call, its keys opened for that call; or `null` where one does not
  *  open. */
-async function callOf(state: SafetyState, ctx: CallContext, tool: ToolRow): Promise<ToolCall | null> {
+async function callOf(state: ToolsState, ctx: CallContext, tool: ToolRow): Promise<ToolCall | null> {
   const credentials: Record<string, string> = {};
   for (const [name, kept] of Object.entries(tool.secrets)) {
     const id = parseSealedSecretId(kept);
@@ -354,7 +357,7 @@ async function callOf(state: SafetyState, ctx: CallContext, tool: ToolRow): Prom
 }
 
 export async function testTool(
-  state: SafetyState,
+  state: ToolsState,
   ctx: CallContext,
   id: string,
 ): Promise<Outcome<SecurityTool, ToolUnknown>> {
@@ -362,22 +365,32 @@ export async function testTool(
   const catalog = await judgeTools(state);
   const tool = toolRow(state, id);
   if (tool === null) return refuse("tool_unknown");
-  if (tool.state === "handling_changed" || tool.state === "not_offered") return accept(toolShown(state, ctx, tool));
+  if (isBarred(tool)) return accept(toolShown(state, ctx, tool));
   const { outcome, status } = catalog.ok
     ? await tested(state, ctx, tool)
     : { outcome: catalog.code as NonNullable<SecurityTool["tested"]>["outcome"], status: null };
   const passed = PASSED.has(outcome);
+  const isReputation = tool.kinds.includes("web-reputation");
   state.write(ctx.caller, (tx) => {
+    // Another call may have removed it while it was tested, or met a catalog that bars it.
+    const now = toolRow(state, id);
+    if (now === null || isBarred(now)) return;
     runIn(
       tx,
       sql`UPDATE ${TOOL} SET tested = ${written({ at: state.instant(), outcome, status })} WHERE tool = ${tool.tool}`,
     );
+    // Before it is on, so that what it said when it last was counts no more.
+    if (passed && isReputation) lookUpAgain(state.given.safety, tx);
     setToolState(state, tx, tool.tool, passed ? "on" : "test_failed");
-    if (passed) turnedOn(state, tx, tool);
+    if (passed) turnedOn(state, tx, now);
   });
+  if (passed && isReputation) await armFileSafety(state.given.safety);
   const now = toolRow(state, id);
   return now === null ? refuse("tool_unknown") : accept(toolShown(state, ctx, now));
 }
+
+/** Whether the catalog bars a tool, which no test changes. */
+const isBarred = ({ state }: ToolRow): boolean => state === "handling_changed" || state === "not_offered";
 
 const PASSED: ReadonlySet<string> = new Set([
   "test-file-found",
@@ -388,10 +401,11 @@ const PASSED: ReadonlySet<string> = new Set([
 
 type Tested = Pick<NonNullable<SecurityTool["tested"]>, "outcome" | "status">;
 
-async function tested(state: SafetyState, ctx: CallContext, tool: ToolRow): Promise<Tested> {
+async function tested(state: ToolsState, ctx: CallContext, tool: ToolRow): Promise<Tested> {
   const call = await callOf(state, ctx, tool);
-  // A key that does not open is as one the tool does not take.
-  if (call === null) return { outcome: "service-refused", status: null };
+  const now = toolRow(state, tool.tool);
+  // A key that does not open is as one the tool does not take. Of one removed or barred meanwhile nothing is kept.
+  if (call === null || now === null || isBarred(now)) return { outcome: "service-refused", status: null };
   // A test is the maker's own and of no file of the team's, so it is not held to the budget for those.
   const { monthlyLeft: _, ...unmetered } = call;
   const answer: ToolTested | { readonly ok: false; readonly code: string } = await state.scanner.testTool(unmetered);
@@ -403,19 +417,20 @@ async function tested(state: SafetyState, ctx: CallContext, tool: ToolRow): Prom
   return { outcome: answer.code.startsWith("host") ? "host-not-allowed" : "service-refused", status: null };
 }
 
-/** What a tool just turned on is owed: its list fetched, every address looked up with it, the hours counted from now. */
-function turnedOn(state: SafetyState, tx: Transaction, { tool, kinds }: ToolRow): void {
+/** What a tool just tested is owed: its list fetched, and the figures of the hours from now, or for one that was on
+ *  before, of those it is owed already, at once. */
+function turnedOn(state: ToolsState, tx: Transaction, { tool, kinds, state: was, sentTo }: ToolRow): void {
   const now = state.now();
-  if (kinds.includes("web-reputation")) {
-    runIn(tx, sql`UPDATE ${TOOL} SET list_due = ${now} WHERE tool = ${tool}`);
-    runIn(tx, sql`UPDATE ${FILE} SET look_due = ${now} WHERE is_a = 'document' AND look_due IS NOT NULL`);
-  }
+  if (kinds.includes("web-reputation")) runIn(tx, sql`UPDATE ${TOOL} SET list_due = ${now} WHERE tool = ${tool}`);
   if (kinds.includes("log"))
-    runIn(tx, sql`UPDATE ${TOOL} SET sent_to = ${now}, sent_tries = 0, sent_due = NULL WHERE tool = ${tool}`);
+    runIn(
+      tx,
+      sql`UPDATE ${TOOL} SET sent_to = ${was === "on" ? sentTo : now}, sent_tries = 0, sent_due = NULL WHERE tool = ${tool}`,
+    );
 }
 
 export function removeTool(
-  state: SafetyState,
+  state: ToolsState,
   ctx: CallContext,
   id: string,
 ): Outcome<{ readonly removed: ToolId }, ToolUnknown> {
@@ -429,58 +444,58 @@ export function removeTool(
   return accept({ removed: tool.tool });
 }
 
-/** Why a tool was sent nothing: it is not on, its budget is spent, the document was limited since, or what it takes to
- *  call it is not to be had now; or the document was forgotten since. */
-export type NotSent = "no_longer_on" | "budget_spent" | "limited_since" | "not_ready" | "forgotten";
-type Sent<T> = { readonly sent: true; readonly tool: ToolRow; readonly answer: T } | NotSentAs;
-export type NotSentAs = { readonly sent: false; readonly why: NotSent };
+// ---- the one door ----
+
+type Sent<A, Why extends NotSent> =
+  | { readonly sent: true; readonly offered: ToolRow["offered"]; readonly answer: A }
+  | { readonly sent: false; readonly why: Why };
+const not = <Why extends NotSent>(why: Why): { readonly sent: false; readonly why: Why } => ({ sent: false, why });
 
 /** Any answer of the scanner's client. */
 type Answering = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
-/** Calls a tool for a file of a document, or says why nothing was sent. Everything that may keep it from being called
- *  is asked once more after the last wait, so that nothing goes to a tool turned off, or of a document limited, in the
- *  meantime. `asReceiver` says that whoever asked is the one who may send the document to an outside company. */
+type Asked = Parameters<OutsideTools["send"]>[1];
+
+/** Calls a tool about a file or an address of a document, or says why nothing was sent. Everything that may keep it from
+ *  being called is asked once more after the last wait, so that nothing goes to a tool turned off, or of a document
+ *  limited, in the meantime. */
 // canon:tn6g84 — Only the bytes leave the team for an outside tool, and only to a tool the team enabled
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 // canon:n3yhs6 — A tool that requires a private mode is checked for it on every call, before anything is sent
-export async function sendTo<A extends Answering>(
-  state: SafetyState,
+async function sendTo<A extends Answering>(
+  state: ToolsState,
   ctx: CallContext,
-  id: string,
-  document: Id<string>,
-  asReceiver: boolean,
-  send: (tool: ToolCall) => Promise<A>,
-  isFile = true,
-): Promise<Sent<A>> {
-  const not = (why: NotSent): NotSentAs => ({ sent: false, why });
+  { tool: id, document, isHeld, sends, asReceiver }: Asked,
+  request: (tool: ToolCall) => Promise<A>,
+): Promise<Sent<A, NotSent>> {
   const isOff = (): NotSent | null => {
     // What limited it went with it, so one that is gone would read as open.
-    if (!isHeld(state, document)) return "forgotten";
+    if (!isHeld()) return "forgotten";
     const now = toolRow(state, id);
     if (now === null || now.state !== "on") return "no_longer_on";
     if (isSpent(state, now)) return "budget_spent";
-    if (isFile && !asReceiver && isOutsideCompany(now.handling) && limitedTo(state, document) !== null)
+    if (sends === "file" && !asReceiver && isOutsideCompany(now.handling) && isLimited(state, document))
       return "limited_since";
     return null;
   };
   const before = isOff();
   if (before !== null) return not(before);
-  if (!(await judgeTools(state)).ok) return not("not_ready");
+  const isJudged = (await judgeTools(state)).ok;
   const tool = toolRow(state, id);
-  if (tool === null) return not("no_longer_on");
-  const call = await callOf(state, ctx, tool);
+  if (tool === null) return not(isOff() ?? "no_longer_on");
+  const call = isJudged ? await callOf(state, ctx, tool) : null;
+  // This is said before `not_ready`, which would have a file noted as not scanned by a tool the team has no more.
   const since = isOff();
   if (since !== null) return not(since);
   if (call === null) return not("not_ready");
   state.write(null, (tx) => spend(state, tx, tool, document));
-  const answer = await send(call);
+  const answer = await request(call);
   if (!answer.ok) refusedBy(state, tool, answer.code);
-  return { sent: true, tool, answer };
+  return { sent: true, offered: tool.offered, answer };
 }
 
 /** What a refusal says of the tool itself. */
-function refusedBy(state: SafetyState, { tool }: ToolRow, code: string): void {
+function refusedBy(state: ToolsState, { tool }: ToolRow, code: string): void {
   const to =
     code === "private-mode-not-honored"
       ? "switched_off"
@@ -490,26 +505,37 @@ function refusedBy(state: SafetyState, { tool }: ToolRow, code: string): void {
   if (to !== null) state.write(null, (tx) => setToolState(state, tx, tool, to));
 }
 
-/** Calls a tool for the team and not for any file: to fetch its list, or to send it the hour's figures. */
+/** Calls a tool about no file or address: for its list, to send it the hour's figures, or for what it found in what it was
+ *  sent already. */
 export async function callFor<A extends Answering>(
-  state: SafetyState,
+  state: ToolsState,
   ctx: CallContext,
   id: string,
-  send: (tool: ToolCall) => Promise<A>,
-): Promise<A | null> {
-  if (!(await judgeTools(state)).ok) return null;
+  request: (tool: ToolCall) => Promise<A>,
+): Promise<Sent<A, Extract<NotSent, "no_longer_on" | "not_ready">>> {
+  const isOn = (): boolean => toolRow(state, id)?.state === "on";
+  if (!isOn()) return not("no_longer_on");
+  const isJudged = (await judgeTools(state)).ok;
   const tool = toolRow(state, id);
-  if (tool === null || tool.state !== "on") return null;
-  const call = await callOf(state, ctx, tool);
-  if (call === null || toolRow(state, id)?.state !== "on") return null;
+  if (tool === null) return not("no_longer_on");
+  const call = isJudged ? await callOf(state, ctx, tool) : null;
+  if (!isOn()) return not("no_longer_on");
+  if (call === null) return not("not_ready");
   const { monthlyLeft: _, ...unmetered } = call;
-  const answer = await send(unmetered);
+  const answer = await request(unmetered);
   if (!answer.ok) refusedBy(state, tool, answer.code);
-  return answer;
+  return { sent: true, offered: tool.offered, answer };
 }
 
-/** Keeps the name of a copy the scanner left in the organization's own storage. */
-export function keepLeft(state: SafetyState, tx: Transaction, offered: string, name: string | undefined): void {
-  if (name !== undefined)
-    runIn(tx, sql`INSERT OR IGNORE INTO ${LEFT} (name, offered, at) VALUES (${name}, ${offered}, ${at(state.now())})`);
-}
+/** What fills the slot of `intake/file-safety`. */
+export const doorOf = (state: ToolsState): OutsideTools =>
+  Object.freeze({
+    on: (kind) => toolsOn(state, kind).map((tool) => outsideTool(state, tool)),
+    send: (ctx, asked, request) => sendTo(state, ctx, asked, request),
+    resultOf: (ctx, tool, request) => callFor(state, ctx, tool, request),
+    left: (open, offered, name) =>
+      void runIn(
+        joinTransaction(open, state.given.store),
+        sql`INSERT OR IGNORE INTO ${LEFT} (name, offered, at) VALUES (${name}, ${offered}, ${state.instant()})`,
+      ),
+  } satisfies OutsideTools);
