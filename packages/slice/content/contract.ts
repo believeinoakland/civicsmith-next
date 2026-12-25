@@ -28,7 +28,6 @@ import type {
   Extent,
   ExtentBounds,
   ExtentKind,
-  ExtentUnreadable,
 } from "@civicsmith/found-passages";
 import type { Words } from "@civicsmith/found-query";
 import type { RedactableFormat, RedactRefusal } from "@civicsmith/found-redaction";
@@ -47,7 +46,7 @@ import type {
 } from "@civicsmith/intake-capture";
 import type { AsData, FileSafety, HoldRelease } from "@civicsmith/intake-file-safety";
 import type { Reviewing } from "@civicsmith/intake-review";
-import type { ChainShown, ReadingUnderWay, TextWaiting } from "@civicsmith/intake-text";
+import type { ChainShown, ReadingUnderWay, TextKeeping, TextWaiting } from "@civicsmith/intake-text";
 import type { RemovalPlace, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
@@ -77,6 +76,7 @@ import type {
   OpNameTaken,
   OpNotOwned,
   PackageOps,
+  RefusedWhy,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { PassageReader } from "@civicsmith/kernel-passages";
@@ -194,25 +194,31 @@ export const CONTENT_READINGS: OwnerReadings = CONTENT_READINGSImpl;
 /** Content's handle, given by the composition root to the packages that depend on it. */
 export type Contents = Branded<object, "Contents">;
 
-/** What content is given at startup: its store handle; its own space of the files the system derives (`kernel/store`'s
- *  `derived`), where the copies are kept; the handles of capture, review (the documents held, and which are newer),
- *  withholding (by which it forgets a document expunged), file safety, acquisition, provenance and ties; its holds on
- *  ops, on the record, bound with `OBSERVATION`, and on the scheduler; the readers of the contribute capability, of a
- *  member's place in a project, of active members and of a project's owners; the team's jurisdiction, in whose zone a
- *  member's dates are read; whether an active profile lists a kind of lawful demand; the clock and the randomness. */
+/** What content is given at startup: its store handle; the handles of review (the documents held, and which are newer),
+ *  withholding (by which it forgets a document expunged), file safety, text, acquisition, provenance and ties; its holds
+ *  on ops and on the record, bound with `OBSERVATION`; the readers of the contribute capability, of a member's place in
+ *  a project, of active members and of a project's owners; the team's jurisdiction, in whose zone a member's dates are
+ *  read; whether an active profile lists a kind of lawful demand; the clock and the randomness.
+ *
+ *  And what makes copies, which are given all three or left out all three: `derived`, its own space of the files the
+ *  system derives (`kernel/store`'s `derived`), where the copies are kept; `capturing`, capture's handle, which tells
+ *  where a document came from; and `scheduler`, its hold there. Without them no copy is made, and each item of a copy is
+ *  a defect and throws: `photoMarks`, `markPhoto`, `withdrawMark`, `readCopy`, `howItTravels`, `carry`,
+ *  `carriageLapsed`, `coverDocument`, `coveredText` and `tellsCovered`. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ContentStart = {
   readonly store: PackageStore;
-  readonly derived: FileStore;
-  readonly capturing: Capturing;
+  readonly derived?: FileStore;
+  readonly capturing?: Capturing;
+  readonly scheduler?: SchedulerHold;
   readonly reviewing: Reviewing;
   readonly withholding: WithholdingActs;
   readonly safety: FileSafety;
+  readonly text: TextKeeping;
   readonly acquiring: Acquiring;
   readonly provenance: Provenance;
   readonly ops: PackageOps;
   readonly record: RecordHold;
-  readonly scheduler: SchedulerHold;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
   readonly activeMember: ActiveMemberReader;
@@ -227,20 +233,25 @@ export type ContentStart = {
 /** A registration with another package was refused; the detail names the package and carries the code it gave
  *  (`packageCode`), apart from this one. */
 export type RegistrationRefused = "registration_refused";
+/** One or two of the three that make copies were given (`ContentStart`), and not all. */
+export type CopiesGivenInPart = "copies_given_in_part";
 
-/** Takes what content is given; gives acquisition its reading listener (`registerReadingListener`), so that in the
- *  transaction that changes a document's reading every piece whose text rested on the earlier chain is marked stale;
- *  gives withholding `forgetContent` (`registerDocumentForgetter`); registers with the record who may open an
- *  observation to the team; registers its consumer; provides every op below; and returns the handle, or refuses. Called once by the
- *  composition root, at startup, which then gives `passageReader` to `kernel/passages` and `memberAccounts` to
- *  `substrate/policies`, and fills the slots below. Withholding is given this package's name among those that must
- *  forget a document (`WithholdingStart.forgetters`).
+/** Takes what content is given; gives `intake/text` its reading listener (`registerReadingListener`), so that in the
+ *  transaction that changes a document's reading, or clears its text, every piece whose text rested on the earlier
+ *  chain is marked stale; gives withholding `forgetContent` (`registerDocumentForgetter`); registers with the record who
+ *  may open an observation to the team; registers its consumer, where it is given what makes copies; provides every op
+ *  below; and returns the handle, or refuses. Called once by the composition root, at startup, which then gives
+ *  `passageReader` to `kernel/passages` and `memberAccounts` to `substrate/policies`, and fills the slots below.
+ *  Withholding is given this package's name among those that must forget a document (`WithholdingStart.forgetters`).
  *
- *  A new reading marks a piece stale, and the attestations of its text with it, only where its own chain is another
- *  now, so a reading that gave the same chain marks none, and one that gave none, having failed, marks none either;
- *  stale is never undone. Where a document comes back to a chain it had before, its pieces of that chain are again
- *  those of its current reading (`current`), though they stay marked stale. A typing, an image cited as itself and an
- *  observation rest on no reading and are never stale.
+ *  It goes by the chains told (`ReadingChanged`), never by which reading it is, since one reading may be told of again
+ *  as more of its pages land. The pages told spare no piece: every address is of the document's whole chain. A new
+ *  reading marks a piece stale, and the attestations of its text with it, only where its own chain is another now, so a
+ *  reading that gave the same chain marks none, and one that gave none, having failed, marks none either. Where a text
+ *  is cleared, or the words of a picture, every piece that rested on them is marked then. Stale is never undone. Where a
+ *  document comes back to a chain it had before, once cleared too, its pieces of that chain are again those of its
+ *  current reading (`current`), though they stay marked stale. A typing, an image cited as itself and an observation
+ *  rest on no reading and are never stale.
  *
  *  `content-copies` makes a cleaned copy of every document that needs one as soon as the document is in use, whether or
  *  not anybody relies on it; makes a photo's copy that its mark's act was stopped before making; and removes the copies
@@ -258,7 +269,7 @@ export const startContent: (
   start: ContentStart,
 ) => Outcome<
   Contents,
-  RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
+  CopiesGivenInPart | RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
 > = startContentImpl;
 
@@ -281,11 +292,13 @@ export const contentRebuild: (contents: Contents) => OwnerRebuild = contentRebui
 /** What holds content: a captured document, or a member's observation. */
 export type HoldsContent = InformationId | ObservationId;
 
-/** The place given is none that `found/passages` can read; the detail names the fault. */
+/** The place given is none that `found/passages` can read, or it is longer than a place is. The refusal tells as facts
+ *  the field that cannot be read (`field`) and why (`reason`), or the place's length (`size`) and the most there may be
+ *  (`bound`); of a value that is no place at all, such as one of an unknown kind, it tells nothing more. */
 // canon:wz9xm7 — An extent of an unknown or unreadable kind covers nothing
 export type PlaceMalformed = "place_malformed";
-/** The place lies outside the document, or is of a kind this document does not have; the detail carries the figure it
- *  lies outside (`OutsideBound`). */
+/** The place lies outside the document, or is of a kind this document does not have; the refusal carries what it lies
+ *  outside, with the figure where there is one (`outside`). */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PlaceOutside = "place_outside";
 /** The place names a part whose text no reading gave: the document holds no text, or its reading was refused whole; or
@@ -295,11 +308,10 @@ export type PlaceOutside = "place_outside";
 export type PlaceWithoutText = "place_without_text";
 /** Why a place cannot be made content of. */
 export type PlaceRefused = PlaceMalformed | PlaceOutside | PlaceWithoutText;
-/** What a typed refusal of a place carries: `found/passages`' finding. */
+/** What a refusal of a place tells beyond its code, in the form in which an op's refusal does (`RefusedWhy` of
+ *  `kernel/ops`), so that whoever asks passes it on as it is. It is told only of a document the call may see. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
-export type PlaceFinding = {
-  readonly bounds?: AsData<ExtentUnreadable | Exclude<ExtentBounds, { readonly ok: true }>>;
-};
+export type PlaceFinding = Pick<RefusedWhy, "outside" | "facts">;
 
 /** Why nothing of a document can be cited now. While its first reading goes on nothing is, since how the whole was read
  *  is part of every address; while it is read again the reading held answers. A source cited and never captured has no
@@ -423,7 +435,7 @@ export type Withdrawn = { readonly at: Instant; readonly reason: string };
  *  of a page are the whole page's where no reading tells which of them stand in it, so that whoever quotes or attests
  *  them is told that some may stand outside; its chain, `null` where there is none, and how its place was read, `null` where
  *  that cannot be told; whether a machine read or wrote any of its text; whether a member typed it; who had it made;
- *  whether the document has been read otherwise since it was made (`stale`); whether its text is that of the document's
+ *  whether the text it rests on was read otherwise, or cleared, since it was made, which is never undone (`stale`); whether its text is that of the document's
  *  current reading, or rests on none (`current`), which a stale piece's is again where the document came back to its
  *  chain; when and why the observation it is of was withdrawn, `null` where it stands or is a document; any bound of
  *  its place left unchecked; its standing; the limit the law or a register's terms put on the use of what stands in
@@ -637,7 +649,7 @@ export const typingsOf: Op<
 export type AttestationId = Branded<string, "AttestationId">;
 
 /** A member's statement that a text matches the page: its id; who and when; the place it is of; what they compared, in
- *  their words; whether it is stale, the document having been read otherwise since; when and why its author withdrew
+ *  their words; whether it is stale, the text it was of having been read otherwise, or cleared, since, which is never undone; when and why its author withdrew
  *  it, `null` while they have not; and whether it covers the piece it is answered with. Only one that is neither stale
  *  nor withdrawn, and whose place covers the whole of the piece, raises what a leg may claim. */
 // canon:hg809e — Attestation

@@ -35,7 +35,7 @@ Export classes (`CONTENT_READINGS`): pieces with their kept words, typings, atte
 ## The spine
 
 - `src/tables.ts` declares every table; `state.ts` is the one way to them. Every row about a document or an observation names it in `document`. Whatever is said for good is append-only; what is taken back or gone stale is a row of its own beside it.
-- `viewer.ts` is one call's sight: what holds a piece, asked of the record once and kept only for the call; and `currentOf`, the reading a document has now, from acquisition's `citedFacts` or a register's kept file (`registers.ts`).
+- `viewer.ts` is one call's sight: what holds a piece, asked of the record once and kept only for the call; and `currentOf`, the reading a document has now, from `intake/text`'s `citedFacts` or a register's kept file (`registers.ts`).
 - `pieces.ts` makes a piece or finds it at its address, and is the only writer of one; `making.ts` holds a place to its document first, and asks for the document once more, with nothing awaited between, before it writes. A piece is written in a transaction that names nobody. `Rests` says what its text rests on, and every rule on chains, staleness and attesting is by it.
 - `words.ts` puts a place's pieces together, digests them however long they are, and keeps the first 100,000 characters, saying where they are of more than the place (`wider`); `places.ts` writes the form a person reads, never the caller's; `content.ts` gives the words back.
 - `standing.ts` works out how a piece stands and is the one maker of `ContentShown`; `chains.ts` reads its chain; `listening.ts` marks what a new reading leaves stale.
@@ -44,7 +44,7 @@ Export classes (`CONTENT_READINGS`): pieces with their kept words, typings, atte
 - `marks.ts` keeps marks and `copies.ts` makes the copies, for an act and for the consumer (`consuming.ts`) alike, under a claim. A row says what a copy was made from (`of`), and it stands only while that is so still. A file is named in `copy_file` before it is put, so that one no copy names is found and removed.
 - `covering.ts` finds a person's address or number by shape, in the file (`found/redaction`'s `findPlaces`) and in what a machine read of its pictures, and makes the copy that covers them, once for each set of places. What each case covers is `slice/case-preparation`'s to keep and is given to `carry`; nothing here says which case asked. A covered copy's row keeps the letters of what is covered, for its text and for `tellsCovered`, and never leaves. `sealing.ts` keeps the one secret by which an original's fingerprint is sealed.
 - `carrying.ts` says how a document travels. What an archive holds is told only to a session or the assistant, so once all of it is known, every archive in it opened too, it is kept (`archive`) for `carriageLapsed`.
-- `start.ts` registers, and provides every op; `declare.ts` declares them with their parsers and rungs; `values.ts` holds every bound.
+- `start.ts` registers, and provides every op; it is given what makes copies (`derived`, `capturing`, `scheduler`) or none of it, and `copies()` of `state.ts` is the one way to that, which every item of a copy asks first; `declare.ts` declares them with their parsers and rungs; `values.ts` holds every bound.
 - The tests are `test/workers/`, over the real intake, ties, entities and kernel (`support.ts`), with a scanner and an OCR worker that answer as a case has them.
 
 ## Dependencies

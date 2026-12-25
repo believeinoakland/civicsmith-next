@@ -26,9 +26,6 @@
       "path": "../../../../intake/fetch"
     },
     {
-      "path": "../../../../intake/interpretation"
-    },
-    {
       "path": "../../../../intake/member-sign-ins"
     },
     {
@@ -57,6 +54,9 @@
     },
     {
       "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../../../../../tools/world-acquisition"
     },
     {
       "path": "../../../../../tools/world-capture"

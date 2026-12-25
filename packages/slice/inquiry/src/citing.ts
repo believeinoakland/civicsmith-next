@@ -111,7 +111,8 @@ export function isHunchHere(question: Question, target: LegTarget): boolean {
   );
 }
 
-/** Has a part newly cited interpreted: owed here in the commit that cites it, until acquisition answers. */
+/** Has a part newly cited interpreted: owed here in the commit that cites it, until
+ *  `intake/interpretation` answers. */
 // canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
 export function oweCited(state: InquiryState, tx: Transaction, question: string, legs: readonly Leg[]): void {
   for (const { target } of legs)
