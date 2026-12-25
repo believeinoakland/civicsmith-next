@@ -79,10 +79,11 @@ export function addressesDue(state: SafetyState): number | null {
   return due === null || due === undefined ? null : Number(due);
 }
 
-/** Looks up every address of one document's file with every tool of web reputation. */
+/** Looks up every address of one document's file with every tool of web reputation, under the claim it is due by
+ *  meanwhile. */
 // canon:nnpd3w — Web reputation is looked up without the address leaving the team
 // canon:b9ywkf — An address check never sends the full address to anyone new
-export async function lookUp(state: SafetyState, ctx: CallContext, row: FileRow): Promise<void> {
+export async function lookUp(state: SafetyState, ctx: CallContext, row: FileRow, claim: number): Promise<void> {
   const addresses = [
     ...new Set(
       receiptsFor(state, ctx, row)
@@ -92,14 +93,15 @@ export async function lookUp(state: SafetyState, ctx: CallContext, row: FileRow)
   ];
   let missed = false;
   for (const tool of state.tools.on("web-reputation"))
-    for (const address of addresses) missed = !(await lookOne(state, ctx, row, tool, address)) || missed;
+    for (const address of addresses) {
+      missed = !(await lookOne(state, ctx, row, tool, address)) || missed;
+      // One made due anew since (`lookUpAgain`), or taken up again by then, is left to that look: this one knows nothing
+      // of a tool turned on after it began.
+      if (!isUnder(state, row, claim)) return;
+    }
   state.write(null, (tx) => {
     const due = state.now() + (missed ? HOUR : alteredSince(state, row.document, row.file) !== null ? DAY : WEEK);
-    // One to be looked up again since (`lookUpAgain`), with a tool that was not on as this began, stays due.
-    runIn(
-      tx,
-      sql`UPDATE ${FILE} SET look_due = ${due} WHERE document = ${row.document} AND file = ${row.file} AND look_due > ${state.now()}`,
-    );
+    runIn(tx, sql`UPDATE ${FILE} SET look_due = ${due} WHERE document = ${row.document} AND file = ${row.file}`);
     // Told once, however often its addresses are listed and taken off again.
     if (sourceRisk(state, ctx, row) === "address_listed")
       runIn(
@@ -108,6 +110,11 @@ export async function lookUp(state: SafetyState, ctx: CallContext, row: FileRow)
       );
   });
 }
+
+const isUnder = (state: SafetyState, { document, file }: FileRow, claim: number): boolean =>
+  state.row(
+    sql`SELECT 1 AS held FROM ${FILE} WHERE document = ${document} AND file = ${file} AND look_due = ${claim}`,
+  ) !== null;
 
 /** Looks one address up with one tool, and answers whether it may be left for the week. */
 async function lookOne(

@@ -475,6 +475,38 @@ export const Cases = casesObject({
     assert.ok(!everyRow(w).includes("records.example.gov"), "no address is kept here");
   },
 
+  // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+  "a reputation tool turned on while an address is being looked up is asked of it from the next firing": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", PAGE, "the minutes");
+    const reasons = async () => reasonsOf((await w.shown("ann", document)).threat);
+    await w.reputation();
+    let end: () => void = () => undefined;
+    const ended = new Promise<void>((resolve) => {
+      end = resolve;
+    });
+    const unlisted = { ok: true, listed: false, categories: [], risks: [], privacy: "hash-prefix" } as const;
+    w.scanner.answers.checkAddress = async () => {
+      await ended;
+      return unlisted;
+    };
+    await w.settle();
+    w.clock.advance(SECOND);
+    w.scanner.answers.checkAddress = unlisted;
+    await w.reputation();
+    await w.settle();
+    assert.deepEqual(await reasons(), []);
+    const asked = w.scanner.called("checkAddress").length;
+    end();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await w.settle();
+    assert.equal(w.scanner.called("checkAddress").length, asked, "the look begun first asks nothing more");
+    assert.deepEqual(await reasons(), []);
+  },
+
   // canon:a6888d — When the original of a file opens
   "a low file opens in one step; a high one once both warnings are confirmed; a held one never": async (state, env) => {
     const w = await world(state, env);

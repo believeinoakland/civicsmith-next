@@ -2,9 +2,9 @@
 import { sql } from "@civicsmith/kernel-store";
 import { type SafetyState, setMark } from "./state.ts";
 import { FILE, NOTE } from "./tables.ts";
-import { ANSWER_MS, LIST_MS, msOf } from "./values.ts";
+import { ANSWER_MS, CLAIM_MS, LIST_MS, msOf } from "./values.ts";
 
-/** When signatures were last asked for. */
+/** When signatures were last asked for; and, while they are, so long before that they are asked for again soon. */
 const MIRROR = "mirror_asked";
 
 /** When signatures are next asked for, where a file waits whose last scan found none; or `null`. */
@@ -20,8 +20,12 @@ export function signaturesDue(state: SafetyState): number | null {
 export async function askSignatures(state: SafetyState): Promise<boolean> {
   const due = signaturesDue(state);
   if (due === null || due > state.now()) return false;
-  state.write(null, (tx) => setMark(tx, MIRROR, state.now()));
-  await state.within("mirror", ANSWER_MS, () => askIfNone(state));
+  // Put off first, and for long only once they were asked for: an ask cut short is made again.
+  state.write(null, (tx) => setMark(tx, MIRROR, state.now() + CLAIM_MS - LIST_MS));
+  await state.within("mirror", ANSWER_MS, async () => {
+    await askIfNone(state);
+    state.write(null, (tx) => setMark(tx, MIRROR, state.now()));
+  });
   return true;
 }
 

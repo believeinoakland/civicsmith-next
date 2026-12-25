@@ -8,7 +8,7 @@ import type * as C from "../contract.ts";
 import { isHeld } from "./files.ts";
 import { accept, refuse } from "./outcome.ts";
 import { FIGURES_KEPT_MS, type OwnFigure, runIn, SafetyState } from "./state.ts";
-import { COUNT, FILE } from "./tables.ts";
+import { ADDRESS, COUNT, FILE } from "./tables.ts";
 import { HOUR, msOf } from "./values.ts";
 
 /** That a tool was sent nothing, and why. */
@@ -41,12 +41,14 @@ export const registerOutsideTools: typeof C.registerOutsideTools = (safety, tool
   return accept(true);
 };
 
+// canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
 export const lookUpAgain: typeof C.lookUpAgain = (safety, open) => {
   const state = SafetyState.of(safety);
-  runIn(
-    joinTransaction(open, state.given.store),
-    sql`UPDATE ${FILE} SET look_due = ${state.now()} WHERE is_a = 'document' AND look_due IS NOT NULL`,
-  );
+  const tx = joinTransaction(open, state.given.store);
+  const on = state.tools.on("web-reputation").map(({ tool }) => String(tool));
+  for (const { tool } of runIn(tx, sql`SELECT DISTINCT tool FROM ${ADDRESS}`))
+    if (!on.includes(String(tool))) runIn(tx, sql`DELETE FROM ${ADDRESS} WHERE tool = ${String(tool)}`);
+  runIn(tx, sql`UPDATE ${FILE} SET look_due = ${state.now()} WHERE is_a = 'document' AND look_due IS NOT NULL`);
 };
 
 export const armFileSafety: typeof C.armFileSafety = (safety) => SafetyState.of(safety).arm();

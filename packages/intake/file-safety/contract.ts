@@ -1312,7 +1312,8 @@ export const registerOutsideTools: (safety: FileSafety, tools: OutsideTools) => 
 
 /** Takes the handle and the open transaction in which `intake/file-tools` turns a tool of web reputation on, which it
  *  joins, and has every address that is looked up looked up again, with that tool too, from the next firing. Until then
- *  a file whose address waits for it reads `address_waiting`. It tells nothing. It arms no alarm, which it can't within
+ *  a file whose address waits for it reads `address_waiting`. It is called before the tool is written as on, since what
+ *  a tool that is not on said before counts no more, and is forgotten here. It tells nothing. It arms no alarm, which it can't within
  *  a transaction: its caller calls `armFileSafety` once that one has committed. */
 // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
 export const lookUpAgain: (safety: FileSafety, tx: Transaction) => void = lookUpAgainImpl;

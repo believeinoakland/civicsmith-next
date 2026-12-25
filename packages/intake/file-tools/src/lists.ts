@@ -8,7 +8,7 @@ import { runIn, type ToolsState } from "./state.ts";
 import { TOOL } from "./tables.ts";
 import { type ToolRow, toolsOn } from "./tool-rows.ts";
 import { callFor } from "./tools.ts";
-import { ANSWER_MS, at, FIGURES_SENT_MS, HOUR, LIST_MS, MINUTE, retryAfter } from "./values.ts";
+import { ANSWER_MS, at, CLAIM_MS, FIGURES_SENT_MS, HOUR, LIST_MS, retryAfter } from "./values.ts";
 
 const earliest = (dues: readonly (number | null)[]): number | null => {
   const known = dues.filter((due) => due !== null);
@@ -23,13 +23,18 @@ export async function keepLists(state: ToolsState, ctx: CallContext, until: numb
   for (const tool of toolsOn(state, "web-reputation")) {
     if (tool.listDue === null || tool.listDue > state.now() || state.now() >= until) continue;
     did = true;
+    // Put off first, and for long only once it is fetched: a fetch cut short is made again.
+    const claim = state.now() + CLAIM_MS;
+    state.write(null, (tx) => runIn(tx, sql`UPDATE ${TOOL} SET list_due = ${claim} WHERE tool = ${tool.tool}`));
+    // One turned on again meanwhile is owed its list anew.
     const due = (next: number | null) =>
-      void state.write(null, (tx) => runIn(tx, sql`UPDATE ${TOOL} SET list_due = ${next} WHERE tool = ${tool.tool}`));
-    due(state.now() + LIST_MS);
+      void state.write(null, (tx) =>
+        runIn(tx, sql`UPDATE ${TOOL} SET list_due = ${next} WHERE tool = ${tool.tool} AND list_due = ${claim}`),
+      );
     await state.within(`list ${tool.tool}`, ANSWER_MS, async () => {
       const got = await callFor(state, ctx, tool.tool, (call) => state.scanner.refreshList(call));
       if (got.sent && !got.answer.ok && got.answer.code === "no-local-list") due(null);
-      else if (!got.sent || !got.answer.ok) due(state.now() + HOUR);
+      else due(state.now() + (got.sent && got.answer.ok ? LIST_MS : HOUR));
     });
   }
   return did;
@@ -61,7 +66,7 @@ export async function sendFigures(state: ToolsState, ctx: CallContext, until: nu
       did = true;
       // Put off first: where the answer comes late, or never, the hour is not sent twice meanwhile.
       state.write(null, (tx) =>
-        runIn(tx, sql`UPDATE ${TOOL} SET sent_due = ${state.now() + 5 * MINUTE} WHERE tool = ${tool}`),
+        runIn(tx, sql`UPDATE ${TOOL} SET sent_due = ${state.now() + CLAIM_MS} WHERE tool = ${tool}`),
       );
       await state.within(`figures ${tool}`, ANSWER_MS, () => sendHour(state, ctx, row, from));
     }

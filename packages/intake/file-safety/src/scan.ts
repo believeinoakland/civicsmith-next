@@ -321,10 +321,10 @@ async function lookUpDue(state: SafetyState, ctx: CallContext, until: number): P
     if (row === null) break;
     did = true;
     const file = fileOf(state, row);
-    state.write(null, (tx) =>
-      runIn(tx, sql`UPDATE ${FILE} SET look_due = ${state.now() + CLAIM_MS} WHERE file_no = ${file.no}`),
-    );
-    await state.within(`addresses ${file.no}`, ANSWER_MS, () => lookUp(state, ctx, file));
+    const claim = state.now() + CLAIM_MS;
+    state.write(null, (tx) => runIn(tx, sql`UPDATE ${FILE} SET look_due = ${claim} WHERE file_no = ${file.no}`));
+    // Under its claim, so that a look begun before a tool was turned on is not joined in place of one that asks it.
+    await state.within(`addresses ${file.no} ${claim}`, ANSWER_MS, () => lookUp(state, ctx, file, claim));
   }
   return did;
 }

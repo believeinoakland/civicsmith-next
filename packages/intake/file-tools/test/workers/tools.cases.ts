@@ -323,13 +323,14 @@ export const Cases = casesObject({
       body: string,
       tool: { readonly tool: string },
       act: (document: Id<string>) => Promise<unknown>,
+      catalog: Awaited<ReturnType<World["scanner"]["scanner"]["tools"]>> = CATALOG,
     ) => {
       const document = await w.scanned("ann", body);
       await w.check("cy", document, tool);
       const { ended, end } = heldOpen();
       w.scanner.answers.tools = async () => {
         await ended;
-        return CATALOG;
+        return catalog;
       };
       await w.settle();
       delete w.scanner.answers.tools;
@@ -364,6 +365,11 @@ export const Cases = casesObject({
     const removed = await w.tool("scanii", REGION);
     const off = await during("removed", removed, () => w.done("adm", removeSecurityTool, { tool: removed.tool }));
     assert.deepEqual(await passed(off), [{ tool: "scanii", why: "no_longer_on" }]);
+    // The same where the scanner then does not say what it offers.
+    const again = await w.tool("scanii", REGION);
+    const remove = () => w.done("adm", removeSecurityTool, { tool: again.tool });
+    const gone = await during("removed, unanswered", again, remove, { ok: false, code: "scanner-absent" });
+    assert.deepEqual(await passed(gone), [{ tool: "scanii", why: "no_longer_on" }]);
 
     // What a sandbox was sent already is asked for, though its budget is spent and the document limited since.
     const box = await w.tool("joe-sandbox", { monthlyBudget: 1 });
@@ -413,6 +419,44 @@ export const Cases = casesObject({
     w.scanner.answers.refreshList = { ok: false, code: "no-local-list" };
     await w.pass(48 * HOUR);
     assert.equal(w.scanner.called("refreshList").length, 4);
+  },
+
+  // canon:18rb1g — The marker that says a piece of work is complete is written last
+  "a reputation tool's list whose fetch is cut short is fetched again within minutes": async (state, env) => {
+    const w = await world(state, env);
+    const { ended, end } = heldOpen();
+    w.scanner.answers.refreshList = async () => {
+      await ended;
+      throw new Error("cut short");
+    };
+    await w.tool("cloudflare-intel");
+    await w.settle();
+    delete w.scanner.answers.refreshList;
+    end();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await w.pass(10 * MINUTE);
+    assert.equal(w.scanner.called("refreshList").length, 2);
+  },
+
+  // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+  "what a reputation tool said before it went off counts no more once it is on again": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", "https://records.example.gov/minutes", "the minutes");
+    const threat = async () => (await w.shown("ann", document)).threat;
+    const { tool } = await w.tool("cloudflare-intel");
+    await w.settle();
+    assert.equal((await threat()).threat, "low");
+    // Tested while it is on, what it said stands.
+    await w.done("adm", testSecurityTool, { tool });
+    assert.equal((await threat()).threat, "low");
+    w.scanner.answers.testTool = { ok: true, passed: false, outcome: "service-refused", status: 401 };
+    await w.done("adm", testSecurityTool, { tool });
+    delete w.scanner.answers.testTool;
+    await w.done("adm", testSecurityTool, { tool });
+    const waiting = await threat();
+    assert.deepEqual(waiting.threat === "high" && waiting.reasons, ["address_waiting"]);
+    await w.settle();
+    assert.equal((await threat()).threat, "low");
   },
 
   // canon:a13q0z — Security figures forwarded to a team's log tool are counts only, and an unread figure is sent as absent

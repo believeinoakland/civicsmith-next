@@ -6,6 +6,9 @@ export const HOUR = 60 * MINUTE;
 
 /** The longest one piece of work is waited for: it then goes on by itself, and what is next is begun. */
 export const ANSWER_MS = 8_000;
+/** How long what a tool is asked for is put off while it is asked. One still being asked for then is
+ *  joined, not asked for again. */
+export const CLAIM_MS = 5 * MINUTE;
 /** How long one run works before it leaves the rest to the next. */
 export const RUN_MS = 20_000;
 /** How long a sealed key that no tool names may be of an adding still under way. */

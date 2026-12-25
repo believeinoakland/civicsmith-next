@@ -653,8 +653,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
           stores.above,
           { producedBy: { component: ABOVE.name, version: "1.0.0" }, actor: actor("adm") },
           (tx) => {
-            tools.set("cloudflare-intel");
             lookUpAgain(safety, tx);
+            tools.set("cloudflare-intel");
             return { ok: true as const, value: true };
           },
         ),

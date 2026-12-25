@@ -379,10 +379,10 @@ export async function testTool(
       tx,
       sql`UPDATE ${TOOL} SET tested = ${written({ at: state.instant(), outcome, status })} WHERE tool = ${tool.tool}`,
     );
+    // Before it is on, so that what it said when it last was counts no more.
+    if (passed && isReputation) lookUpAgain(state.given.safety, tx);
     setToolState(state, tx, tool.tool, passed ? "on" : "test_failed");
-    if (!passed) return;
-    turnedOn(state, tx, now);
-    if (isReputation) lookUpAgain(state.given.safety, tx);
+    if (passed) turnedOn(state, tx, now);
   });
   if (passed && isReputation) await armFileSafety(state.given.safety);
   const now = toolRow(state, id);
@@ -480,10 +480,11 @@ async function sendTo<A extends Answering>(
   };
   const before = isOff();
   if (before !== null) return not(before);
-  if (!(await judgeTools(state)).ok) return not("not_ready");
+  const isJudged = (await judgeTools(state)).ok;
   const tool = toolRow(state, id);
-  if (tool === null) return not("no_longer_on");
-  const call = await callOf(state, ctx, tool);
+  if (tool === null) return not(isOff() ?? "no_longer_on");
+  const call = isJudged ? await callOf(state, ctx, tool) : null;
+  // This is said before `not_ready`, which would have a file noted as not scanned by a tool the team has no more.
   const since = isOff();
   if (since !== null) return not(since);
   if (call === null) return not("not_ready");
@@ -514,10 +515,10 @@ export async function callFor<A extends Answering>(
 ): Promise<Sent<A, Extract<NotSent, "no_longer_on" | "not_ready">>> {
   const isOn = (): boolean => toolRow(state, id)?.state === "on";
   if (!isOn()) return not("no_longer_on");
-  if (!(await judgeTools(state)).ok) return not("not_ready");
+  const isJudged = (await judgeTools(state)).ok;
   const tool = toolRow(state, id);
   if (tool === null) return not("no_longer_on");
-  const call = await callOf(state, ctx, tool);
+  const call = isJudged ? await callOf(state, ctx, tool) : null;
   if (!isOn()) return not("no_longer_on");
   if (call === null) return not("not_ready");
   const { monthlyLeft: _, ...unmetered } = call;
