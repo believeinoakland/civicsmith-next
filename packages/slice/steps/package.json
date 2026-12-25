@@ -55,6 +55,7 @@
     "@civicsmith/slice-publication": "workspace:*",
     "@civicsmith/slice-question-reading": "workspace:*",
     "@civicsmith/substrate-analysis": "workspace:*",
+    "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-norm-binding": "workspace:*",

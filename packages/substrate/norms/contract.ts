@@ -3,9 +3,9 @@
 // copy and period, or entered as cited or not found. The core alone registers the norms' dimension and owns every
 // norm table: the shared shape is held in named columns, and each kind's own detail as one value that the layer
 // registering the kind validates. The four layers register their kinds here and write through the core; the core
-// imports none of them. It answers the kind-blind questions: read, in force on a date, binds a body, a measure. It
-// registers with `substrate/time` the read of what was in force, and `substrate/obligations` registers here the read
-// of commitments made under contracts. Everything it holds is team-wide, in the meaning scope, except a policy
+// imports none of them. It answers the kind-blind questions: read, in force on a date, binds a body, a measure. The
+// composition root registers with `substrate/calendar` the read of what was in force, and `substrate/obligations`
+// registers here the read of commitments made under contracts. Everything it holds is team-wide, in the meaning scope, except a policy
 // captured from confidential material, whose bundle keeps that material's sight.
 
 import type { Figure } from "@civicsmith/found-calc";
@@ -202,12 +202,12 @@ export type RegistrationRefused = "registration_refused";
  *  with the record (a fact is held to a call only while the call may see its norms and the document its passage lies
  *  in, a restriction included), what the bundle's file `norm.json` names (every passage and event it rests on, the norm
  *  it supersedes and the inquiry it was declared from; the record gives the file only to a call that sees them all, and
- *  the core keeps it from one that may not read the norm's text or see its proposal), the reader of the projects a
+ *  the core keeps it from one that may not read the norm's text or see its proposal), and the reader of the projects a
  *  hold on which covers a norm, which are those whose confidential material it was captured from, released to the team
- *  since or not (a norm names no project as its focus, so any other norm has none), and its in-force read
- *  (`inForceResolver`) in time's slot `registerInForceResolver`; provides every op below; and returns the handle, open
- *  for the layers' kinds, or refuses. Called once, at startup, before the layers start. The dimension is registered
- *  later, by `openNorms`, once every layer has registered. */
+ *  since or not (a norm names no project as its focus, so any other norm has none); provides every op below; and
+ *  returns the handle, open for the layers' kinds, or refuses. Called once, at startup, before the layers start. The
+ *  dimension is registered later, by `openNorms`, once every layer has registered, and the in-force read
+ *  (`inForceResolver`) with `substrate/calendar`, by the composition root. */
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 // canon:w039b7 — A norm is superseded by at most one norm
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
@@ -1480,8 +1480,8 @@ export const inForceAt: Op<
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const normsResting: (norms: Norms) => RestingReader = normsRestingImpl;
 
-/** Takes the handle, and returns the read registered in time's slot `registerInForceResolver` (`startNorms` registers
- *  it): `inForce` over the whole norm, answering in force as "in", not in force as "out" and undetermined as
+/** Takes the handle, and returns the read that the composition root registers in `substrate/calendar`'s slot
+ *  `registerInForceResolver`: `inForce` over the whole norm, answering in force as "in", not in force as "out" and undetermined as
  *  "undetermined", with the version that was; an id that names no norm the call may see as `null`. */
 export const inForceResolver: (
   norms: Norms,

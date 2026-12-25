@@ -113,6 +113,9 @@
       "path": "../../../../substrate/analysis"
     },
     {
+      "path": "../../../../substrate/calendar"
+    },
+    {
       "path": "../../../../substrate/contracts"
     },
     {

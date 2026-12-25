@@ -50,6 +50,9 @@
       "path": "../../../../substrate/policies"
     },
     {
+      "path": "../../../../substrate/calendar"
+    },
+    {
       "path": "../../../../substrate/contracts"
     },
     {

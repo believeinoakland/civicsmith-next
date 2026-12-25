@@ -108,6 +108,9 @@
       "path": "../../../../packages/substrate/analysis"
     },
     {
+      "path": "../../../../packages/substrate/calendar"
+    },
+    {
       "path": "../../../../packages/substrate/contracts"
     },
     {

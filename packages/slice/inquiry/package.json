@@ -62,6 +62,7 @@
     "@civicsmith/slice-case-document": "workspace:*",
     "@civicsmith/slice-case-facts": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
+    "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-norm-binding": "workspace:*",

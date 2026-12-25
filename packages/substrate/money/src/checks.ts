@@ -479,7 +479,7 @@ export async function contractChecksRun(
   );
 }
 
-/** A declared flow's amount checks over the instance `substrate/time` derives: the facts concerning the signing events
+/** A declared flow's amount checks over the instance `substrate/calendar` derives: the facts concerning the signing events
  *  placed in it against those concerning its award events, and the facts concerning events amending its award events
  *  against a stated share of the award. */
 // canon:gdeste — An amount check compares held facts on one contract or one declared flow

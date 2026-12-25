@@ -253,12 +253,12 @@ export type InForceResolver = (
   at: AsJson<DateTime>,
 ) => Outcome<InForce, ForeignCode>;
 
-/** Takes the handle and the in-force resolver, and registers it; there is one. Filled once at startup by
- *  `substrate/norms`' `startNorms`, which is given time's handle, with the core's `inForceResolver`: the core's
- *  in-force read over a whole norm, in force as "in", not in force as "out", undetermined as "undetermined" (a whole
- *  norm is never answered overridden), with the version that was. Time asks it where a progression definition's basis
- *  names a norm, on the due date of an overdue stage; until it is filled, such a basis reads "undetermined". A rule a
- *  due date is counted on names no norm: a jurisdiction's deadline carries its citation as text. */
+/** Takes the handle and the in-force resolver, and registers it; there is one. Filled once at startup by the
+ *  composition root with `substrate/norms`' `inForceResolver`: the core's in-force read over a whole norm, in force as
+ *  "in", not in force as "out", undetermined as "undetermined" (a whole norm is never answered overridden), with the
+ *  version that was. Time asks it where a progression definition's basis names a norm, on the due date of an overdue
+ *  stage; until it is filled, such a basis reads "undetermined". A rule a due date is counted on names no norm: a
+ *  jurisdiction's deadline carries its citation as text. */
 export const registerInForceResolver: (time: Time, resolver: InForceResolver) => Outcome<true, SlotClosed> =
   registerInForceResolverImpl;
 

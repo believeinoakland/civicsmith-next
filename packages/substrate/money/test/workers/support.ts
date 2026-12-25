@@ -77,6 +77,7 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
+import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACTS_PACKAGE } from "@civicsmith/substrate-contracts";
 import {
   addIdentifier,
@@ -395,6 +396,20 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       clock,
     }),
   );
+  value(
+    startCalendar({
+      store: value(bindPackage(store, CALENDAR_PACKAGE)),
+      ops: value(bindOpsPackage(ops, CALENDAR_PACKAGE)),
+      dimension: value(bindDimensionPackage(dimensions, CALENDAR_PACKAGE)),
+      record: value(bindRecordPackage(record, stores.meaning, CALENDAR_PACKAGE, [])),
+      scheduler: value(bindSchedulerPackage(scheduler, CALENDAR_PACKAGE)),
+      entities,
+      time,
+      traverse,
+      jurisdiction: () => current,
+      clock,
+    }),
+  );
   value(registerTimeHypothesisTest(time, () => false));
   const instance = value(
     startInstance(
@@ -473,6 +488,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       dependsOn: [
         MONEY_PACKAGE.name,
         TIME_PACKAGE.name,
+        CALENDAR_PACKAGE.name,
         ENTITIES_PACKAGE.name,
         TRAVERSE_PACKAGE.name,
         INSTANCE_PACKAGE.name,

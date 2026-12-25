@@ -304,9 +304,12 @@ import {
   startAnalysis,
 } from "@civicsmith/substrate-analysis";
 import {
+  CALENDAR_PACKAGE,
   registerGoverningLines,
+  registerInForceResolver,
   registerLiveDeadlines,
   registerTimeItems,
+  startCalendar,
   TIME_ITEMS,
 } from "@civicsmith/substrate-calendar";
 import {
@@ -342,7 +345,14 @@ import {
   startMoney,
 } from "@civicsmith/substrate-money";
 import { NORMS_WORK_KIND, registerCommitmentsReader } from "@civicsmith/substrate-norm-binding";
-import { NORM_BUNDLE, NORMS_PACKAGE, normsResting, openNorms, startNorms } from "@civicsmith/substrate-norms";
+import {
+  inForceResolver,
+  NORM_BUNDLE,
+  NORMS_PACKAGE,
+  normsResting,
+  openNorms,
+  startNorms,
+} from "@civicsmith/substrate-norms";
 import {
   bindingReader,
   commitmentsReader,
@@ -639,7 +649,19 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   const time = kept(startTime({ ...dimensional(TIME_PACKAGE, [TIME_WORK_KIND]), ...common }));
-  kept(registerTimeItems(time, itemsOf(TIME_PACKAGE, TIME_ITEMS)));
+  const calendar = kept(
+    startCalendar({
+      ...holds(CALENDAR_PACKAGE),
+      dimension: dimensionOf(CALENDAR_PACKAGE),
+      record: recordOf(CALENDAR_PACKAGE),
+      ...common,
+      entities,
+      time,
+      traverse,
+    }),
+  );
+  // The items are time's own until calendar holds the code that raises them.
+  kept(registerTimeItems(calendar, itemsOf(TIME_PACKAGE, TIME_ITEMS)));
 
   // ---- intake: what is fetched, given, scanned and read ----
 
@@ -802,6 +824,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...dimensional(OBLIGATIONS_PACKAGE, OBLIGATIONS_WORK_KINDS),
       ...common,
       time,
+      calendar,
       money,
       organisations,
       norms,
@@ -958,6 +981,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       operating,
       entities,
       time,
+      calendar,
       norms,
       obligations,
     }),
@@ -1179,11 +1203,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => obligationsHypotheses(obligations, isHypothesis),
     () => analysisHypotheses(analysis, isHypothesis),
     () => registerOverlapKinds(ties, [...overlapKinds(organisations), ...Object.values(eventKinds(time).roles)]),
-    () => registerGoverningLines(time, [lineKinds(organisations).lines.part_of]),
+    () => registerGoverningLines(calendar, [lineKinds(organisations).lines.part_of]),
     () => registerTimelineSource(time, "money", moneyLane(money)),
     () => registerTimelineSource(time, "steps", stepTimeline(steps)),
     () => registerTimelineSource(time, "published", publishedLane(docket)),
-    () => registerLiveDeadlines(time, "obligations", liveDeadlines(obligations)),
+    () => registerInForceResolver(calendar, inForceResolver(norms)),
+    () => registerLiveDeadlines(calendar, "obligations", liveDeadlines(obligations)),
     () => registerPartyReader(contracts, partyReader(organisations)),
     () => registerMoneyReader(contracts, contractMoneyReader(money)),
     () => registerLineReader(money, lineReader(organisations)),

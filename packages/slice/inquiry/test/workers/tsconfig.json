@@ -38,6 +38,9 @@
       "path": "../../../../slice/looks"
     },
     {
+      "path": "../../../../substrate/calendar"
+    },
+    {
       "path": "../../../../substrate/contracts"
     },
     {

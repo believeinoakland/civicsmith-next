@@ -1313,6 +1313,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["CalculationStale", "CaptureOver"],
     starting: ["RegistrationRefused", "SlotClosed"],
   },
+  "substrate/calendar": {
+    starting: ["RegistrationRefused"],
+  },
   "substrate/contracts": {
     starting: ["RegistrationRefused"],
     between_packages: ["MoneyReaderClosed", "PartyReaderClosed"],
