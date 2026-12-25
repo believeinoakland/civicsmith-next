@@ -2,7 +2,9 @@
 
 Harvest map §6 item 556 (h), `j3d8gp`. `completeRestoration` calls `copyPutBack` of `intake/source-parts` with the export's id, the kind of the copy and when the export began, once everything is rebuilt and before the copy is completed. So `sourcePartStanding` names every copy put back from now on, and the screens can warn that earlier withdrawals may be missing.
 
-When the copy was taken is the manifest's `began` and not its `made`. The record isn't held still while it is read, and a page is taken at any moment between the two, so only a withdrawal recorded before the first is sure to have been there to take. By `made`, one recorded meanwhile and left behind would count as in the copy. `intake/sources` compares nothing with the instant: a consent and a withdrawal govern by their own days.
+When the copy was taken is the manifest's `began` and not its `made`: the record isn't held still while it is read, so the first is the earliest instant at which anything in the copy was read, and the more cautious of the two. It doesn't say which withdrawals came along. A reduced copy holds none, whenever it was recorded; a complete one holds them only in its locked parts, which are made later than `began`. So the warning goes by the copy having been put back, not by this instant, and `intake/sources` compares nothing with it: a consent and a withdrawal govern by their own days.
+
+`RESTORE_PACKAGE` names `intake/source-parts` among its dependencies, and `kernel/notice`, which it used already and hadn't named.
 
 ## Met
 
