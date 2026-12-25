@@ -81,6 +81,8 @@ type LegAt = { readonly finding: ChainFinding; readonly leg: CaseLeg; readonly p
 class Reading {
   readonly doc: CaseDocument;
   readonly lists: CaseLists;
+  /** The people the case names, each as `sameName` writes it. */
+  readonly people: ReadonlySet<string>;
   readonly facts: ChainFacts;
   readonly chain: ReadonlyMap<string, ChainFinding>;
   readonly legs: readonly LegAt[];
@@ -98,6 +100,7 @@ class Reading {
   constructor(doc: CaseDocument) {
     this.doc = doc;
     this.lists = listsOf(doc);
+    this.people = new Set(doc.people.map(({ name }) => sameName(name)));
     this.facts = chainFacts(doc);
     this.chain = new Map(doc.chain.map((finding) => [finding.key, finding]));
     this.legs = doc.chain.flatMap((finding) => finding.legs.map((leg, place) => ({ finding, leg, place })));
@@ -157,6 +160,17 @@ const at = ({ finding, place }: LegAt, material: Material["sha256"] | null = nul
   leg: place,
   material,
 });
+
+/** These legs, but of several on one calculation the first alone: they rest on the same documents, however many. */
+function eachOnce(legs: readonly LegAt[]): readonly LegAt[] {
+  const seen = new Set<string>();
+  return legs.filter(({ leg: { target } }) => {
+    if (target.kind !== "calculation") return true;
+    if (seen.has(target.calculation)) return false;
+    seen.add(target.calculation);
+    return true;
+  });
+}
 
 // ---- standards ----
 
@@ -446,8 +460,7 @@ const sameName = (name: string): string => plain(name).toLowerCase();
  *  people named, or that a cover and a handle are one member, it cannot show. An office's name is no person's: two
  *  documents of one body may be separate evidence. */
 // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
-function speakersOf(doc: CaseDocument, materials: readonly Material[]): ReadonlySet<string> {
-  const people = new Set(doc.people.map(({ name }) => sameName(name)));
+function speakersOf(people: ReadonlySet<string>, materials: readonly Material[]): ReadonlySet<string> {
   const names = new Set<string>();
   for (const { author, source, attestations } of materials) {
     if (author !== null && "named" in author && people.has(sameName(author.named))) names.add(sameName(author.named));
@@ -459,7 +472,7 @@ function speakersOf(doc: CaseDocument, materials: readonly Material[]): Readonly
 }
 
 /** What a leg's evidence is taken from, as the document shows it: two legs that share one are one piece of evidence. */
-function sourcesOf({ doc, lists }: Reading, leg: CaseLeg): ReadonlySet<string> {
+function sourcesOf({ people, lists }: Reading, leg: CaseLeg): ReadonlySet<string> {
   const materials = materialsOf(lists, leg);
   return new Set([
     ...("version" in leg ? [`document ${leg.target.document}`, `passage ${leg.target.address}`] : []),
@@ -470,7 +483,7 @@ function sourcesOf({ doc, lists }: Reading, leg: CaseLeg): ReadonlySet<string> {
       `document ${document}`,
       ...(origin === null ? [] : [`address ${origin}`]),
     ]),
-    ...[...speakersOf(doc, materials)].map((name) => `word of ${name}`),
+    ...[...speakersOf(people, materials)].map((name) => `word of ${name}`),
   ]);
 }
 
@@ -624,28 +637,47 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       });
     }),
 
-  independence_overstated: (reading) =>
-    reading.doc.chain.flatMap(({ key, legs }) => {
+  independence_overstated: (reading) => {
+    // Any number of legs may rest on one calculation, and any number be said to be apart from any other, so what each
+    // rests on is gathered once, and two of these are compared once.
+    const ofCalculations = new Map<string, ReadonlySet<string>>();
+    const restsOn = (leg: CaseLeg): ReadonlySet<string> => {
+      if (leg.target.kind !== "calculation") return sourcesOf(reading, leg);
+      const known = ofCalculations.get(leg.target.calculation) ?? sourcesOf(reading, leg);
+      ofCalculations.set(leg.target.calculation, known);
+      return known;
+    };
+    const compared = new Map<ReadonlySet<string>, Map<ReadonlySet<string>, boolean>>();
+    const shares = (one: ReadonlySet<string>, other: ReadonlySet<string>): boolean => {
+      const [few, many] = one.size <= other.size ? [one, other] : [other, one];
+      const known = compared.get(few) ?? new Map<ReadonlySet<string>, boolean>();
+      compared.set(few, known);
+      const answer = known.get(many) ?? [...few].some((source) => many.has(source));
+      known.set(many, answer);
+      return answer;
+    };
+    return reading.doc.chain.flatMap(({ key, legs }) => {
       const sources = new Map<number, ReadonlySet<string>>();
       const sourcesAt = (place: number): ReadonlySet<string> | null => {
         const leg = legs[place];
         if (leg === undefined) return null;
-        const known = sources.get(place) ?? sourcesOf(reading, leg);
+        const known = sources.get(place) ?? restsOn(leg);
         sources.set(place, known);
         return known;
       };
       return legs.flatMap((leg, place) => {
         const overstated = leg.facts.independentOf.some((other) => {
           const [one, beside] = [sourcesAt(place), sourcesAt(other)];
-          return other === place || one === null || beside === null || [...one].some((source) => beside.has(source));
+          return other === place || one === null || beside === null || shares(one, beside);
         });
         return overstated ? [{ finding: key, leg: place }] : [];
       });
-    }),
+    });
+  },
 
   material_unlisted: ({ doc, lists, legs }) => {
     const documents = new Set(doc.materials.map(({ document }) => document));
-    return legs.flatMap((one) => {
+    return eachOnce(legs).flatMap((one) => {
       const { leg } = one;
       const captures = capturesOf(lists, leg);
       // A leg that can name no capture still names its document.
@@ -690,7 +722,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     const words = (leg: CaseLeg): readonly (string | null)[] | null =>
       "passages" in leg ? leg.passages.map(({ quoted }) => quoted) : "standard" in leg ? [leg.standard.text] : null;
     return [
-      ...reliedOn.flatMap((one) =>
+      ...eachOnce(reliedOn).flatMap((one) =>
         materialsOf(lists, one.leg)
           .filter(({ travels }) => travels.as === "fingerprint")
           .map(({ sha256: material }) => at(one, material)),
@@ -933,7 +965,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
 
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
   self_attested_undisclosed: ({ doc, lists, reliedOn }) => {
-    const relied = new Set(reliedOn.flatMap(({ leg }) => materialsOf(lists, leg)));
+    const relied = new Set(eachOnce(reliedOn).flatMap(({ leg }) => materialsOf(lists, leg)));
     return doc.materials
       .filter((one) => {
         if (one.is === "observation") return false;

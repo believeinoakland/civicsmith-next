@@ -42,10 +42,6 @@ export function capturesOf(lists: CaseLists, leg: CaseLeg): readonly Sha256Hex[]
   return [];
 }
 
-/** The documents and observations of the case that a leg's evidence is taken from. */
-export const materialsOf = (lists: CaseLists, leg: CaseLeg): readonly Material[] =>
-  capturesOf(lists, leg).flatMap((capture) => lists.materials.get(capture) ?? []);
-
 export const rowsOf = ({ travels }: Material): readonly RegisterExtract[] =>
   travels.as === "register_extract" ? travels.rows : [];
 
@@ -91,8 +87,11 @@ export function chainFacts(document: CaseDocument): ChainFacts {
     return finding === undefined ? { from: "unread" } : { from: "finding", finding: finding.key };
   };
 
-  const factsOf = (leg: CaseLeg): LegFacts => {
-    const materials = materialsOf(lists, leg);
+  /** What the material that a leg is taken from says of it. */
+  type Taken = Pick<LegFacts, "testimony" | "credit" | "sourceWithheld"> & { readonly unlisted: boolean };
+  const takenFrom = (leg: CaseLeg): Taken => {
+    const captures = capturesOf(lists, leg);
+    const materials = captures.flatMap((capture) => lists.materials.get(capture) ?? []);
     // Where a leg is taken from several, it is no better placed than the one that says least of its voucher.
     const credit = materials
       .map(creditOf)
@@ -103,19 +102,37 @@ export function chainFacts(document: CaseDocument): ChainFacts {
       );
     // A calculation may be read from no document at all, and every other leg on evidence names one.
     const least = "version" in leg || "standard" in leg || "occurrence" in leg || "connection" in leg ? 1 : 0;
-    const unlisted = materials.length < Math.max(least, capturesOf(lists, leg).length);
+    const unlisted = materials.length < Math.max(least, captures.length);
+    return {
+      unlisted,
+      // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
+      testimony: !unlisted && "version" in leg && materials.some((one) => one.is === "observation"),
+      credit,
+      // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+      sourceWithheld: LOST_FIRST.find((as) => materials.some((one) => withheldAs(one) === as)) ?? null,
+    };
+  };
+  // Any number of legs may rest on one calculation, and it may be read from any number of documents.
+  const ofCalculations = new Map<string, Taken>();
+  const taken = (leg: CaseLeg): Taken => {
+    if (leg.target.kind !== "calculation") return takenFrom(leg);
+    const known = ofCalculations.get(leg.target.calculation) ?? takenFrom(leg);
+    ofCalculations.set(leg.target.calculation, known);
+    return known;
+  };
+
+  const factsOf = (leg: CaseLeg): LegFacts => {
+    const { unlisted, testimony, credit, sourceWithheld } = taken(leg);
     return {
       kind: leg.target.kind,
       role: leg.role,
       ground: leg.ground,
       hunch: leg.facts.hunch,
       own: unlisted ? { capture: [], connection: [] } : leg.facts.own,
-      // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
-      testimony: !unlisted && "version" in leg && materials.some((one) => one.is === "observation"),
+      testimony,
       inherits: inherits(leg),
       credit,
-      // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
-      sourceWithheld: LOST_FIRST.find((as) => materials.some((one) => withheldAs(one) === as)) ?? null,
+      sourceWithheld,
       independentOf: leg.facts.independentOf,
       applied: leg.facts.applied,
     };

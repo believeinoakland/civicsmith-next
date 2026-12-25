@@ -26,6 +26,10 @@ const WORD = /[\p{Lu}\p{Ll}\p{Nd}]/u;
 /** A word, or one mark or letter that is part of none. */
 const TOKEN = /[\p{Lu}\p{Ll}\p{Nd}]+|\S/gu;
 
+/** A text with each dash that breaks off a phrase set apart from the words beside it, so that none is read as the hyphen
+ *  of a word or the minus of a figure. */
+const dashesApart = (text: string): string => text.replace(/(?<!\p{Nd})(?:[—―]|--+)|(?:[—―]|--+)(?!\p{Nd})/gu, " $& ");
+
 /** An instant with its time set apart from its date, as a sentence would write it. */
 const timeApart = (text: string): string => text.replace(/(\d)T(?=\d{2}:\d{2})/g, "$1 ");
 
@@ -277,8 +281,9 @@ function spokenOf(day: string): readonly string[] {
 
 // ---- figures ----
 
-/** One reading of a figure: its value in one spelling, and its unit: `percent`, a currency's code, or `edition` for the
- *  number of one, which is a name and no amount. */
+/** One reading of a figure: its value in one spelling, with a minus sign where it is below nothing, and its unit:
+ *  `percent`, `points` of a percentage, a currency's code, `digest` for a fingerprint, or `edition` for the number of
+ *  one, which is a name and no amount. */
 type Reading = { readonly value: string; readonly unit: string | null };
 type Figure = { readonly said: string; readonly readings: readonly Reading[] };
 
@@ -298,11 +303,17 @@ const SCALES: Readonly<Record<string, number>> = {
 const SCALE = "thousand|million|billion|trillion";
 const NUMBER_WORD = `(?:${[...SMALL, ...TENS, ...Object.keys(SCALES)].join("|")})`;
 const MONEY_WORD = "(?:dollars?|euros?|pounds?|cents?)";
-const IN_DIGITS = `(?:(?<sign>[$€£¥]|(?:USD|EUR|GBP|CAD|AUD) )\\s?)?(?<digits>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?|\\.\\d+)(?:(?<short>k|mn?|bn?)(?![\\p{L}\\p{Nd}])|[ -]?(?<scale>${SCALE})\\b)?(?<unit>\\s?%|[ -](?:percent|per cent|${MONEY_WORD})\\b)?`;
-const IN_WORDS = `(?<words>\\b${NUMBER_WORD}(?:(?:(?<=hundred|thousand|million|billion) and |[ -])${NUMBER_WORD})*\\b)(?<unitWord>[ -](?:percent|per cent|${MONEY_WORD})\\b)?`;
-const FIGURE = new RegExp(`${IN_DIGITS}|${IN_WORDS}`, "giu");
+const SHARE_WORD = "(?:percentage[ -]points?|percent|per cent)";
+const IN_DIGITS = `(?:(?<sign>[$€£¥]|(?:USD|EUR|GBP|CAD|AUD) )\\s?)?(?<digits>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?|\\.\\d+)(?:(?<short>k|mn?|bn?)(?![\\p{L}\\p{Nd}])|[ -]?(?<scale>${SCALE})\\b)?(?<unit>\\s?%|[ -](?:${SHARE_WORD}|${MONEY_WORD})\\b)?`;
+const IN_WORDS = `(?<words>\\b${NUMBER_WORD}(?:(?:(?<=hundred|thousand|million|billion) and |[ -])${NUMBER_WORD})*\\b)(?<unitWord>[ -](?:${SHARE_WORD}|${MONEY_WORD})\\b)?`;
+// A fingerprint is one thing said, whose digits are no figures.
+const IN_HEX = "(?<![\\p{L}\\p{Nd}])(?<digest>[0-9a-f]{64})(?![\\p{L}\\p{Nd}])";
+const FIGURE = new RegExp(`${IN_HEX}|${IN_DIGITS}|${IN_WORDS}`, "giu");
 
 const EDITION = "edition";
+const PERCENT = "percent";
+const POINTS = "points";
+const DIGEST = "digest";
 const ofEdition = (text: string, from: number): boolean =>
   /(?<!\p{L})edition (?:no\. |number )?$/iu.test(text.slice(Math.max(0, from - 17), from));
 
@@ -335,11 +346,72 @@ const CURRENCIES: Readonly<Record<string, string>> = { dollar: "USD", euro: "EUR
 function unitOf(written: string | undefined): string | null {
   const word = written?.replace(/^[ -]/, "").toLowerCase();
   if (word === undefined) return null;
-  if (word === "%" || word === "percent" || word === "per cent") return "percent";
+  if (word === "%" || word === "percent" || word === "per cent") return PERCENT;
+  if (word.startsWith("percentage")) return POINTS;
   return CURRENCIES[word.replace(/s$/, "")] ?? null;
 }
 
-type Written = { said: string; from: number; to: number; core: string; scale: string; unit: string | null };
+// ---- the sign of a figure ----
+
+type Signs = readonly ("" | "-")[];
+const AS_WRITTEN: Signs = [""];
+const BELOW: Signs = ["-"];
+const EITHER: Signs = ["", "-"];
+/** A value with its sign. Nothing has none. */
+const signed = (sign: Signs[number], amount: string): string => (amount === "0" ? amount : `${sign}${amount}`);
+
+// A hyphen after a word, a number or another mark that ends one joins the two, or is a range's.
+const MINUS = /(?:(?<![\p{L}\p{M}\p{Nd}%)\]-])-|(?<![\p{L}\p{Nd}])(?<!\p{Nd} )(?:minus|negative) )$/iu;
+const PLUS = /\+[$€£¥]?$/;
+// Words by which a sentence says that an amount is taken away or lacking, so that `fell by 5%` says what a result of
+// -5% does; and those that say the opposite, for the figure they stand nearer to.
+const DIRECTION =
+  /(?<!\p{L})(?:(?<fall>f[ae]ll(?:s|en|ing)?|drop(?:s|ped|ping)?|declin(?:e[sd]?|ing)|decreas(?:e[sd]?|ing)|reduc(?:e[sd]?|ing|tions?)|lower(?:s|ed|ing)?|less|fewer|cut(?:s|ting)?|shr(?:ank|unk|inks?|inking|inkage)|sank|sinks?|slid|slides?|slipp?(?:s|ed)?|plung(?:e[sd]?|ing)|dipp?(?:s|ed)?|diminish(?:e[sd])?|down|los(?:t|s|ses|es?|ing)|deficits?|short|shortfalls?|below|under|negative|minus|behind|overdr(?:awn|afts?)|ow(?:e[sd]?|ing)|debts?|sav(?:e[sd]?|ings?)|withdr(?:ew|awn|awals?))|rose|ris(?:e[ns]?|ing)|gr(?:ew|own?|ows|owing|owth)|increas(?:e[sd]?|ing)|gain(?:s|ed|ing)?|climb(?:s|ed|ing)?|jump(?:s|ed|ing)?|rais(?:e[sd]?|ing)|surplus(?:es)?)(?!\p{L})/giu;
+/** How far from a figure a word of its direction is looked for. */
+const REACH = 160;
+const SENTENCE_END = /[.!?;](?:\s|$)/;
+// `fell to $500` gives where something came to, and not by how much. The second of two figures is of its own range.
+const A_LEVEL = /(?<!\p{L})(?<![\p{Nd}%] )(?:to|from|at) $/u;
+
+/** Gives the sign of each figure of a text, asked in their order: the one written; either, where it stands alone in
+ *  parentheses, which is how accounts write one below nothing, or where the nearest word of direction in its sentence
+ *  says that it fell; and otherwise none. */
+function signsIn(text: string): (from: number, to: number) => Signs {
+  const words = [...text.matchAll(DIRECTION)].map((match) => ({
+    from: match.index,
+    to: match.index + match[0].length,
+    fall: match.groups?.["fall"] !== undefined,
+  }));
+  let next = 0;
+  return (from, to) => {
+    const before = text.slice(Math.max(0, from - 12), from);
+    if (MINUS.test(before)) return BELOW;
+    if (PLUS.test(before)) return AS_WRITTEN;
+    if (before.endsWith("(") && text[to] === ")") return EITHER;
+    if (A_LEVEL.test(before)) return AS_WRITTEN;
+    while (next < words.length && (words[next] as (typeof words)[number]).to <= from) next++;
+    const near = [
+      { word: words[next - 1], between: (word: (typeof words)[number]) => [word.to, from] as const },
+      { word: words[next], between: (word: (typeof words)[number]) => [to, word.from] as const },
+    ].flatMap(({ word, between }) => {
+      if (word === undefined) return [];
+      const [start, end] = between(word);
+      return end - start > REACH || SENTENCE_END.test(text.slice(start, end)) ? [] : [{ word, away: end - start }];
+    });
+    const [nearest] = near.sort((a, b) => a.away - b.away);
+    return nearest?.word.fall === true ? EITHER : AS_WRITTEN;
+  };
+}
+
+type Written = {
+  said: string;
+  from: number;
+  to: number;
+  core: string;
+  scale: string;
+  unit: string | null;
+  signs: Signs;
+};
 
 function inDigits(core: string, scale: string, unit: string | null, sign: string): Reading | null {
   // The engine that reads a figure as printed reads its amount, so a scale or a sign means here what it means there.
@@ -354,6 +426,9 @@ function inDigits(core: string, scale: string, unit: string | null, sign: string
 function figuresIn(text: string, dates: readonly Dated[], all: boolean): readonly Figure[] {
   const written: Written[] = [];
   const found: Figure[] = [];
+  const signsAt = signsIn(text);
+  const readingsOf = ({ value: amount, unit }: Reading, signs: Signs): readonly Reading[] =>
+    signs.map((sign) => ({ value: signed(sign, amount), unit }));
   let next = 0;
   for (const match of text.matchAll(FIGURE)) {
     const from = match.index;
@@ -361,15 +436,20 @@ function figuresIn(text: string, dates: readonly Dated[], all: boolean): readonl
     while (next < dates.length && (dates[next] as Dated).to <= from) next++;
     const date = dates[next];
     if (date !== undefined && date.from < to && date.to > from) continue;
-    const { sign, digits, short, scale, unit, words, unitWord } = match.groups as Named;
+    const { digest, sign, digits, short, scale, unit, words, unitWord } = match.groups as Named;
+    if (digest !== undefined) {
+      found.push({ said: digest, readings: [{ value: digest.toLowerCase(), unit: DIGEST }] });
+      continue;
+    }
     if (words !== undefined) {
       const amounts = unitWord !== undefined || /dozen|hundred|thousand|million|billion|trillion/i.test(words);
       if (all || amounts)
         found.push({
           said: match[0],
-          readings: [
+          readings: readingsOf(
             { value: String(wordsValue(words)), unit: unitOf(unitWord) ?? (ofEdition(text, from) ? EDITION : null) },
-          ],
+            signsAt(from, to),
+          ),
         });
       continue;
     }
@@ -383,29 +463,36 @@ function figuresIn(text: string, dates: readonly Dated[], all: boolean): readonl
     const amount = inDigits(core, scaled, unitOf(unit), sign ?? "");
     if (amount === null) continue;
     const read = amount.unit === null && scaled === "" && ofEdition(text, from) ? { ...amount, unit: EDITION } : amount;
-    written.push({ said: match[0].trim(), from, to, core, scale: scaled, unit: read.unit });
-    found.push({ said: match[0].trim(), readings: [read] });
+    const signs = signsAt(from, to);
+    const said = `${before.endsWith("-") && signs === BELOW ? "-" : ""}${match[0].trim()}`;
+    written.push({ said, from, to, core, scale: scaled, unit: read.unit, signs });
+    // `points` alone may be a percentage's or a score's.
+    const isPoints = read.unit === null && /^ points?(?!\p{L})/u.test(text.slice(to, to + 8));
+    found.push({
+      said,
+      readings: [...readingsOf(read, signs), ...(isPoints ? readingsOf({ ...read, unit: POINTS }, signs) : [])],
+    });
   }
   // `$2 to 3 million` is two million to three, and either end may be read as the other's kind.
-  const ranged = new Map<string, Reading>();
+  const ranged = new Map<string, readonly Reading[]>();
   for (let i = 1; i < written.length; i++) {
     const [low, high] = [written[i - 1] as Written, written[i] as Written];
-    if (!/^ ?(?:to|-|and) ?$/.test(text.slice(low.to, high.from))) continue;
+    if (!/^ ?(?:to|-|and) ?-?$/.test(text.slice(low.to, high.from))) continue;
     if (low.scale === "" && high.scale !== "") {
       const read = inDigits(low.core, high.scale, low.unit ?? high.unit, "");
-      if (read !== null) ranged.set(low.said, read);
+      if (read !== null) ranged.set(low.said, readingsOf(read, low.signs));
     } else if (low.unit === null && high.unit !== null) {
       const read = inDigits(low.core, low.scale, high.unit, "");
-      if (read !== null) ranged.set(low.said, read);
+      if (read !== null) ranged.set(low.said, readingsOf(read, low.signs));
     }
     if (high.unit === null && low.unit !== null) {
       const read = inDigits(high.core, high.scale, low.unit, "");
-      if (read !== null) ranged.set(high.said, read);
+      if (read !== null) ranged.set(high.said, readingsOf(read, high.signs));
     }
   }
   return found.map((figure) => {
     const also = ranged.get(figure.said);
-    return also === undefined ? figure : { ...figure, readings: [...figure.readings, also] };
+    return also === undefined ? figure : { ...figure, readings: [...figure.readings, ...also] };
   });
 }
 
@@ -514,7 +601,7 @@ export type Stated = {
 const withoutHalves = (text: string): string => text.replace(/(\d) ?[ap]\.?m(?!\p{L})(\.?)/giu, "$1$2");
 
 /** A sentence in its author's own words, its quotations taken out. */
-export const ownWords = (text: string): string => timeApart(plain(text.replace(QUOTATION, " , ")));
+export const ownWords = (text: string): string => timeApart(plain(dashesApart(text.replace(QUOTATION, " , "))));
 
 export function statedIn(text: string): Stated {
   const own = ownWords(text);
@@ -548,7 +635,7 @@ export function heldIn(all: readonly string[]): Held {
   const days = new Set<string>();
   const figures = new Map<string, Set<string | null>>();
   const bare = new Set<string>();
-  for (const text of texts) {
+  for (const text of all.map((one) => timeApart(plain(dashesApart(one))))) {
     const dates = [...datesIn(text)].sort((a, b) => a.from - b.from);
     for (const date of dates) for (const day of date.days) for (const said of spokenOf(day)) days.add(said);
     for (const { readings } of figuresIn(text, dates, true))
@@ -557,9 +644,9 @@ export function heldIn(all: readonly string[]): Held {
         units.add(unit);
         figures.set(amount, units);
       }
-    const alone = /^-?(\d+(?:\.\d+)?)$/.exec(text)?.[1];
+    const [, sign, alone] = /^(-?)(\d+(?:\.\d+)?)$/.exec(text) ?? [];
     const amount = alone === undefined ? null : value(alone);
-    if (amount !== null) bare.add(amount);
+    if (amount !== null) bare.add(signed(sign === "-" ? "-" : "", amount));
   }
   return {
     texts: new Phrases(texts),
@@ -572,8 +659,9 @@ export function heldIn(all: readonly string[]): Held {
 
 /** A percentage as the share it is of one: 25 as 0.25. */
 function shareOf(percentage: string): string | null {
-  const read = parseDecimal(percentage);
-  return read === null ? null : value(moved(decimalText(read)));
+  const read = parseDecimal(percentage.replace("-", ""));
+  const share = read === null ? null : value(moved(decimalText(read)));
+  return share === null ? null : signed(percentage.startsWith("-") ? "-" : "", share);
 }
 function moved(written: string): string {
   const [whole = "", part = ""] = written.split(".");
@@ -585,12 +673,12 @@ const figureHeld = ({ readings }: Figure, held: readonly Held[]): boolean =>
   readings.some(({ value: amount, unit }) =>
     held.some(({ figures, bare }) => {
       if (unit !== EDITION && bare.has(amount)) return true;
-      if (unit === "percent" && bare.has(shareOf(amount) ?? "")) return true;
+      if (unit === PERCENT && bare.has(shareOf(amount) ?? "")) return true;
       const units = figures.get(amount);
       if (units === undefined) return false;
       // An amount whose unit one side leaves out is not at odds with the other, but a percentage is no plain number.
-      if (unit === null) return [...units].some((one) => one !== EDITION);
-      return units.has(unit) || (unit !== "percent" && units.has(null));
+      if (unit === null) return [...units].some((one) => one !== EDITION && one !== PERCENT && one !== POINTS);
+      return units.has(unit) || (unit === POINTS && units.has(PERCENT)) || (unit !== PERCENT && units.has(null));
     }),
   );
 

@@ -41,7 +41,9 @@ export type SentenceUnsupported = "sentence_unsupported";
  *  among the names any sentence may use; `said` is the first, looked for in that order. Three things are not told and
  *  so never named: a name of one ordinary capitalized word that opens a sentence; a small count written in words; and a
  *  day of the week. An amount is also borne out by the same number with no unit beside it, and a percentage by a value
- *  that stands alone as a whole text, in the same number or as a share of one. */
+ *  that stands alone as a whole text, in the same number or as a share of one. A figure is held with its sign; one that
+ *  is said to have fallen or to be lacking, as in `fell by 5%`, or that stands alone in parentheses, is borne out by the
+ *  same figure with a minus sign or without. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type SentenceFactNotCited = "sentence_fact_not_cited";
 /** The sentence says other than the record holds: the claim of a finding it cites, by itself or by a leg that rests on
@@ -587,7 +589,8 @@ export type HourToldBy =
 
 /** One fault a check found, and where: the finding by its key, the leg by its place, the document or observation, the
  *  calculation, the determination and the outcome, each by its place, the axis, the statement or account, and the
- *  sentence, each `null` where it is not that; and, of `hour_told` alone, what tells the hour. */
+ *  sentence, each `null` where it is not that; and, of `hour_told` alone, what tells the hour. What a check finds of a
+ *  document that a calculation's inputs were read from is told once, at the first leg that rests on the calculation. */
 export type CheckFault = {
   readonly check: DocumentCheck;
   readonly finding: string | null;

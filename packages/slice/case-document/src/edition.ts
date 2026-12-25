@@ -18,9 +18,7 @@ const ENTITIES: Readonly<Record<string, string>> = {
 };
 /** Any text, as text: no character of it is markup. */
 const escaped = (text: string): string =>
-  visibleLines(text)
-    .join("\n")
-    .replace(/[&<>"']/g, (mark) => ENTITIES[mark] as string);
+  [...visibleLines(text)].join("\n").replace(/[&<>"']/g, (mark) => ENTITIES[mark] as string);
 
 // In print the notice heads a table, whose head a browser repeats on every page without laying it over the text.
 // canon:58m2k2 — Every page of the complete edition carries the notice that identifies it
@@ -79,7 +77,7 @@ export function writeCompleteEdition(
           `<p class="team">${escaped(say("team.named", { name: displayName, team }))}</p>`,
           `<p class="foot">${escaped(say("team.name_not_signed", { name: displayName, team }))}</p>`,
         ];
-  const sections = sectionsOf(document, [], keys).map(
+  const sections = [...sectionsOf(document, say, [], keys)].map(
     ({ section, heading, blocks }) =>
       `<section id="${section}"><h2>${escaped(heading)}</h2>${blocks.map(blockHtml).join("")}</section>`,
   );
@@ -98,7 +96,7 @@ export function writeCompleteEdition(
     "<main>",
     ...head,
     `<h1>${escaped(document.title)}</h1>`,
-    ...headOf(document).map(blockHtml),
+    ...headOf(document, say).map(blockHtml),
     `<p>${escaped(say("label.document_digest", { document: sha256 }))}</p>`,
     ...sections,
     // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher

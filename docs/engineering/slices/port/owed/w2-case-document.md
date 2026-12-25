@@ -1,6 +1,6 @@
 # w2-case-document: the document apart from what judges it
 
-`slice/case-document` keeps to its contract of after the split, word for word; the paper is out of the folder. What goes up to `slice/case-judging` still stands in it, in five blocks of `contract.ts` and in modules of its own under `src/`, which ask of the rest only what the contract promises. No byte of a signed text changes.
+`slice/case-document` keeps to its contract of after the split, word for word; the paper is out of the folder. What goes up to `slice/case-judging` still stands in it, in five blocks of `contract.ts` and in modules of its own under `src/`, which ask of the rest only what the contract promises. Moving it changed no byte of a signed text. Mending what the blind check found changes some, in the format's first version, in which no case is signed yet: a breach is told with its norm's id and portion; an observation's and an unnamed source's material say what there is of an origin and an archived copy; and a question answered twice in the chain is said to rest on the first.
 
 ## Met
 
@@ -14,4 +14,5 @@
 
 ## Must act
 
-- `slice/case-document` * -> none: eight items are new, for `slice/case-judging` (`caseFormatOf`, `pastCaseLimits`, `fellShort`, `cureStands`, `MomentPath`, `CaseLists`, `listsOf`, `capturesOf`); the comment of `CASE_LIMITS` says where its nesting comes from, and its value is the same.
+- `slice/case-document` CaseMalformed -> tool/case-checker: a leg on another team's finding names one edition twice, in its target and in what is said of the work, and the reader refuses a case in which the two differ; the specification's row on `imported_finding` says so.
+- `slice/case-document` * -> none: eight items are new, for `slice/case-judging` (`caseFormatOf`, `pastCaseLimits`, `fellShort`, `cureStands`, `MomentPath`, `CaseLists`, `listsOf`, `capturesOf`); the comment of `CASE_LIMITS` says where its nesting comes from, and its value is the same; `SentenceFactNotCited` says how a figure's sign is held; `CheckFault` says that what is found of a document that a calculation was read from is told once; `writeCompleteEdition` says what is told where there is no origin or archived copy; and `FixedWordKey` has two keys more, `outcome.judged_portion` and `source.address_untold`. The paper of `slice/case-judging` has the same words for its two.

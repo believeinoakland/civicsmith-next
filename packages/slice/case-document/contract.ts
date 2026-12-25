@@ -227,7 +227,9 @@ export type SentenceUnsupported = "sentence_unsupported";
  *  among the names any sentence may use; `said` is the first, looked for in that order. Three things are not told and
  *  so never named: a name of one ordinary capitalized word that opens a sentence; a small count written in words; and a
  *  day of the week. An amount is also borne out by the same number with no unit beside it, and a percentage by a value
- *  that stands alone as a whole text, in the same number or as a share of one. */
+ *  that stands alone as a whole text, in the same number or as a share of one. A figure is held with its sign; one that
+ *  is said to have fallen or to be lacking, as in `fell by 5%`, or that stands alone in parentheses, is borne out by the
+ *  same figure with a minus sign or without. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type SentenceFactNotCited = "sentence_fact_not_cited";
 /** The sentence says other than the record holds: the claim of a finding it cites, by itself or by a leg that rests on
@@ -780,7 +782,8 @@ export type CaseMethodUnknown = "case_method_unknown";
 export type CaseTooLarge = "case_too_large";
 /** The facts beneath the page are not a case document; the detail is the path of the first field that is not, or `null`
  *  where they are no facts at all. A field no such document has is one, and so is a key given to a second finding,
- *  material, calculation or bias statement of one list. The path is the names from the document down, joined by
+ *  material, calculation or bias statement of one list, and the edition of another team's work where the leg that rests
+ *  on it names another. The path is the names from the document down, joined by
  *  periods, a place in a list in brackets, from zero, as in `findings[0].claim`. The form is fixed, since a court order
  *  names a field by its path. */
 export type CaseMalformed = "case_malformed";
@@ -1384,7 +1387,8 @@ export type HourToldBy =
 
 /** One fault a check found, and where: the finding by its key, the leg by its place, the document or observation, the
  *  calculation, the determination and the outcome, each by its place, the axis, the statement or account, and the
- *  sentence, each `null` where it is not that; and, of `hour_told` alone, what tells the hour. */
+ *  sentence, each `null` where it is not that; and, of `hour_told` alone, what tells the hour. What a check finds of a
+ *  document that a calculation's inputs were read from is told once, at the first leg that rests on the calculation. */
 export type CheckFault = {
   readonly check: DocumentCheck;
   readonly finding: string | null;
@@ -1587,7 +1591,7 @@ export const checkManifest: (
  *  with its name beside where it has one, said to be no part of what was signed. Each finding opens with its role and
  *  the project's bar, with the bar's reason, then its grades against it, and its chain down to the exact passages, each
  *  at the place its extent addresses, with the extent's label beside it. Every document and observation has its
- *  fingerprint, origin and archived copy. The grading method is in words enough to recompute a grade by hand. Where a
+ *  fingerprint, origin and archived copy, or is said to have none, or that they are not told. The grading method is in words enough to recompute a grade by hand. Where a
  *  part began as a machine draft, the page carries the line `machineDrafts` gives, and otherwise none. Every printed
  *  page carries the notice that identifies the case. Every text of the case's is written as text, never as markup. The
  *  same arguments always give the same bytes, so a checker makes it again and compares. */
@@ -1965,6 +1969,7 @@ export type FixedWordKey =
   // canon:8ghvb1 — Undetermined is a first-class answer
   | "outcome.order_not_shown"
   | "outcome.judged"
+  | "outcome.judged_portion"
   // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
   | `outcome.how.${Exclude<Extract<CaseOutcome, { is: "harm_addressed" }>["how"], null>}`
   | "shown.by"
@@ -2023,6 +2028,7 @@ export type FixedWordKey =
   // canon:yt47r5 — A detail about a source is shown only by consent or if already public
   | "source.unnamed"
   | "source.relayed"
+  | "source.address_untold"
   // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
   | "source.marked"
   | "source.lowered"
