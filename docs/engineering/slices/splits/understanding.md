@@ -1,5 +1,7 @@
 # How `slice/understanding` is split
 
+> The contracts are in [`contracts/`](contracts/), and hold where this drawing says otherwise: `understanding` 82 KB, `reevaluation` 41, `aspirations` 39. `ThingUnknown` is `slice/aspirations`', and `slice/reevaluation` takes no `serves` at its start: see [`w11-understanding-contracts.md`](../port/owed/w11-understanding-contracts.md).
+
 *Paper only, 24 December 2026, under ruling 528. Measured from `contract.ts` (112,344 bytes), item by item, by script. The earlier design (`understanding-build.md`) proposed the same line; I checked it against the contract and it holds.*
 
 **In short.** Yes, it can be cut, cleanly, into three packages of about **74, 34 and 39 KB**: hunches and what was noticed; what moved under a finding; aspirations and goals. No act writes in two of them, and there is no cycle. The worst cost is that the discovery loop loses its one roof: an aspiration's record of what was pursued asks the first package what was adopted. Two packages would fit by size (74 and about 60), but the second would join two things that share no table, so three is right. One small thing changes for members: words to be expunged in two of the pieces take two acts, not one.
