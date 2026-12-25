@@ -148,6 +148,8 @@ const YEAR = "(?:1[89]|2[01])\\d{2}";
 // A date may stand after a hyphen where another number does before it, as the second year of two.
 const EDGE = "(?<![\\p{L}\\p{Nd}.,]|\\p{L}-)";
 const END = "(?![\\p{Nd}]|[.,/]\\p{Nd})";
+// `March 9, 1430 hours` gives a time after a day, and no year.
+const NO_HOURS = "(?! ?(?:hours|hrs?|h)(?!\\p{L}))";
 
 type Named = Readonly<Record<string, string | undefined>>;
 const two = (digits: string): string => digits.padStart(2, "0");
@@ -177,17 +179,17 @@ const DATES: readonly {
   { group: "y2", form: `(?<y2>\\d{4})-(?<m2>0[1-9]|1[0-2])(?![\\p{Nd}-])`, read: ({ y2, m2 }) => [`${y2}-${m2}`] },
   {
     group: "y3",
-    form: `(?<n3>${MONTH}) (?<d3>${DAY})(?:st|nd|rd|th)?,? (?<y3>\\d{4})${END}`,
+    form: `(?<n3>${MONTH}) (?<d3>${DAY})(?:st|nd|rd|th)?,? (?<y3>\\d{4})${NO_HOURS}${END}`,
     read: ({ n3, d3, y3 }) => [`${y3}-${monthOf(n3 as string)}-${two(d3 as string)}`],
   },
   {
     group: "y4",
-    form: `(?<d4>${DAY})(?:st|nd|rd|th)? (?:of )?(?<n4>${MONTH}),? (?<y4>\\d{4})${END}`,
+    form: `(?<d4>${DAY})(?:st|nd|rd|th)? (?:of )?(?<n4>${MONTH}),? (?<y4>\\d{4})${NO_HOURS}${END}`,
     read: ({ n4, d4, y4 }) => [`${y4}-${monthOf(n4 as string)}-${two(d4 as string)}`],
   },
   {
     group: "y5",
-    form: `(?<n5>${MONTH}),? (?<y5>\\d{4})${END}`,
+    form: `(?<n5>${MONTH}),? (?<y5>\\d{4})${NO_HOURS}${END}`,
     read: ({ n5, y5 }) => [`${y5}-${monthOf(n5 as string)}`],
   },
   {
@@ -404,7 +406,8 @@ function signsIn(text: string): (from: number, to: number) => Signs {
 }
 
 type Written = {
-  said: string;
+  /** Which of the figures found it is. */
+  place: number;
   from: number;
   to: number;
   core: string;
@@ -465,7 +468,7 @@ function figuresIn(text: string, dates: readonly Dated[], all: boolean): readonl
     const read = amount.unit === null && scaled === "" && ofEdition(text, from) ? { ...amount, unit: EDITION } : amount;
     const signs = signsAt(from, to);
     const said = `${before.endsWith("-") && signs === BELOW ? "-" : ""}${match[0].trim()}`;
-    written.push({ said, from, to, core, scale: scaled, unit: read.unit, signs });
+    written.push({ place: found.length, from, to, core, scale: scaled, unit: read.unit, signs });
     // `points` alone may be a percentage's or a score's.
     const isPoints = read.unit === null && /^ points?(?!\p{L})/u.test(text.slice(to, to + 8));
     found.push({
@@ -474,24 +477,24 @@ function figuresIn(text: string, dates: readonly Dated[], all: boolean): readonl
     });
   }
   // `$2 to 3 million` is two million to three, and either end may be read as the other's kind.
-  const ranged = new Map<string, readonly Reading[]>();
+  const ranged = new Map<number, readonly Reading[]>();
   for (let i = 1; i < written.length; i++) {
     const [low, high] = [written[i - 1] as Written, written[i] as Written];
     if (!/^ ?(?:to|-|and) ?-?$/.test(text.slice(low.to, high.from))) continue;
     if (low.scale === "" && high.scale !== "") {
       const read = inDigits(low.core, high.scale, low.unit ?? high.unit, "");
-      if (read !== null) ranged.set(low.said, readingsOf(read, low.signs));
+      if (read !== null) ranged.set(low.place, readingsOf(read, low.signs));
     } else if (low.unit === null && high.unit !== null) {
       const read = inDigits(low.core, low.scale, high.unit, "");
-      if (read !== null) ranged.set(low.said, readingsOf(read, low.signs));
+      if (read !== null) ranged.set(low.place, readingsOf(read, low.signs));
     }
     if (high.unit === null && low.unit !== null) {
       const read = inDigits(high.core, high.scale, low.unit, "");
-      if (read !== null) ranged.set(high.said, readingsOf(read, high.signs));
+      if (read !== null) ranged.set(high.place, readingsOf(read, high.signs));
     }
   }
-  return found.map((figure) => {
-    const also = ranged.get(figure.said);
+  return found.map((figure, place) => {
+    const also = ranged.get(place);
     return also === undefined ? figure : { ...figure, readings: [...figure.readings, ...also] };
   });
 }

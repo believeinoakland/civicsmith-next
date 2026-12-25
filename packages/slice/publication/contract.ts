@@ -1506,7 +1506,7 @@ export const anyFindingWithheld: (publication: Publication) => boolean = anyFind
 
 // ---- what the published record rests on ----
 
-/** One edition that names something, what the thing is there, as `slice/case-document`'s `recordsNamed` has it, the order that withholds the naming, or `null`, and how the
+/** One edition that names something, what the thing is there, as `slice/case-judging`'s `recordsNamed` has it, the order that withholds the naming, or `null`, and how the
  *  edition stands. */
 export type Naming = {
   readonly at: EditionRef;

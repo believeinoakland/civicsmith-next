@@ -34,11 +34,8 @@ const UNMET = {
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
 const ELSEWHERE = {
-  "case-document": [
-    "fact",
-    "question",
-    "opinion",
-    "own_reason",
+  "case-document": ["fact", "question", "opinion", "own_reason"],
+  "case-judging": [
     "counsel_matter",
     "no_relied_on_finding",
     "finding_below_bar",

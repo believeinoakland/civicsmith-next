@@ -44,10 +44,7 @@ import {
   type CaseDocument,
   type CaseOutcome,
   CHECKS_VERSION,
-  type CheckFault,
   chainFacts,
-  checkCaseDocument,
-  type DocumentCheck,
   type LensStatement,
   lensFingerprint,
   type NormJudged,
@@ -81,9 +78,9 @@ export const KEY = normalizeKey("AAAAC3NzaC1lZDI1NTE5AAAAIAABAgMEBQYHCAkKCwwNDg8
 
 export const MINUTES = digest("the minutes");
 export const LEASE = digest("the lease");
-export const MINUTES_TEXT = digest("the minutes, as text");
-export const LEASE_TEXT = digest("the lease, as text");
-export const PAGE_3 = extent({ kind: "pdf-page", ref: "page 4", page: 3 });
+const MINUTES_TEXT = digest("the minutes, as text");
+const LEASE_TEXT = digest("the lease, as text");
+const PAGE_3 = extent({ kind: "pdf-page", ref: "page 4", page: 3 });
 
 export const passage = (capture: Sha256Hex, quoted: string, over: Partial<CitedPassage> = {}): CitedPassage => {
   const made = { capture, extent: PAGE_3, chain: null, quoted, ...over };
@@ -115,7 +112,7 @@ export const contentLeg = (
   };
 };
 /** That an owner relies on a document that something outside the team does not confirm. */
-export const RELIED_ON: SelfAttested = {
+const RELIED_ON: SelfAttested = {
   by: { level: "name", name: "ana-ruiz" },
   at: instant(),
   reason: "The clerk's page takes no archive",
@@ -161,9 +158,6 @@ export const said = (text: string, over: Partial<Sentence> = {}): Sentence => ({
   as: "fact",
   ...over,
 });
-/** Material in the order of its digests, as a case with an unnamed source lists it. */
-export const inOrder = (materials: readonly Material[]): readonly Material[] =>
-  [...materials].sort((one, other) => (one.sha256 < other.sha256 ? -1 : 1));
 /** What says that an edition was deleted, as the next one states it. */
 export const DELETED = { entry: 4, on: "2026-09-04", ground: "court_order" } as const;
 /** A day by itself, as a case may state one. */
@@ -212,8 +206,8 @@ export const unnamed = (
   ...over,
 });
 export const MINUTES_ID = "INFO-2026-0001-port-minutes";
-export const LEASE_ID = "INFO-2026-0002-port-lease";
-export const QUESTION = "INQ-2026-0001-harbor-lease" as Id<"INQ">;
+const LEASE_ID = "INFO-2026-0002-port-lease";
+const QUESTION = "INQ-2026-0001-harbor-lease" as Id<"INQ">;
 export const DREDGING = "INQ-2026-0002-dredging-cost" as Id<"INQ">;
 export const CLAIM = "The lease was approved without a vote";
 export const ANA = { level: "name", name: "ana-ruiz" } as const;
@@ -329,12 +323,6 @@ export function member(doc: CaseDocument, key: string, role: "relied_on" | "supp
   };
 }
 
-/** Whether a check found a fault, and each fault's place without what it leaves `null`. */
-export const faultsOf = (doc: CaseDocument, check: DocumentCheck): Partial<CheckFault>[] =>
-  checkCaseDocument(doc)
-    .filter((one) => one.check === check)
-    .map(({ check: _, ...at }) => Object.fromEntries(Object.entries(at).filter(([, value]) => value !== null)));
-
 /** The facts beneath a case's page, to be changed and put back under it. */
 export function withFacts(doc: CaseDocument, change: (facts: Record<string, unknown>) => void): string {
   const text = writeCaseDocument(doc);
@@ -354,9 +342,9 @@ export const statement = (over: Partial<LensStatement> = {}): LensStatement => (
   withheld: 1,
   ...over,
 });
-export const CALCULATION = "CALC-2026-0001-lease-share" as Id<"CALC">;
+const CALCULATION = "CALC-2026-0001-lease-share" as Id<"CALC">;
 /** The rents of four berths, one of them waived: a quarter of 4,200,000 dollars. */
-export const RENTS: TableInput = {
+const RENTS: TableInput = {
   fields: [
     { name: "berth", type: "string" },
     { name: "waived", type: "boolean" },
@@ -369,7 +357,7 @@ export const RENTS: TableInput = {
     { berth: "4", waived: false, amount: "0" },
   ],
 };
-export const SHARE: Recipe = {
+const SHARE: Recipe = {
   method: "bio-calc/1",
   inputs: [{ name: "rents", kind: "table" }],
   steps: [
@@ -378,9 +366,9 @@ export const SHARE: Recipe = {
   ],
   output: "share",
 };
-export const RENTS_FILE = writeCalculationInput(RENTS);
-export const RATE: Figure = { value: "93.5", sign: "+", precision: "exact", currency: "USD", asRead: "$93.50 a yard" };
-export const RATE_FILE = writeCalculationInput(RATE);
+const RENTS_FILE = writeCalculationInput(RENTS);
+const RATE: Figure = { value: "93.5", sign: "+", precision: "exact", currency: "USD", asRead: "$93.50 a yard" };
+const RATE_FILE = writeCalculationInput(RATE);
 /** An input of a calculation: with no more said the table of rents, or the rate where it is a figure; and with neither
  *  its digest nor its figure where it is not carried. */
 export const input = (
@@ -402,7 +390,7 @@ export const input = (
   } as CalculationInput;
 };
 /** What a recipe comes to over these tables and figures, as a case states it. */
-export function resultsOf(recipe: Recipe, bindings: Parameters<typeof evaluate>[1], options = {}) {
+function resultsOf(recipe: Recipe, bindings: Parameters<typeof evaluate>[1], options = {}) {
   const evaluation = evaluate(recipe, bindings, options);
   if (!evaluation.ok) assert.fail(`refused with ${evaluation.code}`);
   return calculationResults(evaluation);
@@ -432,8 +420,8 @@ export const calculation = (over: Partial<RecipeCalculation> = {}): RecipeCalcul
   };
   return { ...made, resultKey: over.resultKey ?? calculationKey(made.recipe, made.inputs, made.method) };
 };
-export const SHEET = digest("the cleaned workbook");
-export const SUPPLIED_SHEET = digest("the workbook as supplied");
+const SHEET = digest("the cleaned workbook");
+const SUPPLIED_SHEET = digest("the workbook as supplied");
 /** A calculation by workbook, whose cells are tied to a table and to a figure. */
 export const workbook = (
   over: Partial<Omit<WorkbookCalculation, "workbook">> = {},

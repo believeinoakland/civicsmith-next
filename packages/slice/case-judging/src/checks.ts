@@ -15,6 +15,21 @@ import {
   type Strength,
 } from "@civicsmith/slice-basis";
 import {
+  type CaseDocument,
+  type CaseFinding,
+  type CaseLists,
+  type Cite,
+  capturesOf,
+  caseEvidence,
+  chainFacts,
+  lensFingerprint,
+  listsOf,
+  type NamedPerson,
+  type Sentence,
+  type StatementKind,
+  writeFinding,
+} from "@civicsmith/slice-case-document";
+import {
   type CalculationStep,
   type CaseCalculation,
   type CaseLeg,
@@ -30,19 +45,7 @@ import {
   type StandardAccess,
   writeCalculationInput,
 } from "@civicsmith/slice-case-facts";
-import type {
-  CaseDocument,
-  CaseFinding,
-  CaseLists,
-  CheckFault,
-  Cite,
-  DocumentCheck,
-  NamedPerson,
-  RecordCheck,
-  Sentence,
-  SentenceFault,
-  StatementKind,
-} from "../contract.ts";
+import type { CheckFault, DocumentCheck, RecordCheck, SentenceFault } from "../contract.ts";
 import {
   carriedOf,
   isAcceptanceTold,
@@ -51,13 +54,9 @@ import {
   unsupportedOutcomes,
   wordedIn,
 } from "./determined.ts";
-import { caseEvidence } from "./evidence.ts";
 import { hasNoWords, isOwnAddress } from "./extracted-text.ts";
 import { isOfCells, unsoundExtracts } from "./extracts.ts";
-import { capturesOf, chainFacts, listsOf } from "./facts.ts";
-import { writeFinding } from "./finding.ts";
 import { hourTold } from "./hour.ts";
-import { lensFingerprint } from "./lens.ts";
 import { checkSentences } from "./sentences.ts";
 import { blank, ownWords, plain } from "./stated.ts";
 import { materialsOf, withheldDigests } from "./withheld.ts";
