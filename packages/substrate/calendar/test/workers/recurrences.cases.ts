@@ -104,6 +104,26 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a meeting canceled or put off was held on no day, the one expected or another": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    await wrote(w, holdRecurrence, {
+      body: council,
+      rule: "FREQ=MONTHLY;BYDAY=2TU",
+      start: "2026-01-13T19:00",
+      zone: "America/Los_Angeles",
+      from: { profile: PROFILE_PATH },
+    });
+    await event(w, "meeting", "2026-12-08T19:00", [council], "postponed");
+    await event(w, "meeting", "2026-12-10", [council], "canceled");
+    for (const sight of ["own", "team"]) {
+      const asked = { body: council, from: "2026-12-01", to: "2026-12-31", sight };
+      const read = value(await act(w, expectedMeetings, asked));
+      assert.deepEqual([read.expected.map((x) => x.meeting), read.unexpected], [[null], []], sight);
+    }
+  },
+
   "a recurrence observed on this copy cites its passage; holding refuses what the engine does not expand and what is not held or seen":
     async (s) => {
       const w = await world(s);

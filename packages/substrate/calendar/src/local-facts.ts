@@ -7,6 +7,7 @@ import {
   type FactOf,
   type FactStatus,
   isCalendarDate,
+  type Jurisdiction,
   localDay,
 } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Instant, instantAt, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
@@ -213,13 +214,58 @@ function actsOn(state: CalendarState, path: string): readonly LocalFactAct[] {
     }));
 }
 
+/** The view with a fact's corrected value in place of the profiles', or as it is where they hold no such fact. */
+function corrected(view: Loose, parts: FactParts, value: JsonValue): Loose {
+  if (parts.fact === "holidays" || factIn(view, parts) === null) return view;
+  const given = parts.fact === "hours" && isObject(value) ? { weekly: value.weekly } : { value };
+  const put = (holder: Loose): Loose => ({ ...holder, [parts.fact]: { ...(holder[parts.fact] as Loose), ...given } });
+  if (parts.office === null) return put(view);
+  const holder = officeIn(view, parts.office);
+  const list = (held: unknown): readonly unknown[] => (Array.isArray(held) ? held : []);
+  if (!("venue" in parts.office))
+    return {
+      ...view,
+      counterparties: list(view.counterparties).map((one) => (one === holder ? put(one as Loose) : one)),
+    };
+  const at = (one: unknown) => (isObject(one) && one.venue === holder ? { ...one, venue: put(holder as Loose) } : one);
+  return { ...view, action_kinds: list(view.action_kinds).map(at) };
+}
+
+/** The jurisdiction every count here is made on: as the active profiles give it, with each zone and each office's
+ *  hours as members last corrected them. A year's holidays are corrected by `factReader`, which the engine asks. */
+// canon:n7366c — For each local fact the system answers its status and the value that governs on this copy
+// canon:cgwq62 — A profile's holidays, office hours, weekend and zone are researched facts
+export function jurisdictionGoverned(state: CalendarState): Jurisdiction {
+  const given = state.jurisdiction();
+  const view = state
+    .rows(
+      sql`SELECT path, value FROM ${FACT_ACT} WHERE seq IN (SELECT max(seq) FROM ${FACT_ACT} WHERE act = ${"correct"} GROUP BY path) ORDER BY seq`,
+    )
+    .reduce(
+      (held: Loose, row) => {
+        const parts = partsOf(text(row.path));
+        return parts === null ? held : corrected(held, parts, json<JsonValue>(row.value));
+      },
+      given.view as unknown as Loose,
+    );
+  return { ...given, view: view as unknown as Jurisdiction["view"] };
+}
+
+/** The zone that governs on this copy, or `null` where the profiles hold none. */
+// canon:n7366c — For each local fact the system answers its status and the value that governs on this copy
+// canon:jfns9s — Something is overdue on the local day, never on the day in universal time
+export function zoneGoverned(state: CalendarState): string | null {
+  const zone = (jurisdictionGoverned(state).view as unknown as Loose).time_zone;
+  return isObject(zone) && typeof zone.value === "string" ? zone.value : null;
+}
+
 /** The local day a number of calendar days after the day, counted by `found/civil-time`, or `null` where it cannot. */
 // canon:wp5k15 — One engine does every day computation
 function daysAfter(state: CalendarState, day: string, zone: string, amount: number): string | null {
   const counted = evaluateRule({
     rule: { units: "days", amount, count: "calendar", direction: "forward" },
     anchor: { value: day, precision: "day", zone },
-    jurisdiction: state.jurisdiction(),
+    jurisdiction: jurisdictionGoverned(state),
   });
   return "due" in counted && "value" in counted.due ? counted.due.value : null;
 }
@@ -231,9 +277,9 @@ const dayIn = (instant: string, zone: string | null): string | null => {
   return typeof day === "string" ? day : null;
 };
 
-/** The profile's local day now, or `null` where the profile's zone is not one the engine knows. */
+/** The local day now, or `null` where the zone that governs is not one the engine knows. */
 export const localToday = (state: CalendarState): string | null =>
-  dayIn(instantAt(state.nowMs(), "second"), state.zone());
+  dayIn(instantAt(state.nowMs(), "second"), zoneGoverned(state));
 
 /** Whether a year's holidays are due for confirmation on the local day: from 1 November of the year before. */
 // canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
@@ -265,7 +311,7 @@ export function localFactOf(state: CalendarState, path: LocalFactPath, parts: Fa
   if (latest.act === "dispute") return out("disputed");
   if (latest.act === "correct") return out("corrected");
   if (canonicalJson(latest.value) !== canonicalJson(governing)) return out("unconfirmed");
-  const zone = state.zone();
+  const zone = zoneGoverned(state);
   const today = dayIn(instantAt(state.nowMs(), "second"), zone);
   const confirmed = dayIn(latest.at, zone);
   if (zone === null || today === null || confirmed === null) return out("unconfirmed");

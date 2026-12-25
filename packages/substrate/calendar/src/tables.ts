@@ -121,15 +121,17 @@ export const RECURRENCE = table(
   ]),
 );
 
-/** Every stage the overdue scan raised, once each while it has not ended: by its instance and stage, and by what it was
- *  counted from and to (`counted`, as JSON: the item, its when, and the due day), so that one held on another day is
- *  raised anew though the same day is due. What was raised ends (`ended`, when) once what it was counted from is taken
- *  out of its stage, or the scan reads it otherwise; `counted` is then its own number, so that the same may be raised
- *  again, by a row that names the ended one (`follows`). Where the end came of an event's status, `ended_by` is the
- *  attestation stating it, whose sight the end keeps; it is `null` for an end that whoever sees the item can tell. With it is the attestation that gave that when (`governing`; `null` where it was timed from
- *  a document, or raised before this was held and its event given another when since). Its id is drawn at random and
- *  says nothing of its place among them; one raised before this table had ids has none until the scan's next run
- *  gives it one, since a migration is given no randomness and no ledger of ids. */
+/** What the overdue scan found of each stage that has come overdue to anyone, a row whenever that changed (`observed`,
+ *  as JSON: what the stage may be timed from, what stands against it, and what the whole team saw of each), with the
+ *  day it was found. The rows of a stage, read in order under one sight, say what was raised for that sight and what of
+ *  it has ended, so neither is held here. An act that takes out what a stage was timed from adds a row too. With each is
+ *  how the stage read overdue to a sight that sees everything (`derivation`; JSON's `null` where it did not).
+ *  A row raised before `observed` was held has only that derivation, what it was counted from and to (`counted`; in a
+ *  later row its own id), and the attestation that gave the when it was counted from (`governing`; `null` where its
+ *  event was given another when before that was held).
+ *  A row's id is drawn at random and says nothing of its place among them; one raised before this table had ids has none
+ *  until the scan's next run gives it one, since a migration is given no randomness and no ledger of ids. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
@@ -159,12 +161,7 @@ export const RAISED = table(
     })
     .concat({
       step: 4,
-      statements: (t) => [
-        sql`ALTER TABLE ${t} ADD COLUMN ended TEXT`,
-        sql`ALTER TABLE ${t} ADD COLUMN ended_by TEXT`,
-        sql`ALTER TABLE ${t} ADD COLUMN follows TEXT`,
-        sql`CREATE UNIQUE INDEX ${t}_by_follows ON ${t} (follows)`,
-      ],
+      statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN observed TEXT`],
     }),
 );
 

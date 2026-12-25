@@ -38,7 +38,17 @@ import type {
 import { entityHeld, limitOk } from "./acts.ts";
 import { readDate } from "./dates.ts";
 import { parsePageArgs, parseProposeDeadline } from "./declare.ts";
-import { factIn, factReader, localFactOf, localToday, partsOf, pathOf, yearDueOn } from "./local-facts.ts";
+import {
+  factIn,
+  factReader,
+  jurisdictionGoverned,
+  localFactOf,
+  localToday,
+  partsOf,
+  pathOf,
+  yearDueOn,
+  zoneGoverned,
+} from "./local-facts.ts";
 import { accept, refuse } from "./outcome.ts";
 import { asJson, isObject, keysAre, memberText, NAME_MAX, passage } from "./shapes.ts";
 import type { CalendarState } from "./state.ts";
@@ -190,7 +200,7 @@ export function dueDateRun(
   seen: ((path: LocalFactPath) => void) | null = null,
 ): Outcome<DueDate, "rule_unknown" | "event_unknown" | "entity_unknown" | "venue_unknown" | "when_stale"> {
   const factOf = factReader(state, seen);
-  const jurisdiction = state.jurisdiction();
+  const jurisdiction = jurisdictionGoverned(state);
   if (ask.basis === "rule") {
     const rule = ruleOf(state, ask.rule);
     if (rule === null) return refuse("rule_unknown");
@@ -227,7 +237,7 @@ export function dueDateRun(
 
 /** A date counted from, from outside: a date-time or an instant. */
 function whenOf(state: CalendarState, value: unknown): When | null {
-  return readDate(value, state.zone());
+  return readDate(value, zoneGoverned(state));
 }
 
 /** A lead from outside: calendar days, or an amount counted as a rule counts. */
@@ -411,7 +421,7 @@ export async function rulesDueRun(
   if (!limitOk(args.value.limit)) return refuse("arguments_malformed");
   if (args.value.after !== null && args.value.after.length === 0) return refuse("position_malformed");
   const { deadlines, read } = liveDeadlines(state, ctx);
-  const day = localDay(instantAt(state.nowMs(), "second"), state.zone() ?? "UTC");
+  const day = localDay(instantAt(state.nowMs(), "second"), zoneGoverned(state) ?? "UTC");
   if (typeof day !== "string") throw new TypeError("calendar: the jurisdiction's zone gives no local day");
   const today = day;
   const byRule = new Map<string, { dueSince: string | null; deadlines: string[] }>();

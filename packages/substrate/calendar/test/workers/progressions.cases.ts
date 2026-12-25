@@ -1,12 +1,14 @@
 // Progressions: declared flows and their versions, the items placed in an instance's stages, each stage's reading and
 // the instance's grade derived on every read, exception documents, and members' decisions on the questions raised.
 import assert from "node:assert/strict";
-import { chooseGoverning, setStatus } from "@civicsmith/substrate-time";
+import { aliasAct, chooseGoverning, mergeEvents, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  actOnLocalFact,
   decideQuestion,
   declareProgression,
   dischargeStage,
+  dueDate,
   instancesFor,
   placeInStage,
   placingsIn,
@@ -361,6 +363,85 @@ export const Cases = casesObject({
       const governs = told.attestations.at(-1)?.id;
       await wrote(w, chooseGoverning, { event: postponed.id, attestation: governs, reason: "The later notice." });
       assert.equal((await minutes())?.state, "overdue", "timed from its new day once it holds it");
+    },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:kgagp5 — An expected document that has not appeared by its due date is a dated fact about the body
+  "a stage owes nothing only once every event it follows is canceled: one held beside a canceled one still owes":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      await wrote(w, declareProgression, declare("meetings", MEETING));
+      const [off, held] = [
+        await event(w, "meeting", "2026-11-03", [], "canceled"),
+        await event(w, "meeting", "2026-12-01"),
+      ];
+      const place = async (item: string) =>
+        (
+          await wrote(w, placeInStage, {
+            ...{ progression: "meetings", entity: council },
+            stage: "meeting",
+            item,
+            reason: "x",
+          })
+        ).stages[2];
+      assert.equal((await place(off.id))?.state, "owes_nothing");
+      const owed = await place(held.id);
+      assert.deepEqual([owed?.state, owed?.due?.value], ["overdue", "2026-12-11"]);
+    },
+
+  // canon:n7366c — For each local fact the system answers its status and the value that governs on this copy
+  // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
+  "a stage's due day is counted on the holidays as members corrected them, and undetermined while they are disputed":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      const minutes = stage("minutes", ["meeting"], { due: "after", amount: 5, unit: "business_days" });
+      await wrote(w, declareProgression, declare("meetings", [stage("meeting", []), minutes]));
+      const at = { progression: "meetings", entity: council };
+      const { id } = await event(w, "meeting", "2026-12-18");
+      await wrote(w, placeInStage, { ...at, stage: "meeting", item: id, reason: "It is so." });
+      const read = async () => {
+        const found = value(await act(w, readInstance, at)).stages[1];
+        const counted = value(
+          dueDate(w.calendar, w.ctx.ann, {
+            basis: "rule",
+            rule: "records_answer",
+            anchor: { event: id },
+            office: null,
+          }),
+        );
+        return [found?.due?.value, found?.why, "due" in counted && "value" in counted.due ? counted.due.value : null];
+      };
+      assert.deepEqual(await read(), ["2026-12-28", null, "2026-12-28"]);
+      const holidays = { path: "test-harbor/holidays/2026", how: "The council's calendar." };
+      const days = [
+        { date: "2026-12-24", name: "Christmas Eve" },
+        { date: "2026-12-25", name: "Christmas Day" },
+      ];
+      await wrote(w, actOnLocalFact, { ...holidays, act: "correct", value: days });
+      assert.deepEqual(await read(), ["2026-12-29", null, "2026-12-29"]);
+      await wrote(w, actOnLocalFact, { ...holidays, act: "dispute", value: null });
+      assert.deepEqual(await read(), [undefined, "calendar_undetermined", null]);
+    },
+
+  // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
+  "an event is taken out of a stage and its stages told by any id it answers to, an act's old one among them, and its placing names it as the member did":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      await wrote(w, declareProgression, declare("meetings", MEETING));
+      const [kept, absorbed] = [await event(w, "meeting", "2026-12-01"), await event(w, "meeting", "2026-12-01")];
+      await wrote(w, mergeEvents, { keep: kept.id, absorb: absorbed.id, reason: "One meeting." });
+      await wrote(w, aliasAct, { act: "ACT-OLD-1", event: kept.id, reason: "The old record's id." });
+      const at = { progression: "meetings", entity: council, stage: "meeting", reason: "It is so." };
+      const placed = await wrote(w, placeInStage, { ...at, item: absorbed.id });
+      assert.deepEqual(placed.stages[1]?.placed, [kept.id]);
+      const named = async (item: string) =>
+        value(await act(w, placingsOf, { item, after: null, limit: 10 })).items.map((one) => one.item);
+      for (const id of [kept.id, absorbed.id, "ACT-OLD-1"]) assert.deepEqual(await named(id), [absorbed.id]);
+      const taken = await wrote(w, takeOutOfStage, { ...at, item: "ACT-OLD-1" });
+      assert.deepEqual([taken.stages[1]?.placed, await named(kept.id)], [[], []]);
     },
 
   // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required

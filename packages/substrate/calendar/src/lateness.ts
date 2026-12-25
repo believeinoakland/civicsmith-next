@@ -16,6 +16,7 @@ import {
 } from "@civicsmith/substrate-time";
 import type { LateStageAsked, LateStageCase, LateStageCount, LateStageMeasure } from "../contract.ts";
 import { entityHeld } from "./acts.ts";
+import { zoneGoverned } from "./local-facts.ts";
 import { accept, refuse } from "./outcome.ts";
 import { definition, followed, latestOf, stageDue } from "./progressions.ts";
 import { idText, text } from "./shapes.ts";
@@ -73,7 +74,7 @@ function daysOf(state: CalendarState, when: DateTime | null): Days {
   if (when.precision === "day") return { first: when.value, last: when.value };
   const span = bounds(when);
   if ("refused" in span) return NO_DAY;
-  const zone = when.precision === "edtf" ? when.zone : (state.zone() ?? when.zone);
+  const zone = when.precision === "edtf" ? when.zone : (zoneGoverned(state) ?? when.zone);
   const day = (instant: string | null, back: number): string | null => {
     if (instant === null) return null;
     const read = localDay(instantAt(Date.parse(instant) - back, "second"), zone);
@@ -132,7 +133,7 @@ type Case = { readonly days: Days; readonly later: Map<string, Later> };
 /** The latest day a stage may be met on without being late, counted from a day on the local calendar. */
 function lastDay(state: CalendarState, from: string, days: number): string | null {
   if (days === 0) return from;
-  const zone = state.zone() ?? "UTC";
+  const zone = zoneGoverned(state) ?? "UTC";
   const due = stageDue(state, { due: "after", amount: days, unit: "days" }, { value: from, precision: "day", zone });
   return due === null ? null : latestOf(due).value;
 }
@@ -176,7 +177,7 @@ function casesOf(
   asOf: Instant,
 ): readonly LateStageCase[] | null {
   const team = teamTime(state.time, ctx);
-  const zone = state.zone() ?? "UTC";
+  const zone = zoneGoverned(state) ?? "UTC";
   const now = localDay(instantAt(Date.parse(asOf), "second"), zone);
   if (typeof now !== "string") return null;
   const rows = state.rows(

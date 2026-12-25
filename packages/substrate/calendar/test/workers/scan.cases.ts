@@ -435,6 +435,116 @@ export const Cases = casesObject({
       assert.deepEqual([read(null).told, read(heard.next).told], [[board, council], [council]]);
     },
 
+  // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a member who takes out an item is told no more of what was raised for it, though a scan ended it by what they may not see":
+    async (s) => {
+      const { w, read, status, scan, bodies, meeting } = await twoOverdue(s);
+      const [council, board] = bodies;
+      const heard = read(null, w.ctx.bo);
+      await status("canceled", await limited(w));
+      await scan(23);
+      assert.deepEqual(read(null, w.ctx.bo), heard);
+      const where = { progression: "meetings", entity: council, stage: "meeting", item: meeting, reason: "It is so." };
+      await wrote(w, takeOutOfStage, where, w.ctx.bo);
+      assert.deepEqual(read(null, w.ctx.bo).told, [board]);
+      await scan(24);
+      assert.deepEqual(read(null, w.ctx.bo).told, [board]);
+      await wrote(w, placeInStage, where, w.ctx.bo);
+      assert.deepEqual(read(null, w.ctx.bo).told, [board]);
+      await scan(25);
+      assert.deepEqual([read(null, w.ctx.bo).told, read(heard.next, w.ctx.bo).told], [[board, council], [council]]);
+      assert.deepEqual(read(null).told, [board], "still canceled to whoever sees the document");
+    },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a cancellation the whole team may read ends what was raised for everyone, whatever a limited document says of it before or after":
+    async (s) => {
+      const { w, read, status, scan, bodies } = await twoOverdue(s);
+      const [council, board] = bodies;
+      let heard = read(null, w.ctx.bo);
+      let day = 22;
+      for (const order of ["open first", "limited first"] as const) {
+        const stated = [testimony("The notice."), await limited(w)];
+        if (order === "limited first") stated.reverse();
+        for (const attestation of stated) {
+          await status("canceled", attestation);
+          if (order === "limited first") await scan(++day);
+        }
+        if (order === "open first") await scan(++day);
+        assert.deepEqual(read(null, w.ctx.bo).told, [board], order);
+        await status("scheduled");
+        assert.deepEqual(read(null, w.ctx.bo).told, [board], order);
+        await scan(++day);
+        const anew = read(heard.next, w.ctx.bo);
+        assert.deepEqual([read(null, w.ctx.bo).told, anew.told], [[board, council], [council]], order);
+        heard = anew;
+      }
+    },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "what ended by a cancellation stays ended once the document stating it is purged, and is raised anew": async (s) => {
+    const { w, read, status, scan, bodies } = await twoOverdue(s);
+    const [council, board] = bodies;
+    const heard = read(null, w.ctx.bo);
+    const notice = document(w);
+    await status("canceled", { datedFact: (await datedFact(w, notice, "2026-12-01")).id, passage: null });
+    await scan(23);
+    await w.purgeBundle(notice);
+    for (const ctx of [w.ctx.ann, w.ctx.bo]) assert.deepEqual(read(null, ctx).told, [board]);
+    await scan(24);
+    for (const ctx of [w.ctx.ann, w.ctx.bo])
+      assert.deepEqual([read(null, ctx).told, read(heard.next, ctx).told], [[board, council], [council]]);
+  },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:m3nb22 — A count is a disclosure
+  "what a member is told is raised by what they see alone: a limited document in the stage or canceling the meeting changes nothing":
+    async (s) => {
+      const w = await world(s);
+      await minutesFlow(w);
+      const place = async (entity: string, stage: string, item: string) => {
+        const where = { progression: "meetings", entity, stage, item, reason: "It is so." };
+        await wrote(w, placeInStage, where);
+        return where;
+      };
+      const [council, board] = [await entity(w, "body", "Harbor Council"), await entity(w, "body", "Parks Board")];
+      const [meeting, other] = [await event(w, "meeting", "2026-12-01"), await event(w, "meeting", "2026-12-01")];
+      await place(council, "meeting", meeting.id);
+      await place(board, "meeting", other.id);
+      const hidden = await place(council, "minutes", document(w, true));
+      await wrote(w, setStatus, { event: other.id, status: "canceled", attestation: await limited(w) });
+      await fireOnce(w);
+      const read = (ctx = w.ctx.bo) => {
+        const { items, next } = value(overdueRaised(w.calendar, ctx, null, 10));
+        return { told: items.map((one) => [one.entity, one.day]), next };
+      };
+      const before = read();
+      assert.deepEqual(before.told, [
+        [council, "2026-12-21"],
+        [board, "2026-12-21"],
+      ]);
+      assert.deepEqual(read(w.ctx.ann).told, []);
+      await wrote(w, takeOutOfStage, hidden);
+      w.clock.set(Date.UTC(2026, 11, 23, 9, 0));
+      await fireOnce(w);
+      assert.deepEqual(read(), before);
+      assert.deepEqual(read(w.ctx.ann).told, [[council, "2026-12-23"]]);
+      // Canceled openly, a scan between, and on again by a limited document: off to whoever may not see that, and not
+      // joined to their position.
+      await wrote(w, setStatus, { event: meeting.id, status: "canceled", attestation: testimony("The notice.") });
+      w.clock.set(Date.UTC(2026, 11, 24, 9, 0));
+      await fireOnce(w);
+      await wrote(w, setStatus, { event: meeting.id, status: "scheduled", attestation: await limited(w) });
+      w.clock.set(Date.UTC(2026, 11, 25, 9, 0));
+      await fireOnce(w);
+      const after = read();
+      assert.deepEqual(after.told, [[board, "2026-12-21"]]);
+      assert.match(String(after.next), /^OVD-2026-[a-z0-9]{16}$/);
+      assert.deepEqual(read(w.ctx.ann).told, [[council, "2026-12-25"]]);
+    },
+
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
@@ -575,6 +685,12 @@ async function twoOverdue(s: DurableObjectState) {
     },
   };
 }
+
+/** An attestation resting on a document limited to project A, stating the day the meetings here are held on. */
+const limited = async (w: World) => ({
+  datedFact: (await datedFact(w, document(w, true), "2026-12-01")).id,
+  passage: null,
+});
 
 const TEN_DAYS = { due: "after", amount: 10, unit: "days" };
 

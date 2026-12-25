@@ -6,12 +6,12 @@ import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId, Page } from "@civicsmith/substrate-entities";
 import { eventListed } from "@civicsmith/substrate-time";
-import type { Definition, Instance, ProgressionKey, StagePlacing } from "../contract.ts";
+import type { Instance, ProgressionKey, StagePlacing } from "../contract.ts";
 import { entityHeld, inTransaction, isMember, limitOk } from "./acts.ts";
 import { parsePlacingsIn, parsePlacingsOf, parseTakeOut } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { definition, instanceOf, standsAs } from "./progressions.ts";
-import { endRaised, raisedStanding } from "./scan.ts";
+import { definition, eventByAct, instanceOf, standsAs } from "./progressions.ts";
+import { endCounted } from "./scan.ts";
 import { idText, json, memberText, text, textOrNull } from "./shapes.ts";
 import { type CalendarState, runIn } from "./state.ts";
 import { PLACEMENT, SETTLED, TAKEN_OUT } from "./tables.ts";
@@ -25,24 +25,6 @@ function moveOut(tx: Transaction, rows: readonly Row[], by: Actor, at: Instant, 
     must(append(tx, TAKEN_OUT, { ...row, taken_by: by, taken_at: at, taken_reason: reason }), "a placing taken out");
     runIn(tx, sql`DELETE FROM ${PLACEMENT} WHERE seq = ${Number(row.seq)}`);
   }
-}
-
-/** The numbers of what was raised for the instance counted from the item, where the item, once out of the stage, stands
- *  in none that the stage raised presupposes. */
-function raisedFrom(
-  state: CalendarState,
-  ctx: CallContext,
-  def: Definition,
-  entity: EntityId,
-  item: Id<string>,
-  still: ReadonlySet<string>,
-): readonly number[] {
-  return raisedStanding(state, def.key, entity)
-    .filter(({ stage, derivation }) => {
-      const after = def.stages.find(({ key }) => key === stage)?.after ?? [];
-      return !after.some((key) => still.has(key)) && standsAs(state, ctx, derivation.from) === item;
-    })
-    .map(({ position }) => position);
 }
 
 /** Takes an item out of a stage as the member's act, whoever placed it: every placing of it there, since an event may
@@ -68,7 +50,8 @@ export async function takeOutOfStageRun(
   if (entity === null) return refuse("entity_unknown");
   const named = idText(args.value.item);
   if (named === null) return refuse("arguments_malformed");
-  const item = standsAs(state, ctx, named);
+  const byAct = await eventByAct(state, ctx, named);
+  const item = byAct ?? standsAs(state, ctx, named);
   if (item === null) return refuse("not_placed");
   const placings = state
     .rows(
@@ -78,12 +61,12 @@ export async function takeOutOfStageRun(
   const out = placings.filter((row) => row.stage === args.value.stage);
   if (out.length === 0) return refuse("not_placed");
   const still = new Set(placings.filter((row) => !out.includes(row)).map((row) => text(row.stage)));
-  const ends = raisedFrom(state, ctx, def, entity, item, still);
+  const end = endCounted(state, ctx, def, entity, item, still);
   const at = state.now();
   const done = inTransaction(state, ctx, (tx) => {
     moveOut(tx, out, ctx.caller, at, reason);
     runIn(tx, sql`DELETE FROM ${SETTLED} WHERE progression = ${def.key} AND entity = ${entity}`);
-    for (const position of ends) endRaised(tx, position, at, null);
+    end(tx);
     return accept(true);
   });
   if (!done.ok) return done;
@@ -174,7 +157,8 @@ export async function placingsOfRun(
   const { limit } = args.value;
   const named = idText(args.value.item);
   if (!limitOk(limit) || named === null) return refuse("arguments_malformed");
-  const event = eventIdOf(named) === null ? null : eventListed(state.time, ctx, named as Id<string>);
+  const byAct = await eventByAct(state, ctx, named);
+  const event = eventListed(state.time, ctx, byAct ?? (named as Id<string>));
   const item = event?.id ?? standsAs(state, ctx, named);
   if (item === null) return refuse(eventIdOf(named) === null ? "passage_unknown" : "event_unknown");
   const position = afterOf(args.value.after);
