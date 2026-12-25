@@ -15,9 +15,11 @@ import type {
   PublishedScope,
 } from "@civicsmith/kernel-store";
 import {
+  type CaptureReader,
   PUBLIC_DOCKET_PACKAGE,
   PUBLIC_DOCKET_READINGS,
   type PublicDocket,
+  publicDocketRebuild,
   startPublicDocket,
 } from "@civicsmith/slice-public-docket";
 import {
@@ -28,6 +30,7 @@ import {
   publicationRebuild,
   startPublication,
 } from "@civicsmith/slice-publication";
+import { bytesPublished } from "./bytes.ts";
 
 /** One of the two packages, as a world is asked for its holds. */
 export type OfTheFamily = PackageDeclaration<PublishedScope>;
@@ -49,6 +52,9 @@ export type PublishedFamilyGiven = {
   readonly team: TeamReader;
   readonly displayName: DisplayNameReader;
   readonly projects: ProjectReader;
+  /** Of which bytes a document is, for a world with a record of its own to ask. Left out, it is what the publishers
+   *  were given, which says nothing of a document stated by a sealed fingerprint. */
+  readonly captures?: CaptureReader;
 };
 
 /** The two handles. */
@@ -63,19 +69,26 @@ function made<T>(started: { readonly ok: true; readonly value: T } | { readonly 
   return started.value;
 }
 
-/** Starts the two over what a world gives, in the order the composition root starts them. */
+/** Starts the two over what a world gives, in the order the composition root starts them. No archive is known to hold
+ *  a document, and no question is known to have begun. */
 export function startPublishedFamily(given: PublishedFamilyGiven): PublishedFamily {
-  const { holds, recordOf, files, displayName, ...rest } = given;
+  const { holds, recordOf, files, displayName, captures = bytesPublished, clock, team, projects } = given;
+  const { store, ops } = holds(DOCKET.of);
+  const containers = (asked: readonly unknown[]) => asked.map(() => []);
+  const docket = startPublicDocket({ store, ops, clock, team, projects, captures, containers });
   const publication = made(
     startPublication({
-      ...rest,
       ...holds(PUBLICATION.of),
+      docket,
       record: recordOf(PUBLICATION.of, PUBLICATION.bundles),
       files,
+      clock,
+      team,
       displayName,
+      projects,
+      begun: () => null,
     }),
   );
-  const docket = startPublicDocket({ ...rest, ...holds(DOCKET.of), publication });
   return { docket, publication };
 }
 
@@ -94,6 +107,7 @@ export const PUBLISHED_FAMILY_HOLDS: readonly { readonly of: OfTheFamily; readon
 export const PUBLISHED_FAMILY_READINGS: readonly OwnerReadings[] = [PUBLIC_DOCKET_READINGS, PUBLICATION_READINGS];
 
 /** What the family does over its own tables once a team's copy is put back. */
-export const publishedFamilyRebuilds = ({ publication }: PublishedFamily): readonly OwnerRebuild[] => [
+export const publishedFamilyRebuilds = ({ docket, publication }: PublishedFamily): readonly OwnerRebuild[] => [
+  publicDocketRebuild(docket),
   publicationRebuild(publication),
 ];

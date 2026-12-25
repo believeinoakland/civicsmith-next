@@ -15,6 +15,7 @@ import {
   type DocketEntry,
   type EntryBody,
   type EntryCapture,
+  type EntryFacts,
   type EntryForeseen,
   type EntryFrom,
   foreseeEntry,
@@ -23,7 +24,7 @@ import {
   writeDocketEntry,
 } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
-import { type Case, caseOf, editionOf, editionsNamed, entryAt, signedFacts } from "./cases.ts";
+import { type Case, caseOf, editionOf, entryAt, isNamed, lastEdition, signedFacts } from "./cases.ts";
 import { copyCarried, filesGoing } from "./deleting.ts";
 import { archivedCopy, documentBars, gradeOf, heldNow } from "./documents.ts";
 import { barsOf, type Filing, filingSeen, isPlaceable, type Stated, standsOf } from "./filing.ts";
@@ -290,8 +291,9 @@ function ofOrder(
   }
   const captured = captureOf(state, ctx, asked.document, origin, asked.carries);
   if (captured === null) return refuse("text_malformed");
-  // What a sealed copy came to beyond its fingerprint is told no more than the owner says.
-  const copy = held.limitedTo === null ? captured : { ...captured, archived: null };
+  // What a sealed copy came to beyond its fingerprint is told no more than the owner says, and an order that goes without
+  // its copy doesn't point to an archived one.
+  const copy = held.limitedTo === null && asked.carries ? captured : { ...captured, archived: null };
   return accept({
     ...DRAFT,
     edition,
@@ -383,10 +385,9 @@ async function drafted(state: DocketState, ctx: CallContext, one: Case, asked: C
     case "withdrawal":
     case "court_order": {
       const { editions } = asked;
-      if (editionsNamed(one, editions) === null)
-        return refuse(
-          typeof editions === "number" || editions.through > one.newest ? "edition_unknown" : "entry_stale",
-        );
+      const last = lastEdition(state, one);
+      if (!isNamed(last, editions))
+        return refuse(typeof editions === "number" || editions.through > last ? "edition_unknown" : "entry_stale");
       if (asked.place === "court_order") return ofOrder(state, ctx, one, editions, asked);
       const reason = state.words(asked.reason, "reason");
       if (reason === null) return refuse("text_malformed");
@@ -410,6 +411,12 @@ function caseAsked(
   const one = filing === null ? null : caseOf(state, filing.case);
   return one === null ? refuse("filing_unknown") : accept(one);
 }
+
+/** What the public docket is told of an entry that its text doesn't say: the document whose copy it states. A receipt
+ *  has a document, and states no copy of it. */
+export const factsOf = ({ body }: DocketEntry, document: string | null): EntryFacts => ({
+  brings: "captured" in body && body.captured !== null ? (document as Id<string> | null) : null,
+});
 
 /** Whether another placing on the case is still carrying its file. */
 export const isCarrying = (state: DocketState, of: string): boolean =>
@@ -439,13 +446,13 @@ export async function prepare(
   const team = state.given.team();
   const next = nextDocketEntry(state.given.docket, one.id);
   if (team === null) return refuse("team_differs");
-  if (!next.ok) return refuse("case_unknown");
+  if (!next.ok) return refuse(next.code);
   if (!isDay(date)) throw new TypeError("docket: the day it is where the team is was not given as one");
   const { entry: number, previous } = next.value;
   const { edition, body } = draft.value;
   const stated = { format: DOCKET_FORMAT, team, case: one.id, entry: number, previous, date, edition, body };
   const entry = stated as DocketEntry;
-  const foreseen = foreseeEntry(state.given.docket, entry, ctx.caller);
+  const foreseen = foreseeEntry(state.given.docket, entry, ctx.caller, factsOf(entry, draft.value.document));
   if (!foreseen.ok) {
     const { code } = foreseen;
     if (code === "entry_malformed")

@@ -88,9 +88,9 @@ export const deletedBy = (entry: EntryRef): View =>
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 export const stoodAs = ({ deletedBy: gone, withdrawn, withheld }: EditionStanding): ViewPart => {
   const marks = [
-    gone === null ? null : changed(codeWord("publication", "deleted")),
-    withdrawn ? changed(codeWord("publication", "withdrawn")) : null,
-    withheld.length === 0 ? null : changed(codeWord("publication", "ordered")),
+    gone === null ? null : changed(codeWord("public-docket", "deleted")),
+    withdrawn ? changed(codeWord("public-docket", "withdrawn")) : null,
+    withheld.length === 0 ? null : changed(codeWord("public-docket", "ordered")),
   ].filter((one) => one !== null);
   return marks.length === 0 ? null : line(...marks);
 };

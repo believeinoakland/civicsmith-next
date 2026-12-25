@@ -44,7 +44,7 @@ import { barsOf, filingHeld, keepAct, seesPlacing } from "./filing.ts";
 import { PLACING_ID, placingId } from "./ids.ts";
 import { CARRIED_AT_ONCE, DOCKET_PAGE_MAX } from "./limits.ts";
 import { type Answer, accept, type Judged, must, refuse } from "./outcome.ts";
-import { isAtOnce, isCarrying, type Prepared, prepare } from "./prepare.ts";
+import { factsOf, isAtOnce, isCarrying, type Prepared, prepare } from "./prepare.ts";
 import type { RunOf } from "./runs.ts";
 import { type DocketState, isSession, nextPosition, runIn } from "./state.ts";
 import { keepCause, keepFindings } from "./still.ts";
@@ -343,7 +343,8 @@ async function finish(state: DocketState, ctx: CallContext, one: UnderWay, parts
   const { docket } = state.given;
   const verified = await verifyDocketEntry(docket, ctx, { text: one.text, signature: one.signature }, one.by);
   if (!verified.ok) return refuse(recode(verified.code));
-  const cleared = clearEntry(docket, verified.value, "by_signer");
+  const facts = factsOf(must(readDocketEntry(one.text), "an entry this package wrote"), one.document);
+  const cleared = clearEntry(docket, verified.value, "by_signer", facts);
   if (!cleared.ok) return refuse(recode(cleared.code));
   if (isBarred(state, ctx, one)) return refuse("filing_barred");
   const carried = await carry(state, ctx, one, cleared.value, parts);

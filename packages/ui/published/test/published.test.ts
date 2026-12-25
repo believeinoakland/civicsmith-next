@@ -476,7 +476,7 @@ test("an edition named elsewhere says what has become of it, an ended order says
   const { given, each } = paged(whole());
   const editions = [...given.editions, { ...given.editions[0], edition: 1, standing: withdrawn }];
   const head = page({ given: { ...given, editions }, each });
-  assert.ok(head.keys.includes("publication.withdrawn"));
+  assert.ok(head.keys.includes("public-docket.withdrawn"));
   const other = {
     in: { case: "CASE-2026-0002-other", edition: 1 },
     title: "Another case",
@@ -484,7 +484,7 @@ test("an edition named elsewhere says what has become of it, an ended order says
     opening: opening({ strength: strength("C", "C") }),
     standing: withdrawn,
   };
-  assert.ok(page(paged(whole(), {}, [other])).keys.includes("publication.withdrawn"));
+  assert.ok(page(paged(whole(), {}, [other])).keys.includes("public-docket.withdrawn"));
   const stamped = { ...given, edition: { ...given.edition, standing: { ...STANDING, stamps: [stamp] } } };
   assert.ok(page({ given: stamped, each }).text.includes(entryAddress({ case: CASE, entry: 9 })));
   const places = [{ at: { case: CASE, edition: 2 }, deletedBy: ORDER }];

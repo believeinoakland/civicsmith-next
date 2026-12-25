@@ -185,7 +185,7 @@ export const PUBLICATION_READINGS: OwnerReadings = PUBLICATION_READINGSImpl;
 export type DisplayNameReader = () => string | null;
 
 /** Answers when a question was first written in this team's record, or `null` for one it doesn't hold. Given by the
- *  composition root from `slice/inquiry`. */
+ *  composition root, from the question's own history in the record. */
 export type QuestionBegun = (finding: Id<"INQ">) => Instant | null;
 
 /** What publication is given at startup: its own handles; the public docket, started before it; the team's published

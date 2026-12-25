@@ -1,0 +1,79 @@
+// What the published record is told of the team's own: of which bytes a document is, which archives hold them, and when a
+// question was first written. By it the record judges what an act would publish; none of it is shown to a reader.
+
+import { arrivalsOf, type Capturing } from "@civicsmith/intake-capture";
+import { heldDocuments, type Reviewing } from "@civicsmith/intake-review";
+import { compareInstants, type Id, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Provenance, registeredHomes } from "@civicsmith/kernel-provenance";
+import { bundleHistory, type RecordHold } from "@civicsmith/kernel-record";
+import type { CaptureReader, ContainersReader } from "@civicsmith/slice-public-docket";
+import type { QuestionBegun } from "@civicsmith/slice-publication";
+
+type Whole = () => CallContext;
+
+/** The most documents `heldDocuments` takes at once, and the most revisions read of a history at once. */
+const AT_ONCE = 200;
+
+export const digestsOfDocuments =
+  (reviewing: Reviewing, whole: Whole): CaptureReader =>
+  (documents) =>
+    documents.flatMap((_, at) =>
+      at % AT_ONCE > 0
+        ? []
+        : heldDocuments(reviewing, whole(), documents.slice(at, at + AT_ONCE)).map((one) => one?.capture ?? null),
+    );
+
+/** Every archive that some bytes were cut from: whichever documents are of those bytes, the archives each says it was
+ *  unpacked from, and so on up from the bytes of each. */
+// canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
+export const archivesHolding =
+  (given: {
+    readonly provenance: Provenance;
+    readonly capturing: Capturing;
+    readonly digests: CaptureReader;
+  }): ContainersReader =>
+  (files) =>
+    files.map((file) => {
+      const found = new Set<Sha256Hex>();
+      const above = (bytes: Sha256Hex): void => {
+        const archives = homesOf(given.provenance, bytes).flatMap((document) =>
+          arrivalsOf(given.capturing, document).flatMap(({ came, from }) =>
+            came === "unpacked" && from !== null ? [from] : [],
+          ),
+        );
+        for (const archive of given.digests([...new Set(archives)]))
+          if (archive !== null && archive !== file && !found.has(archive)) {
+            found.add(archive);
+            above(archive);
+          }
+      };
+      above(file);
+      return [...found];
+    });
+
+/** The documents of some bytes. A register that can't be read whole might leave out the one whose archive an order
+ *  reaches, so then nothing is published. */
+function homesOf(provenance: Provenance, bytes: Sha256Hex): readonly Id<string>[] {
+  const homes = registeredHomes(provenance, bytes);
+  if (homes.home === "unregistered") return [];
+  if (homes.home === "undetermined" || homes.unresolved > 0)
+    throw new Error("app/plane: which documents some bytes are of can't be read");
+  return homes.documents;
+}
+
+/** The earliest instant of a question's history. Its first revision may have been expunged, but not the state it began
+ *  in. */
+export const questionBegun =
+  (record: RecordHold, whole: Whole): QuestionBegun =>
+  (finding) => {
+    let first: Instant | null = null;
+    for (let after = 0; ; ) {
+      const page = bundleHistory(record, whole(), finding, after, AT_ONCE);
+      if (!page.ok) return null;
+      const { revisions, states, next } = page.value;
+      for (const { at } of [...revisions, ...states]) if (first === null || compareInstants(at, first) < 0) first = at;
+      if (revisions.length === 0 || next === after) return first;
+      after = next;
+    }
+  };

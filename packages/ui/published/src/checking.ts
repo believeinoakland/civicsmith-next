@@ -124,7 +124,7 @@ export function signatureSection(
     together(
       namesWithValues([
         ...(facts === null ? [] : [["screen.published.signed-by", credited(facts.publisher)] as const]),
-        ["screen.published.delivered", said(codeWord("publication", edition.delivered))],
+        ["screen.published.delivered", said(codeWord("public-docket", edition.delivered))],
         ["screen.published.signing-key", identifier(edition.key)],
         ["screen.published.text-digest", identifier(edition.sha256)],
       ]),

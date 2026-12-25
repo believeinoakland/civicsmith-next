@@ -207,9 +207,12 @@ export const READ_AS: Readonly<
   "slice/public-read": {
     "public-read": ["DomainVerdict"],
   },
+  "slice/public-docket": {
+    refusal: ["CaseUnknown", "EditionUnknown", "EntryUnknown", "PositionUnknown"],
+  },
   "slice/publication": {
     publication: ["OwedFile"],
-    refusal: ["CaseUnknown", "EditionUnknown", "EntryUnknown", "FindingUnknown", "PositionUnknown"],
+    refusal: ["FindingUnknown"],
   },
   "substrate/contracts": {
     refusal: ["PositionMalformed"],

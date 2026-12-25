@@ -35,6 +35,7 @@ import {
   DOCKET_FORMAT,
   type DocketEntry,
   type EntryBody,
+  type EntryFacts,
   nextDocketEntry,
   type OrderedPart,
   readyEntry,
@@ -55,6 +56,7 @@ import {
   type SignedEdition,
   verifyEdition,
 } from "@civicsmith/slice-publication";
+import { documentIsOf } from "./bytes.ts";
 import type { PublishedFamily } from "./start.ts";
 
 /** What an outcome holds; a refusal fails the test and shows itself whole. */
@@ -327,6 +329,7 @@ export async function signedEdition(by: Key, doc: CaseDocument): Promise<SignedE
 
 /** Signs and verifies an edition, and answers what clearing it does. */
 export async function clearingEdition(w: Publishing, by: Signer, doc: CaseDocument, signedAt = secondNow(w)) {
+  for (const one of doc.materials) if (!("sealed" in one && one.sealed)) documentIsOf(one.document, one.sha256);
   const signed = await signedEdition(by.key, doc);
   const verified = value(await verifyEdition(w.publication, by.ctx, signed, by.member));
   return clearEdition(w.publication, verified, { signedAt, delivered: "by_signer" });
@@ -346,10 +349,7 @@ export async function publishCase(
 
 // ---- an entry crosses ----
 
-/** What an entry's text doesn't say: the document whose captured copy it states, carried or not, or `null` where it
- *  states none. Nothing reads it yet: which document an entry brings is judged once `slice/public-docket` has its own
- *  code, and a test that says it already isn't opened again then. */
-export type EntryFacts = { readonly brings: Id<string> | null };
+export type { EntryFacts };
 
 /** The next entry of a case's docket, about its first edition unless `over` says otherwise. */
 export function nextEntry(
@@ -395,10 +395,12 @@ export async function signedEntry(by: Key, entry: DocketEntry): Promise<SignedEn
 }
 
 /** Signs and verifies an entry, and answers what clearing it does. */
-export async function clearingEntry(w: Publishing, by: Signer, entry: DocketEntry, _facts: EntryFacts) {
+export async function clearingEntry(w: Publishing, by: Signer, entry: DocketEntry, facts: EntryFacts) {
+  const captured = "captured" in entry.body ? entry.body.captured : null;
+  if (facts.brings !== null && captured?.sealed === false) documentIsOf(facts.brings, captured.sha256);
   const signed = await signedEntry(by.key, entry);
   const verified = value(await verifyDocketEntry(w.docket, by.ctx, signed, by.member));
-  return clearEntry(w.docket, verified, "by_signer");
+  return clearEntry(w.docket, verified, "by_signer", facts);
 }
 
 /** Takes an entry through every step, and answers its number. */

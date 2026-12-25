@@ -162,8 +162,8 @@ import {
   operationsFoundUnreachableFound,
   operationsLookBecause,
 } from "./slice-operations.ts";
+import { publicDocketUnmet } from "./slice-public-docket.ts";
 import { publicReadUnmet } from "./slice-public-read.ts";
-import { publicationUnmet } from "./slice-publication.ts";
 import {
   registers,
   registersAlertNotRunning,
@@ -426,7 +426,7 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "slice/find": findUnmet,
   "slice/looks": looksUnmet,
   "slice/public-read": publicReadUnmet,
-  "slice/publication": publicationUnmet,
+  "slice/public-docket": publicDocketUnmet,
   "slice/registers": registersUnmet,
   "slice/seal-format": sealFormatUnmet,
   "tool/case-checker": caseCheckerUnmet,
