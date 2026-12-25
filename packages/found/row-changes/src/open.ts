@@ -7,7 +7,7 @@ import { Markup, type MarkupMeets } from "./markup.ts";
 import { PlainProbe } from "./plain.ts";
 import { TableProbe } from "./table.ts";
 import { headOf, isUtf8, newTally, OTHERWISE, slicesOf, type Tally } from "./text.ts";
-import type { Plan, Reading, Stand } from "./walk.ts";
+import type { Plan, Reading, Stand, Way } from "./walk.ts";
 import { XmlProbe } from "./xml.ts";
 
 /** What a first reading came to: how the text is read; that it is of this form and holds no rows; or that it is not of
@@ -118,14 +118,18 @@ const planned = (form: Plan["form"], reading: Reading | null): Tried =>
 
 const stands = new WeakMap<RowsGiven["rows"], Stand>();
 
-/** Whether the rows of one version stand within what the other gives as its only row. Then that is no row of theirs but
- *  what was around them, and the other lists nothing. */
+/** Whether the rows of one version stand nowhere in the other: within what that one gives as its only row, which is then
+ *  no row of theirs but what was around them; or in a list that is empty there, so that another was read. A key that both
+ *  have is then no key in common. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export function isAround(one: RowsGiven, rows: RowsGiven): boolean {
-  const [around, within] = [stands.get(one.rows), stands.get(rows.rows)];
-  if (around?.isAlone !== true || within === undefined) return false;
-  const next = within.way[around.way.length];
-  return typeof next === "string" && around.way.every((step, at) => step === within.way[at]);
+export function areApart(one: RowsGiven, other: RowsGiven): boolean {
+  const [a, b] = [stands.get(one.rows), stands.get(other.rows)];
+  return a !== undefined && b !== undefined && (lacks(a, b.way) || lacks(b, a.way));
+}
+
+function lacks({ way, isAlone, has }: Stand, rows: Way): boolean {
+  const isWithin = typeof rows[way.length] === "string" && way.every((step, at) => step === rows[at]);
+  return (isAlone && isWithin) || (!has(rows) && has(rows.slice(0, -1)));
 }
 
 // canon:v4vvtc — What is followed, and how each is read

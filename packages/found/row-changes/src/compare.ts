@@ -14,7 +14,7 @@ import type {
 } from "../contract.ts";
 import { ROW_CHARS_MAX } from "./limits.ts";
 import { newSeed, numberOf, type Pair, Standing, toldApart, wordsOf } from "./numbers.ts";
-import { isAround } from "./open.ts";
+import { areApart } from "./open.ts";
 import { type Mark, Shelved } from "./shelved.ts";
 import { spelling } from "./values.ts";
 
@@ -29,7 +29,7 @@ const CASES = {
   /** One row of the key, in the later version alone, or in the earlier. */
   later_alone: { became: "added", why: null },
   earlier_alone: { became: "removed", why: null },
-  /** The same, where the versions have no key in common, or one of them lists nothing. */
+  /** The same, where the versions have no key in common, their lists are apart, or one of them lists nothing. */
   nothing_shared: { became: "undetermined", why: "key_missing" },
   /** No key, or a key that stands on several rows of one version, and both versions hold the same words as often. */
   as_often: null,
@@ -43,17 +43,14 @@ type Differing = Exclude<keyof typeof CASES, "same" | "as_often">;
  *  earlier. `partner` is where the row it changed from stands in the earlier. */
 type Found = { readonly order: number; readonly of: Differing; readonly partner: number | null };
 
-/** A version that lists nothing. */
-const NOTHING: RowsGiven = { rows: async function* () {} };
-
 const sizeOf = (row: RowChanged): number =>
   row.fields.reduce((sum, { field, was, now }) => sum + field.length + spelling(was).length + spelling(now).length, 0);
 
 // canon:v4vvtc — What is followed, and how each is read
 // canon:k96jgc — Following watches and captures, and never says what a change means
 export async function compareRows(
-  first: RowsGiven,
-  second: RowsGiven,
+  before: RowsGiven,
+  after: RowsGiven,
   shelf: RowShelf,
   page: { readonly after: string | null; readonly limit: number } | null,
 ): Promise<RowsCompared | RowOver | RowPlaceMalformed> {
@@ -62,15 +59,15 @@ export async function compareRows(
   const asked = page === null || page.after === null ? null : placeRead(page.after);
   if (asked === "malformed") return { ok: false, code: "row_place_malformed" };
 
-  const before = isAround(first, second) ? NOTHING : first;
-  const after = isAround(second, first) ? NOTHING : second;
   const shelved = new Shelved(shelf);
   // A place carries the seed it was made with, so that the numbers it is judged by come to the same.
   const seed = asked?.seed ?? newSeed();
   const standing = new Standing();
-  const earlier = await numbered(before, false, shelved, standing, seed);
+  // Rows of lists apart have no key in common, so the keys of the earlier come to other numbers.
+  const other = areApart(before, after) ? { high: seed.low, low: ~seed.high >>> 0 } : seed;
+  const earlier = await numbered(before, false, shelved, standing, seed, other);
   if (typeof earlier !== "number") return earlier;
-  const later = await numbered(after, true, shelved, standing, seed);
+  const later = await numbered(after, true, shelved, standing, seed, seed);
   if (typeof later !== "number") return later;
 
   const start = asked === null ? -1 : asked.isLater ? asked.place : later + asked.place;
@@ -117,12 +114,13 @@ async function numbered(
   shelved: Shelved,
   standing: Standing,
   seed: Pair,
+  ofKeys: Pair,
 ): Promise<number | RowOver> {
   let place = 0;
   for await (const row of given.rows()) {
     if ("ok" in row) return row;
     const words = wordsOf(row, seed);
-    const key = row.key === null ? words : numberOf(row.key, seed);
+    const key = row.key === null ? words : numberOf(row.key, ofKeys);
     standing.take(key);
     standing.take(words);
     const full = shelved.add({ key, words, place: place++, isLater, hasKey: row.key !== null });

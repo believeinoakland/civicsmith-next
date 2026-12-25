@@ -32,14 +32,21 @@ const PAIRS: readonly (readonly [string, string, string, Partial<RowCounts>])[] 
     "an emptied list in a record that has the key of one of its rows",
     '{"id":1,"permits":[{"id":1},{"id":2}]}',
     '{"id":1,"permits":[]}',
-    { undetermined: 2 },
+    { undetermined: 3 },
   ],
   [
     "the same of XML, filled again",
     '<office id="1"><permits/></office>',
     '<office id="1"><permits><permit id="1"/><permit id="2"/></permits></office>',
-    { undetermined: 2 },
+    { undetermined: 3 },
   ],
+  [
+    "an emptied list beside another that has its keys",
+    '{"permits":[{"id":1},{"id":2}],"staff":[{"id":1}]}',
+    '{"permits":[],"staff":[{"id":1}]}',
+    { undetermined: 3 },
+  ],
+  ["a list under another name", '{"permits":[{"id":1},{"id":2}]}', '{"licenses":[{"id":1}]}', { removed: 1 }],
   [
     "a record that has an empty list",
     '{"id":1,"status":"open","permits":[]}',
