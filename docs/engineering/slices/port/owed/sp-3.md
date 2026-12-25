@@ -7,7 +7,8 @@ A member who asks for a document's address to be watched, where the project's on
 - `slice/operations`, `watchDocument`, of [`w12-beneath.md`](w12-beneath.md), "its next change": the flaw `nhwrm78za`. `watchDocument` answers `WatchUnseen` there (no id, `against` is `null`) and never throws; `watchInvestigation` answers `watch: null`. A watch that stood for an investigation stands from then on because a member asked. Where the members stopped such a watch, `watchInvestigation` tells a caller who may not see it nothing of that: it stands again, judged against the document they named, as by `watchDocument`.
 - `slice/standing-acts`: `reviseActUnseen`, by which that is written to an act the caller may not see.
 - `slice/sweeps`, `acceptStanding`: the flaw `nbpxgks5x`. Where the watch that a proposal is taken up into is one the member may not see, `act` is `null`; the proposal's own row and the watch's history keep the act and the uptake.
-- `slice/following`, its tests alone: two cases that take the id of the watch `watchDocument` answers assert that it is told.
+- `slice/following`, `openFollowProposals`: the flaw `nexvbzeb9`. The id of a proposal the caller may not see is refused as a position, as one that names nothing is. Its contract is as it was.
+- `slice/following`, its tests: two cases that take the id of the watch `watchDocument` answers assert that it is told.
 - `ui/intake`, adding an address, and `ui/document`, its versions: where the watch asked for is one the member may not see, they say that the team watches the address and offer nothing more of it.
 
 ## Must act
