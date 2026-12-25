@@ -205,9 +205,9 @@ const setsOn = (
             }),
           ),
         ),
-        next === null ? null : note("screen.money.more-trails"),
+        pager("sets", view.memory.turnedSets, next, (turnedSets) => view.remember({ turnedSets })),
       ),
-    { none: ({ items }) => items.length === 0, empty: note(none) },
+    { none: ({ items }) => items.length === 0 && view.memory.turnedSets.length === 0, empty: note(none) },
   );
 
 /** Where nothing is named: beginning a trail, and looking up the money of somebody or something. */
@@ -302,7 +302,7 @@ export const moneyTrail: Screen<Reads, Memory> = {
   opens: ["money", "money_set"],
   memory: BEGUN,
   asks: ({ subject }, memory, _me, _beside, now) => {
-    const { form, whom, source, chain, pair, trail, turned, beside } = memory;
+    const { form, whom, source, chain, pair, trail, turned, turnedSets, turnedBrought, beside } = memory;
     const contract = form === "checks" ? (whom.contract.chosen?.id ?? null) : null;
     const events = form === "read" && memory.phase === "actual" ? eventsOf(memory) : null;
     const isOf = subject !== null && !isTrail(subject) && !isFigure(subject) && !isProject(subject);
@@ -319,7 +319,7 @@ export const moneyTrail: Screen<Reads, Memory> = {
           concerns: isOf ? subject : null,
           focus: isOf ? null : subject,
           purpose: isOf ? "attribution" : "trail",
-          after: null,
+          after: after(turnedSets),
           limit: TRAILS,
         }),
       }),
@@ -346,7 +346,8 @@ export const moneyTrail: Screen<Reads, Memory> = {
         ),
       }),
       ...(pair !== null && { pair: look(OPS.reconcile, { a: pair[0], b: pair[1] }) }),
-      ...(form === "bring" && whom.of.chosen !== null && { brought: askMoneyOf(whom.of.chosen.id) }),
+      ...(form === "bring" &&
+        whom.of.chosen !== null && { brought: askMoneyOf(whom.of.chosen.id, after(turnedBrought)) }),
       ...(form === "read" && { zone: placeZone(now) }),
       ...(events !== null && { events: askEventsOf(events) }),
       ...(source.words !== "" && source.chosen === null && { source: lookForSource(source.words) }),

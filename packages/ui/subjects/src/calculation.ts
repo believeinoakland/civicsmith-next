@@ -58,6 +58,7 @@ import { lookForSource } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
+  after,
   atTimes,
   bundled,
   calculationAt,
@@ -71,6 +72,7 @@ import {
   type Names,
   named,
   note,
+  pager,
   passageNamed,
   placeZone,
   standardAt,
@@ -281,7 +283,8 @@ const formsOn = (view: CalculationView, from: From | null): ViewPart => {
 
 /** A member's spreadsheet: what each input cell is tied to and whether they agree, the usual faults looked for, how it
  *  was made, and a second member's check. Working it out again isn't offered while its record may say that cells agree
- *  that don't (notice n6a7ev269, on `substrate/analysis`). */
+ *  that don't (notice n6a7ev269, on `substrate/analysis`), nor accepting it while it isn't worked out again first
+ *  (notice n89fb96g0). */
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
 function workbookOn(view: CalculationView, whole: Calculation, { given, names }: Named<Workbook>): View {
   const { memory } = view;
@@ -402,7 +405,6 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
       opens(view, "bind", "screen.calculation.tie"),
       opens(view, "note", "screen.calculation.record-note"),
       by === view.me?.member ? null : opens(view, "check", "screen.calculation.record-check"),
-      accepting(whole),
     ),
     memory.form === "bind" ? section("screen.calculation.tie", tieAnInput(view, calculation)) : null,
     memory.form === "note" ? section("screen.calculation.record-note", aNote(view, calculation)) : null,
@@ -433,7 +435,7 @@ function frameOf(view: CalculationView, { inputs, question }: Calculation): Fram
 }
 
 /** What was worked out from the same thing, each leading to its own page. */
-const overThis = ({ readings }: CalculationView): View =>
+const overThis = ({ readings, memory, remember }: CalculationView): View =>
   section(
     "screen.calculation.over",
     state(
@@ -455,9 +457,12 @@ const overThis = ({ readings }: CalculationView): View =>
               }),
             ),
           ),
-          next === null ? null : note("screen.calculation.over-more"),
+          pager("over", memory.turnedOver, next, (turnedOver) => remember({ turnedOver })),
         ),
-      { none: ({ items }) => items.length === 0, empty: note("screen.calculation.over-none") },
+      {
+        none: ({ items }) => items.length === 0 && memory.turnedOver.length === 0,
+        empty: note("screen.calculation.over-none"),
+      },
     ),
   );
 
@@ -613,9 +618,13 @@ export const calculation: Screen<Reads, Memory> = {
           from: look(OPS.heldAt, { at: { capture: table.capture }, after: null, limit: 1 }),
         })),
       }),
-      ...(form === "visit" && { accounts: look(OPS.myObservations, { after: null, limit: ACCOUNTS }) }),
+      ...(form === "visit" && {
+        accounts: look(OPS.myObservations, { after: after(memory.turnedAccounts), limit: ACCOUNTS }),
+      }),
       ...(of.of === "trail" && { set: look(OPS.readSet, { set: of.id, at: null }) }),
-      ...(input !== null && { over: look(OPS.calculationsOf, { focus: null, input, after: null, limit: OVER }) }),
+      ...(input !== null && {
+        over: look(OPS.calculationsOf, { focus: null, input, after: after(memory.turnedOver), limit: OVER }),
+      }),
       ...(spot !== null && { spot: look(OPS.spotCheck, { draw: spot, confidence: null }) }),
       ...((form === "work" || form === "workbook" || form === "saw" || form === "visit" || of.of === "trail") && {
         zone: placeZone(now),

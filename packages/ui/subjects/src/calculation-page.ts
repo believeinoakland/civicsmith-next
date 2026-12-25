@@ -20,6 +20,7 @@ import {
   moneyAt,
   type Named,
   passageNamed,
+  type Turned,
   tableAt,
 } from "./parts.ts";
 
@@ -45,6 +46,9 @@ export type Memory = {
   readonly draw: RecordedDraw | null;
   /** The account of the member's own that a visit is to rest on. */
   readonly testimony: Account | null;
+  /** The pages turned to: of what was worked out from the same thing, and of the member's accounts. */
+  readonly turnedOver: Turned;
+  readonly turnedAccounts: Turned;
 };
 export const BEGUN: Memory = {
   form: "",
@@ -57,6 +61,8 @@ export const BEGUN: Memory = {
   tied: "",
   draw: null,
   testimony: null,
+  turnedOver: [],
+  turnedAccounts: [],
 };
 /** What a form leaves behind once it was sent or closed: nothing chosen or written for the next. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
@@ -68,6 +74,7 @@ export const cleared = ({ made }: Memory): Partial<Memory> => ({
   test: "",
   columns: [],
   tied: "",
+  turnedAccounts: [],
 });
 
 export type TableRead = { readonly table: Table; readonly rows: Page<TableRow> };

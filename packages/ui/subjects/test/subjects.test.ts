@@ -1272,11 +1272,35 @@ test("what was committed against what was paid is noticed at the level looked at
     assert.ok(keys.includes(key), key);
 });
 
+const BEGUN_TRAIL = {
+  id: "MSR-1",
+  label: "Sewer money",
+  by: "ana",
+  at: "2026-10-05T10:00:00.000Z",
+  included: [],
+  purpose: "trail",
+};
 // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
 test("a trail begun in no project is listed where no project is named", () => {
-  const one = { id: "MSR-1", label: "Sewer money", by: "ana", at: "2026-10-05T10:00:00.000Z", included: [] };
-  const { keys, text } = drawn(moneyTrail, { readings: { sets: yes(page({ ...one, purpose: "trail" })) } });
+  const { keys, text } = drawn(moneyTrail, { readings: { sets: yes(page(BEGUN_TRAIL)) } });
   assert.ok(keys.includes("screen.money.trails-apart") && text.includes("Sewer money"));
+});
+
+// canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
+test("the trails past the first page are reached by turning the page, and the last page is not said to be all there is", () => {
+  const first = drawn(moneyTrail, { readings: { sets: yes({ items: [BEGUN_TRAIL], next: "MSR-50" }) } });
+  pressed(first.view, "sets-next")({});
+  assert.deepEqual(first.remembered, [{ turnedSets: ["MSR-50"] }]);
+  const asks = moneyTrail.asks(
+    { subject: null, within: null, secret: null } as never,
+    { ...moneyTrail.memory, turnedSets: ["MSR-50"] },
+    null,
+    null,
+    () => NOW,
+  );
+  assert.ok(JSON.stringify(asks.sets).includes('"after":"MSR-50"'));
+  const last = drawn(moneyTrail, { memory: { turnedSets: ["MSR-50"] }, readings: { sets: yes(page()) } });
+  assert.ok(!last.keys.includes("screen.money.no-trails-apart"));
 });
 
 test("whatever was the picture's center stays in it while its own figures are still read, or can't be", () => {
@@ -1913,4 +1937,11 @@ test("the author of a spreadsheet is not offered its check, and another member i
   const offers = (by: string) =>
     calculated({ engine: "workbook", by }, { workbook: named(book) }).keys.includes("screen.calculation.record-check");
   assert.deepEqual([offers("ana"), offers("mai")], [false, true]);
+});
+
+// canon:dd3db8 — Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
+test("a spreadsheet, which its op accepts without working it out again, is not offered to be accepted", () => {
+  const offers = (engine: string) =>
+    calculated({ engine }, { workbook: named(book) }).act(OPS.acceptCalculation) !== undefined;
+  assert.deepEqual([offers("recipe"), offers("workbook")], [true, false]);
 });

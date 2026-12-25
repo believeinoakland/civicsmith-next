@@ -17,6 +17,7 @@
 - `slice/projects`: its projects' names, for a trail's and a calculation's place in the path; and a project's page that leads to `/app/money/<project>`, which lists its trails already.
 - `slice/action`: "Ask the city for the record" on a figure. `slice/understanding`: "Keep my reading as a hunch". `slice/steps`: "Ask a member who knows budgets" of a figure, since a step is asked for on a question.
 - `substrate/analysis` (`recomputeWorkbook`): a stored text `7` is recorded as agreeing with a computed number 7, and the spreadsheet with it (`agrees` in `src/workbooks.ts`). So Calculation offers no "Work out the workbook again" and shows none, until the job that moves analysis mends it (item 532); then it gets the act and what was found. Its flaw notice is `n6a7ev269`.
+- `substrate/analysis` (`acceptCalculation`): a spreadsheet is accepted without being worked out again, where the contract and `dd3db8` have every acceptance rest on that (`acceptRun` in `src/calculations.ts` does it for a recipe alone). So Calculation doesn't offer accepting a spreadsheet, until the job that moves analysis mends it. Its flaw notice is `n89fb96g0`.
 
 ## Owes
 

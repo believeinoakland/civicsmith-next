@@ -60,7 +60,10 @@ export type Memory = {
   readonly pair: readonly [string, string] | null;
   /** What was the center of the graph, the center now last; empty while it is where most of the money came from. */
   readonly trail: readonly string[];
+  /** The pages turned to: of the figures, of the trails, and of the figures that may be brought in. */
   readonly turned: Turned;
+  readonly turnedSets: Turned;
+  readonly turnedBrought: Turned;
 };
 export const BEGUN: Memory = {
   form: "",
@@ -83,6 +86,8 @@ export const BEGUN: Memory = {
   pair: null,
   trail: [],
   turned: [],
+  turnedSets: [],
+  turnedBrought: [],
 };
 /** What a form leaves behind once it was sent or closed: nothing chosen or written for the next. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
@@ -90,6 +95,7 @@ export const cleared = ({ made }: Memory): Partial<Memory> => ({
   made: made + 1,
   source: NOWHERE,
   whom: BEGUN.whom,
+  turnedBrought: [],
   kind: "",
   phase: "",
   stage: "",

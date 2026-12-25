@@ -22,8 +22,8 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { atTimes, entityNamed, gapless, note, sortOf } from "./parts.ts";
-import { onceMore, type Part } from "./person-page.ts";
+import { atTimes, entityNamed, gapless, note, pager, sortOf } from "./parts.ts";
+import { onceMore, type Part, turning } from "./person-page.ts";
 
 const EVERY = { daily: true, weekly: true, monthly: true } as const satisfies Readonly<
   Record<FollowSettings["every"], true>
@@ -63,15 +63,15 @@ const followRow = ({ follow, subject, settings: { every }, running }: Follow): V
     beneath: running.runs ? null : running.why.map((why) => said(codeWord("following", why))),
   });
 
-const followed = ({ more }: Part): ViewPart =>
+const followed = ({ more, view }: Part): ViewPart =>
   more.follows === undefined
     ? null
     : state(more.follows, ({ items, next }) =>
-        items.length === 0
+        items.length === 0 && view.memory.turned.follows.length === 0
           ? null
           : together(
               layout("sheet", ...items.map(followRow)),
-              next === null ? null : note("screen.person.follows-more"),
+              pager("follows", view.memory.turned.follows, next, turning(view, "follows")),
             ),
       );
 

@@ -42,6 +42,10 @@ export type Memory = {
   readonly words: string;
   readonly listed: string;
   readonly turned: Turned;
+  /** The pages turned to of what was proposed, and of each set of links to other rules. */
+  readonly turnedProposals: Turned;
+  readonly turnedTemporal: Turned;
+  readonly turnedReferential: Turned;
 };
 export const BEGUN: Memory = {
   source: { through: NOWHERE, adopt: NOWHERE, impose: NOWHERE, relate: NOWHERE, declare: NOWHERE },
@@ -58,6 +62,9 @@ export const BEGUN: Memory = {
   words: "",
   listed: "",
   turned: [],
+  turnedProposals: [],
+  turnedTemporal: [],
+  turnedReferential: [],
 };
 /** What the page remembers once a form was sent: nothing chosen or written for the next. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled

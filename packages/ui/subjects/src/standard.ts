@@ -70,6 +70,7 @@ import {
   placeZone,
   proceedingAt,
   standardAt,
+  type Turned,
   timelineOf,
   wordFor,
 } from "./parts.ts";
@@ -167,9 +168,9 @@ const askCited = (norm: string): Ask<Cited> =>
 const citations = (ids: readonly string[]): Readonly<Record<string, Ask<Norm>>> =>
   Object.fromEntries([...new Set(ids)].map((id) => [id, taken(askNorm(id), ({ norm }) => norm)]));
 const otherEnd = ({ from, to }: Relation, norm: string): string => (from.norm === norm ? to.norm : from.norm);
-const askRelations = (norm: string, set: "temporal" | "referential"): Ask<Relations> =>
+const askRelations = (norm: string, set: "temporal" | "referential", turned: Turned): Ask<Relations> =>
   bundled(
-    look(OPS.normRelationsOf, { norm, set, side: "both", withdrawn: false, after: null, limit: RELATED }),
+    look(OPS.normRelationsOf, { norm, set, side: "both", withdrawn: false, after: after(turned), limit: RELATED }),
     ({ items }) => ({
       ...citations(items.map((one) => otherEnd(one, norm))),
       ...askHeld(
@@ -197,9 +198,14 @@ const askInForce = (norm: string, path: string, date: string): Ask<NonNullable<R
   }));
 /** What was proposed for a project, or for none, with the rules, bodies, documents and events that each names. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
-const askProposals = (project: string): Ask<NonNullable<Reads["proposals"]>> =>
+const askProposals = (project: string, turned: Turned): Ask<NonNullable<Reads["proposals"]>> =>
   bundled(
-    look(OPS.proposals, { project: project === "" ? null : project, state: "open", after: null, limit: LISTED }),
+    look(OPS.proposals, {
+      project: project === "" ? null : project,
+      state: "open",
+      after: after(turned),
+      limit: LISTED,
+    }),
     ({ items }) => {
       const all = items.map(({ proposal }) => namedIn(proposal));
       const entities = [...new Set(all.flatMap(({ entities: ids }) => ids))];
@@ -813,15 +819,19 @@ function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, 
 
 /** How it stands to other rules, each named by its citation, and the versions of it. */
 function relationsOn(view: StandardView, { given: { norm } }: Told): View {
-  const { readings, memory } = view;
+  const { readings, memory, remember } = view;
   const cited = atTimes(readings.cited) as Reading<Bundled> | undefined;
   const [temporal, referential] = [atTimes(readings.temporal), atTimes(readings.referential)];
   const versions = atTimes(readings.versions);
   const all = versions?.is === "read" ? versions.value.more.all : (versions ?? { is: "waiting" });
   /** One set of links under its own name, since the two are never one list; nothing where it holds none. */
   // canon:y2yw7h — Relations between norms are of two closed sets, never mixed in one list or one read
-  const linesOf = (label: WordKey, reading: Reading<Relations> | undefined): ViewPart =>
-    reading?.is === "read" && reading.value.given.items.length === 0
+  const linesOf = (
+    label: WordKey,
+    reading: Reading<Relations> | undefined,
+    pages: "turnedTemporal" | "turnedReferential",
+  ): ViewPart =>
+    reading?.is === "read" && reading.value.given.items.length === 0 && memory[pages].length === 0
       ? null
       : subsection(
           label,
@@ -854,7 +864,7 @@ function relationsOn(view: StandardView, { given: { norm } }: Told): View {
                   }),
                 ),
               ),
-              came.given.next === null ? null : note("screen.standard.relations-more"),
+              pager(pages, memory[pages], came.given.next, (turned) => remember({ [pages]: turned })),
             );
           }),
         );
@@ -888,9 +898,10 @@ function relationsOn(view: StandardView, { given: { norm } }: Told): View {
             : all.is === "read"
               ? null
               : note("screen.standard.versions-unread"),
-      linesOf("screen.standard.relations-temporal", temporal),
-      linesOf("screen.standard.relations-referential", referential),
-      [temporal, referential].every((one) => one?.is === "read" && one.value.given.items.length === 0)
+      linesOf("screen.standard.relations-temporal", temporal, "turnedTemporal"),
+      linesOf("screen.standard.relations-referential", referential, "turnedReferential"),
+      memory.turnedTemporal.length + memory.turnedReferential.length === 0 &&
+        [temporal, referential].every((one) => one?.is === "read" && one.value.given.items.length === 0)
         ? note("screen.standard.relations-none")
         : null,
       fold(`relate-${memory.made.relate}`, "screen.standard.relate", related(view, norm)),
@@ -976,7 +987,8 @@ function proposedOn(view: StandardView): ViewPart {
     projects?.is === "read" &&
     mine.length === 0 &&
     proposals?.is === "read" &&
-    proposals.value.given.items.length === 0
+    proposals.value.given.items.length === 0 &&
+    memory.turnedProposals.length === 0
   )
     return null;
   return section(
@@ -993,7 +1005,7 @@ function proposedOn(view: StandardView): ViewPart {
               ...mine.map(({ project, name }) => ({ value: project, words: called(name) })),
             ],
             memory.project,
-            (project) => remember({ ...sent(memory, "declare"), project }),
+            (project) => remember({ ...sent(memory, "declare"), project, turnedProposals: [] }),
           ),
       state(
         proposals ?? { is: "waiting" },
@@ -1062,9 +1074,14 @@ function proposedOn(view: StandardView): ViewPart {
                       : null,
               );
             }),
-            next === null ? null : note("screen.standard.proposals-more"),
+            pager("proposals", memory.turnedProposals, next, (turnedProposals) =>
+              remember({ ...sent(memory, "declare"), turnedProposals }),
+            ),
           ),
-        { none: ({ given: { items } }) => items.length === 0, empty: note("screen.standard.proposed-none") },
+        {
+          none: ({ given: { items } }) => items.length === 0 && memory.turnedProposals.length === 0,
+          empty: note("screen.standard.proposed-none"),
+        },
       ),
     ),
   );
@@ -1158,7 +1175,7 @@ export const standard: Screen<Reads, Memory> = {
               }),
               ({ items }) => ({ entities: items.flatMap(({ issuer }) => ("entity" in issuer ? [issuer.entity] : [])) }),
             ),
-            proposals: askProposals(memory.project),
+            proposals: askProposals(memory.project, memory.turnedProposals),
             projects: look(OPS.ownProjects, {}),
             ...(held === "text" && { zone: placeZone(now) }),
           }
@@ -1166,8 +1183,8 @@ export const standard: Screen<Reads, Memory> = {
             read: askNamed(subject),
             words: askWords(subject),
             cited: askCited(subject),
-            temporal: askRelations(subject, "temporal"),
-            referential: askRelations(subject, "referential"),
+            temporal: askRelations(subject, "temporal", memory.turnedTemporal),
+            referential: askRelations(subject, "referential", memory.turnedReferential),
             versions: bundled(askNorm(subject), ({ norm: { instrument } }) =>
               "key" in instrument ? { all: look(OPS.versionsOf, { instrument: instrument.key }) } : {},
             ),

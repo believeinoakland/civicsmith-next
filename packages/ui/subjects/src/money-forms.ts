@@ -48,6 +48,7 @@ import {
   moneyAt,
   type Named,
   note,
+  pager,
   spanGiven,
   timelineOf,
 } from "./parts.ts";
@@ -98,7 +99,8 @@ const whomIn = ({ memory, remember, readings }: MoneyView, key: WhomKey, label: 
     label,
     help,
     stands: memory.whom[key],
-    change: (stands) => remember({ whom: { ...memory.whom, [key]: stands } }),
+    change: (stands) =>
+      remember({ whom: { ...memory.whom, [key]: stands }, ...(key === "of" && { turnedBrought: [] }) }),
     found: atTimes(readings[`whom-${key}`]),
     kinds: kindsOf(key),
     but: null,
@@ -277,7 +279,7 @@ function itsEvent(view: MoneyView, name: string, moved: boolean): View {
 /** Figures the record holds already, of somebody or something, each of which can be put in the trail or left out. */
 // canon:tkg27c — The member starts a money trail and includes or leaves out each item with a reason
 export function bringIn(view: MoneyView, set: string, known: ReadonlySet<string>): View {
-  const { readings, memory } = view;
+  const { readings, memory, remember } = view;
   return together(
     whomIn(view, "of", "screen.money.bring-whom", "screen.money.bring-help"),
     memory.whom.of.chosen === null
@@ -288,7 +290,11 @@ export function bringIn(view: MoneyView, set: string, known: ReadonlySet<string>
             const others = items.filter(({ id, withdrawn }) => withdrawn === null && !known.has(id));
             return together(
               others.length === 0
-                ? note(items.length === 0 ? "screen.money.bring-none" : "screen.money.bring-all")
+                ? note(
+                    items.length === 0 && memory.turnedBrought.length === 0
+                      ? "screen.money.bring-none"
+                      : "screen.money.bring-all",
+                  )
                 : layout(
                     "sheet",
                     ...others.map((fact) =>
@@ -315,7 +321,7 @@ export function bringIn(view: MoneyView, set: string, known: ReadonlySet<string>
                       }),
                     ),
                   ),
-              next === null ? null : note("screen.money.bring-more"),
+              pager("brought", memory.turnedBrought, next, (turnedBrought) => remember({ turnedBrought })),
             );
           },
         ),

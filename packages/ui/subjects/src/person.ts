@@ -176,7 +176,14 @@ function askMore(
     }),
     ...(sort === "organization" && askOffices(id, memory, now)),
     ...((sort === "organization" || sort === "person") && {
-      follows: look(OPS.follows, { which: "all", of: null, project: null, about: id, after: null, limit: FOLLOWS }),
+      follows: look(OPS.follows, {
+        which: "all",
+        of: null,
+        project: null,
+        about: id,
+        after: after(memory.turned.follows),
+        limit: FOLLOWS,
+      }),
     }),
   };
 }
@@ -226,7 +233,7 @@ export const person: Screen<Reads, Memory> = {
   opens: ["entity"],
   memory: {
     trail: [],
-    turned: { lines: [], offices: [], events: [], documents: [], naming: [] },
+    turned: { lines: [], offices: [], events: [], documents: [], naming: [], follows: [] },
     source: { state: NOWHERE, tie: NOWHERE, "claim-a": NOWHERE, "claim-b": NOWHERE },
     whom: { state: NOWHERE, tie: NOWHERE, claim: NOWHERE },
     stating: "",

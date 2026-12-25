@@ -71,9 +71,9 @@ export const standard: AnyScreen = defineScreen(standardImpl);
 
 /** A figure worked out, at `/app/calculation/<id>`: what it came to and out of how many, each step of how, what went in
  *  and how good each is, and what could not be counted, told apart. A member has one worked out from a table's rows, from
- *  the figures of a trail or from what another was worked out from; accepts it; hands in a spreadsheet of their own, ties
- *  its cells to the record and has it worked out again; and spot-checks a count, by a random sample anybody can draw
- *  again and what members saw. `/app/calculation/table-<key>` is a table read in, `/app/calculation/draw-<key>` a sample,
+ *  the figures of a trail or from what another was worked out from, and accepts it; hands in a spreadsheet of their own
+ *  and ties its cells to the record; and spot-checks a count, by a random sample anybody can draw again and what members
+ *  saw. `/app/calculation/table-<key>` is a table read in, `/app/calculation/draw-<key>` a sample,
  *  and `/app/calculation/<id of a money trail>` works out a total of its figures; `/app/calculation` begins any of these.
  *  It opens what a view names as a `calculation`. */
 // canon:x6e7zq — Calculation

@@ -47,6 +47,7 @@ import {
   menuAtOnce,
   moneyAt,
   note,
+  pager,
   zoneIn,
 } from "./parts.ts";
 
@@ -210,11 +211,15 @@ function accountIn(view: CalculationView): View {
               });
             },
           ),
-          next === null ? null : note("screen.calculation.accounts-more"),
+          // An account chosen on a page that is turned away from is no longer in the list, so it is no longer chosen.
+          pager("accounts", memory.turnedAccounts, next, (turnedAccounts) =>
+            remember({ turnedAccounts, testimony: null }),
+          ),
         );
       },
       {
-        none: ({ items }) => items.every(({ withdrawn }) => withdrawn !== null),
+        none: ({ items, next }) =>
+          next === null && memory.turnedAccounts.length === 0 && items.every(({ withdrawn }) => withdrawn !== null),
         empty: note("screen.calculation.saw-first"),
       },
     ),
