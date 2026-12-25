@@ -10,6 +10,7 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
+    "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/substrate-analysis": "workspace:*"
   },
   "devDependencies": {

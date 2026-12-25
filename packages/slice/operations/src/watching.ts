@@ -111,7 +111,7 @@ export function watchable(
   document: string,
   project: string | null,
 ): Outcome<Watchable, DocumentUnknown | NoPublicAddress | AddressClosed | DocumentLimited> {
-  const [held = null] = heldDocuments(state.given.capturing, ctx, [document as Id<string>]);
+  const [held = null] = heldDocuments(state.given.reviewing, ctx, [document as Id<string>]);
   if (held === null) return refuse("document_unknown");
   const { address } = held;
   if (address === null || held.addressCut || !isPublic(address)) return refuse("no_public_address");
@@ -368,7 +368,7 @@ export async function watches(
 ): Promise<Outcome<OperationsPage<Watch>, ProjectUnknown | PositionMalformed>> {
   const keys: string[] = address === null ? [] : [keyOf(address)];
   if (document !== null) {
-    const [held = null] = heldDocuments(state.given.capturing, ctx, [document as Id<string>]);
+    const [held = null] = heldDocuments(state.given.reviewing, ctx, [document as Id<string>]);
     // One the call may not see is watched nowhere that it may be told of.
     if (held === null || held.address === null) keys.push("");
     else keys.push(keyOf(held.address));

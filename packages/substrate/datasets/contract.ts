@@ -2,14 +2,15 @@
 // binding of a table's columns to money, and what was written from them; frozen sets of the record's ids, the draws
 // from them, the visits to what was drawn and the estimate over them; and frozen tables of the uses of powers.
 //
-// What is computed (calculations, workbooks, the machine's patterns and what the assistant proposes) is
-// `substrate/analysis`'s. For now this contract only passes items on from `substrate/analysis`: each is declared,
-// explained, bound and started in that package, and this one keeps and starts nothing. Whoever needs one of these items
-// takes it from here.
+// What is computed is `substrate/analysis`'s: calculations, workbooks and what the assistant proposes; the machine's
+// patterns are `substrate/patterns`'. For now this package declares itself, and has nothing of its own beyond that:
+// every other item is passed on from `substrate/analysis`, where it is declared, explained, bound and started, and
+// where what it holds is kept. Whoever needs one of these items takes it from here, by this package's own handle.
 
-// ---- the handle ----
-
-export type { Analysis as Datasets } from "@civicsmith/substrate-analysis";
+import type { MeaningScope, OwnerReadings, PackageDeclaration } from "@civicsmith/kernel-store";
+import type { Analysis } from "@civicsmith/substrate-analysis";
+import { DATASETS_PACKAGE as DATASETS_PACKAGEImpl } from "./src/declare.ts";
+import { DATASETS_READINGS as DATASETS_READINGSImpl } from "./src/readings.ts";
 
 // ---- ids ----
 
@@ -18,6 +19,21 @@ export type { BindingKey, DrawKey, SetKey, TableKey } from "@civicsmith/substrat
 // ---- the ports the composition root binds ----
 
 export type { CaptureOver, CaptureRead, CaptureReader, SourceExtent } from "@civicsmith/substrate-analysis";
+
+// ---- binding ----
+
+/** What this package declares to the store and to ops: its name, the meaning scope and its dependencies. It has no
+ *  table yet: what the items below hold is in `substrate/analysis`'. */
+export const DATASETS_PACKAGE: PackageDeclaration<MeaningScope> = DATASETS_PACKAGEImpl;
+
+/** What this package's rows name, for an export: no table yet, since it has none. The composition root registers it with
+ *  the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const DATASETS_READINGS: OwnerReadings = DATASETS_READINGSImpl;
+
+/** This package's handle: whoever asks for one of the items below gives it, and through it the slots below are filled.
+ *  It has no start of its own yet: for now it is `substrate/analysis`' own handle, which `startAnalysis` answers. */
+export type Datasets = Analysis;
 
 // ---- the slots analysis declares ----
 

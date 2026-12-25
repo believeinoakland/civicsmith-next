@@ -15,7 +15,7 @@ import { bothSchemes, isClosed, isUnder, keyOf } from "./address.ts";
 import { backlogOf } from "./backlog.ts";
 import { askUnder, type Came, endOf, requestOf, requestSince } from "./fetching.ts";
 import { readable } from "./judging.ts";
-import { dueAfter } from "./looks.ts";
+import { dueAfter, isOwnStop } from "./looks.ts";
 import { anomalyOf } from "./runs.ts";
 import { plan, whyNot } from "./schedule.ts";
 import { actRow } from "./sight.ts";
@@ -136,7 +136,7 @@ function pageFound(state: OperationsState, ctx: CallContext, page: Row, document
     sql`SELECT document FROM ${RUN_PAGE} WHERE sweep = ${String(page.sweep)} AND address = ${String(page.address)} AND n < ${Number(page.n)} AND document IS NOT NULL ORDER BY n DESC LIMIT 1`,
   );
   if (last === null) return { found: "first" };
-  const [now = null, before = null] = heldDocuments(state.given.capturing, ctx, [idOf(document), idOf(last.document)]);
+  const [now = null, before = null] = heldDocuments(state.given.reviewing, ctx, [idOf(document), idOf(last.document)]);
   return last.document === document || (now?.capture != null && now.capture === before?.capture)
     ? { found: "unchanged", by: "same_bytes" }
     : { found: "changed", judged: "undetermined", significance: null, changes: [] };
@@ -163,13 +163,13 @@ const isDue = (state: OperationsState, failures: Parameters<typeof dueAfter>[1])
 };
 
 /** How what a page or a link was found to be counts in a row of failures: our own holds, what was not sent, what still
- *  goes on and a browser of ours that stopped say nothing of the source. */
+ *  goes on and a browser or a copy of ours that stopped say nothing of the source. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 // canon:fyjjkw — The governor records capacity signals only, and its refusal is never counted as the source failing
 function countOf(found: Found): "failed" | "silent" | "reached" {
   if (found.found === "refused" || found.found === "unreachable") return "failed";
   if (["held_back", "not_sent", "waiting"].includes(found.found)) return "silent";
-  return found.found === "indeterminate" && found.why === "browser_stopped" ? "silent" : "reached";
+  return found.found === "indeterminate" && isOwnStop(found) ? "silent" : "reached";
 }
 
 /** The removal of a page or a link, as this sweep's earlier runs say when it was first gone. */
@@ -256,7 +256,7 @@ async function textOf(
     whole.set(part, from);
     from += part.length;
   }
-  const [held = null] = heldDocuments(state.given.capturing, ctx, [idOf(document)]);
+  const [held = null] = heldDocuments(state.given.reviewing, ctx, [idOf(document)]);
   const decoded = decodeText(whole, { declared: charsetOf(held?.mediaType ?? null) });
   return decoded.ok ? decoded.text : "no_links_readable";
 }

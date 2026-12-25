@@ -240,7 +240,7 @@ const feedsOf = (state: FollowingState): Readonly<Record<FeedName, Feed>> => {
   });
   return {
     ended: (after, limit) => {
-      const { ended, next } = requestsEnded(state.given.capturing, from<CaptureFeedPosition>(after), limit);
+      const { ended, next } = requestsEnded(state.given.gathering, from<CaptureFeedPosition>(after), limit);
       return told(ended, next);
     },
     uses: (after, limit) => {

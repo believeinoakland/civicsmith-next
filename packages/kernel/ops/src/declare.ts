@@ -22,7 +22,8 @@ import type {
 import { accept, refuse } from "./outcome.ts";
 import { modelUseOf } from "./shapes.ts";
 
-/** Lower-case words of `[a-z0-9]` joined by underscores: an op's name and a target kind are both written so. */
+/** Lower-case words of `[a-z0-9]` joined by underscores: an op's name, a target kind and
+ *  the name of a refusal's fact are all written so. */
 export const WORDS = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 
 type Parser = (input: unknown) => Outcome<unknown, string>;

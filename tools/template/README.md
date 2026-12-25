@@ -27,7 +27,7 @@ For a builder (`docs/engineering/substrate/workflows/BUILDERS.md`, rule 3). What
 - **Rungs:** `reversible`; `reasoned`, which takes the member's reason; `terminal`; `attested`, a signature, interface alone; `irreversible`, publishing's. What can never be undone states `neverUndone` and `asksPassword`, `false` too. A set act states its mode in `applies` and answers item by item. An op with a `target` kind gives `provideOp` a standing check, and one with `dryRun: true` a dry run: `null` there otherwise.
 - **After an act that makes work for your consumer,** `await arm(start.scheduler)`, outside the transaction.
 - **A change to a merged table is a new migration step.** A table states an export class always: `never` for secrets, drafts and positions; `administrators_only` for security and for what ties a run to a hidden project. A reading is needed for every table that travels; one that names a file, text or history says so there.
-- **Not in the template:** proposals by the assistant (`canon outline kernel/work`: `declareWorkKind`, `parseProposed`, `newProposalId`, `askForWork`, `judgeUptake`), bundles, checks and edges (`kernel/record`: `declareBundleType`, `promote`, `cascade`), files (`kernel/store`: `putFile`), a dimension (`kernel/dimension`), the inbox (`intake/sources`: `bindInboxKind`), signing (`found/signatures`). Ask a research worker how to meet the need.
+- **Not in the template:** proposals by the assistant (`canon outline kernel/work`: `declareWorkKind`, `parseProposed`, `newProposalId`, `askForWork`, `judgeUptake`), bundles, checks and edges (`kernel/record`: `declareBundleType`, `promote`, `cascade`), files (`kernel/store`: `putFile`), a dimension (`kernel/dimension`), the inbox (`intake/inbox`: `bindInboxKind`), signing (`found/signatures`). Ask a research worker how to meet the need.
 
 ## Resting on a document
 
@@ -63,11 +63,12 @@ From `@civicsmith/world/…`, the starter, then the helpers:
 - `intake-capture`: `capturingOf`, `gatheringOf`, `reviewingOf`, `withholdingOf`, one handle for each of the packages that share capture's work: `bring` a file; `capture` an address, and again for its newer copy; `limit`; `arrivedAt`
 - `intake-fetch`, `intake-file-safety`: `fetchingOf`, `safetyOf`: `pagesOf`, what addresses answer; `threatsOf`, what the scanner finds
 - `intake-acquisition`, `slice-content`: `acquiringOf`, `contentsOf`: `passage`, marked to be cited; `paragraph`, a place
-- `intake-sources`: `sourcesOf`: `givenBySomeone`, `knocks`
+- `intake-sources`: `sourcesOf`, `inboxOf`, the handles of `intake/sources` and `intake/inbox`: `givenBySomeone`, `knocks`
 - `substrate-entities`: `entitiesOf`: `entity`
 - `slice-inquiry`: `inquiriesOf`: `opened`, `cited`, `accepted`; `concluded`, all of these at once; `draws`
 - `slice-contradiction`: `contradictionsOf`: `conflict`
-- `slice-publication`, `editions`: `publicationOf`: `published`, a case edition signed; `placed`, a docket entry; `carried`, a file for one
+- `slice-publication`, `editions`: `publicationOf`, `publicDocketOf`, the handles of `slice/publication` and `slice/public-docket`: `published`, a case edition signed; `placed`, a docket entry, with the document it brings; `carried`, a file for one
+- `substrate-analysis`: `analysisOf`, `datasetsOf`
 - `keys`: `keyOf`, `sign`, `revoke`, `newKey`
 - the others, by package name: `tiesOf`, `timeOf`, `calendarOf`, `moneyOf`, `normsOf` …
 
@@ -76,6 +77,12 @@ Stood in for, not started: authority (its readers are `w.authority`, over `w.her
 **A world that isn't made of these starters** starts capture by `startCaptureFamily` of `tools/world-capture`, the one starter of `intake/capture`, `gathering`, `review` and `withholding`, on which `tools/world` rests too. It gives what is true in it by name, and takes the four handles. Its package has `@civicsmith/world-capture` as a `devDependency`, `$TURBO_ROOT$/tools/world-capture/src/**` among the `inputs` of its test tasks, and `tools/world-capture` among the references of its tests' `tsconfig.json`.
 
 **A world that isn't made of these starters** starts norms by `startNormsFamily` of `tools/world-norms`, the one starter of `substrate/norms` and `substrate/norm-binding`, on which `tools/world` rests too. It gives what is true in it by name, takes `norms` and `bindings`, registers its layers and calls `openNorms`. Its package has `@civicsmith/world-norms` as a `devDependency`, `$TURBO_ROOT$/tools/world-norms/src/**` among the `inputs` of its test tasks, and `tools/world-norms` among the references of its tests' `tsconfig.json`.
+
+**A world that isn't made of these starters** starts three more families likewise, each by the one starter on which `tools/world` rests too, in a package of its own with the same three lines (`devDependency`, `inputs`, reference):
+
+- `startSourcesFamily` of `tools/world-sources`: `intake/inbox` and `intake/sources`, over what `startCaptureFamily` answered; gives `inbox` and `sources`.
+- `startAnalysisFamily` of `tools/world-analysis`: `substrate/datasets` and `substrate/analysis`, with the test of hypotheses registered; gives `datasets` and `analysis`.
+- `startPublishedFamily` of `tools/world-published`: `slice/public-docket` and `slice/publication`; gives `docket` and `publication`. How a test publishes with them is in `@civicsmith/world-published/publishers`: `soundCase`, `publishCase`, `nextEntry`, `placeEntry`, and each step alone.
 
 **A new starter:** once a slice is merged, its `test/workers/world.ts` becomes `tools/world/src/<tier>-<name>.ts` for those above it. It imports what the package may depend on, and never what is above it.
 

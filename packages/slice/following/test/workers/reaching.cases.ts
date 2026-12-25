@@ -85,6 +85,24 @@ export const Cases = casesObject({
     assert.equal((await only(w))?.failing, null);
   },
 
+  // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  "a follow whose page the team's own browser stops at says so, apart from the source's failures": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    w.pages.set(PAGE, "browser stops");
+    const { follow } = await following(w, "ann", page);
+    await w.wake();
+    await w.pass(3 * DAY);
+    const [look] = await looksAt(w, follow);
+    assert.deepEqual(look?.found, { found: "indeterminate", why: "browser_stopped" });
+    const stopped = await only(w);
+    assert.deepEqual([stopped?.failing?.times, (stopped?.failing?.heldBack ?? 0) > 0], [0, true]);
+    assert.deepEqual(await codes(w, "follow_unread"), ["stopped_here"]);
+  },
+
   "a reading whose browser is away waits for its capture, and settles though the follow was stopped": async (
     state,
     env,

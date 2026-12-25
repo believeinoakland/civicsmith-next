@@ -11,6 +11,7 @@ import type {
   ActStanding,
   ActUnknown,
   FieldsRefused,
+  Found,
   LinkPassed,
   LinkSkipped,
   OperationsPage,
@@ -31,6 +32,7 @@ import { type Began, fieldsOf, hasJoined, isOwner, make, mayJoinIn, revise, setG
 import { backlogOf } from "./backlog.ts";
 import { sweepFaults } from "./fields.ts";
 import { note } from "./history.ts";
+import { isOwnStop } from "./looks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pauseNow } from "./pausing.ts";
 import { lastRun, runNumbered, runOf, runsBefore } from "./runs.ts";
@@ -73,9 +75,13 @@ export function sweepOf(state: OperationsState, ctx: CallContext, act: Row): Swe
 }
 
 /** How a listing page reads whose links could not be read, and what was found of one that could not be had. A redirect
- *  that was not followed is a condition of its own. */
+ *  that was not followed is a condition of its own; and where our own pacing held a page back, or our own browser or copy
+ *  stopped at it, that says nothing of whether it can be reached. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 const UNREAD: readonly string[] = ["held_from_use", "no_links_readable", "too_large"];
 const UNHAD: readonly string[] = ["refused", "unreachable", "removed", "not_sent", "not_taken", "indeterminate"];
+const isUnhad = (found: Found): boolean =>
+  UNHAD.includes(found.found) && !(found.found === "indeterminate" && isOwnStop(found));
 
 /** What about a sweep in force may need a member's look, worked out now. */
 // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
@@ -97,7 +103,7 @@ export function conditionsOf(state: OperationsState, act: Row, waiting: number |
   const anomaly = jsonOrNull<{ readonly filed: number; readonly usual: number }>(last.anomaly);
   if (anomaly !== null) out.push({ condition: "yield_anomaly", ...anomaly, since: ended });
   const run = runOf(state, null, last);
-  const unread = run.pages.filter(({ found, read }) => UNREAD.includes(read) || UNHAD.includes(found.found));
+  const unread = run.pages.filter(({ found, read }) => UNREAD.includes(read) || isUnhad(found));
   if (unread.length > 0)
     out.push({ condition: "pages_unreachable", pages: unread.map(({ address }) => address), since: ended });
   // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it

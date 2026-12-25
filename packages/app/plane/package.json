@@ -13,6 +13,7 @@
   "dependencies": {
     "@civicsmith/dist-ai-list": "workspace:*",
     "@civicsmith/fleet-ai-tester": "workspace:*",
+    "@civicsmith/fleet-archive-worker": "workspace:*",
     "@civicsmith/fleet-browser": "workspace:*",
     "@civicsmith/fleet-file-scanner": "workspace:*",
     "@civicsmith/fleet-keyholder": "workspace:*",
@@ -73,6 +74,7 @@
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/slice-network": "workspace:*",
     "@civicsmith/slice-operations": "workspace:*",
+    "@civicsmith/slice-public-docket": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
     "@civicsmith/slice-publication": "workspace:*",
     "@civicsmith/slice-question-reading": "workspace:*",
@@ -100,6 +102,7 @@
     "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-obligations": "workspace:*",
     "@civicsmith/substrate-organisations": "workspace:*",
+    "@civicsmith/substrate-patterns": "workspace:*",
     "@civicsmith/substrate-people": "workspace:*",
     "@civicsmith/substrate-policies": "workspace:*",
     "@civicsmith/substrate-standards": "workspace:*",
