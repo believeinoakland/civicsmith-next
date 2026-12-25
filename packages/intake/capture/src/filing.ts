@@ -106,12 +106,18 @@ function isSourceTold(state: State, observed: C.DocumentFiling["observed"]): boo
     (observed.archivedAt !== null) === (page.route === "archive")
   );
 }
+/** The member whom a fetch made for this filing presented as, `null` for none. A file of an imported edition was fetched
+ *  before, by whoever brought it, who may be another than the member it is filed for, and may have left. */
+// canon:t036mr — An imported case is read-only, and its findings are confirmed on import
+const fetchingFor = (observed: C.DocumentFiling["observed"]): Actor | null =>
+  observed.route === "imported" ? null : (fetchOf(observed)?.onBehalfOf ?? null);
 /** Whether what is said of a fetch goes with the rest of the filing: it presented as the member who is behind it, and one
  *  that the caller made signed in names the place. */
 function isFetchTold(ctx: CallContext, { observed, member, place }: C.DocumentFiling): boolean {
   const fetch = fetchOf(observed);
   if (fetch === null) return true;
-  if (member !== null && fetch.onBehalfOf !== member) return false;
+  const by = fetchingFor(observed);
+  if (member !== null && by !== null && by !== member) return false;
   return fetch.signedInAs === null || place !== null || ctx.class !== "interface";
 }
 
@@ -132,7 +138,7 @@ function filingRefused(state: State, ctx: CallContext, filing: C.DocumentFiling)
   if (isAuthored ? !isReceivedLetter(letter) : letter !== null && came !== "imported") return "letter_malformed";
   if (letter !== null && !["A", "B", "C"].includes(letter)) return "letter_malformed";
 
-  const behind = [member, fetchOf(observed)?.onBehalfOf ?? null];
+  const behind = [member, fetchingFor(observed)];
   if (behind.some((one) => one !== null && state.given.activeMember(one) !== true)) return "member_gone";
   const from = sourceOf(observed);
   if (from === null ? limitedTo === "as_source" : !seesDocument(state, ctx, from)) return "document_unknown";

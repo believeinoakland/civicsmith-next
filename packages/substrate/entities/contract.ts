@@ -199,7 +199,7 @@ export type PassageJudgeRegistered = "passage_judge_registered";
 
 /** Takes the handle, the judge and what answers a document's use, and registers them; there is one of each. Filled once
  *  at startup by the composition root with `kernel/passages`' `readPassage`, asked of the live version, and the `inUse`
- *  and `heldFor` its `heldAndVisible` answers, which entities does not import. Every op that cites a passage asks them
+ *  and `heldFor` that `heldAndVisible` of `kernel/record` answers, which entities does not import. Every op that cites a passage asks them
  *  first; until they are filled, each refuses `passages_unreadable`, and an act citing none is done. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export const registerPassageJudge: (

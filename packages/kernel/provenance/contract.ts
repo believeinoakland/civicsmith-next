@@ -30,7 +30,11 @@ import type {
   PackageStore,
   Transaction,
 } from "@civicsmith/kernel-store";
-import { isCutBack as isCutBackImpl, isSameAddress as isSameAddressImpl } from "./src/address.ts";
+import {
+  beginsWithAddress as beginsWithAddressImpl,
+  isCutBack as isCutBackImpl,
+  isSameAddress as isSameAddressImpl,
+} from "./src/address.ts";
 import {
   authoritiesDetermined as authoritiesDeterminedImpl,
   authoritiesHeld as authoritiesHeldImpl,
@@ -712,6 +716,12 @@ export const isCutBack: (address: string, kept: string) => boolean = isCutBackIm
  *  this one rule. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const isSameAddress: (text: string, address: string) => boolean = isSameAddressImpl;
+
+/** Takes a reason as it is given, and answers whether it begins with a web address, with its scheme or without, and so
+ *  might be one and nothing more: what follows can't be told from words that were searched for. An act whose reason is
+ *  kept where it can't be cut refuses such a one, so that no paid result's address ever stands there alone. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const beginsWithAddress: (reason: string) => boolean = beginsWithAddressImpl;
 
 /** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the context of
  *  the member's own call and a cut, and puts the shorter address in the place of the longer in each receipt given, and

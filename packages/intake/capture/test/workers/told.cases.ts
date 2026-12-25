@@ -227,7 +227,8 @@ export const Cases = casesObject({
       w.call(who, weighDocument, { document: of, weighing, reason });
     const secret = await w.captured("ann", "in confidence", limited());
     assert.equal(codeOf(await weigh("cy", "x", secret.document)), "document_unknown");
-    assert.equal(codeOf(await weigh("cy", " ")), "words_malformed");
+    for (const reason of [" ", "https://db.example.com/?q=jane+doe"])
+      assert.equal(codeOf(await weigh("cy", reason)), "words_malformed");
     assert.equal(codeOf(await weigh("cy", "x".repeat(WORDS_MAX + 1))), "words_malformed");
     assert.equal(codeOf(await weigh("eve")), "capability_missing");
     const wrong = { classification: "rumor", criticality: "crucial" } as never;

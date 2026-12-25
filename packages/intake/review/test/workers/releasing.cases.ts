@@ -51,6 +51,8 @@ export const Cases = casesObject({
     assert.equal(await w.refused("assistant", releaseDocuments, args), "assistant_fenced");
     assert.equal(await w.refused("bo", releaseDocuments, { ...args, alike: null }), "batch_unacknowledged");
     assert.equal(await w.refused("bo", releaseDocuments, { ...args, reason: "Two\nlines" }), "words_malformed");
+    const bare = { ...args, reason: "db.example.com/?q=jane+doe" };
+    assert.equal(await w.refused("bo", releaseDocuments, bare), "words_malformed");
     const outcomes = await w.done("bo", releaseDocuments, args);
     assert.deepEqual(
       outcomes.map(({ item, outcome }) => [item, outcome.ok ? [outcome.value.by, outcome.value.batch] : outcome.code]),

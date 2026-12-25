@@ -20,7 +20,7 @@ import { heldAndVisible } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
 import { openAmong, reached, withAll } from "./made-from.ts";
 import { factsOf, isSeen, isSession, type State } from "./state.ts";
-import { accept, isLine, refuse } from "./values.ts";
+import { accept, isLine, isReason, refuse } from "./values.ts";
 
 type Document = Id<string>;
 type Limiting = {
@@ -51,7 +51,7 @@ export async function limitRun(
   const projects = args.projects as readonly Id<string>[];
   const done = state.transact(ctx, (tx) => {
     if (!isSession(ctx)) return refuse("not_a_session");
-    if (!isLine(args.reason, REASON_MAX)) return refuse("words_malformed");
+    if (!isLine(args.reason, REASON_MAX) || !isReason(args.reason)) return refuse("words_malformed");
     const judged = limitable(state, ctx, args.documents as readonly Document[], projects);
     if (!judged.ok) return judged;
     const documents = judged.value;

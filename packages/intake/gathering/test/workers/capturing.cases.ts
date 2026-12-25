@@ -79,7 +79,7 @@ export const Cases = casesObject({
     assert.deepEqual(receipt?.fetch?.directedBy, { directed: "none" });
     assert.equal(value(transportOf(w.capturing, await w.as("ann"), first.document)).length, 1);
     const look = await w.looked("cy", PLAN);
-    assert.deepEqual([look?.state, look?.change, look?.by], ["present", "first", "ann"]);
+    assert.deepEqual([look?.level, look?.state, look?.change, look?.by], ["documents", "present", "first", "ann"]);
 
     await w.pass(1000);
     const again = got(await capture(w, PLAN), "already_held");
@@ -90,6 +90,12 @@ export const Cases = casesObject({
     assert.equal(changed.earlier, first.document);
     assert.equal((await w.looked("cy", PLAN))?.change, "changed");
     assert.equal((await only(w, "bo")).state, "captured");
+    // An attempt at an address that something is held from is a look among the documents too.
+    await w.pass(1000);
+    w.pages.set(PLAN, { ...pdf(), status: 404 });
+    got(await capture(w, PLAN), "not_captured");
+    const gone = await w.looked("cy", PLAN);
+    assert.deepEqual([gone?.level, gone?.state, gone?.change], ["documents", "looked_absent", "gone"]);
   },
 
   // canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
@@ -135,7 +141,10 @@ export const Cases = casesObject({
     );
     assert.ok(gone.tried.length > 0 && gone.next.length > 0);
     const look = await w.looked("cy", PLAN);
-    assert.deepEqual([look?.state, look?.by, look?.detail?.values.status], ["looked_absent", "ann", 404]);
+    assert.deepEqual(
+      [look?.level, look?.state, look?.by, look?.detail?.values.status],
+      ["internet", "looked_absent", "ann", 404],
+    );
     // Made in a project, it is shown to those who see that project alone.
     w.pages.set(PAGE, { ...html(WORDS), status: 403 });
     got(await capture(w, PAGE, { purpose: { question: null, project: TIPS } }), "not_captured");

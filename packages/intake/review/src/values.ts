@@ -1,5 +1,6 @@
 // Makers of the shared result shapes, and readers of values from outside. Pure.
 import { type Accepted, frontMatterCarries, type Outcome, type Refused } from "@civicsmith/kernel-grammar";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
 export function refuse<C extends string>(code: C): Refused<C>;
@@ -58,6 +59,9 @@ export const isWords = (value: string, most: number): boolean =>
   /[^\s\p{Cc}\p{Cf}]/u.test(value) && [...value].length <= most;
 /** Whether words can stand in a document's front matter, where the record keeps them as one line. */
 export const isLine = (value: string, most: number): boolean => isWords(value, most) && frontMatterCarries(value);
+/** Whether words can be a reason that stays as it is given: it can't be cut later, so it begins with no address. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const isReason = (value: string, most: number): boolean => isLine(value, most) && !beginsWithAddress(value);
 export const limitOf = (value: number, most: number): number =>
   Number.isSafeInteger(value) && value >= 1 ? Math.min(value, most) : 1;
 export const textOrNull = (value: unknown): string | null =>
