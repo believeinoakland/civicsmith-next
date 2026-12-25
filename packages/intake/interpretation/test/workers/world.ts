@@ -215,12 +215,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
   const work = createWork(randomness);
   /** What members were asked to do. */
   const requests: WorkRequest[] = [];
+  /** Whether the program ends once they were asked, before it answers. */
+  const route = { ends: false };
   value(
     registerRoute(work, {
       route: "member",
       registered: () => undefined,
       take: async (_, request) => {
         requests.push(request);
+        if (route.ends) throw new Error("the program ended");
         return { ok: true, value: true };
       },
     }),
@@ -754,6 +757,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
     whole,
     threats,
     requests,
+    route,
     meanwhile,
     alter,
     mend,

@@ -2,7 +2,7 @@
 // its own started, with a row or more of each written by its own acts where a call here can make one; and export and
 // restore over them all. Of intake, capture and the packages that share its work are started, and hold a page somebody
 // gave; fetch is started, and no address answers it; file safety's tables are bound alone, so every file here is in use
-// without a scan. Sources and acquisition are not among them.
+// without a scan, and so are those of acquisition's family, so none is read. Sources are not among them.
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type ProfileId } from "@civicsmith/found-jurisdictions";
@@ -218,6 +218,7 @@ import {
   TIME_WORK_KIND,
   timeRebuild,
 } from "@civicsmith/substrate-time";
+import { ACQUISITION_FAMILY, ACQUISITION_FAMILY_READINGS } from "@civicsmith/world-acquisition";
 import {
   CAPTURE_FAMILY,
   CAPTURE_FAMILY_READINGS,
@@ -242,13 +243,15 @@ const ONE_TIME = "the one-time password of the install";
 const TEAM = "harbor-team" as never;
 const actor = (name: string): Actor => value(parseActor(name));
 
-/** The packages whose tables are bound here and that are not started: they keep nothing rebuilt from another table. */
+/** The packages whose tables are bound here and that are not started. They keep nothing rebuilt from another table, but
+ *  for `NAME_WORDS`. */
 const KEPT: readonly (readonly [PackageDeclaration, OwnerReadings])[] = [
   [INSTANCE_PACKAGE, INSTANCE_READINGS],
   [AI_CATALOG_PACKAGE, AI_CATALOG_READINGS],
   [AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS],
   [AI_USE_PACKAGE, AI_USE_READINGS],
   [FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS],
+  ...ACQUISITION_FAMILY.map((one, n) => [one, ACQUISITION_FAMILY_READINGS[n] as OwnerReadings] as const),
   [ANALYSIS_PACKAGE, ANALYSIS_READINGS],
   [DATASETS_PACKAGE, DATASETS_READINGS],
   [PATTERNS_PACKAGE, PATTERNS_READINGS],
@@ -263,6 +266,12 @@ const KEPT: readonly (readonly [PackageDeclaration, OwnerReadings])[] = [
   [PEOPLE_PACKAGE, PEOPLE_READINGS],
   [TIES_PACKAGE, TIES_READINGS],
 ];
+/** The one table of theirs that is made again from others, by the words of what documents name, which is empty here. */
+const NAME_WORDS: OwnerRebuild = {
+  owner: pkg("intake-interpretation"),
+  tables: ["name_words"],
+  rebuild: () => null,
+};
 
 const documentKind = value(declareIdKind("DOC", "sequential", null, false));
 const noteKind = value(declareIdKind("NOTE", "opaque", null, false));
@@ -705,7 +714,7 @@ export async function whole(
     value(registerRestoredReadings(restoring, readings));
   }
   value(registerLeftOut(exporting, leadsLeftOut(looks)));
-  for (const rebuild of rebuilds) value(registerOwnerRebuild(restoring, rebuild));
+  for (const rebuild of [...rebuilds, NAME_WORDS]) value(registerOwnerRebuild(restoring, rebuild));
 
   const caller = value(
     bindOpsPackage(ops, {

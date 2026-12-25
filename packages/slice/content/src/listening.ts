@@ -46,14 +46,11 @@ function markStale(
   for (const { id = null } of attested) add(tx, ATTESTATION_STALE, { id, document, at });
 }
 
-/** A change of a document's reading, whose `now` is `null` where its text was cleared. */
-type Changed = Omit<ReadingChanged, "now"> & { readonly now: ReadingChanged["now"] | null };
-
 /** Joins the transaction in which a document's reading changes. The chains alone say what is marked: one reading may be
  *  told of again with another chain, as more of its pages land, and a piece is at an address of the whole chain,
  *  whichever pages those are. A reading that gave no chain marks nothing, for it found nothing better than what there
  *  was; a text cleared marks all that rested on it. */
-export function readingChanged(state: ContentState, open: Transaction, changed: Changed): void {
+export function readingChanged(state: ContentState, open: Transaction, changed: ReadingChanged): void {
   const tx = state.join(open);
   const { document, before, now, pictures } = changed;
   const chain = canonicalOf(now?.chain ?? null);

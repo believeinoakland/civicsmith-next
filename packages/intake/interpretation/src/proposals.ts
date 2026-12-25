@@ -12,6 +12,7 @@ import {
   askForWork,
   judgeUptake,
   newProposalId,
+  newRequestId,
   type Proposed,
   type SettingAside,
   type WorkProposalId,
@@ -56,15 +57,9 @@ export async function askRun(state: State, ctx: CallContext, work: C.ReadingWork
   }
   if (!isPurposed(work)) return refuse("arguments_malformed");
   if (work.for !== null && !seesPurpose(state, ctx, work.for)) return refuse("purpose_unknown");
-  const asked = await askForWork(state.given.work, ctx, READING_WORK, work, document as Id<string>);
-  if (!asked.ok) {
-    const { code } = asked;
-    if (code === "kind_not_asked") throw new TypeError("interpretation: its kind of work was not bound");
-    return refuse(code);
-  }
-  const { request } = asked.value;
-  // One expunged while the request was handed over keeps no row here.
-  if (!seesDocument(state, ctx, document)) return refuse("document_unknown");
+  // Kept before anybody has the request, so that what answers it is told to whoever asked though this program ends here.
+  // A row whose request nobody has answers for nothing.
+  const request = newRequestId(state.given.work);
   state.transact(ctx, (tx) => {
     runIn(
       tx,
@@ -72,6 +67,18 @@ export async function askRun(state: State, ctx: CallContext, work: C.ReadingWork
     );
     return accept(true);
   });
+  const asked = await askForWork(state.given.work, ctx, READING_WORK, work, document as Id<string>, request);
+  if (!asked.ok) {
+    state.transact(ctx, (tx) => {
+      runIn(tx, sql`DELETE FROM ${READING_ASK} WHERE request = ${request}`);
+      return accept(true);
+    });
+    const { code } = asked;
+    if (code === "kind_not_asked") throw new TypeError("interpretation: its kind of work was not bound");
+    return refuse(code);
+  }
+  // One expunged while the request was handed over took its row here with it.
+  if (!seesDocument(state, ctx, document)) return refuse("document_unknown");
   return accept({ request });
 }
 
