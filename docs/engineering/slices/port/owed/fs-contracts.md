@@ -4,13 +4,13 @@ The papers are in [`../../splits/contracts/`](../../splits/contracts/), made by 
 
 | Paper | Formatted | Bound | Drawn | Checkers |
 |---|---|---|---|---|
-| `intake-file-safety.ts` | 83,287 | about 85,400 | 80 | two |
-| `intake-safe-views.ts` | 21,495 | about 22,200 | 19 | one |
-| `intake-file-tools.ts` | 25,374 | about 26,000 | 22 | one |
+| `intake-file-safety.ts` | 84,287 | about 86,500 | 80 | two |
+| `intake-safe-views.ts` | 22,330 | about 23,000 | 19 | one |
+| `intake-file-tools.ts` | 25,891 | about 26,500 | 22 | one |
 
-`intake/file-safety` stands some 4,600 under the 90,000 past which a contract is cut again. It has about 5,000 more than was drawn: the table of what follows when a tool was sent nothing (2,100), and the slot's own words and types, which say what must never be sent. If it has to be cut again, the drawing says where.
+`intake/file-safety` stands some 3,500 under the 90,000 past which a contract is cut again. It has about 6,500 more than was drawn: the table of what follows when a tool was sent nothing (2,200), the slot's own words and types, which say what must never be sent, and `armFileSafety`. If it has to be cut again, the drawing says where.
 
-`main` has the drawing's 133 items, none more and none fewer. Each stands in exactly one paper, 120 word for word (a function as `export declare const`); `TOOL_KEY` stands in two, and `RegistrationRefused` in all three, one for each start. 23 names are new. The three were type-checked together in a copy of the program, with the uses of `app/plane`, `edge/words`, `ui/intake` and `ui/settings` divided, and with the tests' world of `slice/steps` as it is.
+`main` has the drawing's 133 items, none more and none fewer. Each stands in exactly one paper, 120 word for word (a function as `export declare const`); `TOOL_KEY` stands in two, and `RegistrationRefused` in all three, one for each start. 24 names are new. The three were type-checked together in a copy of the program, with the uses of `app/plane`, `edge/words`, `ui/intake` and `ui/settings` divided, and with the tests' world of `slice/steps` as it is; the papers alone once more after the mends of the blind check, with a call of each kind through the slot.
 
 ## What changed, and who uses it
 
@@ -28,7 +28,7 @@ The papers are in [`../../splits/contracts/`](../../splits/contracts/), made by 
 | `SafeView`, `SecurityTool`, `removeSecurityTool`, `OtherFigure` | the comments name the package an item of theirs is now in | the two screens; nobody for the last |
 | `MONTHLY_BUDGET` | the comment: what a sandbox is asked of a file it was sent already isn't counted either, as in the code | nobody |
 
-New in `intake/file-safety`, for `intake/safe-views` alone: `FileToView`, `fileToView`, `ViewedFiles`, `viewedFiles`, `viewMade`. For `intake/file-tools` alone: `OutsideTool`, `NotSent`, `OutsideTools`, `OutsideToolsRegistered`, `registerOutsideTools`, `lookUpAgain`, `figuresOf`. New in the two others: their declarations, readings, handles and starts, and `FILE_TOOLS_ITEMS`.
+New in `intake/file-safety`, for `intake/safe-views` alone: `FileToView`, `fileToView`, `ViewedFiles`, `viewedFiles`, `viewMade`. For `intake/file-tools` alone: `OutsideTool`, `NotSent`, `OutsideTools`, `OutsideToolsRegistered`, `registerOutsideTools`, `lookUpAgain`, `armFileSafety`, `figuresOf`. New in the two others: their declarations, readings, handles and starts, and `FILE_TOOLS_ITEMS`.
 
 **Decided here,** each with its tradeoff:
 
@@ -36,8 +36,11 @@ New in `intake/file-safety`, for `intake/safe-views` alone: `FileToView`, `fileT
 2. *`resultOf` is a door of its own for what was sent already,* so that a sandbox is asked for its answer though its budget is spent or the document was limited since, as today. *Tradeoff:* one member more in the slot.
 3. *`intake/file-tools` fills the slot itself as it starts,* and the root fills nothing. *Tradeoff:* none that shows; a second start is refused by the slot.
 4. *`figuresOf` answers `null` for an hour not over or no longer kept,* and never zero (`a13q0z`).
-5. *A view that met other bytes keeps the instant its reading began until `judgeBytes` has said which they are.* Today the view withdraws the file itself, on the scanner's word; ruling 654 has every other package ask. *Tradeoff:* a file over 8 MiB stays in use for up to a quarter of an hour longer, until it has been read, while its view says `file_altered`.
-6. *`SAFE_VIEWS_READINGS` and `FILE_TOOLS_READINGS` name no table,* as drawn, though other packages that export nothing offer none.
+5. *A view of pages or a picture that met other bytes keeps the instant its reading began until `judgeBytes` has said which they are;* a look at cells or characters keeps nothing, since file safety ends what is under way by itself. Today the view withdraws the file itself, on the scanner's word; ruling 654 has every other package ask. *Tradeoff:* a file over 8 MiB stays in use for up to a quarter of an hour longer, until it has been read, while its view says `file_altered`.
+6. *`isHeld` is a function that file safety gives to the door,* which asks it each time it asks the rest. The record can't answer it: `heldAndVisible` judges by the sight of the call, and of a document deleted and not expunged it says that it isn't held, though its files still are. *Tradeoff:* one member more in the ask.
+7. *`armFileSafety` is an item of its own,* since `arm` weighs only the wakes of the caller's own consumers, and nothing arms within a transaction; `armFiles` of `intake/captured-files` is the same. *Tradeoff:* one item more.
+8. *Every making of a view is counted, a second one too,* as today and as a copy's is: the figure says how often one was made, and keeps nothing by which a second making would be known. *Tradeoff:* where a view's bytes went in the very moment it was made again, that view counts twice.
+9. *`SAFE_VIEWS_READINGS` and `FILE_TOOLS_READINGS` name no table,* as drawn, though other packages that export nothing offer none.
 
 ## Met
 
@@ -64,7 +67,7 @@ The code is moved, not written anew. Each job starts from `main` and its paper.
 
 ### `claude/fs-safe-views`, first: `intake/safe-views`, `intake/file-safety`, `app/plane`, `edge/words`, `ui/intake`
 
-**What the contract of `intake/file-safety` holds between the two landings:** today's less the views, with the first five new items, measured at 88,575 bytes formatted and about 90,800 bound. That is over 90,000, so nothing else goes into it until the second job has landed, which takes 5,400 out. By item:
+**What the contract of `intake/file-safety` holds between the two landings:** today's less the views, with the first five new items, some 88,600 bytes formatted and about 90,800 bound. That is over 90,000, so nothing else goes into it until the second job has landed, which takes 5,400 out. By item:
 
 - *Gone, to the paper of `intake/safe-views`:* the 20 items the drawing gives it. `NotMade` and `DerivedOpened` stay, first in "the safe copy".
 - *From the paper as they stand:* the section "files as they are, for looking at", after "opening the original"; `readForUse`; `forgetDocument`. In `viewMade`, "(`figuresOf`)" reads "that log tools are sent (`startFileSafety`)" until the second landing.
@@ -76,7 +79,7 @@ The code is moved, not written anew. Each job starts from `main` and its paper.
 - *Files.* `src/view.ts` and `src/kinds.ts` whole. Of `src/derived.ts`, `putStream`; `putWhole`, `derivedPieces`, `inPieces` and the clearing are needed by both, and `wholeOf` stays. Of `src/declare.ts` the four ops, which keep their names; of `src/start.ts` their provision, `registerWaitingFiles` with its slot, `safeViewBytes` and `waitingViewBytes`; of `src/forget.ts`, `forgetWaiting`; of `src/values.ts`, `VIEW_LIMITS`. The plumbing of `state.ts`, `claims.ts` and `outcome.ts` is written in both, as every package has it.
 - *Tables.* `view`, and a `derived_file` of its own, for the bytes in its own space of `kernel/store`'s `derived`. Nothing is installed, so no rows move.
 - *Work.* `file-view` goes, and keeps its name; in file safety the copies get `file-copy`; `view-clear` is new, and `file-clear` clears copies alone.
-- *What is new in it.* `markAltered` is no longer called from a view: `judgeBytes` is, with the instant the reading began, in the look that met other bytes and in the making of a view. Where it answers `under_way`, `file-view` asks again with the same instant, which the view's row keeps until the answer; then the row is as if nobody asked, or stands while the file is held (the table at the head). A made view is counted by `viewMade` in the transaction that keeps it. The bytes and the media type come from `fileToView`, asked before a reading and after each wait; whether the session is the member's own, this package asks itself.
+- *What is new in it.* `markAltered` is no longer called from a view: `judgeBytes` is, with the instant the reading began, in the look that met other bytes and in the making of a view. Where it answers `under_way` to a making, `file-view` asks again with the same instant, which the view's row keeps until the answer; then the row is as if nobody asked, or stands while the file is held, or, where the storage gave nothing to judge, is a making that failed, with its tries (the table at the head). A look at cells or characters keeps nothing, and is refused with `files_unavailable` where its file isn't judged altered or under way. A made view is counted by `viewMade` in the transaction that keeps it. The bytes and the media type come from `fileToView`, asked before a reading and after each wait; whether the session is the member's own, this package asks itself.
 - *Depends on* `fleet/file-scanner`; `found/formats`, `formats-container`, `images`, `runtime-limits`; `intake/fetch` (a type), `file-safety`, `withholding`; `kernel/authority`, `grammar`, `ops`, `scheduler`, `store`. No record, no items, no secrets. File safety no longer depends on `found/images`.
 - *The root* (`app/plane`): `startSafeViews` after `startFileSafety` and before `startInbox`, given `viewedFiles(safety)`, `derivedOf(SAFE_VIEWS_PACKAGE)` and `fleet.scanner`; `SAFE_VIEWS_PACKAGE` in `forgetters`, which `startWithholding` is given; `forgetWaiting` and `registerWaitingFiles` with the new handle; the handle among what the door is given, for `safe_view` and `waiting_view` of `src/door.ts`; the package and its readings in the lists of `src/own.ts`.
 - `edge/words`: a second file of codes, for `ViewShown` (`view`, `why`) and `NoView`; the refusals and words of the four ops; `WaitingFilesRegistered` and the second `RegistrationRefused` in `test/unmet-types.ts`; the owners of `item_unknown`, `item_standing` and what else is shared in `test/read.ts`. It adds codes to a contract, so its tests are run once.
@@ -98,11 +101,11 @@ The code is moved, not written anew. Each job starts from `main` and its paper.
   | `sendTo` | `lookOne` of `addresses.ts`; `rebuild` and `scanCopy` of `copy.ts`; `scanBy` and `submit` of `deeper.ts` | `send`; `sends: "address"` for the first |
   | `callFor` | `askSandbox` of `deeper.ts` | `resultOf` |
   | `callFor` | `keepLists`, `sendHour` | goes with them |
-  | `keepLeft` | `toolNotes` of `deeper.ts` | `left`, in the transaction that writes the note |
-  | `turnedOn`'s write to `file` | `testTool` | `lookUpAgain`, in the transaction that turns the tool on |
+  | `keepLeft` | `toolNotes` of `deeper.ts` | `left`, where it stands: at once, in a transaction that writes nothing else, whatever becomes of the note |
+  | `turnedOn`'s write to `file` | `testTool` | `lookUpAgain`, in the transaction that turns the tool on; `armFileSafety` once it has committed, beside this package's own `arm` |
 
-- *The door asks two things of the record that it asked of file safety's rows:* whether the document is held (`heldAndVisible`, with the scheduler's own context, which sees all) and whether it is limited (`wholeRestriction`). Both forget the document in the commit that expunges it, as the rows did.
-- *What is new:* the mend of the first point of `n3dq9nmbv`, in `everyFileTools` and `scanCopy`: `not_ready` is noted as `not_scanned` with `service-unreachable`. The landing closes the notice.
+- *The door asks file safety whether the document is held,* by the `isHeld` it is given, which is today's `isHeld` over file safety's own rows, and never the record by the call's sight. It asks the record whether the document is limited (`wholeRestriction`, which applies no sight), after that, since what limited an expunged one went with it.
+- *What is new:* the mend of the first point of `n3dq9nmbv`, in `everyFileTools` and `scanCopy`: `not_ready` is noted as `not_scanned` with `service-unreachable`, of the file or of its copy. The landing closes the notice.
 - *Depends on* `fleet/file-scanner`; `intake/fetch` (a type), `file-safety`, `withholding`; `kernel/authority`, `credentials`, `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`.
 - *The root:* `startFileTools` after `startFileSafety`, given the hold on the secrets bound with its own `TOOL_KEY`, `attemptFigures(credentials.root)`, a record hold of no bundle type and the items hold with `FILE_TOOLS_ITEMS`; `FILE_TOOLS_PACKAGE` in `forgetters`; the package and its readings in `src/own.ts`. File safety is given neither `secrets` nor `figures` from then.
 - `edge/words`: a file of codes for `SecurityTool` (`state`); the words of the five ops, of `ToolNotAdded`, `SecretsUnready` and `ToolUnknown`, and of the two kinds of item; `NotSent` and `OutsideToolsRegistered` of file safety, `OtherFigure` and the third `RegistrationRefused` in `test/unmet-types.ts`; the owners in `test/read.ts`. Its tests are run once.
@@ -112,9 +115,10 @@ The code is moved, not written anew. Each job starts from `main` and its paper.
 
 ## The plan of the splits, for the coordinator
 
-- `splits/file-safety.md`, at its head: "Bob approved it on 25 December 2026 (item 762). The contracts are in `contracts/`: see [`fs-contracts.md`](../port/owed/fs-contracts.md)." The table's column "Bound" is 85, 22 and 26, and new promises of `file-safety` some 12. "Before `intake/inbox`" no longer holds: it has landed, and three comments of its contract wait. The worlds are eighteen with those of `tools/`.
-- `splits/ORDER.md`, "Beside wave 5, `intake/file-safety`": "Nothing is built from it until Bob has seen it, unless …" goes; the first of the three jobs is done. `claude/fs-safe-views` first, then `claude/fs-file-tools`, not side by side, since each changes `file-safety`, `app/plane` and `edge/words`.
-- `splits/README.md`: the row of file-safety reads "`file-safety` 83 (85 bound), `safe-views` 21 (22), `file-tools` 25 (26)", without "Bob is to see it first"; under "What is near the limit", `intake/file-safety` is 99,640 until the first landing, 91 between the two and 85 after.
+Changed with this unit: the head, the sizes and the order in `splits/file-safety.md`, the row and "What is near the limit" in `splits/README.md`, and "Beside wave 5" in `splits/ORDER.md`. What they say of the measuring before the cut stays as it was. For whoever starts the jobs:
+
+- `claude/fs-safe-views` first, then `claude/fs-file-tools`, not side by side, since each changes `file-safety`, `app/plane` and `edge/words`.
+- `intake/file-safety` is 99,640 until the first landing, 91 (thousand, bound) between the two and some 86 after.
 
 ## For the canon
 

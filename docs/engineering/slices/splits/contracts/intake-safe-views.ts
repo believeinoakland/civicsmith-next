@@ -13,8 +13,8 @@
 // who asked for a view, looked at one, or when. Everything here that a member asks takes a member's own session,
 // which a call made for one who is away has not.
 //
-// **What a view goes through.** A document's file and a waiting one have a view each, though their bytes are the
-// same. A view of cells or of characters is read from the file as it is looked at and goes through nothing, and a
+// **What a view goes through.** A document's file and a waiting one have a view each, though their bytes are the same.
+// A view of cells or of characters is read from the file as it is looked at and goes through nothing (below), and a
 // file whose kind has no view is answered so each time. One of pages, or a picture, has these states, by what
 // `ViewShown` says.
 // - `not_begun`: nobody asked. Asking (`askSafeView`, `askWaitingView`) begins it; looking does not.
@@ -22,19 +22,28 @@
 //   A run cut short leaves it waiting, and it is taken up again once the claim expires. One that failed and may do
 //   better is tried again by itself, five times in all, each later than the last, with why the last failed; after
 //   that, or where the failure says that trying again is no use, it is `none` for `not_drawn`.
-// - `pages`, `picture`: made. It is counted once, in the commit that keeps it (`viewMade` of `intake/file-safety`),
-//   and is not made again; but where its bytes were just being removed as it was made, it waits once more.
+// - `pages`, `picture`: made. It is counted in the commit that keeps it (`viewMade` of `intake/file-safety`), and is
+//   not made again; but where its bytes were just being removed as it was made, it waits once more, and is counted
+//   again when it is made again.
 // - `none` for `encrypted`, `too_large` or `not_drawable`: for good. Asking again answers it as it is.
 // - `none` for `scanner_absent` or `not_drawn`: until somebody asks again, which begins it anew.
-// - `none` for `file_altered`: the bytes read were not the file's, by the making of a view or by a look at one of
-//   cells or characters. For a document's file `judgeBytes` of `intake/file-safety` is asked at once, with the
-//   instant at which the reading began, and asked again until it says which they are. It alone withdraws the file.
-//   The view stands so meanwhile, and for as long as the file is held for that; once the file is found to be the one
-//   captured, it is as one nobody asked for. While a file is held so, no view of it is made; one made before is shown
-//   still. For a waiting file nobody judges: asking again begins its view anew.
+// - `none` for `file_altered`: the bytes read to make it were not the file's. For a document's file `file-view` asks
+//   `judgeBytes` of `intake/file-safety`, which alone withdraws a file, at once, with the instant at which the reading
+//   began. While that answers `under_way` the view stands so, and `file-view` asks again with the same instant. At
+//   `altered` it stands so for as long as the file is held for that, and then is as one nobody asked for. At `captured`
+//   it is so at once, as one nobody asked for. Where that is refused, the storage not answering or having no such file,
+//   the making failed (`store-unavailable`, `file-not-found`), and the view is as any that failed, above. While a file
+//   is held so, no view of it is made; one made before is shown still. For a waiting file nobody judges: asking again
+//   begins its view anew.
 // - forgotten: the document was expunged (`intake/withholding`), or the item's file waits no longer
 //   (`forgetWaiting`). The view goes in that transaction, and what was being made for it is kept no more. Its bytes
 //   go at the next run of `view-clear`, unless another view's are the same.
+//
+// **A look at cells or characters that reads other bytes than the file's** keeps nothing here. For a document's file it
+// asks `judgeBytes` likewise. At `altered` and `under_way` it answers `none` for `file_altered`, that look alone: what
+// is under way `intake/file-safety` ends by itself, and withdraws the file where it is so, whether or not anyone looks
+// again. At `captured`, and where the storage does not answer or has no such file, the look is refused with
+// `files_unavailable`, and the next one reads anew. For a waiting file it answers `none` for `file_altered`.
 
 import type {
   FileScanner,

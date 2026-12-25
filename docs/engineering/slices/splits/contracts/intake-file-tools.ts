@@ -10,16 +10,20 @@
 // it is on and whether its budget is spent. A tool is reached through the team's scanner, which never learns of a
 // member, a document or a file's name.
 //
-// **The door.** Nothing is sent to a tool that is off or spent, nor a limited document's file to an outside company's
-// unless whoever asked may have it sent. All of that is asked again after the last wait, and a call about a file or
-// an address is counted before it is made. `OutsideTools` of `intake/file-safety` states it in full, and this package
-// keeps it. A tool's keys are opened for one call, and stand in no answer, item or log.
+// **The door.** No file and no address is sent to a tool that is off or spent, nor a limited document's file to an
+// outside company's unless whoever asked may have it sent. All of that is asked again after the last wait, and the call
+// is counted before it is made. `OutsideTools` of `intake/file-safety` states it in full, and this package keeps it.
+// What goes to a tool besides is about no file or address and is not counted: its test, whatever its state but the two
+// in which none is made; and, while it is on, spent or not, the asking for its list and the hourly figures. A sandbox
+// is asked likewise for what it found in a file it was sent already. A tool's keys are opened for one call, and stand
+// in no answer, item or log.
 //
 // **What a tool goes through,** as `SecurityTool.state` says.
 // - `untested`: an administrator added it (`addSecurityTool`), or the catalog offers it again, under the statement
 //   its administrator was shown, after it was `not_offered`. It is used for nothing.
 // - `on`: it passed a test (`testSecurityTool`). Then a tool of web reputation is owed its list, and every address is
-//   looked up again (`lookUpAgain` of `intake/file-safety`); and a log tool is owed the figures from that hour on.
+//   looked up again (`lookUpAgain` of `intake/file-safety`, then `armFileSafety`); and a log tool is owed the figures
+//   from that hour on.
 // - `on` and spent (`budgetSpent`): as many calls were counted this month as its budget. It gets nothing more about a
 //   file or an address until the next calendar month, which is counted by UTC, and then goes on by itself. What it
 //   was sent already is asked for still, and its list and the figures go on.
@@ -27,9 +31,11 @@
 // - `switched_off`: it answered a call in another mode than the private one it requires. A test passed turns it on
 //   again.
 // - `handling_changed`: the catalog's statement is no longer the one its administrator was shown. It is judged before
-//   each use, and before a test, which is then not made. It ends by removing the tool and adding it again.
-// - `not_offered`: the catalog refuses it, holds it back or has it no more, judged likewise, or the scanner said so
-//   to a call. The catalog alone ends it, and it is `untested` then.
+//   each use, and before a test, which is then not made. It ends by removing the tool and adding it again, or as
+//   `not_offered`, where the catalog comes to offer the tool no more.
+// - `not_offered`: the catalog refuses it, holds it back or has it no more, judged likewise, or the scanner said so to
+//   a call. The catalog alone ends it, by offering the tool again: it is `untested` then under the statement its
+//   administrator was shown, and `handling_changed` under another.
 // - removed (`removeSecurityTool`), from any state: its row and its keys are gone, it is never called again, and a
 //   call that was waiting sends nothing. Its notes and the holds for what it found stay with `intake/file-safety`.
 //
@@ -116,11 +122,11 @@ export type OtherFiguresReader = (
 ) => Promise<{ readonly [Figure in OtherFigure]?: number } | null>;
 
 /** What this package is given at startup: its store handle; the handle of file safety; the handle of withholding, by
- *  which it forgets a document expunged; the scanner's client, which answers `scanner-absent` where the team has
- *  none; its holds on ops, the record (of no bundle type, to tell whether a document is held, limited or seen), the
- *  scheduler, the sealed secrets, bound with `TOOL_KEY`, and the catalog of what is put before members, bound with
- *  `FILE_TOOLS_ITEMS`; the reader of active members; the reader of the figures other packages count (`null` for
- *  none); the clock and the randomness. */
+ *  which it forgets a document expunged; the scanner's client, which answers `scanner-absent` where the team has none;
+ *  its holds on ops, the record (of no bundle type, to tell whether a document is limited or seen), the scheduler, the
+ *  sealed secrets, bound with `TOOL_KEY`, and the catalog of what is put before members, bound with `FILE_TOOLS_ITEMS`;
+ *  the reader of active members; the reader of the figures other packages count (`null` for none); the clock and the
+ *  randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export type FileToolsStart = {
@@ -149,12 +155,12 @@ export type RegistrationRefused = "registration_refused";
  *  `intake/file-safety`; the root names this package among the forgetters of `intake/withholding`.
  *
  *  `file-lists` keeps the lists of the web-reputation tools that are on current. `file-forward` sends the team's log
- *  tools the figures of each whole hour, by the names of the scanner's `CountKind`: file safety's own (`figuresOf`),
- *  a view or a copy counted when it is made and never when it is looked at, and those of `OtherFiguresReader`; one
+ *  tools the figures of each whole hour, by the names of the scanner's `CountKind`: file safety's own (`figuresOf`), a
+ *  view or a copy counted each time it is made and never when it is looked at, and those of `OtherFiguresReader`; one
  *  that cannot be read is left out, never zero. An hour that could not be sent is tried again for as long as file
  *  safety keeps its figures, two days, and is then sent no more. No screen is given them. Each puts off what it takes
- *  up before it asks a tool for anything, writes what completes a piece of work last, waits for no answer past a
- *  bound, and asks nothing twice while an answer is owed. One with nothing to do wants no wake. */
+ *  up before it asks a tool for anything, writes what completes a piece of work last, waits for no answer past a bound,
+ *  and asks nothing twice while an answer is owed. One with nothing to do wants no wake. */
 // canon:tn6g84 — Only the bytes leave the team for an outside tool, and only to a tool the team enabled
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 // canon:n3yhs6 — A tool that requires a private mode is checked for it on every call, before anything is sent

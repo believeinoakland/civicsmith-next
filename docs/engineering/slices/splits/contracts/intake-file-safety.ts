@@ -19,25 +19,25 @@
 // or sends anything here, or hands a file to a member, asks for a member's own session, which such a call has not.
 // What a reading of the stored bytes finds is no act of a member's, and is kept whoever's call met it (`judgeBytes`).
 //
-// **When a tool was sent nothing.** The door says why (`NotSent`), and what follows is this. Of two tools each has
-// its own answer.
+// **When a tool was sent nothing.** The door says why (`NotSent`), and what follows is this. Of two tools each has its
+// own answer. A weekly scan is of a file, or of its safe copy, whose first scan goes likewise.
 // - `no_longer_on`: a deeper check passes the tool over, saying so (`DeeperCheck`). A safe copy is asked of the next
-//   tool its asker gave, and where none makes it is `not_made`, for the last other cause one of them gave, or for
-//   this. The weekly scan of a file or of its copy, and a look at an address, go on without the tool and note
-//   nothing. What a sandbox was sent before is asked for no more, and the file is noted as not scanned by it.
-// - `budget_spent`: a deeper check passes the tool over, saying so. A safe copy takes it for `no_longer_on`, since
-//   the tool is used for nothing until the next month. The weekly scan goes on without the tool, of which the
-//   administrators are told (`FILE_TOOLS_ITEMS` of `intake/file-tools`). An address is noted as not scanned, reads as
-//   unchecked where nothing was known of it, and is looked up again with the next week's.
+//   tool its asker gave, and where none makes it is `not_made`, for the last other cause one of them gave, or for this.
+//   A weekly scan, and a look at an address, go on without the tool and note nothing. What a sandbox was sent before is
+//   asked for no more, and the file is noted as not scanned by it.
+// - `budget_spent`: a deeper check passes the tool over, saying so. A safe copy takes it for `no_longer_on`, since the
+//   tool is used for nothing until the next month. A weekly scan goes on without the tool, of which the administrators
+//   are told (`FILE_TOOLS_ITEMS` of `intake/file-tools`). An address is noted as not scanned, reads as unchecked where
+//   nothing was known of it, and is looked up again with the next week's.
 // - `limited_since`: a deeper check passes the tool over, saying so, and a safe copy is asked of the next tool, and
-//   else is `not_made` for this; whoever may have the document sent may ask for either anew. The weekly scan goes on
+//   else is `not_made` for this; whoever may have the document sent may ask for either anew. A weekly scan goes on
 //   without the tool, which is given the file at the next week's once the document is open. An address is never kept
 //   back for this.
-// - `not_ready`: a deeper check notes the file as not scanned by the tool, and so ends `incomplete` unless another
-//   part flags it. A safe copy is tried again by itself, five times in all, each later than the last, and then is
-//   `not_made`. The weekly scan notes the file as not scanned by the tool. An address is noted so, and looked up
-//   again an hour later. What a sandbox found is asked for again, as often as a copy is tried, and then the file is
-//   noted as not scanned by it.
+// - `not_ready`: a deeper check notes the file as not scanned by the tool, and so ends `incomplete` unless another part
+//   flags it. A safe copy is tried again by itself, five times in all, each later than the last, and then is
+//   `not_made`. A weekly scan notes the file, or its copy, as not scanned by the tool. An address is noted so, and
+//   looked up again an hour later. What a sandbox found is asked for again, as often as a copy is tried, and then the
+//   file is noted as not scanned by it.
 // - `forgotten`: nothing more is written of the file, by any of these.
 
 import type {
@@ -962,8 +962,8 @@ export type ViewedFiles = {
 export declare const viewedFiles: (safety: FileSafety) => ViewedFiles;
 
 /** Takes the handle and the open transaction in which `intake/safe-views` keeps a view it made, which it joins, and
- *  counts one view in the figures of the hour (`figuresOf`). Undone with that transaction. It is told neither the
- *  file nor whoever asked, and keeps neither. */
+ *  counts one view made in the figures of the hour (`figuresOf`), one made a second time too. Undone with that
+ *  transaction. It is told neither the file nor whoever asked, and keeps neither. */
 // canon:a13q0z — Security figures forwarded to a team's log tool are counts only, and an unread figure is sent as absent
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
 export declare const viewMade: (safety: FileSafety, tx: Transaction) => void;
@@ -1204,7 +1204,7 @@ export type NotSent =
   | "limited_since"
   /** It cannot be called for now: the scanner did not say what it offers, or a key of the tool's does not open. */
   | "not_ready"
-  /** The document is held no more. */
+  /** The document is held here no more. */
   | "forgotten";
 
 /** What `intake/file-tools` offers here: the one door by which anything reaches an outside tool.
@@ -1212,25 +1212,27 @@ export type NotSent =
  *  `on` answers the tools that are on, in the order they were added: those of a kind, or all for `null`; one whose
  *  budget is spent is among them. It judges by what is kept, and asks no scanner.
  *
- *  `send` takes the call's context, a tool, the document it is about, whether what is sent is the document's file or
- *  an address it was fetched from, whether whoever asked was one who may have the document sent to an outside
- *  company, and the request itself, which it calls once, with the tool as the scanner is told of it for that one
- *  call, keys and all. The request is made at once, and keeps nothing of the tool. It answers what the scanner
- *  answered and which tool it was; or that nothing was sent, and why. **What it must never do:** send anything to a
- *  tool that is off or spent, or a file of a document limited to projects to an outside company unless `asReceiver`.
- *  It asks whether the tool is on and not spent, the document held, and its file allowed to go, before it waits for
+ *  `send` takes the call's context, a tool, the document it is about, what answers whether this package holds that
+ *  document still, whether what is sent is the document's file or an address it was fetched from, whether whoever asked
+ *  was one who may have the document sent to an outside company, and the request itself, which it calls once, with the
+ *  tool as the scanner is told of it for that one call, keys and all. The request is made at once, and keeps nothing of
+ *  the tool. It answers what the scanner answered and which tool it was; or that nothing was sent, and why. **What it
+ *  must never do:** send anything to a tool that is off or spent, or a file of a document limited to projects to an
+ *  outside company unless `asReceiver`. It asks whether the tool is on and not spent, the document held (`isHeld`), and
+ *  its file allowed to go, by every project it is limited to and never by what the call may see, before it waits for
  *  anything, and once more after its last wait, just before the request is made; and it has counted the call against
- *  the budget by then, in a transaction of its own, whatever comes of it. Whether the tool may still be used is
- *  judged each time by the catalog of the scanner that answers. A tool whose answer says that it kept another mode
- *  than the private one it requires, or that the scanner offers it no longer, is off from then.
+ *  the budget by then, in a transaction of its own, whatever comes of it. Whether the tool may still be used is judged
+ *  each time by the catalog of the scanner that answers. A tool whose answer says that it kept another mode than the
+ *  private one it requires, or that the scanner offers it no longer, is off from then.
  *
  *  `resultOf` takes the call's context, a tool and a request about something the tool was sent already, as a
  *  sandbox's reference: it is made while the tool is on, whatever its budget and whatever the document has become
  *  since, since nothing more is sent, and is not counted.
  *
- *  `left` takes the open transaction in which this package writes what an outside scanner answered, which it joins,
- *  the tool of the catalog that was asked, and the name of the copy the scanner could not delete, and has the
- *  administrators told of it; the same name once.
+ *  `left` takes an open transaction of this package's, which it joins, the tool of the catalog that was asked, and the
+ *  name of a copy that the scanner could not delete, and has the administrators told of it; the same name once. It is
+ *  called for each such copy as soon as the scanner has answered, in a transaction that writes nothing else, so that
+ *  they are told whatever becomes of the answer: of a document forgotten meanwhile, and of work another run took up.
  *
  *  None of them keeps who asked, or tells anything of a document, a file or a member to a tool, to an administrator
  *  or to a log. Neither `send` nor `resultOf` is called inside an open transaction. */
@@ -1246,6 +1248,7 @@ export type OutsideTools = {
     asked: {
       readonly tool: string;
       readonly document: Id<string>;
+      readonly isHeld: () => boolean;
       readonly sends: "file" | "address";
       readonly asReceiver: boolean;
     },
@@ -1280,15 +1283,21 @@ export declare const registerOutsideTools: (
 ) => Outcome<true, OutsideToolsRegistered>;
 
 /** Takes the handle and the open transaction in which `intake/file-tools` turns a tool of web reputation on, which it
- *  joins, and has every address that is looked up looked up again, with that tool too, from the next firing. Until
- *  then a file whose address waits for it reads `address_waiting`. It tells nothing. */
+ *  joins, and has every address that is looked up looked up again, with that tool too, from the next firing. Until then
+ *  a file whose address waits for it reads `address_waiting`. It tells nothing. It arms no alarm, which it can't within
+ *  a transaction: its caller calls `armFileSafety` once that one has committed. */
 // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
 export declare const lookUpAgain: (safety: FileSafety, tx: Transaction) => void;
 
+/** Takes the handle, and leaves the alarm armed at what this package's consumers want. For `intake/file-tools` alone,
+ *  whose own hold on the scheduler arms for its own consumers and not for `file-scan`. */
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export declare const armFileSafety: (safety: FileSafety) => Promise<void>;
+
 /** Takes the handle and the instant at which a whole hour began, and returns this package's own figures of that hour,
  *  by the names a log tool is sent them under: what was scanned and found, the holds placed and released, the deeper
- *  checks ended, what went to a sandbox, the views and copies made, and the addresses listed. A kind that had none is
- *  zero. `null` for an hour that is not over, or that ended two days ago or earlier, whose figures are kept no
+ *  checks ended, what went to a sandbox, each making of a view or a copy, and the addresses listed. A kind that had
+ *  none is zero. `null` for an hour that is not over, or that ended two days ago or earlier, whose figures are kept no
  *  longer: it is never given as zero. For `intake/file-tools` alone, which sends them to the team's log tools and to
  *  nobody else; no screen is given them. */
 // canon:a13q0z — Security figures forwarded to a team's log tool are counts only, and an unread figure is sent as absent
