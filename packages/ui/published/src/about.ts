@@ -2,9 +2,12 @@
 // discloses, the bias it was made under, and everything else its signed text states.
 
 import { codeWord } from "@civicsmith/edge-words";
+import type { CaseMoment } from "@civicsmith/slice-case-facts";
+import type { Withholding } from "@civicsmith/slice-public-docket";
 import {
   article,
   called,
+  identifier,
   lanes,
   layout,
   list,
@@ -22,6 +25,7 @@ import {
   type View,
   type ViewPart,
   withIcon,
+  written,
 } from "@civicsmith/ui-shell";
 import { account, type Cited, citeCalled, documentCalled, findingCalled } from "./cites.ts";
 import { any, each, type Facts, isWithheld, type Partly, seen, told, withheldBy } from "./facts.ts";
@@ -56,6 +60,14 @@ export const timelineOf = (facts: Some & Cited): ViewPart =>
             const time = told(item.when as Partly<{ value: string }> | null);
             return time === null || isWithheld(time) ? "" : ((told(time.value) as string | null) ?? "");
           };
+          /** Whether an order withholds when it was, which is no lack of a date. */
+          const withheldWhen = ({ item }: (typeof events)[number]) => {
+            if (isWithheld(item.when)) return item.when;
+            const value = (item.when as { readonly value?: unknown } | null)?.value;
+            return isWithheld(value) ? value : null;
+          };
+          const lane = ({ ours }: (typeof events)[number]): View =>
+            strong(said(codeWord("case-document", ours ? "we_did" : "they_did")));
           const says = ({ item }: (typeof events)[number]): ViewPart => together(quoted(item.what as string));
           const source = ({ item }: (typeof events)[number]): ViewPart =>
             seen(item.source as Partly<{ material: string } | "team_record">, (from) =>
@@ -66,7 +78,11 @@ export const timelineOf = (facts: Some & Cited): ViewPart =>
           const dated = events
             .filter((one) => at(one) !== "")
             .sort((a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : 0));
-          const undated = events.filter((one) => at(one) === "");
+          const undated = events.filter((one) => at(one) === "" && withheldWhen(one) === null);
+          const dateWithheld = events.flatMap((one) => {
+            const by = withheldWhen(one);
+            return by === null ? [] : [line(withheldBy(by.by), lane(one), says(one), source(one))];
+          });
           if (all.length === 0) return null;
           return section(
             "screen.published.timeline",
@@ -88,8 +104,9 @@ export const timelineOf = (facts: Some & Cited): ViewPart =>
                 ? null
                 : together(
                     layout("small", said("screen.published.timeline-undated")),
-                    list(undated.map((one) => line(says(one), source(one)))),
+                    list(undated.map((one) => line(lane(one), says(one), source(one)))),
                   ),
+              dateWithheld.length === 0 ? null : list(dateWithheld),
               ...lost,
             ),
           );
@@ -158,12 +175,33 @@ export const exclusionsOf = (exclusions: Facts["exclusions"]): ViewPart =>
     ? list(each(exclusions, ({ what, why }) => together(strong(plain(what)), called(": "), quoted(why))))
     : null;
 
-/** Three states: who read it, that nobody but its author did, and that the document can't say. */
+/** Three states: who read it, that nobody but its author did, and that the document can't say. The publisher's own
+ *  reading stands in no list and is counted, and so are those the record can't tell of. */
 const readers = (held: Facts["acknowledgments"]): ViewPart =>
   seen(held, ({ read, leftOut }) => {
-    const untold = told(leftOut);
-    if (any(read))
-      return layout(
+    const listed = any(read);
+    const others = seen(leftOut, ({ publisher, undetermined: unknown }) =>
+      together(
+        seen(publisher, (n) =>
+          n === 0 || (!listed && told(unknown) === 0)
+            ? null
+            : layout("note", said("screen.published.readers-publisher")),
+        ),
+        seen(unknown, (n) =>
+          n !== 0
+            ? undetermined(said(listed ? "screen.published.readers-more-untold" : "screen.published.readers-untold"))
+            : listed || isWithheld(publisher)
+              ? null
+              : layout(
+                  "note",
+                  said(publisher === 0 ? "screen.published.readers-none" : "screen.published.readers-publisher-alone"),
+                ),
+        ),
+      ),
+    );
+    if (!listed) return others;
+    return together(
+      layout(
         "sheet",
         ...each(read, ({ by, at }) =>
           row({
@@ -172,10 +210,9 @@ const readers = (held: Facts["acknowledgments"]): ViewPart =>
             beneath: when(at),
           }),
         ),
-      );
-    return untold === null || told(untold.undetermined) !== 0
-      ? undetermined(said("screen.published.readers-untold"))
-      : layout("note", said("screen.published.readers-none"));
+      ),
+      others,
+    );
   });
 
 /** The contradictions the case discloses, each with both its sides, or with the one it can show. */
@@ -322,6 +359,7 @@ export const lensOf = (facts: Some & Cited, printing: boolean): ViewPart =>
 export const detailsOf = (facts: Some): View => {
   const addressed = facts.addressed ?? null;
   const contact = facts.team ?? null;
+  const stakes = facts.stakes ?? null;
   const work = facts.relatedWork ?? null;
   return layout(
     "sheet",
@@ -335,6 +373,19 @@ export const detailsOf = (facts: Some): View => {
             : seen(addressed, ({ to, for: purpose }) => together(plain(to), called(": "), quoted(purpose))),
         ],
         ["screen.published.contact", contact === null ? null : seen(contact, ({ address }) => coded(address))],
+        // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
+        [
+          codeWord("case-document", "stakes"),
+          stakes === null
+            ? null
+            : seen(stakes, ({ team, matter }) =>
+                list([
+                  named("screen.published.stake-team", signedStake(team)),
+                  named("screen.published.stake-matter", signedStake(matter)),
+                ]),
+              ),
+        ],
+        [codeWord("case-drafts.evidence-part", "bar"), facts.bar === undefined ? null : barOf(facts.bar)],
         ["screen.published.risk", facts.risk == null ? null : seen(facts.risk, riskOf)],
         [
           "screen.published.related",
@@ -350,6 +401,36 @@ export const detailsOf = (facts: Some): View => {
     ),
   );
 };
+
+/** A stake as it stood when the case was signed. */
+const signedStake = (stake: Partly<{ says: string; since: CaseMoment } | null>): ViewPart =>
+  seen(stake, (held) =>
+    held === null
+      ? said("screen.published.stake-none")
+      : sentences(quoted(held.says), said("screen.front.since"), when(held.since)),
+  );
+/** The project's bar as the case states it: its letter on each side, when it was declared and why. */
+// canon:a9zqec — The case document states an unset axis in words, never as a default and never by omitting it
+const barOf = (bar: Facts["bar"]): ViewPart =>
+  seen(bar, (held) =>
+    held === null
+      ? said("screen.published.bar-none")
+      : together(
+          line(
+            ...(["capture", "connection"] as const).map((axis) =>
+              named(
+                codeWord("basis", axis),
+                seen(held[axis], (letter) =>
+                  letter === null ? said("screen.published.bar-unset") : called(letter as string),
+                ),
+              ),
+            ),
+            sentences(said("screen.front.since"), when(held.declaredAt)),
+          ),
+          called(" · "),
+          quoted(held.reason),
+        ),
+  );
 
 const paragraphLine = (...all: readonly ViewPart[]): View => paragraph(line(...all));
 const riskOf = (tier: unknown): View =>
@@ -374,6 +455,13 @@ export const accountOf = (facts: Some & Cited): View =>
       any(stated) ? section(codeWord("case-document", "account"), paragraph(account(facts, stated as never))) : null,
     ),
   );
+
+/** Whether a determination says that its act fell short of any norm. */
+const fellShort = (norms: readonly unknown[] | Withholding): boolean =>
+  (told(norms) ?? []).some((norm) => {
+    const held = told(norm) as { readonly outcome?: unknown } | null;
+    return held?.outcome === "noncompliant";
+  });
 
 const LEVELS = ["meaning", "content", "documents", "internet"] as const;
 type Kept = readonly (readonly [name: string, title: Phrase, body: ViewPart])[];
@@ -460,12 +548,15 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
                         : paragraph(named("screen.published.condition", shown(norm.done))),
                     ),
                   ),
-                  paragraph(
-                    named(
-                      "screen.published.cause",
-                      cause === "not_established" ? said("screen.published.cause-not-established") : shown(cause),
-                    ),
-                  ),
+                  // An act that fell short of nothing states no cause, and nothing is said of one.
+                  cause === "not_established" && !fellShort(norms)
+                    ? null
+                    : paragraph(
+                        named(
+                          "screen.published.cause",
+                          cause === "not_established" ? said("screen.published.cause-not-established") : shown(cause),
+                        ),
+                      ),
                   layout("small", line(credited(by), when(at))),
                 ),
               ),
@@ -632,4 +723,22 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
         "screen.published.more",
         together(...held.map(([name, title, body]) => layer(printing, `more-${name}`, title, body))),
       );
+}
+
+/** Everything a case states, a line for each field under the name its format gives it, what an order withholds said in
+ *  its place. It stands where the signed text can't: what no part above draws is then still told. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export function fieldsOf(facts: object): View {
+  const lines = (value: unknown, at: string): readonly View[] => {
+    if (isWithheld(value)) return [together(identifier(at), called(": "), withheldBy(value.by))];
+    if (typeof value === "object" && value !== null) {
+      const parts = Array.isArray(value)
+        ? value.map((one, n) => [`${at}[${n}]`, one] as const)
+        : Object.entries(value).map(([name, one]) => [at === "" ? name : `${at}.${name}`, one] as const);
+      if (parts.length > 0) return parts.flatMap(([name, one]) => lines(one, name));
+    }
+    const words = typeof value === "string" ? written(value) : called(JSON.stringify(value));
+    return [together(identifier(at), called(": "), words)];
+  };
+  return list(lines(facts, ""));
 }

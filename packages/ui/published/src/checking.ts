@@ -40,7 +40,7 @@ import {
 } from "./addresses.ts";
 import { documentCalled, findingCalled } from "./cites.ts";
 import { type Facts, told, withheldBy } from "./facts.ts";
-import { credited, deletedBy, isGiven, joined, line, named } from "./parts.ts";
+import { credited, deletedBy, isGiven, joined, line, named, sentences } from "./parts.ts";
 
 const hexOf = (bytes: ArrayBuffer): string =>
   [...new Uint8Array(bytes)].map((one) => one.toString(16).padStart(2, "0")).join("");
@@ -235,6 +235,15 @@ function restingOn(facts: Facts, sha256: string): ViewPart {
   );
 }
 
+type Place = Extract<FingerprintPage, { readonly found: "published" }>["places"][number];
+/** Where in an edition a file is, where nothing the case says of its documents tells it. */
+function placeOf(one: Extract<Place, { readonly at: unknown }>): ViewPart {
+  if ("sealOf" in one) return line(said("screen.published.file-seal"), identifier(one.sealOf));
+  if ("archive" in one) return said({ key: "screen.published.file-archive", values: { n: one.archive } });
+  if (!("path" in one)) return null;
+  return typeof one.path === "string" ? identifier(one.path) : withheldBy(one.path.withheld);
+}
+
 /** Whether the team published it, and whether it is this edition's: never that it is true, nor that a file not
  *  published is at fault. */
 // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
@@ -244,12 +253,36 @@ const answerOf = ({ edition }: CasePage, facts: Facts | null, page: FingerprintP
   const here = page.places.filter(
     (one) => "at" in one && one.at.case === edition.case && one.at.edition === edition.edition,
   );
-  const held = here.some((one) => !("fingerprintOnly" in one));
+  const held = here.filter((one) => !("fingerprintOnly" in one || "deletedBy" in one));
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  const gone = here.flatMap((one) => ("deletedBy" in one ? [one.deletedBy] : []))[0];
+  const rests = facts === null ? null : restingOn(facts, page.sha256);
+  const only = page.places.every((one) => "fingerprintOnly" in one);
   return together(
-    held
-      ? checked(true, strong(said("screen.published.file-here")), facts === null ? null : restingOn(facts, page.sha256))
-      : layout("note", said(here.length > 0 ? "screen.published.file-named-here" : "screen.published.file-elsewhere")),
-    held
+    held.length > 0
+      ? checked(
+          true,
+          strong(said("screen.published.file-here")),
+          rests,
+          ...held.flatMap((one) =>
+            rests !== null && "path" in one && typeof one.path === "string"
+              ? []
+              : [called(" "), "at" in one ? placeOf(one) : null],
+          ),
+        )
+      : gone !== undefined
+        ? layout("note", sentences(said("screen.published.file-was-here"), deletedBy(gone)))
+        : layout(
+            "note",
+            said(
+              here.length > 0
+                ? "screen.published.file-named-here"
+                : only
+                  ? "screen.published.file-named-elsewhere"
+                  : "screen.published.file-elsewhere",
+            ),
+          ),
+    held.length > 0
       ? null
       : list(
           page.places.map((one) =>
@@ -263,13 +296,18 @@ const answerOf = ({ edition }: CasePage, facts: Facts | null, page: FingerprintP
                     }),
                   ),
                   "deletedBy" in one ? deletedBy(one.deletedBy) : null,
+                  "fingerprintOnly" in one ? said(codeWord("case-document", "fingerprint")) : null,
+                  "path" in one && typeof one.path === "string" ? null : placeOf(one),
                 )
-              : link(
-                  `${docketAddress(one.docket.case)}/${one.docket.entry}`,
-                  said({
-                    key: "screen.published.entry-of",
-                    values: { entry: one.docket.entry, case: one.docket.case },
-                  }),
+              : line(
+                  link(
+                    `${docketAddress(one.docket.case)}/${one.docket.entry}`,
+                    said({
+                      key: "screen.published.entry-of",
+                      values: { entry: one.docket.entry, case: one.docket.case },
+                    }),
+                  ),
+                  "deletedBy" in one ? deletedBy(one.deletedBy) : null,
                 ),
           ),
         ),

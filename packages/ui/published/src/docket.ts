@@ -62,6 +62,9 @@ type Captured = NonNullable<Extract<EntryBody, { kind: "disclosure" }>["captured
 const entryAt = ({ within }: Address): number | null =>
   within === null ? null : /^[1-9][0-9]{0,8}$/.test(within) ? Number(within) : 0;
 
+/** Where something was taken from: a way to it, where that is an address of the web. */
+const leading = (from: string): View => (/^https?:\/\/\S+$/i.test(from) ? link(from, identifier(from)) : called(from));
+
 /** What an entry brought from outside: where it came from, its grade, its archived copy, and its file where that is
  *  published. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
@@ -70,9 +73,9 @@ const capturedAs = ({ sha256, sealed, copy, origin, grade: letter, archived, car
     layout(
       "small",
       line(
-        called(origin),
+        leading(origin),
         letter === null ? null : grade({ scale: "capture", letter }),
-        archived === null ? said("screen.docket-public.archived-none") : identifier(archived),
+        archived === null ? said("screen.docket-public.archived-none") : leading(archived),
       ),
     ),
     carried
@@ -380,25 +383,31 @@ function answering(view: Shown, id: string): ViewPart {
     }),
   );
 }
-/** The bounds that hold, and until when, where one is in effect. */
+/** The bounds that hold, and until when, where one is in effect: for whoever says that their responses are listed by
+ *  right, and for anybody else, since the one door may be open while the other is not. */
 // canon:3w96wr — A would-be knocker is told whenever a limit is in effect
 const bounds = ({ bounds: { claimed, unclaimed } }: Door): View =>
   together(
-    ...[claimed, unclaimed].flatMap(({ inEffect }) =>
-      inEffect === null
-        ? []
-        : [paragraph(said("screen.docket-public.bound-until"), called(" "), moment(inEffect.until))],
-    ),
-    layout(
-      "note",
-      said({
-        key: "screen.docket-public.bound",
-        values: {
-          sender: unclaimed.bounds.perSender,
-          all: unclaimed.bounds.inAll,
-          minutes: unclaimed.bounds.minutes,
-        },
-      }),
+    ...(
+      [
+        [["subject", "holder"], claimed],
+        [["other"], unclaimed],
+      ] as const
+    ).map(([who, { bounds: most, inEffect }]) =>
+      layout(
+        "stack",
+        paragraph(strong(line(...who.map((one) => said(codeWord("docket", one)))))),
+        inEffect === null
+          ? null
+          : paragraph(said("screen.docket-public.bound-until"), called(" "), moment(inEffect.until)),
+        layout(
+          "note",
+          said({
+            key: "screen.docket-public.bound",
+            values: { sender: most.perSender, all: most.inAll, minutes: most.minutes },
+          }),
+        ),
+      ),
     ),
   );
 

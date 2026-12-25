@@ -331,8 +331,8 @@ test("a finding gives its role, the bar, its own grades, and those another case 
 
 // canon:jwzyms — The document states the acknowledgments of the statement, or that only its author acknowledged it
 test("who else read what is left out is a list, nobody, or what the edition can't say", () => {
-  const readers = (read: readonly object[], undetermined: number) =>
-    page(paged(whole({ acknowledgments: { read, leftOut: { writer: 0, publisher: 0, undetermined }, draft: null } })));
+  const readers = (read: readonly object[], undetermined: number, publisher = 0) =>
+    page(paged(whole({ acknowledgments: { read, leftOut: { writer: 0, publisher, undetermined }, draft: null } })));
   const said = ["screen.published.readers-none", "screen.published.readers-untold"];
   const which = ({ keys }: { readonly keys: readonly string[] }) => said.filter((key) => keys.includes(key));
   const listed = readers([{ by: { recipient: "Pat Doe" }, at: AT_ONCE }], 0);
@@ -340,6 +340,12 @@ test("who else read what is left out is a list, nobody, or what the edition can'
   assert.ok(listed.text.includes("Pat Doe"));
   assert.deepEqual(which(readers([], 0)), ["screen.published.readers-none"]);
   assert.deepEqual(which(readers([], 1)), ["screen.published.readers-untold"]);
+  // The publisher's own reading, and those nobody can tell of, are in no list.
+  const alone = readers([], 0, 1);
+  assert.deepEqual(which(alone), []);
+  assert.ok(alone.keys.includes("screen.published.readers-publisher-alone"));
+  const more = readers([{ by: { recipient: "Pat Doe" }, at: AT_ONCE }], 1);
+  assert.ok(more.keys.includes("screen.published.readers-more-untold"));
 });
 
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
@@ -405,6 +411,127 @@ test("whatever part of a case an order withholds, the rest is drawn and the orde
   const title = page(paged({ shown: "in_part", facts: { ...facts, people: held } }));
   assert.ok(title.text.includes(without.at));
   assert.ok(!title.text.includes("Pat Doe"));
+});
+
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+test("what an order withholds is said in its place, and never told as something that isn't there", () => {
+  const held = { part: { part: "edition" }, at: null, effect: "seal", by: ORDER };
+  const plain = JSON.parse(JSON.stringify(stated())) as { materials: { attestations: object[] }[] };
+  const [letter] = plain.materials;
+  const part = (over: object) => page(paged({ shown: "in_part", facts: { ...plain, ...over } }));
+  const lettered = (attestations: unknown) => part({ materials: [{ ...letter, attestations }] });
+  const absent = ["self-attested", "lacks-timestamp", "vouched-not", "no-timestamp"].map(
+    (of) => `screen.published.${of}`,
+  );
+  for (const attestations of [held, [held]]) {
+    const { keys } = lettered(attestations);
+    assert.deepEqual(
+      absent.filter((key) => keys.includes(key)),
+      [],
+    );
+    assert.ok(keys.includes("screen.published.vouchers-untold"));
+  }
+  const { keys: apart } = part({ chain: held });
+  assert.ok(apart.includes("screen.published.supported-apart-untold"));
+  assert.ok(!apart.includes("screen.published.supported-apart-not"));
+  const dated = part({ timeline: { theyDid: [{ when: held, what: "They met.", source: "team_record" }], weDid: [] } });
+  assert.ok(!dated.keys.includes("screen.published.timeline-undated"));
+  // Its place in the heading and its line among the fields both name the order.
+  const named = ({ text }: { readonly text: string }) => text.split(entryAddress(ORDER)).length - 1;
+  assert.equal(named(part({ title: held })), 2);
+  const signed = { statement: held, signature: held };
+  assert.equal(named(lettered([{ ...letter?.attestations[0], signed }])), 4);
+});
+
+// canon:bas156 — Published case
+test("the print of a case an order withholds part of carries every word of the rest", () => {
+  const held = { part: { part: "edition" }, at: null, effect: "seal", by: ORDER };
+  const { chain, ...plain } = JSON.parse(JSON.stringify(stated())) as { chain: object[] };
+  const facts = {
+    ...plain,
+    title: held,
+    chain: [...chain, { ...chain[0], key: "beneath", claim: "The Board met in private" }],
+    calculations: held,
+  };
+  const { text, keys } = page(paged({ shown: "in_part", facts }), { printing: true });
+  const wordsOf = (value: unknown): string[] =>
+    typeof value === "string"
+      ? [value]
+      : typeof value !== "object" || value === null || "effect" in value
+        ? []
+        : Object.values(value).flatMap(wordsOf);
+  assert.deepEqual(
+    wordsOf(facts).filter((one) => !text.includes(JSON.stringify(one))),
+    [],
+  );
+  assert.ok(keys.includes("screen.published.beneath"));
+});
+
+// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+test("an edition named elsewhere says what has become of it, an ended order says so, and a deleted edition holds no file", () => {
+  const stamp = { at: AT_ONCE, is: "ordered", by: ORDER, effect: "seal", parts: [{ part: "edition" }], endedBy: [9] };
+  const withdrawn = { ...STANDING, withdrawn: true };
+  const { given, each } = paged(whole());
+  const editions = [...given.editions, { ...given.editions[0], edition: 1, standing: withdrawn }];
+  const head = page({ given: { ...given, editions }, each });
+  assert.ok(head.keys.includes("publication.withdrawn"));
+  const other = {
+    in: { case: "CASE-2026-0002-other", edition: 1 },
+    title: "Another case",
+    claim: "x",
+    opening: opening({ strength: strength("C", "C") }),
+    standing: withdrawn,
+  };
+  assert.ok(page(paged(whole(), {}, [other])).keys.includes("publication.withdrawn"));
+  const stamped = { ...given, edition: { ...given.edition, standing: { ...STANDING, stamps: [stamp] } } };
+  assert.ok(page({ given: stamped, each }).text.includes(entryAddress({ case: CASE, entry: 9 })));
+  const places = [{ at: { case: CASE, edition: 2 }, deletedBy: ORDER }];
+  const { keys } = drawn(publishedCase, {
+    address: { subject: CASE },
+    memory: { held: { sha256: LETTER } },
+    readings: { page: yes({ given, each }), held: yes({ ...HEAD, sha256: LETTER, found: "published", places }) },
+  });
+  assert.ok(keys.includes("screen.published.file-was-here"));
+  assert.ok(!keys.includes("screen.published.file-here"));
+});
+
+// canon:nh6ewp — The published form of an obligation-against-act finding
+test("a determination that an act fell short of nothing says nothing of a cause", () => {
+  const judged = (outcome: string) => {
+    const act = { what: "The vote", office: "Port Board", when: null, actedBy: [] };
+    const norm = {
+      title: "Charter",
+      citedAs: "s. 1",
+      portion: null,
+      outcome,
+      asked: { says: "Vote.", shownBy: [] },
+      done: null,
+    };
+    const one = { act, norms: [norm], cause: "not_established", by: ANA, at: AT_ONCE, rests: [] };
+    const facts = JSON.parse(JSON.stringify(stated({ chain: [], determinations: [one] })));
+    return page(paged({ shown: "in_part", facts })).keys;
+  };
+  assert.ok(judged("noncompliant").includes("screen.published.cause-not-established"));
+  assert.ok(!judged("compliant").includes("screen.published.cause-not-established"));
+});
+
+// canon:7xjzw9 — A published child names its parent and its siblings
+test("a finding whose question was divided names the published questions beside it", () => {
+  const [lease] = stated().chain;
+  const dividedFrom = { parent: "not_published", siblings: ["INQ-2026-0002-other"], othersNotPublished: false };
+  const { given, each } = paged(whole({ chain: [{ ...lease, dividedFrom }] }));
+  const other = { in: { case: "CASE-2026-0002-other", edition: 1 }, title: "Another case", claim: "The other half" };
+  const found = {
+    ...HEAD,
+    at: "finding",
+    question: "INQ-2026-0002-other",
+    published: [{ ...other, standing: STANDING }],
+  };
+  const { text, keys } = page({ given, each: [each[0], yes({ ...found, next: null }), each[1]] });
+  assert.ok(keys.includes("screen.published.divided-parent-not"));
+  assert.ok(text.includes("The other half"));
 });
 
 // canon:yc0jhz — On screen the lens opens collapsed; in print it is always full
@@ -520,6 +647,15 @@ test("a docket keeps reactions apart, and takes a response only where one can be
     memory: { answering: true },
   });
   assert.deepEqual(answering.acts, [DOCKET_OPS.sendToDocket.name]);
+  // canon:3w96wr — A would-be knocker is told whenever a limit is in effect
+  const other = { ...free.bounds, perSender: 7 };
+  const bounds = { claimed: { ...free, bounds: other }, unclaimed: free };
+  const { text } = drawn(publicDocket, {
+    ...at,
+    readings: { ...readings, door: yes({ ...door, bounds }) },
+    memory: { answering: true },
+  });
+  assert.ok(text.includes('"sender":7') && text.includes('"sender":5'));
 });
 
 // canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
@@ -549,6 +685,8 @@ test("a review copy is opened by what stands after its address's # alone, and le
       drawn: { drawn: true, at: AT_ONCE, moved: [] },
       began: [],
       unshown: [],
+      absent: [],
+      removed: [],
       changed: AT_ONCE,
     },
   };
@@ -560,4 +698,16 @@ test("a review copy is opened by what stands after its address's # alone, and le
   assert.ok(!keys.includes("screen.review-outside.missing-none"));
   assert.deepEqual(acts, [OPS.sendReading.name, OPS.sendReading.name]);
   assert.ok(!text.includes("GRANT-1"));
+  // A part taken out was written, and what isn't in the copy is among what is missing from it.
+  const gone = {
+    ...copy.copy,
+    statement: null,
+    missing: { judged: "whole", missing: [], more: false },
+    absent: ["relied_on"],
+    removed: ["left_out"],
+  };
+  const less = drawn(reviewCopy, { address: { secret }, readings: { copy: yes({ ...copy, copy: gone }) } }).keys;
+  for (const key of ["left-out-removed", "absent", "undrawn"])
+    assert.ok(less.includes(`screen.review-outside.${key}`), key);
+  for (const key of ["left-out-none", "missing-none"]) assert.ok(!less.includes(`screen.review-outside.${key}`), key);
 });

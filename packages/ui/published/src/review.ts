@@ -9,6 +9,7 @@ import {
   called,
   day,
   field,
+  fold,
   form,
   HANDED,
   heading,
@@ -39,6 +40,7 @@ import {
   contradictionsOf,
   detailsOf,
   exclusionsOf,
+  fieldsOf,
   lensOf,
   peopleOf,
   restOf,
@@ -48,9 +50,9 @@ import {
 import { account, type Cited, chainedOf } from "./cites.ts";
 import { evidenceOf } from "./evidence.ts";
 import { type Facts, told } from "./facts.ts";
-import { layersOf } from "./findings.ts";
+import { beneathOf, layersOf } from "./findings.ts";
 import { OPS } from "./ops.ts";
-import { asked, joined, line, plain } from "./parts.ts";
+import { asked, joined, line, named, plain } from "./parts.ts";
 
 type Reads = { readonly copy?: CopyForReader };
 type Sent = { readonly receipt: string; readonly at: string };
@@ -98,7 +100,14 @@ function leftOut(
   return section(
     "screen.review-outside.left-out",
     statement === null
-      ? layout("note", said("screen.review-outside.left-out-none"))
+      ? layout(
+          "note",
+          said(
+            copy.removed.includes("left_out")
+              ? "screen.review-outside.left-out-removed"
+              : "screen.review-outside.left-out-none",
+          ),
+        )
       : together(
           paragraph(account(facts, statement.sentences as never)),
           exclusionsOf(statement.exclusions as never),
@@ -134,14 +143,29 @@ function leftOut(
   );
 }
 
-/** What a publication would still refuse, as gaps: none listed is said to be none only where all of it was judged. */
+type Part = CopyForReader["copy"]["removed"][number];
+/** What a part of a draft is called. */
+const partCalled = (part: Part): View =>
+  said(part === "disclosures" ? "screen.published.publisher-says" : codeWord("case-document", part));
+
+/** What a publication would still refuse, as gaps, and what isn't in the copy though the case has it: none listed is said
+ *  to be none only where all of it was judged and all of it is here. */
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
-const missingFrom = ({ missing: { judged, missing, more }, drawn, unshown }: CopyForReader["copy"]): View =>
-  section(
+function missingFrom({
+  missing: { judged, missing, more },
+  drawn,
+  unshown,
+  absent,
+  removed,
+  evidence,
+}: CopyForReader["copy"]): View {
+  const undrawn = evidence?.undrawn ?? [];
+  const all = drawn.drawn && [unshown, absent, removed, undrawn].every((one) => one.length === 0);
+  return section(
     "screen.review-outside.missing",
     together(
       missing.length === 0
-        ? judged === "whole" && !more
+        ? judged === "whole" && !more && all
           ? layout("note", said("screen.review-outside.missing-none"))
           : null
         : list([...new Set(missing.map(({ check }) => check))].map((check) => said(codeWord("case-drafts", check)))),
@@ -156,8 +180,30 @@ const missingFrom = ({ missing: { judged, missing, more }, drawn, unshown }: Cop
             said(codeWord("case-drafts", drawn.why)),
           ),
       ...unshown.map((one) => layout("note", said(codeWord("case-drafts", one)))),
+      absent.length === 0
+        ? null
+        : together(
+            layout("note", said("screen.review-outside.absent")),
+            list(absent.map((role) => said(codeWord("case-document", role)))),
+          ),
+      undrawn.length === 0
+        ? null
+        : layout(
+            "note",
+            named(
+              "screen.review-outside.undrawn",
+              joined(
+                undrawn.map((one) => said(codeWord("case-drafts.evidence-part", one))),
+                ", ",
+              ),
+            ),
+          ),
+      removed.length === 0
+        ? null
+        : layout("note", named("screen.review-outside.removed", joined(removed.map(partCalled), ", "))),
     ),
   );
+}
 
 /** The findings of the draft, each with what it rests on. */
 const findingsOf = (facts: Some & Cited): ViewPart => {
@@ -167,15 +213,15 @@ const findingsOf = (facts: Some & Cited): ViewPart => {
     ...findings.map((one, at) => {
       const finding = told(one) as { readonly key: string; readonly role: "relied_on" } | null;
       const held = chainedOf(facts, finding?.key ?? null);
-      return finding === null || held === null
+      return finding === null
         ? together()
         : article({
             key: `finding-${at}`,
             over: { key: "screen.published.finding", values: { n: at + 1 } },
-            finds: plain(held.claim),
+            finds: held === null ? null : plain(held.claim),
             body: together(
               paragraph(strong(said(codeWord("case-document", finding.role)))),
-              layersOf(facts, held as never, finding.key, false),
+              held === null ? null : layersOf(facts, held as never, finding.key, false),
             ),
           });
     }),
@@ -189,7 +235,15 @@ const draftOf = (copy: CopyForReader["copy"], facts: Some & Cited): View =>
       "screen.review-outside.draft",
       together(
         paragraph(
-          strong(copy.words.title === null ? said("screen.review-outside.untitled") : called(copy.words.title)),
+          strong(
+            copy.words.title !== null
+              ? called(copy.words.title)
+              : said(
+                  copy.removed.includes("title")
+                    ? "screen.review-outside.title-removed"
+                    : "screen.review-outside.untitled",
+                ),
+          ),
           called(" · "),
           copy.edition === "first"
             ? said(codeWord("case-drafts", "first"))
@@ -217,6 +271,7 @@ const draftOf = (copy: CopyForReader["copy"], facts: Some & Cited): View =>
       ),
     ),
     findingsOf(facts),
+    beneathOf(facts, false),
     accountOf(facts),
     peopleOf(facts),
     timelineOf(facts),
@@ -227,6 +282,11 @@ const draftOf = (copy: CopyForReader["copy"], facts: Some & Cited): View =>
       ? null
       : section("screen.published.evidence", evidenceOf({ ...facts, materials: facts.materials }, false)),
     restOf(facts, false),
+    fold(
+      "all-fields",
+      "screen.review-outside.all-fields",
+      fieldsOf(Object.fromEntries(Object.entries(facts).filter(([, one]) => one != null))),
+    ),
   );
 
 function comment({ memory, remember, address }: Shown, { comments }: CopyForReader): View {

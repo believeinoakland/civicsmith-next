@@ -67,7 +67,5 @@ export const each = <T>(
     : given.map((one, at) => (isWithheld(one) ? withheldBy(one.by) : draw(one as T, at)));
 /** What may be told of a fact, for what turns on it: `null` where it is withheld. */
 export const told = <T>(given: T | Withholding): T | null => (isWithheld(given) ? null : (given as T));
-/** The words of a fact, or that they are withheld. */
-export const words = (given: string | Withholding, draw: (text: string) => View): ViewPart => seen(given, draw);
 /** Whether there is anything to draw: something withheld is. */
 export const any = (given: readonly unknown[] | Withholding): boolean => isWithheld(given) || given.length > 0;

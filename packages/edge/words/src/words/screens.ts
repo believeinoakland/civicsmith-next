@@ -5499,9 +5499,10 @@ export const SCREEN_WORDS = {
   "screen.published.bar": { en: "The project's bar:" },
   "screen.published.bar-none": { en: "The project has set no bar" },
   "screen.published.bar-unset": { en: "not set" },
+  "screen.published.beneath": { en: "A finding this case rests on" },
   "screen.published.by-order": { en: "by a court order" },
   "screen.published.calculations-whole": {
-    en: "Every input, step and result stands in the signed text at the end of this page.",
+    en: "Every input, step and result stands at the end of this page.",
   },
   "screen.published.case-file": { en: "Download the case file, part {n} of {all}" },
   "screen.published.case-file-coming": {
@@ -5563,7 +5564,9 @@ export const SCREEN_WORDS = {
   "screen.published.delivered": { en: "How it was delivered" },
   "screen.published.details": { en: "Details of this work" },
   "screen.published.divided": { en: "The question was divided" },
+  "screen.published.divided-other": { en: "Another part" },
   "screen.published.divided-others-not": { en: "Another part is not published." },
+  "screen.published.divided-parent": { en: "The question it came from" },
   "screen.published.divided-parent-not": { en: "The question it came from is not published." },
   "screen.published.divided-says": { en: "This finding answers one part of a question that the team divided." },
   "screen.published.domain-verified": { en: "verified as the team's own on" },
@@ -5593,6 +5596,7 @@ export const SCREEN_WORDS = {
     en: "It isn't stated what would overturn this finding. It was published without that by",
   },
   "screen.published.fell-due": { en: "Fell due" },
+  "screen.published.file-archive": { en: "Part {n} of its case file" },
   "screen.published.file-check": { en: "Check a file you hold" },
   "screen.published.file-check-means": {
     en: "Anyone can check whether a file they were given is one this case rests on, without asking the team.",
@@ -5605,6 +5609,9 @@ export const SCREEN_WORDS = {
   "screen.published.file-elsewhere": { en: "The team published this file, but not in this edition. It belongs to:" },
   "screen.published.file-go": { en: "Check it" },
   "screen.published.file-here": { en: "This edition holds it:" },
+  "screen.published.file-named-elsewhere": {
+    en: "The team names this file by its fingerprint, and doesn't carry it. It is named in:",
+  },
   "screen.published.file-named-here": { en: "This edition names this file by its fingerprint, and doesn't carry it." },
   "screen.published.file-not-published": {
     en: "The team has published no file with this fingerprint. Yours may be another copy, or no part of this case.",
@@ -5619,6 +5626,8 @@ export const SCREEN_WORDS = {
   "screen.published.file-unread": {
     en: "Your browser could not read that file, so nothing was checked. Choose it again, or paste its fingerprint.",
   },
+  "screen.published.file-seal": { en: "A weekly seal opened for this edition" },
+  "screen.published.file-was-here": { en: "This edition held this file." },
   "screen.published.filtered": {
     en: "This is a view you made. You asked for findings held at {capture} and linked at {connection}, or better.",
   },
@@ -5692,6 +5701,7 @@ export const SCREEN_WORDS = {
   "screen.published.not-carried": { en: "something in the team's record that the case doesn't carry" },
   "screen.published.office": { en: "The office" },
   "screen.published.open-file": { en: "Open the file" },
+  "screen.published.order-ended": { en: "This order has ended, in whole or in part. See" },
   "screen.published.origin": { en: "Where it was taken from" },
   "screen.published.overturn": { en: "What would overturn it" },
   "screen.published.owed-by": { en: "Owed by" },
@@ -5730,7 +5740,14 @@ export const SCREEN_WORDS = {
   "screen.published.read-testimony": {
     en: "Testimony is shown beside them where the finding rests on what a person told.",
   },
+  "screen.published.readers-more-untold": {
+    en: "because this edition can't say whose the other readings of it are",
+  },
   "screen.published.readers-none": { en: "Nobody but its author has said that they read this statement." },
+  "screen.published.readers-publisher": { en: "The member who published the case has read it too." },
+  "screen.published.readers-publisher-alone": {
+    en: "Nobody but its author and the member who published the case has said that they read this statement.",
+  },
   "screen.published.readers-untold": { en: "because this edition can't say whether anybody else read the statement" },
   "screen.published.receipts": { en: "The receipts it came in with, each by its fingerprint and day:" },
   "screen.published.recommendation": { en: "What the team recommends" },
@@ -5798,9 +5815,12 @@ export const SCREEN_WORDS = {
     en: "Something that doesn't come from this source supports a finding that rests on this.",
   },
   "screen.published.supported-apart-not": { en: "Nothing else in the findings that rest on this supports it." },
+  "screen.published.supported-apart-untold": {
+    en: "because part of what the findings rest on isn't shown, so whether anything else supports it can't be told here",
+  },
   "screen.published.text-digest": { en: "The fingerprint of the signed text" },
   "screen.published.text-in-part": {
-    en: "The whole text can't be shown, because a court order withholds part of it. Everything else it states stands above.",
+    en: "The whole text can't be shown, because a court order withholds part of it. Everything else it states follows, line by line, under the names its format gives.",
   },
   "screen.published.text-not-shown": { en: "The text of this edition is not shown." },
   "screen.published.theirs": { en: "Its signature and the keys on that team's own page show it to be theirs." },
@@ -5822,7 +5842,13 @@ export const SCREEN_WORDS = {
   "screen.published.vouched-not": {
     en: "No member says that they know who the source is, so nobody vouches for them.",
   },
+  "screen.published.vouched-untold": {
+    en: "because a court order withholds whether a member vouches for the source",
+  },
   "screen.published.vouchers": { en: "Who vouches for it" },
+  "screen.published.vouchers-untold": {
+    en: "because a court order withholds part of what could show who vouches for this copy",
+  },
   "screen.published.who-else-read": { en: "Who else read this statement" },
   "screen.published.whole": { en: "Back to the whole case" },
   "screen.published.whole-means": { en: "Shows every finding again." },
@@ -5832,13 +5858,17 @@ export const SCREEN_WORDS = {
   "screen.published.work-unconfirmed": { en: "What this team could not confirm" },
   "screen.published.writer-untold": { en: "because the record can't tell who wrote this statement" },
   "screen.published.written-by": { en: "Written by" },
+  "screen.review-outside.absent": {
+    en: "The team chose findings whose evidence is not in this copy. Of each, only this can be told:",
+  },
   "screen.review-outside.acknowledge": { en: "Say that you read it" },
   "screen.review-outside.acknowledged": { en: "The team has recorded that you read this." },
+  "screen.review-outside.all-fields": { en: "Everything the draft states, line by line" },
   "screen.review-outside.changed": { en: "Last changed" },
   "screen.review-outside.comment": { en: "Your comment" },
   "screen.review-outside.comment-field": { en: "What you would correct or add" },
   "screen.review-outside.comment-help": {
-    en: "Name the passage you mean. Say who you are if you want the team to know; you need not.",
+    en: "Name the passage you mean. The team sees it under the name on your invitation.",
   },
   "screen.review-outside.comment-needed": { en: "Write your comment first." },
   "screen.review-outside.comment-send": { en: "Send your comment" },
@@ -5858,6 +5888,7 @@ export const SCREEN_WORDS = {
     en: "The team says what its case leaves out, so that nobody takes the gap for something the case covers.",
   },
   "screen.review-outside.left-out-none": { en: "Nobody has written yet what the case leaves out." },
+  "screen.review-outside.left-out-removed": { en: "What the case leaves out was removed from this draft." },
   "screen.review-outside.missing": { en: "What is still missing" },
   "screen.review-outside.missing-more": { en: "Something else is missing that can't be told here." },
   "screen.review-outside.missing-none": { en: "Nothing that would keep it from being published." },
@@ -5870,10 +5901,13 @@ export const SCREEN_WORDS = {
   "screen.review-outside.note-needed": { en: "Write your note first." },
   "screen.review-outside.path": { en: "Review copy" },
   "screen.review-outside.purpose": { en: "A draft that this team asks you to read before it publishes." },
+  "screen.review-outside.removed": { en: "Removed from this draft" },
   "screen.review-outside.sent": { en: "The team has received it." },
   "screen.review-outside.sent-says": { en: "It counts once a member records it." },
   "screen.review-outside.title": { en: "A review copy" },
   "screen.review-outside.title-named": { en: "A review copy from {team}" },
+  "screen.review-outside.title-removed": { en: "A case whose title was removed" },
+  "screen.review-outside.undrawn": { en: "Could not be put together, so not shown here" },
   "screen.review-outside.until": { en: "Your link works through" },
   "screen.review-outside.until-ended": { en: "Your link works until the team ends it or publishes this edition." },
   "screen.review-outside.untitled": { en: "A case with no title yet" },

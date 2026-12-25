@@ -3,10 +3,11 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { CaseMoment, Credit } from "@civicsmith/slice-case-facts";
-import type { EntryRef, OrderRef } from "@civicsmith/slice-public-docket";
+import type { EditionStanding, EntryRef, OrderRef } from "@civicsmith/slice-public-docket";
 import type { MatterStake, TeamIdentity } from "@civicsmith/slice-public-read";
 import {
   called,
+  changed,
   day,
   fold,
   identifier,
@@ -26,7 +27,7 @@ import {
   type ViewPart,
   written,
 } from "@civicsmith/ui-shell";
-import { entryAddress } from "./addresses.ts";
+import { editionAddress, entryAddress } from "./addresses.ts";
 import { type Partly, seen, withheldBy } from "./facts.ts";
 
 export const space = called(" ");
@@ -83,6 +84,41 @@ export const shortly = (digest: string): View => identifier(`${digest.slice(0, 4
 export const deletedBy = (entry: EntryRef): View =>
   sentences(said("screen.published.deleted"), link(entryAddress(entry), said("screen.published.deleted-why")));
 
+/** What has become of an edition named elsewhere than on its own page, in a word for each, or nothing where it stands. */
+// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+export const stoodAs = ({ deletedBy: gone, withdrawn, withheld }: EditionStanding): ViewPart => {
+  const marks = [
+    gone === null ? null : changed(codeWord("publication", "deleted")),
+    withdrawn ? changed(codeWord("publication", "withdrawn")) : null,
+    withheld.length === 0 ? null : changed(codeWord("publication", "ordered")),
+  ].filter((one) => one !== null);
+  return marks.length === 0 ? null : line(...marks);
+};
+/** The same, and the newer edition where there is one. */
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
+export const standsAs = (
+  at: { readonly case: string; readonly edition: number },
+  standing: EditionStanding,
+): ViewPart => {
+  const { newest } = standing;
+  const newer =
+    newest === null || newest === at.edition
+      ? null
+      : sentences(
+          changed("screen.published.superseded"),
+          link(
+            editionAddress({ case: at.case, edition: newest }),
+            said({ key: "screen.published.edition", values: { edition: newest } }),
+          ),
+        );
+  const stood = stoodAs(standing);
+  return stood === null && newer === null ? null : line(stood, newer);
+};
+
+/** The order that withholds an edition's title, where a page gives none and the edition wasn't deleted. */
+export const titleOrder = ({ withheld }: EditionStanding): OrderRef | null =>
+  (withheld.find(({ at }) => at === "title") ?? withheld.find(({ at }) => at === null) ?? withheld[0])?.by ?? null;
+
 /** Something a page gives, or that an order withholds it, or that its edition was deleted. */
 export const given = <T>(
   value: T | { readonly withheld: OrderRef } | { readonly deleted: EntryRef },
@@ -121,17 +157,17 @@ export const identityOf = ({ team, domain }: TeamIdentity): View =>
 /** What the team has at stake: its own, and in this matter. */
 // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
-export const stakesOf = ({ stake }: TeamIdentity, matter: MatterStake): View => {
-  const declared = ({ says, since }: { readonly says: string; readonly since: string }): View =>
-    together(called(says), called(" "), said("screen.front.since"), called(" "), day(since.slice(0, 10)));
-  return list([
-    named("screen.published.stake-team", stake === null ? said("screen.published.stake-none") : declared(stake)),
-    named(
-      "screen.published.stake-matter",
-      typeof matter === "string" ? said(codeWord("public-read", matter)) : declared(matter),
-    ),
-  ]);
-};
+export const stakesOf = (identity: TeamIdentity, matter: MatterStake): View =>
+  list([teamStake(identity), matterStake(matter)]);
+const declared = ({ says, since }: { readonly says: string; readonly since: string }): View =>
+  together(called(says), called(" "), said("screen.front.since"), called(" "), day(since.slice(0, 10)));
+export const teamStake = ({ stake }: TeamIdentity): View =>
+  named("screen.published.stake-team", stake === null ? said("screen.published.stake-none") : declared(stake));
+export const matterStake = (matter: MatterStake): View =>
+  named(
+    "screen.published.stake-matter",
+    typeof matter === "string" ? said(codeWord("public-read", matter)) : declared(matter),
+  );
 
 /** What a screen has of something it asks for some addresses or some of the time only. */
 export const asked = <T>(reading: Reading<T | undefined> | undefined): Reading<T> =>

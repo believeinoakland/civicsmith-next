@@ -22,7 +22,6 @@ import {
   type View,
   type ViewPart,
   withIcon,
-  written,
 } from "@civicsmith/ui-shell";
 import { fileAt } from "./addresses.ts";
 import { any, each, isWithheld, type Partly, seen, told } from "./facts.ts";
@@ -39,44 +38,56 @@ type Shown = Exclude<Partly<Material>, Withholding>;
 type Documented = Exclude<Shown, { readonly is: "observation" }>;
 const isDocument = (held: Shown): held is Documented => held.is !== "observation";
 
-const vouchers = (held: Shown): readonly string[] =>
-  (told(held.attestations as readonly { by: string }[] | Withholding) ?? []).map((one) =>
-    isWithheld(one) ? "" : one.by,
-  );
+/** Who vouches for it, and whether an order withholds any of that, so that what isn't seen here can't be said to lack. */
+function vouchers({ attestations }: Shown): { readonly by: readonly string[]; readonly untold: boolean } {
+  const given = told(attestations as readonly Partly<{ by: string }>[] | Withholding);
+  return {
+    by: (given ?? []).flatMap((one) => (isWithheld(one) ? [] : [one.by as string])),
+    untold: given === null || given.some(isWithheld),
+  };
+}
+const vouchersUntold = (): View => undetermined(said("screen.published.vouchers-untold"));
 
 /** What is asked to vouch for a copy and is lacking: a timestamp of every document, and a public archive's copy of one
- *  that came from an address. */
+ *  that came from an address. `null` where nothing is seen to lack and an order withholds what could tell. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
-function lacking(held: Documented): readonly Phrase[] {
-  const by = vouchers(held);
+function lacking(held: Documented): readonly Phrase[] | null {
+  const { by, untold } = vouchers(held);
+  const [stamped, archived] = [by.includes("timestamp"), by.includes("archive")];
+  if (untold && !(stamped && (archived || held.origin === null))) return null;
+  if (stamped && !archived && isWithheld(held.origin)) return null;
   return [
-    ...(by.includes("timestamp") ? [] : (["screen.published.lacks-timestamp"] as const)),
-    ...(held.origin === null || by.includes("archive") ? [] : (["screen.published.lacks-archive"] as const)),
+    ...(stamped ? [] : (["screen.published.lacks-timestamp"] as const)),
+    ...(held.origin === null || isWithheld(held.origin) || archived
+      ? []
+      : (["screen.published.lacks-archive"] as const)),
   ];
 }
 
 /** A document's capture grade, and whether anybody but the team vouches for its copy. */
 // canon:jnt858 — A co-attested Grade B is sufficient to publish
-export const gradeOfCopy = (held: Documented): View =>
-  line(
+export const gradeOfCopy = (held: Documented): View => {
+  const lacks = lacking(held);
+  return line(
     seen(held.captureGrade, (letter) =>
       letter === null
         ? undetermined(said("screen.published.grade-untold"))
         : grade({ scale: "capture", letter: letter as "A" }),
     ),
-    isWithheld(held.attestations)
-      ? null
-      : lacking(held).length === 0
+    lacks === null
+      ? vouchersUntold()
+      : lacks.length === 0
         ? tag("screen.published.co-attested", { as: "good" })
         : tag("screen.published.self-attested", { as: "attention" }),
   );
+};
 
 /** Who relies on a document though its copy is self-attested only, and why. */
 const reliedOnAnyway = (held: Documented): ViewPart => {
-  const lacks = isWithheld(held.attestations) ? [] : lacking(held);
-  if (lacks.length === 0) return null;
+  const lacks = lacking(held);
+  if (lacks !== null && lacks.length === 0) return null;
   return together(
-    paragraph(joined(lacks.map(said), " ")),
+    paragraph(lacks === null ? vouchersUntold() : joined(lacks.map(said), " ")),
     seen(held.selfAttested as Partly<{ by: never; reason: string; at?: string; day?: string }> | null, (owner) =>
       owner === null
         ? null
@@ -89,18 +100,29 @@ const reliedOnAnyway = (held: Documented): ViewPart => {
   );
 };
 
-/** Whether anything that doesn't come from the source supports a finding that rests on their material. */
+/** Whether anything that doesn't come from the source supports a finding that rests on their material; `null` where
+ *  nothing is seen to, and part of what the findings rest on isn't shown. */
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
-function supportedApart({ chain }: Held, sha256: string | null): boolean {
-  return (told(chain ?? []) ?? []).some((finding) => {
-    const legs = told((told(finding) as { legs?: unknown } | null)?.legs ?? []) as readonly unknown[] | null;
-    return (legs ?? []).some((one) => {
-      const leg = one as { version?: { capture?: unknown }; facts?: { independentOf?: unknown } };
-      return (
-        leg.version?.capture === sha256 && Array.isArray(leg.facts?.independentOf) && leg.facts.independentOf.length > 0
-      );
-    });
-  });
+function supportedApart({ chain }: Held, sha256: string | null): boolean | null {
+  let untold = chain === null || isWithheld(chain) || sha256 === null;
+  /** What may be told of a part, noting where it may not. */
+  const seenOf = (part: unknown): Readonly<Record<string, unknown>> => {
+    untold ||= isWithheld(part);
+    return isWithheld(part) ? {} : ((part ?? {}) as Readonly<Record<string, unknown>>);
+  };
+  const partsOf = (part: unknown): readonly unknown[] => {
+    const held = seenOf(part);
+    return Array.isArray(held) ? held : [];
+  };
+  const supported = partsOf(chain).some((finding) =>
+    partsOf(seenOf(finding).legs).some((one) => {
+      const leg = seenOf(one);
+      const { capture } = seenOf(leg.version);
+      if (isWithheld(capture)) untold = true;
+      return capture === sha256 && sha256 !== null && partsOf(seenOf(leg.facts).independentOf).length > 0;
+    }),
+  );
+  return supported || (untold ? null : false);
 }
 
 /** Where material came from: from whom, as far as they may be named, and why. */
@@ -117,9 +139,11 @@ function sourceOf(facts: Held, held: Shown): ViewPart {
           "citation" in source ? plain(source.citation) : null,
         ),
       );
-    const vouched = (told(held.attestations as readonly Partly<{ knowsSource?: boolean }>[] | Withholding) ?? []).some(
-      (one) => !isWithheld(one) && one.knowsSource === true,
-    );
+    const given = told(held.attestations as readonly Partly<{ knowsSource?: boolean }>[] | Withholding);
+    const vouched = given?.some((one) => !isWithheld(one) && one.knowsSource === true) ?? false;
+    const vouchedUntold = given === null || given.some((one) => isWithheld(one) || isWithheld(one.knowsSource));
+    const apart = supportedApart(facts, told(held.sha256) as string | null);
+    const { by, untold } = vouchers(held);
     return together(
       // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
       fact("screen.published.source", strong(said("screen.published.unnamed")), called(". "), quoted(source.reason)),
@@ -132,13 +156,17 @@ function sourceOf(facts: Held, held: Shown): ViewPart {
               : said("screen.published.knows-unsafe"),
         ),
       ),
-      paragraph(said(vouched ? "screen.published.vouched" : "screen.published.vouched-not")),
       paragraph(
-        said(
-          supportedApart(facts, told(held.sha256) as string | null)
-            ? "screen.published.supported-apart"
-            : "screen.published.supported-apart-not",
-        ),
+        vouched
+          ? said("screen.published.vouched")
+          : vouchedUntold
+            ? undetermined(said("screen.published.vouched-untold"))
+            : said("screen.published.vouched-not"),
+      ),
+      paragraph(
+        apart === null
+          ? undetermined(said("screen.published.supported-apart-untold"))
+          : said(apart ? "screen.published.supported-apart" : "screen.published.supported-apart-not"),
       ),
       "genuine" in source
         ? seen(source.genuine, (shown) =>
@@ -163,7 +191,9 @@ function sourceOf(facts: Held, held: Shown): ViewPart {
       // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
       "earlierTimestamp" in held
         ? together(
-            vouchers(held).includes("timestamp") ? null : paragraph(said("screen.published.no-timestamp")),
+            by.includes("timestamp")
+              ? null
+              : paragraph(untold ? vouchersUntold() : said("screen.published.no-timestamp")),
             held.earlierTimestamp === "left_out" ? paragraph(said("screen.published.earlier-left-out")) : null,
           )
         : null,
@@ -188,12 +218,10 @@ const vouchedBy = ({ attestations }: Shown): View =>
         signed == null
           ? null
           : seen(signed, ({ statement, signature }) =>
-              isWithheld(statement) || isWithheld(signature)
-                ? null
-                : together(
-                    paragraph(written(statement as string)),
-                    toKeep({ text: signature as string, file: "account.sig", shown: false }),
-                  ),
+              together(
+                paragraph(quoted(statement)),
+                seen(signature, (text) => toKeep({ text: text as string, file: "account.sig", shown: false })),
+              ),
             ),
         "token" in one
           ? seen(one.token as Partly<string>, (token) => link(fileAt(token as string), said("screen.published.token")))

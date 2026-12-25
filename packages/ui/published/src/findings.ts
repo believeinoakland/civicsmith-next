@@ -30,9 +30,9 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { editionAddress } from "./addresses.ts";
-import { chainedOf, documentCalled, findingCalled, materialOf } from "./cites.ts";
+import { chainedOf, documentCalled, findingCalled, materialOf, numberOf } from "./cites.ts";
 import { gradeOfCopy } from "./evidence.ts";
-import { any, each, type Facts, type Partly, seen, told } from "./facts.ts";
+import { any, each, type Facts, isWithheld, type Partly, seen, told, withheldBy } from "./facts.ts";
 import {
   credited,
   given,
@@ -45,6 +45,7 @@ import {
   quoted,
   sentences,
   space,
+  standsAs,
   when,
   worldTime,
 } from "./parts.ts";
@@ -283,15 +284,63 @@ const independenceOf = ({ independence }: Beneath): ViewPart =>
     ),
   );
 
-/** Where its question was divided from another's: that this is one part, and whether the rest is published. */
+/** What published editions say of a question, `null` where it wasn't asked: a draft asks nothing of them. */
+export type PublishedOf = (question: string) => Reading<FindingPage> | null;
+
+/** A question by the finding that answers it: here, or in the newest published edition that has it, with its claim. */
+function answeredBy(facts: Held, question: string, publishedOf: PublishedOf): View {
+  const key = (told(facts.chain ?? []) ?? []).flatMap((one) => {
+    const held = told(one) as Beneath | null;
+    return held !== null && told(held.inquiry) === question ? [told(held.key) as string | null] : [];
+  })[0];
+  if (key != null) return together(findingCalled(facts, key));
+  const page = publishedOf(question);
+  const last = page?.is === "read" ? page.value.published.at(-1) : undefined;
+  return last === undefined
+    ? identifier(question)
+    : line(
+        given(last.claim, (claim) => written(claim)),
+        link(
+          editionAddress(last.in),
+          given(last.title, (title) => called(title)),
+        ),
+        said({ key: "screen.published.edition", values: { edition: last.in.edition } }),
+        standsAs(last.in, last.standing),
+      );
+}
+
+/** The questions a case's findings were divided from or beside, that no finding here answers. */
+export function dividedElsewhere(facts: Held): readonly string[] {
+  const chain = (told(facts.chain ?? []) ?? []).flatMap((one) => {
+    const held = told(one) as Beneath | null;
+    return held === null ? [] : [held];
+  });
+  const here = chain.map((one) => told(one.inquiry) as string | null);
+  const named = chain.flatMap(({ dividedFrom }) => {
+    const held = told(dividedFrom);
+    return held === null ? [] : [told(held.parent), ...(told(held.siblings) ?? []).map((one) => told(one))];
+  }) as readonly (string | null)[];
+  return [...new Set(named)].filter(
+    (one) => one !== null && one !== "not_published" && !here.includes(one),
+  ) as string[];
+}
+
+/** Where its question was divided from another's: that this is one part, and the rest, by name where it is published. */
 // canon:7xjzw9 — A published child names its parent and its siblings
-const dividedOf = ({ dividedFrom }: Beneath): ViewPart =>
+const dividedOf = (facts: Held, { dividedFrom }: Beneath, publishedOf: PublishedOf): ViewPart =>
   seen(dividedFrom, (held) =>
     held === null
       ? null
       : together(
           paragraph(said("screen.published.divided-says")),
-          held.parent === "not_published" ? layout("small", said("screen.published.divided-parent-not")) : null,
+          seen(held.parent, (parent) =>
+            parent === "not_published"
+              ? layout("small", said("screen.published.divided-parent-not"))
+              : paragraph(named("screen.published.divided-parent", answeredBy(facts, parent as string, publishedOf))),
+          ),
+          ...each(held.siblings, (one) =>
+            paragraph(named("screen.published.divided-other", answeredBy(facts, one as string, publishedOf))),
+          ),
           seen(held.othersNotPublished, (others) =>
             others === true ? layout("small", said("screen.published.divided-others-not")) : null,
           ),
@@ -299,7 +348,13 @@ const dividedOf = ({ dividedFrom }: Beneath): ViewPart =>
   );
 
 /** Everything beneath a finding, a layer for each. */
-export function layersOf(facts: Held, held: Beneath, key: string, printing: boolean): View {
+export function layersOf(
+  facts: Held,
+  held: Beneath,
+  key: string,
+  printing: boolean,
+  publishedOf: PublishedOf = () => null,
+): View {
   const at = (name: string): string => `${key}-${name}`;
   return together(
     againstOffice(held),
@@ -308,7 +363,9 @@ export function layersOf(facts: Held, held: Beneath, key: string, printing: bool
     any(held.grounds)
       ? layer(printing, at("grounds"), "screen.published.grounds", groundsOf(held), independenceOf(held))
       : null,
-    held.dividedFrom === null ? null : layer(printing, at("divided"), "screen.published.divided", dividedOf(held)),
+    held.dividedFrom === null
+      ? null
+      : layer(printing, at("divided"), "screen.published.divided", dividedOf(facts, held, publishedOf)),
     held.concludedUnder === "in_force"
       ? null
       : seen(held.concludedUnder, (under) =>
@@ -335,6 +392,30 @@ const groundsOf = ({ grounds }: Beneath): View =>
       ),
     ),
   );
+
+/** The findings the case's own rest on further down, which it reaches and doesn't put forward. */
+export function beneathOf(facts: Held, printing: boolean, publishedOf?: PublishedOf): ViewPart {
+  const { chain } = facts;
+  // Where all of them are withheld, each leg that rests on one says that it can't be shown.
+  if (chain === null || isWithheld(chain)) return null;
+  return chain
+    .map((one, at) => {
+      if (isWithheld(one)) return withheldBy(one.by);
+      const held = one as Beneath;
+      const key = told(held.key) as string | null;
+      if (numberOf(facts, key) !== null) return null;
+      return article({
+        key: `beneath-${at}`,
+        over: "screen.published.beneath",
+        finds: plain(held.claim),
+        body: together(
+          paragraph(quoted(held.question)),
+          layersOf(facts, held, `beneath-${key ?? at}`, printing, publishedOf),
+        ),
+      });
+    })
+    .filter((one) => one !== null);
+}
 
 /** The grades other published editions give the same finding, each under its own case, where any differ. */
 // canon:5ph26k — A case has no strength of its own
@@ -364,7 +445,8 @@ export function elsewhere(
               ),
               said({ key: "screen.published.edition", values: { edition: one.in.edition } }),
             ),
-            beneath: opens(one.opening),
+            // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+            beneath: together(standsAs(one.in, one.standing), opens(one.opening)),
           }),
         ),
       ),
@@ -379,9 +461,10 @@ export function findingOf(
   facts: Held,
   opening: FindingOpening,
   at: number,
-  published: Reading<FindingPage> | null,
+  publishedOf: PublishedOf,
   printing: boolean,
 ): View {
+  const published = isGiven(opening.question) ? publishedOf(opening.question) : null;
   const key = isGiven(opening.key) ? opening.key : null;
   const held = chainedOf(facts, key);
   return article({
@@ -391,7 +474,7 @@ export function findingOf(
     body: together(
       opens(opening),
       elsewhere(page, opening, published),
-      held === null ? null : layersOf(facts, held as Beneath, key ?? String(at), printing),
+      held === null ? null : layersOf(facts, held as Beneath, key ?? String(at), printing, publishedOf),
     ),
   });
 }
