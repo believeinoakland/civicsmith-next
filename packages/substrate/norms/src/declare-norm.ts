@@ -32,11 +32,13 @@ import {
   dayBand,
   isObject,
   keysAre,
+  memberReason,
   memberText,
   NAME_MAX,
   passage,
   passages,
   REASON_MAX,
+  searchText,
 } from "./shapes.ts";
 import { isMember, type NormsState, runIn } from "./state.ts";
 import { NORM } from "./tables.ts";
@@ -125,7 +127,7 @@ export function heldOf(value: unknown): Judged<C.Held> {
     const places: (string | CitedPassage)[] = [];
     for (const place of search.places) {
       if (typeof place === "string") {
-        const words = memberText(place, NAME_MAX);
+        const words = searchText(place);
         if (words === null) return textRefused("search_place", place, NAME_MAX);
         places.push(words);
       } else {
@@ -134,7 +136,7 @@ export function heldOf(value: unknown): Judged<C.Held> {
         places.push(read);
       }
     }
-    const request = search.request === null ? null : memberText(search.request, NAME_MAX);
+    const request = search.request === null ? null : searchText(search.request);
     if (search.request !== null && request === null) return textRefused("search_request", search.request, NAME_MAX);
     const answer = search.answer === null ? null : passage(search.answer);
     if (search.answer !== null && answer === null) return refuse("arguments_malformed");
@@ -397,7 +399,7 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
   const a = args.value;
   if (!isMember(ctx)) return refuse("not_a_member");
   const citation = memberText(a.citation, CITATION_MAX);
-  const reason = memberText(a.reason, REASON_MAX);
+  const reason = memberReason(a.reason);
   // The citation is the title of the norm's document, which holds one line.
   if (citation === null || LINE_BREAK.test(citation)) return textRefused("citation", a.citation, CITATION_MAX);
   if (reason === null) return textRefused("reason", a.reason, REASON_MAX);

@@ -593,7 +593,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/datasets",
     "substrate/entities",
     "substrate/money",
-    "substrate/norms",
     "substrate/obligations",
     "substrate/organisations",
     "substrate/ties",

@@ -6,13 +6,11 @@ import type { HeldDocument } from "@civicsmith/intake-review";
 import {
   act,
   called,
-  day,
   facts,
   field,
   fold,
   form,
   layout,
-  list,
   machineWork,
   moment,
   outward,
@@ -30,11 +28,11 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { pieceOpened, quoteOf } from "./citing.ts";
-import { labelsIn, subjectNamed } from "./naming.ts";
+import { pieceOpened } from "./citing.ts";
 import { OPS } from "./ops.ts";
-import { joined, line, type Placed, placeOf, space, turning, WHOLE_DOCUMENT } from "./parts.ts";
+import { joined, line, placeOf, space, turning, WHOLE_DOCUMENT } from "./parts.ts";
 import { type DocumentView, type Memory, type Reads, type Text, turnedIn, turner } from "./seen.ts";
+import { statedOf, statesFigures, whatIsRead } from "./stating.ts";
 
 // ---- reading it again ----
 
@@ -327,89 +325,15 @@ function typings(view: DocumentView): View | null {
 
 // ---- what was proposed ----
 
-type Proposed = Reads["proposals"]["items"][number];
-type Cell = Extract<Proposed["proposal"]["proposes"], { readonly of: "table" }>["cells"][number];
-/** Every cell of a proposed table, a line for each row, so that nobody takes up one they haven't seen. */
-const rowsOf = (cells: readonly Cell[]): readonly string[] => {
-  const rows = new Map<number, Cell[]>();
-  for (const cell of cells) rows.set(cell.row, [...(rows.get(cell.row) ?? []), cell]);
-  return [...rows]
-    .toSorted(([one], [other]) => one - other)
-    .map(([, all]) =>
-      all
-        .toSorted((one, other) => one.column - other.column)
-        .map(({ text }) => text)
-        .join(" | "),
-    );
-};
-
-type Datum = Extract<Proposed["proposal"]["proposes"], { readonly of: "data" }>["data"][number];
-/** What is said of figures the document holds, each with the words it rests on, or that the document doesn't say. */
-// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
-function datum(view: DocumentView, { part, measures, period, standing }: Datum): View {
-  const by = (quote: string, ...what: readonly View[]): View => line(together(...what), called(quoteOf(quote)));
-  const unsaid = said(codeWord("interpretation", "not_stated"));
-  const subjects = measures?.of.map((one) =>
-    "name" in one ? called(one.name) : subjectNamed(one.entity, labelsIn(view)),
-  );
-  return facts([
-    ...(part === null ? [] : [[codeWord("interpretation", "part"), placeOf(part as unknown as Placed)] as const]),
-    [
-      codeWord("interpretation", "measures"),
-      measures === null ? unsaid : by(measures.quote, called(measures.what), called(", "), joined(subjects ?? [])),
-    ],
-    [
-      codeWord("interpretation", "period"),
-      period === null
-        ? unsaid
-        : by(
-            period.quote,
-            said(codeWord("civil-time.period-unit", period.unit)),
-            called(": "),
-            day(period.start),
-            ...(period.start === period.end ? [] : [called(" – "), day(period.end)]),
-          ),
-    ],
-    [
-      codeWord("interpretation", "standing"),
-      standing === null ? unsaid : by(standing.quote, said(codeWord("calc.standing", standing.is))),
-    ],
-  ]);
-}
-
-/** What a proposal says of the document, all that taking it up would state. */
-function proposes(view: DocumentView, { proposal: { proposes: what } }: Proposed): View {
-  switch (what.of) {
-    case "names":
-      return list(
-        what.names.map(({ label, key, quote }) => line(called(label ?? key ?? quoteOf(quote)), called(quoteOf(quote)))),
-      );
-    case "data":
-      return list(what.data.map((one) => datum(view, one)));
-    case "table":
-      return together(
-        paragraph(said({ key: "screen.document.table-size", values: { rows: what.rows, columns: what.columns } })),
-        list(rowsOf(what.cells).map(called)),
-      );
-    case "cleaned":
-      return together(paragraph(said("screen.document.proposes-cleaned")), layout("passage", called(what.text)));
-    case "parts":
-      return together(
-        paragraph(said("screen.document.proposes-parts")),
-        list(what.parts.map(({ quote }) => called(quoteOf(quote)))),
-      );
-  }
-}
-
 /** Every reading of it that was proposed and nobody has decided on. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 function proposals(view: DocumentView): View {
-  return state(view.readings.proposals, ({ items, next }) => {
+  return state(view.readings.proposals, ({ items, next, called: named }) => {
     const turned = turnedIn(view.memory, "proposals");
     if (items.length === 0 && turned.length === 0) return together();
     const each = items.map((one) => {
       const body = [
-        proposes(view, one),
+        whatIsRead(one.proposal.proposes, named),
         layout(
           "acts",
           act(OPS.acceptReading, {
@@ -448,5 +372,7 @@ export function mending(view: DocumentView, { document, capture }: HeldDocument,
       ? []
       : [again(view, document), transcribed(view, document), typing(view, document, text), typings(view)]),
     proposals(view),
+    statedOf(view),
+    capture === null ? null : statesFigures(view, document, text),
   );
 }

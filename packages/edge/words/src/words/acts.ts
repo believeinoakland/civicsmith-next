@@ -34,6 +34,10 @@ export const ACTS = {
   classify_link: ["Say what this link is", "Your word stands in place of the program's."],
   corroborate_copy: ["Say that the two match", "Your word that the posted copy is the same is recorded."],
   declare_origin: ["Say what kind of copy this is", "Your word is recorded with its date. Earlier ones are kept."],
+  give_reason_brought_in: [
+    "Say why it was brought in",
+    "Your reason stays with the document. Whoever reads the document reads it. Earlier reasons are kept.",
+  ],
   file_on_its_own: [
     "File this part by itself",
     "This part becomes a document of its own, which can be cited by itself.",
