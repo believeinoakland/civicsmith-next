@@ -73,7 +73,7 @@ No package has code or a contract that imports `slice/assistant`. No cycle, by s
 
 `slice/answer-check`, `slice/run-kinds`, `slice/run-web`, `slice/assistant`, after `slice/plan-replies`. The check needs nothing but `slice/guides` and a type of `slice/project-journal`, so it can be written at any time after that, and the kinds beside it. In how many pull requests, and by which worlds of tests: [`six-assistant-contracts.md`](../port/owed/six-assistant-contracts.md), "Owes".
 
-**For Bob:** he is told of the cut in the viewer. No answer, refusal or screen changes by it.
+**For Bob:** he is asked of the cut in the viewer (`qvh9kvwwa`). No answer, refusal or screen changes by it.
 
 ---
 
