@@ -53,6 +53,7 @@ import {
   type Reviewing,
   registerContested,
   registerWatchedReader,
+  reviewLocked,
   startReview,
 } from "@civicsmith/intake-review";
 import {
@@ -1082,14 +1083,15 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       locks: partLocks(randomness),
     }),
   );
-  // What a part holds is put back in this order, so that each finds what it rests on; the last two rest on nothing
-  // locked.
+  // What a part holds is put back in this order, so that each finds what it rests on; the last three rest on
+  // nothing locked.
   // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
   for (const owner of [
     inboxLocked(inbox),
     sourcesLocked(sources),
     peopleLocked(people),
     captureLocked(capturing),
+    reviewLocked(reviewing),
     provenanceLocked(provenance),
   ])
     kept(registerLockedOwner(parts, owner));

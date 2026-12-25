@@ -23,10 +23,12 @@ import {
   readDetail,
   recordConsent,
   recordGiver,
+  recordShownGenuine,
   recordWithdrawal,
   sameGiver,
   sayKnowsSource,
   settleConsent,
+  shownGenuineStated,
   source,
   sourcesLocked,
   withdrawalsWaiting,
@@ -589,5 +591,85 @@ export const Cases = casesObject({
     });
     assert.deepEqual([await of(memo), await of(list)], ["stands", "stands"]);
     assert.deepEqual(withdrawalsWaiting(back.sources, [id(memo), id(list)]), []);
+  },
+
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "the words that show a document genuine come back to whoever sees it, cut as here, and not once it is gone": async (
+    state,
+    env,
+  ) => {
+    const PAGE = "https://people.example.com/search/rosa-diaz-41";
+    const CUT = "https://people.example.com/search/rosa";
+    const w = await world(state, env);
+    const page = await w.fetched("ann", PAGE, "Rosa Diaz, 41");
+    const [memo, letter, slip, list] = [
+      await w.bring("ann", "a memo"),
+      await w.bring("ann", "a letter", { limitedTo: [TIPS] }),
+      await w.bring("ann", "a slip"),
+      await w.bring("ann", "a list"),
+    ];
+    const shown = { by: "public_copy", who: PAGE, how: "it reads the same" } as const;
+    for (const document of [memo, letter, slip, list])
+      await w.done("ann", recordShownGenuine, { document, shown, reason: `I compared the ${document}` });
+    await w.done("ann", recordShownGenuine, { document: memo, shown: null, reason: "It was another" });
+    await w.done("ann", recordShownGenuine, { document: memo, shown, reason: PAGE });
+
+    const offered = sourcesLocked(w.sources);
+    const remove = (from: World, document: string) =>
+      from.done("ann", expungeDocument, { document, ground: { ground: "unlawful_to_hold" }, reason: "found" });
+    await w.settle();
+    const counted = offered.expungings();
+    await remove(w, list);
+    assert.equal(offered.expungings(), counted + 1, "from the moment it is gone");
+    const [ann, cy] = [await w.part("ann"), await w.part("cy")];
+    const wordsIn = ({ sources }: typeof ann) =>
+      sources.filter(({ table }) => table === "genuine_words").map(({ row }) => row.document);
+    assert.deepEqual(wordsIn(ann).sort(), [memo, memo, memo, letter, slip].sort());
+    assert.deepEqual(wordsIn(cy).sort(), [memo, memo, memo, slip].sort());
+    await w.settle();
+    assert.equal(offered.expungings(), counted + 1, "and as what was said of it is removed");
+
+    const back = await moved(w);
+    const told = async (who: CallerName, document: string) =>
+      (await back.done(who, shownGenuineStated, { document, ...ALL })).items.map((one) => [one.shown, one.reason]);
+    const closed = { by: "public_copy", who: null, how: null };
+    assert.deepEqual(await told("cy", memo), [
+      [closed, null],
+      [null, null],
+      [closed, null],
+    ]);
+    const [arrival] = arrivalsOf(back.capturing, id(page));
+    const marked = { document: page, arrived: arrival?.at ?? at(0), service: "Lookup", keep: CUT };
+    await back.done("ann", markPaidResult, marked);
+    // Gone, though what was said of it is still to be removed.
+    await back.settle();
+    await remove(back, slip);
+    const { next } = attributionsChanged(back.sources, null, 200);
+    assert.equal(back.opens(cy), 0);
+    const cut = { ...shown, who: CUT };
+    const open = [
+      [cut, CUT],
+      [null, "It was another"],
+      [cut, `I compared the ${memo}`],
+    ];
+    assert.deepEqual(await told("cy", memo), open);
+    assert.deepEqual(await told("ann", letter), [[closed, null]]);
+    assert.deepEqual((await back.attribution(memo)).genuine, { shown: cut, by: "ann" });
+    const changed = attributionsChanged(back.sources, next, 200).changed.map(({ document }) => document);
+    assert.deepEqual(changed, [memo]);
+    for (const _ of ["once", "again"]) {
+      assert.equal(back.opens(ann), 0);
+      assert.deepEqual(await told("cy", memo), open);
+      assert.deepEqual(await told("bo", letter), [[cut, `I compared the ${letter}`]]);
+      assert.deepEqual(
+        [`I compared the ${slip}`, `I compared the ${list}`, PAGE].map((one) => kept(back).includes(one)),
+        [false, false, false],
+      );
+    }
+    await back.settle();
+    assert.equal(back.opens(ann), 0);
+    assert.equal(kept(back).includes(`I compared the ${slip}`), false);
   },
 });
