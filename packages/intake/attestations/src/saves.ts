@@ -9,11 +9,12 @@
 // | `owed`    | the consumer is to ask                                   | a copy comes: `held`; the last try fails:       |
 // |           |                                                          | `left`; the setting that alone asked is turned  |
 // |           |                                                          | off: `left`, with `ended`; its address is cut   |
-// |           |                                                          | back: the row goes                              |
+// |           |                                                          | back: `left`                                    |
 // | `held`    | the document has a copy, of this address or another      | the copy goes with an address cut back: `owed`; |
 // |           |                                                          | the setting is turned off: `left`, with `ended` |
 // | `left`    | nobody is to ask by itself: the last try failed, the     | a copy comes: `held`, unless `ended`; a         |
-// |           | setting ended it, or only a member's own act asked       | member's asking finds the archive paced: `owed` |
+// |           | setting ended it, its address was cut back, or only a    | member's asking finds the archive paced: `owed` |
+// |           | member's own act asked                                   |                                                 |
 import { type ArchiveSaveChoice, type PublicAddress, readPublicAddress } from "@civicsmith/intake-fetch";
 import type { Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { Receipt } from "@civicsmith/kernel-provenance";
@@ -39,6 +40,8 @@ export type Save = {
   readonly due: number;
   readonly tries: number;
   readonly ended: Instant | null;
+  /** When an act last asked for it, or `null`. */
+  readonly askedAt: number | null;
 };
 
 /** The address a public archive may be asked to save for an arrival: one fetched openly from the source itself, and
@@ -113,12 +116,13 @@ export function savesOf(state: AttestationsState, capture: Sha256Hex, receipts: 
         due: Number(row.due),
         tries: Number(row.tries),
         ended: row.ended === null || row.ended === undefined ? null : (String(row.ended) as Instant),
+        askedAt: row.asked_at === null || row.asked_at === undefined ? null : Number(row.asked_at),
       },
     ];
   });
 }
 
-/** Whether a save is owed that can still be asked for: one whose address was cut back waits only to be dropped. */
+/** Whether a save is owed that can still be asked for: one whose address was cut back waits only to be left. */
 export const isOwed = ({ state, address }: Save): boolean => state === "owed" && address !== null;
 
 /** Whether a member, or the team's setting as it is now, asks for an arrival's save. */
@@ -127,8 +131,9 @@ export const isOwed = ({ state, address }: Save): boolean => state === "owed" &&
 export const isChosen = (state: AttestationsState, { because }: Save): boolean =>
   because === "asked" || (because === "setting" && archiveSavingNow(state).on);
 
-/** Why no archive save is asked, by every arrival the caller may see, or `null`, as while one is owed or held or was
- *  left after its last try; and, where the team's setting ended one, when. */
+/** Why no archive save is asked, by every arrival the caller may see, or `null`, as while one is owed or held, or where
+ *  one asked for was left after its last try or had its address cut back; and, where the team's setting ended one and
+ *  none asked for since was left so, when. */
 export function whyNoSave(
   receipts: readonly Receipt[],
   saves: readonly Save[],
@@ -139,9 +144,12 @@ export function whyNoSave(
   if (!receipts.some((receipt) => savable(receipt) !== null)) return why(unsavable(receipts));
   const ended = saves.flatMap((save) => save.ended ?? []).sort();
   const last = ended.at(-1);
-  if (last !== undefined) return { noArchiveSave: "team_turned_off", archiveSaveEnded: last };
+  const isSince = ({ address, state, ended: its, askedAt }: Save, instant: Instant): boolean =>
+    address !== null && state === "left" && its === null && askedAt !== null && askedAt >= Date.parse(instant);
+  if (last !== undefined && !saves.some((save) => isSince(save, last)))
+    return { noArchiveSave: "team_turned_off", archiveSaveEnded: last };
   const answered = (because: Answered) => saves.some((save) => save.because === because);
-  if (saves.some(({ address, state }) => address !== null && state !== "unasked")) return why(null);
+  if (saves.some(({ state }) => state !== "unasked")) return why(null);
   if (answered("setting_off")) return why("team_off");
   return why(answered("declined") ? "declined" : null);
 }
@@ -168,7 +176,7 @@ export function answerSave(
     : undefined;
   runIn(
     tx,
-    sql`INSERT INTO ${WANTED} (capture, kind, document, arrival, because, asked, state, since, due, tries, ended) VALUES (${capture}, 'archive_save', ${document}, ${last.arrival}, ${because}, 'at_capture', CASE WHEN ${asks ? 1 : 0} = 0 THEN 'unasked' WHEN EXISTS (SELECT 1 FROM ${ATTESTATION} WHERE capture = ${capture} AND document = ${document} AND copy IS NOT NULL) THEN 'held' ELSE 'owed' END, ${waiting?.since ?? now}, ${waiting?.due ?? now}, ${waiting?.tries ?? 0}, NULL) ON CONFLICT (capture, kind, document, arrival) DO UPDATE SET because = excluded.because, asked = excluded.asked, state = excluded.state, since = excluded.since, due = excluded.due, tries = excluded.tries, ended = NULL`,
+    sql`INSERT INTO ${WANTED} (capture, kind, document, arrival, because, asked, state, since, due, tries, ended, asked_at) VALUES (${capture}, 'archive_save', ${document}, ${last.arrival}, ${because}, 'at_capture', CASE WHEN ${asks ? 1 : 0} = 0 THEN 'unasked' WHEN EXISTS (SELECT 1 FROM ${ATTESTATION} WHERE capture = ${capture} AND document = ${document} AND copy IS NOT NULL) THEN 'held' ELSE 'owed' END, ${waiting?.since ?? now}, ${waiting?.due ?? now}, ${waiting?.tries ?? 0}, NULL, ${asks ? now : null}) ON CONFLICT (capture, kind, document, arrival) DO UPDATE SET because = excluded.because, asked = excluded.asked, state = excluded.state, since = excluded.since, due = excluded.due, tries = excluded.tries, ended = NULL, asked_at = excluded.asked_at`,
   );
 }
 
@@ -186,12 +194,14 @@ export function askedByMember(
       if (savable(receipt) === address)
         runIn(
           tx,
-          sql`INSERT INTO ${WANTED} (capture, kind, document, arrival, because, asked, state, since, due, tries, ended) VALUES (${capture}, 'archive_save', ${receipt.document}, ${arrival}, 'asked', 'later', 'left', ${state.now()}, 0, 0, NULL) ON CONFLICT (capture, kind, document, arrival) DO UPDATE SET because = 'asked', state = CASE WHEN state = 'unasked' THEN 'left' ELSE state END, ended = NULL`,
+          sql`INSERT INTO ${WANTED} (capture, kind, document, arrival, because, asked, state, since, due, tries, ended, asked_at) VALUES (${capture}, 'archive_save', ${receipt.document}, ${arrival}, 'asked', 'later', 'left', ${state.now()}, 0, 0, NULL, ${state.now()}) ON CONFLICT (capture, kind, document, arrival) DO UPDATE SET because = 'asked', asked = CASE WHEN state = 'unasked' OR ended IS NOT NULL THEN 'later' ELSE asked END, state = CASE WHEN state = 'unasked' THEN 'left' ELSE state END, ended = NULL, asked_at = excluded.asked_at`,
         );
   });
 }
 
-/** Owes, from the instant given, the saves a member's asking found the archive paced for. */
+/** Owes, from the instant given, the saves a member's asking found the archive paced for, as they were read before it.
+ *  One that the team's setting ended while the archive was asked stays ended. */
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 export function oweSavesPaced(
   state: AttestationsState,
@@ -201,10 +211,10 @@ export function oweSavesPaced(
   by: Actor,
 ): void {
   state.write(by, (tx) => {
-    for (const { document, arrival } of saves)
+    for (const { document, arrival, ended } of saves)
       runIn(
         tx,
-        sql`UPDATE ${WANTED} SET asked = CASE WHEN state = 'owed' THEN asked ELSE 'later' END, since = CASE WHEN state = 'owed' THEN since ELSE ${state.now()} END, tries = CASE WHEN state = 'owed' THEN tries ELSE 0 END, due = ${due}, state = 'owed', ended = NULL WHERE capture = ${capture} AND kind = 'archive_save' AND document = ${document} AND arrival = ${arrival} AND state <> 'held'`,
+        sql`UPDATE ${WANTED} SET asked = CASE WHEN state = 'owed' THEN asked ELSE 'later' END, since = CASE WHEN state = 'owed' THEN since ELSE ${state.now()} END, tries = CASE WHEN state = 'owed' THEN tries ELSE 0 END, due = ${due}, state = 'owed', ended = NULL, asked_at = ${state.now()} WHERE capture = ${capture} AND kind = 'archive_save' AND document = ${document} AND arrival = ${arrival} AND state <> 'held' AND ended IS ${ended} AND (because <> 'setting' OR ${archiveSavingNow(state).on ? 1 : 0} = 1)`,
       );
   });
 }
@@ -217,8 +227,15 @@ export function savesHeld(tx: Transaction, capture: Sha256Hex, document: string)
   );
 }
 
+/** Leaves the save of an arrival whose address was cut back: it can't be made, and that its act asked is still told. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const leaveCut = (state: AttestationsState, capture: Sha256Hex, { document, arrival }: Save): void =>
+  state.put(
+    sql`UPDATE ${WANTED} SET state = 'left' WHERE capture = ${capture} AND kind = 'archive_save' AND document = ${document} AND arrival = ${arrival} AND state = 'owed'`,
+  );
+
 /** Owes again each save that a document's copy had spared, where the last copy went with an address cut back; the
- *  consumer drops that of the address itself. */
+ *  consumer leaves that of the address itself. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export function savesUnheld(state: AttestationsState, tx: Transaction, capture: string, document: string): void {
   runIn(

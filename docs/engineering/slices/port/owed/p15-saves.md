@@ -4,4 +4,8 @@ No contract item has changed, so nobody must act. Two flaws of `intake/attestati
 
 ## Met
 
-- `intake/attestations`: what an act answered of an archive save is kept for its arrival, in `wanted`, with the table of its states in `src/saves.ts`. The table `unsaved` is gone.
+- `intake/attestations`: what an act answered of an archive save is kept for its arrival, in `wanted`, with the table of its states in `src/saves.ts`. The table `unsaved` is gone. A save declined at its act and asked for by a member since is recorded as asked for later. One the setting ends while a retry is asking stays ended. A later act's asking that failed is told in place of what the setting ended before it. An arrival that asked for a save and had its address cut back keeps its row, so that another's `declined` or `team_off` is not told as every act's.
+
+## Must act
+
+`none`

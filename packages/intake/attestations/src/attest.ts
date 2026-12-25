@@ -59,6 +59,7 @@ import {
   askedByMember,
   isChosen,
   isOwed,
+  leaveCut,
   oweSavesPaced,
   savable,
   savesHeld,
@@ -772,9 +773,13 @@ async function work(state: AttestationsState, ctx: CallContext, row: Row): Promi
   }
   const saves = () => savesOf(state, capture, receipts());
   const own = saves().find(({ arrival }) => arrival === row.arrival);
-  if (own === undefined || own.address === null) {
-    // Its arrival is gone from the record, or its address was cut back.
+  if (own === undefined) {
+    // Its arrival is gone from the record.
     drop();
+    return true;
+  }
+  if (own.address === null) {
+    leaveCut(state, capture, own);
     return true;
   }
   if (own.state === "owed" && !isChosen(state, own)) {
