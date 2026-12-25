@@ -14,11 +14,12 @@
 //                                       is named that none of the pair that ended was made for, or none has ended
 //      standing           -> taken      `answerSuggestion`; one more is counted as `taken` in `ANSWERED`
 //      standing           -> dismissed  `answerSuggestion`; one more is counted as `dismissed`
-//      standing           -> the same   another of the pair is answered, and this one names nothing more; not counted
+//      standing           -> the same   another of the pair is answered, and nothing this one names is new beside
+//                                       that and those that ended before; not counted
 //      any                -> gone       the document is expunged; what was counted stays
 //    A run is answered the one it has standing for the pair, and never another run's, by `run`. Otherwise, with nothing
-//    new named, the latest that ended governs, whoever made it: a taken one is answered, a dismissed one refuses. Of
-//    several standing for a pair, one that names nothing an earlier one doesn't is left out of the list.
+//    new named, the latest that ended governs, by `ended`, whoever made it: a taken one is answered, a dismissed one
+//    refuses. Of several standing for a pair, one that names nothing an earlier one doesn't is left out of the list.
 //
 // 3. What is made of a document (`making.ts`, `derive.ts`), in `MAKING.state`. The feed `documentsDue` of
 //    `intake/capture` says what is due; reading it only moves rows to `due`, in the transaction that keeps its position.

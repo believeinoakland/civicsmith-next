@@ -973,9 +973,9 @@ export const heldSuggestions: Op<
 export type SuggestionUnknown = "suggestion_unknown";
 
 /** Takes a suggestion and whether the member took it up or dismisses it, and ends it for everyone who works the
- *  question, with any other standing for that document and question that names nothing more. Linking the document is
- *  the member's own act, elsewhere. How many were taken up and dismissed is kept, by no name. Admitted to a member's
- *  session. */
+ *  question, with any other standing for that document and question that names nothing beyond what those ended name.
+ *  Linking the document is the member's own act, elsewhere. How many were taken up and dismissed is kept, by no name.
+ *  Admitted to a member's session. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 export const answerSuggestion: Op<
   { readonly suggestion: string; readonly taken: boolean },

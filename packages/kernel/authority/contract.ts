@@ -1324,7 +1324,9 @@ export type StakeCopiedRegistered = "stake_copied_registered";
  *  made between the two. It asks for a stake alone, and not for the other words it takes, once it has judged that the
  *  stake may go. One that refuses before stops the whole with its code, and nothing is removed here; one that refuses
  *  after has its code answered, the stake being gone. The same act given again goes on from wherever it stopped: for a
- *  stake already gone it asks each again, and then answers that nothing is left to expunge. */
+ *  stake already gone it asks each again, and then answers that nothing is left to expunge. A package registered judges
+ *  by `StakeReader`, in the transaction that makes a copy, that the stake it copies is still the one declared: a copy
+ *  of one already expunged, made after the last asking, would never be emptied. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export const registerStakeCopied: (

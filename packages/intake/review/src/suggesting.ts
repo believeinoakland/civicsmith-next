@@ -2,7 +2,7 @@
 import { documentsBrought, type InformationId, WORDS_MAX } from "@civicsmith/intake-capture";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { addressIn, factsOf, isSeen, isSession, runIn, State } from "./state.ts";
 import { ANSWERED, SUGGESTION, UNWANTED } from "./tables.ts";
@@ -16,11 +16,17 @@ const suggestionOf = (row: Row): C.HeldSuggestion => ({
   at: String(row.at) as C.HeldSuggestion["at"],
 });
 const namedBy = (row: Row): readonly string[] => JSON.parse(String(row.connects)) as string[];
-/** Whether a suggestion of a pair names nothing that another of that pair doesn't. */
-const addsNothing = (row: Row, to: Row): boolean => {
-  const named = new Set(namedBy(to));
-  return namedBy(row).every((one) => named.has(one));
+/** Whether what is named is all named by some suggestions of the same pair. */
+const isNamed = (names: readonly string[], by: readonly Row[]): boolean => {
+  const named = new Set(by.flatMap(namedBy));
+  return names.every((one) => named.has(one));
 };
+/** The suggestions of a pair, the latest that ended first among those that did. */
+const ofPair = (tx: Transaction, question: string, document: string): readonly Row[] =>
+  runIn(
+    tx,
+    sql`SELECT * FROM ${SUGGESTION} WHERE question = ${question} AND document = ${document} ORDER BY coalesce(ended, 0) DESC, n DESC`,
+  );
 /** Whether the call may be told of a question, which `intake/capture` answers as it does of what a capture was for. */
 const isQuestionSeen = (state: State, ctx: CallContext, question: string): boolean =>
   documentsBrought(state.given.captureHold, ctx, { question }, null, null, 1).ok;
@@ -41,17 +47,13 @@ export async function suggestRun(state: State, ctx: CallContext, args: Asked) {
     const connects = [...new Set(args.connects.map((one) => one.trim()))];
     const isKept = (words: string) => isWords(words, WORDS_MAX) && addressIn(state, ctx, document, words) !== "cut";
     if (![reason, ...connects].every(isKept)) return refuse("words_malformed");
-    const before = runIn(
-      tx,
-      sql`SELECT * FROM ${SUGGESTION} WHERE question = ${question} AND document = ${document} ORDER BY n DESC`,
-    );
+    const before = ofPair(tx, question, document);
     const run = ctx.run?.id ?? ctx.caller;
     const own = before.find((one) => one.state === "standing" && one.run === run);
     if (own !== undefined) return accept(suggestionOf(own));
     const ended = before.filter((one) => one.state !== "standing");
-    const named = new Set(ended.flatMap(namedBy));
     const [latest] = ended;
-    if (latest !== undefined && connects.every((one) => named.has(one)))
+    if (latest !== undefined && isNamed(connects, ended))
       return latest.state === "taken" ? accept(suggestionOf(latest)) : refuse("suggestion_dismissed");
     const drawn = new Uint8Array(32);
     state.given.randomness.fill(drawn);
@@ -71,7 +73,9 @@ export async function suggestionsRun(state: State, ctx: CallContext, args: { rea
   if (unwanted !== undefined) return accept([]);
   const standing = state
     .rows(sql`SELECT * FROM ${SUGGESTION} WHERE question = ${args.question} AND state = 'standing' ORDER BY n`)
-    .filter((row, at, all) => !all.slice(0, at).some((one) => one.document === row.document && addsNothing(row, one)))
+    .filter(
+      (row, at, all) => !all.slice(0, at).some((one) => one.document === row.document && isNamed(namedBy(row), [one])),
+    )
     .map(suggestionOf);
   // One whose document a member has released since suggests nothing that is still held.
   const facts = factsOf(
@@ -99,13 +103,19 @@ export async function answerRun(
     )
       return refuse("suggestion_unknown");
     const how = args.taken ? "taken" : "dismissed";
-    // Another run's that names nothing more was left out of the list for this one, and would come up in its place.
-    const alike = runIn(
-      tx,
-      sql`SELECT * FROM ${SUGGESTION} WHERE question = ${row.question ?? null} AND document = ${row.document ?? null} AND state = 'standing'`,
-    ).filter((one) => addsNothing(one, row));
-    for (const one of alike)
-      runIn(tx, sql`UPDATE ${SUGGESTION} SET state = ${how} WHERE suggestion = ${one.suggestion ?? null}`);
+    // Another run's that names nothing beyond what members have answered is nothing new to them, and ends with this
+    // one: before it, so that this is the latest that ended.
+    const pair = ofPair(tx, String(row.question), String(row.document));
+    const others = pair.filter((one) => one.state === "standing" && one.suggestion !== row.suggestion);
+    const answered = [row, ...pair.filter((one) => one.state !== "standing")];
+    let ended = Math.max(...pair.map((one) => Number(one.ended ?? 0)));
+    for (const one of [...others.filter((other) => isNamed(namedBy(other), answered)), row]) {
+      ended += 1;
+      runIn(
+        tx,
+        sql`UPDATE ${SUGGESTION} SET state = ${how}, ended = ${ended} WHERE suggestion = ${one.suggestion ?? null}`,
+      );
+    }
     runIn(
       tx,
       sql`INSERT INTO ${ANSWERED} (how, many) VALUES (${how}, 1) ON CONFLICT (how) DO UPDATE SET many = many + 1`,

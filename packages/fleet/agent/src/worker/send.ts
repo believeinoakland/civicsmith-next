@@ -83,10 +83,14 @@ export type ToSend = {
   readonly turns: readonly Turn[];
   /** The steady name of the run's conversation, for a provider that asks for one. */
   readonly conversation: string;
+  /** When all that its leave was given for is to be over: what is still under way then is ended. */
+  readonly until: number;
 };
 type Request = Extract<Outgoing, { readonly by: "request" }>;
 
 const CALL_MS = CALL_MINUTES * 60_000;
+/** How long after a leave all that it was given for is over: the statement, the call, and any waiting for a sign-in. */
+export const LEAVE_MS = 2 * CALL_MS;
 const ANSWER_MOST_BYTES = 32 * 1024 * 1024;
 
 /** Names the secret a store is to add to the call it is given. */
@@ -194,9 +198,15 @@ const meteredBy = (use: AnswerUse | null): Partial<Answered["metered"]> =>
 export function sender(deps: SendDeps) {
   const { ai: platform, gateway, keyholder, programs, accounts, now, limit } = deps;
 
+  /** The signal that a call has lasted as long as it may, by itself or by its leave; `null` where no time is left it. */
+  const overFor = ({ until }: ToSend): AbortSignal | null => {
+    const left = Math.min(CALL_MS, until - now());
+    return left > 0 ? limit(left) : null;
+  };
+
   /** Has a request answered, and reads the answer. */
   async function answered(
-    { adapter, turns }: ToSend,
+    call: ToSend,
     charged: Sent["charged"],
     ask: (signal: AbortSignal) => Promise<{
       readonly status: number;
@@ -204,10 +214,12 @@ export function sender(deps: SendDeps) {
       readonly response: Response;
     }>,
   ): Promise<Sent> {
+    const { adapter, turns } = call;
+    const over = overFor(call);
+    if (over === null) return unsent("down");
     // Known from the answer's head on, and of use even where the rest never comes.
     let log: string | null = null;
     const sent = (got: Sent["got"]): Sent => ({ got, reached: true, charged, log });
-    const over = limit(CALL_MS);
     try {
       const {
         status,
@@ -321,11 +333,12 @@ export function sender(deps: SendDeps) {
   }
 
   async function byProgram(
-    { adapter }: ToSend,
+    call: ToSend,
     { signIn }: Extract<Presents, { readonly by: "program" }>,
     { ask }: Extract<Outgoing, { readonly by: "program" }>,
   ): Promise<Sent | Busy> {
-    const over = limit(CALL_MS);
+    const over = overFor(call);
+    if (over === null) return unsent("down");
     const sent = (got: Sent["got"], use: AnswerUse | null = null): Sent => ({
       got,
       reached: true,
@@ -355,7 +368,7 @@ export function sender(deps: SendDeps) {
     for await (const event of until(begun.events, over)) {
       if (event.kind === "text") pieces.push(event.text);
       else if (event.kind === "done") {
-        const got = adapter.read({ by: "program", text: pieces.join(""), whole: event.whole });
+        const got = call.adapter.read({ by: "program", text: pieces.join(""), whole: event.whole });
         return sent("what" in got ? got : { ...got, metered: { ...got.metered, ...meteredBy(event.use) } });
       } else
         switch (event.code) {

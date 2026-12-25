@@ -112,8 +112,14 @@ export const SUGGESTION = table(
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
   { key: ["suggestion"], exportClass: "never" },
-  // The run that made it, `NULL` where it was made before that was kept.
-  [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN run TEXT`] }],
+  // The run that made it, and its place among those of its pair in the order they ended; `NULL` where it was made, or
+  // ended, before that was kept, when a pair had one standing at most and so ended them in the order they were made.
+  [
+    {
+      step: 2,
+      statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN run TEXT`, sql`ALTER TABLE ${t} ADD COLUMN ended INTEGER`],
+    },
+  ],
 );
 /** How many suggestions ended each way, naming nothing: it outlives what it counts. */
 export const ANSWERED = table(

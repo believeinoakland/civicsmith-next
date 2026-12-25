@@ -83,6 +83,26 @@ export const Cases = casesObject({
       assert.deepEqual(suggestionsAnswered(w.reviewing), { taken: 0, dismissed: 1 });
     },
 
+  // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
+  "of several runs' suggestions the one answered last governs, and answers that cover all another names end it too":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [document, question] = [await w.bring("ann", "a lease"), await w.question()];
+      const naming = (...connects: string[]) => ({ document, question, reason: "Both name them.", connects });
+      const first = await w.done("assistant", suggestHeldCapture, naming("the lessee"));
+      const second = await w.done("assistant-bo", suggestHeldCapture, naming("the year"));
+      await w.done("cy", answerSuggestion, { suggestion: second.suggestion, taken: false });
+      assert.deepEqual(await w.done("cy", heldSuggestions, { question }), [first]);
+      await w.done("cy", answerSuggestion, { suggestion: first.suggestion, taken: true });
+      assert.deepEqual(await w.done("assistant", suggestHeldCapture, naming("the lessee")), first);
+
+      const third = await w.done("assistant", suggestHeldCapture, naming("the street"));
+      await w.done("assistant-bo", suggestHeldCapture, naming("the year", "the street"));
+      await w.done("cy", answerSuggestion, { suggestion: third.suggestion, taken: false });
+      assert.deepEqual(await w.done("cy", heldSuggestions, { question }), []);
+      assert.equal(await w.refused("assistant", suggestHeldCapture, naming("the lessee")), "suggestion_dismissed");
+    },
+
   // canon:ceh9dm — A question the viewer may not see is withheld whole from the list
   "a suggestion is known only to who sees its document and its question": async (state, env) => {
     const w = await world(state, env);
