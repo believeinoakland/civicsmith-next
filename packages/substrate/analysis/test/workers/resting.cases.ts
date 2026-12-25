@@ -117,11 +117,12 @@ const AGAINST = {
 const difference = (w: World, one: string, other: string, over: Record<string, unknown> = {}) =>
   count(w, [{ calculation: one }, { calculation: other }], { kind: "difference", recipe: null, ...over });
 
-/** The documents behind each input of a calculation, to the scheduler unless said otherwise. */
+/** The documents behind each input of a calculation, and "in part" where they are not all; to the scheduler unless said
+ *  otherwise. */
 const behind = (w: World, calculation: string, ctx = w.ctx.scheduler) =>
   value(gradeFactsOf(w.analysis, ctx, calculation))
     .restsOn()
-    .map(({ name, documents }) => [name, documents?.toSorted() ?? null]);
+    .map(({ name, documents, whole }) => [name, documents.toSorted(), ...(whole ? [] : ["in part"])]);
 
 export const Cases = casesObject({
   // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
@@ -149,6 +150,10 @@ export const Cases = casesObject({
     const set = await wrote(w, freezeSet, { query: "all", ids: [listed, fact, measured], focus: null });
     const every = [listed, read, one.document, two.document, said].toSorted();
     assert.deepEqual(behind(w, await counted(w, { set: set.key })), [["n0", every]]);
+    const { power } = await heldUses(w, ["waiver"]);
+    const mixed = await wrote(w, freezeSet, { query: "all", ids: [power, listed], focus: null });
+    const over = await counted(w, { set: mixed.key });
+    assert.deepEqual(behind(w, over), [["n0", [listed], "in part"]], "what can be told is told beside what can't");
   },
 
   // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
@@ -167,6 +172,7 @@ export const Cases = casesObject({
     assert.deepEqual(behind(w, calculation), [
       ["unbound", [own]],
       ["formulas", [own]],
+      ["workbook", [own]],
     ]);
     const source = await held(w, 1);
     const bound = await wrote(w, bindWorkbookInput, {
@@ -178,7 +184,17 @@ export const Cases = casesObject({
     assert.deepEqual(behind(w, calculation), [
       [bound.id, [source.document]],
       ["formulas", [own]],
+      ["workbook", [own]],
     ]);
+    const values = capture(w, spreadsheet([{ name: "Values", rows: [[{ number: "1" }]] }]), false, B);
+    const valuesOwn = w.fakes.captures.get(values)?.document as string;
+    const typed = await wrote(w, addWorkbook, { ...asked, capture: values });
+    const set = await wrote(w, freezeSet, { query: "all", ids: [typed.calculation], focus: null });
+    assert.deepEqual(
+      behind(w, await counted(w, { set: set.key })),
+      [["n0", [valuesOwn]]],
+      "one that computes nothing too",
+    );
     const policy = await targetPolicy(w, await entity(w));
     const target = await counted(w, { table: source.key }, { ...AGAINST, threshold: { norm: policy.id, path: null } });
     const text = policy.held.state === "text" ? policy.held.text.map((one) => one.document) : [];
@@ -187,32 +203,34 @@ export const Cases = casesObject({
 
   // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "a draw tells the documents it was drawn from until it is visited, and a frozen table of uses tells none": async (
-    s,
-  ) => {
-    const w = await world(s);
-    const one = await held(w, 1);
-    const draw = { set: one.key, n: 1, seed: "s", question: "Was it?", focus: null };
-    const drawn = await wrote(w, recordDraw, draw);
-    const judged = await counted(w, { draw: drawn.key });
-    assert.deepEqual(behind(w, judged), [["n0", [one.document]]]);
-    await wrote(w, recordVisit, {
-      draw: drawn.key,
-      item: drawn.sample[0],
-      testimony: captured(w, false, "ann"),
-      finding: "yes",
-      exhibits: [],
-      observedAt: null,
-    });
-    await heldUses(w, ["waiver"]);
-    const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
-    const over = await count(w, [{ draw: drawn.key }, { table: uses.table.key }, { table: one.key }]);
-    assert.deepEqual(behind(w, over), [
-      ["n0", null],
-      ["n1", null],
-      ["n2", [one.document]],
-    ]);
-  },
+  "a draw tells what it was drawn from, and with a question its visits; a frozen table of uses is not told whole":
+    async (s) => {
+      const w = await world(s);
+      const one = await held(w, 1);
+      const draw = { set: one.key, n: 1, seed: "s", question: "Was it?", focus: null };
+      const drawn = await wrote(w, recordDraw, draw);
+      const bare = await wrote(w, recordDraw, { ...draw, question: null });
+      const [testimony, exhibit] = [captured(w, false, "ann"), captured(w)];
+      const judged = await counted(w, { draw: drawn.key });
+      assert.deepEqual(behind(w, judged), [["n0", [one.document]]]);
+      for (const { key, sample } of [drawn, bare])
+        await wrote(w, recordVisit, {
+          draw: key,
+          item: sample[0],
+          testimony,
+          finding: "yes",
+          exhibits: [exhibit],
+          observedAt: null,
+        });
+      await heldUses(w, ["waiver"]);
+      const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      const over = await count(w, [{ draw: drawn.key }, { table: uses.table.key }, { draw: bare.key }]);
+      assert.deepEqual(behind(w, over), [
+        ["n0", [one.document, testimony, exhibit].toSorted()],
+        ["n1", [], "in part"],
+        ["n2", [one.document]],
+      ]);
+    },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
@@ -437,15 +455,20 @@ export const Cases = casesObject({
     const secret = capture(w, "vendor,amount\r\nacme,6.00\r\n", true);
     await declared("vendor,amount\r\nacme,6.00\r\n", [payee, column("amount", "number")], secret);
     assert.deepEqual(resting(w, walk.document), [sum], "nor one nobody outside sees");
-    await declared(pairs.replaceAll("\r\n", "\n"), ends);
+    const again = await declared(pairs.replaceAll("\r\n", "\n"), ends);
     assert.deepEqual(resting(w, walk.document), [], "another document shows the crosswalk whole");
-    assert.deepEqual(behind(w, sum), [["n0", both.toSorted()]]);
+    assert.deepEqual(behind(w, sum), [["n0", [...both, again.document].toSorted()]]);
+    assert.deepEqual(behind(w, sum, w.ctx.bo), [["n0", both.toSorted()]], "by the declaration the call sees");
     const hidden = "local,official\r\nharbor,V-200\r\n";
     const away = await declared(hidden, ends, capture(w, hidden, true));
     const by = column("vendor", "string", { role: "payee", resolves: { crosswalk: away.key } });
     const open = await declared("vendor,amount\r\nharbor,7.00\r\n", [by, column("amount", "number")]);
     const seven = await counted(w, { table: open.key });
     assert.deepEqual(behind(w, seven), [["n0", [away.document, open.document].toSorted()]]);
-    assert.deepEqual(behind(w, seven, w.ctx.bo), [["n0", null]], "no document is named to who may not see it");
+    assert.deepEqual(
+      behind(w, seven, w.ctx.bo),
+      [["n0", [open.document], "in part"]],
+      "no document is named to who may not see it",
+    );
   },
 });
