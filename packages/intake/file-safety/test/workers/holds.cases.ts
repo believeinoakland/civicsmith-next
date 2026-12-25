@@ -150,7 +150,8 @@ export const Cases = casesObject({
     const hold = await holdOn(w, "ann", document);
     refusedWith(await release(w, "cy", hold), "hold_unknown");
     refusedWith(await w.ask("cy", takeBackRelease, { hold: hold.hold, reason: "no" }), "hold_unknown");
-    for (const reason of ["", "  ", "x".repeat(WORDS_MAX + 1)]) {
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    for (const reason of ["", "  ", "x".repeat(WORDS_MAX + 1), "https://records.example/search?q=a+name"]) {
       refusedWith(await release(w, "ann", hold, reason), "words_malformed");
       refusedWith(await w.ask("ann", takeBackRelease, { hold: hold.hold, reason }), "words_malformed");
     }

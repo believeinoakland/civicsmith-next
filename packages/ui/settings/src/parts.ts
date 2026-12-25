@@ -35,7 +35,7 @@ export const AT = {
   notes: ["app", "notes"],
   identity: ["app", "team-identity"],
   members: ["app", "members", ":subject"],
-  team: ["app", "team"],
+  team: ["app", "team", ":subject"],
   places: ["app", "places"],
   security: ["app", "security"],
   updates: ["app", "updates"],

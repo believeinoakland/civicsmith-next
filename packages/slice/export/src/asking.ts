@@ -6,6 +6,7 @@ import { endParts } from "@civicsmith/intake-source-parts";
 import { keyStanding, type SigningKey } from "@civicsmith/kernel-credentials";
 import { type Instant, instantAt, type Outcome, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type Actor, append, type Row, sql } from "@civicsmith/kernel-store";
 import type {
   AskingAbsent,
@@ -211,8 +212,11 @@ function endOf(state: ExportState, day: string): Instant {
 // What shows a reader something: `copyStatement` holds a reason that is signed to the same.
 const VISIBLE = /[^\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]/u;
 
-/** Whether a reason shows something and is no longer than it may be: of signing, of withdrawing and of beginning. */
-export const isReason = (reason: string): boolean => VISIBLE.test(reason) && reason.length <= REASON_MAX;
+/** Whether a reason shows something, is no longer than it may be and begins with no web address, since nothing can cut
+ *  one here later: of signing, of withdrawing and of beginning. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const isReason = (reason: string): boolean =>
+  VISIBLE.test(reason) && reason.length <= REASON_MAX && !beginsWithAddress(reason);
 
 type Asked = {
   readonly asking: number;
