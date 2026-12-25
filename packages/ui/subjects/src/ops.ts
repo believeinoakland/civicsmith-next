@@ -189,8 +189,8 @@ type Owned = Pick<
   Pick<typeof traverse, "explore"> &
   Pick<typeof review, "heldAt" | "heldDocument"> &
   Pick<typeof find, "search"> &
-  Pick<typeof following, "followSubject" | "follows" | "giveReading"> &
-  Pick<typeof readings, "followLooks"> &
+  Pick<typeof following, "followSubject" | "follows"> &
+  Pick<typeof readings, "followLooks" | "giveReading"> &
   Pick<typeof registers, "identifierSubject" | "registers">;
 
 /** An op under each name its owner's contract has it by. */

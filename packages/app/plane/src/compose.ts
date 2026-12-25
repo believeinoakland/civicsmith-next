@@ -262,10 +262,12 @@ import {
 } from "@civicsmith/slice-export";
 import { FIND_PACKAGE, registerMarks, registerTeamText, startFind, type TeamText } from "@civicsmith/slice-find";
 import {
+  FOLLOW_READINGS_PACKAGE,
   watchedReader as followingWatched,
   followsResting,
   interestTurns,
   registerInterestSource,
+  startFollowReadings,
 } from "@civicsmith/slice-follow-readings";
 import {
   FOLLOW_BUNDLE,
@@ -382,7 +384,13 @@ import {
   stepTimeline,
 } from "@civicsmith/slice-steps";
 import { STANDING_WORK, SWEEPS_ITEMS, SWEEPS_PACKAGE, startSweeps } from "@civicsmith/slice-sweeps";
-import { marksReader, registerStandingQuestions } from "@civicsmith/slice-watches";
+import {
+  marksReader,
+  registerStandingQuestions,
+  startWatches,
+  WATCHES_ITEMS,
+  WATCHES_PACKAGE,
+} from "@civicsmith/slice-watches";
 import { startWebSearch, WEB_SEARCH_PACKAGE } from "@civicsmith/slice-web-search";
 import {
   ANALYSIS_PACKAGE,
@@ -914,7 +922,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     RENDITIONS_PACKAGE,
     OPERATIONS_PACKAGE,
     SWEEPS_PACKAGE,
-    FOLLOWING_PACKAGE,
+    FOLLOW_READINGS_PACKAGE,
+    WATCHES_PACKAGE,
     REGISTERS_PACKAGE,
     FIND_PACKAGE,
     STANDING_PACKAGE,
@@ -1489,24 +1498,53 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       items: itemsOf(SWEEPS_PACKAGE, SWEEPS_ITEMS),
     }),
   );
-  const following = kept(
-    startFollowing({
-      ...holds(FOLLOWING_PACKAGE),
+  const readings = kept(
+    startFollowReadings({
+      ...holds(FOLLOW_READINGS_PACKAGE),
       ...common,
       ...intake,
       gathering,
       reviewing,
       withholding,
       text,
+      acquiring,
+      record: recordOf(FOLLOW_READINGS_PACKAGE),
+      acts,
+      operating,
+      entities,
+      time,
+    }),
+  );
+  const following = kept(
+    startFollowing({
+      ...holds(FOLLOWING_PACKAGE),
+      ...common,
+      ...intake,
       record: recordOf(FOLLOWING_PACKAGE, [FOLLOW_BUNDLE]),
       work: workOf(FOLLOWING_PACKAGE, [FOLLOW_WORK]),
       items: itemsOf(FOLLOWING_PACKAGE, FOLLOWING_ITEMS),
+      readings,
+      acts,
+      entities,
+      time,
+      norms,
+    }),
+  );
+  const watches = kept(
+    startWatches({
+      ...holds(WATCHES_PACKAGE),
+      ...common,
+      ...intake,
+      reviewing,
+      withholding,
+      record: recordOf(WATCHES_PACKAGE),
+      items: itemsOf(WATCHES_PACKAGE, WATCHES_ITEMS),
+      following,
       acts,
       operating,
       entities,
       time,
       calendar,
-      norms,
       obligations,
     }),
   );
@@ -1685,7 +1723,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerContested(reviewing, contestedReader(contradictions)));
   kept(
     registerWatchedReader(reviewing, (address, from, to) => {
-      const said = [operationsWatched(operating), followingWatched(following)].map((read) => read(address, from, to));
+      const said = [operationsWatched(operating), followingWatched(readings)].map((read) => read(address, from, to));
       return said.includes(true) ? true : said.includes(null) ? null : false;
     }),
   );
@@ -1727,7 +1765,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [ANALYSIS_PACKAGE.name]: analysesResting(analysis, common.hidden, stands),
     [PUBLICATION_PACKAGE.name]: casesResting(publication, digests),
     [OPERATIONS_PACKAGE.name]: actsResting(operating),
-    [FOLLOWING_PACKAGE.name]: followsResting(following),
+    [FOLLOW_READINGS_PACKAGE.name]: followsResting(readings),
     [REGISTERS_PACKAGE.name]: registersResting(registers),
     [INQUIRY_PACKAGE.name]: inquiryResting(reading),
     [STEPS_PACKAGE.name]: stepsResting(steps),
@@ -1746,8 +1784,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const rowsAt = rowPlaces(registers);
   kept(registerRowPlaces(contents, rowsAt));
   kept(registerRegisterFiles(text, rowsAt.holds));
-  kept(registerInterestSource(following, interestSource(registers)));
-  kept(registerInterestTurns(registers, interestTurns(following)));
+  kept(registerInterestSource(readings, interestSource(registers)));
+  kept(registerInterestTurns(registers, interestTurns(readings)));
 
   for (const register of [
     () => tiesHypotheses(ties, isHypothesis),
@@ -1802,7 +1840,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       owners(project) === null ? null : common.activeProject(project) ? "open" : "deactivated",
     ),
   );
-  kept(registerStandingQuestions(following, standingWatches(standing)));
+  kept(registerStandingQuestions(watches, standingWatches(standing)));
   for (const text of [
     observationText(contents),
     biasSetText(bias),
@@ -1810,18 +1848,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...OPERATIONS_TEAM_TEXTS,
   ] as readonly TeamText[])
     kept(registerTeamText(finding, text));
-  // `marksReader` doesn't tell yet of a note expunged, by whom and on what ground.
-  const marks = marksReader(following);
-  kept(
-    registerMarks(finding, {
-      marked: marks.marked,
-      marksOf: (ctx, ids) =>
-        marks.marksOf(ctx, ids)?.map(({ watched, flagged }) => ({
-          watched,
-          flagged: flagged === null ? null : { ...flagged, expunged: null },
-        })) ?? null,
-    }),
-  );
+  kept(registerMarks(finding, marksReader(watches)));
 
   // ---- a copy taken, and a copy put back ----
 
@@ -1856,9 +1883,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   kept(registerLeftOut(exporting, leadsLeftOut(looks)));
   kept(registerBeforeExport(exporting, () => gatherWorked(network)));
-  for (const readings of READINGS) {
-    kept(registerOwnerReadings(exporting, readings));
-    kept(registerRestoredReadings(restoring, readings));
+  for (const owned of READINGS) {
+    kept(registerOwnerReadings(exporting, owned));
+    kept(registerRestoredReadings(restoring, owned));
   }
   const started = {
     scopes: bound.scopes,
@@ -1889,7 +1916,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     acts,
     operating,
     sweeping,
+    readings,
     following,
+    watches,
     registers,
     finding,
   };

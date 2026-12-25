@@ -2,40 +2,40 @@
 // imports stand, and a reading of one begun or gone on with. And whom a reading may fetch for, and who sees it.
 import { type Mandate, type MandateReader, readPublicAddress } from "@civicsmith/intake-fetch";
 import type { PauseReader } from "@civicsmith/kernel-authority";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { InterestSource, StatedInterest } from "@civicsmith/slice-follow-readings";
 import type { ReadingId, Registers, RowFilter } from "../contract.ts";
 import { readingRows } from "./declare.ts";
 import { describe, isGone } from "./describing.ts";
 import { importRow, readingTold } from "./importing.ts";
-import { judgeImport } from "./planning.ts";
+import { addressesOf, judgeImport } from "./planning.ts";
 import { begin, cutReading, goOn, isUnderWay, type Reading, readingOf, readingRow } from "./reading.ts";
 import { seesRow } from "./sight.ts";
 import { RegistersState, runIn } from "./state.ts";
 import { ALERT, filesOf, IMPORT, PLAN, READING } from "./tables.ts";
-import { json, jsonOrNull, RUN_MS, textOrNull } from "./values.ts";
+import { json, jsonOrNull, msOf, RUN_MS, textOrNull, WEEK } from "./values.ts";
 import { behindOf, hasEnded, notWatched } from "./watching.ts";
 
-/** Whether an import is one that is read by itself, as far as can be told with no call to ask by. */
-function stands(state: RegistersState, row: Row): boolean {
-  if (row.project === null || Number(row.watched) !== 1 || hasEnded(state, row)) return false;
-  if (Number(row.from_document) === 1 || Number(row.whole_only) === 1 || Number(row.by_name) === 1) return false;
+/** An import that is read by itself, as far as can be told with no call to ask by; `null` for one that isn't. */
+function statedOf(state: RegistersState, row: Row): StatedInterest | null {
+  if (row.project === null || Number(row.watched) !== 1 || hasEnded(state, row)) return null;
+  if (Number(row.from_document) === 1 || Number(row.whole_only) === 1 || Number(row.by_name) === 1) return null;
+  const filter = json<RowFilter>(row.filter);
   // canon:008bcy — There is never an unattended crawl of, or search for, a person
-  if (json<RowFilter>(row.filter).names !== null) return false;
+  if (filter.names !== null) return null;
   const described = describe(state, String(row.register));
-  return described !== null && !isGone(described) && described.access === "open";
-}
-
-const statedOf = (state: RegistersState, row: Row): StatedInterest =>
-  ({
+  if (described === null || isGone(described) || described.access !== "open") return null;
+  return {
     interest: String(row.import) as Id<string>,
     project: String(row.project) as Id<string>,
     behind: behindOf(state, row),
     every: "weekly",
     until: textOrNull(row.ended_day),
-  }) as StatedInterest;
+    addresses: addressesOf(described, { parts: jsonOrNull<string[]>(row.parts), filter }),
+  } as StatedInterest;
+}
 
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
 export function interestSource(registers: Registers): InterestSource {
@@ -47,11 +47,12 @@ export function interestSource(registers: Registers): InterestSource {
         sql`SELECT * FROM ${IMPORT} WHERE import > ${after ?? ""} AND project IS NOT NULL AND watched = 1 ORDER BY import`,
       )) {
         if (found.length >= Math.max(1, limit)) break;
-        if (stands(state, row)) found.push(statedOf(state, row));
+        const stated = statedOf(state, row);
+        if (stated !== null) found.push(stated);
       }
       return found;
     },
-    read: (ctx, interest) => readInterest(state, ctx, interest),
+    read: (ctx, interest, counted) => readInterest(state, ctx, interest, counted),
     covers: (interest, ...asked) => {
       const reading = underWay(state, interest);
       return reading?.because === "watched" && coversOf(state, reading)(...asked);
@@ -66,34 +67,54 @@ const underWay = (state: RegistersState, id: string): Reading | null => {
 };
 
 type Read = Awaited<ReturnType<InterestSource["read"]>>;
-async function readInterest(state: RegistersState, ctx: CallContext, interest: string): Promise<Read> {
-  const row = importRow(state, interest);
-  if (row === null) return { came: "unchanged" };
-  let last = readingRow(state, Number(row.last));
-  if (last === null || !isUnderWay(String(last.doing))) {
-    // canon:wy6nt9 — A member may follow a register's query for one identifier they name, and nothing wider
-    const why = notWatched(state, ctx, row);
-    if (why === "asks_by_name")
-      state.write(null, (tx) => runIn(tx, sql`UPDATE ${IMPORT} SET by_name = 1 WHERE import = ${interest}`));
-    // One that a member read again within the week has had its turn; and one that ended unread by following is told.
-    if (last !== null && last.because === "watched" && Number(last.told) === 0) return ended(state, last);
-    if (why !== null) return { came: "unchanged" };
-    const begun = beginWatched(state, ctx, row);
-    if (begun === null) return { came: "unchanged" };
-    last = readingRow(state, begun);
-  }
-  const reading = Number(last?.reading);
-  await goOn(state, ctx, reading, state.now() + RUN_MS, true);
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+async function readInterest(state: RegistersState, ctx: CallContext, id: string, counted: Instant): Promise<Read> {
+  const row = importRow(state, id);
+  const reading = row === null ? null : readingUnder(state, ctx, row, counted);
+  if (reading === null) return { came: "unchanged" };
+  if (isUnderWay(String(readingRow(state, reading)?.doing)))
+    await goOn(state, ctx, reading, state.now() + RUN_MS, true);
   const now = readingRow(state, reading);
   if (now === null || isUnderWay(String(now.doing))) return { came: "going_on" };
+  // What a reading that a member asked for found is told to them, and no more is read at that turn.
   return now.because === "watched" ? ended(state, now) : { came: "unchanged" };
+}
+
+/** The reading that a turn is: the one counted under its instant already; else the one under way, whoever began it, or
+ *  one that a watch began and that ended unread by whoever gives the turns; else one begun now. A member's own serves
+ *  the turn for a week and no longer, as where the member behind the import left before the turn was told of. `null`
+ *  where the import is not to be read. */
+function readingUnder(state: RegistersState, ctx: CallContext, row: Row, counted: Instant): number | null {
+  const known = state.row(
+    sql`SELECT * FROM ${READING} WHERE import = ${row.import ?? null} AND counted = ${counted} ORDER BY reading DESC LIMIT 1`,
+  );
+  const ended = known === null || known.because === "watched" ? null : textOrNull(known.ended);
+  const isOld = ended !== null && msOf(ended) <= state.now() - WEEK;
+  if (known !== null && !isOld) return Number(known.reading);
+  const count = (tx: Transaction, reading: number): number => {
+    runIn(tx, sql`UPDATE ${READING} SET counted = ${counted} WHERE reading = ${reading}`);
+    return reading;
+  };
+  const last = readingRow(state, Number(row.last));
+  const isLast = last !== null && (isUnderWay(String(last.doing)) || (last.because === "watched" && last.told === 0));
+  if (isLast) return state.write(null, (tx) => count(tx, Number(last.reading)));
+  // canon:wy6nt9 — A member may follow a register's query for one identifier they name, and nothing wider
+  const why = notWatched(state, ctx, row);
+  if (why === "asks_by_name")
+    state.write(null, (tx) => runIn(tx, sql`UPDATE ${IMPORT} SET by_name = 1 WHERE import = ${row.import ?? null}`));
+  return why === null ? beginWatched(state, ctx, row, count) : null;
 }
 
 /** Why an import can't be read as it was asked for, where it could be once: what is said of its register changed. */
 const CHANGED: ReadonlySet<string> = new Set(["columns_unsaid", "part_unknown", "filter_unanswerable"]);
 
-/** Begins the reading a turn asks for, by the import's own filter. */
-function beginWatched(state: RegistersState, ctx: CallContext, row: Row): number | null {
+/** Begins the reading a turn asks for, by the import's own filter, and counts it with it. */
+function beginWatched(
+  state: RegistersState,
+  ctx: CallContext,
+  row: Row,
+  count: (tx: Transaction, reading: number) => number,
+): number | null {
   const filter = json<RowFilter>(row.filter);
   const judged = judgeImport(state, ctx, {
     register: String(row.register),
@@ -105,18 +126,18 @@ function beginWatched(state: RegistersState, ctx: CallContext, row: Row): number
   });
   const { member } = behindOf(state, row);
   const beginning = { import: String(row.import), filter, because: "watched", member } as const;
-  if (judged.ok) return state.write(null, (tx) => begin(state, tx, { ...judged.value, ...beginning }));
+  if (judged.ok) return state.write(null, (tx) => count(tx, begin(state, tx, { ...judged.value, ...beginning })));
   const described = describe(state, String(row.register));
   if (described === null || !CHANGED.has(judged.code)) return null;
   // The register is not what the filter was made for: the reading says so, and nothing is asked of the source.
   return state.write(null, (tx) => {
     const reading = begin(state, tx, { described, files: [], ...beginning });
     cutReading(state, tx, ctx, reading, { why: "register_changed" });
-    return reading;
+    return count(tx, reading);
   });
 }
 
-/** What a reading a watch began came to, told once. */
+/** What a reading a watch began came to, and that it was told. */
 function ended(state: RegistersState, row: Row): Read {
   state.write(null, (tx) => runIn(tx, sql`UPDATE ${READING} SET told = 1 WHERE reading = ${row.reading ?? null}`));
   const { reading, cut, rows, files } = readingTold(state, row);
@@ -190,7 +211,7 @@ export const standingBehind = (registers: Registers): PauseReader => {
     for (const row of state.rows(sql`SELECT * FROM ${IMPORT} ORDER BY seq`)) {
       const last = readingRow(state, Number(row.last));
       const reads = last !== null && isUnderWay(String(last.doing)) && last.as_member === member;
-      if (reads || (row.behind === member && stands(state, row))) hold(row.import, row);
+      if (reads || (row.behind === member && statedOf(state, row) !== null)) hold(row.import, row);
     }
     for (const row of state.rows(
       sql`SELECT * FROM ${ALERT} WHERE behind = ${member} AND state = 'standing' ORDER BY seq`,

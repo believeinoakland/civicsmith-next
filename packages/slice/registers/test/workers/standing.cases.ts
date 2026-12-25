@@ -381,6 +381,28 @@ export const Cases = casesObject({
     assert.equal(listed?.rows.figure, 1_501);
   },
 
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "one reading is begun under a turn's instant, and is answered alike each time it is asked of again": async (
+    state,
+    env,
+  ) => {
+    const w = await held(state, env as never);
+    const made = await brought(w, { project: TIPS });
+    serve_(w, filed(...THREE.slice(1)), '"2"');
+    const source = interestSource(w.registers);
+    assert.deepEqual(source.standing(null, 10)[0]?.addresses, [FILE_AT]);
+    const read = async () => source.read(await w.as("scheduler"), made.import, "2026-11-02T09:00:00Z" as never);
+    let came = await read();
+    for (let more = 0; came.came === "going_on" && more < 20; more += 1) came = await read();
+    assert.deepEqual(came.came === "read" && [came.rows.added, came.rows.gone], [0, 1]);
+    assert.deepEqual(await read(), came);
+    const { items } = await w.done("ann", importReadings, { import: made.import, ...paged });
+    assert.deepEqual(
+      items.map(({ because }) => because),
+      ["watched", "member_asked"],
+    );
+  },
+
   "each slot is filled once, the package is started once, and until a turn is given nothing is watched": async (
     state,
     env,

@@ -1,4 +1,5 @@
 // What the cases on links and on what members are told have linked: plans, and one of each thing that runs.
+import assert from "node:assert/strict";
 import { followSubject } from "@civicsmith/slice-following";
 import { watchDocument } from "@civicsmith/slice-operations";
 import { declareObligation } from "@civicsmith/substrate-obligations";
@@ -43,7 +44,7 @@ export const addressWatched = async (w: World, project: string | null = null): P
     archiveSave: "declined",
     until: null,
   });
-  return { of: "address", id: watch.watch };
+  return { of: "address", id: watch.watch ?? assert.fail("ann may see the watch she set running") };
 };
 
 /** A duty of the board, by what it rests on: the team's own word, unless said. */

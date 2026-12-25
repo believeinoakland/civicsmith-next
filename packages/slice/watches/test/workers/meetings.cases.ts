@@ -145,13 +145,14 @@ export const Cases = casesObject({
       archiveSave: "declined",
       until: null,
     });
+    const set = watch.watch ?? assert.fail("ann may see the watch she set running");
     await w.done("ann", setFrequency, {
-      watch: watch.watch,
+      watch: set,
       frequency: "per_meeting",
       why: { reason: "deadline_approaching" },
     });
     await w.settle();
-    const running = async () => (await w.done("ann", readWatch, { watch: watch.watch })).running;
+    const running = async () => (await w.done("ann", readWatch, { watch: set })).running;
     const before = await running();
     assert.deepEqual(before.runs ? [] : before.why, ["meetings_unread"]);
     const named = await w.done("ann", nameMeetings, { document, meetings: { body, notice: NOTICE } });

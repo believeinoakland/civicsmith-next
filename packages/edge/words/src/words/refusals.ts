@@ -3189,19 +3189,15 @@ export const OWNERS_REFUSALS = {
       "Enter a word or a short phrase.",
     ],
   },
-  following: {
-    link_unknown: [
-      "There is no such link between a plan and something watched that you can see.",
-      "Go back to the plan to see what it watches.",
-    ],
-    key_malformed: ["The name of the field is empty or too long.", "Choose one of the fields offered."],
-    plan_unknown: ["There is no such plan that you can see.", "Go back to the list of plans."],
+  "follow-readings": {
     policy_over: [
       "This policy was replaced or withdrawn, or is no longer held from a public address, so watching it has ended.",
       "Open the policy that replaced it.",
     ],
     reading_unknown: ["There is no such reading that you can see.", "Open what you follow to see its readings."],
-    not_asked: ["You are not being asked about that any more.", "There is nothing more to do."],
+  },
+  following: {
+    key_malformed: ["The name of the field is empty or too long.", "Choose one of the fields offered."],
   },
   gathering: {
     hand_over_absent: [
@@ -3337,6 +3333,14 @@ export const OWNERS_REFUSALS = {
   time: {
     text_malformed: REASON_TEXT_MALFORMED,
   },
+  watches: {
+    link_unknown: [
+      "There is no such link between a plan and something watched that you can see.",
+      "Go back to the plan to see what it watches.",
+    ],
+    plan_unknown: ["There is no such plan that you can see.", "Go back to the list of plans."],
+    not_asked: ["You are not being asked about that any more.", "There is nothing more to do."],
+  },
   withholding: {
     words_malformed: [
       "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that begins with a web address.",
@@ -3360,6 +3364,7 @@ export const OWNERS_REFUSALS = {
   feed: OwnRefusals<typeof Feed>;
   "file-safety": OwnRefusals<typeof FileSafety>;
   find: OwnRefusals<typeof Find>;
+  "follow-readings": OwnRefusals<typeof FollowReadings>;
   following: OwnRefusals<typeof Following>;
   gathering: OwnRefusals<typeof Gathering>;
   import: OwnRefusals<typeof Import>;
@@ -3383,5 +3388,6 @@ export const OWNERS_REFUSALS = {
   standards: OwnRefusals<typeof Standards>;
   ties: OwnRefusals<typeof Ties>;
   time: OwnRefusals<typeof Time>;
+  watches: OwnRefusals<typeof Watches>;
   withholding: OwnRefusals<typeof Withholding>;
 };

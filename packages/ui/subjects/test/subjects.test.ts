@@ -9,6 +9,7 @@ import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as content from "@civicsmith/slice-content";
 import * as find from "@civicsmith/slice-find";
+import * as followReadings from "@civicsmith/slice-follow-readings";
 import * as following from "@civicsmith/slice-following";
 import * as registers from "@civicsmith/slice-registers";
 import * as analysis from "@civicsmith/substrate-analysis";
@@ -217,6 +218,7 @@ test("each op is asked for by its own name", () => {
     ...instance,
     ...review,
     ...find,
+    ...followReadings,
     ...following,
     ...registers,
     ...ties,

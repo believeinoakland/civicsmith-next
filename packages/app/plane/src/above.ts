@@ -8,7 +8,8 @@ import { type Id, normalizeObjectType, type Outcome } from "@civicsmith/kernel-g
 import { type CallContext, call, type PackageOps } from "@civicsmith/kernel-ops";
 import { changesAfter, dependentsOf, heldAndVisible, onProject, type RecordHold } from "@civicsmith/kernel-record";
 import { readBiasSet } from "@civicsmith/slice-bias";
-import { type FollowSubject, follows, policyWatches } from "@civicsmith/slice-following";
+import type { FollowSubject } from "@civicsmith/slice-follow-readings";
+import { follows, policyWatches } from "@civicsmith/slice-following";
 import { IMPORT_PAGE_MAX, importedCases, importedEditions } from "@civicsmith/slice-import";
 import { INQUIRY_TYPES, type InstanceNamer } from "@civicsmith/slice-inquiry";
 import { editionsOf, type Publication, publishedEdition } from "@civicsmith/slice-publication";

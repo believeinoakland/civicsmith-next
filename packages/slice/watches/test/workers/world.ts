@@ -168,7 +168,6 @@ export function world(state: DurableObjectState, env: CasesEnv) {
       time,
       traverse,
       fiscalYear: () => null,
-      contribute,
     }),
   );
   value(Money.registerHypothesisTest(money, () => false));
