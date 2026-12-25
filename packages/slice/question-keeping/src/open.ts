@@ -9,10 +9,10 @@ import { INQUIRY, SUBJECTS_MAX, textJudged } from "./declare.ts";
 import { doneBy, filesOf, land, line, tell, tooLong } from "./effects.ts";
 import { basisSound, limitedBeneath, never, same, unacknowledged } from "./judge.ts";
 import { planned, type Standing } from "./rows.ts";
-import { askerOf, limitedTo, runIn, State, shaped, viewOf, Writing } from "./state.ts";
+import { askerOf, joined, limitedTo, runIn, State, shaped, viewOf, Writing } from "./state.ts";
 import { BIRTHS, STATES, toldBy } from "./states.ts";
 import { ASKED_IN, INSTANCE, QUESTION, SURFACED } from "./tables.ts";
-import { readByAll } from "./targets.ts";
+import { seenByAll } from "./targets.ts";
 import { accept, refuse } from "./values.ts";
 import { subjectKey } from "./write.ts";
 
@@ -64,16 +64,18 @@ function alreadyMade(
   return null;
 }
 
-/** The subjects as they are held, each once, or those that are none. */
-function subjectsOf(
-  state: State,
-  ctx: CallContext,
-  asked: readonly C.SubjectAsked[],
-  limited: C.HeldQuestion["limitedTo"],
-): { readonly subjects: readonly C.Subject[]; readonly unknown: readonly string[] } {
+/** What a refusal can name as an id; what the caller gave in another form they know. */
+const idsAmong = (given: readonly string[]): { readonly items?: readonly Id<string>[] } => {
+  const items = given.filter((one) =>
+    /^[A-Z]{2,}-\d{4}-[A-Za-z0-9-]*[A-Za-z0-9]$/.test(one),
+  ) as unknown as Id<string>[];
+  return items.length > 0 ? { items } : {};
+};
+
+export const subjectsOf: typeof C.subjectsOf = (held, ctx, asked, { limitedTo, beside }) => {
+  const { record, entities } = State.of(held).given;
   const unknown: string[] = [];
   const subjects = new Map<string, C.Subject>();
-  const { record, entities } = state.given;
   for (const one of asked) {
     const key = subjectKey(one);
     if ("entity" in one) {
@@ -84,18 +86,15 @@ function subjectsOf(
       const id = one.document as Id<string>;
       const held = heldAndVisible(record, ctx, id);
       const document = held.ok && held.value.held === "bundle" && held.value.type === DOCUMENT;
-      if (document && readByAll(limited, wholeRestriction(record, id))) subjects.set(key, { document: id });
+      if (document && seenByAll(limitedTo, wholeRestriction(record, id))) subjects.set(key, { document: id });
       else unknown.push(key);
     }
   }
-  return { subjects: [...subjects.values()], unknown };
-}
-/** What a refusal can name as an id; what the caller gave in another form they know. */
-const idsAmong = (given: readonly string[]): { readonly items?: readonly Id<string>[] } => {
-  const items = given.filter((one) =>
-    /^[A-Z]{2,}-\d{4}-[A-Za-z0-9-]*[A-Za-z0-9]$/.test(one),
-  ) as unknown as Id<string>[];
-  return items.length > 0 ? { items } : {};
+  if (unknown.length > 0) return refuse("subject_unknown", idsAmong(unknown));
+  for (const one of beside) subjects.delete(subjectKey(one));
+  return subjects.size + beside.length > SUBJECTS_MAX
+    ? refuse("subject_unknown", { facts: [{ name: "bound", value: SUBJECTS_MAX }] })
+    : accept([...subjects.values()]);
 };
 
 /** Adds what a question was raised from. The newest given is the last. */
@@ -112,8 +111,9 @@ function addInstances(tx: Transaction, question: C.QuestionId, instances: readon
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 // canon:7xjzw9 — A published child names its parent and its siblings
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
-export const openHeld: typeof C.openHeld = (writing, tx, ctx, opening) => {
+export const openHeld: typeof C.openHeld = (writing, open, ctx, opening) => {
   const state = Writing.of(writing);
+  const tx = joined(state, open);
   const { words, drafted, requirement, project, legs, surfaced, opened, dividedFrom } = opening;
   const judged = textJudged(words, "question");
   if (!judged.ok) return judged;
@@ -130,10 +130,9 @@ export const openHeld: typeof C.openHeld = (writing, tx, ctx, opening) => {
     return accept({ question: shaped(state, ctx, viewOf(state, ctx, already.id) as never), already: true });
   }
 
-  const { subjects, unknown } = subjectsOf(state, ctx, opening.about, limited);
-  if (unknown.length > 0) return refuse("subject_unknown", idsAmong(unknown));
-  if (subjects.length > SUBJECTS_MAX)
-    return refuse("subject_unknown", { facts: [{ name: "bound", value: SUBJECTS_MAX }] });
+  const fit = subjectsOf(state as object as C.HeldQuestions, ctx, opening.about, { limitedTo: limited, beside: [] });
+  if (!fit.ok) return fit;
+  const subjects = fit.value;
   if (surfaced === null) {
     const persons = unacknowledged(state, ctx, words, subjects, opening.acknowledged);
     if (persons.length > 0) return refuse("person_unacknowledged", { items: persons });

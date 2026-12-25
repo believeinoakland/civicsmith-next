@@ -52,7 +52,6 @@ import type * as Operations from "@civicsmith/slice-operations";
 import type * as PublicDocket from "@civicsmith/slice-public-docket";
 import type * as PublicRead from "@civicsmith/slice-public-read";
 import type * as Publication from "@civicsmith/slice-publication";
-import type * as QuestionKeeping from "@civicsmith/slice-question-keeping";
 import type * as QuestionReading from "@civicsmith/slice-question-reading";
 import type * as RegisterImports from "@civicsmith/slice-register-imports";
 import type * as Registers from "@civicsmith/slice-registers";
@@ -202,7 +201,6 @@ type OfOthers = Codes<
   | Publication.FileWithheld
   | Publication.FileDeleted
   | Publication.FileLost
-  | QuestionKeeping.QuestionEarlier
 >;
 
 export const REFUSALS = {
@@ -1879,6 +1877,10 @@ export const REFUSALS = {
     "The connection cited can't be worked out again as it was.",
     "Look at the connection, and cite it as it now stands.",
   ],
+  drawings_untold: [
+    "Your team's record was put back a short time ago, and the projects haven't all said yet which questions they use.",
+    "Try again in a little while.",
+  ],
   drawn_on: ["Other projects draw on this question.", "Each of them decides for itself. They are named here."],
   effect_malformed: [
     "A bias statement of this kind can't do that, or it would raise a grade.",
@@ -1887,6 +1889,10 @@ export const REFUSALS = {
   ground_left_empty: [
     "Taking this out would leave a set of reasons with nothing in it.",
     "Group the reasons anew first.",
+  ],
+  held_unmarked: [
+    "This already rests on that thing on the other side, and one of the two would be a hunch and the other not.",
+    "Change or take back the other one first.",
   ],
   hunch_uncleared: [
     "This question holds that as a hunch that was never cleared, so it can't come in now as something more.",
@@ -1923,7 +1929,7 @@ export const REFUSALS = {
     "Add something else that does first.",
   ],
   no_passage: [
-    "This does not rest on a passage in a document, so there is no narrower part to choose.",
+    "This does not rest on a passage in a document, so there is no narrower part to choose and no other copy of it to take.",
     "There is nothing more to do.",
   ],
   not_a_hunch: ["This is not a hunch.", "There is nothing more to do."],
@@ -1994,7 +2000,10 @@ export const REFUSALS = {
     "What you cite is limited to certain projects, and this question is not.",
     "Decide whether the question should be limited too, or cite it all the same.",
   ],
-  target_retired: ["What you cite has been retired, dismissed, divided or deleted.", "Cite what took its place."],
+  target_retired: [
+    "What you cite has been retired, withdrawn, dismissed, divided or deleted.",
+    "Cite what took its place.",
+  ],
   target_unknown: ["There is nothing like that to cite, that you can see.", "Choose it again."],
   version_concluded_on: ["The question's answer stands on this version.", "Reopen the question first."],
   version_legless: ["This version would rest on nothing.", "Add at least one thing it rests on."],
@@ -3113,6 +3122,13 @@ export const OWNERS_REFUSALS = {
   "case-drafts": {
     entry_unknown: ["That list has no such entry.", "Read the draft again and choose an entry it has."],
   },
+  citing: {
+    opens_to_team: [
+      "Not everybody who sees this question sees this suggestion, and taking it up here would show it to them for good.",
+      "If that is what you want, accept it and show the team; if not, leave it or set it aside.",
+    ],
+    not_limited: ["Everybody who sees this question sees this suggestion already.", "Accept it as any other."],
+  },
   content: {
     not_an_owner: [
       "The member who wrote this has left, so only an owner of its project can do this now.",
@@ -3334,6 +3350,7 @@ export const OWNERS_REFUSALS = {
   calendar: OwnRefusals<typeof Calendar>;
   capture: OwnRefusals<typeof Capture>;
   "case-drafts": OwnRefusals<typeof CaseDrafts>;
+  citing: OwnRefusals<typeof Citing>;
   content: OwnRefusals<typeof Content>;
   contracts: OwnRefusals<typeof Contracts>;
   contradiction: OwnRefusals<typeof Contradiction>;

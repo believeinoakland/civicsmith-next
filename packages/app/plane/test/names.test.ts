@@ -26,10 +26,6 @@ const LIBRARIES = [
 /** What packages declare to the record is opened by `kernel/record` as it is created here, and not by this package. */
 const STARTED_BY_THE_RECORD = "kernel/record-declared";
 
-/** Nobody uses it, and it owns types of the record that the old `slice/inquiry` owns too, which the record refuses. The
- *  commit that starts it (`claude/w8-question-family`) takes this away: the test below fails once it is started. */
-const NOT_STARTED_BESIDE_INQUIRY = "slice/question-keeping";
-
 const all = TIERS.flatMap((tier) =>
   readdirSync(new URL(`${tier}/`, PACKAGES)).map((name) => {
     const contract = readFileSync(new URL(`${tier}/${name}/contract.ts`, PACKAGES), "utf8");
@@ -107,7 +103,7 @@ test("every package that has code of its own is started here or by the record, o
       return !root.some((source) => starts.some((name) => calls(source, path, name)));
     })
     .map(({ path }) => path);
-  assert.deepEqual(missing, [NOT_STARTED_BESIDE_INQUIRY]);
+  assert.deepEqual(missing, []);
 });
 
 test("what is declared for the program that takes a copy names each table once, and a reading for each owner once", () => {

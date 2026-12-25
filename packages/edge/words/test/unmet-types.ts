@@ -1133,7 +1133,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "LegOnItself",
       "LegReading",
       "LetterByMachine",
-      "NeverALeg",
       "RegroupUnattributed",
       "RowMalformed",
       "RowOrphaned",
@@ -1178,6 +1177,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "RecordNamed",
     ],
     between_programs: ["ManifestMalformed"],
+  },
+  "slice/citing": {
+    starting: ["OpenerBound", "RegistrationRefused"],
   },
   "slice/content": {
     starting: [
@@ -1228,8 +1230,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["ImportChange", "ProjectsReader"],
   },
   "slice/inquiry": {
-    starting: ["AcceptedFindingsRegistered", "OpenerBound", "RegistrationRefused", "WorkOrderRegistered"],
-    between_packages: ["FlagEvent", "FlagMoved", "NotTheScheduler", "QuestionChanged"],
+    starting: ["RegistrationRefused", "WorkOrderRegistered"],
+    between_packages: ["NotTheScheduler"],
   },
   "slice/looks": {
     between_packages: [
@@ -1348,6 +1350,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/question-keeping": {
     starting: ["RegistrationRefused"],
     between_packages: ["HeldAct", "HeldFlagEvent", "HeldQuestion", "QuestionChanged", "TargetLimit"],
+  },
+  "slice/question-reading": {
+    starting: ["AcceptedFindingsRegistered", "RegistrationRefused", "SuggestedVersionsRegistered"],
+    // `FlagMoved` becomes a member's own refusal where a package above settles the flag by an act.
+    between_packages: ["FlagMoved", "LegToJudge"],
   },
   "slice/registers": {
     starting: ["RegistrationRefused"],

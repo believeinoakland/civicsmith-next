@@ -45,6 +45,9 @@ export const REMEDIES = {
   join_project: { not_a_participant: "Ask to join it; one of its owners answers." },
   knock: { files_unavailable: "Keep what you wanted to send, and try again in a few minutes." },
   mend_source_sign_ins: { browser_down: "Try again once it works. An administrator can see what is wrong with it." },
+  move_version: {
+    hunch_uncleared: "Write another version from this one, in which that stays a hunch, and accept that.",
+  },
   propose_reading: {
     cleaned_malformed: "Propose it again without the cleaned text.",
     data_malformed: "Propose it again without what it says of the figures.",
