@@ -17,7 +17,9 @@ import {
   id,
   MINE,
   PAGE,
+  PARA,
   TIPS,
+  text,
   UNLAWFUL,
   value,
   type World,
@@ -171,6 +173,26 @@ export const Cases = casesObject({
     );
     const left = await read(MINE, "ann");
     assert.deepEqual([left.project, left.text, left.reach], [TIPS, null, null]);
+    // canon:d5kpaf — An expunging leaves a tombstone, never the content
+    // The project's own members are told by whom and why, and the others only that it went.
+    const expungedOf = async () => {
+      const [conflict] = (await w.done("bo", C.unseenConflicts, { project: TIPS, ...PAGE })).items;
+      const own = [conflict?.asked, await read(TIPS, "bo")];
+      return own.map((each) => each?.expunged.map((one) => [one.by, one.reason]));
+    };
+    const health = ["bo", "It is of her health."];
+    assert.deepEqual([await expungedOf(), left.expunged], [[[health], [health]], []]);
+    // Why may name what it should not, and is expunged by the same name.
+    w.here.hold = false;
+    const again = expunge(candidate, first === undefined ? [] : [first], { reason: "That named it." });
+    await w.done("ann", C.expungeFromCandidate, again);
+    assert.deepEqual(await expungedOf(), [
+      [
+        ["ann", "That named it."],
+        ["bo", null],
+      ],
+      [health],
+    ]);
     // Whoever sees both sides is told nothing of that exchange by the history.
     assert.deepEqual(
       (await w.history(candidate)).map((act) => act.did),
@@ -223,8 +245,34 @@ export const Cases = casesObject({
     await w.settle();
     assert.deepEqual([w.keeps(LEAK), w.keeps(report)], [[], []]);
     const { expunged } = C.contradictionsExpungedUnderHold(w.contradictions, null, 10);
-    assert.deepEqual(expunged.map((row) => row.candidate).sort(), [amount, candidate].sort());
+    // What showed the difference went under the hold too, though its conflict stays.
+    assert.deepEqual(expunged.map((row) => row.candidate).sort(), [amount, candidate, duty].sort());
     assert.deepEqual(changedAfter(w, start), [[duty, "explained"]]);
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "an amount in a table's row goes with the document the table was read from, and is in it": async (state, env) => {
+    const w = await world(state, env);
+    const { one } = await w.apart();
+    const report = await w.read(text("What the office paid.", "Marsh & Sons,90000"));
+    const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
+    const [table, binding] = [sha256("the table"), sha256("its binding")];
+    w.here.tables.set(table, { document: report, extent: PARA(1) });
+    const source = { tableRow: { table, row: "1", binding } };
+    const amount = { amount: await w.paid(report, "$90,000", town, firm, { source }) };
+    const candidate = await flagged(w, one.side, amount, LEAK);
+    const { a, b } = await w.shown(candidate);
+    assert.deepEqual(
+      [a, b].flatMap((side) => side.document?.id ?? []),
+      [report],
+    );
+    const rests = C.restingReader(w.contradictions)([id(report)], [TIPS], [TIPS, DUES, MINE]);
+    assert.deepEqual(rests, [candidate]);
+    await w.done("ann", expungeDocument, { document: report, ground: UNLAWFUL, reason: "It is of her health." });
+    assert.equal(await w.refused("ann", C.readCandidate, { candidate }), "candidate_unknown");
+    await w.settle();
+    assert.deepEqual(w.keeps(LEAK), []);
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

@@ -1,10 +1,11 @@
 // How two sides stand to each other for whoever puts them side by side, and the raising of a candidate over them, in the
 // transaction of `slice/contradiction-acts`.
+import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { aboutRead, isOf } from "./about.ts";
-import { candidatesOver, type Joining, noConflictOf, seesThrough } from "./candidate.ts";
+import { candidatesOver, type Joining, noConflictOf, type Stretch, seesThrough } from "./candidate.ts";
 import { MARKED_MAX, TEXT_MAX } from "./limits.ts";
 import { accept, type Judged, refuse, refuseSides, textRead } from "./outcome.ts";
 import { Stated } from "./shown.ts";
@@ -66,9 +67,9 @@ export function pairsStanding(
 
 /** Where words quoted stand in a side, word for word, or `null`. */
 // canon:vpkf33 — The judgment returns one of five labels, both sides quoted, and one sentence of reason
-function placeIn(eyes: Eyes, side: C.Side, quote: string): readonly [number, number] | null {
+function placeIn(eyes: Eyes, side: C.Side, quote: string): Stretch | null {
   const from = quote.trim() === "" ? -1 : (eyes.words(side).words?.indexOf(quote) ?? -1);
-  return from < 0 ? null : [from, from + quote.length];
+  return from < 0 ? null : [from, from + quote.length, sha256(quote)];
 }
 
 type Raised = Extract<ReturnType<typeof C.raiseCandidate>, { readonly ok: true }>["value"];

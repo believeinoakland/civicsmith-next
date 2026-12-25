@@ -36,7 +36,8 @@ export type Joining = {
     | { readonly passage: { readonly document: string; readonly address: string } };
   readonly roles: { readonly a: SideRole; readonly b: SideRole } | null;
 };
-type Stretch = readonly [from: number, to: number];
+/** Where words stand in a side's, and their digest, by which it is told whether they still do. */
+export type Stretch = readonly [from: number, to: number, digest: Sha256Hex];
 
 export type Candidate = {
   readonly n: number;

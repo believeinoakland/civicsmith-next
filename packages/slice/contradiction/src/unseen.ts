@@ -31,9 +31,9 @@ import { newestFirst } from "./reading.ts";
 import { Stated } from "./shown.ts";
 import { Eyes } from "./sight.ts";
 import { actRefused, type ContradictionState, isSession, positionRefused, runIn } from "./state.ts";
-import { ASKED_WORDS, ASKING, NAMED, RESPONSE, RESPONSE_WORDS } from "./tables.ts";
+import { ASKED_WORDS, ASKING, EXCHANGE_GONE, GONE_WHY, NAMED, RESPONSE, RESPONSE_WORDS } from "./tables.ts";
 import { idOf, limitOf, lineOf, textOrNull } from "./values.ts";
-import { openToAll } from "./write.ts";
+import { openToAll, tell } from "./write.ts";
 
 // ---- what is asked between projects ----
 
@@ -56,6 +56,24 @@ const namedIn = (state: ContradictionState, candidate: string): readonly string[
     .rows(sql`SELECT project FROM ${NAMED} WHERE candidate = ${candidate} ORDER BY project`)
     .map((row) => String(row.project));
 
+/** Each time that what a project said as it asked, or in a response, was expunged, the latest first. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+const goneFrom = (
+  state: ContradictionState,
+  candidate: string,
+  project: string,
+  response: string | null,
+): readonly C.WordsExpunged[] =>
+  state
+    .rows(
+      sql`SELECT g.*, w.words FROM ${EXCHANGE_GONE} g LEFT JOIN ${GONE_WHY} w ON w.went = g.went WHERE g.candidate = ${candidate} AND g.project = ${project} AND g.response IS ${response} ORDER BY g.n DESC`,
+    )
+    .map((row) => ({
+      by: String(row.by_actor) as Actor,
+      at: String(row.at) as Instant,
+      reason: textOrNull(row.words),
+    }));
+
 /** What the projects have asked of each other, as one of them is told. */
 // canon:1249ha — Questions and some notices name the discoverable projects that draw on them
 // canon:m3nb22 — A count is a disclosure
@@ -74,7 +92,12 @@ export function askingOf(whole: Eyes, one: Candidate, project: string): C.Confli
     asked:
       own === null
         ? null
-        : { by: String(own.by_actor) as Actor, at: String(own.at) as Instant, words: textOrNull(words?.words) },
+        : {
+            by: String(own.by_actor) as Actor,
+            at: String(own.at) as Instant,
+            words: textOrNull(words?.words),
+            expunged: goneFrom(state, one.id, project, null),
+          },
     askedByAnother: all.some((other) => other !== project),
     named: [...found].sort(),
     everyoneAsked,
@@ -84,8 +107,8 @@ export function askingOf(whole: Eyes, one: Candidate, project: string): C.Confli
 /** How the asking stands for each of the caller's own projects that hold a side of a candidate they see whole. */
 export function askingsOf(eyes: Eyes, one: Candidate): readonly C.AskingOf[] {
   const { whole } = eyes;
-  if (!isSession(eyes.ctx) || one.hides) return [];
-  const standing = standingOf(whole, one);
+  if (!isSession(eyes.ctx)) return [];
+  const standing = standingOf(eyes, one);
   return holdersOfBoth(whole, one.a, one.b)
     .filter(({ project }) => eyes.takesPart(project) && isBetweenProjects(whole, one, standing, project))
     .map(({ project }) => ({ project, ...askingOf(whole, one, project) }));
@@ -96,13 +119,18 @@ export function askingsOf(eyes: Eyes, one: Candidate): readonly C.AskingOf[] {
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 // canon:79rgdn — A member's own matter is seen by the member alone unless they add others, and a public pattern may start a team question
 // canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
-export function settleNaming(whole: Eyes, tx: Transaction, one: Candidate): boolean {
+export function settleNaming(
+  whole: Eyes,
+  tx: Transaction,
+  one: Candidate,
+  /** How it stands: to whoever asks, as they were told it does. */
+  standing = standingOf(whole, one),
+): boolean {
   const { state } = whole;
   const asked = askers(state, one.id);
   const named = namedIn(state, one.id);
   const isWaitedFor = ({ project, restsOnly }: Holder): boolean =>
     !(restsOnly && state.given.ownMatter(project)) && !asked.includes(project);
-  const standing = standingOf(whole, one);
   if (asked.length < 2 || standing.weight === "lead" || !isStanding(standing)) return false;
   if (named.length === 0 && holdersOfBoth(whole, one.a, one.b).some(isWaitedFor)) return false;
   const fresh = asked.filter((project) => !named.includes(project));
@@ -122,7 +150,8 @@ type Told = {
   /** Whether the caller sees the other side too. */
   readonly seesBoth: boolean;
 };
-/** A conflict of what a project holds that the caller, who takes part in it, may be told of. One judged in a run over a
+/** A conflict of what a project holds that the caller, who takes part in it, may be told of; as it stands to them where
+ *  they see both sides, so that nothing here says what a question they may not see decided. One judged in a run over a
  *  hidden project, that nobody has acted on, is told to nobody, but to a caller who sees it whole. */
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 export function toldOf(eyes: Eyes, one: Candidate, project: string): Told | null {
@@ -133,7 +162,7 @@ export function toldOf(eyes: Eyes, one: Candidate, project: string): Told | null
   const [name] = holds;
   if (name === undefined) return null;
   const seesBoth = names.length === 2;
-  const standing = standingOf(whole, one);
+  const standing = standingOf(seesBoth ? eyes : whole, one);
   if (!isBetweenProjects(whole, one, standing, project)) return null;
   return { one, standing, side: one[name], name, seesBoth };
 }
@@ -142,11 +171,13 @@ export function toldOf(eyes: Eyes, one: Candidate, project: string): Told | null
  *  lead again has ended. */
 // canon:1z5vwa — A stale mark moves nothing by itself; findings resting on that side get a re-evaluation notice
 export const unseenStanding = ({ standing, name }: Told): C.UnseenConflict["standing"] =>
-  standing.weight !== "lead" && isStanding(standing)
-    ? "stands"
-    : standing.decided?.said.wrong === name
-      ? "side_found_wrong"
-      : "ended";
+  standing.weight === "lead"
+    ? "ended"
+    : isStanding(standing)
+      ? "stands"
+      : standing.decided?.said.wrong === name
+        ? "side_found_wrong"
+        : "ended";
 
 /** Why a call may not read or act in a project's conflicts, `null` where it may. */
 // canon:4f53bk — Sight is asked before position
@@ -242,9 +273,13 @@ export async function askRun(
         tx,
         sql`INSERT INTO ${ASKED_WORDS} (candidate, project, words) VALUES (${one.id}, ${project}, ${words.value})`,
       );
-    openToAll(tx, one);
+    if (one.hides) {
+      openToAll(tx, one);
+      // What was told of it while it was hidden was passed over.
+      tell(state, tx, one.id);
+    }
     const whole = Eyes.whole(state);
-    settleNaming(whole, tx, one);
+    settleNaming(whole, tx, one, told.value.standing);
     return accept({ ...askingOf(whole, one, project), already: false });
   });
   if (done.ok) await arm(state.given.scheduler);
@@ -342,6 +377,7 @@ export async function responsesRun(
       reach: textOrNull(row.reach),
       at: String(row.at) as Instant,
       by: row.project === args.project ? (String(row.by_actor) as Actor) : null,
+      expunged: row.project === args.project ? goneFrom(state, one.id, args.project, String(row.response)) : [],
     })),
   );
 }

@@ -21,7 +21,7 @@ import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { listToHandBack } from "./acting.ts";
 import { type Act, actsSeen, type Candidate, candidateHeld, seesRecommendation, seesWhole } from "./candidate.ts";
-import { candidateId } from "./ids.ts";
+import { candidateId, drawn } from "./ids.ts";
 import { DAY_MS, FEED_MOST, TEXT_MAX } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse, textRead } from "./outcome.ts";
 import { Eyes } from "./sight.ts";
@@ -29,8 +29,11 @@ import { actRefused, ContradictionState, nextPosition, runIn } from "./state.ts"
 import {
   ACT,
   ASKED_WORDS,
+  ASKING,
   EVIDENCE,
+  EXCHANGE_GONE,
   GONE,
+  GONE_WHY,
   OF_ONE,
   REASONS,
   RECOMMENDATION,
@@ -91,8 +94,13 @@ function keepHold(state: ContradictionState, tx: Transaction, { by, ground, hold
 /** What an act was done through or on, by which it is seen: an expunging of its words is seen by the same. */
 type Through = Pick<Act, "question" | "recommendation">;
 const OPEN: Through = { question: null, recommendation: null };
-/** Words to go, and through what they were written; `null` for one project's own exchange. */
-type Going = { readonly table: TableDeclaration; readonly key: Row; readonly through: Through | null };
+/** One project's own words to the others: as it asked, or in a response of an id. */
+type Exchange = { readonly project: string; readonly response: string | null };
+/** Words to go, and through what they were written; `null` for one project's own exchange, which is then named. */
+type Going = { readonly table: TableDeclaration; readonly key: Row } & (
+  | { readonly through: Through; readonly exchange?: undefined }
+  | { readonly through: null; readonly exchange: Exchange }
+);
 
 /** The project whose own exchange the words named are of, or `null`. */
 const projectOf = (words: C.ExpungedWords): string | null =>
@@ -104,6 +112,32 @@ function askedOver(words: readonly C.ExpungedWords[]): Parameters<typeof askHold
   return project !== null && others.length === 0 ? { form: "bundle", bundle: idOf(project) } : { form: "whole" };
 }
 
+/** Why a project's own words were expunged, where they are gone: what is left of them to expunge. */
+function whyOf(state: ContradictionState, candidate: string, exchange: Exchange): Going | null {
+  const row = state.row(
+    sql`SELECT g.went FROM ${EXCHANGE_GONE} g JOIN ${GONE_WHY} w ON w.went = g.went WHERE g.candidate = ${candidate} AND g.project = ${exchange.project} AND g.response IS ${exchange.response} ORDER BY g.n DESC`,
+  );
+  return row === null ? null : { table: GONE_WHY, key: { went: String(row.went), candidate }, through: null, exchange };
+}
+/** Keeps that a project's own words went, by whom and why, which that project's members alone are told. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+function noteExchange(
+  state: ContradictionState,
+  tx: Transaction,
+  { candidate, by, reason }: { readonly candidate: string; readonly by: Actor; readonly reason: string },
+  { project, response }: Exchange,
+): void {
+  const went = drawn(state.given.randomness);
+  runIn(
+    tx,
+    sql`INSERT INTO ${EXCHANGE_GONE} (went, candidate, project, response, by_actor, at) VALUES (${went}, ${candidate}, ${project}, ${response}, ${by}, ${state.instant()})`,
+  );
+  runIn(
+    tx,
+    sql`INSERT INTO ${GONE_WHY} (went, candidate, project, words) VALUES (${went}, ${candidate}, ${project}, ${reason})`,
+  );
+}
+
 /** The row of words one thing named holds, `null` where it holds none or the call may not see it. */
 function rowOf(eyes: Eyes, one: Candidate, isSeen: boolean, words: C.ExpungedWords): Going | null {
   const { state } = eyes;
@@ -113,16 +147,20 @@ function rowOf(eyes: Eyes, one: Candidate, isSeen: boolean, words: C.ExpungedWor
     const { project } = "asked" in words ? words.asked : words.response;
     if (!eyes.takesPart(project)) return null;
     if ("asked" in words) {
-      const key = { candidate, project };
+      const exchange = { project, response: null };
       const held = sql`SELECT 1 AS held FROM ${ASKED_WORDS} WHERE candidate = ${candidate} AND project = ${project}`;
-      return state.row(held) === null ? null : { table: ASKED_WORDS, key, through: null };
+      return state.row(held) === null
+        ? whyOf(state, candidate, exchange)
+        : { table: ASKED_WORDS, key: { candidate, project }, through: null, exchange };
     }
     const row = state.row(
-      sql`SELECT w.response FROM ${RESPONSE} r JOIN ${RESPONSE_WORDS} w ON w.response = r.response WHERE r.candidate = ${candidate} AND r.project = ${project} AND r.at = ${words.response.at}`,
+      sql`SELECT r.response, w.words FROM ${RESPONSE} r LEFT JOIN ${RESPONSE_WORDS} w ON w.response = r.response WHERE r.candidate = ${candidate} AND r.project = ${project} AND r.at = ${words.response.at}`,
     );
-    return row === null
-      ? null
-      : { table: RESPONSE_WORDS, key: { response: row.response ?? null, candidate }, through: null };
+    if (row === null) return null;
+    const exchange = { project, response: String(row.response) };
+    return row.words === null
+      ? whyOf(state, candidate, exchange)
+      : { table: RESPONSE_WORDS, key: { response: exchange.response, candidate }, through: null, exchange };
   }
   if (!isSeen) return null;
   if ("recommendation" in words) {
@@ -207,8 +245,11 @@ export async function expungeRun(
       }
       const isNamed = new Set(going.map(({ through }) => throughKey(through)));
       const all = new Map([...going, ...alike].map(({ through }) => [throughKey(through), through]));
-      // Of a project's own exchange nothing is said to anybody else, nor is why it went kept, which nobody could read.
+      // Of a project's own exchange nothing is said to anybody else, so it is no act on the candidate.
       all.delete(throughKey(null));
+      const exchanges = going.flatMap(({ exchange }) => exchange ?? []);
+      for (const exchange of new Map(exchanges.map((each) => [JSON.stringify(each), each])).values())
+        noteExchange(state, tx, { candidate: one.id, by: ctx.caller, reason }, exchange);
       // One act for each question or recommendation words went from, seen by whom those were. Why is said where the
       // member named the words, since it may speak of what those who see only the others may not see.
       for (const [key, through] of all)
@@ -227,7 +268,7 @@ export async function expungeRun(
 }
 const hasExchange = (state: ContradictionState, candidate: string, project: string): boolean =>
   state.row(
-    sql`SELECT 1 AS held FROM ${RESPONSE} WHERE candidate = ${candidate} AND project = ${project} UNION SELECT 1 FROM ${ASKED_WORDS} WHERE candidate = ${candidate} AND project = ${project}`,
+    sql`SELECT 1 AS held FROM ${RESPONSE} WHERE candidate = ${candidate} AND project = ${project} UNION SELECT 1 FROM ${ASKING} WHERE candidate = ${candidate} AND project = ${project}`,
   ) !== null;
 const throughKey = (through: Through | null): string =>
   JSON.stringify(through === null ? null : [through.question, through.recommendation]);
@@ -331,6 +372,7 @@ function forget(
     tx,
     showed.map((row) => String(row.candidate)),
   );
+  for (const { candidate } of showed) keepHold(state, tx, clearing, String(candidate));
   runIn(tx, sql`DELETE FROM ${GONE} WHERE document = ${document}`);
   return accept(true);
 }

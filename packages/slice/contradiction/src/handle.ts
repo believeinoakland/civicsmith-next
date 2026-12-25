@@ -8,7 +8,7 @@ import { type Candidate, candidateHeld, isNoConflict, seesWhole, standingOf } fr
 import { FEED_MOST } from "./limits.ts";
 import { Eyes } from "./sight.ts";
 import { ContradictionState } from "./state.ts";
-import { ACT, CHANGED, EVIDENCE, SIDE } from "./tables.ts";
+import { ACT, ASKING, CHANGED, EVIDENCE, SIDE } from "./tables.ts";
 import { limitOf } from "./values.ts";
 
 // canon:1z5vwa — A stale mark moves nothing by itself; findings resting on that side get a re-evaluation notice
@@ -46,9 +46,12 @@ export function contradictionsChangedAfter(
   return { changes, next: last === undefined ? after : (Number(last.position) as C.ContradictionPosition) };
 }
 
-/** Whether a member raised a conflict or did anything on it: what a machine alone found rests on nothing. */
+/** Whether a member raised a conflict or did anything on it, asking to resolve it included: what a machine alone found rests on nothing. */
 const isMembers = (state: ContradictionState, { id, machine }: Candidate): boolean =>
-  !machine || state.row(sql`SELECT 1 AS held FROM ${ACT} WHERE candidate = ${id} LIMIT 1`) !== null;
+  !machine ||
+  state.row(
+    sql`SELECT 1 AS held FROM ${ACT} WHERE candidate = ${id} UNION SELECT 1 FROM ${ASKING} WHERE candidate = ${id}`,
+  ) !== null;
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const restingReader = (contradictions: C.Contradictions): RestingReader => {

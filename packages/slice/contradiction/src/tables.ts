@@ -29,8 +29,8 @@ const OF_CANDIDATE = { key: ["candidate"] } as const;
 
 /** Every candidate, in the order raised: its two sides, always in the one order; what joined them (`join_key`, `null`
  *  where a member put them side by side); the label given, `null` with no key; where in each side the words gone by
- *  stand; and what was told of it last: whether each side was held (`held_a`, `held_b`) and where it stood (`told`),
- *  `looked` being when that was looked at. `pair` is a digest of the two sides, which no answer tells. `hides` says that
+ *  stand, with their digest; and what was told of it last: whether each side was held (`held_a`, `held_b`) and where it
+ *  stood (`told`), `looked` being when that was looked at. `pair` is a digest of the two sides, which no answer tells. `hides` says that
  *  a run over a hidden project judged it and no member has acted on it since, that project being in `RUN` alone;
  *  `in_part`, that a side was read only in part when it was raised; `gave_way`, that one everybody sees took its
  *  place. */
@@ -185,6 +185,26 @@ export const RESPONSE_WORDS = table(
   { key: ["response", "candidate"], bundle: "project" },
 );
 
+/** Each time that what a project said as it asked, or in a `response`, was expunged, or why it was. The words of why are
+ *  apart, so that they can be expunged in their turn. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const EXCHANGE_GONE = table(
+  "exchange_gone",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, went TEXT NOT NULL UNIQUE, candidate TEXT NOT NULL, project TEXT NOT NULL, response TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_candidate ON ${t} (candidate, n)`,
+  ],
+  { ...OF_CANDIDATE, bundle: "project" },
+);
+export const GONE_WHY = table(
+  "gone_why",
+  (t) => [
+    sql`CREATE TABLE ${t} (went TEXT PRIMARY KEY, candidate TEXT NOT NULL, project TEXT NOT NULL, words TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_candidate ON ${t} (candidate)`,
+  ],
+  { key: ["went", "candidate"], bundle: "project" },
+);
+
 /** The candidates something changed on, for the packages whose own records stand on a side. */
 export const CHANGED = table(
   "changed",
@@ -234,7 +254,7 @@ export const SECRET = table("secret", (t) => [sql`CREATE TABLE ${t} (one INTEGER
 /** The tables whose rows are one candidate's and go with it, each by its column `candidate`. */
 export const OF_ONE: readonly TableDeclaration[] = Object.freeze([
   ...[STANDS_ON, SIDE, RUN, ACT, WORDS, EVIDENCE, TAKEN, RECOMMENDATION, REASONS],
-  ...[ASKING, ASKED_WORDS, NAMED, RESPONSE, RESPONSE_WORDS, CHANGED, CANDIDATE],
+  ...[ASKING, ASKED_WORDS, NAMED, RESPONSE, RESPONSE_WORDS, EXCHANGE_GONE, GONE_WHY, CHANGED, CANDIDATE],
 ]);
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ...OF_ONE,

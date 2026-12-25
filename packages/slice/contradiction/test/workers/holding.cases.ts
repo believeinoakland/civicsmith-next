@@ -252,4 +252,38 @@ export const Cases = casesObject({
     assert.equal((await toActOn(w, candidate, "bo"))?.told, true);
     assert.equal((await toActOn(w, candidate, "cy"))?.told, false);
   },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
+  "a passage longer than one answer holds is told to be given in part, and so is a judgment on it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const long = await w.passage(await w.read(`${"word ".repeat(30_000)}and the end.\n`), 0);
+    const other = await w.passage(await w.read("It paid 90,000 dollars.\n"));
+    const ctx = await w.as("ann");
+    const [side] = await C.sidesShown(w.acting, ctx, [long as never]);
+    assert.deepEqual([side?.words?.length, side?.readInPart], [100_000, true]);
+    await w.judged(long, other, "unrelated");
+    const [pair] = value(C.pairsStanding(w.acting, ctx, null, [{ a: long, b: other, through: null }]));
+    assert.equal(pair?.noConflict?.readInPart, true);
+  },
+
+  // canon:vpkf33 — The judgment returns one of five labels, both sides quoted, and one sentence of reason
+  "words quoted of a rule are shown only while they stand there, and never as other words read since": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const words = "A fee is owed for the pier.";
+    const law = await w.law(await w.read(`${words}\n`));
+    const candidate = await w.judged(law, await w.passage(await w.read("None is owed.\n")), "world");
+    const quoted = async () => (await w.shown(candidate)).raised.quoted;
+    assert.deepEqual(Object.values((await quoted()) ?? {}).sort(), [words, "None is owed."]);
+    // The document's text as another reading of it would leave it, since nothing here reads one file two ways.
+    const read = "A fee is owned for the pier";
+    state.storage.sql.exec("UPDATE corpus__intake_text__unit SET text = ? WHERE text = ?", read, words);
+    assert.equal(await quoted(), null);
+  },
 });

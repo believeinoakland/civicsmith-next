@@ -17,13 +17,30 @@ The contract is [`slice-contradiction.ts`](../../splits/contracts/slice-contradi
 - Items 462 and 463: `over` in `contradictionsExpungedUnderHold`. A hold is asked of the project where every word named is one project's asking or response, else of the whole team. On `main` it was always the whole team, so any hold anywhere stopped a project from removing its own confidential words.
 - What the refusals of `askToResolve`, `respondToConflict` and `expungeFromCandidate` name is told in facts: `words`, `field` with `size` and `bound`.
 
+Mended after the blind check, each a flaw that `main` has too:
+
+- Asking to resolve a conflict that only a hidden project's run had judged opens it, and is now told in `contradictionsChangedAfter`. Until it is asked about, `CandidateShown.asking` names the caller's projects that may ask.
+- An amount in a table's row is in the document that its table's binding names (`bindings`, below): it goes with that document when it is expunged, is held only while that is in use, and is limited as it is. On `main` it was in none, so what was said of it stayed for good. The same table may be declared from two documents: the amount goes with the one the whole record was told of as the conflict was raised.
+- A passage longer than one answer of `slice/content` holds says `readInPart`, and so does a judgment on it.
+- What showed a difference and was expunged under a hold is told in `contradictionsExpungedUnderHold`, by the candidate it showed it of.
+- A rule's quoted words are kept with their digest, and are `null` once other words stand at their place.
+- `conflictsToDisclose` reaches a conflict on an amount read from the passage a leg cites, and on any portion of a norm that a leg cites whole, as `holdersOf` already counted both but for a table's row. A leg rests on a row's amount only where its passage takes in the whole table.
+- Whoever sees both sides asks and responds by what they may see: a question they may not see that decided the conflict no longer refuses them with `conflict_ended`. The projects are named by the same standing.
+- To a project that asked while it was a duty, a conflict that is a lead again is `ended`, though its question then found that project's side wrong.
+- When a project's own words are expunged, its members are told by whom, when and why (`WordsExpunged`), and why can be expunged in its turn, by the same name. The other projects see only that a response was.
+- A passage in which both sides of a conflict lie has a mark that is the same of both once.
+- `restingReader` counts asking to resolve among what members did.
+
 ## Changed in the paper
 
+- `ContradictionStart.bindings`, `substrate/money`'s `BindingResolver`: a money fact names its table and binding, and only that resolver tells the document.
+- `WordsExpunged`, in `ConflictAsking.asked` and `ConflictResponse`, new; `expungeFromCandidate` says that of a response the other projects are told only that it was expunged, since whoever wrote it, or acts for that project, is not theirs to know (`pqp2ac`).
+- In words alone: `SideShown.readInPart` also where more stands there than is given; `Quoted` is `null` where the words no longer stand there; `ConflictEnded` is as the caller may see it.
 - `SideShown.standing.passage` is a document and a place in it (`extent`), or `null`; the paper has a `PieceNamed`. Neither `substrate/money` nor `intake/interpretation` has an address of the passage, only its place, and only citing a place gives it one: a read would have to write. It is `null` where the words stand in the row of the table an amount is from, as money has it.
 
 ## Size
 
-`contract.ts`: 89,741 bytes. It has 259 to spare under 90,000, so whoever adds a promise to it makes a cut first.
+`contract.ts`: 90,512 bytes, past 90,000 since what was mended after the blind check, and under 100,000. Whoever adds a promise to it makes a cut first.
 
 ## Owes
 
@@ -36,8 +53,9 @@ At the landing, in `app/plane`, `edge/words`, `tools/world`, `tools/world-contra
 
 ## Must act
 
-- `slice/contradiction` `startContradiction`, `ContradictionStart` -> `app/plane`, `tools/world-contradiction`: take the hold beside the handle and give it to `slice/contradiction-acts` alone; `safety` comes, `work` and `opener` go; `UNSEEN_ITEMS` in place of the five kinds. In the same landing.
+- `slice/contradiction` `startContradiction`, `ContradictionStart` -> `app/plane`, `tools/world-contradiction`: take the hold beside the handle and give it to `slice/contradiction-acts` alone; `safety` and `bindings` come, the last being the `bindingResolver` of `substrate/datasets` that `substrate/money` is given too, `work` and `opener` go; `UNSEEN_ITEMS` in place of the five kinds. In the same landing.
 - `slice/contradiction` `SideShown`, `Respect`, `RespectFact`, `Resolution`, `RecommendationShown`, `CandidateShown` -> `ui/document`, `edge/words`: `standing`, no `superseded`, `takingOpens`, `firstActOpens`. In the same landing, but for the warnings, which are `ui/document`'s next job.
+- `slice/contradiction` `ConflictAsking`, `ConflictResponse`, `WordsExpunged` -> `ui/document`: show that a project's words were expunged, by whom and why, to its members. At its next job: until then the words are missing with no reason given, as on `main`.
 - `slice/contradiction`, every item that went up -> none: `slice/contradiction-acts` has it, and its users take it from there already.
 - `slice/contradiction` `contradictionsExpungedUnderHold` -> none: `slice/action`, then `slice/litigation-holds`, have no code yet and read `over` in the paper.
 - `slice/contradiction` * -> none: the other items are as they were, but for words.

@@ -34,7 +34,7 @@ Eight rules a change must keep.
 4. Nothing kept or answered depends on whether a hidden project draws on a side, but what those exceptions say.
 5. `record` is for two things the team itself asserts, and `world` for anything else.
 6. A duty leaves only by a member's act that resolves it, or with the material expunged; never because a side is held no longer.
-7. No words of a side are copied here: a quoted part is its place in the side.
+7. No words of a side are copied here: a quoted part is its place in the side, with a digest that tells whether the same words still stand there.
 8. No refusal, item or fact tells of a thing the caller may not see.
 
 Export classes: candidates, acts, recommendations, askings, responses, what was expunged under a hold and the questions to be handed back are exported; the run a candidate came from, to administrators only; the feed, how far others' were read and what is still to be removed, never.
@@ -47,7 +47,7 @@ Export classes: candidates, acts, recommendations, askings, responses, what was 
 - **The consumer hears by seven feeds** (`FEEDS`, `consumer.ts`), each of which names the things that changed; every candidate that one of them may move is looked at again. A purge is told by nobody, so what it cleared is looked for once a day.
 - **Sides are kept in one order,** by their names' digests (`inOrder`), whichever was given first. What a caller sent is turned to that order and named back in theirs.
 - **`hides` marks what a run over a hidden project made;** its project stands in `RUN` alone. Every act of a member that the history keeps calls `openToAll`, as does asking in a project to resolve it. One that gave way is read by nothing.
-- **Every text is in `WORDS`, `REASONS`, `ASKED_WORDS` or `RESPONSE_WORDS`.** No act's `said`, log or item holds one, so expunging is one `expunge` for each row; `WORDS` has a row for each text, so that the same words go wherever they stand and nothing beside them does.
+- **Every text is in `WORDS`, `REASONS`, `ASKED_WORDS`, `RESPONSE_WORDS` or `GONE_WHY`,** the last being why a project's own words went. No act's `said`, log or item holds one, so expunging is one `expunge` for each row; `WORDS` has a row for each text, so that the same words go wherever they stand and nothing beside them does.
 - **A writer of the hold joins its caller's transaction and awaits nothing.** Whoever opened the transaction arms the scheduler.
 - **A purge clears by `STANDS_ON`:** a candidate one of whose things is gone is shown to nobody, and the consumer removes the rest.
 - **What was expunged is heard of by a feed,** since that act's transaction is in another scope. `GONE` keeps what is still to be removed, which a litigation hold may keep waiting; `HAND_BACK` has the questions of its candidates from the same commit.

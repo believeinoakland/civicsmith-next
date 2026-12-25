@@ -152,30 +152,33 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       requestedBy: question,
       facts: [{ passage: { document, extent: PARA(0) }, kind, value, method: "as printed", grade: "B" }],
     });
+  /** The document each amount was read from. */
+  const readFrom = new Map<string, string>();
   /** A money fact read from a document: what one party paid another. */
-  const paid = async (document: string, figure: string, payer: string, payee: string, more: object = {}) =>
-    (
-      await done("ann", recordFact, {
-        figure,
-        kind: "payment",
-        phase: "actual",
-        stage: "paid",
-        adjusts: null,
-        standing: null,
-        basis: "cash",
-        period: { period: { value: "2026-03-01", precision: "day", zone: ZONE }, fiscal: null },
-        debtPart: null,
-        payer: { stated: true, entity: payer },
-        payee: { stated: true, entity: payee },
-        balanceClass: null,
-        buys: null,
-        concerns: [],
-        source: { passage: { document, extent: PARA(0) } },
-        method: "typed",
-        inquiry: null,
-        ...more,
-      })
-    ).fact;
+  const paid = async (document: string, figure: string, payer: string, payee: string, more: object = {}) => {
+    const { fact } = await done("ann", recordFact, {
+      figure,
+      kind: "payment",
+      phase: "actual",
+      stage: "paid",
+      adjusts: null,
+      standing: null,
+      basis: "cash",
+      period: { period: { value: "2026-03-01", precision: "day", zone: ZONE }, fiscal: null },
+      debtPart: null,
+      payer: { stated: true, entity: payer },
+      payee: { stated: true, entity: payee },
+      balanceClass: null,
+      buys: null,
+      concerns: [],
+      source: { passage: { document, extent: PARA(0) } },
+      method: "typed",
+      inquiry: null,
+      ...more,
+    });
+    readFrom.set(fact, document);
+    return fact;
+  };
   /** A law whose text stands at a place of a document, its first paragraph where none is given, with one portion of it
    *  held, answered as a side. */
   async function law(document: string, path = "1", extent: JsonValue = PARA(0)) {
@@ -363,25 +366,25 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   /** The marks beside a side, as a caller reads them. */
   const marks = async (side: C.SideAsked, who: Who = "ann") =>
     ((await done(who, C.marksOn, { sides: [side] }))[0]?.marks ?? []) as readonly C.SideMark[];
-  /** What a question's leg on a side rests on. */
-  const targetOf = (side: C.Side): LegTarget => {
+  /** What a question's leg on a side rests on: of an amount, the passage it was read from, by which it is cited. */
+  const targetOf = async (side: C.Side): Promise<LegTarget> => {
     if ("claim" in side) return { kind: "inquiry", inquiry: side.claim.question };
     if ("conclusion" in side) return { kind: "inquiry", inquiry: side.conclusion.question };
     if ("passage" in side) return { kind: "content", ...side.passage };
     if ("rule" in side) return { kind: "standard", norm: side.rule.norm, portion: side.rule.portion };
-    return assert.fail("an amount is cited by the passage it was read from");
+    const from = readFrom.get(side.amount) ?? assert.fail("no such amount");
+    return { kind: "content", ...((await passage(from, 0)).passage as { document: never; address: never }) };
   };
   /** Takes a candidate up as a question, side `a` supporting its claim, and answers it. */
   async function takeUp(candidate: string, project: Id<string> | null = null, who: CallerName = "ann") {
     const ctx = await as(who);
     const one = C.candidateToActOn(w.acting, ctx, { candidate });
     if (one === null) return assert.fail("no candidate");
-    const leg = (side: C.Side, role: "supports" | "cuts_against"): LegOpened => {
-      return { target: targetOf(side), role, note: null, drafted: null, limited: false };
+    const leg = async (side: C.Side, role: "supports" | "cuts_against"): Promise<LegOpened> => {
+      return { target: await targetOf(side), role, note: null, drafted: null, limited: false };
     };
-    const legs = value(
-      await readyLegs(w.opener, ctx, project, [leg(one.a.side, "supports"), leg(one.b.side, "cuts_against")]),
-    );
+    const [forIt, against] = [await leg(one.a.side, "supports"), await leg(one.b.side, "cuts_against")];
+    const legs = value(await readyLegs(w.opener, ctx, project, [forIt, against]));
     const taken = await together(ctx, (tx) => {
       const words = "Which of the two figures holds?";
       const more = { drafted: null, about: [], acknowledged: [], surfaced: null, concludesItself: true };

@@ -28,7 +28,7 @@ import {
   startCredentials,
 } from "@civicsmith/kernel-credentials";
 import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
-import { type Id, type Instant, type Outcome, type TeamSlug } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type JsonValue, type Outcome, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { MEMBERS_PACKAGE, ownFacts } from "@civicsmith/kernel-members";
 import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
 import {
@@ -85,8 +85,10 @@ import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar"
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import {
+  type BindingResolver,
   MONEY_PACKAGE,
   MONEY_WORK_KINDS,
+  registerBindingResolver,
   registerLineReader,
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
@@ -303,6 +305,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     parted: new Set<string>(),
     /** The cover the administrators gave each member. */
     covers: new Map<string, string>(),
+    /** The passage each table was read from, by its key; one it does not hold is bound to none. */
+    tables: new Map<string, { readonly document: Id<string>; readonly extent: JsonValue }>(),
     /** The question the run of the caller `asking` is over. */
     question: null as string | null,
   };
@@ -752,6 +756,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     }),
   );
   value(registerMoneyHypothesisTest(money, never));
+  /** What document a table is from, as `substrate/datasets` tells it to a call that sees it. */
+  const tableBindings: BindingResolver = (ctx, table, binding) => {
+    const passage = here.tables.get(table);
+    if (passage === undefined || !sees(ctx, passage.document)) return { ok: true, value: null };
+    const bound = { binding, table, passage: passage as never, adoptedBy: actor("ann"), at: at(START) };
+    return { ok: true, value: bound };
+  };
+  value(registerBindingResolver(money, tableBindings));
   value(
     startMoneySums({
       store: bound(MONEY_SUMS_PACKAGE),
@@ -969,6 +981,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     entities,
     money,
     norms,
+    bindings: tableBindings,
     contribute,
     position,
     fence,

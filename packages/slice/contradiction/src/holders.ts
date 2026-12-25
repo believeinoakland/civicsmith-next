@@ -26,7 +26,7 @@ export function restingOn(whole: Eyes, side: Side): readonly Resting[] {
         (named.portion === null || named.portion === side.rule.portion)
       );
     if (named.kind !== "content" || named.document !== target) return false;
-    return whole.isWithin(passageSide(named.document, named.address), side);
+    return whole.restsOn(passageSide(named.document, named.address), side);
   };
   return whole.dependents(target).flatMap((question) => {
     const legs = whole

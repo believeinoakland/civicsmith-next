@@ -253,10 +253,58 @@ export const Cases = casesObject({
     assert.deepEqual([await w.items("bo"), await w.marks(open.side, "bo")], [[], []]);
     assert.deepEqual(await told(w, DUES, "cy"), []);
     assert.equal(await w.refused("cy", C.askToResolve, { project: DUES, candidate, words: null }), "conflict_unknown");
+    // Nor is how a question then concluded it, though that found the project's own side wrong.
+    const { a } = await w.shown(candidate);
+    const wrong = JSON.stringify(a.side).includes(open.question) ? "a" : "b";
+    await w.conclude(await w.takeUp(candidate, MINE), { kind: "corrected", wrong, reason: "Misread.", error: null });
+    assert.deepEqual([(await told(w, TIPS, "bo"))[0]?.standing, await w.marks(open.side, "bo")], ["ended", []]);
     assert.equal(
       await w.refused("bo", C.respondToConflict, { ...inLines(candidate), text: "Still?" }),
       "conflict_ended",
     );
+  },
+
+  // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+  // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+  "a conflict only a hidden project saw is shown as one to ask about, and asking opens it and is told in the feed":
+    async (state, env) => {
+      const w = await world(state, env);
+      const open = await w.claims("What did it pay?", "It paid 40,000 dollars.");
+      await w.draw(TIPS, open.question);
+      const mine = await w.claims("What did they tell me?", "It paid me 90,000.", { project: MINE });
+      const candidate = await w.judged(open.side, mine.side, "record", {}, "hidden");
+      await w.settle();
+      const { changes, next } = C.contradictionsChangedAfter(w.contradictions, null, 100);
+      assert.deepEqual([changes, await told(w, TIPS, "bo")], [[], []]);
+      const shown = await w.shown(candidate);
+      assert.deepEqual([shown.firstActOpens, shown.asking.map((each) => each.project)], [true, [TIPS, MINE]]);
+      await askFor(w, MINE, candidate, "ann");
+      assert.equal((await told(w, TIPS, "bo"))[0]?.candidate, candidate);
+      const heard = C.contradictionsChangedAfter(w.contradictions, next, 100).changes;
+      assert.deepEqual(
+        heard.map((change) => [change.candidate, change.state]),
+        [[candidate, "open"]],
+      );
+    },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:79rgdn — A member's own matter is seen by the member alone unless they add others, and a public pattern may start a team question
+  "whoever sees both sides may ask and respond as if a question they may not see had decided nothing": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const paid = "The office paid 90,000 dollars.";
+    const { question } = await w.claims("What did the tip say?", paid);
+    const tips = await w.concludes(TIPS, question, "first", paid, "bo");
+    const one = await w.claims("What did it pay?", "The office paid 40,000 dollars.");
+    const candidate = await w.flag(one.side, tips);
+    await w.conclude(await w.takeUp(candidate, MINE), { kind: "reversal" });
+    const shown = await w.shown(candidate, "bo");
+    assert.deepEqual([shown.state, shown.asking.map((each) => each.project)], ["open", [TIPS]]);
+    assert.equal((await askFor(w, TIPS, candidate, "bo")).already, false);
+    assert.deepEqual(await respond(w, TIPS, candidate, "bo"), { given: false });
+    assert.equal(await w.refused("ann", C.respondToConflict, { ...inLines(candidate), text: "So?" }), "conflict_ended");
   },
 
   // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side

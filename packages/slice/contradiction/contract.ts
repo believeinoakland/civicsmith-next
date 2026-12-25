@@ -85,7 +85,7 @@ import type {
 } from "@civicsmith/slice-inquiry";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
-import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
+import type { BindingResolver, Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type { ReconcileDimension } from "@civicsmith/substrate-money-sums";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type { DatedFactKind } from "@civicsmith/substrate-time";
@@ -142,7 +142,7 @@ import { startContradiction as startContradictionImpl } from "./src/start.ts";
 /** What this package declares to the store and to ops: its name, the meaning scope, its tables, its id kind and its
  *  dependencies. The tables hold the candidates, what was done on each, the recommendations, and what projects asked
  *  and answered, all only added to; and which questions are still to be handed back. No table holds a copy of what a
- *  side says: a quoted part is kept as its place in the side. */
+ *  side says: a quoted part is kept as its place in the side, with a digest. */
 // canon:y69pab — A candidate is append-only
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
 export const CONTRADICTION_PACKAGE: PackageDeclaration<MeaningScope> = CONTRADICTION_PACKAGEImpl;
@@ -166,11 +166,11 @@ export type Contradictions = Branded<object, "Contradictions">;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record, the scheduler, items, bound
  *  with `UNSEEN_ITEMS`, and the registry of dimensions; the handles of the packages whose records a side is, or that
- *  tell what became of one; authority's readers; the kinds of lawful demand; the clock and the randomness; and the
- *  scheduler's own context, admitted by the composition root once the whole Durable Object is started. That one sees
- *  the whole record, so that a conflict stands alike whoever is told of it; nothing is written under it, and what is
- *  read under it is shown to nobody who may not see it. What a document is called and the dates it states are read
- *  through ops alone. */
+ *  tell what became of one; datasets' reader of the document a table is from; authority's readers; the kinds of lawful
+ *  demand; the clock and the randomness; and the scheduler's own context, admitted by the composition root once the
+ *  whole Durable Object is started. That one sees the whole record, so that a conflict stands alike whoever is told of
+ *  it; nothing is written under it, and what is read under it is shown to nobody who may not see it. What a document
+ *  is called and the dates it states are read through ops alone. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ContradictionStart = {
   readonly store: PackageStore;
@@ -190,6 +190,7 @@ export type ContradictionStart = {
   readonly entities: Entities;
   readonly money: Money;
   readonly norms: Norms;
+  readonly bindings: BindingResolver;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
   readonly fence: ProjectFence;
@@ -329,17 +330,17 @@ export type SidesOne = "sides_one";
 export type Unstated = { readonly undetermined: "not_stated" | "several" | "not_read" };
 
 /** A side as a member meets it: the side; its words exactly as held, `null` with why where they cannot be given, and
- *  whether more stands there than was read, or may (`readInPart`), so that no such side is said to be empty or to
- *  agree; what the document it is in is called, and which it is, `null` for what is in none; the date the document
- *  states of itself, with what that date is of; the kind of document; how settled its source says that it is
+ *  whether more stands there than was read or is given, or may (`readInPart`), so that no such side is said to be
+ *  empty or to agree; what the document it is in is called, and which it is, `null` for what is in none; the date the
+ *  document states of itself, with what that date is of; the kind of document; how settled its source says that it is
  *  (`standing`), with the source's own words and their passage, `null` where that is the table's row an amount is
- *  from; and who holds it, for a claim or a conclusion, the member who concluded or wrote the version. Of a
- *  conclusion the project is named only here, to a call that may read its thinking.
+ *  from; and who holds it, for a claim or a conclusion, the member who concluded or wrote the version. Of a conclusion
+ *  the project is named only here, to a call that may read its thinking.
  *
  *  An amount's standing is as its money fact has it, a passage's or a rule's as its document says of what it holds,
  *  never read from a date or a kind; `null` for a claim or a conclusion, which has none. It is `not_stated` only where
- *  somebody who looked, or whoever recorded the amount, found that the source says nothing; and `not_read` where nobody
- *  is known to have, or the call may not see the passage that says it. */
+ *  somebody who looked, or whoever recorded the amount, found that the source says nothing; and `not_read` where
+ *  nobody is known to have, or the call may not see the passage that says it. */
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
@@ -516,8 +517,8 @@ export type Raised = { readonly at: Instant; readonly reason: string | null; rea
   | { readonly by: "machine"; readonly label: "world" | "record" | "undetermined" }
   | { readonly by: "member"; readonly member: Actor }
 );
-/** The words of each side that were gone by, as they stand there, or `null` where none were quoted or a side's words
- *  cannot be given now. */
+/** The words of each side that were gone by, as they stand there, or `null` where none were quoted, or where a side's
+ *  words cannot be given now or no longer stand there. */
 export type Quoted = { readonly a: string; readonly b: string } | null;
 
 /** A respect in which two assertions may differ and both be so. For any two but projects' conclusions: who or what they
@@ -1067,12 +1068,17 @@ export const noteHandedBack: (acting: CandidatesHold, tx: Transaction, question:
 
 // ---- a conflict with a record the member may not see ----
 
+/** One time that a project's own words were expunged: by whom, when and why, `null` once that was expunged too. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type WordsExpunged = { readonly by: Actor; readonly at: Instant; readonly reason: string | null };
+
 /** What the projects holding the sides of a conflict have asked of each other, as one of them is told: who of the
- *  project asked to resolve it, when and in what words, or `null`; whether another project holding a side has asked,
- *  never which nor how many; the projects named: a project anybody may learn of whose own conclusion is the other side,
- *  and, once every project holding a side has asked, each of them; and whether that has happened. `everyoneAsked` is
- *  `true` only where another project asked too, so one that asks alone learns nothing of whether any other holds a
- *  side. Once named, projects stay named; one that comes to hold a side later is named when it asks.
+ *  project asked to resolve it, when and in what words, with each time these were expunged, or `null`; whether another
+ *  project holding a side has asked, never which nor how many; the projects named: a project anybody may learn of
+ *  whose own conclusion is the other side, and, once every project holding a side has asked, each of them; and whether
+ *  that has happened. `everyoneAsked` is `true` only where another project asked too, so one that asks alone learns
+ *  nothing of whether any other holds a side. Once named, projects stay named; one that comes to hold a side later is
+ *  named when it asks.
  *
  *  A project holds a side where it draws on the question whose claim it is, or on one that rests on the passage, the
  *  rule or the amount; where the side is its own conclusion; or where what the side is of is limited to it. A member's
@@ -1085,7 +1091,12 @@ export const noteHandedBack: (acting: CandidatesHold, tx: Transaction, question:
 // canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
 // canon:m3nb22 — A count is a disclosure
 export type ConflictAsking = {
-  readonly asked: { readonly by: Actor; readonly at: Instant; readonly words: string | null } | null;
+  readonly asked: {
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly words: string | null;
+    readonly expunged: readonly WordsExpunged[];
+  } | null;
   readonly askedByAnother: boolean;
   readonly named: readonly Id<string>[];
   readonly everyoneAsked: boolean;
@@ -1139,7 +1150,7 @@ export const unseenConflicts: Op<
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type ConflictUnknown = "conflict_unknown";
-/** The conflict no longer stands. What was asked and answered can still be read. */
+/** The conflict no longer stands, as the caller may see it. What was asked and answered can still be read. */
 export type ConflictEnded = "conflict_ended";
 /** Takes a project the member takes part in, a conflict it holds a side of that not every member may see whole, and
  *  words for its own members, or `null`; and says for the project that it would like the conflict resolved. A member
@@ -1189,7 +1200,7 @@ export const respondToConflict: Op<
   "authored"
 > = respondToConflictImpl;
 /** A response, as a member of a project reads it: the project; the text, `null` once it was expunged; what was shared;
- *  when; and, of their own project alone, who wrote it. */
+ *  when; and, of their own project alone, who wrote it and each time it was expunged, the latest first. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 export type ConflictResponse = {
   readonly project: Id<string>;
@@ -1198,6 +1209,7 @@ export type ConflictResponse = {
   readonly reach: string | null;
   readonly at: Instant;
   readonly by: Actor | null;
+  readonly expunged: readonly WordsExpunged[];
 };
 /** Takes a project the member takes part in, a conflict, a position (or `null`) and a limit, and answers its own
  *  responses and, once every project is named, the others', newest first, the conflict ended or not. */
@@ -1234,7 +1246,7 @@ export const UNSEEN_ITEMS: readonly [unseenConflicts: ItemKind<UnseenCode>] = UN
 
 /** Something written here that may be expunged: the words of an act, by the act; the words of a recommendation, by its
  *  proposal; why the candidate was raised, or was judged no conflict; or what a project said as it asked, or a
- *  response, by its instant. */
+ *  response, by its instant, or, once that is gone, why it went. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungedWords =
   | { readonly act: string }
@@ -1250,13 +1262,13 @@ export type NothingThere = "nothing_there";
 export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes a candidate, which words, the ground and why, and removes those words for good, with the same words wherever
  *  else an act on the candidate wrote them; what was done stays, by whom and when, and what it decided. Whoever could
- *  see the words is told that they were expunged and by whom, and why where it was those words the member named. What a
- *  side says is not here: it goes with the side. The words of a project's asking or response are removed only by a
- *  member taking part in it, who need see no more of the candidate than `conflictResponses` answers them, whether or
- *  not the conflict still stands. All other words need both sides seen; those of a judgment of no conflict are named by
- *  the id that judgment carries. Under a litigation hold the confidential ground waits; of one project's own words
- *  alone that is a hold on the project, and otherwise any in the team. It asks for the password. Rung: terminal; it can
- *  never be undone. */
+ *  see the words is told that they were expunged and by whom, and why where it was those words the member named; of a
+ *  response, the other projects only that it was. What a side says is not here: it goes with the side. The words of a
+ *  project's asking or response are removed only by a member taking part in it, who need see no more of the candidate
+ *  than `conflictResponses` answers them, whether or not the conflict still stands. All other words need both sides
+ *  seen; those of a judgment of no conflict are named by the id that judgment carries. Under a litigation hold the
+ *  confidential ground waits; of one project's own words alone that is a hold on the project, and otherwise any in the
+ *  team. It asks for the password. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content

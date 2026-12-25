@@ -2,9 +2,10 @@
 // and how a list goes on.
 import assert from "node:assert/strict";
 import { dimensionsReader, neighbours, ownerOf, rederive } from "@civicsmith/kernel-dimension";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { type CallerName, DUES, id, LISTING, MINE, TIPS, value, type World, world } from "./support.ts";
+import { type CallerName, DUES, id, LISTING, MINE, PARA, TIPS, text, value, type World, world } from "./support.ts";
 
 const disclosed = async (w: World, project: string, question: string, version: string, who: CallerName) => {
   const finding = { project: id(project), question: id(question), version };
@@ -90,6 +91,49 @@ export const Cases = casesObject({
       const lost = await C.conflictsToDisclose(w.contradictions, ctx, { ...finding, question: kept.question }, null);
       assert.equal(!lost.ok && lost.code, "question_unknown");
     },
+
+  // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
+  // canon:g2hjvc — The disclosure reaches one level, and says so
+  "a case is told of a conflict on an amount read from the passage a leg cites, and on a portion of the norm it cites":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
+      const report = await w.read(text("It paid $1,200.", "Marsh & Sons,1300"));
+      const other = await w.paid(await w.read("It paid $1,204.\n"), "$1,204", town, firm);
+      const [table, binding] = [sha256("the table"), sha256("its binding")];
+      w.here.tables.set(table, { document: report, extent: PARA(1) });
+      const row = { source: { tableRow: { table, row: "1", binding } } };
+      const law = await w.law(await w.read("No fee is owed.\n"));
+      const pairs: (readonly [C.SideAsked, C.SideAsked])[] = [
+        [{ amount: await w.paid(report, "$1,200", town, firm) }, { amount: other }],
+        [{ amount: await w.paid(report, "$1,300", town, firm, row) }, { amount: other }],
+        [law, await w.law(await w.read("A fee is owed.\n"))],
+      ];
+      const held: string[] = [];
+      for (const [a, b] of pairs) {
+        const candidate = await w.flag(a, b);
+        await w.conclude(await w.takeUp(candidate), { kind: "irreconcilable" });
+        held.unshift(candidate);
+      }
+      const top = await w.open("Did the town overspend?");
+      const paid = await w.cite(top, { document: report, place: null });
+      const owed = await w.cite(top, { target: { kind: "standard", norm: law.rule.norm, portion: null } } as never);
+      await w.version(top, "final", "The town overspent.");
+      await w.move(top, "final", "accepted");
+      const { items } = await disclosed(w, TIPS, top, "final", "bo");
+      assert.deepEqual(
+        items.map((item) => [item.candidate, item.standing, item.held.leg]),
+        held.map((candidate, i) => [candidate, "held_irreconcilable", i === 0 ? owed : paid]),
+      );
+    },
+
+  // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
+  "a passage in which both sides of one conflict lie has its mark once": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(text("It paid 40,000 dollars.", "It paid 90,000 dollars."));
+    const candidate = await w.flag(await w.passage(document, 0), await w.passage(document, 1));
+    assert.deepEqual(await w.marks(await w.passage(document)), [{ candidate, mark: "lead" }]);
+  },
 
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   "a finding with more conflicts than one page holds is told of every one": async (state, env) => {

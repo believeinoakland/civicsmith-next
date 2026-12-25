@@ -10,7 +10,7 @@ import { type LegKey } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { type Candidate, candidateHeld, type Standing, seesWhole, standingOf } from "./candidate.ts";
 import { DISCLOSED_MOST } from "./limits.ts";
-import { sidedBy } from "./marks.ts";
+import { amountsOn, type Met, portionsOf, sidedBy } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { orderAfter, positionAt } from "./positions.ts";
 import { differenceOf } from "./reading.ts";
@@ -23,27 +23,38 @@ import { isStanding, toldOf, unseenStanding } from "./unseen.ts";
 import { plain } from "./values.ts";
 
 type HeldSide = { readonly side: C.Side; readonly leg: LegKey | null };
+type HeldIn = HeldSide & Met;
 
-/** What a finding holds at one level: its claim, its project's conclusion on it, and what each leg names. A leg on a
- *  question names the claim that question stands on, and the project's own conclusion on it. */
+/** The conflicts on what a finding holds at one level: its claim, its project's conclusion on it, and what each leg
+ *  names. A leg on a question names the claim that question stands on, and the project's own conclusion on it. */
 // canon:g2hjvc — The disclosure reaches one level, and says so
 function heldBy(
   eyes: Eyes,
   { project, question, version }: { readonly project: string; readonly question: string; readonly version: string },
   digest: string,
   legs: readonly { readonly leg: LegKey; readonly target: LegTarget }[],
-): readonly HeldSide[] {
+): readonly HeldIn[] {
   const own = [claimSide(question, version), conclusionSide(question, project, version, digest)];
-  const held: HeldSide[] = own.map((side) => ({ side, leg: null }));
+  const held: HeldIn[] = [];
+  const holds = (side: C.Side, leg: LegKey | null, met = sidedBy(eyes, side)): void => {
+    held.push(...met.map((each) => ({ ...each, side, leg })));
+  };
+  for (const side of own) holds(side, null);
   for (const { leg, target } of legs) {
-    if (target.kind === "content") held.push({ side: passageSide(target.document, target.address), leg });
-    if (target.kind === "standard" && target.portion !== null)
-      held.push({ side: ruleSide(target.norm, target.portion), leg });
+    if (target.kind === "content") {
+      const passage = passageSide(target.document, target.address);
+      holds(passage, leg);
+      holds(passage, leg, amountsOn(eyes, passage));
+    }
+    // The whole of a norm is no side, so what is held is told as the portion in conflict.
+    if (target.kind === "standard" && target.portion !== null) holds(ruleSide(target.norm, target.portion), leg);
+    if (target.kind === "standard" && target.portion === null)
+      for (const met of portionsOf(eyes, target.norm)) holds(met.one[met.name], leg, [met]);
     if (target.kind !== "inquiry") continue;
     const stands = eyes.question(target.inquiry)?.conclusion ?? null;
-    if (stands !== null) held.push({ side: claimSide(target.inquiry, stands.version), leg });
+    if (stands !== null) holds(claimSide(target.inquiry, stands.version), leg);
     const mine = eyes.concluded(target.inquiry, project);
-    if (mine !== null) held.push({ side: conclusionSide(target.inquiry, project, mine.version, mine.digest), leg });
+    if (mine !== null) holds(conclusionSide(target.inquiry, project, mine.version, mine.digest), leg);
   }
   return held;
 }
@@ -56,11 +67,9 @@ const isIrreconcilable = ({ state, decided }: Standing): boolean =>
 const isOwed = (standing: Standing): boolean =>
   isIrreconcilable(standing) || (standing.weight === "duty" && isStanding(standing));
 
-type Found = HeldSide & { readonly one: Candidate; readonly name: C.SideName };
-
 // canon:kz6rn4 — The disclosure is stated and attributed
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
-async function toDisclose(stated: Stated, { one, name, side, leg }: Found): Promise<C.ToDisclose> {
+async function toDisclose(stated: Stated, { one, name, side, leg }: HeldIn): Promise<C.ToDisclose> {
   const { eyes } = stated;
   const held = { side: await stated.side(side), leg };
   if (!seesWhole(eyes, one)) return { candidate: one.id, held, standing: "unseen" };
@@ -99,16 +108,13 @@ export async function conflictsToDisclose(
   const eyes = new Eyes(state, ctx);
   const legs = read.value.basis.legs.map(({ leg, target }) => ({ leg, target: plain<never>(target) as LegTarget }));
 
-  const found = new Map<string, Found>();
+  const found = new Map<string, HeldIn>();
   for (const held of heldBy(eyes, finding, read.value.digest, legs)) {
-    if (!eyes.sees(held.side)) continue;
-    for (const { one, name } of sidedBy(eyes, held.side)) {
-      if (found.has(one.id) || one.n >= from.value) continue;
-      const isSeen = seesWhole(eyes, one);
-      // One only a run over a hidden project judged is nobody else's to be told of.
-      if (one.hides || !seesWhole(eyes.whole, one)) continue;
-      if (isOwed(standingOf(isSeen ? eyes : eyes.whole, one))) found.set(one.id, { ...held, one, name });
-    }
+    const { one, side } = held;
+    if (found.has(one.id) || one.n >= from.value || !eyes.sees(side)) continue;
+    // One only a run over a hidden project judged is nobody else's to be told of.
+    if (one.hides || !seesWhole(eyes.whole, one)) continue;
+    if (isOwed(standingOf(seesWhole(eyes, one) ? eyes : eyes.whole, one))) found.set(one.id, held);
   }
   const all = [...found.values()].sort((one, other) => other.one.n - one.one.n);
   const page = all.slice(0, DISCLOSED_MOST);
