@@ -16,6 +16,8 @@ One handle that page names isn't in a start, since nothing would read it: `heldD
 
 From `w4-capture-starts.md`, "Owes": the steps for these five, of the eight left. From `w4-capture-users-watch.md` and `w4-capture-users-intake.md`, "Owed by others": the worlds of these five give every package they start the right handles.
 
+From `w5-users-docket.md`, "Owes": the worlds of `slice/docket` and `slice/contradiction` give the starter of the inbox and sources capture's own handles, and `waitingFiles`, from the family's starter. What that page asks of them for the family of organisations stays `claude/w4-organisations`'.
+
 ## Owed by others
 
 - `slice/case-drafts`, `slice/steps`: their worlds start `slice/inquiry` and don't take the starter yet. Until each does, in its own unit, it gives `reviewing: capturing` there. That unit puts the right handle in its place.
