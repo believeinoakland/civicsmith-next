@@ -239,7 +239,7 @@ export type SetAside = { readonly by: Actor; readonly at: Instant; readonly reas
  *  the original it is a redacted copy of, where the call may see that; for a redacted copy, what was withheld, what
  *  else it leaves out and who made it, told to whoever may see the copy, `null` for any other; the earlier document it
  *  repeats, as `digestsOf` says, `null` for none; and how many documents that the call may see repeat it
- *  (`repeatsOf`). */
+ *  (`repeatsOf`). A redacted copy goes by its original's name, for a call that may see the original, and else by none. */
 // canon:7q4pf8 — A file name the member gives is the member's statement; the stored file is named from its digest
 // canon:8399w9 — Capture grade
 // canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived

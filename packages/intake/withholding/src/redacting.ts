@@ -362,7 +362,7 @@ export async function approveRun(
     const opens = args.copyTo === "team" && original.limitedTo !== null;
     if (opens && !mayOpen(state, ctx, held.document).caller) return refuse("not_the_receiver");
     if (!isWords(args.reason, WORDS_MAX)) return refuse("words_malformed");
-    return accept({ held, original, capture: original.capture, opens, mediaType: row.media_type });
+    return accept({ held, original, capture: original.capture, mediaType: row.media_type });
   };
   const first = judge();
   if (!first.ok) return first;
@@ -374,14 +374,15 @@ export async function approveRun(
   const done = state.transact(ctx, (tx) => {
     const judged = judge();
     if (!judged.ok) return judged;
-    const { held, original, capture, opens, mediaType } = judged.value;
+    const { held, original, capture, mediaType } = judged.value;
     const { document, removals, made } = held;
     const withheld = removals.map((one) => ({ class: one.class, reason: one.reason }));
     const isLimited = original.limitedTo !== null;
     const filed = fileDocument(given.captureHold, tx, ctx, ready.value, {
       ...COPY_FILING,
-      // Nobody who can't see the original is told its name, or who weighed what is limited.
-      name: opens ? null : original.name,
+      // The copy keeps no name of its own, which would outlive the original, or tell of it to who can't see it: capture
+      // tells it by the original's name while a call sees that. Nor is it said who weighed what is limited.
+      name: null,
       mediaType: mediaType === null || mediaType === undefined ? null : String(mediaType),
       observed: {
         route: "redacted",

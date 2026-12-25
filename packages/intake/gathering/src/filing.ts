@@ -13,7 +13,7 @@ import type { FileKept, FilesUnavailable } from "@civicsmith/intake-captured-fil
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
-import type { Told } from "./slot.ts";
+import type { NOT_READ, Told } from "./slot.ts";
 import type { State } from "./state.ts";
 
 /** What is stated of a file that was brought and not fetched, and of which nothing more is known. */
@@ -44,7 +44,7 @@ export async function fileKept<K extends string>(
   state: State,
   ctx: CallContext,
   file: FileKept,
-  told: Told,
+  told: Told | typeof NOT_READ,
   filing: DocumentFiling,
   first: (tx: Transaction) => Outcome<true, K>,
   then: (tx: Transaction, filed: Captured | AlreadyHeld) => void,

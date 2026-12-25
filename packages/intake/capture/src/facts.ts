@@ -199,13 +199,17 @@ function seenBy(state: State, ctx: CallContext, asked: Id<string>): C.DocumentSe
   const notes = notesOf(state, document);
   const limited = limitOf(state, document);
   const { projects } = ctx.sight;
+  const redactedFrom = cameOf(state, ctx, arrivals, "redacted");
+  const called = calledBy(arrivals);
   const status = textOrNull(row.source_status) as C.SourceStatus["status"] | null;
   return {
     document,
     capture: textOrNull(row.capture) as Sha256Hex | null,
     bytes: row.bytes === null ? null : Number(row.bytes),
     uncaptured: textOrNull(row.uncaptured),
-    ...calledBy(arrivals),
+    ...called,
+    // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+    name: called.name ?? (redactedFrom === null ? null : calledBy(arrivalsSeen(state, ctx, redactedFrom)).name),
     mediaType: arrivals.find(({ mediaType }) => mediaType !== null)?.mediaType ?? null,
     note: arrivals.map(({ arrival }) => notes.get(arrival)).find((words) => words !== undefined) ?? null,
     entered: enteredAt(arrivalRows(state, document)),
@@ -217,7 +221,7 @@ function seenBy(state: State, ctx: CallContext, asked: Id<string>): C.DocumentSe
     limitedTo: limited === null || projects === "all" ? limited : limited.filter((one) => projects.includes(one)),
     cutFrom: cameOf(state, ctx, arrivals, "unpacked"),
     servedWith: cameOf(state, ctx, arrivals, "with_page"),
-    redactedFrom: cameOf(state, ctx, arrivals, "redacted"),
+    redactedFrom,
     redacted: arrivals.find(({ copy }) => copy !== null)?.copy ?? null,
   };
 }

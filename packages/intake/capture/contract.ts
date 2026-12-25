@@ -1057,7 +1057,7 @@ export const fileCitation: (
  *  address, and whether that was cut back; when it entered; its state; its weighing; its grade note; how its source
  *  stands; why it is out of use, `null` where it is not; the projects it is limited to that the call sees, `null` where
  *  it is open; what it was cut or made from, where the call may see that; and, for a redacted copy, what that says of
- *  itself. */
+ *  itself. A copy filed with no name is told by its original's, to a call that may see the original. */
 export type DocumentSeen = {
   readonly document: InformationId;
   readonly capture: Sha256Hex | null;

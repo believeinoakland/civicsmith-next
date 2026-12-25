@@ -703,11 +703,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   }
 
   /** Brings a file in as a member, unscanned yet, answering its document. */
-  async function bring(
-    who: CallerName,
-    bytes: Uint8Array | string,
-    given: Partial<FileStated> = {},
-  ): Promise<Id<string>> {
+  /** An upload whose parts are all given, and which is not finished. */
+  async function begun(who: CallerName, bytes: Uint8Array | string, given: Partial<FileStated> = {}): Promise<string> {
     const body = typeof bytes === "string" ? bytesOf(bytes) : bytes;
     const { upload } = await done(who, beginUpload, stated(body, given));
     for (let index = 0; index * UPLOAD_PART_BYTES < body.length; index += 1)
@@ -716,7 +713,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         index,
         bytes: body.slice(index * UPLOAD_PART_BYTES, (index + 1) * UPLOAD_PART_BYTES),
       });
-    return (await done(who, finishUpload, { upload })).document;
+    return upload;
+  }
+  async function bring(
+    who: CallerName,
+    bytes: Uint8Array | string,
+    given: Partial<FileStated> = {},
+  ): Promise<Id<string>> {
+    return (await done(who, finishUpload, { upload: await begun(who, bytes, given) })).document;
   }
 
   /** Has a member capture an address, which answers so, and answers the document. */
@@ -769,6 +773,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     settle,
     pass,
     bring,
+    begun,
     /** A file brought in, scanned and read. */
     read: async (bytes: Uint8Array | string, given: Partial<FileStated> = {}, who: CallerName = "ann") => {
       const document = await bring(who, bytes, given);

@@ -13,7 +13,7 @@ import type { Actor } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { statedBy } from "./arrivals.ts";
 import { fileKept, PLAIN } from "./filing.ts";
-import type { Told } from "./slot.ts";
+import { NOT_READ, type Told } from "./slot.ts";
 import { actRefused, State } from "./state.ts";
 import { FILING_CODES } from "./uploads.ts";
 import { accept, only, refuse } from "./values.ts";
@@ -74,7 +74,7 @@ async function broughtIn<K extends string>(
   state: State,
   ctx: CallContext,
   stated: DocumentFiling,
-  told: Told,
+  told: Told | typeof NOT_READ,
   bytes: AsyncIterable<Uint8Array>,
   judge: () => K | null,
   codes: readonly K[],
@@ -155,6 +155,6 @@ export const admitRegisterPart: typeof C.admitRegisterPart = async (handle, ctx,
     heldOpenly: "answer",
   };
   // The part is delimited text and nothing else, so nothing in it is looked for.
-  return broughtIn(state, ctx, filing, null, file, () => gone(state, member), REGISTER_CODES);
+  return broughtIn(state, ctx, filing, NOT_READ, file, () => gone(state, member), REGISTER_CODES);
 };
 const REGISTER_CODES = ["member_gone", "document_unknown", "observation_malformed"] as const;
