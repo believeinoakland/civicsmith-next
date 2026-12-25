@@ -409,7 +409,7 @@ export type RosterDetection =
  *  `may_be_surname_first`, or divided as a name printed so, counts as a name where a comma or semicolon sets a staff
  *  title of the jurisdiction off after it; where words of it are shaped as a name printed the other way, "Garcia, Maria
  *  Elena"; and where the document names itself a roster or prints `ROSTER_FLOOR` such lines with a title, which may as
- *  well be posts over two units each, so that they make a roster only `likely`. */
+ *  well be posts over two units each, so that without the document's own name for itself they make it only `likely`. */
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
 // canon:sg26r9 — Roster
 export const detectStaffRoster: (document: CivicText, jurisdiction: Jurisdiction) => RosterDetection =
@@ -431,9 +431,10 @@ export type LineUndividedCode =
   /** The line opens with words shaped as a name, and what follows is not a staff title of the jurisdiction: a name and
    *  words about its bearer, or, before a comma, a surname of several words and its given names, "Van Dyke, Dick". */
   | "name_not_divided"
-  /** Words, a comma and words open the line, stand beside its staff title or are all that follows its colon: a name printed surname
-   *  first, or as well two units, a place, or two people by one name each. The words before the comma are not shaped as a
-   *  name themselves, and neither side opens with a word of headings and sentences, as "Office" or "The". */
+  /** Words, a comma and words open the line, stand beside its staff title or are all that follows its colon: a name
+   *  printed surname first, or as well two units, a place, or two people by one name each. The words before the comma are
+   *  not shaped as a name themselves, and neither side opens with a word of headings and sentences, as "Office" or
+   *  "The". */
   | "may_be_surname_first";
 
 /** One roster row as its line states it: a name, with the post's title and unit where a staff title of the
