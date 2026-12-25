@@ -182,13 +182,12 @@ export function settledSo({ standing }: DataTold): View | null {
 
 /** What is said of a document whose figures the team holds in a later or more final state: which document has them so,
  *  by its name where the list has it too (`nameOf`), and why this one was brought in, or that nobody has said yet. A
- *  reason that was given is said to whoever reads the document. Where a later state can't be told, or wasn't looked for,
- *  that is said, but not of one whose figures nobody has read, which `settledSo` says. */
+ *  reason that was given is said to whoever reads the document. Where a later state can't be told, that is said, but not
+ *  of one whose figures nobody has read, which `settledSo` says. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function besideLater({ standing, brought }: DataTold, nameOf: (id: string) => View | null): View | null {
-  if (brought === null) return layout("small", undetermined(said("screen.find.later-unlooked")));
   const { why, reasons, later: told } = brought;
   const later = [...new Map((told ?? []).map((one) => [one.document, one])).values()];
   const here = later.flatMap(({ document }) => nameOf(document) ?? []);

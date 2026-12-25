@@ -191,13 +191,15 @@ export const Cases = casesObject({
     assert.deepEqual(await whyOf(w, "ann", night), ["cannot_be_told"], "nobody can ask yet");
     const later: LaterHeld = { document: certified, standing: "final", words: "Certified results" };
     value(
-      registerLaterHeld(w.reviewing, (ctx, document) =>
-        document === unread
-          ? null
-          : {
-              later: (document === night || document === watched) && ctx.sight.projects.includes(DUES) ? [later] : [],
-              more: document === much,
-            },
+      registerLaterHeld(w.reviewing, (ctx, documents) =>
+        documents.map((document) =>
+          document === unread
+            ? null
+            : {
+                later: (document === night || document === watched) && ctx.sight.projects.includes(DUES) ? [later] : [],
+                more: document === much,
+              },
+        ),
       ),
     );
     assert.deepEqual(await whyOf(w, "cy", night, budget, unread), ["none_yet", "none_needed", "cannot_be_told"]);
@@ -209,6 +211,15 @@ export const Cases = casesObject({
       // It was here first, so nobody brought it in beside a better one.
       { document: watched, why: "none_needed", reasons: [], later: [later] },
     ]);
+    // What a caller read already is taken for each, and the reader isn't asked.
+    const read = reasonsBroughtIn(w.reviewing, await w.as("cy"), [night, watched], [null, { later: [], more: true }]);
+    assert.deepEqual(
+      read.map((one) => [one?.why, one?.later]),
+      [
+        ["cannot_be_told", null],
+        ["cannot_be_told", []],
+      ],
+    );
     const everything = await w.as("scheduler");
     assert.throws(() => reasonsBroughtIn(w.reviewing, everything, [night]), /asked for a member/);
   },
@@ -231,7 +242,7 @@ export const Cases = casesObject({
           seen: (ctx) => ctx.caller !== "bo",
         }),
       );
-      value(registerLaterHeld(w.reviewing, () => ({ later: [], more: false })));
+      value(registerLaterHeld(w.reviewing, (_, documents) => documents.map(() => ({ later: [], more: false }))));
       const under = async (act: Id<string>, address: string) => {
         const came = value(
           await captureUnder(w.gathering, await w.as("ann"), {

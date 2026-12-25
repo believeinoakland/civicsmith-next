@@ -9,7 +9,6 @@
 
 ## Owed by others
 
-- `intake/review` `LaterHeldReader` (flaw notice `nqykt2xjb`): later states are asked of one document at a time, so a page's cost grows with the square of how many of it hold the same data. Until that is mended `slice/find` goes through 400 other holders for one answer, and says of each document after them that it didn't look (`DataTold`).
 - `ui/intake`: no field for a reason on Add, which [`rs-listed.md`](rs-listed.md) names: nothing can be told of a document that nobody has read, so Add asks nothing, and the reason is given on the document's page once it is read. `captureAddress` and the acts for a file take one, should it be wanted.
 
 ## Must act

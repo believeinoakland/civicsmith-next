@@ -45,12 +45,13 @@ import {
 import { INBOX_PACKAGE, inboxLocked, SOURCES_ITEMS, startInbox, waitingFile } from "@civicsmith/intake-inbox";
 import {
   INTERPRETATION_PACKAGE,
+  laterAmong,
   READING_WORK,
   registerDimensions,
   registerPurposeWords,
-  type StatesOfData,
   startInterpretation,
   statesOfData,
+  statesOfDocuments,
 } from "@civicsmith/intake-interpretation";
 import { forgetMemberSignIns, MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import {
@@ -1006,28 +1007,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerDimensions(interpreting, { entities, time }));
-  /** The later states among what is told, each with how settled it is said to be. */
-  const laterAmong = (told: readonly StatesOfData[]) =>
-    told.flatMap(({ states }) =>
-      states.flatMap(({ document, state, standing }) =>
-        state === "later" && typeof standing !== "string"
-          ? [{ document, standing: standing.is, words: standing.quote }]
-          : [],
-      ),
-    );
   // Of a document out of use, or of whose data nobody said what it measures and when, nothing can be told: that no later
   // state is held least of all.
   kept(
-    registerLaterHeld(reviewing, (ctx, document) => {
-      const told = statesOfData(interpreting, ctx, { document });
-      if (!told.ok || told.value.length === 0) return null;
-      const later = laterAmong(told.value);
-      // One that holds several of the things this one measures is told once for each thing it says of how settled they are.
-      const each = [...new Map(later.map((one) => [JSON.stringify(one), one])).values()];
-      // The later states come first, so where another state is told too, no later one was left out.
-      const more = told.value.some((one) => one.more && one.states.every(({ state }) => state === "later"));
-      return { later: each, more };
-    }),
+    registerLaterHeld(reviewing, (ctx, documents) =>
+      statesOfDocuments(interpreting, ctx, documents).map((told) => (told.ok ? laterAmong(told.value.states) : null)),
+    ),
   );
   const away = awayCredentials(credentials.root);
   kept(
@@ -1036,7 +1021,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       const asking = typeof whom === "string" ? await admitCaller(ops, away(whom)) : { ok: true as const, value: whom };
       // One who has left sees nothing, so nothing is held back for them.
       const told = asking.ok ? statesOfData(interpreting, asking.value, { titled: words }) : asking;
-      return told.ok ? laterAmong(told.value) : [];
+      return told.ok ? (laterAmong(told.value)?.later ?? []) : [];
     }),
   );
   kept(
