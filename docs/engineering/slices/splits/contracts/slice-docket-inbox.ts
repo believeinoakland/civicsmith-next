@@ -407,15 +407,15 @@ export declare const takeBackSubmission: Op<
   "authored"
 >;
 
-/** What is taken back claims standing and is not filed yet, or was filed as a response and no withdrawal of it is
- *  recorded. */
+/** What is taken back claims standing and still waits, or was filed as a response and no withdrawal of it is recorded.
+ *  One set aside, discarded or expunged is neither. */
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 export type StillToRecord = "still_to_record";
 
 /** Takes an item by which a sender takes something back, and a reason, and marks it handled, once what it asks is done;
- *  of what no longer waits and was filed as no response, that it is done is the member's word. From then on whether the
- *  response was withdrawn goes by what is recorded alone. Admitted to a session of a member who holds contribute. Rung:
- *  reasoned. */
+ *  of what no longer waits and was not filed as a response, that it is done is the member's word. From then on whether
+ *  the response was withdrawn goes by what is recorded alone. Admitted to a session of a member who holds contribute.
+ *  Rung: reasoned. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 export declare const settleTakingBack: Op<

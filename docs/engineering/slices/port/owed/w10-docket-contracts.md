@@ -5,7 +5,7 @@ The papers are [`slice-docket.ts`](../../splits/contracts/slice-docket.ts), [`sl
 | Paper | Formatted | Bound |
 |---|---|---|
 | `slice-docket.ts` | 87,500 | 89,427 |
-| `slice-docket-inbox.ts` | 41,325 | 43,005 |
+| `slice-docket-inbox.ts` | 41,372 | 43,052 |
 | `slice-docket-signing.ts` | 88,226 | 89,859 |
 
 The first and the third have two checkers each: the halves part at "a filing as members see it" and at "placing it in public". Both stand within 600 bytes of the line where they would be cut again, the third within 150, so nothing is added to them without a cut first. No fourth piece is made now, since each fact has one holder as it is and a cut would cost a handle. The blind check's mends needed room in `slice/docket`: who has standing, and what a sender is told (3.4 KB), went to `slice/docket-inbox`, which asks whom an edition names by one function of the docket (`subjectsNamed`). In `slice/docket-signing` words were shortened. **If it needs more,** the first cut there is letting in again with the settling of numbers (about 6 KB with `letMaterialIn`): members then read why a document was let in beside the placings and not in them.
@@ -74,9 +74,10 @@ For whoever writes the code, by piece. Nobody who writes it opens today's or the
 - `slice/docket-inbox`: a claim is set aside, and an item filed, each looking for the other in its own commit.
 - `slice/docket-signing`: the placing's row is written before `beginCarrying`, and before `appendDocketEntry` where there is no file; its file goes by `dropCarried` after `abandonCarrying`, and only once no other row under way names it.
 - `slice/docket-signing`: a withdrawn response's text is prepared again at the commit like any entry: another day, or a withdrawal ended since, and it is `entry_differs` or barred.
+- `slice/docket-signing`: two promises of today's `deleteForCause` left its paper for want of room, and are kept all the same: what rests on a deleted edition keeps naming it, and a later edition may be published without the material and say why (`mtb4xp`).
 - Every expunging asks for the password (`asksPassword`, items 462 and 463), and so does every act that changes the public docket.
 - The checkers get the faults already found, by `ORDER.md`: those on `claude/p11-evidence` and `claude/p9-docket-evidence`, once their own findings are written.
-- Nothing here is put to Bob anew: `q7tgj9am9`, `q9v5vr4zg` and `qpbfggyy6` stand open, each built as decided there. Whoever writes the code looks for his answers first. An answer to the first changes `stays_listed` and one row of "how a filing stands".
+- Put to Bob anew: `qvhv3ar27`, on taking back by the receipt. `q7tgj9am9`, `q9v5vr4zg` and `qpbfggyy6` stand open too. Each is built as decided there. Whoever writes the code looks for his answers first. An answer to `qvhv3ar27` changes `takeBackSubmission` and what tells the docket of it; one to `q7tgj9am9` changes `stays_listed` and one row of "how a filing stands".
 
 ## For the canon
 
