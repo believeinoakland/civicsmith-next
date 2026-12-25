@@ -196,6 +196,7 @@ export type Ruling = { readonly go: true; readonly to: string | null } | { reado
  *  redirect that a load follows is told of as a load of its own, with its own status and header. In a place the address is
  *  given without its query, `addressSha256` being the SHA-256, in lower-case hexadecimal, of the whole as it
  *  was asked, by which the caller matches it to an address the page itself holds; with no place it is whole, and `addressSha256` is `null`. */
+// canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
 export type Load = {
   readonly address: string;
   readonly addressSha256: string | null;

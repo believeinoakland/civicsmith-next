@@ -36,9 +36,9 @@ The caller is `intake/acquisition`. It asks whether a capture may be read before
 ## The machine
 
 - `state.ts`: the state, all of it plain JSON data (a chain as its stored steps, a map as its entries), and its stored form: one text behind a checksum, its pages and pictures as rows of values without names. Change `FORM` with any change to what the state holds or to how a document is cut into pieces.
-- `begin.ts`: what a reading is told and takes from an earlier one. `step.ts`: the next step, read off the state. `answer.ts`: every answer to its step, and a document's pieces. `pages.ts`: a PDF's ranges and the PDF worker. `pictures.ts`: the OCR worker, its calibration, a model. `settle.ts`: a piece made of what was read, and the end.
+- `begin.ts`: what a reading is told and takes from an earlier one. `step.ts`: the next step, read off the state. `answer.ts`: every answer to its step, and a document's pieces. `pages.ts`: a PDF's ranges and the PDF worker. `pictures.ts`: the OCR worker, a model, and the calibration of each engine or model that answered. `settle.ts`: a piece made of what was read, and the end.
 - `account.ts`: the chain, the counts, the words and the progress, each made afresh from the pages the state holds; no count is kept by hand.
-- A failure keeps its code: on the page's record, as why a document is refused, or as why the rest of it is unread. A range that fails is asked for again by halves, by whichever reader reads it.
+- A failure keeps its code: on the page's record, as why a document is refused, or as why the rest of it is unread. A range that fails is asked for again by halves, by whichever reader reads it; one tier 1 read, only where the PDF worker was ended on it.
 - What comes from outside is checked as it is taken, so that parts that make no chain are a defect and throw.
 - An answer changes the pages and where the reading stands, then calls `landed`; nothing else makes a piece.
 - The tests drive a whole reading with `test/machine-support.ts`, which stores the state and reads it back between any two steps.

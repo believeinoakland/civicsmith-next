@@ -7,6 +7,8 @@ export const unreadStands: { readonly [W in PageUnread]: "owed" | "settled" } = 
   "no-ocr-worker": "owed",
   "not-reached": "owed",
   "worker-failed": "owed",
+  // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
+  "pdf-worker-failed": "owed",
   refused: "owed",
   "engine-differs": "owed",
   // canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible

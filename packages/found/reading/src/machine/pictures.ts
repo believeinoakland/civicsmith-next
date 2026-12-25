@@ -3,6 +3,7 @@
 
 import type { Marker } from "@civicsmith/found-formats-pdf";
 import type { Rect } from "@civicsmith/found-passages";
+import { glyphs } from "@civicsmith/found-recognisers";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
   CalibrationAnswer,
@@ -29,10 +30,11 @@ import {
   type PageLine,
   type Reading,
   type ReadPicture,
+  type ReadTranscript,
   type Way,
   weaker,
 } from "./state.ts";
-import { nextPicture, nextPictures } from "./step.ts";
+import { namedBy, nextPicture, nextPictures } from "./step.ts";
 
 /** The mark of a page that is a picture and shows no text, as `found/formats-pdf` writes it. */
 export const pictureMark = (page: number): Marker => ({
@@ -278,24 +280,35 @@ export async function takeOcr(
     producer: { tier: 3, program: "ocr-worker", build: answer.build, engine: name, version },
     way,
   };
-  return told.calibration === null ? { ...told, at: { at: "calibration", read } } : landPicture(told, picture, read);
+  return calibrated(told, read) ?? landPicture(told, picture, read);
+}
+
+/** The reading with the calibration of what read this still to be asked for, or `null` where it was asked for before. */
+const calibrated = (reading: Reading, read: ReadPicture | ReadTranscript): Reading | null =>
+  calibrationIn(reading, read.way) === undefined ? { ...reading, at: { at: "calibration", read } } : null;
+
+/** The live calibration of the engine or model of this name and version: `null` for none, `undefined` until asked. */
+const calibrationIn = (
+  { calibrations }: Reading,
+  way: ReadPicture["way"] | ReadTranscript["way"],
+): CalibrationAnswer["calibration"] | undefined => {
+  const { engine, version } = namedBy(way);
+  return calibrations.find((of) => of.engine === engine && of.version === version)?.live;
+};
+
+/** The way with its live calibration's letter, who measured it and its id; as it states itself where it has none. */
+// canon:8yraw6 — Calibration
+function measured<W extends ReadPicture["way"] | ReadTranscript["way"]>(reading: Reading, way: W): W {
+  const live = calibrationIn(reading, way) ?? null;
+  if (live === null) return way;
+  // canon:cbkx1t — Every derivation step weakens and none strengthens; the cap is the minimum over the steps
+  const cap = weaker(live.letter, conversionOf(reading)?.cap ?? null);
+  return Object.assign({}, way, { cap, measuredBy: live.measuredBy, calibration: live.id });
 }
 
 /** The page as its engine read it, under the engine's calibration where it has one. */
-// canon:8yraw6 — Calibration
 async function landPicture(reading: Reading, picture: OpenPicture, read: ReadPicture): Promise<Reading> {
-  const live = reading.calibration?.answer ?? null;
-  const measured: ReadPicture["way"] =
-    live === null
-      ? read.way
-      : {
-          ...read.way,
-          // canon:cbkx1t — Every derivation step weakens and none strengthens; the cap is the minimum over the steps
-          cap: weaker(live.letter, conversionOf(reading)?.cap ?? null),
-          measuredBy: live.measuredBy,
-          calibration: live.id,
-        };
-  const got = await filled(reading, picture, { ...read, way: measured });
+  const got = await filled(reading, picture, { ...read, way: measured(reading, read.way) });
   if (got === null) return notRead(reading, picture, "nothing-read", null, { legibility: read.legibility });
   const left = without({ ...got.reading, at: { at: "pictures" } }, new Set([picture.page]));
   return landed(left, {
@@ -307,37 +320,54 @@ async function landPicture(reading: Reading, picture: OpenPicture, read: ReadPic
 
 export async function takeCalibration(
   reading: Reading,
-  read: ReadPicture,
+  read: ReadPicture | ReadTranscript,
   answer: CalibrationAnswer | StepFailed,
 ): Promise<Reading> {
   if (!answer.ok && answer.again) return reading;
   const calibration = answer.ok ? answer.calibration : null;
   // One that cannot stand in a chain, naming no id or a letter that is none, is none.
-  const live = calibration && {
+  const given = calibration && {
     cap: calibration.letter,
     measuredBy: calibration.measuredBy,
     calibration: calibration.id,
   };
-  const stands = live !== null && composeChain([{ ...read.way, ...live, pages: [read.page] }], null).ok;
-  return landPicture({ ...reading, calibration: { answer: stands ? calibration : null } }, current(reading), read);
+  const stands = given !== null && composeChain([{ ...read.way, ...given, pages: [0] }], null).ok;
+  const live = { ...namedBy(read.way), live: stands ? calibration : null };
+  const known: Reading = { ...reading, calibrations: [...reading.calibrations, live] };
+  return "page" in read ? landPicture(known, current(known), read) : landTranscript(known, read);
 }
 
 // ---- a model ----
 
-// canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
 export async function takeTranscript(reading: Reading, answer: TranscriberAnswer | StepFailed): Promise<Reading> {
   if (!answer.ok && answer.again) return reading;
+  if (!answer.ok) return landTranscript(reading, null);
+  const { model, version } = answer;
+  const way = { by: "model", model, version, cap: null, measuredBy: null, calibration: null } as const;
+  // A model that does not say which it is is not believed, whatever it read.
+  // canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
+  if (!composeChain([{ ...way, pages: [0] }], null).ok) return landTranscript(reading, null);
+  const asked = new Set(nextPictures(reading).map(({ page }) => page));
+  const pages = answer.pages.flatMap(({ page, text }) => (asked.has(page) && glyphs(text) > 0 ? [{ page, text }] : []));
+  if (pages.length === 0) return landTranscript(reading, null);
+  const read: ReadTranscript = { pages, way };
+  return calibrated(reading, read) ?? landTranscript(reading, read);
+}
+
+/** The pages asked of a model: those it gave text of, under the model's calibration where it has one, and the others
+ *  standing as they were. `read` is `null` where it gave none. */
+// canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
+async function landTranscript(reading: Reading, read: ReadTranscript | null): Promise<Reading> {
   const asked = nextPictures(reading);
-  let next = without(reading, new Set(asked.map((picture) => picture.page)));
+  let next = without({ ...reading, at: { at: "transcriber" } }, new Set(asked.map((picture) => picture.page)));
   const reads: PageRead[] = [];
   const kept: number[] = [];
-  const way: Way | null = answer.ok ? { by: "model", model: answer.model, version: answer.version } : null;
-  const named = way !== null && composeChain([{ ...way, pages: [0] }], null).ok;
-  const texts = new Map(answer.ok && named ? answer.pages.map(({ page, text }) => [page, text]) : []);
+  const way = read && measured(reading, read.way);
+  const texts = new Map(read?.pages.map(({ page, text }) => [page, text]));
   for (const picture of asked) {
     const text = texts.get(picture.page);
     const got =
-      text === undefined || way === null || !answer.ok
+      text === undefined || way === null
         ? null
         : await filled(next, picture, {
             text,
@@ -346,8 +376,8 @@ export async function takeTranscript(reading: Reading, answer: TranscriberAnswer
               tier: 4,
               program: "transcriber",
               build: null,
-              engine: answer.model,
-              version: answer.version,
+              engine: way.model,
+              version: way.version,
             },
             discarded: 0,
             gap: false,
