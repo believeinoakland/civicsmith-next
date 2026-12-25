@@ -43,7 +43,7 @@ import {
   textOrNull,
   uncheckedOf,
 } from "./shapes.ts";
-import { rowsIn, runIn, type TimeState } from "./state.ts";
+import { type Asker, NO_SIGHT, rowsIn, runIn, type TimeState } from "./state.ts";
 import {
   ALIAS,
   ATTESTATION,
@@ -102,7 +102,7 @@ export function participantSeen(state: TimeState, ctx: CallContext, value: strin
 /** The attestations of an event the call may see, in the order held, each with its dated fact's document. */
 export function attestationsSeen(
   state: TimeState,
-  ctx: CallContext,
+  ctx: Asker,
   id: EventId,
   tx: Transaction | null = null,
 ): readonly Readonly<Record<string, unknown>>[] {
@@ -571,7 +571,7 @@ export function putOffInZone(kept: string, row: string, was: string, zone: strin
  *  held none. A limited document's date is told neither by the answer nor by a change in it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function dayPutOffFrom(state: TimeState, ctx: CallContext, kept: string | null): DateTime | null {
+function dayPutOffFrom(state: TimeState, ctx: Asker, kept: string | null): DateTime | null {
   const { days, after, said } = putOffOf(kept);
   const lastSeen = (before: readonly number[]): StatusBefore | undefined =>
     before.flatMap((seq) => said[seq] ?? []).find(({ by }) => attestationIdSeen(state, ctx, by));
@@ -642,7 +642,7 @@ function datedBy(state: TimeState, attestation: AttestationId): DateTime | null 
 
 /** What the call may see of an attestation: a testimony and a source's row always; a dated fact where it sees the
  *  fact's document and the passage's. */
-export function attestationSeen(state: TimeState, ctx: CallContext, row: Readonly<Record<string, unknown>>): boolean {
+export function attestationSeen(state: TimeState, ctx: Asker, row: Readonly<Record<string, unknown>>): boolean {
   if (row.form !== "dated_fact") return true;
   if (row.fact_document === null || !state.sees(ctx, text(row.fact_document))) return false;
   return row.passage === null || state.sees(ctx, json<CitedPassage>(row.passage).document);
@@ -656,7 +656,7 @@ export function attestationSeen(state: TimeState, ctx: CallContext, row: Readonl
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function placeOf(
   state: TimeState,
-  ctx: CallContext,
+  ctx: Asker,
   id: EventId,
   lenient: boolean,
 ):
@@ -679,12 +679,7 @@ export function placeOf(
 
 /** Whether the call may see the attestation of that id, whichever event it is held on now and whatever day it states. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function attestationIdSeen(
-  state: TimeState,
-  ctx: CallContext,
-  id: string,
-  tx: Transaction | null = null,
-): boolean {
+export function attestationIdSeen(state: TimeState, ctx: Asker, id: string, tx: Transaction | null = null): boolean {
   return rowsIn(
     state,
     tx,
@@ -719,7 +714,7 @@ type Stated = {
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function statedSeen(
   state: TimeState,
-  ctx: CallContext,
+  ctx: Asker,
   id: EventId,
   part: "kind" | "status" | "place",
   tx: Transaction | null = null,
@@ -925,7 +920,7 @@ export function participantOf(row: Readonly<Record<string, unknown>>): Participa
 /** An event's status as the call may see it, what states it, and whether it is put off from the when it holds. */
 export function statusSeen(
   state: TimeState,
-  ctx: CallContext,
+  ctx: Asker,
   id: EventId,
   when: DateTime | null,
 ): Pick<Event, "status" | "statusBy" | "putOff"> {
@@ -1082,6 +1077,14 @@ export function eventView(
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const dateGiven = ({ putOff, status, when }: Pick<Event, "putOff" | "status" | "when">): Event["when"] =>
   putOff || status === "canceled" ? null : when;
+
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export function eventDateHeldRun(state: TimeState, id: unknown): Event["when"] {
+  const event = standing(state, id);
+  const place = event === null ? null : placeOf(state, NO_SIGHT, event, true);
+  if (event === null || place === null || typeof place === "string") return null;
+  return dateGiven({ ...statusSeen(state, NO_SIGHT, event, place.when), when: place.when });
+}
 
 /** Whether an event so placed gives no date, as the call may see it: it holds none, was put off or is canceled. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen

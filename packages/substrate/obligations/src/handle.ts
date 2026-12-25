@@ -31,7 +31,7 @@ import { dayOf } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
 import { overdueNowRead } from "./overdue-now.ts";
 import { heldUsesRead } from "./powers.ts";
-import { obligationOfRead } from "./reads.ts";
+import { obligationOfRead, obligationRestsRead } from "./reads.ts";
 import { dayBand, isWords, text } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
 import { OBLIGATION } from "./tables.ts";
@@ -172,6 +172,9 @@ export function liveDeadlines(obligations: Obligations): LiveDeadlineSource {
 export function obligationOf(obligations: Obligations, ctx: CallContext, id: unknown, at: string) {
   return obligationOfRead(ObligationsState.of(obligations).serve(), ctx, id, at);
 }
+
+export const obligationRests: typeof C.obligationRests = (obligations, ctx, id) =>
+  obligationRestsRead(ObligationsState.of(obligations).serve(), ctx, id);
 
 export function obligationKinds(obligations: Obligations) {
   return ObligationsState.of(obligations).names();
