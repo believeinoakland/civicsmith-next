@@ -2,8 +2,8 @@
 // designation, with the adoption it rests on and the lag; undetermined, naming the adoptions, when none or two decide
 // or a start cannot be read.
 import assert from "node:assert/strict";
-import { recordAdoption } from "@civicsmith/substrate-norm-binding";
-import { type Norm, withdrawFact } from "@civicsmith/substrate-norms";
+import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
+import type { Norm } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { editionAt, editionInForce } from "../../contract.ts";
 import {
@@ -96,7 +96,7 @@ export const Cases = casesObject({
       "editionAt trims the designation as the op does",
     );
     // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
-    await wrote(w, withdrawFact, { fact: later.id, reason: "Recorded against the wrong board." });
+    await wrote(w, withdrawBinding, { fact: later.id, reason: "Recorded against the wrong board." });
     assert.equal((at("2025-01-01") as { edition?: string }).edition, "2020", "a withdrawn adoption decides nothing");
   },
 
