@@ -92,7 +92,14 @@ import type {
 } from "@civicsmith/kernel-store";
 import type { CreditLevel } from "@civicsmith/slice-basis";
 import type { FindingRole } from "@civicsmith/slice-case-document";
-import type { CaseDraftId, DraftAside, DraftPublished, DraftUnknown, EntryKey } from "@civicsmith/slice-case-drafts";
+import type {
+  CaseDraftId,
+  CaseDrafts,
+  DraftAside,
+  DraftPublished,
+  DraftUnknown,
+  EntryKey,
+} from "@civicsmith/slice-case-drafts";
 import type {
   Attestation,
   AttestationByDay,
@@ -139,9 +146,9 @@ export type RegistrationRefused = "registration_refused";
 /** What this package declares to the store and to ops: its name, a project's scope, its tables and its dependencies.
  *  The levels members chose and what each published edition showed of them, what members decided to cover in a document
  *  or to leave visible, what is left out, how a source knows, that something was asked for again with the token it
- *  brought, and that something was expunged are exported. The requests put to members and the secrets by which
- *  `AsShown` and `EvidencePins` are made never are. None of its tables is a source's: what an owner says of how one
- *  knows is written to be published, and names nobody. */
+ *  brought, and that something was expunged are exported. The requests put to members, whether they might see a source,
+ *  and the secrets by which `AsShown` and `EvidencePins` are made never are. None of its tables is a source's: what an
+ *  owner says of how one knows is written to be published, and names nobody. */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export declare const CASE_EVIDENCE_PACKAGE: PackageDeclaration<ProjectScope>;
@@ -155,10 +162,11 @@ export declare const CASE_EVIDENCE_READINGS: OwnerReadings;
 export type Evidencing = Branded<object, "Evidencing">;
 
 /** What this package is given at startup: its store handle, which names no project yet; its holds on ops, the scheduler
- *  and items, bound with `CASE_EVIDENCE_ITEMS`; the handles of the packages that hold what a case rests on; authority's
- *  readers; the reader of a member's cover; the team's jurisdiction, by whose calendar a street or a number is found;
- *  the kinds of lawful demand; the clock and the randomness. The day an unnamed source's material came in is by UTC,
- *  never in the team's zone. */
+ *  and items, bound with `CASE_EVIDENCE_ITEMS`; the handles of the packages that hold what a case rests on; the drafts,
+ *  read by `draftHeld` for a member outside the project and by the consumer; authority's readers; the reader of a
+ *  member's cover; the team's jurisdiction, by whose calendar a street or a number is found; the kinds of lawful
+ *  demand; the clock and the randomness. The day an unnamed source's material came in is by UTC, never in the team's
+ *  zone. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 export type CaseEvidenceStart = {
@@ -166,6 +174,7 @@ export type CaseEvidenceStart = {
   readonly ops: PackageOps;
   readonly scheduler: SchedulerHold;
   readonly items: ItemHold;
+  readonly caseDrafts: CaseDrafts;
   readonly copies: ReviewCopies;
   readonly publication: Publication;
   readonly stances: ProjectStances;
@@ -295,9 +304,8 @@ export type FindingReached = {
 
 /** One document or observation a case reaches: by what; whether a relied-on finding rests on it; whether the call may
  *  see it; and what stands behind it, however far: the archive it was cut from, the original of a redacted copy, the
- *  file a register's rows were taken from (`Arrived.from` of `intake/capture`). What stands behind is never stated and
- *  told to nobody: a court order, a deletion as unlawful to hold, a withdrawal and an expunging are asked of it as of
- *  the document. */
+ *  file a register's rows were taken from (`Arrived.from` of `intake/capture`). What stands behind is neither stated
+ *  nor told, but orders, deletions, withdrawals and expungings are asked of it too. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export type MaterialReached = {
@@ -339,8 +347,7 @@ export declare const reachOf: (evidencing: Evidencing, ctx: CallContext, asked: 
 
 // ---- a document as a case may tell it ----
 
-// What a case says of a document is worked out here alone and asked for whole: the package above states what it is
-// given.
+// What a case says of a document is worked out here alone, and stated above as given.
 
 /** What a case could not show of a document's capture: a timestamp, or an archive's copy, the second only of a document
  *  that came from an address. Either one lacking is enough for the case to mark the document "self-attested only". It
@@ -370,12 +377,14 @@ export type DetailStands =
  *  source, with what may be shown of them, why they are withheld, their receipts by fingerprint and day, and which
  *  members said whether they know them; which timestamps may be shown; what shows the document genuine, with the member
  *  who said so; what an owner said of how they know, `null` for not yet; and `unsaid`, the words for the document whose
- *  members may see the source and haven't said whether they know them.
+ *  members haven't said whether they know them, but for one who, as they last chose their level, might not see the
+ *  source (`chooseCredit`).
  *
  *  Who said that it is genuine is for the owner who prepares and never in a case. Where the words of what shows it
  *  genuine stayed behind in another copy (`GenuineKept`), a member states them again first. A member who hasn't said is
- *  never taken to know, and one who may not see the source is stated as not knowing them, which tells nobody that it
- *  was so. A source's id is not here. */
+ *  never taken to know, and nothing is stated of one in `unsaid`, as of whoever chose before that note was made, until
+ *  they choose again. One who might not see the source is stated as not knowing them, which tells nobody that it was
+ *  so; the next request asks one who came to see it. A source's id is not here. */
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
@@ -618,10 +627,10 @@ export type CreditAskId = Branded<string, "CreditAskId">;
  *  level is kept from the last edition is asked too, before the case can be prepared, and it stands meanwhile. It
  *  answers how many of these it asked for now, and in `withheld` whether the case reaches some the caller may not see,
  *  for which nobody is asked: an owner who sees them asks. One already asked for is not asked again. A member whose
- *  word for a document of a withheld source it would carry, who may see that source (`chooseCredit` notes it) and
- *  hasn't said whether they know them, is asked for that too. It counts contributions and never members. One whose
- *  author has left the team counts and stands as asked like any other, so that no answer tells it; an owner to whom no
- *  answer comes does without that evidence.
+ *  word for a document of a withheld source it would carry, and who is in `unsaid` of `SourceHere`, is asked for that
+ *  too, whatever level stands. It counts contributions and never members. One whose author has left the team counts and
+ *  stands as asked like any other, so that no answer tells it; an owner to whom no answer comes does without that
+ *  evidence.
  *
  *  It tells a member who has not joined the project that a case some project has not published would carry what they
  *  wrote, and nothing else: neither which project, nor who asks, nor what the case is about, nor that an earlier
@@ -690,9 +699,10 @@ export type CoverAbsent = "cover_absent";
  *  level for the very same observation or word for a document, as `CreditShown` says; one with no level in force is not
  *  used. A level of `team` or `project` lowers what an observation counts for: it then counts only beside an
  *  independent leg. The screen says that too. A choice made by a request is taken whether or not the case still carries
- *  the thing, and is refused only once it is published. For a word for a document whose source is withheld, it notes
- *  whether its member may see that source, which only their own call can tell. Admitted to a session of the member
- *  whose contribution it is; `publishing` to an owner. Rung: reasoned. */
+ *  the thing, and is refused only once it is published. For a word for a document it notes of each source, named or
+ *  withheld, whether its member may see them, which only their own call can tell; one stated later has no such note. It
+ *  is told to nobody. Admitted to a session of the member whose contribution it is; `publishing` to an owner. Rung:
+ *  reasoned. */
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 // canon:51xhbz — How a firsthand observation is attributed is the member's choice among four levels
 // canon:9xr2xx — Choose how I am named for my observation in a case
@@ -772,7 +782,7 @@ export declare const READY_AT_ONCE: 10;
  *  later that same day, when it can be left out (`leaveOutOfCase`).
  *
  *  Of a document whose copy travels and not its own file, the timestamp a case can show is one over the sealed
- *  fingerprint the case states (`slice/content`'s `originalSeal`), and that is what is asked for: over
+ *  fingerprint the case states (`originalSeal` of `slice/renditions`), and that is what is asked for: over
  *  `slice/case-facts`' `sealedOriginal`, by `intake/attestations`' `timestampMade`, which keeps nothing, so the token
  *  is kept here, by the document, and serves every later edition of the project's cases. The one the team holds over
  *  the file itself gives its digest, from which what the copy leaves out can be found by trying, so it is kept and not
@@ -840,8 +850,8 @@ export declare const sayHowTheyKnow: Op<
 // printed in a document a case carries is found, and covered until a member says that it is no person's home.
 
 /** How something stood when it was read, opaque: given back with the act that acknowledges it, so that nobody
- *  acknowledges other than they were shown. It is a digest under a secret kept here, over everything told and
- *  everything it was worked out from, what was withheld from the caller included. */
+ *  acknowledges other than they were shown. It is a digest under a secret of the package that shows it, over everything
+ *  told and everything it was worked out from, what was withheld from the caller included. */
 // canon:343836 — A write over a stale base is never silently applied
 export type AsShown = Branded<string, "AsShown">;
 /** It stands otherwise than it was shown, or is there no more. Nothing is written: it is read again. */
@@ -977,15 +987,16 @@ export type EvidenceLapsed =
   | "credit_changed"
   | "material_removed";
 
-/** Takes the handle, the context of the member who prepared a case, or `null` where nobody asks, the draft, what the
- *  case rests on and the instant it was prepared, and returns at once, waiting for nothing, everything of it that
- *  stands no longer, with the document it concerns; `untold` says that something could not be read or, with no context,
- *  that who gave a document may be told otherwise now, which only that member's own session can judge. A withdrawal
- *  names no document, and neither does a consent that lacks where the call may not see the document.
+/** Takes the handle, the context of the member who prepared a case, or `null` where nobody asks, the draft and what the
+ *  case rests on, and returns at once, waiting for nothing, everything of it that stands no longer, with the document
+ *  it concerns; `untold` says that something could not be read. What may be told of a source, its consent included,
+ *  only that member's own session can judge: with no context nothing is said of it, and whoever asks goes by
+ *  `attributionsChanged` of `intake/sources`. A withdrawal names no document, and neither does a consent that lacks
+ *  where the call may not see the document.
  *
- *  It is the end of one chain of calls in one turn: `slice/case-preparation` asks `slice/case-checks`, which asks here.
- *  It is answered from the record at that instant and never from what was kept, and nothing between the answer and the
- *  act it is for waits (rule: withheld first, consent last). */
+ *  It ends one chain of calls in one turn, asked by `slice/case-checks`. It is answered from the record at that instant
+ *  and never from what was kept, and nothing between the answer and the act it is for waits (rule: withheld first,
+ *  consent last). */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
@@ -995,7 +1006,6 @@ export declare const evidenceStill: (
   ctx: CallContext | null,
   draft: DraftHere,
   pins: readonly EvidencePins[],
-  since: Instant,
 ) => {
   readonly lapsed: readonly { readonly why: EvidenceLapsed; readonly material: Id<string> | null }[];
   readonly untold: boolean;
@@ -1031,7 +1041,7 @@ export declare const evidenceMovedAfter: (
 /** Takes the handle, the open transaction in which `slice/case-preparation` closes a published case, in that project's
  *  scope, the draft, the edition and what the case rested on, and keeps in that commit what the edition showed of every
  *  credit: from then on each is permanent, the next edition keeps it as `CreditShown` says, and every request put for
- *  this draft has ended.  A second call for the same edition changes nothing. */
+ *  this draft has ended. A second call for the same edition changes nothing. */
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 // canon:9xr2xx — Choose how I am named for my observation in a case
 export declare const creditsPublished: (
@@ -1070,10 +1080,10 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  ground, by whom and when; and answers how many places it dealt with. A prepared case that showed a name or words
  *  removed is void, and its text is given to nobody from that instant. A published edition does not change by it: what
  *  must be destroyed there, a document alone or a whole edition, is the published record's (`slice/public-docket`).
- *  Under a litigation hold the confidential ground waits, and the other three go on. An acknowledgment's reason is
- *  removed by `expungeFromChecks` of `slice/case-checks`, and why a hold was ended by `expungeFromPreparation` of
- *  `slice/case-preparation`. Admitted to a session of an owner. Rung: terminal; it asks for the password, and can never
- *  be undone. */
+ *  Under a litigation hold on the project, or on any case of it, the confidential ground waits, and the other three go
+ *  on. An acknowledgment's reason is removed by `expungeFromChecks` of `slice/case-checks`, and why a hold was ended by
+ *  `expungeFromPreparation` of `slice/case-preparation`. Admitted to a session of an owner. Rung: terminal; it asks for
+ *  the password, and can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -1128,11 +1138,12 @@ export declare const expungeMyCredit: Op<
 >;
 
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the expungings
- *  there that went on while a litigation hold covered the project, or could not be asked, in order, for the package
- *  that keeps the holds, which alone can tell the hold's placer and the administrators: on what ground, by whom and
- *  when, and what the hold was asked of (`over`: the project, whose hold covers every case of it), by which its placers
- *  are found; and never what went. `by` is `null` where a member removed what was their own (`expungeMyCredit`), since
- *  it would tell whose a contribution is. Internal: it applies no sight. */
+ *  there that went on while a litigation hold covered the project or any case of it, or could not be asked, in order,
+ *  for the package that keeps the holds, which alone can tell the hold's placer and the administrators: on what ground,
+ *  by whom and when, and what the hold was asked of (`over`: the project, whose hold covers all that is here, as one on
+ *  any case of it does), by which its placers are found; and never what went. `by` is `null` where a member removed
+ *  what was their own (`expungeMyCredit`), since it would tell whose a contribution is. Internal: it applies no
+ *  sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const evidenceExpungedUnderHold: (
   evidencing: Evidencing,

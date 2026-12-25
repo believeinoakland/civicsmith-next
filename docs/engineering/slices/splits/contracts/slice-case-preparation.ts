@@ -31,7 +31,7 @@
 //   |---|---|---|
 //   | `published` | an edition with this text's digest is in the published record, whether or not it was closed here, and whatever voided it | nothing: the edition's own life is `slice/publication`'s |
 //   | `void` | a void is written here, or `whatMoved` of `slice/case-checks` finds a cause | nothing; a cause found later is added |
-//   | `undetermined` | something could not be read, or moved with a bearing on the case that is not worked out yet (`CaseMoved.untold`) | the next read; or its preparer's (`readPrepared`, `recheck`) |
+//   | `undetermined` | something could not be read, or moved with a bearing on the case that is not worked out yet (`CaseMoved.untold`) | the next read; or its preparer's act (`settlePrepared`), or signing (`recheck`) |
 //   | `held` | otherwise, with no limit of time | any of the above |
 //
 // Rule: the text. It is kept while the case is held or undetermined. From the instant it is neither, or something it
@@ -244,7 +244,8 @@ export type CaseChecked = CaseJudged & {
  *  sign it now, runs every check a publication makes (`judgeCase` of `slice/case-checks`), what the published record
  *  would refuse and any court order among them, and answers all of it. It writes nothing, draws no id, asks no outside
  *  service and tells nobody, so it can be read as often as wanted. A check that could not be made is a fault or a want,
- *  never passed over: a case is ready only where every check was made and holds. Admitted to a session of an owner. */
+ *  never passed over, and `foreseen` says where the published record could not be asked yet: a case is ready only where
+ *  every check was made and holds. Admitted to a session of an owner. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -305,11 +306,11 @@ export type VoidCause =
 /** Where a prepared case stands, worked out at each read: `held`, everything it was checked over being as it was, with
  *  no limit of time; `void`, with every cause found, and the findings that moved; `published`, as the edition signed
  *  from it; or `undetermined`, where something it rests on could not be read, or something moved whose bearing on it
- *  isn't worked out yet, which is never `held`: only a session of whoever prepared it can work that out, as they open
- *  the case (`readPrepared`) or sign it (`recheck`). So nothing is told as held that signing would refuse. Void is for
- *  good: putting back what changed gives no check back. A change made and undone between two looks voids it too where
- *  the package that owns the thing tells of every change; of one that doesn't, a change is seen only if it stands at a
- *  look. It is a state, and no fault. */
+ *  isn't worked out yet, which is never `held`: only a session of whoever prepared it can work that out, as they settle
+ *  it (`settlePrepared`) or while they sign it (`recheck`). So nothing is told as held that signing would refuse. Void
+ *  is for good: putting back what changed gives no check back. A change made and undone between two looks voids it too
+ *  where the package that owns the thing tells of every change; of one that doesn't, a change is seen only if it stands
+ *  at a look. It is a state, and no fault. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -400,9 +401,8 @@ export declare const preparedCases: Op<
  *  as the record stands at this read, by the same function as `checkCase` (`judgeCase` of `slice/case-checks`), and not
  *  as it stood when the case was prepared: the weeks it would open, what is to be looked at again, a timestamp that is
  *  due and what turns on the day are today's. The text says what a stranger would read, so a source it withholds is
- *  withheld here too. Where its preparer reads it and everything holds, it is noted that whatever had moved by then has
- *  no bearing on the case, so that it reads held again; that is no act of theirs. Admitted to a session of a member who
- *  has joined the project. */
+ *  withheld here too. It changes nothing, where the case stands included. Admitted to a session of a member who has
+ *  joined the project. */
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 // canon:cg6zej — Publication ceremony
@@ -418,6 +418,23 @@ export declare const readPrepared: Op<
   },
   ArgumentsMalformed | NotASession | PreparationUnknown,
   "look"
+>;
+
+/** Takes a prepared case that reads `undetermined`, and works out whether what moved bears on it: judges it whole, over
+ *  its own text, as `recheck` does, which only a session of whoever prepared it can; and answers it as it then stands.
+ *  Where every check holds it reads held again, whatever had moved before the act began being noted as without bearing
+ *  on it. Where one fails, or something is wanted, it is void for good, by the cause `CHECK_VOIDS` of
+ *  `slice/case-checks` gives that check, and by `check_fails` where it gives several and none is told of; of what the
+ *  published record would refuse, by `FORESEEN_VOIDS`. Where something still can't be read or told, it stays
+ *  `undetermined`, and nothing is written; nor is it of one that reads otherwise. Admitted to a session of the owner
+ *  who prepared it. Rung: reversible. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:8ghvb1 — Undetermined is a first-class answer
+export declare const settlePrepared: Op<
+  { readonly project: string; readonly preparation: string },
+  PreparedShown,
+  ArgumentsMalformed | NotASession | PreparationUnknown | NotAnOwner | PreparedByAnother,
+  "authored"
 >;
 
 /** The check does not stand: it is void, or the edition is published. To the package that signs it is also the answer
@@ -441,9 +458,9 @@ export declare const endHold: Op<
  *  removes it for good, leaving that it was done, on what ground, by whom and when; and answers how many it dealt with.
  *  The text of a prepared case is no place of its own: it goes when what it quotes does (`expungeFromEvidence` of
  *  `slice/case-evidence`, `expungeFromChecks` of `slice/case-checks`, and the expunging of a document, a question or a
- *  draft's words where each is kept), or by `endHold`. A published edition does not change. Under a litigation hold the
- *  confidential ground waits, and the other three go on. Admitted to a session of an owner. Rung: terminal; it asks for
- *  the password, and can never be undone. */
+ *  draft's words where each is kept), or by `endHold`. A published edition does not change. Under a litigation hold on
+ *  the project, or on any case of it, the confidential ground waits, and the other three go on. Admitted to a session
+ *  of an owner. Rung: terminal; it asks for the password, and can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -474,10 +491,10 @@ export declare const expungeFromPreparation: Op<
 /** A position in one of this package's feeds, of one project. Positions only increase. */
 export type PreparationPosition = Branded<number, "PreparationPosition">;
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the expungings
- *  there that went on while a litigation hold covered the project, or could not be asked, in order, for the package
- *  that keeps the holds, which alone can tell the hold's placer and the administrators: on what ground, by whom and
- *  when, and what the hold was asked of (`over`: the project, whose hold covers every case of it), by which its placers
- *  are found; and never what went. Internal: it applies no sight. */
+ *  there that went on while a litigation hold covered the project or any case of it, or could not be asked, in order,
+ *  for the package that keeps the holds, which alone can tell the hold's placer and the administrators: on what ground,
+ *  by whom and when, and what the hold was asked of (`over`: the project, whose hold covers all that is here, as one on
+ *  any case of it does), by which its placers are found; and never what went. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const preparationsExpungedUnderHold: (
   preparing: Preparing,
@@ -541,7 +558,7 @@ export type RecheckDetail = {
  *  judges as in `checkCase` (`judgeCase` of `slice/case-checks`). What is a statement of the moment the case was
  *  prepared, or of the words it was prepared from, is judged as of then: when it was prepared, and what `CHECK_VOIDS`
  *  gives no cause for. That whoever prepared it is an owner still is judged as of now. It writes nothing but the note
- *  that `readPrepared` makes too. */
+ *  `settlePrepared` makes, that what had moved has no bearing on the case. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:36t8tj — The checks before signing
 // canon:8wzbyj — A case's statement of what was searched is computed when it is written, before it is signed, and never moves
@@ -683,7 +700,8 @@ export declare const heldMovedAfter: (
 
 /** Takes the handle and returns the reader of which prepared cases rest on a document, for the composition root to give
  *  `registerRestingReader` of `intake/withholding`: those of other projects than the ones named that are held, or can't
- *  be told, and state it. It judges no sight, and that package names to the member only what they see. */
+ *  be told, and state it (`caseStates` of `slice/case-checks`). It judges no sight, and that package names to the
+ *  member only what they see. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export declare const preparationsResting: (preparing: Preparing) => RestingReader;
 
