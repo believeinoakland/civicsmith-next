@@ -21,10 +21,10 @@ export const MOVES: Readonly<
   over: { turn: "none", reading: "cut" },
 } as const);
 
-/** A reading (`FollowReading`): asked for, then waiting for what is not judged, then settled; or cut from either. Settled
- *  and cut lead nowhere. */
+/** A reading (`FollowReading`): asked for, then waiting for what is not judged, if only for a moment, then settled; or
+ *  cut from either. Settled and cut lead nowhere. */
 export const READING_STATES = Object.freeze({
-  under_way: ["waiting", "settled", "cut"],
+  under_way: ["waiting", "cut"],
   waiting: ["settled", "cut"],
   settled: [],
   cut: [],

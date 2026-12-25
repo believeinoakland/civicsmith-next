@@ -14,13 +14,14 @@ import {
   TOOL_KEY,
   useReader,
 } from "@civicsmith/intake-file-safety";
+import { beginUpload, captureAddress, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
-import { newerDocuments } from "@civicsmith/intake-review";
-import { registerTextIndex } from "@civicsmith/intake-text";
+import { heldDocument, newerDocuments } from "@civicsmith/intake-review";
+import { registerReadingListener, registerTextIndex } from "@civicsmith/intake-text";
 import type * as Authority from "@civicsmith/kernel-authority";
 import { bindSecretsPackage, CREDENTIALS_PACKAGE, startCredentials } from "@civicsmith/kernel-credentials";
 import { bindDimensionPackage, createDimensions } from "@civicsmith/kernel-dimension";
-import type { Id, Instant, JsonValue, Outcome, TeamSlug } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type JsonValue, type Outcome, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
 import {
   type Answer,
@@ -137,12 +138,14 @@ export const registerOf = (followed: FollowedId, over: Partial<Followed> = {}): 
 });
 export const settings = (over: Partial<FollowSettings>): FollowSettings => ({ ...DAILY, ...over });
 
-/** One answer of a source: its status, 200 unless stated, its type and its bytes, or where it leads. */
+/** One answer of a source: its status, 200 unless stated, its type and its bytes, or where it leads; and what else its
+ *  headers say. */
 export type Page = {
   readonly status?: number;
   readonly type?: string;
   readonly body?: string;
   readonly to?: string;
+  readonly headers?: readonly { readonly name: string; readonly value: string }[];
 };
 const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
 
@@ -166,6 +169,8 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     zone: "America/Los_Angeles" as string | null,
     /** What each address answers now; one that isn't here can't be reached. Nothing reaches a network. */
     pages: new Map<string, Page>(),
+    /** What happens while an address is being asked, before it answers; it may never end. */
+    asking: null as ((address: string) => unknown) | null,
     /** What the scanner finds in a file, by its digest; every other is clean. */
     threats: new Map<string, readonly string[]>(),
   };
@@ -279,11 +284,13 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     {
       send: async ({ address }: { readonly address: string }) => {
         asked.push(address);
+        await here.asking?.(address);
         const page = here.pages.get(address);
         if (page === undefined) return { ok: false, code: "unreachable" };
         const headers = [
           { name: "content-type", value: page.type ?? "text/plain" },
           ...(page.to === undefined ? [] : [{ name: "location", value: page.to }]),
+          ...(page.headers ?? []),
         ];
         const body = new Response(page.body ?? "").body;
         return { ok: true, status: page.status ?? 200, headers, body, at: at(clock.now()) };
@@ -437,6 +444,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
   });
   const nothing = (): void => undefined;
   value(registerTextIndex(acquisition.text, { take: nothing, drop: nothing, current: nothing }));
+  value(registerReadingListener(acquisition.text, nothing));
   const zone = () => here.zone;
   const standingActs = startStandingActsFamily({
     ...shared,
@@ -520,6 +528,8 @@ export function world(state: DurableObjectState, env: CasesEnv) {
    *  id is in `faulty` throws as it is asked for. */
   const kept = new Map<string, Followed>();
   const faulty = new Set<string>();
+  /** Those whose history can't be written. */
+  const unwritable = new Set<string>();
   const passed: { readonly followed: string; readonly turns: TurnsPassed }[] = [];
   const one = (id: string): Followed | null => {
     if (faulty.has(id)) throw new Error("the row can't be read");
@@ -546,7 +556,10 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     },
     kept: (after, limit) =>
       ([...kept.keys()].sort() as FollowedId[]).filter((id) => after === null || id > after).slice(0, limit),
-    passed: (_tx, followed, turns) => void passed.push({ followed, turns }),
+    passed: (_tx, followed, turns) => {
+      if (unwritable.has(followed)) throw new Error("the history can't be written");
+      passed.push({ followed, turns });
+    },
   };
   let hold: FollowedHold | null = null;
   /** Fills the slot, which a test of an empty one leaves out. */
@@ -613,6 +626,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     clock,
     here,
     readings,
+    acquiring: acquisition.acquiring,
     capturing: capture.capturing,
     gathering: capture.gathering,
     withholding: capture.withholding,
@@ -624,6 +638,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     asked,
     kept,
     faulty,
+    unwritable,
     passed,
     most: () => most,
     fill,
@@ -635,3 +650,46 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     settle,
   };
 }
+
+/** A document that ann captured at an address herself, read as far as it is by itself. */
+export const captured = async (w: World, address: string, body: string, type = "text/plain"): Promise<Id<string>> => {
+  w.here.pages.set(address, { body, type });
+  const came = await w.done("ann", captureAddress, {
+    address,
+    page: "as_served",
+    weighing: { classification: "fact", criticality: "supporting" },
+    purpose: { question: null, project: null },
+    archiveSave: "declined",
+    signIn: null,
+  });
+  await w.settle();
+  return came.outcome === "captured" ? came.document : assert.fail(JSON.stringify(came));
+};
+
+/** A document that a member gives as a file, which they say is published at an address. */
+export async function handed(
+  w: World,
+  who: string,
+  address: string | null,
+  body: string,
+  limitedTo: readonly Id<string>[] | null = null,
+): Promise<Id<string>> {
+  const bytes = new TextEncoder().encode(body);
+  const { upload } = await w.done(who, beginUpload, {
+    sha256: sha256(body),
+    bytes: bytes.length,
+    name: "register.txt",
+    mediaType: "text/plain",
+    arrival: { came: "given", from: "The clerk's counter", where: address === null ? null : { address } },
+    evidence: "document",
+    letter: "C",
+    weighing: { classification: "fact", criticality: "supporting" },
+    purpose: { question: null, project: null },
+    limitedTo,
+  } as never);
+  await w.done(who, putUploadPart, { upload, index: 0, bytes });
+  return (await w.done(who, finishUpload, { upload })).document;
+}
+/** How the source of a document stands, as the record tells it. */
+export const sourceOf = async (w: World, document: string): Promise<string | null> =>
+  (await w.done("ann", heldDocument, { document })).source?.status ?? null;

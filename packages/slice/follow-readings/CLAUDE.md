@@ -30,30 +30,43 @@ Rules a change must keep:
 
 ## How it is built
 
-Four writers, one after another; the first part is written: the ground, and when a thing is read. Every item not written yet is bound to `later` of `src/later.ts`, which throws once it is called: whoever writes one binds it to its code, and the last takes `src/later.ts` away.
+Four writers, one after another. Written are the ground and when a thing is read, and a reading from its first request to its end. Every item not written yet is bound to `later` of `src/later.ts`, which throws once it is called: whoever writes one binds it to its code, and the last takes `src/later.ts` away.
+
+**A reading** is begun, or gone on with, under a claim (`asking.ts`): each address gets its look in the transaction before it is asked, and what came is written only where that look's row still stands, so an answer to a reading that was cut writes nothing. What is asked goes through `askAddress` of `slice/operations`, whose words `Found` are. Once every address was asked it waits; its looks are judged, address by address in the order they were made (`judging.ts`); then it is settled, in the order the readings of one thing were taken. What a look sets off is written on the document in the transaction that judges it.
+
+**The three consumers** are in `consumers.ts`. The third is woken by the feeds of what a look waits for, asks of each what waits what stands now, and keeps how far it read the feeds last. No feed tells that a file was found to hold a threat, or that nothing could clear it, so a look that waits for its safety check is asked of again by itself, each time after as long as it has waited, from a minute to a day.
 
 **What goes through states** stands once, as data, in `src/states.ts`: what each move of something followed does (`MOVES`), a reading (`READING_STATES`), a look (`LOOK_STATES`), and what a look that read nothing is counted as (`NOTHING_READ`). A removal at one address, and the runs of failures, are no states kept: they are worked out from the looks.
 
 **Which place answers each fact.** Nothing else works one out.
 
-| Fact | Where |
-|---|---|
-| what stands under an id, and whether the call sees it | `standingOf`, `seenOf`, `followedSeen` (`state.ts`), which ask the slot each time |
-| whether it is the whole team's | `isTeamWide` (`state.ts`) |
-| whether the call sees a document, one expunged since included | `documentSight` (`state.ts`) |
-| which subject it is | `subjectKey` (`subjects.ts`) |
-| which addresses it is read at, and which it covers | `addressesOf`, `coversAddress` (`subjects.ts`); their rows by `addressRow` (`turns.ts`) |
-| when its turn comes, and every reason it isn't read | `runningAs` (`turns.ts`) |
-| when it is due for a consumer, and who has it in hand | `dueNow`, `turnWake`, `claim` (`turns.ts`) |
-| that turns passed with no reading, and why | `findMissed`, `tellPassed` (`turns.ts`) |
-| what a reading comes to for a call | `readingHeld`, `readingTold` (`told.ts`), over the looks it sees |
-| whether a look read its address, and the run of readings that read nothing | `readOrWhy`, `Failing` (`told.ts`) |
+| Fact                                                                       | Where                                                                                   |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| what stands under an id, and whether the call sees it                      | `standingOf`, `seenOf`, `followedSeen` (`state.ts`), which ask the slot each time       |
+| whether it is the whole team's                                             | `isTeamWide` (`state.ts`)                                                               |
+| whether the call sees a document, one expunged since included              | `documentSight` (`state.ts`)                                                            |
+| which subject it is                                                        | `subjectKey` (`subjects.ts`)                                                            |
+| which addresses it is read at, and which it covers                         | `addressesOf`, `coversAddress` (`subjects.ts`); their rows by `addressRow` (`turns.ts`) |
+| when its turn comes, and every reason it isn't read                        | `runningAs` (`turns.ts`)                                                                |
+| when it is due for a consumer, and who has it in hand                      | `dueNow`, `turnWake`, `claim` (`turns.ts`)                                              |
+| that turns passed with no reading, and why                                 | `findMissed`, `tellPassed` (`turns.ts`)                                                 |
+| what a reading comes to for a call                                         | `readingHeld`, `readingTold` (`told.ts`), over the looks it sees                        |
+| which version was served just before a look or a copy | `servedBefore` (`looks.ts`), over the looks before it, by when each was made |
+| since when a source is gone, and whether that is confirmed | `goneSince` (`looks.ts`) |
+| how long an address has failed for this one thing, and whether an archive may be asked | `failedBefore`, `mayAskArchives` (`looks.ts`) |
+| how a version differs from the one before | `comesTo` (`judging.ts`): by rows through `judgeRows` (`rows.ts`), else by `compareCaptures` |
+| which versions were served, and when each was first met | `versionRuns` (`told.ts`) |
+| what has still to be asked in a reading | `toAsk` (`asking.ts`) |
+| what waits to be judged or settled | the looks' and the readings' own `state` (`outstanding`, `judging.ts`) |
+| whether a look read its address, and the run of readings that read nothing | `readOrWhy`, `Failing` (`told.ts`)                                                      |
 
 **The turn** (`turn`): `next` is kept as it was counted, and `place`, by which a list is ordered through an index, is `next` where it comes before the end of the last day. A last day that has passed puts a row among those with no turn by the instant kept in `until`, before anybody records the end.
 
 **The mandate** answers `null`, so that fetch says the act isn't in force, only for a reason of this package's own. The pause, a member gone and a browser never read are left to fetch, which judges them at each order and refuses by its own codes: a request under way then waits, and isn't ended as of an act that is over.
 
 **A body's addresses** are made from the numbers in its identifiers of the one system whose profile writes bodies in that space. The registry is read there by a context of nobody, who sees no project and no document (`NOBODY` of `subjects.ts`), since it has no read that takes none.
+
+**An archive's copy** that was taken no later than the source last served the version before leaves the look as the failure before it was: it names the copy, and tells nothing more.
 
 **Tests** start the packages beneath by their families' starters (`test/workers/world.ts`), with the slot filled by hand.
 

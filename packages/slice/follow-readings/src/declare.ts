@@ -1,12 +1,23 @@
 // What the package declares: itself and its bounds, and, once each is written, its ops with the parsers their arguments
 // enter by.
+import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import {
+  type AuthoredNature,
+  declareOp,
+  type LookNature,
+  type ModelUse,
+  type Op,
+  shapes,
+} from "@civicsmith/kernel-ops";
 import {
   type CorpusScope,
   type PackageDeclaration,
   type PackageName,
   parsePackageName,
 } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
+import { must, number, orNull, parser, text } from "./values.ts";
 
 const nameOf = (words: string): PackageName => {
   const parsed = parsePackageName(`@civicsmith/${words}`);
@@ -58,3 +69,80 @@ export const FOLLOW_LIMITS = Object.freeze({
   listings: 10,
   prefixes: 20,
 } as const);
+
+// ---- the ops ----
+
+type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
+type Parser<A> = (input: unknown) => Outcome<A, "arguments_malformed">;
+const base = { owner: PACKAGE_NAME, applies: "one", target: null, dryRun: false } as const;
+
+/** An act of a member's own session by which something was observed of a source. */
+const observes = <A, T extends JsonValue, K extends string>(
+  name: string,
+  parse: Parser<A>,
+  effectOutside: boolean,
+): Op<A, T, K, AuthoredNature> =>
+  must(
+    declareOp<A, "one", T, K, AuthoredNature>({
+      ...base,
+      name,
+      classes: ["interface"],
+      nature: "authored",
+      weight: { rung: null, ground: "observation", neverUndone: false, effectOutside },
+      parse: parse as unknown as (input: unknown) => Outcome<A, K>,
+    }),
+    `the op ${name}`,
+  );
+/** A read, which the assistant may make too. */
+const look = <A, T extends JsonValue, K extends string>(
+  name: string,
+  parse: Parser<A>,
+  model: ModelUse,
+): Op<A, T, K, LookNature> =>
+  must(
+    declareOp<A, "one", T, K, LookNature>({
+      ...base,
+      name,
+      classes: ["interface", "assistant"],
+      nature: "look",
+      parse: parse as unknown as (input: unknown) => Outcome<A, K>,
+      model,
+    }),
+    `the op ${name}`,
+  );
+
+/** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
+export const PARSE = {
+  followReadings: parser<ArgsOf<typeof C.followReadings>>({ followed: text, after: orNull(text), limit: number }),
+  followLooks: parser<ArgsOf<typeof C.followLooks>>({
+    followed: text,
+    reading: orNull(text),
+    after: orNull(text),
+    limit: number,
+  }),
+  readFollowNow: parser<ArgsOf<typeof C.readFollowNow>>({ followed: text }),
+  giveReading: parser<ArgsOf<typeof C.giveReading>>({ followed: text, document: text, taken: orNull(text) }),
+};
+
+const said = shapes.text;
+const FOLLOWED = said("The id of a follow, or of a policy's standing watch.");
+const PAGE = {
+  after: shapes.orNull(said("The position the page before answered as `next`, or null for the first page.")),
+  limit: shapes.whole("How many to answer at most.", { least: 1, most: 100 }),
+};
+export const followReadings: typeof C.followReadings = look("follow_readings", PARSE.followReadings, {
+  purpose:
+    "Lists each time the sources of something followed were read, newest first: when, what was asked, how much was new, and what its rows show against the reading before.",
+  args: shapes.record("Whose readings.", { followed: FOLLOWED, ...PAGE }),
+});
+export const followLooks: typeof C.followLooks = look("follow_looks", PARSE.followLooks, {
+  purpose:
+    "Lists each look at an address made for something followed, newest first: when, what it found, the version served before it and the one it met. A change found is never said to mean anything.",
+  args: shapes.record("Which looks.", {
+    followed: FOLLOWED,
+    reading: shapes.orNull(said("The id of one reading, as follow_readings answers it, or null for every reading.")),
+    ...PAGE,
+  }),
+});
+export const readFollowNow: typeof C.readFollowNow = observes("read_follow_now", PARSE.readFollowNow, true);
+export const giveReading: typeof C.giveReading = observes("give_reading", PARSE.giveReading, false);

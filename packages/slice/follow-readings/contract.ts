@@ -82,9 +82,14 @@ import type { Time } from "@civicsmith/substrate-time";
 import {
   FOLLOW_LIMITS as FOLLOW_LIMITSImpl,
   FOLLOW_READINGS_PACKAGE as FOLLOW_READINGS_PACKAGEImpl,
+  followLooks as followLooksImpl,
+  followReadings as followReadingsImpl,
+  giveReading as giveReadingImpl,
+  readFollowNow as readFollowNowImpl,
 } from "./src/declare.ts";
 import { later } from "./src/later.ts";
 import { FOLLOW_READINGS_READINGS as FOLLOW_READINGS_READINGSImpl } from "./src/readings.ts";
+import { versionsServed as versionsServedImpl } from "./src/reads.ts";
 import { armReadings as armReadingsImpl, startFollowReadings as startFollowReadingsImpl } from "./src/start.ts";
 import { covers as coversImpl, subjectKey as subjectKeyImpl } from "./src/subjects.ts";
 import { dueAmong as dueAmongImpl, toldOf as toldOfImpl } from "./src/told.ts";
@@ -840,7 +845,7 @@ export const followReadings: Op<
   FollowingPage<FollowReading>,
   ArgumentsMalformed | FollowUnknown | PositionMalformed,
   "look"
-> = later("followReadings");
+> = followReadingsImpl;
 
 /** What is followed has no reading of that id, or none the call may see; the two answer alike. */
 export type ReadingUnknown = "reading_unknown";
@@ -860,7 +865,7 @@ export const followLooks: Op<
   FollowingPage<FollowLook>,
   ArgumentsMalformed | FollowUnknown | ReadingUnknown | PositionMalformed,
   "look"
-> = later("followLooks");
+> = followLooksImpl;
 
 /** What is followed is behind an account or a fee: the caller captures it themselves, signed in, and gives the document
  *  by `giveReading`. */
@@ -895,7 +900,7 @@ export const readFollowNow: Op<
   | AddressClosed
   | BodyUnread,
   "authored"
-> = later("readFollowNow");
+> = readFollowNowImpl;
 
 /** The caller never brought the document in, by a signed-in capture, their own browser or a file they gave: bringing in
  *  again what the record holds counts, whoever brought it in first. Or it states another address than the one followed.
@@ -946,7 +951,7 @@ export const giveReading: Op<
   | DocumentLimited
   | NotJoined,
   "authored"
-> = later("giveReading");
+> = giveReadingImpl;
 
 /** What that read answers is not kept of this kind of subject, which is told so that an empty page always means that
  *  there is nothing: rows are compared of a register, its answer, a dataset and a portal's listing; rows are handed on
@@ -998,7 +1003,7 @@ export const versionsServed: (
   followed: Id<string>,
   after: string | null,
   limit: number,
-) => Outcome<FollowingPage<VersionServed>, FollowUnknown | PositionMalformed> = later("versionsServed");
+) => Outcome<FollowingPage<VersionServed>, FollowUnknown | PositionMalformed> = versionsServedImpl;
 
 /** Why a source's row was not handed on, whole or in part. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows

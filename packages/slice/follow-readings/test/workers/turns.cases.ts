@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { fetchAddress, judgeOrder, keepBrowser, readPublicAddress } from "@civicsmith/intake-fetch";
-import { captureAddress } from "@civicsmith/intake-gathering";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import type { Id } from "@civicsmith/kernel-grammar";
 import { proposedWatches, registerRestingSources } from "@civicsmith/slice-operations";
 import { pauseFetching, resumeFetching } from "@civicsmith/slice-standing-acts";
 import { addIdentifier, createEntity } from "@civicsmith/substrate-entities";
@@ -24,6 +22,7 @@ import {
 import {
   actor,
   at,
+  captured,
   DAY,
   follow,
   HOUR,
@@ -77,20 +76,6 @@ async function listed(w: World, who: string, over: Partial<DueAsked> = {}): Prom
     if (after === null) return all;
   }
 }
-const captured = async (w: World, address: string, body: string): Promise<Id<string>> => {
-  w.here.pages.set(address, { body });
-  const came = await w.done("ann", captureAddress, {
-    address,
-    page: "as_served",
-    weighing: { classification: "fact", criticality: "supporting" },
-    purpose: { question: null, project: null },
-    archiveSave: "declined",
-    signIn: null,
-  });
-  await w.settle();
-  return came.outcome === "captured" ? came.document : assert.fail(JSON.stringify(came));
-};
-
 export const Cases = casesObject({
   // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
   "each move leaves the next turn its table says, from every standing": async (state, env) => {

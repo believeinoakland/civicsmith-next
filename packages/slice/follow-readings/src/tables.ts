@@ -39,10 +39,13 @@ export const TURN = table(
   { key: ["followed"], bundleColumn: "followed", derivedFrom: ["reading"] },
 );
 
-/** Why a turn that came was not taken, each reason once until the next reading, whose beginning tells them. */
+/** Why a turn that came was not taken, each reason once until the next reading, whose beginning tells them. `turn` is the
+ *  last of the turns that came at which it was found, the first being 1. */
 export const MISSED = table(
   "missed",
-  (t) => [sql`CREATE TABLE ${t} (followed TEXT NOT NULL, why TEXT NOT NULL, PRIMARY KEY (followed, why))`],
+  (t) => [
+    sql`CREATE TABLE ${t} (followed TEXT NOT NULL, why TEXT NOT NULL, turn INTEGER NOT NULL, PRIMARY KEY (followed, why))`,
+  ],
   { bundleColumn: "followed", exportClass: "never" },
 );
 
@@ -71,9 +74,9 @@ export const READING = table(
 );
 
 /** One look. `address` is its row in `address`. `state` is of `LOOK_STATES`; `request` the capture asked for that it
- *  waits on; `found` what it found, as JSON, with its code beside it in `came`; `rows` what the rows show, or why not,
+ *  waits on; `found` what it found, as JSON, with its code beside it in `came`, or why it could not tell; `rows` what the rows show, or why not,
  *  and `handed` what was handed on of the document it brought, each as JSON. What waits to be judged is found by
- *  `state`, and kept in no table of its own. */
+ *  `state`, and what may be judged again, once its file is released, by `came`: neither is kept in a table of its own. */
 export const LOOK = table(
   "look",
   (t) => [
@@ -85,7 +88,7 @@ export const LOOK = table(
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
     sql`CREATE INDEX ${t}_by_before ON ${t} (before)`,
     sql`CREATE INDEX ${t}_by_request ON ${t} (request) WHERE request IS NOT NULL`,
-    sql`CREATE INDEX ${t}_open ON ${t} (state, n) WHERE state <> 'judged'`,
+    sql`CREATE INDEX ${t}_open ON ${t} (followed, at, n) WHERE state <> 'judged' OR came = 'held_from_use'`,
   ],
   { key: ["n"], bundleColumn: "followed" },
 );
@@ -156,7 +159,8 @@ export const SHELF = table(
   { exportClass: "never" },
 );
 
-/** How far each feed was read, and the secret that positions are sealed under. */
+/** How far each feed was read, when what waits is looked at again whatever they say, and the secret that positions are
+ *  sealed under. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   exportClass: "never",
 });

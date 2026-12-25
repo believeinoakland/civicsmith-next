@@ -2,11 +2,17 @@
 
 import { documentFacts } from "@civicsmith/intake-capture";
 import { type MandateReader, registerMandateReader } from "@civicsmith/intake-fetch";
+import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { type ActReader, registerActReader } from "@civicsmith/kernel-provenance";
-import { arm } from "@civicsmith/kernel-scheduler";
+import { arm, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerAuthority } from "@civicsmith/slice-looks";
 import { registerAlsoWatched } from "@civicsmith/slice-operations";
 import type * as C from "../contract.ts";
+import { giveRun, readNowRun } from "./asking.ts";
+import { consumers } from "./consumers.ts";
+import * as D from "./declare.ts";
+import { looksRun, readingsRun } from "./reads.ts";
 import { followedSeen, State } from "./state.ts";
 import { coversAddress } from "./subjects.ts";
 import { isFollowedForAll, runningAs } from "./turns.ts";
@@ -71,11 +77,38 @@ export const startFollowReadings: typeof C.startFollowReadings = (start) => {
           return address !== null && isFollowedForAll(state, address);
         }),
     ],
+    ...consumers(state).map(
+      (consumer) => ["kernel/scheduler", () => registerConsumer(start.scheduler, consumer)] as const,
+    ),
   ];
   for (const [name, register] of registrations) {
     const done = register();
     if (!done.ok) return refuse("registration_refused", { package: name, packageCode: done.code });
   }
+  /** Provides an op, its arguments read by its own parser, so that a package's call is held to what a request is. */
+  const provide = <A, T extends JsonValue, K extends string, N extends Nature>(
+    op: Op<A, T, K, N>,
+    parse: (input: unknown) => Outcome<A, "arguments_malformed">,
+    run: (state: State, ctx: CallContext, args: A) => Promise<Outcome<NoInfer<T>, NoInfer<K>, OffendingItems>>,
+  ) =>
+    provideOp(
+      start.ops,
+      op,
+      async (ctx, given) => {
+        const args = parse(given);
+        return args.ok ? run(state, ctx, args.value) : (args as unknown as Outcome<T, K, OffendingItems>);
+      },
+      null,
+      null,
+    );
+  const { PARSE } = D;
+  const provided = [
+    provide(D.followReadings, PARSE.followReadings, readingsRun),
+    provide(D.followLooks, PARSE.followLooks, looksRun),
+    provide(D.readFollowNow, PARSE.readFollowNow, readNowRun),
+    provide(D.giveReading, PARSE.giveReading, giveRun),
+  ];
+  for (const one of provided) if (!one.ok) return refuse(one.code);
   const held: object = state;
   return accept(held as C.FollowReadings);
 };

@@ -153,7 +153,7 @@ export function readingTold(held: ReadingHeld): C.FollowReading {
 /** Whether a judged look read its address, or why not (`ReadingsTold.failing`); `null` where it says nothing of that, as
  *  an archive's copy, which is none of the source's own word. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
-function readOrWhy({ look }: LookHeld): "read" | C.WhyNothingRead | null {
+export function readOrWhy({ look }: LookHeld): "read" | C.WhyNothingRead | null {
   const { found, route } = look;
   switch (found.found) {
     case "waiting":
@@ -228,23 +228,35 @@ class Failing {
   }
 }
 
-/** How many versions were served: at each address each that differed from the one before, however often it was met; and
- *  the policy's own copy. */
-function versionsOf(state: State, sees: (document: string) => boolean, one: C.Followed): number {
-  const served = state
-    .rows(
-      sql`SELECT l.*, a.address AS asked FROM ${LOOK} l JOIN ${ADDRESS} a ON a.n = l.address WHERE l.followed = ${one.followed} AND l.came IN ('first', 'changed') ORDER BY l.address, l.at, l.n`,
-    )
-    .filter((row) => isLookSeen(sees, lookOf(row)));
-  let own = one.reads.of === "policy" && sees(one.reads.text) ? 1 : 0;
-  let last = "";
-  for (const row of served) {
-    const now = `${String(row.address)}\n${String(row.document)}`;
-    if (now !== last) own += 1;
-    last = now;
+/** One version as an address served it, however many looks met it before another came: the document and the one served
+ *  before it, when it was first met, and, of one that differed from that, how the last look that met it judged it. */
+export type VersionRun = {
+  readonly address: number;
+  readonly document: string;
+  readonly before: string | null;
+  readonly at: Instant;
+  readonly judged: C.FollowJudged | null;
+};
+/** The versions served to something followed that the call may see, address by address, the first first. */
+// canon:xrm1nx — On every change both versions are kept, and a newer copy never replaces an earlier one
+export function versionRuns(state: State, sees: (document: string) => boolean, followed: string): VersionRun[] {
+  const runs: VersionRun[] = [];
+  for (const row of state.rows(
+    sql`SELECT l.*, a.address AS asked FROM ${LOOK} l JOIN ${ADDRESS} a ON a.n = l.address WHERE l.followed = ${followed} AND l.came IN ('first', 'changed') ORDER BY l.address, l.at, l.n`,
+  )) {
+    const held = lookOf(row);
+    const { document, before, found, at } = held.look;
+    if (document === null || !isLookSeen(sees, held)) continue;
+    const judged = found.found === "changed" ? found.judged : null;
+    const [address, last] = [Number(row.address), runs.at(-1)];
+    if (last?.address === address && last.document === document) runs[runs.length - 1] = { ...last, judged };
+    else runs.push({ address, document, before, at, judged });
   }
-  return own;
+  return runs;
 }
+/** How many versions were served, the policy's own copy counted. */
+const versionsOf = (state: State, sees: (document: string) => boolean, one: C.Followed): number =>
+  versionRuns(state, sees, one.followed).length + (one.reads.of === "policy" && sees(one.reads.text) ? 1 : 0);
 
 /** What is told of the readings of one thing that the call may see. */
 function toldAs(state: State, sees: (document: string) => boolean, one: C.Followed, running: C.FollowRunning) {

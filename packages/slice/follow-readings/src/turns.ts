@@ -202,6 +202,8 @@ export const followMoved: typeof C.followMoved = (hold, tx, followed, move) => {
   }
   // The turns it had before it was set going, or was asked for otherwise, were another's to tell of.
   if (turn === "now" || turn === "none") runIn(own, sql`DELETE FROM ${MISSED} WHERE followed = ${followed}`);
+  // Counted anew, its turns are other ones, at which nobody has looked yet.
+  if (turn === "counted") runIn(own, sql`UPDATE ${MISSED} SET turn = 0 WHERE followed = ${followed}`);
   if (reading === "cut" || (reading === "cut_body" && one?.reads.of === "body")) cutReadings(state, own, followed);
   else if (reading === "cut_body" && one !== null) dropUnnamed(state, own, one);
 };
@@ -264,8 +266,8 @@ export const letGo = (tx: Transaction, followed: string, mark: string): void =>
 // ---- what a turn came to ----
 
 /** Notes that a reading was taken, once its row is written: the next turn is counted from the last of all, and where the
- *  member behind presented, their browser was read. */
-export function turnTaken(state: State, tx: Transaction, one: C.Followed, by: Actor): void {
+ *  member behind presented, their browser was read. `by` is whom it presents as, `null` for a copy that was given. */
+export function turnTaken(state: State, tx: Transaction, one: C.Followed, by: Actor | null): void {
   if (one.stands === "standing") setTurn(tx, one.followed, countedTurn(state, one), endOf(state, one.until));
   if (by === one.behind.member)
     runIn(tx, sql`UPDATE ${TURN} SET unread_by = NULL, unread_since = NULL WHERE followed = ${one.followed}`);
@@ -276,10 +278,6 @@ export const turnUnsent = (tx: Transaction, one: C.Followed): void =>
     tx,
     sql`UPDATE ${TURN} SET unread_by = ${one.behind.member}, unread_since = ${one.behind.since} WHERE followed = ${one.followed}`,
   );
-/** Has a turn come later, as once the team's own pacing ends. */
-export const turnPutOff = (state: State, tx: Transaction, one: C.Followed, next: Instant): void =>
-  setTurn(tx, one.followed, next, endOf(state, one.until));
-
 /** Tells the slot of the turns that passed before the reading that begins now, whoever makes it: each whole cadence that
  *  its turn waited is one, with every reason that was found while it did and those that hold still. Called before
  *  `turnTaken`. */
@@ -319,7 +317,7 @@ function* placed(state: State, of: C.DueAsked["of"]): Generator<readonly Placed[
     after = rows.at(-1) ?? null;
   }
 }
-const claimedUntil = (state: State, followed: string, now: Instant): Instant | null =>
+export const claimedUntil = (state: State, followed: string, now: Instant): Instant | null =>
   orNull(
     state.rows(sql`SELECT until FROM ${CLAIM} WHERE followed = ${followed} AND until > ${now}`)[0]?.until,
   ) as Instant | null;
@@ -362,41 +360,55 @@ export function turnWake(state: State, of: C.DueAsked["of"]): Instant | null {
   return earliest;
 }
 
-/** The turns not taken whose reasons nobody has found yet, with when that is to be done: as each comes, or now. What a
- *  member's act alone reads is none, since its reason stands with it. */
-function* unfound(state: State): Generator<{ followed: Id<string>; place: Instant; why: readonly C.NotRead[] }> {
+type Untaken = {
+  readonly followed: Id<string>;
+  readonly turn: number;
+  readonly at: Instant;
+  readonly why: readonly C.NotRead[];
+};
+/** The turns not taken at which nobody has looked yet why, the last that has come of each thing, or the first that will:
+ *  which it is, and when it comes. What a member's act alone reads is none, since its reason stands with it. */
+function* unfound(state: State): Generator<Untaken> {
+  const now = msOf(state.now());
   for (const of of ["follows", "policies"] as const)
     for (const rows of placed(state, of)) {
-      const fresh = rows.filter(
-        ({ followed }) => state.rows(sql`SELECT why FROM ${MISSED} WHERE followed = ${followed} LIMIT 1`).length === 0,
-      );
-      const ids = fresh.map(({ followed }) => followed);
-      for (const [i, running] of runningAs(state, ids, standingOf(state, ids)).entries()) {
-        const row = fresh[i];
-        if (row !== undefined && running?.runs === false && running.why.some((why) => why !== "act_required"))
-          yield { ...row, why: running.why };
+      const ids = rows.map(({ followed }) => followed);
+      const standing = standingOf(state, ids);
+      for (const [i, running] of runningAs(state, ids, standing).entries()) {
+        const [row, one] = [rows[i], standing[i]];
+        if (row === undefined || !one || running?.runs !== false) continue;
+        if (running.why.every((why) => why === "act_required")) continue;
+        const [held] = state.rows(sql`SELECT max(turn) AS turn FROM ${MISSED} WHERE followed = ${row.followed}`);
+        const next = Number(held?.turn ?? 0) + 1;
+        const [first, cadence] = [msOf(row.place), cadenceOf(one)];
+        const come = first > now ? 0 : Math.floor((now - first) / cadence) + 1;
+        const turn = Math.max(next, come);
+        yield { followed: row.followed, turn, at: atOf(first + (turn - 1) * cadence), why: running.why };
       }
     }
 }
-/** When the reasons of a turn not taken are next to be found: once for each thing, until it is read. */
+/** When the reasons of a turn not taken are next to be found: as each turn comes, until the thing is read. */
 export function missedWake(state: State): Instant | null {
   const now = state.now();
   let earliest: Instant | null = null;
-  for (const { place } of unfound(state)) {
-    if (place <= now) return now;
-    if (earliest === null || place < earliest) earliest = place;
+  for (const { at } of unfound(state)) {
+    if (at <= now) return now;
+    if (earliest === null || at < earliest) earliest = at;
   }
   return earliest;
 }
-/** Finds why each turn that has come was not taken. Every reason that holds then is kept until the next reading. */
+/** Finds why each turn that has come was not taken. Every reason found is kept until the next reading. */
 export function findMissed(state: State): void {
   const now = state.now();
-  const found = [...unfound(state)].filter(({ place }) => place <= now);
+  const found = [...unfound(state)].filter(({ at }) => at <= now);
   if (found.length === 0) return;
   state.transact(null, (tx) => {
-    for (const { followed, why } of found)
+    for (const { followed, turn, why } of found)
       for (const one of why)
-        runIn(tx, sql`INSERT OR IGNORE INTO ${MISSED} (followed, why) VALUES (${followed}, ${one})`);
+        runIn(
+          tx,
+          sql`INSERT INTO ${MISSED} (followed, why, turn) VALUES (${followed}, ${one}, ${turn}) ON CONFLICT (followed, why) DO UPDATE SET turn = excluded.turn`,
+        );
     return accept(true);
   });
 }
