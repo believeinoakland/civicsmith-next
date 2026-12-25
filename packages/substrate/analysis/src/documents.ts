@@ -1,0 +1,198 @@
+// The documents that what a calculation was computed over was taken from: a table's own, a money fact's source, a
+// passage's; and, through a set, a draw or another calculation, those of what it holds. Which documents stand behind a
+// table, a set or a draw is asked of `substrate/datasets`, and behind a fact of `substrate/money`, under the call's sight.
+import type { HiddenReader } from "@civicsmith/kernel-authority";
+import { type Id, parseId } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { readBundle } from "@civicsmith/kernel-record";
+import { type Row, sql } from "@civicsmith/kernel-store";
+import {
+  type CountedRef,
+  type DrawKey,
+  datasetsOutside,
+  drawWhole,
+  type SetKey,
+  setWhole,
+  type TableKey,
+  tableWhole,
+} from "@civicsmith/substrate-datasets";
+import type { DocumentId } from "@civicsmith/substrate-entities";
+import { factOf, MONEY_FACT_ID } from "@civicsmith/substrate-money";
+import type { GradeFacts, InputDocuments, InputRef, Threshold } from "../contract.ts";
+import { CALCULATION_ID } from "./declare.ts";
+import { heldAs, heldOf, heldOrNone } from "./held.ts";
+import { countedSeen, refsHeld, THRESHOLD_NAME } from "./inputs.ts";
+import type { EvaluationRead } from "./settings.ts";
+import { json, text } from "./shapes.ts";
+import type { AnalysisState } from "./state.ts";
+import { CALCULATION, WORKBOOK } from "./tables.ts";
+
+/** Documents, and whether they are all of them. */
+type Told = { readonly documents: readonly DocumentId[]; readonly whole: boolean };
+
+const UNTOLD: Told = Object.freeze({ documents: Object.freeze([]), whole: false });
+const only = (document: string): Told => ({ documents: [document as DocumentId], whole: true });
+const together = (all: readonly Told[]): Told => ({
+  documents: [...new Set(all.flatMap((one) => one.documents))],
+  whole: all.every((one) => one.whole),
+});
+
+/** The name a workbook's own file is told under, which no binding's id is. */
+const WORKBOOK_NAME = "workbook";
+
+const NONE_HIDDEN: HiddenReader = () => ({ hidden: false, lastHidden: null });
+
+/** What one read answers of the documents behind things, each worked out once however many things rest on it. */
+class Behind {
+  readonly #state: AnalysisState;
+  readonly #ctx: CallContext;
+  readonly #known = new Map<string, Told>();
+
+  constructor(state: AnalysisState, ctx: CallContext) {
+    this.#state = state;
+    this.#ctx = ctx;
+  }
+
+  #once(key: string, work: () => Told): Told {
+    const known = this.#known.get(key);
+    if (known !== undefined) return known;
+    const told = work();
+    this.#known.set(key, told);
+    return told;
+  }
+
+  /** Every id by which a table, a set or a draw is seen: a table's documents, one for each declaration of it; the acts
+   *  and powers in a frozen table of uses; a set's ids; a draw's own set or table, and the testimony and the exhibits of
+   *  each visit. `datasetsOutside` answers how each of them stands and asks that of the reader it is given: one gone
+   *  settles nothing about the others, so while each is said to go, it asks of every one. It applies no sight. */
+  #seenBy(ref: CountedRef): readonly Id<string>[] {
+    const asked = new Set<Id<string>>();
+    const going = () => (id: Id<string>) => {
+      asked.add(id);
+      return "goes" as const;
+    };
+    datasetsOutside(this.#state.datasets, NONE_HIDDEN, going)({ documents: [], within: [], projects: [] })(ref);
+    return [...asked];
+  }
+
+  /** The documents a table was read from, and those of the crosswalks by which it is told whom its values name. A frozen
+   *  table of uses was read from none, and rests on the acts in it. That a table was declared from another document too
+   *  is told to the scheduler's context alone, since the call may not see that one. */
+  // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
+  // canon:m3nb22 — A count is a disclosure
+  #table(key: TableKey): Told {
+    return this.#once(key, () => {
+      const documents: Told[] = [];
+      // A crosswalk's own columns may be resolved through another, which is added as it is met.
+      const tables = new Set([key]);
+      for (const table of tables) {
+        const seen = countedSeen(this.#state, this.#ctx, { table });
+        const whole = tableWhole(this.#state.datasets, this.#ctx, table);
+        if (seen === null || !whole.ok) {
+          documents.push(UNTOLD);
+          continue;
+        }
+        documents.push(
+          seen.document === null || this.#ctx.class === "scheduler"
+            ? together(this.#seenBy({ table }).map((id) => this.#named(id)))
+            : only(seen.document),
+        );
+        for (const { resolves } of whole.value.table.columns)
+          if (resolves !== null && "crosswalk" in resolves) tables.add(resolves.crosswalk);
+      }
+      return together(documents);
+    });
+  }
+
+  /** What a set holds, each by itself. */
+  #set(key: SetKey): Told {
+    return this.#once(key, () => {
+      const whole = setWhole(this.#state.datasets, this.#ctx, key);
+      return whole.ok ? together(whole.value.ids.map((id) => this.#named(id))) : UNTOLD;
+    });
+  }
+
+  /** What one id rests on: a captured document is one, a calculation or a money fact rests on its own, and of anything
+   *  else nothing here tells. */
+  #named(id: Id<string>): Told {
+    if (parseId(CALCULATION_ID, id).ok) return this.#calculation(id);
+    if (parseId(MONEY_FACT_ID, id).ok) return this.#fact(id);
+    const bundle = readBundle(this.#state.record, this.#ctx, id);
+    return bundle.ok && bundle.value.capture !== null ? only(id) : UNTOLD;
+  }
+
+  /** What a draw was drawn from; and, where it carries a question, so that how each thing drawn stands is computed over,
+   *  the testimony and the exhibits of each visit. Whoever sees a draw sees all of those. */
+  // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
+  #draw(key: DrawKey): Told {
+    return this.#once(key, () => {
+      const whole = drawWhole(this.#state.datasets, this.#ctx, key);
+      if (!whole.ok) return UNTOLD;
+      const { draw, standings } = whole.value;
+      const isTable = countedSeen(this.#state, this.#ctx, { table: draw.set }) !== null;
+      const from = isTable ? this.#table(draw.set) : this.#set(draw.set);
+      if (standings === null) return from;
+      const under = new Set(this.#seenBy(isTable ? { table: draw.set } : { set: draw.set }));
+      const visits = this.#seenBy({ draw: key }).filter((id) => !under.has(id));
+      return together([from, ...visits.map((id) => this.#named(id))]);
+    });
+  }
+
+  #fact(id: string): Told {
+    return this.#once(id, () => {
+      const fact = factOf(this.#state.money, this.#ctx, id);
+      if (!fact.ok) return UNTOLD;
+      const { source } = fact.value;
+      if ("passage" in source) return only(source.passage.document);
+      return "tableRow" in source ? this.#table(source.tableRow.table) : this.#fact(source.fact);
+    });
+  }
+
+  #ref(ref: InputRef): Told {
+    if ("moneyFacts" in ref) return together(ref.moneyFacts.map((id) => this.#fact(id)));
+    if ("figure" in ref) return only(ref.cites.document);
+    if ("calculation" in ref) return this.#calculation(ref.calculation);
+    if ("table" in ref) return this.#table(ref.table);
+    return "set" in ref ? this.#set(ref.set) : this.#draw(ref.draw);
+  }
+
+  /** A threshold's passage's document; or those its norm's text is in, as they were kept when it was measured against,
+   *  since its target is cited in that text. */
+  #threshold(row: Row): Told {
+    const threshold = json<Threshold>(row.threshold);
+    if ("value" in threshold) return only(threshold.cites.document);
+    const kept = heldOrNone<EvaluationRead>(this.#state, heldAs.read(text(row.id)))?.normText ?? null;
+    if (kept === null) return UNTOLD;
+    const seen = kept.filter((document) => this.#state.sees(this.#ctx, document));
+    return { ...together(seen.map(only)), whole: seen.length === kept.length };
+  }
+
+  #calculation(id: string): Told {
+    return this.#once(id, () => {
+      const [row] = this.#state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
+      return row === undefined ? UNTOLD : together(this.inputs(row));
+    });
+  }
+
+  /** Each input its grade facts name, a workbook's own file, and the threshold. Whatever of a workbook is bound to no
+   *  source stands in that file, and a workbook of no formula and no binding names no input. */
+  inputs(row: Row): readonly InputDocuments[] {
+    const id = text(row.id);
+    const refs = refsHeld(this.#state, row);
+    const [book] = this.#state.rows(sql`SELECT document FROM ${WORKBOOK} WHERE calculation = ${id}`);
+    const file = book === undefined ? UNTOLD : only(text(book.document));
+    const told = heldOf<GradeFacts>(this.#state, heldAs.grade(id)).inputs.map(({ name }) => {
+      const ref = refs.get(name);
+      return { name, ...(ref === undefined ? file : this.#ref(ref)) };
+    });
+    if (book !== undefined) told.push({ name: WORKBOOK_NAME, ...file });
+    if (row.threshold !== null) told.push({ name: THRESHOLD_NAME, ...this.#threshold(row) });
+    return told;
+  }
+}
+
+/** The documents each input of a calculation rests on, for a call that sees the calculation whole and so everything it
+ *  names, down through the calculations among them. */
+// canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+export const documentsBehind = (state: AnalysisState, ctx: CallContext, row: Row): readonly InputDocuments[] =>
+  new Behind(state, ctx).inputs(row);
