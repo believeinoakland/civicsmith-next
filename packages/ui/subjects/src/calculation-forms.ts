@@ -21,29 +21,12 @@ import {
   type ViewPart,
   written,
 } from "@civicsmith/ui-shell";
-import { type CalculationView, cleared, isRead, type SourceKey, TYPES } from "./calculation-page.ts";
+import { dataFields, dataGiven } from "./calculation-data.ts";
+import { at, line, sourceIn } from "./calculation-fields.ts";
+import { type CalculationView, cleared, isRead, TYPES } from "./calculation-page.ts";
 import { chooseTable } from "./calculation-tables.ts";
-import { chooseSource } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, calculationAt, menu, menuAtOnce, note, spanGiven, tableAt, zoneIn } from "./parts.ts";
-
-export const sourceIn = ({ memory, remember, readings }: CalculationView, key: SourceKey, label: Phrase): View =>
-  chooseSource({
-    key: `source-${key}`,
-    label,
-    stands: memory.source[key],
-    change: (stands) => remember({ source: { ...memory.source, [key]: stands } }),
-    found: atTimes(readings[`source-${key}`]),
-  });
-const at = ({ memory }: CalculationView, name: string): string => `${name}-${memory.made}`;
-const line = (view: CalculationView, name: string, label: Phrase, help?: Phrase, ownWords = false): View =>
-  field({
-    name: at(view, name),
-    label,
-    takes: "line",
-    ...(help !== undefined && { help }),
-    ...(ownWords && { ownWords }),
-  });
 
 /** The file of the document chosen, by which an op knows it; or why it can't be read in. */
 const fileOf = ({ readings }: CalculationView, chosen: string | null): { capture: string } | { missing: Phrase } => {
@@ -69,7 +52,7 @@ const periodGiven = (view: CalculationView, { typed }: Given): { period: object 
 
 // ---- a table ----
 
-/** Reading a table in: its document, the names of its columns, and then what each holds. */
+/** Reading a table in: its document, the names of its columns, and then what each holds and what is said of the data. */
 // canon:xx49fh — Checking a claim: terms and period first, a table, a recipe, a result with its denominator, then acceptance
 export function aTable(view: CalculationView): View {
   const { memory, remember, go } = view;
@@ -119,6 +102,7 @@ export function aTable(view: CalculationView): View {
         ]),
       ),
     ),
+    columns.length === 0 ? null : dataFields(view),
     columns.length === 0
       ? null
       : layout(
@@ -126,7 +110,8 @@ export function aTable(view: CalculationView): View {
           act(OPS.declareTable, {
             label: "screen.calculation.declare-table",
             tone: "primary",
-            args: ({ typed, chosen: of }) => {
+            args: (given) => {
+              const { typed, chosen: of } = given;
               const file = fileOf(view, chosen);
               if ("missing" in file) return file;
               const types = columns.map((_, nth) => of(at(view, `type-${nth}`)));
@@ -134,6 +119,8 @@ export function aTable(view: CalculationView): View {
               const [sheet, range] = [typed(at(view, "sheet")).trim(), typed(at(view, "range")).trim()];
               // Cells with no sheet name nothing: read without them, the table would be another than was asked for.
               if (sheet === "" && range !== "") return { missing: "screen.calculation.sheet-needed" };
+              const data = dataGiven(view, given);
+              if ("missing" in data) return data;
               return {
                 capture: file.capture,
                 extent: sheet === "" ? { whole: "file" } : { sheet, range: range || null },
@@ -149,6 +136,7 @@ export function aTable(view: CalculationView): View {
                 })),
                 vintage: null,
                 focus: null,
+                said: data.said,
               } as never;
             },
             then: ({ written: { key } }) => {
