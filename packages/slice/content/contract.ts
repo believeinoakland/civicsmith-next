@@ -1256,7 +1256,7 @@ export type PhotoCopyStands =
   | { readonly is: "cannot"; readonly why: CopyUnmade };
 
 /** The copy of a photo that a case carries: the digest and size of its file; its format; its width and height; whether
- *  an area of it is covered; and the digest of its picture, as `slice/case-document`'s `pixelsDigest` takes it, by
+ *  an area of it is covered; and the digest of its picture, as `slice/case-facts`' `pixelsDigest` takes it, by
  *  which a reader verifies it. It is a file of its own that holds nothing of the photo's own details, is never a
  *  capture, and is never graded or cited. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
@@ -1576,7 +1576,7 @@ export const coverDocument: (
 
 /** Takes the handle, the call's context, a document and the digest of its covered copy, and returns the text a case
  *  carries with that copy, in the units of the document's current reading and at their places, so that a passage quoted
- *  is found where it is cited: `slice/case-document`'s `COVERED_MARK` stands where something is covered. A unit of which
+ *  is found where it is cited: `slice/case-facts`' `COVERED_MARK` stands where something is covered. A unit of which
  *  it can't be told that nothing covered is left in it is not among them, and `leftOut` gives its place: one in which a
  *  member covered an area or a page by hand, since no reading says which of its words stood there. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
@@ -1617,7 +1617,7 @@ export const originalSeal: (
 /** Nothing of the document was ever sealed. */
 export type NeverSealed = "never_sealed";
 /** Takes a document, and answers what shows that its original is the one a published case stated: the original's digest,
- *  the secret, and the sealed fingerprint they give (`slice/case-document`'s `sealedOriginal`), for a member to give with
+ *  the secret, and the sealed fingerprint they give (`slice/case-facts`' `sealedOriginal`), for a member to give with
  *  the original to whomever they choose. Whoever has them can also find what the copy covers. Admitted to a member's
  *  session. */
 // canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
