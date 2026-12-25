@@ -103,6 +103,8 @@ export const Cases = casesObject({
       act(w, withdrawSubcontract, { subcontract: sub, contract: main, reason: "r", ...args });
     refusedWith(await withdraw({ reason: "  " }), "text_malformed");
     refusedWith(await withdraw({ reason: "x".repeat(2001) }), "text_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedWith(await withdraw({ reason: "https://db.example.com/?q=jane doe" }), "text_malformed");
     refusedWith(await withdraw({ contract: await entity(w, "fund", "F") }), "not_a_contract");
     refusedWith(await withdraw({ reason: null }), "arguments_malformed");
     assert.equal(around(w, main).items.length, 1, "nothing was withdrawn");
