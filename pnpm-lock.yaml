@@ -825,6 +825,9 @@ importers:
       '@civicsmith/slice-publication':
         specifier: workspace:*
         version: link:../../slice/publication
+      '@civicsmith/slice-question-keeping':
+        specifier: workspace:*
+        version: link:../../slice/question-keeping
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../../slice/question-reading
@@ -4991,9 +4994,27 @@ importers:
 
   packages/slice/export:
     dependencies:
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
+      '@civicsmith/found-part-locks':
+        specifier: workspace:*
+        version: link:../../found/part-locks
+      '@civicsmith/found-signatures':
+        specifier: workspace:*
+        version: link:../../found/signatures
+      '@civicsmith/intake-source-parts':
+        specifier: workspace:*
+        version: link:../../intake/source-parts
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/kernel-notice':
         specifier: workspace:*
         version: link:../../kernel/notice
@@ -5019,9 +5040,6 @@ importers:
         specifier: workspace:*
         version: link:../../substrate/time
     devDependencies:
-      '@civicsmith/found-civil-time':
-        specifier: workspace:*
-        version: link:../../found/civil-time
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
@@ -6521,6 +6539,76 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/question-keeping:
+    dependencies:
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../kernel/record
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../kernel/work
+      '@civicsmith/slice-basis':
+        specifier: workspace:*
+        version: link:../basis
+      '@civicsmith/slice-bias':
+        specifier: workspace:*
+        version: link:../bias
+      '@civicsmith/slice-public-docket':
+        specifier: workspace:*
+        version: link:../public-docket
+      '@civicsmith/slice-publication':
+        specifier: workspace:*
+        version: link:../publication
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
+    devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@civicsmith/world-published':
+        specifier: workspace:*
+        version: link:../../../tools/world-published
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1

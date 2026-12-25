@@ -7,6 +7,7 @@ import {
   type ExportedFiles,
   type MarkersEntry,
   type PageEntry,
+  type SourcePageEntry,
 } from "@civicsmith/slice-export";
 import type { CopyFolder } from "../contract.ts";
 
@@ -38,6 +39,10 @@ export const pageName = (place: Place, index: number): string => `${placeName(pl
 export const fileName = (files: ExportedFiles, sha256: Sha256Hex): string =>
   `files/${files}/${sha256.slice(0, 2)}/${sha256}`;
 
+/** A page of a complete copy's parts, apart from every other making's. */
+export const sourceName = (making: number, { part, page }: Pick<SourcePageEntry, "part" | "page">): string =>
+  `sources/${making}/${part}/${page}.bin`;
+
 export const placeOf = (entry: PageEntry | MarkersEntry): Place =>
   entry.entry === "page" ? entry : { scope: entry.scope, owner: null, table: null };
 
@@ -65,6 +70,21 @@ export async function readText(folder: CopyFolder, name: string): Read<string> {
   return { ok: true, value: text + decoder.decode() };
 }
 
+// Reads a file whole.
+async function readBytes(folder: CopyFolder, name: string): Read<Uint8Array> {
+  const size = await folder.size(name);
+  if (size === null) return { ok: false, code: "copy_lacks" };
+  const bytes = new Uint8Array(size);
+  for (let at = 0; at < size; ) {
+    const read = await folder.read(name, at, Math.min(AT_ONCE, size - at));
+    if (!read.ok) return read;
+    if (read.value.length === 0) return { ok: true, value: bytes.subarray(0, at) };
+    bytes.set(read.value, at);
+    at += read.value.length;
+  }
+  return { ok: true, value: bytes };
+}
+
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const copyIn = (folder: CopyFolder): ExportCopy => ({
   manifest: async () => {
@@ -79,5 +99,6 @@ export const copyIn = (folder: CopyFolder): ExportCopy => ({
   },
   part: (index) => readText(folder, partName(index)),
   page: (entry) => readText(folder, pageName(placeOf(entry), entry.index)),
+  sourcePage: (making, entry) => readBytes(folder, sourceName(making, entry)),
   file: (files, sha256, offset) => folder.read(fileName(files, sha256), offset, AT_ONCE),
 });

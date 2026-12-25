@@ -68,8 +68,8 @@ const about = (id: string, began: Item["raised"]["at"]) => {
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 const BEGUN: Readonly<Record<TeamCopyKind, ExportBegunCode>> = { complete: "complete_begun", reduced: "reduced_begun" };
 
-function begunItem({ export: id, kind, began, by, reason }: ExportLogEntry, more: boolean): Item {
-  const values = { copy: kind, began, by, reason, bound: NOTICES_MAX, more };
+function begunItem({ export: id, kind, began, by, reason, signed }: ExportLogEntry, more: boolean): Item {
+  const values = { copy: kind, began, by, signer: signed?.by ?? null, reason, bound: NOTICES_MAX, more };
   return {
     ...about(id, began),
     kind: EXPORT_BEGUN,

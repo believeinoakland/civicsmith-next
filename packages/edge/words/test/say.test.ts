@@ -407,7 +407,7 @@ test("a sentence of an item asks only for the values its package gives with that
     join_asked: ["member", "project"],
     ballot_open: ["who", "by", "project", "acted", "needed", "eligible", "awaited"],
     expertise_declared: ["member", "expertise"],
-    export_begun: ["bound", "reason"],
+    export_begun: ["bound", "reason", "signer"],
     leads_left_out: ["count", "bound"],
     first_in_named: ["member", "reason"],
     project_ownerless: ["project"],

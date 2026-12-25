@@ -1,5 +1,6 @@
 // The shapes read from outside: a scope, a table as an export states it, a manifest and its entries, and a marker.
 // Each is judged whole: a value with a field more or less, or one of another type, is none.
+import { partLocks } from "@civicsmith/found-part-locks";
 import {
   canonicalJson,
   type JsonValue,
@@ -8,8 +9,8 @@ import {
   parseSha256,
   parseTeamSlug,
 } from "@civicsmith/kernel-grammar";
-import { type ExpungeGround, parsePackageName, type Scope } from "@civicsmith/kernel-store";
-import type { ExportManifest, ManifestEntry, TableStated } from "../contract.ts";
+import { type ExpungeGround, parseActor, parsePackageName, type Scope } from "@civicsmith/kernel-store";
+import type { ExportManifest, ManifestEntry, TableStated, TeamCopyKind } from "../contract.ts";
 import { goes } from "./carried.ts";
 import { EXPORT_FORM, EXPORT_ID, EXPORTED_FILES } from "./constants.ts";
 import { isObject } from "./values.ts";
@@ -23,6 +24,7 @@ type Judge = (value: unknown) => boolean;
 
 const text: Judge = (value) => typeof value === "string";
 const count: Judge = (value) => Number.isSafeInteger(value) && (value as number) >= 0;
+const fromOne: Judge = (value) => count(value) && value !== 0;
 const digest: Judge = (value) => parseSha256(value).ok;
 const instant: Judge = (value) => parseInstant(value).ok;
 const owner: Judge = (value) => parsePackageName(value).ok;
@@ -81,8 +83,16 @@ const FILE = record({
   size: (value) => value === null || count(value),
 });
 
+const SOURCE_PAGE = record({
+  entry: only("source_page"),
+  part: count,
+  page: count,
+  size: count,
+  fingerprint: digest,
+});
+
 function isEntry(value: unknown): value is ManifestEntry {
-  if (PAGE(value) || MARKERS(value)) return true;
+  if (PAGE(value) || MARKERS(value) || SOURCE_PAGE(value)) return true;
   // A file's size is stated exactly where it was held whole.
   return FILE(value) && isObject(value) && (value.holding === "whole") === (value.size !== null);
 }
@@ -105,7 +115,7 @@ const MANIFEST: Readonly<Record<string, Judge>> = {
   began: instant,
   made: instant,
   tables: list(isStated),
-  ids: list(record({ prefix: text, year: count, from: (value) => count(value) && value !== 0 })),
+  ids: list(record({ prefix: text, year: count, from: fromOne })),
   counts: COUNTS,
   parts: list(record({ entries: count, fingerprint: digest })),
 };
@@ -115,16 +125,47 @@ const MANIFEST: Readonly<Record<string, Judge>> = {
 // once they leave out something more.
 // canon:k0cnxx — A team can leave
 const SAID_SINCE: Readonly<Record<string, Judge>> = {
-  // A complete copy is refused before its shape is judged (`readManifest`).
-  kind: only("reduced"),
   leftOut: list(record({ owner, what: named })),
   unsettled: list(record({ scope: isScope, owner, table })),
+  lacks: list(named),
 };
+
+// A lock is read here and nothing is sealed, so nothing is drawn.
+const { lockOf } = partLocks({
+  fill() {
+    throw new TypeError("export: reading a manifest draws nothing");
+  },
+});
+
+// What a complete copy's manifest always has, whenever it was made, and no other ever does.
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+const COMPLETE: Readonly<Record<string, Judge>> = {
+  lacks: list(named),
+  signed: record({
+    asking: fromOne,
+    by: (value) => parseActor(value).ok,
+    at: instant,
+    day: text,
+    until: instant,
+    reason: text,
+    key: text,
+    signature: text,
+  }),
+  sources: record({ making: count, pages: fromOne, locks: list((value) => lockOf(value) !== null) }),
+};
+
+const BY_KIND: Readonly<Record<TeamCopyKind, Readonly<Record<string, Judge>>>> = { complete: COMPLETE, reduced: {} };
+
+/** Whether a value names a kind of copy, and one read here. */
+export const isKind = (value: unknown): value is TeamCopyKind =>
+  typeof value === "string" && Object.hasOwn(BY_KIND, value);
 
 export function isManifest(value: unknown): value is ExportManifest {
   if (!isObject(value)) return false;
-  const said = Object.entries(SAID_SINCE).filter(([field]) => Object.hasOwn(value, field));
-  return record({ ...MANIFEST, ...Object.fromEntries(said) })(value);
+  const said = Object.entries({ kind: isKind, ...SAID_SINCE }).filter(([field]) => Object.hasOwn(value, field));
+  const kind = isKind(value.kind) ? value.kind : "reduced";
+  return record({ ...MANIFEST, ...Object.fromEntries(said), ...BY_KIND[kind] })(value);
 }
 
 /** The value a canonical JSON text holds, or `undefined` where the text is not canonical JSON. */

@@ -179,6 +179,7 @@ import {
 import { publicDocketUnmet } from "./slice-public-docket.ts";
 import { publicReadUnmet } from "./slice-public-read.ts";
 import { publicationEditionRefusal } from "./slice-publication.ts";
+import { questionKeeping } from "./slice-question-keeping.ts";
 import {
   registers,
   registersAlertNotRunning,
@@ -377,6 +378,7 @@ export const VOCABULARIES = {
   "inquiry.question-act.did": inquiryQuestionActDid,
   "inquiry.narrower-part.because": inquiryNarrowerPartBecause,
   "inquiry.leg-in.in": inquiryLegInIn,
+  "question-keeping": questionKeeping,
   looks,
   "looks.frontier-channel": looksFrontierChannel,
   network,

@@ -343,22 +343,6 @@ export async function world(
   };
   const unread = {} as never;
   const catalog = createItemCatalog();
-  const exporting = value(
-    startExport({
-      store: value(bindPackage(database, EXPORT_PACKAGE)),
-      ops: value(bindOpsPackage(ops, EXPORT_PACKAGE)),
-      exporter: value(nameExporter(database, EXPORT_PACKAGE.name)),
-      items: value(bindItemPackage(catalog, EXPORT_PACKAGE.name, EXPORT_ITEMS)),
-      ...files,
-      team: () => "harbor-team" as never,
-      entities: unread,
-      time: unread,
-      money: unread,
-      organisations: unread,
-      people: unread,
-      clock,
-    }),
-  );
   // Its alarm is never set: no complete copy is asked for, which alone gives the parts work.
   const scheduler = value(
     createScheduler(
@@ -382,6 +366,26 @@ export async function world(
       locks: partLocks(randomness),
       clock,
       randomness,
+    }),
+  );
+  const exporting = value(
+    startExport({
+      store: value(bindPackage(database, EXPORT_PACKAGE)),
+      ops: value(bindOpsPackage(ops, EXPORT_PACKAGE)),
+      exporter: value(nameExporter(database, EXPORT_PACKAGE.name)),
+      items: value(bindItemPackage(catalog, EXPORT_PACKAGE.name, EXPORT_ITEMS)),
+      ...files,
+      team: () => "harbor-team" as never,
+      entities: unread,
+      time: unread,
+      money: unread,
+      organisations: unread,
+      people: unread,
+      clock,
+      sourceParts: parts,
+      custody: () => ({ administrators: [], founder: null }),
+      keys: { revoked: () => null },
+      zone: () => "UTC",
     }),
   );
   const restoring = value(
@@ -659,6 +663,7 @@ export function copyOf(from: Copy): ExportCopy {
     manifest: () => answer<unknown>(from.manifest),
     part: (index) => answer(from.parts[index]),
     page: (entry) => answer(pages.get(keyOf(entry))),
+    sourcePage: () => Promise.resolve({ ok: false, code: "copy_lacks" }),
     file: (kind, digest, offset) => answer(from.files.get(`${kind} ${digest}`)?.subarray(offset, offset + 1_000_000)),
   };
 }

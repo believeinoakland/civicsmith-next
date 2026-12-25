@@ -1,5 +1,6 @@
 // Export's state, which its handle is: what it was given, the readings registered, and whether registration is closed.
 // It holds nothing read from storage, so nothing outlives a request.
+import { lockedOwners } from "@civicsmith/intake-source-parts";
 import {
   canonicalJson,
   compareInstants,
@@ -177,6 +178,20 @@ export function unreadyIn(
       for (const table of travelling.get(owner) ?? []) faults.push({ owner, table, fault: "left_out_unregistered" });
   return faults;
 }
+
+/** Every table whose rows leave only locked and whose owner doesn't lock them. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export function unlockedIn(state: ExportState): readonly { readonly owner: PackageName; readonly table: string }[] {
+  const locked = new Set(lockedOwners(state.start.sourceParts));
+  // A package kept in every scope declares each table once.
+  const unready = new Map<string, { readonly owner: PackageName; readonly table: string }>();
+  for (const { class: marks, owner, table } of SCOPES.flatMap((scope) => state.stated(scope)))
+    if (marks === "leaves_locked" && !locked.has(owner)) unready.set(`${owner} ${table}`, { owner, table });
+  return [...unready.values()];
+}
+
+export const sourcesUnready = (exporting: Exporting) => unlockedIn(ExportState.of(exporting));
 
 export const readingsUnready = (exporting: Exporting) => unreadyIn(ExportState.of(exporting));
 

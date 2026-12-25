@@ -2,6 +2,17 @@
 // every kind of row an export follows; export started over it as the composition root would; the callers it tells apart;
 // and a holder who takes an export through its ops alone, keeping a copy that can be checked.
 import assert from "node:assert/strict";
+import { partLocks } from "@civicsmith/found-part-locks";
+import type { SshPublicKey } from "@civicsmith/found-signatures";
+import {
+  registerLockedOwner,
+  SOURCE_PARTS_ITEMS,
+  SOURCE_PARTS_PACKAGE,
+  SOURCE_PARTS_READINGS,
+  type SourceParts,
+  startSourceParts,
+} from "@civicsmith/intake-source-parts";
+import { keyStanding } from "@civicsmith/kernel-credentials";
 import { canonicalJson, type JsonValue, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import {
   bindItemPackage,
@@ -20,10 +31,19 @@ import {
   createOps,
   type Op,
   type PackageOps,
+  provideOp,
   registerClassResolver,
   registerSightProducer,
   type SessionId,
 } from "@civicsmith/kernel-ops";
+import {
+  bindSchedulerPackage,
+  createScheduler,
+  fire,
+  SCHEDULER_PACKAGE,
+  type Scheduler,
+  start as startScheduler,
+} from "@civicsmith/kernel-scheduler";
 import {
   askHold,
   bindPackage,
@@ -32,6 +52,7 @@ import {
   type ExportClass,
   expunge,
   nameExporter,
+  type OwnerLocked,
   type OwnerReadings,
   openFiles,
   openStore,
@@ -40,6 +61,7 @@ import {
   parsePackageName,
   parseStoreName,
   putFile,
+  type Randomness,
   type Row,
   type RowNames,
   registerHoldCheck,
@@ -63,19 +85,23 @@ import {
   type Exporting,
   type ExportStart,
   exportFiles,
+  exportProgress,
   type FileHolding,
   type MarkersEntry,
   makeManifest,
   manifestPart,
   type OwnerLeavesOut,
   type PageEntry,
+  readSourcePage,
   registerLeftOut,
   registerOwnerReadings,
   startExport,
   type TableStated,
+  type TeamCopyKind,
   takeFile,
   takeMarkers,
   takePage,
+  takeSourcePage,
 } from "../../contract.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
@@ -222,6 +248,16 @@ export type World = {
   readonly start: ExportStart;
   readonly caller: PackageOps;
   readonly ctx: Readonly<Record<Who, CallContext>>;
+  readonly custody: Custodians;
+  /** Runs what is due until nothing is, as the parts of a complete copy whose passphrases have been chosen. */
+  readonly settle: () => Promise<void>;
+};
+
+/** Who administers, and the administrator's keys as `kernel/credentials` would answer for them. */
+export type Custodians = {
+  readonly administrators: Set<string>;
+  readonly approved: Set<string>;
+  readonly revoked: Set<string>;
 };
 
 export type Options = {
@@ -232,7 +268,68 @@ export type Options = {
   /** The team's name, under which its files are held apart from another case's. */
   readonly name?: string;
   readonly files?: unknown;
+  /** The owners whose tables leave locked. Where any are given, none among them, `intake/source-parts` is there, and a
+   *  complete copy can be asked for. */
+  readonly locked?: readonly OwnerLocked<CallContext>[];
+  /** The team's short name as it is recorded, `null` before it is. */
+  readonly team?: string | null;
 };
+
+type Beneath = {
+  readonly database: Store;
+  readonly ops: Parameters<typeof bindOpsPackage>[0];
+  readonly catalog: ItemCatalog;
+  readonly clock: Clock;
+  readonly randomness: Randomness;
+};
+/** The real `intake/source-parts`, and what runs the work it has once its alarm has come. */
+function partsOf({ database, ops, catalog, clock, randomness }: Beneath): {
+  readonly parts: SourceParts;
+  readonly settle: () => Promise<void>;
+} {
+  let alarm: number | null = null;
+  const scheduler = value(
+    createScheduler(
+      value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
+      "scheduler",
+      clock,
+      {
+        get: async () => alarm,
+        set: async (at) => {
+          alarm = at;
+        },
+        remove: async () => {
+          alarm = null;
+        },
+      },
+      value(bindPackage(database, SCHEDULER_PACKAGE)),
+      10_000,
+    ),
+  );
+  const parts = value(
+    startSourceParts({
+      store: value(bindPackage(database, SOURCE_PARTS_PACKAGE)),
+      ops: value(bindOpsPackage(ops, SOURCE_PARTS_PACKAGE)),
+      scheduler: value(bindSchedulerPackage(scheduler, SOURCE_PARTS_PACKAGE)),
+      items: value(bindItemPackage(catalog, SOURCE_PARTS_PACKAGE.name, SOURCE_PARTS_ITEMS)),
+      away: ((member: string) => ({ away: member })) as never,
+      activeMember: () => true,
+      activeMembers: () => ["admin", "member"].map((name) => value(parseActor(name))),
+      locks: partLocks(randomness),
+      clock,
+      randomness,
+    }),
+  );
+  return { parts, settle: () => runDue(scheduler, clock, () => alarm) };
+}
+
+async function runDue(scheduler: Scheduler, clock: Clock, alarm: () => number | null): Promise<void> {
+  await startScheduler(scheduler);
+  for (let at = alarm(); at !== null && at <= clock.now(); at = alarm()) {
+    const { threw, held } = await fire(scheduler);
+    assert.deepEqual([threw, held], [[], []], "a consumer threw, or was held");
+  }
+}
 
 /** Every package's database handle, ops and callers, with export started and its readings registered. */
 export async function world(
@@ -256,6 +353,14 @@ export async function world(
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {
+      const away = (presented as { readonly away?: unknown } | null)?.away;
+      if (typeof away === "string") {
+        const member = value(parseActor(away));
+        return {
+          ok: true as const,
+          value: { caller: member, class: "interface" as const, actsFor: member, session: null, away: true as const },
+        };
+      }
       const known = CLASSES[String(presented)];
       if (known === undefined) return { ok: false as const, code: "credential_unknown" as const };
       const actor = value(parseActor(String(presented)));
@@ -275,6 +380,26 @@ export async function world(
   const bucket = options.files ?? env.FILES;
   const catalog = createItemCatalog();
   const unread = {} as never;
+  const custody: Custodians = { administrators: new Set(["admin"]), approved: new Set(), revoked: new Set() };
+  value(
+    provideOp(
+      value(
+        bindOpsPackage(ops, { name: pkg("kernel-credentials"), scope: "head", tables: [], idKinds: [], dependsOn: [] }),
+      ),
+      keyStanding,
+      async (_ctx, { member, key }) => {
+        const accepted = String(member) === "admin" && custody.approved.has(key) && !custody.revoked.has(key);
+        return { ok: true, value: { accepted, why: accepted ? null : "key_absent" } };
+      },
+      null,
+      null,
+    ),
+  );
+  const { parts: sourceParts, settle } =
+    options.locked === undefined
+      ? { parts: unread, settle: async () => {} }
+      : partsOf({ database, ops, catalog, clock, randomness });
+  for (const owner of options.locked ?? []) value(registerLockedOwner(sourceParts, owner));
   const start: ExportStart = {
     store: value(bindPackage(database, EXPORT_PACKAGE)),
     ops: value(bindOpsPackage(ops, EXPORT_PACKAGE)),
@@ -283,16 +408,24 @@ export async function world(
     captured: value(openFiles(bucket, name, "captured")),
     published: value(openFiles(bucket, name, "published")),
     imported: value(openFiles(bucket, name, "imported")),
-    team: () => "harbor-team" as never,
+    team: () => (options.team === undefined ? "harbor-team" : options.team) as never,
     entities: unread,
     time: unread,
     money: unread,
     organisations: unread,
     people: unread,
     clock,
+    sourceParts,
+    custody: () => ({
+      administrators: [...custody.administrators].map((name) => value(parseActor(name))),
+      founder: null,
+    }),
+    keys: { revoked: (key: SshPublicKey) => (custody.approved.has(key) ? custody.revoked.has(key) : null) },
+    zone: () => "America/Los_Angeles",
   };
   const exporting = value(startExport(start));
-  for (const readings of options.readings ?? [EXPORT_READINGS, PROBE_READINGS])
+  const beneath = options.locked === undefined ? [] : [SOURCE_PARTS_READINGS];
+  for (const readings of [...beneath, ...(options.readings ?? [EXPORT_READINGS, PROBE_READINGS])])
     value(registerOwnerReadings(exporting, readings));
   for (const leavesOut of options.leavesOut ?? []) value(registerLeftOut(exporting, leavesOut));
   const caller = value(
@@ -301,7 +434,7 @@ export async function world(
       scope: "head",
       tables: [],
       idKinds: [],
-      dependsOn: [EXPORT_PACKAGE.name],
+      dependsOn: [EXPORT_PACKAGE.name, SOURCE_PARTS_PACKAGE.name],
     }),
   );
   const ctx = {
@@ -310,7 +443,7 @@ export async function world(
     member: value(await admitCaller(ops, "member")),
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
-  return { clock, database, probe, catalog, exporting, start, caller, ctx };
+  return { clock, database, probe, catalog, exporting, start, caller, ctx, custody, settle };
 }
 
 // ---- writing the record ----
@@ -422,6 +555,9 @@ export class Holder {
   readonly files = new Map<string, Uint8Array>();
   readonly holdings = new Map<string, FileHolding>();
   readonly parts: string[] = [];
+  /** The pages of a complete copy's parts, sealed, of the making they were taken of. */
+  readonly sources = new Map<string, Uint8Array>();
+  making: number | null = null;
   manifest: unknown = null;
 
   constructor(w: World, id: string, tables: readonly TableStated[]) {
@@ -430,8 +566,12 @@ export class Holder {
     this.tables = tables;
   }
 
-  static async begin(w: World, reason = "The team is moving its copy."): Promise<Holder> {
-    const begun = await wrote(w, beginExport, { reason });
+  static async begin(
+    w: World,
+    reason = "The team is moving its copy.",
+    kind: TeamCopyKind = "reduced",
+  ): Promise<Holder> {
+    const begun = await wrote(w, beginExport, { reason, kind });
     return new Holder(w, begun.export, begun.tables);
   }
 
@@ -499,6 +639,20 @@ export class Holder {
     return this;
   }
 
+  /** Takes every page of the parts that stand, having destroyed what it has of any other making. */
+  async everySourcePage(): Promise<void> {
+    const { sources } = await looked(this.w, exportProgress, { export: this.export });
+    if (sources?.stands !== "made") assert.fail(`the parts are ${sources?.stands}`);
+    const { making, parts, pages } = sources;
+    if (making !== this.making) this.sources.clear();
+    this.making = making;
+    for (let part = 0; part < parts; part++)
+      for (let page = 0; page < pages; page++) {
+        const taken = await wrote(this.w, takeSourcePage, { export: this.export, making, part, page });
+        this.sources.set(`${part} ${page}`, value(readSourcePage(taken.page, taken.body)));
+      }
+  }
+
   /** Has the manifest made and keeps it, with its parts; answers its fingerprint. */
   async make(): Promise<Sha256Hex> {
     const { manifest, fingerprint } = await wrote(this.w, makeManifest, { export: this.export });
@@ -520,6 +674,8 @@ export class Holder {
       manifest: () => answer(this.manifest),
       part: (index) => answer(this.parts[index]),
       page: (entry) => answer(this.pages.get(keyOf(entry))),
+      sourcePage: (making, { part, page }) =>
+        answer(making === this.making ? this.sources.get(`${part} ${page}`) : null),
       file: (files, digest, offset) =>
         answer(this.files.get(`${files} ${digest}`)?.subarray(offset, offset + 1_000_000)),
     };
