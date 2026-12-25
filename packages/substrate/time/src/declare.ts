@@ -28,6 +28,8 @@ import {
 } from "@civicsmith/kernel-work";
 import type { CitationRefused, Unchecked } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
+import { RAISED_ID, RECURRENCE_ID } from "./calendar/declare.ts";
+import { TABLES as CALENDAR_TABLES } from "./calendar/tables.ts";
 import { modelUses } from "./model-uses.ts";
 import { must } from "./outcome.ts";
 import { isObject } from "./shapes.ts";
@@ -50,9 +52,9 @@ export const PARTICIPANT_ID: IdKind<"PAR"> = must(
   "the participant id kind",
 );
 
-/** The id kinds of an attestation, a relation between events and a recurrence. Each may rest on a document some calls
- *  may not see, so none carries a count. An id in the earlier form, `att-`, `rel-` or `rec-` and a number, is read as
- *  it is held and never made. */
+/** The id kinds of an attestation and of a relation between events. Each may rest on a document some calls may not see,
+ *  so neither carries a count. An id in the earlier form, `att-` or `rel-` and a number, is read as it is held and never
+ *  made. */
 // canon:dcw5xt — An id carries no count and is never issued again
 export const ATTESTATION_ID: IdKind<"ATT"> = must(
   declareIdKind("ATT", "opaque", null, false),
@@ -60,18 +62,11 @@ export const ATTESTATION_ID: IdKind<"ATT"> = must(
 );
 // canon:dcw5xt — An id carries no count and is never issued again
 export const RELATION_ID: IdKind<"EVR"> = must(declareIdKind("EVR", "opaque", null, false), "the relation id kind");
-// canon:dcw5xt — An id carries no count and is never issued again
-export const RECURRENCE_ID: IdKind<"RCR"> = must(declareIdKind("RCR", "opaque", null, false), "the recurrence id kind");
-
-/** The id kind of what the overdue scan raised, by which a position in its feed tells nothing of what was raised
- *  before. */
-// canon:m3nb22 — A count is a disclosure
-export const RAISED_ID: IdKind<"OVD"> = must(declareIdKind("OVD", "opaque", null, false), "the raised id kind");
 
 export const TIME_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
-  tables: TABLES,
+  tables: Object.freeze([...TABLES, ...CALENDAR_TABLES]),
   idKinds: Object.freeze([EVENT_ID, PARTICIPANT_ID, ATTESTATION_ID, RELATION_ID, RECURRENCE_ID, RAISED_ID]),
   dependsOn: Object.freeze([
     named("@civicsmith/kernel-grammar"),
@@ -434,117 +429,6 @@ export const parseTimeline = parser<Args<typeof C.timeline>>({
   limit: "number",
 });
 export const timeline: typeof C.timeline = lookOp("timeline", parseTimeline);
-
-// ---- progressions ----
-
-export const parseDeclareProgression = parser<Args<typeof C.declareProgression>>({
-  key: "text",
-  name: "text",
-  follows: "texts",
-  stages: "list",
-  basis: "any",
-  revises: "number?",
-});
-export const declareProgression: typeof C.declareProgression = authoredOp(
-  "declare_progression",
-  parseDeclareProgression,
-);
-
-export const parseReadProgression = parser<Args<typeof C.readProgression>>({ key: "text", version: "number?" });
-export const readProgression: typeof C.readProgression = lookOp("read_progression", parseReadProgression);
-
-export const parsePlace = parser<Args<typeof C.placeInStage>>({
-  progression: "text",
-  entity: "text",
-  stage: "text",
-  item: "text",
-  reason: "text",
-});
-export const placeInStage: typeof C.placeInStage = authoredOp("place_in_stage", parsePlace);
-
-export const parseDischarge = parser<Args<typeof C.dischargeStage>>({
-  progression: "text",
-  entity: "text",
-  stage: "text",
-  document: "any",
-  reason: "text",
-});
-export const dischargeStage: typeof C.dischargeStage = authoredOp("discharge_stage", parseDischarge);
-
-export const parseDecide = parser<Args<typeof C.decideQuestion>>({
-  progression: "text",
-  stage: "text",
-  version: "number",
-  decision: "text",
-  reason: "text",
-});
-export const decideQuestion: typeof C.decideQuestion = authoredOp("decide_question", parseDecide);
-
-export const parseReadInstance = parser<Args<typeof C.readInstance>>({ progression: "text", entity: "text" });
-export const readInstance: typeof C.readInstance = lookOp("read_instance", parseReadInstance);
-
-export const parseInstancesFor = parser<Args<typeof C.instancesFor>>({
-  over: "texts",
-  after: "text?",
-  limit: "number",
-});
-export const instancesFor: typeof C.instancesFor = lookOp("instances_for", parseInstancesFor);
-
-// ---- due dates ----
-
-export const parseProposeDeadline = parser<Args<typeof C.proposeDeadline>>({ ask: "any" });
-export const proposeDeadline: typeof C.proposeDeadline = lookOp("propose_deadline", parseProposeDeadline);
-
-// ---- local facts ----
-
-export const parseActOnLocalFact = parser<Args<typeof C.actOnLocalFact>>({
-  path: "text",
-  act: "text",
-  value: "any",
-  how: "text",
-});
-export const actOnLocalFact: typeof C.actOnLocalFact = authoredOp("act_on_local_fact", parseActOnLocalFact);
-
-export const parseLocalFact = parser<Args<typeof C.localFact>>({ path: "text" });
-export const localFact: typeof C.localFact = lookOp("local_fact", parseLocalFact);
-
-export const parsePageArgs = parser<Args<typeof C.factsDue>>({ after: "text?", limit: "number" });
-export const factsDue: typeof C.factsDue = lookOp("facts_due", parsePageArgs);
-// It answers administrators only, and the assistant never administers.
-// canon:74nses — An act the caller's class would be refused is not offered to that class
-export const rulesDue: typeof C.rulesDue = lookOp("rules_due", parsePageArgs, ["interface"]);
-
-// ---- recurrences ----
-
-export const parseHoldRecurrence = parser<Args<typeof C.holdRecurrence>>({
-  body: "text",
-  rule: "text",
-  start: "text",
-  zone: "text",
-  from: "any",
-});
-export const holdRecurrence: typeof C.holdRecurrence = authoredOp("hold_recurrence", parseHoldRecurrence, REVERSIBLE);
-
-export const parseWithdrawRecurrence = parser<Args<typeof C.withdrawRecurrence>>({
-  recurrence: "text",
-  reason: "text",
-});
-export const withdrawRecurrence: typeof C.withdrawRecurrence = authoredOp(
-  "withdraw_recurrence",
-  parseWithdrawRecurrence,
-);
-
-export const parseExpectedMeetings = parser<Args<typeof C.expectedMeetings>>({
-  sight: "text",
-  body: "text",
-  from: "text",
-  to: "text",
-});
-export const expectedMeetings: typeof C.expectedMeetings = lookOp("expected_meetings", parseExpectedMeetings, [
-  "interface",
-  "assistant",
-  "scheduler",
-]);
 
 // ---- what the assistant proposes ----
 

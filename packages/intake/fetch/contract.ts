@@ -4,12 +4,30 @@
 // a page's parts and its rendering; members' own sign-ins at a source; a fetch in a member's own browser; timestamps,
 // archive saves and the team's own signed receipts. Every request to an outside party leaves by the team's own browser,
 // `fleet/browser`, since one the main program sends itself names the team.
+//
+// What a public address is, and the words for what a source answered, are those of `intake/addresses`, passed on here.
+//
 // It keeps no evidence: it answers bytes and what was observed, and the package that captures them hashes, stores and
 // receipts them. Every refusal is a code with what was tried and what could be done next; the words are the edge's.
 
 import type { Browser, BrowserNotice, MemberSecret, Opening, OwnerName, SignInTicket } from "@civicsmith/fleet-browser";
 import type { CapturePlan, Fence } from "@civicsmith/found-html-capture";
 import type { NS_TEAM } from "@civicsmith/found-signatures";
+import type {
+  AddressCode,
+  AddressNotHttps,
+  BodyInterrupted,
+  BodyTooLarge,
+  FailureReason,
+  Header,
+  HostMalformed,
+  Observed,
+  OverLimit,
+  PrivateAddress,
+  PublicAddress,
+  SourceReason,
+  Validators,
+} from "@civicsmith/intake-addresses";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -20,7 +38,6 @@ import type {
 import type { Accepted, Branded, Id, Instant, Outcome, Refused, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type {
-  AddressVaried,
   CaptureUnseen,
   CopyStated,
   DirectedByNone,
@@ -40,7 +57,7 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
-import { fenceOf as fenceOfImpl, readPublicAddress as readPublicAddressImpl } from "./src/address.ts";
+import { fenceOf as fenceOfImpl } from "./src/address.ts";
 import { archiveFolder as archiveFolderImpl, archiveRows as archiveRowsImpl } from "./src/archive.ts";
 import {
   attemptsAfter as attemptsAfterImpl,
@@ -77,7 +94,6 @@ import {
   sourceLogins as sourceLoginsImpl,
   withdrawSourceLogin as withdrawSourceLoginImpl,
 } from "./src/declare.ts";
-import { readDriveAddress as readDriveAddressImpl } from "./src/drive.ts";
 import { fetchAddress as fetchAddressImpl, registerOtherRoutes as registerOtherRoutesImpl } from "./src/fetching.ts";
 import { OWN_BROWSER_COSTS as OWN_BROWSER_COSTSImpl, takeHandOver as takeHandOverImpl } from "./src/hand-over.ts";
 import {
@@ -92,7 +108,6 @@ import {
 } from "./src/pace.ts";
 import { FETCH_READINGS as FETCH_READINGSImpl } from "./src/readings.ts";
 import { renderPage as renderPageImpl } from "./src/render.ts";
-import { addressVaried as addressVariedImpl } from "./src/series.ts";
 import { callService as callServiceImpl, declareService as declareServiceImpl } from "./src/services.ts";
 import {
   browserOwner as browserOwnerImpl,
@@ -109,6 +124,29 @@ import {
 } from "./src/signing.ts";
 import { startFetch as startFetchImpl } from "./src/start.ts";
 import { fetchPart as fetchPartImpl, openVisit as openVisitImpl } from "./src/visits.ts";
+
+// ---- passed on from `intake/addresses` ----
+
+export type {
+  AddressCode,
+  AddressMalformed,
+  AddressNotHttps,
+  AddressNotPublic,
+  BodyInterrupted,
+  BodyTooLarge,
+  DriveAddress,
+  FailureReason,
+  Header,
+  HostMalformed,
+  Observed,
+  OverLimit,
+  PrivateAddress,
+  PublicAddress,
+  Redirect,
+  SourceReason,
+  Validators,
+} from "@civicsmith/intake-addresses";
+export { addressVaried, readDriveAddress, readPublicAddress } from "@civicsmith/intake-addresses";
 
 // ---- what fetch is given ----
 
@@ -127,9 +165,6 @@ export type OutgoingRequest = {
   readonly headers: readonly Header[];
   readonly body: Uint8Array | null;
 };
-
-/** A header, by name (lower case) and value. */
-export type Header = { readonly name: string; readonly value: string };
 
 /** What came back: the status, the headers in the order received, and the body in pieces (`null` for none), with any
  *  compression the transfer used already undone. */
@@ -255,68 +290,10 @@ export const startFetch: (
 
 // ---- addresses ----
 
-/** An address that may be fetched, judged by its text: https or http, whichever it was given in saying nothing of how it
- *  is asked (`fetchAddress`), with no user name or password, and a host's name of two labels or more that is no number and
- *  does not end in a name kept for private or special use: `localhost`, `local`, `internal`, `intranet`, `private`,
- *  `lan`, `home`, `home.arpa`, `corp`, `test`, `invalid` or `onion`. Its scheme and host are lower case, a dot that
- *  ends the host is dropped, so that one host has one name everywhere here, the `.` and `..` segments of its path are
- *  resolved, as every reader of an address resolves them, so that what an act is asked of is what is fetched, its
- *  fragment is dropped, and the rest is as given. What the name resolves to is not judged here: the browser judges it
- *  as it connects (`PrivateAddress`). Made by `readPublicAddress`. */
-// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-export type PublicAddress = Branded<string, "PublicAddress">;
-
-/** The value is not text that spells an address. */
-export type AddressMalformed = "address_malformed";
-/** The address is neither https nor http; or it is http, or leads to http, where https alone will do: signed in, since
- *  nothing a source knows a member by crosses a connection that is not protected, and to a declared service. */
-// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-export type AddressNotHttps = "address_not_https";
-/** The address names no public host, or carries a user name or a password. */
-export type AddressNotPublic = "address_not_public";
-/** The host's name leads to an address that is not on the public internet. It is found as the browser connects, for
- *  each connection anew, so no judgment made before says it. */
-// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-export type PrivateAddress = "private_address";
-
-/** Why a value is no public address. */
-export type AddressCode = AddressMalformed | AddressNotHttps | AddressNotPublic;
-
-/** Takes a value from outside and returns it as a public address, or refuses it. Pure: it asks no one. */
-// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-export const readPublicAddress: (value: unknown) => Outcome<PublicAddress, AddressCode> = readPublicAddressImpl;
-
 /** Takes fetch's handle and returns the fence `found/html-capture` asks of each part a page names: whether the address
  *  is public and none of the team's own hosts. While those hosts cannot be read it passes none. */
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export const fenceOf: (fetching: Fetching) => Fence = fenceOfImpl;
-
-/** What a Google Drive address is. `document`, `spreadsheet` and `presentation` are fetched as the OpenDocument export
- *  named; `file`, whose address does not say its kind, is asked for as it was uploaded; `published` is an ordinary
- *  page. `folder` is a list, and `unknown` a form not known here: neither is a document. */
-// canon:s8x8sk — A Google Drive link keeps the link as the address, and the capture is the OpenDocument export with its hop recorded
-export type DriveAddress =
-  | {
-      readonly shape: "document" | "spreadsheet" | "presentation";
-      readonly export: PublicAddress;
-      readonly format: "odt" | "ods" | "odp";
-    }
-  | { readonly shape: "file"; readonly download: PublicAddress }
-  | { readonly shape: "published" | "folder" | "unknown" };
-
-/** Takes a public address and returns what it is on Google Drive, or `null` when it is on none of Drive's hosts. The
- *  address to fetch is made here from the link alone. Pure. */
-// canon:s8x8sk — A Google Drive link keeps the link as the address, and the capture is the OpenDocument export with its hop recorded
-export const readDriveAddress: (address: PublicAddress) => DriveAddress | null = readDriveAddressImpl;
-
-/** Takes an address that was found and one that is asked for, and returns how the second was made from the first, for a
- *  receipt to say; or `null` where they are the same, or differ in anything but a date or a number of at most 4 figures.
- *  The scheme, the host and the port are the same. One number is changed, or one date: in as many places as it stands
- *  in, its month and day with its year or without, by the month's English name or in figures, and always written as it
- *  was. Two years that name one budget are one date; two numbers never are, but where they are written just as a date
- *  is: nothing in an address tells number 7 of 2025 from July 2025. Pure. */
-// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
-export const addressVaried: (found: PublicAddress, asked: PublicAddress) => AddressVaried | null = addressVariedImpl;
 
 // ---- whose act a fetch is, and what directed it ----
 
@@ -619,86 +596,6 @@ export const setHostAppetite: Op<
 > = setHostAppetiteImpl;
 
 // ---- what a source answered ----
-
-/** Why a source refused, read from the status and headers of its answer and never guessed from the words of a page. */
-// canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
-export type SourceReason =
-  /** It asks for a login. */
-  | "login"
-  /** It asks for a payment. */
-  | "fee"
-  /** It refuses automated readers, or forbids without saying why, which is how most sources say so. */
-  | "forbidden"
-  /** It has had too many requests. */
-  | "too_many"
-  /** It is unavailable for now. */
-  | "unavailable"
-  /** It holds nothing at the address, or no longer does. */
-  | "not_found"
-  /** It may not serve the document for a legal reason. */
-  | "legal"
-  /** Another refusal; the status is beside it. */
-  | "other";
-
-/** What stopped an answer from being one. */
-export type FailureReason =
-  /** The host could not be reached, or its connection failed. */
-  | "unreachable"
-  /** No answer began within the time allowed. */
-  | "no_answer"
-  /** The source answered that it failed. */
-  | "source_error"
-  /** The answer held no bytes. */
-  | "empty";
-
-/** One redirect followed: from where, to where, and the status that sent it. */
-export type Redirect = { readonly from: PublicAddress; readonly to: PublicAddress; readonly status: number };
-
-/** What was observed of an answer: the address asked for, as the order or the route names it; the headers sent, but for
- *  a sign-in's and the member's browser identification and its hints, of which only whether one was presented is told;
- *  each redirect followed; the address the bytes came from and its host; whether the connection was unprotected; the
- *  status and the headers, in the order received, but for any that sets a cookie or repeats a sign-in; the media type
- *  stated, if any; the sizes the source stated, never used as a check; and the instant the request went out.
- *
- *  `unprotected` is `true` where the bytes, or any redirect that led to them, came over http: anyone between the source
- *  and the system could have changed them unseen, or led the fetch elsewhere. What was captured so is graded no higher
- *  than an archive's copy, and says so.
- *
- *  No address in it carries a login, nor does any in a refusal or an `Attempt`: a user name and password are taken out,
- *  and, where the fetch was signed in, so is the query of every address a redirect led to, since a source may put the
- *  session's own key there. What a source writes into the bytes it serves signed in is not looked for: they may hold
- *  such a key, and are judged before anyone outside is shown them. */
-// canon:drdgpk — Supply your own source login so a refused capture can succeed
-// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-export type Observed = {
-  readonly requested: PublicAddress;
-  readonly sent: readonly Header[];
-  readonly presented: boolean;
-  readonly redirects: readonly Redirect[];
-  readonly servedFrom: PublicAddress;
-  readonly servedBy: string;
-  readonly unprotected: boolean;
-  readonly status: number;
-  readonly headers: readonly Header[];
-  readonly mediaType: string | null;
-  readonly statedBytes: number | null;
-  readonly at: Instant;
-};
-
-/** What a source gave to ask later whether its answer has changed: its entity tag and its modification date, as
- *  sent. */
-export type Validators = { readonly etag: string | null; readonly lastModified: string | null };
-
-/** The body is larger than the bound given, as the source stated or as it arrived; no more of it is read. `OverLimit`
- *  goes with it. */
-// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
-export type BodyTooLarge = "body_too_large";
-/** What is told of a body over its bound: the size the source stated, `null` where it stated none or one the body went
- *  past; and the bound, both in bytes. */
-// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
-export type OverLimit = { readonly statedBytes: number | null; readonly limitBytes: number };
-/** The body ended before the source had finished it. */
-export type BodyInterrupted = "body_interrupted";
 
 /** A body as it arrives, never held whole here. `begins` is the offset of its first byte in the whole. `next` returns
  *  the next piece, or `null` at the end, and refuses once and for all when the body breaks off or passes its bound, or
@@ -1264,8 +1161,6 @@ export const cutAddress: (fetching: Fetching, tx: Transaction, address: PublicAd
 
 // ---- a member's own sign-ins ----
 
-/** The host is not a public host's name. */
-export type HostMalformed = "host_malformed";
 /** The statement of what the source charges is longer than 2,000 characters. */
 export type ChargeMalformed = "charge_malformed";
 /** The member was not told everything `fleet/browser` has them told before a sign-in is first kept. */

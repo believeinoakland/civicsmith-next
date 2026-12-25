@@ -1,6 +1,6 @@
 // What the record does over its own tables once a team's copy is put back: the edges are read again from each live
 // bundle's document, and the bundles a gated deletion removed are noted again from the deletion record, so that a purge
-// of one is still seen. Each call takes one place, a scope or a project's, a batch of bundles at a time.
+// of one is still seen; and a feed whose key the copy did not carry is given one. Each call takes one place, a scope or a project's, a batch of bundles at a time.
 import { type Id, readDocument } from "@civicsmith/kernel-grammar";
 import {
   type Actor,
@@ -16,6 +16,7 @@ import type { VersionKey } from "../contract.ts";
 import { TEAM_WIDE } from "./edges.ts";
 import type { Place } from "./kernel.ts";
 import { accept } from "./outcome.ts";
+import { restartFeed } from "./positions.ts";
 import { DOCUMENT, edgesIn, query, textOf, versionRow } from "./rows.ts";
 import { BUNDLES, DELETIONS, EDGES, RECORD_PACKAGE, REMOVED } from "./tables.ts";
 import { AUTHORED, write, writeEdges } from "./write.ts";
@@ -49,11 +50,13 @@ function rebuildPlace(place: Place, after: string): string | null {
   let last: string | null = null;
   const done = transact(place.store, { producedBy: PRODUCED_BY, actor: SYSTEM }, (tx: Transaction) => {
     const reach = { ...place, tx };
-    if (after === "")
+    if (after === "") {
       write(
         reach,
         sql`INSERT OR IGNORE INTO ${REMOVED} (bundle, project) SELECT bundle, project FROM ${DELETIONS} WHERE project IS ${place.project}`,
       );
+      restartFeed(reach);
+    }
     const bundles = query(
       reach,
       sql`SELECT id, version FROM ${BUNDLES} WHERE id > ${after} AND project IS ${place.project} ORDER BY id LIMIT ${BATCH}`,

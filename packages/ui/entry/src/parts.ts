@@ -57,7 +57,7 @@ type IconName = Parameters<typeof withIcon>[0];
 const WORK = {
   account: ["/app/account", "screen.account.title", "subject"],
   add: ["/app/add", "screen.add.title", "add"],
-  people: null,
+  people: ["/app/people/offices", "screen.people.title", "subject"],
   places: ["/app/places", "screen.places.title", "group"],
   providers: null,
   security: ["/app/security", "screen.security.title", "status"],

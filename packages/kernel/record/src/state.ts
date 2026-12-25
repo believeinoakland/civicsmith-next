@@ -19,7 +19,6 @@ import type {
   VersionKey,
 } from "../contract.ts";
 import { flagUnseenCiters } from "./cascade.ts";
-import { anyError } from "./checks.ts";
 import { citersSeen } from "./edges.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -70,7 +69,7 @@ export function changeState(
     const citedBy = citersSeen(hold.kernel, reach, change.bundle, ctx.sight);
     if (citedBy.length > 0) return refuse("retirement_cited", { citedBy });
   }
-  const { landing, findings } = prepareOwnWrite(
+  const prepared = prepareOwnWrite(
     hold,
     reach,
     ctx,
@@ -94,7 +93,8 @@ export function changeState(
     "state_changed",
     null,
   );
-  if (anyError(findings)) return refuse("checks_failed", { findings });
+  if (!prepared.ok) return prepared;
+  const { landing, findings } = prepared.value;
   const version = land(hold, reach, ctx, landing);
   if (retiring) flagUnseenCiters(hold.kernel, reach, ctx, change.bundle, landing.at);
   return accept(

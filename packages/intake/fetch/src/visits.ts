@@ -1,5 +1,6 @@
 // A page's visit: leave to take up its parts on the admission already given for it, for ten minutes; and the parts.
 import { type CapturePlan, nextFetch } from "@civicsmith/found-html-capture";
+import { readPublicAddress } from "@civicsmith/intake-addresses";
 import type { Accepted, Instant, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
@@ -17,7 +18,7 @@ import type {
   Visit,
   VisitOver,
 } from "../contract.ts";
-import { fenceOf, hostOf, isUnprotected, overHttps, readPublicAddress } from "./address.ts";
+import { fenceOf, hostOf, isUnprotected, overHttps } from "./address.ts";
 import { fetchCopy } from "./archive.ts";
 import { dropBody } from "./body.ts";
 import { keepBrowserOf } from "./browsers.ts";
