@@ -17,6 +17,19 @@ const sealedAt = (state: State, copy: string, part: number, page: number): Uint8
     sql`SELECT sealed FROM ${PART_PAGE} WHERE copy = ${copy} AND part = ${part} AND page = ${page} AND state = 'closed'`,
   )?.sealed as Uint8Array | undefined) ?? null;
 
+/** Sets the alarm for whatever an owner's own consumers owe since rows came back: this package can ask no other's
+ *  consumers when they wake, so its own says now, and a firing runs every consumer that is due. The owners' rows alone
+ *  say what is owed, so nothing of it is kept here. */
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+async function wakeOwners(state: State): Promise<void> {
+  state.waking += 1;
+  try {
+    await arm(state.given.scheduler);
+  } finally {
+    state.waking -= 1;
+  }
+}
+
 /** What a part holds, or `null` where the opener doesn't open it. */
 async function openWith(
   state: State,
@@ -59,18 +72,23 @@ export const openMyPartRun: RunOf<typeof C.openMyPart> = async (state, ctx, { co
     if (!state.isSession(ctx)) return refuse("not_a_session");
     const opened = state.instant();
     let { unread } = held;
-    for (const { owner, putBack } of state.owners) unread += putBack(held.rows.get(owner) ?? [], opened);
-    const known = new Set<string>(state.owners.map(({ owner }) => owner));
-    for (const [owner, rows] of held.rows) if (!known.has(owner)) unread += rows.length;
-    // What nobody here can read is only in the part, so it is let go once a later release has read it all.
-    state.write((tx) =>
-      unread === 0 ? partOpened(tx, copy, part, ctx.caller, opened) : partUnread(tx, copy, ctx.caller, unread),
-    );
-    // It wakes what puts chance in an opened part's place, and with it whatever follows from the rows put back.
-    await arm(state.given.scheduler);
+    try {
+      for (const { owner, putBack } of state.owners) unread += putBack(held.rows.get(owner) ?? [], opened);
+      const known = new Set<string>(state.owners.map(({ owner }) => owner));
+      for (const [owner, rows] of held.rows) if (!known.has(owner)) unread += rows.length;
+      // What nobody here can read is only in the part, so it is let go once a later release has read it all.
+      state.write((tx) =>
+        unread === 0 ? partOpened(tx, copy, part, ctx.caller, opened) : partUnread(tx, copy, ctx.caller, unread),
+      );
+    } finally {
+      // Each owner's rows are back for good once it is done, though a later one throws.
+      await wakeOwners(state);
+    }
     return accept({ copy: of, opened: unread === 0 ? opened : null, unread });
   }
-  return refuse("part_not_opened");
+  // Another call of the member's may have opened it before this one had read every page, which are no longer closed then.
+  const meanwhile = openedBy(state, copy, ctx.caller);
+  return meanwhile === null ? refuse("part_not_opened") : accept({ copy: of, opened: meanwhile, unread: 0 });
 };
 
 /** The parts whose rows are back and whose pages still stand. */

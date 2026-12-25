@@ -1,10 +1,10 @@
 // What a member's part of a copy holds of the links from sources to people, and what it puts back.
 import assert from "node:assert/strict";
 import type { Instant } from "@civicsmith/kernel-grammar";
-import type { LockedRow } from "@civicsmith/kernel-store";
+import { type LockedRow, purge } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { expungeOfPerson, linkSourceToPerson, peopleLocked, type SourceLink, sourceLinksOf } from "../../contract.ts";
-import { entity, looked, type World, world, wrote } from "./support.ts";
+import { entity, looked, TEAM, value, type World, world, wrote } from "./support.ts";
 
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
 const OPENED = "2026-12-24T09:00:00.000Z" as Instant;
@@ -109,6 +109,12 @@ export const Cases = casesObject({
     assert.ok(there.expungings() > counted);
     assert.equal(there.putBack([...bo, { ...first, row: { version: "no id" } }], OPENED), 1);
     assert.deepEqual(await linksOf(w, pat, w.ctx.bo), []);
+
+    // A part kept closed is opened again after a purge, which took what it had brought.
+    assert.equal((await linksOf(w, pat, w.ctx.ann)).length, 1);
+    value(await purge(w.database, TEAM, { form: "whole" }));
+    for (const part of [ann, bo, early]) assert.equal(there.putBack(part, OPENED), 0);
+    assert.deepEqual([await linksOf(w, pat, w.ctx.ann), await linksOf(w, pat, w.ctx.bo)], [[], []]);
   },
 
   // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility

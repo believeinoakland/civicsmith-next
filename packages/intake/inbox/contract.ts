@@ -159,6 +159,7 @@ import {
 } from "./src/inbox.ts";
 import {
   cutInReasons as cutInReasonsImpl,
+  itemLetGo as itemLetGoImpl,
   itemSeen as itemSeenImpl,
   itemsKnown as itemsKnownImpl,
 } from "./src/known.ts";
@@ -1039,6 +1040,14 @@ export const itemsKnown: (
  *  `false` for one that is not held (rule: for `intake/sources`). */
 // canon:zs2kg2 — Inbox
 export const itemSeen: (inbox: Inbox, ctx: CallContext, item: Id<string>) => boolean = itemSeenImpl;
+
+/** Takes the handle and an item that a part of a team's copy names, and returns why it isn't held here though a part
+ *  brought it or may bring it: it was cleared, as every member could see it until then; or it was expunged, of which
+ *  only that is known. `null` where it is held, and where nothing here says, as of one that couldn't be read (rule: for
+ *  `intake/sources`). */
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+export const itemLetGo: (inbox: Inbox, item: Id<string>) => "cleared" | "expunged" | null = itemLetGoImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns each item of which
  *  something changed that may change what is known or told of a source, in order, with the position to read on from:

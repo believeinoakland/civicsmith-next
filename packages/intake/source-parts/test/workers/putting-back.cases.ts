@@ -26,7 +26,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const begun = world(state, env);
-    const { w, parts, first, second, asked } = begun;
+    const { w, parts, first, second, asked, around } = begun;
     const every = {
       key: "k7",
       words: "of a later release",
@@ -34,6 +34,8 @@ export const Cases = casesObject({
       big: 2n ** 60n,
       bytes: Uint8Array.of(0, 255),
       none: null,
+      // Longer than a page, so that a part is read page by page.
+      long: "a".repeat(1_100_000),
     };
     second.rows.push({ key: "k7", row: every, to: ["bo"] });
     const [ann, bo, cy] = [await passphrase(), await passphrase(), await passphrase()];
@@ -77,11 +79,16 @@ export const Cases = casesObject({
     second.isBroken = true;
     await assert.rejects(w.ask("bo", C.openMyPart, { copy: COPY, opener: bo.opener }));
     assert.deepEqual(await standing("bo"), [closed]);
+    // What came back before it was stopped is work for its owner's consumer, which nothing else wakes.
+    await w.pass(1);
+    assert.equal(first.followed, 2);
+    first.followed = 0;
     second.isBroken = false;
     // A row that none here can read keeps the part closed, whole, until this Civicsmith was updated; the rest is back.
     const partly = await w.done("bo", C.openMyPart, { copy: COPY, opener: bo.opener });
     assert.deepEqual(partly, { copy: COPY, opened: null, unread: 1 });
-    await w.settle();
+    await w.pass(1);
+    assert.equal(first.followed, 2);
     assert.deepEqual([[...first.back.keys()], [...second.back.keys()]], [["k1", "k2"], []]);
     assert.deepEqual(await standing("bo"), [{ ...closed, unread: 1 }]);
     assert.deepEqual(await standing("ann"), [closed], "what is unread of another's part is told to nobody else");
@@ -89,8 +96,15 @@ export const Cases = casesObject({
     second.isUpdated = true;
     w.clock.advance(5000);
     asked.length = 0;
+    // Two calls at once: the other opens the part while this one has read a page of it.
+    let other: unknown;
+    around.opening = async () => {
+      around.opening = async () => undefined;
+      other = await w.done("bo", C.openMyPart, { copy: COPY, opener: bo.opener });
+    };
     const answer = await w.done("bo", C.openMyPart, { copy: COPY, opener: bo.opener });
     const opened = at(w.clock.now());
+    assert.deepEqual(other, answer);
     assert.deepEqual(answer, { copy: COPY, opened, unread: 0 });
     assert.deepEqual(asked, [first.owner, second.owner]);
     assert.deepEqual([...first.back.keys()], ["k1", "k2"]);
