@@ -297,6 +297,14 @@ export const recordDatedFacts: typeof C.recordDatedFacts = authoredOp(
   ["interface", "scheduler"],
 );
 
+export const parseAskForDate = parser<Args<typeof C.askForDate>>({
+  passage: "any",
+  kind: "text",
+  value: "any",
+  method: "text",
+});
+export const askForDate: typeof C.askForDate = authoredOp("ask_for_date", parseAskForDate, OBSERVATION);
+
 export const parseMarkStale = parser<Args<typeof C.markDatedFactsStale>>({ document: "text", facts: "list" });
 export const markDatedFactsStale: typeof C.markDatedFactsStale = authoredOp(
   "mark_dated_facts_stale",
@@ -319,6 +327,18 @@ export const parseHoldEvent = parser<Args<typeof C.holdEvent>>({
   within: "text?",
 });
 export const holdEvent: typeof C.holdEvent = authoredOp("hold_event", parseHoldEvent, OBSERVATION);
+
+export const parseHoldEventFound = parser<Args<typeof C.holdEventFound>>({
+  kind: "text",
+  status: "text",
+  passage: "any",
+  date: "any",
+  directness: "text",
+  where: "any",
+  concerns: "texts",
+  within: "text?",
+});
+export const holdEventFound: typeof C.holdEventFound = authoredOp("hold_event_found", parseHoldEventFound, OBSERVATION);
 
 export const parseAttest = parser<Args<typeof C.attest>>({ event: "text", attestation: "any" });
 export const attest: typeof C.attest = authoredOp("attest_event", parseAttest, OBSERVATION);

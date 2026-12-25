@@ -831,6 +831,7 @@ export const ACTS = {
   accept_time_proposal: ["Accept", "What was proposed is entered as your own act."],
   act_on_local_fact: ["Confirm, correct or dispute", "Your word is recorded with what it rests on."],
   add_participant: ["Add who took part", "They are shown with the event."],
+  ask_for_date: ["Enter a date from this document", "It is kept with where it stands."],
   attest_event: ["Add what shows this event", "When it happened is worked out anew."],
   choose_governing: [
     "Choose which source sets the date",
@@ -841,6 +842,7 @@ export const ACTS = {
   declare_progression: ["Say which stages this goes through", "Things can be placed in its stages."],
   discharge_stage: ["Say what excuses this stage", "The stage is shown as skipped with an exception."],
   hold_event: ["Enter an event", "It is on the timeline from now on."],
+  hold_event_found: ["Enter an event from this document", "It is on the timeline, with where the document states it."],
   hold_recurrence: ["Enter when this body meets", "Its next meetings are expected by it."],
   import_source_rows: ["Enter events from this source", "They are entered with the rows that show them."],
   mark_dated_facts_stale: [

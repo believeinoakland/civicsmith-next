@@ -217,6 +217,10 @@ export const READ_AS: Readonly<
   "substrate/obligations": {
     obligations: ["SourceKind"],
   },
+  "substrate/time": {
+    dimension: ["DatedFactGiven"],
+    time: ["AttestationGiven"],
+  },
   "tool/case-checker": {
     refusal: ["FileAltered"],
   },

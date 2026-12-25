@@ -654,6 +654,7 @@ export function captured(
         { held: "inline", path: "bundle.md", text: documentText("document"), sha256: null },
         { held: "large", path: "capture.bin", sha256: digest, bytes: 1000 },
       ],
+      capture: "capture.bin",
       resolves: [],
     });
     if (!promoted.ok) return promoted;
@@ -696,6 +697,7 @@ export function revised(w: World, document: string): void {
           { held: "inline", path: "bundle.md", text: documentText("document", [], document), sha256: null },
           { held: "large", path: "capture.bin", sha256: sha256(`revision ${Math.random()}`), bytes: 1000 },
         ],
+        capture: "capture.bin",
         resolves: [],
       }),
     ),
