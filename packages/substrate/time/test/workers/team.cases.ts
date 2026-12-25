@@ -339,7 +339,6 @@ export const Cases = casesObject({
       [ATTESTATION, 2],
       [DRAWN_FOR, 1],
       [CONCERN, 1],
-      [WHEN, 1],
       [STATED, 1],
     ]);
     const tables = TIME_PACKAGE.tables.map((one) =>
@@ -372,7 +371,7 @@ export const Cases = casesObject({
           attested(4, "testimony", "2027-01-17", 3),
           chosen(2),
           chosen(3),
-          sql`INSERT INTO ${was(WHEN)} (event, governing, value) VALUES (${"EVT-1"}, ${"att-1"}, ${when})`,
+          sql`INSERT INTO ${WHEN} (event, governing, value, days) VALUES (${"EVT-1"}, ${"att-3"}, ${when}, ${"[]"})`,
           sql`INSERT INTO ${was(STATED)} (event, part, value, attestation, author, made_at) VALUES (${"EVT-1"}, ${"status"}, ${'"rescheduled"'}, ${"att-4"}, ${"ann"}, ${at(3)})`,
         ])
           value(run(tx, statement));
@@ -383,11 +382,6 @@ export const Cases = casesObject({
     const after = value(bindPackage(opened(), TIME_PACKAGE));
     const attests = sql`SELECT id FROM ${ATTESTATION} WHERE passage IS NOT NULL AND json_extract(passage, '$.document') = ${"DOC-1"}`;
     assert.deepEqual(value(read(after, attests)), [{ id: "att-3" }]);
-    assert.deepEqual(
-      value(read(after, sql`SELECT governing, value FROM ${WHEN}`)),
-      [{ governing: "att-3", value: when }],
-      "handed to the rebuild a purge asks for",
-    );
     assert.deepEqual(value(read(after, sql`SELECT asked_by, proposal, member FROM ${DRAWN_FOR}`)), [
       { asked_by: "FIND-1", proposal: 0, member: 0 },
     ]);
@@ -414,7 +408,7 @@ export const Cases = casesObject({
     const attested = (seq: number, form: string) =>
       sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, directness, grade, author, made_at) VALUES (${seq}, ${`att-${seq}`}, ${`EVT-2026-${seq}`}, ${form}, ${"direct"}, ${"{}"}, ${"ann"}, ${at})`;
     const held = (seq: number) =>
-      sql`INSERT INTO ${WHEN} (event, governing, value) VALUES (${`EVT-2026-${seq}`}, ${`att-${seq}`}, ${day("2026-10-01")})`;
+      sql`INSERT INTO ${WHEN} (event, governing, value, days) VALUES (${`EVT-2026-${seq}`}, ${`att-${seq}`}, ${day("2026-10-01")}, ${"[]"})`;
     const status = (event: string, part: string, said: string) =>
       sql`INSERT INTO ${stated} (event, part, value, attestation, author, made_at) VALUES (${event}, ${part}, ${said}, ${"att-1"}, ${"ann"}, ${at})`;
     const writing = { producedBy: { component: TIME_PACKAGE.name, version: "test" }, actor: actor("ann") };

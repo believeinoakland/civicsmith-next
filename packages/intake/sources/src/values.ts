@@ -1,11 +1,9 @@
 // Values as they enter and as rows hold them: words, instants, addresses, and pages of a read.
 import { WORDS_MAX } from "@civicsmith/intake-capture";
-import { type Instant, type JsonValue, parseInstant } from "@civicsmith/kernel-grammar";
+import { type Instant, parseInstant } from "@civicsmith/kernel-grammar";
 import { readAddress } from "./platform.ts";
 
-export const MINUTE = 60_000;
-export const HOUR = 60 * MINUTE;
-export const DAY = 24 * HOUR;
+const HOUR = 60 * 60_000;
 
 /** Whether text is not blank and holds at most so many characters. */
 export const within = (value: string, most: number): boolean =>
@@ -22,9 +20,6 @@ export const textOrNull = <T extends string = string>(value: unknown): T | null 
 export const isSet = (value: unknown): boolean => Number(value) === 1;
 export const bit = (value: boolean): 0 | 1 => (value ? 1 : 0);
 export const written = (value: unknown): string => JSON.stringify(value);
-
-/** The JSON of a value an op answers. */
-export const plain = <T>(value: T): T & JsonValue => value as T & JsonValue;
 
 /** An instant as milliseconds since the epoch. */
 export const msOf = (at: string): number => Date.parse(at);

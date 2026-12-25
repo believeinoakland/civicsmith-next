@@ -1,5 +1,6 @@
-// Sources' state, which its handle is: what it was given at startup and the kinds of inbox item other packages bound.
+// Sources' state, which its handle is: what it was given at startup, and its hold on the answers that wait in the inbox.
 // It holds nothing read from storage, so nothing outlives a request.
+import type { AnswerHold } from "@civicsmith/intake-inbox";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import { arm } from "@civicsmith/kernel-scheduler";
 import {
@@ -14,19 +15,27 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { InboxKindSpec, Sources, SourcesStart } from "../contract.ts";
+import type { Sources, SourcesStart } from "../contract.ts";
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { accept, must } from "./outcome.ts";
-import { PLACE } from "./tables.ts";
+import { BEGUN, PLACE } from "./tables.ts";
+import { msOf } from "./values.ts";
 
 export class SourcesState {
   readonly given: SourcesStart;
-  readonly key: Uint8Array;
-  readonly kinds = new Map<string, InboxKindSpec>();
+  #answers: AnswerHold | null = null;
 
-  constructor(start: SourcesStart, key: Uint8Array) {
+  constructor(start: SourcesStart) {
     this.given = start;
-    this.key = key;
+  }
+
+  /** The hold on the kind `answer`, set once, as sources starts. */
+  get answers(): AnswerHold {
+    if (this.#answers === null) throw new TypeError("sources: the kind answer is not bound yet");
+    return this.#answers;
+  }
+  set answers(hold: AnswerHold) {
+    this.#answers = hold;
   }
 
   static of(value: Sources): SourcesState {
@@ -69,9 +78,15 @@ export class SourcesState {
   }
 
   /** Runs the work as one transaction, attributed to the member whose act it is or to sources itself; a refusal the
-   *  work answers undoes it. */
+   *  work answers undoes it. The first says since when this Civicsmith has held the record. */
   commit<T, C extends string>(actor: Actor | null, work: (tx: Transaction) => Outcome<T, C>): Outcome<T, C> {
-    return transact(this.given.store, { producedBy: PRODUCED_BY, actor: actor ?? ITSELF }, work);
+    return transact(this.given.store, { producedBy: PRODUCED_BY, actor: actor ?? ITSELF }, (tx) => {
+      if (this.place("begun") === null) {
+        runIn(tx, sql`INSERT INTO ${BEGUN} (at) VALUES (${this.instant()}) ON CONFLICT (at) DO NOTHING`);
+        setPlace(tx, "begun", 1);
+      }
+      return work(tx);
+    });
   }
 
   /** Runs work that refuses nothing as one transaction. */
@@ -86,6 +101,24 @@ export class SourcesState {
   place(name: string): number | null {
     const held = this.row(sql`SELECT value FROM ${PLACE} WHERE name = ${name}`);
     return held === null ? null : Number(held.value);
+  }
+
+  /** Has it said since when this Civicsmith has held the record, where nothing of sources was written yet: never at the
+   *  start, nor for what was refused, since a copy is put back only where nothing that travels was written. */
+  // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
+  begin(): void {
+    if (this.place("begun") === null) this.write(null, () => undefined);
+  }
+
+  /** Whether a team's copy was put back here and nothing says yet since when this Civicsmith has held it. */
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  isMoved(): boolean {
+    return this.place("begun") === null && this.row(sql`SELECT at FROM ${BEGUN} LIMIT 1`) !== null;
+  }
+
+  /** Which of the Civicsmiths that have held the record held it at an instant, by how many had begun to. */
+  heldBy(at: unknown): number {
+    return this.rows(sql`SELECT at FROM ${BEGUN}`).filter((begun) => msOf(String(begun.at)) <= msOf(String(at))).length;
   }
 
   /** Has the alarm set for the work sources now owes. */

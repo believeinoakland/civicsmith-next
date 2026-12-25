@@ -1,8 +1,8 @@
 // Which members say they know who a source is.
+import type { SourceId } from "@civicsmith/intake-inbox";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
-import type { SourceId } from "../contract.ts";
 import { add, idOf, type SourcesState } from "./state.ts";
 import { KNOWING } from "./tables.ts";
 import { documentsOf, tell } from "./telling.ts";
@@ -12,7 +12,7 @@ import { bit, isSet } from "./values.ts";
 export const knowsBy = (state: SourcesState, source: string): ReadonlyMap<Actor, boolean> =>
   new Map(
     state
-      .rows(sql`SELECT by_member, knows FROM ${KNOWING} WHERE source = ${source} ORDER BY write_order`)
+      .rows(sql`SELECT by_member, knows FROM ${KNOWING} WHERE source = ${source} ORDER BY at, write_order`)
       .map((row) => [String(row.by_member) as Actor, isSet(row.knows)]),
   );
 

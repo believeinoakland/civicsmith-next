@@ -4,7 +4,7 @@ import { instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ArrivalBounds, BoundReached, BoundTold, Counted } from "../contract.ts";
-import { runIn, type SourcesState } from "./state.ts";
+import { type InboxState, runIn } from "./state.ts";
 import { COUNTED, TURNED_AWAY } from "./tables.ts";
 import { DAY, dayOf, MINUTE } from "./values.ts";
 
@@ -85,12 +85,12 @@ function met(ask: Asking, counting: Counting, now: number) {
 }
 
 /** The bound an arrival would meet now, whether the bound in all is reached too, or `null`. */
-export const boundMet = (state: SourcesState, counting: Counting) =>
+export const boundMet = (state: InboxState, counting: Counting) =>
   met((statement) => state.rows(statement), counting, state.now());
 
 /** Counts an arrival in the commit that takes it in, or answers the bound it meets and counts nothing. */
 // canon:wphg6m — A limit the team publishes is a bound it holds, counted in the same transaction as the write
-export function countIn(state: SourcesState, tx: Transaction, counting: Counting): ReturnType<typeof met> {
+export function countIn(state: InboxState, tx: Transaction, counting: Counting): ReturnType<typeof met> {
   const now = state.now();
   const reached = met((statement) => runIn(tx, statement), counting, now);
   if (reached !== null) return reached;
@@ -105,7 +105,7 @@ export function countIn(state: SourcesState, tx: Transaction, counting: Counting
 }
 
 // canon:3w96wr — A would-be knocker is told whenever a limit is in effect
-export function boundTold(state: SourcesState, counting: Counting): BoundTold {
+export function boundTold(state: InboxState, counting: Counting): BoundTold {
   const reached = boundMet(state, counting);
   return {
     bounds: { ...counting.bounds },
@@ -120,7 +120,7 @@ const oldestDay = (now: number): string => dayOf(new Date(now - (TALLY_DAYS - 1)
 
 /** Counts one knock turned away, by the day alone, and whether the whole door was at its bound. */
 // canon:54cr6t — Knocks turned away are counted as totals only
-export function turnAway(state: SourcesState, full: boolean): void {
+export function turnAway(state: InboxState, full: boolean): void {
   const day = dayOf(state.instant());
   state.write(null, (tx) => {
     runIn(
@@ -131,10 +131,10 @@ export function turnAway(state: SourcesState, full: boolean): void {
   });
 }
 
-export const dropOldDays = (state: SourcesState, tx: Transaction): void =>
+export const dropOldDays = (state: InboxState, tx: Transaction): void =>
   void runIn(tx, sql`DELETE FROM ${TURNED_AWAY} WHERE day < ${oldestDay(state.now())}`);
 
-export const turnedAway = (state: SourcesState) =>
+export const turnedAway = (state: InboxState) =>
   state
     .rows(sql`SELECT * FROM ${TURNED_AWAY} WHERE day >= ${oldestDay(state.now())} ORDER BY day DESC`)
     .map((row) => ({ day: String(row.day), count: Number(row.count), whileFull: Number(row.while_full) }));

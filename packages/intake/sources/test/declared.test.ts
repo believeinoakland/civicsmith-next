@@ -17,17 +17,25 @@ const named = (holds: (op: (typeof ops)[number]) => boolean): readonly string[] 
     .sort();
 
 // canon:xvmk0h — A source's records are exempt from purge and never leak
-// canon:m99y27 — A source's disclosures, details, read log and marks are never exported
-test("no table is cleared by a purge, and none is ever exported", () => {
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+test("no table is cleared by a purge; what is held of a source leaves locked, and the words that show genuine never", () => {
   const { tables } = contract.SOURCES_PACKAGE;
-  assert.ok(tables.length > 0);
+  const left: Readonly<Record<string, string>> = {
+    ...{ paid: "exported", genuine: "exported", made_from: "exported", begun: "exported" },
+    ...{ genuine_words: "never", cut: "never", telling: "never", changed: "never", place: "never" },
+  };
+  assert.ok(Object.keys(left).every((name) => tables.some((table) => table.name === name)));
   for (const { name, purge, exportClass, derivedFrom, bundleColumn } of tables)
-    assert.deepEqual([name, purge, exportClass, derivedFrom, bundleColumn], [name, "exempt", "never", [], null]);
+    assert.deepEqual(
+      [name, purge, exportClass, derivedFrom, bundleColumn],
+      [name, "exempt", left[name] ?? "leaves_locked", [], null],
+    );
 });
 
 // canon:k08zk3 — The doorbell is the one route into a team's copy that needs no account, token or session
-test("no op admits the assistant, the scheduler or the operator, and a person with no account reaches three", () => {
-  assert.equal(ops.length, 33);
+test("no op admits the assistant, the scheduler or the operator, and a person with no account reaches one alone", () => {
+  assert.equal(ops.length, 23);
   for (const machine of ["assistant", "scheduler", "operator"] as const)
     assert.deepEqual(
       named(({ classes }) => classes.includes(machine)),
@@ -35,11 +43,11 @@ test("no op admits the assistant, the scheduler or the operator, and a person wi
     );
   assert.deepEqual(
     named(({ classes }) => classes.includes("stranger")),
-    ["answer_as_source", "doorbell", "knock"],
+    ["answer_as_source"],
   );
   assert.deepEqual(
     named(({ classes }) => !classes.includes("interface")),
-    ["answer_as_source", "knock"],
+    ["answer_as_source"],
   );
 });
 
@@ -47,22 +55,14 @@ test("no op admits the assistant, the scheduler or the operator, and a person wi
 test("what destroys is terminal and never undone, and what only keeps that something happened carries no rung", () => {
   assert.deepEqual(
     named(({ weight }) => weight?.rung === "terminal" && weight.neverUndone),
-    ["expunge_detail", "expunge_item", "mark_paid_result"],
+    ["expunge_detail", "mark_paid_result"],
   );
   assert.deepEqual(
     named(({ weight }) => weight !== null && weight.rung === null),
-    ["answer_as_source", "knock", "read_consent_evidence", "read_detail"],
+    ["answer_as_source", "read_consent_evidence", "read_detail"],
   );
 });
 
-// canon:by3gze — At most 5 knocks from one source and 10 in total in any 10 minutes
-test("the published limits are the ones stated, and ids carry no count", () => {
-  const bounds = { perSender: 5, inAll: 10, minutes: 10 };
-  assert.deepEqual([contract.KNOCK_BOUNDS, contract.ANSWER_BOUNDS], [bounds, bounds]);
-  assert.deepEqual(
-    [contract.KNOCK_BYTES_MAX, contract.SECRET_CHARACTERS_MIN, contract.CONTACT_MAX, contract.DISCARDS_KEPT_DAYS],
-    [8_388_608, 20, 300, 7],
-  );
+test("the limits are the ones stated", () => {
   assert.deepEqual([contract.DETAIL_MAX, contract.SERVICE_MAX], [400, 200]);
-  assert.deepEqual([contract.INBOX_ID.form, contract.SOURCE_ID.form], ["opaque", "opaque"]);
 });

@@ -17,7 +17,7 @@ import type {
   Timeline,
   TimelineItem,
 } from "../contract.ts";
-import { days, order, startOf, within } from "./dates.ts";
+import { days, daysAround, instantKey, isInstantKey, order, startOf, within } from "./dates.ts";
 import {
   parseEventArgs,
   parseEventForAct,
@@ -34,7 +34,9 @@ import {
   givesNoDate,
   isEventKind,
   linkedEvents,
+  mayLieIn,
   placeOf,
+  type Stretch,
   seenStanding,
   standing,
 } from "./events.ts";
@@ -142,7 +144,16 @@ function viewsOf(state: TimeState, ctx: CallContext, ids: readonly EventId[]): r
 /** The key events are ordered by: those whose when has an open or unknown start, which may lie before any other; then
  *  those placed, by the earliest instant their when covers; then the undated; each by id. A read cut at its limit so
  *  answers first what a later window of days may not reach. */
-const sortKey = (when: DateTime | null, id: string): string => `${when === null ? "~" : (startOf(when) ?? "-")}|${id}`;
+const sortKey = (when: DateTime | null, id: string): string => {
+  const start = startOf(when);
+  return `${when === null ? "~" : start === null ? "-" : instantKey(start)}|${id}`;
+};
+
+/** A position from outside that `sortKey` can have given. */
+const isPosition = (after: string): boolean => {
+  const [place = "", id = ""] = after.split("|", 2);
+  return id.startsWith("EVT-") && (place === "-" || place === "~" || isInstantKey(place));
+};
 
 const byKey = (a: { readonly key: string }, b: { readonly key: string }): number =>
   a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
@@ -161,6 +172,21 @@ function placedInOrder(
     return typeof place === "string" ? [] : [{ id, when: place.when, key: sortKey(place.when, id) }];
   });
   return placed.sort(byKey);
+}
+
+/** The stretch in which every event `within` the days lies, whose key comes after the position where one is given: what
+ *  starts no earlier ends no earlier. `null` where nothing bounds it. */
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+function stretchOf(
+  range: { readonly from: string | null; readonly to: string | null },
+  after: string | null = null,
+): Stretch | null {
+  const anyDay = range.from === null && range.to === null;
+  // After an undated event come only others.
+  if (after?.startsWith("~")) return { days: null, undated: anyDay, off: false };
+  const reached = after === null || !/^\d/.test(after) ? null : after.slice(0, 10);
+  const from = reached !== null && (range.from === null || reached > range.from) ? reached : range.from;
+  return anyDay && from === null ? null : { days: daysAround({ from, to: range.to }), undated: anyDay, off: false };
 }
 
 /** An entity's events of the kinds asked within the days asked, a page at a time, in the order of their whens: those
@@ -185,9 +211,9 @@ export async function eventsForRun(
   const range = days(args.value.from, args.value.to);
   if (range === undefined) return refuse("date_malformed");
   const after = args.value.after;
-  if (after !== null && !/^(-|~|\d{4}-\d{2}-\d{2}T[\d:.]+Z)\|EVT-/.test(after)) return refuse("position_malformed");
+  if (after !== null && !isPosition(after)) return refuse("position_malformed");
   const zone = state.zone() ?? "UTC";
-  const items = placedInOrder(state, ctx, linkedEvents(state, ctx, entity, kinds, null))
+  const items = placedInOrder(state, ctx, linkedEvents(state, ctx, entity, kinds, null, stretchOf(range, after)))
     .filter((event) => within(event.when, range, zone))
     .filter((event) => after === null || event.key > after);
   const page = items.slice(0, args.value.limit);
@@ -208,8 +234,9 @@ export async function eventsForRun(
 /** The events concerning an entity, read synchronously for the packages above: those it takes part in through a
  *  participant the call may see, or that are said to concern it by an attestation the call may see, of the kinds asked,
  *  each as the call may see it, in the order of their whens (undated last), the limit's first, and whether more were
- *  cut; in a window, those whose when may lie in its days, or those that give no date. Every candidate is placed in
- *  time, its attestations and when, so the order is exact; only the limit's first are read in full. */
+ *  cut; in a window, those whose when may lie in its days, or those that give no date. Each that
+ *  may lie there is placed in time, its attestations and when, so the order is exact; only the limit's first are read in
+ *  full. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:vehp3e — Each participant cites the attestation that states it
 export function eventsConcerningRun(
@@ -230,7 +257,8 @@ export function eventsConcerningRun(
   const range = undated ? days(null, null) : days(window?.from ?? null, window?.to ?? null);
   if (range === undefined) return refuse("date_malformed");
   const zone = state.zone() ?? "UTC";
-  const placed = placedInOrder(state, ctx, linkedEvents(state, ctx, held, kinds, null)).filter((event) =>
+  const stretch = undated ? { days: null, undated, off: true } : stretchOf(range);
+  const placed = placedInOrder(state, ctx, linkedEvents(state, ctx, held, kinds, null, stretch)).filter((event) =>
     undated ? givesNoDate(state, ctx, event.id, event.when) : within(event.when, range, zone),
   );
   return accept({
@@ -324,7 +352,7 @@ export async function statementsOfRun(
   const range = days(args.value.from, args.value.to);
   if (range === undefined) return refuse("date_malformed");
   const zone = state.zone() ?? "UTC";
-  const linked = linkedEvents(state, ctx, entity, ["statement", "communication"], STATING_ROLES);
+  const linked = linkedEvents(state, ctx, entity, ["statement", "communication"], STATING_ROLES, stretchOf(range));
   const page = placedInOrder(state, ctx, linked)
     .filter((event) => within(event.when, range, zone))
     .slice(0, args.value.limit);
@@ -428,7 +456,11 @@ export async function timelineRun(
   const range = days(args.value.from, args.value.to);
   if (range === undefined) return refuse("date_malformed");
   const zone = state.zone() ?? "UTC";
-  const ids = [...new Set((over as string[]).flatMap((id) => eventsOver(state, ctx, id)))].sort() as EventId[];
+  const stretch = stretchOf(range);
+  const read = [...new Set((over as string[]).flatMap((id) => eventsOver(state, ctx, id)))].sort() as EventId[];
+  // An undated item is shown whatever the days.
+  const inside = stretch === null ? null : mayLieIn(state, read, { ...stretch, undated: true });
+  const ids = read.filter((id) => inside === null || inside.has(id));
   const inRange = (when: DateTime | null) => when === null || within(when, range, zone);
   const events: TimelineItem[] = viewsOf(state, ctx, ids)
     .filter((event) => inRange(event.when))

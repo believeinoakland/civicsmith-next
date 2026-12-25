@@ -644,7 +644,7 @@ export type WaitingFiles = {
   readonly drop: (digest: Sha256Hex) => Promise<Outcome<true, FilesUnavailable>>;
 };
 
-/** Takes the handle, and returns the files that wait. The composition root gives them to `intake/sources` and to no
+/** Takes the handle, and returns the files that wait. The composition root gives them to `intake/inbox` and to no
  *  other. */
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 export const waitingFiles: (capturing: Capturing) => WaitingFiles = waitingFilesImpl;
@@ -866,7 +866,7 @@ export type NothingCaptured = "nothing_captured";
 export type HolderTold = { readonly member: Actor } | { readonly ownersOf: readonly Id<string>[] } | "administrators";
 
 /** Takes the handle and a digest, and returns the documents that hold those bytes now, as `DocumentExpunged` of
- *  `intake/withholding` counts them, each with who is told of it. It is for `intake/sources`, when what it removes may
+ *  `intake/withholding` counts them, each with who is told of it. It is for `intake/inbox`, when what it removes may
  *  be held here too. Internal: it applies no sight. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -1416,8 +1416,8 @@ export type ArrivalNamed = { readonly document: InformationId; readonly arrived:
  *  back each name answers as it did. It answers from the moment the arrival is filed, in that same transaction too, and
  *  still answers the arrival whole while its document is being removed, when a `DocumentForgetter` of
  *  `intake/withholding` asks. Internal: it applies no sight, and what it tells is shown to nobody by itself. For the
- *  packages that keep something of one sending: `intake/sources`, who gave it and whether they withdrew it, and those
- *  above that keep which arrival they took. */
+ *  packages that keep something of one sending: `intake/inbox`, the item it came as; `intake/sources`, who gave it and
+ *  whether they withdrew it; and those above that keep which arrival they took. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:d5fzkw — Source and disclosure

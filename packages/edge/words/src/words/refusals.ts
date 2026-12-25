@@ -677,12 +677,16 @@ export const REFUSALS = {
   ],
   given_malformed: ["The date it was given can't be read, or lies in the future.", "Check the date."],
   no_secret: [
-    "This source has no secret by which they could answer.",
+    "This source has no secret by which they could answer, or it came from before your team's copy was put back and can't be recognized here.",
     "Ask the source yourself and record what they say.",
   ],
   not_given: [
     "No person gave you this, so there is no source to name for it.",
     "Its page already says where it came from.",
+  ],
+  not_in_doubt: [
+    "This agreement is in no doubt against that withdrawal, or a member has said already which of the two holds.",
+    "Open the source's history to see how it stands. If something changed, record it as a new agreement or withdrawal.",
   ],
   not_the_bringer: ["Another member brought this in, and is still on the team.", "Ask that member."],
   readers_missing: [

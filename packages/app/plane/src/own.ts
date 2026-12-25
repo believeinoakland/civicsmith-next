@@ -17,11 +17,11 @@ import {
 import { FETCH_PACKAGE, FETCH_READINGS } from "@civicsmith/intake-fetch";
 import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
 import { GATHERING_PACKAGE, GATHERING_READINGS, type Gathering, gatheringRebuild } from "@civicsmith/intake-gathering";
-import { INBOX_PACKAGE } from "@civicsmith/intake-inbox";
+import { INBOX_PACKAGE, INBOX_READINGS } from "@civicsmith/intake-inbox";
 import { INTERPRETATION_PACKAGE, INTERPRETATION_READINGS } from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE } from "@civicsmith/intake-member-sign-ins";
 import { REVIEW_PACKAGE, REVIEW_READINGS, type Reviewing, reviewRebuild } from "@civicsmith/intake-review";
-import { SOURCES_PACKAGE } from "@civicsmith/intake-sources";
+import { SOURCES_PACKAGE, SOURCES_READINGS } from "@civicsmith/intake-sources";
 import { TEXT_PACKAGE, TEXT_READINGS } from "@civicsmith/intake-text";
 import { WITHHOLDING_PACKAGE, WITHHOLDING_READINGS } from "@civicsmith/intake-withholding";
 import { AUTHORITY_PACKAGE, AUTHORITY_READINGS, type EveryProjectReader } from "@civicsmith/kernel-authority";
@@ -224,6 +224,8 @@ export const READINGS: readonly OwnerReadings[] = [
   INTERPRETATION_READINGS,
   ACQUISITION_READINGS,
   CONTENT_READINGS,
+  INBOX_READINGS,
+  SOURCES_READINGS,
   MONEY_READINGS,
   CONTRACTS_READINGS,
   ORGANISATIONS_READINGS,
