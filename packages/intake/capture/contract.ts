@@ -103,17 +103,33 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
+import { askedUnchanged as askedUnchangedImpl } from "./src/asking.ts";
+import { fileCitation as fileCitationImpl } from "./src/citing.ts";
 import {
   ARRIVAL_ID as ARRIVAL_IDImpl,
   CAPTURE_PACKAGE as CAPTURE_PACKAGEImpl,
   CAPTURE_PAGE_MAX as CAPTURE_PAGE_MAXImpl,
   FETCHED_CEILING as FETCHED_CEILINGImpl,
   INFORMATION_ID as INFORMATION_IDImpl,
+  INFORMATION as INFORMATIONImpl,
   REASON_MAX as REASON_MAXImpl,
   RECEIVED_CEILING as RECEIVED_CEILINGImpl,
   WORDS_MAX as WORDS_MAXImpl,
 } from "./src/declare.ts";
+import {
+  fileDocument as fileDocumentImpl,
+  fileUnchanged as fileUnchangedImpl,
+  judgeFiling as judgeFilingImpl,
+} from "./src/filing.ts";
+import { gradeOf as gradeOfImpl } from "./src/grade.ts";
 import { later } from "./src/later.ts";
+import {
+  readyFile as readyFileImpl,
+  registerFollowsFiling as registerFollowsFilingImpl,
+  waitingReady as waitingReadyImpl,
+} from "./src/ready.ts";
+import { registerPaidReader as registerPaidReaderImpl, startCapture as startCaptureImpl } from "./src/start.ts";
+import { captureHold as captureHoldImpl } from "./src/state.ts";
 
 // ---- passed on from `intake/captured-files` ----
 
@@ -159,7 +175,7 @@ export type Capturing = Branded<object, "Capturing">;
 export type CaptureHold = Branded<object, "CaptureHold">;
 /** Takes the handle, and returns the hold. The composition root gives it to `intake/gathering`, `intake/review` and
  *  `intake/withholding`, and to no other. */
-export const captureHold: (capturing: Capturing) => CaptureHold = later("captureHold");
+export const captureHold: (capturing: Capturing) => CaptureHold = captureHoldImpl;
 
 /** Takes the handle, and returns what capture does over its own tables once a team's copy is put back, after
  *  `capturedFilesRebuild` of `intake/captured-files`: every document is marked due (`documentsDue`), by which what is
@@ -203,7 +219,7 @@ export const startCapture: (
   Capturing,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startCapture");
+> = startCaptureImpl;
 
 /** Takes the hold, one of the three packages and what arms the alarm for that one's consumers, and registers it; each
  *  package has one, and a second replaces none: it throws. */
@@ -234,7 +250,7 @@ export type InformationId = Id<"INFO">;
 // canon:91feyk — Capture
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export const INFORMATION: BundleType & { readonly name: ObjectTypeName; readonly kind: IdKind<"INFO"> } =
-  later("INFORMATION");
+  INFORMATIONImpl;
 
 /** Where a document stands. `collected`: held, vouched for by nobody. `verified`: released by a member. `retired`:
  *  kept and no longer cited. It moves in that order alone, each move a member's act. */
@@ -391,7 +407,7 @@ export const gradeOf: (
   capturing: Capturing,
   ctx: CallContext,
   document: Id<string>,
-) => Outcome<GradeNote, DocumentUnknown> = later("gradeOf");
+) => Outcome<GradeNote, DocumentUnknown> = gradeOfImpl;
 
 // ---- how a capture came out ----
 
@@ -822,11 +838,11 @@ export const readyFile: (
   hold: CaptureHold,
   file: FileKept,
   told: JsonValue,
-) => Promise<Outcome<FileReady, FilesUnavailable>> = later("readyFile");
+) => Promise<Outcome<FileReady, FilesUnavailable>> = readyFileImpl;
 /** Takes the hold and a digest, and answers the file that waits outside the record under it (`waitingFiles`) as ready
  *  without being read, since a pull is one transaction with the inbox's; `null` where none waits. */
 // canon:t9mq2k — Pulling admits a knock's material as a held capture and commits the member to nothing more
-export const waitingReady: (hold: CaptureHold, capture: Sha256Hex) => FileReady | null = later("waitingReady");
+export const waitingReady: (hold: CaptureHold, capture: Sha256Hex) => FileReady | null = waitingReadyImpl;
 /** What is stated of a file as it is filed: the name and the media type it came with; a stranger's note; what was
  *  observed of its arrival, as `kernel/provenance` takes it, by which it is known how it came; what was observed of the
  *  fetch, `null` for what was not fetched; what kind of evidence it is; the letter a member put on it, or another
@@ -879,7 +895,7 @@ export const judgeFiling: (
   hold: CaptureHold,
   ctx: CallContext,
   filing: DocumentFiling,
-) => Outcome<true, FilingRefused> = later("judgeFiling");
+) => Outcome<true, FilingRefused> = judgeFilingImpl;
 /** Takes the hold, the caller's open transaction, the call's context, a file ready and what is stated of it, and files
  *  it: as a new document, or as a second sighting where `AlreadyHeld` allows one; or refuses. It is the one act by
  *  which a file becomes a document, whichever route brought it: an address, a file a member brings, the inbox, an
@@ -910,7 +926,7 @@ export const fileDocument: (
   ctx: CallContext,
   file: FileReady,
   filing: DocumentFiling,
-) => Outcome<Captured | AlreadyHeld, FilingRefused | HeldOpenly> = later("fileDocument");
+) => Outcome<Captured | AlreadyHeld, FilingRefused | HeldOpenly> = fileDocumentImpl;
 /** What was filed, as the slot's filler is told: the document; the arrival; its file, which is the one held where the
  *  source served none; whether it was a second sighting, by which what the document lacked may come; and how the file
  *  came: `read` by `FollowsFiling.ready`, `waited` outside the record and not read yet, or `unchanged`, as its source
@@ -944,7 +960,7 @@ export type FollowsFilingRegistered = "follows_filing_registered";
 export const registerFollowsFiling: (
   hold: CaptureHold,
   follows: FollowsFiling,
-) => Outcome<true, FollowsFilingRegistered> = later("registerFollowsFiling");
+) => Outcome<true, FollowsFilingRegistered> = registerFollowsFilingImpl;
 /** Takes the hold, the call's context, an address and what an act says of an archive save, and answers the newest
  *  document the address may be asked by whether it has changed, with what its source gave for that; `null` where it is
  *  to be asked for whole: none is held openly that was fetched there with such validators and whose address stands
@@ -957,7 +973,7 @@ export const askedUnchanged: (
   ctx: CallContext,
   address: string,
   archiveSave: ArchiveSaveChoice,
-) => { readonly document: InformationId; readonly unlessChanged: Validators } | null = later("askedUnchanged");
+) => { readonly document: InformationId; readonly unlessChanged: Validators } | null = askedUnchangedImpl;
 /** Takes the hold, the open transaction, the call's context, the document an address was asked by (`askedUnchanged`),
  *  and what is stated of a fetch to which the source answered that nothing changed, and records that as a second
  *  sighting, as `fileDocument` does, the slot's call included; or refuses where the document is held no more, or its
@@ -968,7 +984,7 @@ export const fileUnchanged: (
   ctx: CallContext,
   document: Id<string>,
   filing: DocumentFiling,
-) => Outcome<AlreadyHeld, DocumentUnknown> = later("fileUnchanged");
+) => Outcome<AlreadyHeld, DocumentUnknown> = fileUnchangedImpl;
 /** Takes the hold, the open transaction, the call's context, a source that cannot be captured, by its address or a
  *  description, why, a weighing and what it is for, and files it as a document that holds no bytes, at grade C; or
  *  refuses. It is as `fileDocument` where a throw is concerned; nothing follows it. */
@@ -982,7 +998,7 @@ export const fileCitation: (
   weighing: Weighing,
   purpose: Purpose,
 ) => Outcome<{ readonly document: InformationId; readonly grade: GradeNote }, WordsMalformed | PurposeUnknown> =
-  later("fileCitation");
+  fileCitationImpl;
 
 // ---- what a document says, for the packages of this family ----
 
@@ -1399,4 +1415,4 @@ export type PaidReaderRegistered = "paid_reader_registered";
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:eamk94 — A paid-service result is capped one rank below a public capture of the same page
 export const registerPaidReader: (capturing: Capturing, reader: PaidReader) => Outcome<true, PaidReaderRegistered> =
-  later("registerPaidReader");
+  registerPaidReaderImpl;

@@ -1,6 +1,8 @@
 // What the package declares of itself, and the values its contract states in full.
-import { declareIdKind, type IdKind } from "@civicsmith/kernel-grammar";
+import { declareIdKind, type IdKind, parseObjectTypeName } from "@civicsmith/kernel-grammar";
+import { type BundleType, declareBundleType } from "@civicsmith/kernel-record";
 import { type CorpusScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
 import { must } from "./values.ts";
 
@@ -17,6 +19,25 @@ export const ARRIVAL_ID: IdKind<"ARRV"> = must(
   declareIdKind("ARRV", "opaque", null, false),
   "the id kind of an arrival",
 );
+
+// canon:d44hbf — An information item's states
+// canon:p8n46s — Verifying a captured item is a named member's act
+const STATES = {
+  states: ["collected", "verified", "retired"],
+  legacyStates: [],
+  transitions: [
+    { from: "collected", to: "verified", binds: true },
+    { from: "verified", to: "retired", binds: true },
+  ],
+  retired: ["retired"],
+  lowest: "collected",
+} as const;
+export const INFORMATION = must(
+  declareBundleType(must(parseObjectTypeName("information"), "the type of a document"), INFORMATION_ID, [
+    { version: 1, headings: [], machine: STATES },
+  ]),
+  "the type of a document",
+) as BundleType & Pick<typeof C.INFORMATION, "name" | "kind">;
 
 export const CAPTURE_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   name: PACKAGE_NAME,
