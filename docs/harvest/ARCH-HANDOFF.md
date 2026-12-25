@@ -7,8 +7,8 @@ As of 25 December 2026, 16:37 UTC, written by Arch #12 for **Arch #13**, whom Bo
 ## To do first
 
 1. Tell Port #17 that you have taken over from Arch #12 (`session_01RAN5ekJCzWNgSyTo3U95Lq`), and nothing more.
-2. Look for new answers: `canon questions answered --json`, by `answered_at`. The last one taken in is `qc5c2wp2h`, 15:57 UTC on 25 December. The first to look for are `qcy604rqg`, `qs50tj6m6` and `qtwdp4caf`.
-3. **Next free item: 725.** You give the numbers out. The decisions of every porting pull request merged up to 710 are numbered (581, 607, 610, 618, 642, 655, 691, 693, 694 and 709 hold none). 569 is kept for the answer to `qd8st048v`.
+2. Look for new answers: `canon questions answered --json`, by `answered_at`. The last one taken in is `qavfr7w14`, 16:53 UTC on 25 December. The first to look for are `qcy604rqg`, `qs50tj6m6` and `qtwdp4caf`.
+3. **Next free item: 728.** You give the numbers out. The decisions of every porting pull request merged up to 710 are numbered (581, 607, 610, 618, 642, 655, 691, 693, 694 and 709 hold none). What item [727](rulings/727.md) takes out of the canon, the contracts and the code is being mapped, and Bob will be asked.
 4. Fold for the port when it asks ("Folds"). `slice/export`'s code (`claude/tc-export`) was near its landing; its canon is in place.
 
 ## Where the port stands
@@ -61,7 +61,7 @@ All that wait are in `docs/canon-index/population/rulings/`:
 
 ## With Bob
 
-**64 open questions,** by subject, those that hold work back first. He finds one by what it asks, not by its key. Nearly all were decided meanwhile, and his answer governs; an item in brackets rests on it.
+**59 open questions,** by subject, those that hold work back first. He finds one by what it asks, not by its key. Nearly all were decided meanwhile, and his answer governs; an item in brackets rests on it.
 
 **Copies, moves and sources.** *Releases:* the class `complete_copy_only` and the complete copy; the words for `j3d8gp`, and for `x6f6q1` and `jc4gqp` (these two in `port/owed/w5-publication-contracts.md`, "For the canon"); and the first signing of a case.
   - `qs50tj6m6`: in a complete copy, are words that may name who gave something locked too ([618](rulings/618.md))
@@ -107,16 +107,13 @@ All that wait are in `docs/canon-index/population/rulings/`:
   - `q97rryc59`: may it answer in a language that its check can't read ([695](rulings/695.md))
 
 **What is removed for good, and who is told.** *Releases:* nothing that waits.
-  - `qavfr7w14`: who is told that something about a person was removed, and where ([591](rulings/591.md) (4))
   - `q8275w0p9`: is a public source's entry taken again once what came of it was removed ([658](rulings/658.md) (1))
 
-**Published cases, editions and the docket.** *Releases:* the words for `pvj60k`, by the first two, and item 569.
-  - `qd8st048v`: are members told when a document is removed from an edition their work cites (569)
-  - `qb8436jb9`: and when it is deleted from another team's case, or withheld by an order ([647](rulings/647.md) (3), [660](rulings/660.md) (1))
+**Published cases, editions and the docket.** *Releases:* the words for `pvj60k`, by the first, together with what is taken out for item [727](rulings/727.md).
+  - `qb8436jb9`: are members told when a document is deleted from another team's case that their work cites, or withheld by an order ([647](rulings/647.md) (3), [660](rulings/660.md) (1))
   - `q9v5vr4zg`: when what must be destroyed is in the edition's own words ([606](rulings/606.md))
   - `qpqcgvm6k`: do the tables and figures made from a destroyed document go too ([606](rulings/606.md))
   - `q8nmbh9zk`: may an archive that once held a file stay public once a court orders that file withheld, if the link between the two was removed ([698](rulings/698.md) (1))
-  - `q7tgj9am9`: a response taken back after it was listed on the docket ([661](rulings/661.md))
   - `qvhv3ar27`: how a response is taken back before it is listed ([661](rulings/661.md) (3))
   - `qrk9qxynb`: is a very large case published only while its signer keeps Civicsmith open ([682](rulings/682.md) (6))
   - `qemvg2wn7`: what a reader outside sees of a telephone number or street address in a draft ([644](rulings/644.md) (3))
@@ -128,7 +125,6 @@ All that wait are in `docs/canon-index/population/rulings/`:
   - `qjpmgrm8r`: is it enough that a question from an earlier Civicsmith can be read and not changed ([724](rulings/724.md) (1))
   - `q0pxqcr2b`: may a question that another rests on be set aside for now ([640](rulings/640.md) (2))
   - `qx8tc345z`: may a private question be opened while a rejected account rests on one the team can't see ([640](rulings/640.md) (3))
-  - `q21epqkh7`: may a member take out of a stage what another put there
   - `q1kgew5dq`: may a member take off a step what another added to it ([684](rulings/684.md) (5))
 
 **Documents and registers.** *Releases:* nothing that waits; it confirms what is built, or written on paper.
@@ -138,7 +134,6 @@ All that wait are in `docs/canon-index/population/rulings/`:
   - `q8vg3sxr5`: is somebody told when it is time to check again how well a text-reading program reads
   - `qymjc1j19`: may a match between a document in hand and a posted copy be taken back ([694](rulings/694.md))
   - `qy0j95h3k`: does a signed note that is only the address of a paid result stay whole ([691](rulings/691.md))
-  - `q3nxh09s0`: which notes about a document's text a member sees when nothing is missing
   - `q5n1hj04j`: may a passage be confirmed of which only a part was read ([623](rulings/623.md) (6))
   - `q1fxfsd33`: may a page's history name who limited a document its members can't see ([631](rulings/631.md))
   - `q1fqc0dp9`: may the web archive be asked what else it lists beside a document ([663](rulings/663.md) (2))

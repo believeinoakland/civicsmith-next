@@ -1433,6 +1433,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **566** [`substrate/time` answers what the whole team sees, and keeps what gave an event's day when it was put off](rulings/566.md). 25 December, a session, under Bob's delegation
 - **567** [The keyholder tells the gateway of a team's own AI by making and deleting, never by changing](rulings/567.md). 25 December, a session, under Bob's delegation
 - **568** [`kernel/passages` stands on two packages of the record's family, and has test support of its own](rulings/568.md). 25 December, a session, under Bob's delegation
+- **569** [Whether members are told when a document leaves an edition that their work cites: see item 727](rulings/569.md). 25 December, Bob
 - **570** [What setup says of a screen that doesn't stand yet](rulings/570.md). 24 December, a session, under Bob's delegation
 - **571** [How deep a case's public page may nest](rulings/571.md). 24 December, a session, under Bob's delegation
 - **572** [An expunging is `terminal` in the five slices that keep words, observations and guides](rulings/572.md). 24 December, a session, under Bob's delegation
@@ -1588,6 +1589,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **722** [A sample, a table and a spreadsheet's acceptance are read back from the record, and never kept by the screen](rulings/722.md). 25 December, a session, under Bob's delegation
 - **723** [A draft's words and the copy its readers are given are two packages, and what a copy covers is judged at each opening](rulings/723.md). 25 December, a session, under Bob's delegation
 - **724** [A question is held in one package, which alone writes it, and one in an earlier form is read and never changed](rulings/724.md). 25 December, a session, under Bob's delegation
+- **725** [Every note about a document's text is shown, also where no words are missing](rulings/725.md). 25 December, Bob
+- **726** [Any member who may put items in a stage may take any out, with a reason](rulings/726.md). 25 December, Bob
+- **727** [Court-ordered removals: published editions don't change, and Civicsmith has no need to handle a court demanding that something be removed](rulings/727.md). 25 December, Bob
 
 ### Leaning, not yet firm
 
