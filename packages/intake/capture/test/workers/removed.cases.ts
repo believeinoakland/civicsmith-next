@@ -1,0 +1,365 @@
+import assert from "node:assert/strict";
+import { namingOf } from "@civicsmith/intake-captured-files";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { receiptsOf, removedElsewhere } from "@civicsmith/kernel-provenance";
+import { bundleHistory, CITES, flagOn } from "@civicsmith/kernel-record";
+import type { ExpungeGround } from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  type AddressShortened,
+  arrivalNamed,
+  arrivalsOf,
+  arrivalsUntold,
+  CAPTURE_PACKAGE,
+  CAPTURE_READINGS,
+  type Captured,
+  captureRebuild,
+  cutArrivals,
+  documentFacts,
+  documentsAt,
+  documentsDue,
+  factsChanged,
+  fileCitation,
+  forgetCaptured,
+  gradeOf,
+  madeFrom,
+  observationsOf,
+  openDocuments,
+  registerPaidReader,
+  setDocumentEdge,
+  transportOf,
+} from "../../contract.ts";
+import {
+  archived,
+  DAY,
+  DUES,
+  fetched,
+  given,
+  ownBrowser,
+  redacted,
+  SCHEDULER,
+  started,
+  TIPS,
+  transport,
+  unpacked,
+  value,
+  type World,
+} from "./world.ts";
+
+const LONG = "https://paid.example.org/find/jane+doe?page=2";
+const SHORT = "https://paid.example.org/find";
+const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
+const forget = async (w: World, who: string, document: Id<string>, ground: ExpungeGround = UNLAWFUL) => {
+  const ctx = await w.as(who);
+  return value(
+    await w.underHold(ctx, document, (tx, hold) => ({
+      ok: true,
+      value: forgetCaptured(w.hold, tx, ctx, document, ground, "It may not be held.", hold),
+    })),
+  );
+};
+/** Cuts back the address of an arrival of a document, the first unless another is named. */
+const cut = async (w: World, who: string, document: Id<string>, kept: string, nth = 0): Promise<AddressShortened> => {
+  const ctx = await w.as(who);
+  const arrived = arrivalsOf(w.capturing, document)[nth]?.at as Instant;
+  return value(
+    await w.underHold(ctx, null, (tx, hold) => ({
+      ok: true,
+      value: cutArrivals(w.hold, tx, ctx, hold, document, arrived, kept),
+    })),
+  );
+};
+const text = (of: unknown): string => JSON.stringify(of);
+
+export const Cases = casesObject({
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "a document removed leaves the names of its arrivals and nothing else, here, in the record or in provenance": async (
+    state,
+    env,
+  ) => {
+    const w = await started(state, env);
+    const ann = await w.as("ann");
+    const question = await w.question();
+    const over = { limitedTo: [TIPS], note: "Look at page 4.", purpose: { question, project: TIPS } };
+    const secret = await w.captured("ann", "the same", given({ ...over, letter: "C" }));
+    const { document, capture } = secret;
+    const twin = await w.captured("bo", "the same", given({ limitedTo: [TIPS] }));
+    const other = await w.captured("ann", "another", given());
+    value(
+      w.act(
+        ann,
+        (tx) => (
+          setDocumentEdge(w.hold, tx, ann, other.document, CITES, document, true, null), { ok: true, value: true }
+        ),
+      ),
+    );
+
+    w.here.hold = true;
+    await assert.rejects(forget(w, "ann", document, { ground: "confidential" }), TypeError);
+    assert.equal(documentFacts(w.capturing, [document])[0]?.name, "minutes.txt");
+    const { removals, cutFrom } = await forget(w, "ann", document);
+    assert.deepEqual([removals.length, cutFrom], [1, []]);
+
+    const { gone_arrival: gone, ...held } = w.held();
+    assert.deepEqual(gone, [text({ arrival: secret.arrival, document })]);
+    assert.equal(text(held).includes(document), false);
+    assert.deepEqual(arrivalNamed(w.capturing, secret.arrival), { document, arrived: null });
+    assert.notEqual(value(flagOn(w.record, ann, other.document)), null);
+    const history = value(bundleHistory(w.record, ann, document, 0, 100));
+    assert.deepEqual([history.revisions, history.deletion === null], [[], false]);
+    assert.deepEqual(
+      receiptsOf(w.provenance, ann, capture).map((receipt) => receipt.document),
+      [twin.document],
+    );
+    assert.equal(removedElsewhere(w.provenance, ann, twin.document)[0]?.ground, "unlawful_to_hold");
+    assert.deepEqual(namingOf(w.files, capture), [{ document: twin.document, as: "document" }]);
+
+    // The same bytes brought in again are a new arrival of a new document.
+    const anew = await w.captured("ann", "the same", given({ limitedTo: [TIPS] }));
+    assert.notEqual(anew.document, document);
+    assert.deepEqual(arrivalNamed(w.capturing, secret.arrival), { document, arrived: null });
+
+    // A source that was only cited has nothing in provenance.
+    const weighing = { classification: "fact", criticality: "supporting" } as const;
+    const none = { question: null, project: null };
+    const cited = value(
+      w.act(ann, (tx) => fileCitation(w.hold, tx, ann, { words: "a deed" }, "It is in a vault.", weighing, none)),
+    );
+    assert.deepEqual(await forget(w, "ann", cited.document), { cutFrom: [], removals: [] });
+    assert.deepEqual(documentFacts(w.capturing, [cited.document]), [null]);
+  },
+
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  // canon:d5fzkw — Source and disclosure
+  "what was cut or made from a document keeps what it had of it, at any depth, once that is removed": async (
+    state,
+    env,
+  ) => {
+    const w = await started(state, env);
+    const ann = await w.as("ann");
+    const original = await w.captured("ann", "an original", given({ letter: "C" }));
+    const box = await w.captured("ann", "a covered archive", redacted(w, "ann", original));
+    const inner = await w.captured(SCHEDULER, "an archive within", unpacked(box));
+    const file = await w.captured(SCHEDULER, "a file", unpacked(inner));
+    // The covered archive's bytes came once more from one that was limited.
+    const secret = await w.captured("bo", "a limited archive", given({ limitedTo: [TIPS] }));
+    value(await w.file(SCHEDULER, "a covered archive", unpacked(secret)));
+
+    const told = (of: Captured) => {
+      const { letter, rests, by, lowered, unprotected } = value(gradeOf(w.capturing, ann, of.document));
+      const [arrived] = arrivalsOf(w.capturing, of.document);
+      return { letter, rests, by, lowered, unprotected, arrived, untold: arrivalsUntold(w.capturing, of.document) };
+    };
+    const all = [inner, file];
+    const before = all.map(told);
+    assert.deepEqual(
+      before.map(({ letter, arrived, untold }) => [letter, arrived?.fromCopy, untold]),
+      all.map(() => ["C", true, [secret.document]]),
+    );
+    assert.deepEqual((await forget(w, "ann", box.document)).cutFrom.toSorted(), [inner.document, file.document].sort());
+    assert.deepEqual(all.map(told), before);
+    assert.deepEqual(madeFrom(w.capturing, box.document), [{ document: inner.document, as: "unpacked" }]);
+    // Where one of the ways it came by is gone, what that one told of stays, and so does what is made of it then.
+    await forget(w, "bo", secret.document);
+    assert.deepEqual(all.map(told), before);
+    const late = await w.captured(SCHEDULER, "a late file", unpacked(inner, "late.txt"));
+    assert.deepEqual([told(late).letter, told(late).arrived?.fromCopy], ["C", true]);
+    await forget(w, "ann", inner.document);
+    assert.deepEqual(told(file), before[1]);
+    // The letter of a copy is the one its original had as it was made.
+    const again = await w.captured("ann", "another original", given());
+    const copy = await w.captured("ann", "its copy", redacted(w, "ann", again));
+    await forget(w, "ann", again.document);
+    assert.equal(told(copy).letter, "B");
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "an address is cut back wherever the member's own, or one signed in, kept it, and nowhere else": async (
+    state,
+    env,
+  ) => {
+    const w = await started(state, env);
+    const ann = await w.as("ann");
+    const variant = "https://PAID.example.org/find/jane+doe?page=2#top";
+    const served = {
+      headers: [{ name: "etag", value: '"jane"' }],
+      sent: [{ name: "referer", value: LONG }],
+      redirects: [{ status: 302, from: `${SHORT}?q=jane+doe`, to: LONG }] as never,
+    };
+    const signed = {
+      signedInAs: "team",
+      directedBy: { directed: "act", kind: "request", act: "REQ-1" as Id<string> },
+    } as const;
+    const mine = await w.captured("ann", "a list", fetched(w, "ann", LONG, { served, name: "Jane Doe.html" }));
+    const older = await w.captured("ann", "an older list", archived(w, "ann", LONG, w.now() - DAY));
+    const byBrowser = await w.captured("ann", "from a browser", ownBrowser(variant, "member", { name: "find.html" }));
+    const team = await w.captured(
+      "bo",
+      "for the team",
+      fetched(w, "bo", LONG, { fetch: signed, place: { site: "paid.example.org", whose: "team" } }),
+    );
+    const open = await w.captured("bo", "in public", fetched(w, "bo", LONG));
+    const elsewhere = await w.captured("ann", "another page", fetched(w, "ann", `${LONG}&all=1`));
+    const box = unpacked(mine);
+    const file = await w.captured(SCHEDULER, "a file of the list", box);
+    const course = w.held().changed;
+    assert.deepEqual(course, []);
+
+    const shortened = await cut(w, "ann", mine.document, SHORT);
+    const gone = [mine, older, byBrowser, team].map(({ document }) => document);
+    assert.deepEqual(
+      { ...shortened, documents: shortened.documents.toSorted() },
+      {
+        address: LONG,
+        kept: SHORT,
+        documents: gone.toSorted(),
+        wholeElsewhere: true,
+      },
+    );
+    assert.deepEqual(documentsAt(w.capturing, LONG), [open.document]);
+    assert.deepEqual(documentsAt(w.capturing, SHORT), []);
+    assert.deepEqual(documentsAt(w.capturing, `${LONG}&all=1`), [elsewhere.document]);
+    const facts = documentFacts(w.capturing, [mine.document, byBrowser.document]);
+    assert.deepEqual(
+      facts.map((one) => [one?.name, one?.address, one?.addressCut]),
+      [
+        [null, SHORT, true],
+        ["find.html", SHORT, true],
+      ],
+    );
+    assert.deepEqual(
+      factsChanged(w.capturing, null, 200)
+        .changed.map(({ document }) => document)
+        .toSorted(),
+      gone.toSorted(),
+    );
+
+    const [kept] = value(transportOf(w.capturing, ann, mine.document));
+    assert.deepEqual(kept, transport(SHORT, Date.parse(mine.served?.at ?? "")));
+    const through = value(transportOf(w.capturing, ann, older.document))[0]?.through;
+    assert.equal(through?.route === "archive" && through.original, SHORT);
+    // Nothing of the longer one is left in a row or a receipt of these, nor in that of a file cut from one.
+    const own = Object.values(w.held())
+      .flat()
+      .filter((row) => [...gone, file.document].some((one) => row.includes(one)));
+    const receipts = [mine, older, byBrowser, team, file].flatMap(({ capture }) =>
+      receiptsOf(w.provenance, ann, capture),
+    );
+    assert.equal(receipts.length, 5);
+    for (const one of [...own, ...receipts.map(text)]) assert.equal(/jane/i.test(one), false, one);
+    assert.equal(text(receiptsOf(w.provenance, ann, open.capture)).includes(LONG), true);
+    assert.equal(text(value(transportOf(w.capturing, ann, open.document))).includes(LONG), true);
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "a mark reaches the receipt of a file whose archive is held no more, and another's that is marked too": async (
+    state,
+    env,
+  ) => {
+    const w = await started(state, env);
+    const ann = await w.as("ann");
+    const box = await w.captured("ann", "an archive", fetched(w, "ann", LONG));
+    const inner = await w.captured(SCHEDULER, "an archive within", unpacked(box));
+    const file = await w.captured(SCHEDULER, "a file", unpacked(inner));
+    await forget(w, "ann", inner.document);
+    await w.again("bo", "an archive", ownBrowser(LONG, null));
+    const marked = new Set<string>(["bo"]);
+    value(registerPaidReader(w.capturing, (_document, { by }) => marked.has(by)));
+    const { documents, wholeElsewhere } = await cut(w, "ann", box.document, SHORT);
+    assert.deepEqual([documents, wholeElsewhere], [[box.document], false]);
+    const rows = Object.values(w.held()).flat();
+    assert.deepEqual(
+      rows.filter((row) => /jane/i.test(row)),
+      [],
+    );
+    for (const one of receiptsOf(w.provenance, ann, file.capture)) assert.equal(/jane/i.test(text(one)), false);
+    // A mark at the page itself leaves it at its address, and what led there goes.
+    const plain = await w.captured(
+      "ann",
+      "a page",
+      fetched(w, "ann", SHORT, {
+        served: { redirects: [{ status: 302, from: `${SHORT}?q=jane`, to: SHORT }] as never },
+      }),
+    );
+    assert.deepEqual((await cut(w, "ann", plain.document, SHORT)).documents, []);
+    assert.deepEqual(documentsAt(w.capturing, SHORT), [plain.document]);
+    assert.equal(value(transportOf(w.capturing, ann, plain.document))[0]?.redirects.length, 0);
+    await assert.rejects(cut(w, "ann", plain.document, SHORT, 7), TypeError);
+  },
+
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  "an archive that holds itself is one document, with the letter it came with": async (state, env) => {
+    const w = await started(state, env);
+    const ann = await w.as("ann");
+    const box = await w.captured("ann", "a box of itself", given());
+    await w.again(SCHEDULER, "a box of itself", unpacked(box, "itself.zip"));
+    assert.equal(value(gradeOf(w.capturing, ann, box.document)).letter, "B");
+    const file = await w.captured(SCHEDULER, "a file", unpacked(box));
+    assert.deepEqual(arrivalsOf(w.capturing, file.document)[0]?.fromCopy, false);
+    await forget(w, "ann", box.document);
+    assert.equal(value(gradeOf(w.capturing, ann, file.document)).letter, "B");
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "whoever an archive is kept away from is told of a file of it as if it had come by no archive": async (
+    state,
+    env,
+  ) => {
+    const w = await started(state, env);
+    const ann = await w.as("ann");
+    const box = await w.captured("ann", "an archive", given({ limitedTo: [DUES], letter: "B" }));
+    const file = await w.captured(SCHEDULER, "a file", unpacked(box, "a.txt", { name: "a.txt" }));
+    await w.again(SCHEDULER, "a file", unpacked(box, "b.txt"));
+    value(
+      w.act(ann, (tx) => (openDocuments(w.hold, tx, ann, [file.document], "They agreed."), { ok: true, value: true })),
+    );
+    await w.again("bo", "a file", given({ letter: "C", name: "from bo.txt" }));
+    w.here.keptAway.set("cy", [DUES]);
+    const [bo, cy] = [await w.as("bo"), await w.as("cy")];
+    const letter = (ctx: typeof bo) => value(gradeOf(w.capturing, ctx, file.document)).letter;
+    assert.deepEqual([letter(bo), letter(cy)], ["B", "C"]);
+    const seen = async (who: string) => {
+      const args = { document: file.document, after: null, limit: 9 };
+      return value(await w.call(who, observationsOf, args)).items.map(({ route }) => route);
+    };
+    assert.deepEqual([await seen("bo"), await seen("cy")], [["upload", "unpacked"], ["upload"]]);
+  },
+
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "each table whose rows travel says which files they name, and a copy put back has every document due": async (
+    state,
+    env,
+  ) => {
+    const w = await started(state, env);
+    const ann = await w.as("ann");
+    const one = await w.captured("ann", "minutes", given());
+    const two = await w.captured("ann", "notes", given());
+    const travelling = CAPTURE_PACKAGE.tables.filter(({ exportClass }) => exportClass !== "never");
+    assert.deepEqual(
+      Object.keys(CAPTURE_READINGS.tables),
+      travelling.map(({ name }) => name),
+    );
+    const [row] = (w.held().document ?? []).map((held) => JSON.parse(held));
+    assert.deepEqual(CAPTURE_READINGS.tables.document?.read(row, "corpus")?.names, [
+      { held: "file", files: "captured", sha256: one.capture, size: 7 },
+    ]);
+    assert.deepEqual(
+      CAPTURE_READINGS.tables.document?.read({ ...row, capture: null, bytes: null }, "corpus")?.names,
+      [],
+    );
+    assert.equal(CAPTURE_READINGS.tables.document?.read({ ...row, bytes: "x" }, "corpus"), null);
+
+    const { owner, rebuild } = captureRebuild(w.capturing);
+    assert.equal(owner, CAPTURE_PACKAGE.name);
+    assert.deepEqual(documentsDue(w.hold, null, 9).due, []);
+    for (let i = 0; i < 2; i += 1) {
+      for (let after = rebuild(null); after !== null; ) after = rebuild(after);
+      assert.deepEqual(
+        documentsDue(w.hold, null, 9).due.map(({ document }) => document),
+        [one.document, two.document],
+      );
+    }
+  },
+});

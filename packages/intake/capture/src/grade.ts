@@ -31,7 +31,7 @@ export const restsOf = (one: Pick<ArrivalRow, "came" | "route">): C.GradeBasis =
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 /** Whether an arrival is lowered as a paid result: a public fetch is never asked about, being public by what it is; and
  *  until somebody keeps such marks, whatever came signed in is. */
-function isPaid(state: State, one: ArrivalRow): boolean {
+export function isPaid(state: State, one: ArrivalRow): boolean {
   const isHandedOver = one.came === "own_browser" || one.came === "given" || one.came === "pulled";
   const isAsked = isHandedOver || (one.signedIn === true && one.fetched && one.came !== "with_page");
   if (!isAsked || one.by === null) return false;
@@ -39,18 +39,23 @@ function isPaid(state: State, one: ArrivalRow): boolean {
   return state.paid(one.document, { by: one.by, at: one.at }) !== false;
 }
 
-/** One arrival's own letter. */
+const NONE: ReadonlySet<string> = new Set();
+/** One arrival's own letter. An archive may hold itself, at any depth; a way that leads back to one of the documents
+ *  that are being judged (`within`) says nothing of a letter, and is `null`. */
 // canon:pbcnpm — Grade B is the bytes as fetched, hashed at receipt, with locator and instant
 // canon:8qphvx — A Drive export keeps capture grade B, and its conversion step's cap is undetermined until calibrated
 // canon:xvfx4f — Grade C is a capture through a web archive, or a citation with no archived bytes
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 // canon:eamk94 — A paid-service result is capped one rank below a public capture of the same page
 // canon:xqn32w — An uploaded archive is opened as a fetched one is, and its files take the upload's received grade
-export function gradeOfArrival(state: State, one: ArrivalRow): Graded {
+export function gradeOfArrival(state: State, one: ArrivalRow, within: ReadonlySet<string> = NONE): Graded | null {
   const rests = restsOf(one);
   if (one.came === "cited") return { letter: "C", rests, by: null, lowered: false, unprotected: false };
   const source = one.from === null || documentRow(state, one.from) === null ? null : one.from;
-  if (one.came === "unpacked" && source !== null) return { ...gradeHeld(state, null, source), rests };
+  if (one.came === "unpacked" && source !== null) {
+    const archive = bestOf(state, null, source, within);
+    return archive === null ? null : { ...archive, rests };
+  }
   let own: Omit<Graded, "rests"> = {
     letter: one.letter ?? (rests === "archived" ? "C" : FETCHED_CEILING),
     by: one.letterBy,
@@ -60,7 +65,8 @@ export function gradeOfArrival(state: State, one: ArrivalRow): Graded {
   if (one.came === "with_page" && source !== null) {
     const page = arrivalRows(state, source).find(({ at }) => at === one.pageAt);
     if (page !== undefined) {
-      const { rests: _, ...whole } = gradeOfArrival(state, page);
+      const whole = gradeOfArrival(state, page, within);
+      if (whole === null) return null;
       own = { ...whole, unprotected: whole.unprotected || one.unprotected };
     }
   }
@@ -89,16 +95,23 @@ export function arrivalsSeen(state: State, ctx: CallContext, document: string): 
  *  not lowered goes first, then the one that the system measured, then the first to come. Where the call may see the
  *  document and none of its receipts it has the grade by all, which tells of none of them. */
 export function gradeHeld(state: State, ctx: CallContext | null, document: string): Graded {
+  const best = bestOf(state, ctx, document, NONE);
+  if (best === null) throw new TypeError("capture: the document has no arrival");
+  return best;
+}
+function bestOf(state: State, ctx: CallContext | null, document: string, within: ReadonlySet<string>): Graded | null {
+  if (within.has(document)) return null;
+  const inside = new Set([...within, document]);
   const all = arrivalRows(state, document).filter(({ ownReceipt, came }) => ownReceipt || came === "cited");
   const seen = ctx === null ? all : all.filter((one) => isReceiptSeen(state, ctx, one));
-  const graded = (seen.length === 0 ? all : seen).map((one) => gradeOfArrival(state, one));
+  const graded = (seen.length === 0 ? all : seen).flatMap((one) => gradeOfArrival(state, one, inside) ?? []);
   const isFirst = (a: Graded, b: Graded): boolean => {
     if (a.letter !== b.letter) return a.letter < b.letter;
     if (a.lowered !== b.lowered) return b.lowered;
     return a.by === null && b.by !== null;
   };
   const best = graded.reduce<Graded | null>((held, one) => (held === null || isFirst(one, held) ? one : held), null);
-  if (best === null) throw new TypeError("capture: the document has no arrival");
+  if (best === null) return null;
   if (Number(documentRow(state, document)?.part_unprotected) !== 1) return best;
   return { ...best, letter: "C", lowered: best.letter === "C" && best.lowered, unprotected: true };
 }
@@ -122,7 +135,9 @@ function archiveOf(state: State, ctx: CallContext, document: string): string | n
 export function noteOf(state: State, ctx: CallContext, document: string): C.GradeNote {
   const graded = gradeHeld(state, ctx, document);
   const captures: string[] = [];
-  for (let at: string | null = document, { rests } = graded; at !== null; ) {
+  const looked = new Set<string>();
+  for (let at: string | null = document, { rests } = graded; at !== null && !looked.has(at); ) {
+    looked.add(at);
     const capture = textOrNull(documentRow(state, at)?.capture);
     if (capture !== null) captures.push(capture);
     at = rests === "container" ? archiveOf(state, ctx, at) : null;
@@ -189,7 +204,9 @@ export function letterKept(
     case "with_page": {
       const page = from === null ? undefined : arrivalRows(state, from).find(({ at }) => at === pageAt);
       if (page === undefined) return none;
-      const { letter, by: letterBy, lowered, unprotected: over } = gradeOfArrival(state, page);
+      const graded = gradeOfArrival(state, page);
+      if (graded === null) return none;
+      const { letter, by: letterBy, lowered, unprotected: over } = graded;
       return { letter, letterBy, lowered, unprotected: over || unprotected };
     }
     default:

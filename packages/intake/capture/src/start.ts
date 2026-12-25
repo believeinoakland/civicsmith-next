@@ -42,7 +42,9 @@ export const startCapture: typeof C.startCapture = (start) => {
   const refused = (packageCode: string) => refuse("registration_refused", { package: "kernel/record", packageCode });
   const filing = declareMechanicalOperation(record, "file_document", ["current_state"]);
   if (!filing.ok) return refused(filing.code);
-  const state = new State(start, filing.value);
+  const linking = declareMechanicalOperation(record, "link_document", ["references"]);
+  if (!linking.ok) return refused(linking.code);
+  const state = new State(start, filing.value, linking.value);
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   const isHolder = (caller: string, document: string): boolean => holderOf(state, document) === caller;
   const registered = [
