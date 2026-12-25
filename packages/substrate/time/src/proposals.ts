@@ -60,7 +60,7 @@ function judged(state: TimeState, ctx: CallContext, value: unknown): TimeProposa
   const seen = (at: unknown): CitedPassage | "arguments_malformed" | "passage_unknown" => {
     const cited = passage(at);
     if (cited === null) return "arguments_malformed";
-    return state.sees(ctx, cited.document) ? cited : "passage_unknown";
+    return state.captured(ctx, cited.document) ? cited : "passage_unknown";
   };
   const event = (id: unknown) =>
     typeof id === "string" && seenStanding(state, ctx, id) !== null ? (id as never) : null;

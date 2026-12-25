@@ -98,8 +98,8 @@ export type Drawing = { readonly for: DrawnFor; readonly by: string; readonly at
 
 /** Each drawing of the dated facts of a document that the call may see, in the order drawn: one for a finding or a
  *  request it sees; one for a proposal taken up where that answers no request, or one the call sees, or the caller is
- *  who took it up, to whom the request was told with it; and one for a member who only asked, to that member alone. Who drew a date and when are part of what it was drawn for:
- *  they tell that somebody was looking. */
+ *  who took it up, to whom the request was told with it; and one for a member who only asked, to that member alone. Who
+ *  drew a date and when are part of what it was drawn for: they tell that somebody was looking. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export function drawingsSeen(
@@ -224,10 +224,12 @@ export async function askForDateRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const at = passage(args.value.passage);
   if (at === null) return refuse("arguments_malformed");
+  const { document } = at;
+  if (!state.captured(ctx, document)) return refuse("passage_unknown");
   const judged = await mayCite(state, ctx, [at]);
   if (!judged.ok) return judged;
-  const { document } = at;
-  if (!state.sees(ctx, document)) return refuse("passage_unknown");
+  // The document may have gone while its passage was read.
+  if (!state.captured(ctx, document)) return refuse("passage_unknown");
   const read = givenFact(state, ctx, document, args.value, false);
   if (typeof read === "string") return refuse(read);
   return inTransaction(state, ctx, (tx) => {

@@ -32,7 +32,7 @@ function foundAt(
   directness: string,
 ): Found | AttestationRefused {
   if (directness !== "direct" && directness !== "reported") return "arguments_malformed";
-  if (!state.sees(ctx, at.document)) return "passage_unknown";
+  if (!state.captured(ctx, at.document)) return "passage_unknown";
   if (typeof date !== "string") {
     const read = givenFact(state, ctx, at.document, date, false);
     if (typeof read === "string") return read;
@@ -76,6 +76,7 @@ export async function holdEventFoundRun(
   const { date, directness } = args.value;
   const at = passage(args.value.passage);
   if (at === null) return refuse("arguments_malformed");
+  if (!state.captured(ctx, at.document)) return refuse("passage_unknown");
   const cited = await mayCite(state, ctx, [at, isObject(date) ? passage(date.passage) : null]);
   if (!cited.ok) return cited;
   const event = judgeEvent(state, ctx, args.value, () => foundAt(state, ctx, at, date, directness));

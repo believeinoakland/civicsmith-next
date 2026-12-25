@@ -9,6 +9,7 @@ import {
   holdEvent,
   holdEventFound,
   markDatedFactsStale,
+  proposeToTime,
   readEvent,
   recordDatedFacts,
 } from "../../contract.ts";
@@ -66,6 +67,24 @@ export const Cases = casesObject({
     refusedWith(await act(w, askForDate, { ...asRead(doc), passage: null }), "arguments_malformed");
     refusedWith(await act(w, askForDate, { ...asRead(doc), grade: "A" }), "arguments_malformed");
     assert.deepEqual(await factsOf(w, doc), []);
+  },
+
+  // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+  // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
+  "a date and an event are found, and proposed, only in a captured document, never in a finding or an event": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const cited = finding(w, [document(w)]);
+    const doc = document(w);
+    const event = await wrote(w, holdEventFound, found(doc, asRead(doc)));
+    for (const id of [cited, event.id]) {
+      const { method: _, ...proposed } = asRead(id);
+      refusedWith(await act(w, askForDate, asRead(id)), "passage_unknown");
+      refusedWith(await act(w, holdEventFound, found(id, asRead(id))), "passage_unknown");
+      const proposal = { request: null, proposal: { datedFact: proposed } };
+      refusedWith(await act(w, proposeToTime, proposal, w.ctx.assistant), "passage_unknown");
+    }
   },
 
   // canon:ez06sk — Dated fact
