@@ -3,14 +3,17 @@ import assert from "node:assert/strict";
 import { contentAddress } from "@civicsmith/found-passages";
 import { openToTeam } from "@civicsmith/intake-withholding";
 import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import type { RefusalFact } from "@civicsmith/kernel-ops";
 import { readPassage } from "@civicsmith/kernel-passages";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  carry,
   cite,
   contentNamed,
   contentOfDocument,
   KEPT_WORDS_MAX,
   markCitable,
+  markPhoto,
   proposeCitable,
   readContent,
   recordObservation,
@@ -18,6 +21,7 @@ import {
   survivesIn,
   translateContent,
   typePart,
+  withdrawMark,
 } from "../../contract.ts";
 import { docx, pdf, SCAN, tracked, workbook } from "./made.ts";
 import { bytesOf, fakeOcr, id, TIPS, value, type World, world } from "./support.ts";
@@ -118,7 +122,18 @@ export const Cases = casesObject({
       const refused = async (place: JsonValue, quote: string | null = null) =>
         w.refused("ann", markCitable, { document, place, quote });
       assert.equal(await refused({ kind: "nowhere", ref: "x" }), "place_malformed");
-      assert.equal(await refused({ ...PARA(0), ref: "x".repeat(20_000) }), "place_malformed");
+      const facts = async (place: JsonValue) => {
+        const answer = await w.ask("ann", markCitable, { document, place, quote: null });
+        assert.equal(!answer.ok && answer.code, "place_malformed");
+        return !answer.ok && answer.facts;
+      };
+      assert.deepEqual(await facts(PARA(-1)), [
+        { name: "field", value: "para" },
+        { name: "reason", code: "not_whole", owner: "@civicsmith/found-passages" },
+      ]);
+      const [size, bound] = (await facts({ ...PARA(0), ref: "x".repeat(20_000) })) as readonly RefusalFact[];
+      assert.deepEqual([size?.name, bound?.name], ["size", "bound"]);
+      assert.ok(Number(size?.value) > Number(bound?.value));
       const outside = await w.ask("ann", markCitable, { document, place: PARA(9), quote: null });
       assert.deepEqual(outside, {
         ok: false,
@@ -371,5 +386,25 @@ export const Cases = casesObject({
     const again = startContent(w.start);
     assert.deepEqual(!again.ok && [again.code, again.package], ["registration_refused", "@civicsmith/kernel-record"]);
     assert.ok(!again.ok && again.packageCode !== undefined);
+    const { scheduler, ...inPart } = w.start;
+    const part = startContent(inPart);
+    assert.equal(!part.ok && part.code, "copies_given_in_part");
+  },
+  "without what makes copies a passage is cited as ever, and an item of a copy throws before it writes": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env, { copies: false });
+    const document = await w.read(TWO);
+    const { address } = await mark(w, document);
+    const { text } = await w.done("ann", readContent, { document, address });
+    assert.equal(text.words, "The council met on Tuesday.");
+    const ann = await w.as("ann");
+    await assert.rejects(
+      carry(w.contents, ann, [id(document)], () => []),
+      TypeError,
+    );
+    await assert.rejects(w.ask("ann", markPhoto, { document, areas: [] }), TypeError);
+    await assert.rejects(w.ask("ann", withdrawMark, { mark: "mark-none", reason: "Not a plate" }), TypeError);
   },
 });

@@ -202,6 +202,55 @@ export const Cases = casesObject({
       assert.deepEqual(await text(), held);
     },
 
+  // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
+  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  "a page that ends the PDF worker costs no other its text, and an outage settles no page and costs no text held":
+    async (state, env) => {
+      let isDown = false;
+      const worker = {
+        readText: async ({ from, count }: { readonly from: number; readonly count: number }) =>
+          isDown || (from <= 1 && from + count > 1)
+            ? { ok: false, code: "worker-unreachable", status: 503 }
+            : {
+                ok: true,
+                build: "2",
+                pageCount: 3,
+                from,
+                pages: Array.from({ length: count }, (_, at) => ({
+                  page: from + at,
+                  text: "Minutes\nof the council meeting held today",
+                  unread: null,
+                  undetermined: 0,
+                })),
+                cutShort: false,
+              },
+        version: async () =>
+          isDown
+            ? { ok: false, code: "worker-unreachable", status: 503 }
+            : { ok: true, worker: "pdf-worker", build: "2" },
+      } as unknown as PdfWorker;
+      const w = await world(state, env, { pdf: worker });
+      const unread = async (document: string) =>
+        (await w.done("ann", unreadOf, { document, ...page })).items.map(
+          (one) => one.of === "page" && [one.page, one.why, one.owed],
+        );
+      const document = await w.read(pdf([{ untold: 30 }, { untold: 30 }, { untold: 30 }]));
+      for (let n = 0; n < 15; n += 1) await w.pass(HOUR);
+      assert.deepEqual(await unread(document), [[1, "reader-ended", false]]);
+      const text = async () =>
+        (await w.done("ann", pagesOf, { document, ...page })).items.map(({ textSha256 }) => textSha256);
+      const held = await text();
+      isDown = true;
+      const documents = [{ document, what: { again: "whole" } as const }];
+      const { seen } = await w.done("ann", rereadCost, { documents });
+      await w.done("ann", readAgain, { documents, seen, reason: "once more" });
+      const other = await w.read(pdf([{ untold: 40 }]));
+      for (let n = 0; n < 4; n += 1) await w.pass(HOUR);
+      assert.equal((await w.shown(document)).again, null);
+      assert.deepEqual(await text(), held);
+      assert.deepEqual(await unread(other), [[0, "pdf-worker-failed", true]]);
+    },
+
   // canon:arfq6z — What each level's looks record
   "a file that holds no text was read, and says it holds none; the log tells the four apart": async (state, env) => {
     const w = await world(state, env);

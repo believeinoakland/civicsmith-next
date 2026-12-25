@@ -306,7 +306,8 @@ export declare const textsHeld: (
 
 /** Why something of a document that was read is not in its text, or is there in part: a page, with the ladder's code,
  *  its worker's own code for a refusal, and whether a later reading may read it (`owed`): a page that the file's
- *  storage did not give is owed (`file-unavailable`), and so is one of whose words only some have landed
+ *  storage did not give is owed (`file-unavailable`), as is one that the PDF worker was needed for and failed on
+ *  (`pdf-worker-failed`), what text it has standing meanwhile; and so is one of whose words only some have landed
  *  (`reader-ended`, with no code of a refusal), also while the reading goes on, to the OCR worker or a model where
  *  either read it, and to a reading of the whole document where it is the file's own text; a page read in part, with
  *  how many of its pictures stand unread, whether its pictures could not be listed, so that nobody can tell whether it

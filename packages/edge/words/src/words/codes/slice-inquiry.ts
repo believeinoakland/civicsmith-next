@@ -43,6 +43,7 @@ export const inquiry = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()
   {
     out_of_use: "Its document is being held back.",
     read_again: "Its document has been read again.",
+    text_cleared: "Its document's text can't be read any more.",
     account_withdrawn: "The member took back their account.",
     gone: "It is gone.",
     set_aside: "It was set aside.",

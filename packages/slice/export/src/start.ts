@@ -1,5 +1,7 @@
-// Starting export: its ops provided, its handle made, and what ended exports were worked from cleared.
+// Starting export: its ops provided, its producers of items registered, its handle made, and what ended exports were
+// worked from cleared.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import {
   type AuthoredNature,
   type CallContext,
@@ -30,9 +32,10 @@ import {
   takeRendering,
 } from "./declare.ts";
 import { exportFilesRun, takeFileRun } from "./files.ts";
+import { producersOf } from "./items.ts";
 import { beginExportRun, exportLogRun, exportNoticesRun, leftOutNoticesRun } from "./log.ts";
 import { completeExportRun, exportProgressRun, makeManifestRun, manifestPartRun } from "./manifest.ts";
-import { accept } from "./outcome.ts";
+import { accept, must } from "./outcome.ts";
 import { takeRenderingRun } from "./render.ts";
 import { sweep } from "./run.ts";
 import { ExportState } from "./state.ts";
@@ -80,6 +83,7 @@ export function startExport(start: ExportStart): Outcome<Exporting, OpNotOwned |
     if (provided.code === "standing_check_mismatch") throw new TypeError("export: an op was given a standing check");
     return { ok: false, code: provided.code };
   }
+  for (const one of producersOf(state)) must(registerItemProducer(start.items, one), `the producer ${one.name}`);
   state.write(null, (_tx, query) => {
     sweep(state, query);
     return accept(true);

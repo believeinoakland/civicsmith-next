@@ -26,7 +26,7 @@ import {
   readQuestion,
   restingReader,
 } from "@civicsmith/slice-question-reading";
-import { acquiringOf, interpretingOf } from "./intake-acquisition.ts";
+import { interpretingOf, textKeepingOf } from "./intake-acquisition.ts";
 import { capturingOf, reviewingOf, withholdingOf } from "./intake-capture.ts";
 import { sourcesOf } from "./intake-sources.ts";
 import { credentialsOf } from "./kernel-credentials.ts";
@@ -55,7 +55,8 @@ export const inquiriesOf = starter("slice-inquiry", (w) => {
       contents: contentsOf(w),
       capturing: capturingOf(w),
       reviewing: reviewingOf(w),
-      acquiring: acquiringOf(w),
+      text: textKeepingOf(w),
+      interpreting: interpretingOf(w),
       sources: sourcesOf(w),
       bias: biasOf(w),
       publication: publicationOf(w),
