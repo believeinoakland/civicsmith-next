@@ -4,12 +4,15 @@
 // every refusal is a returned code.
 
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
+import { compareRows as compareRowsImpl } from "./src/compare.ts";
+import { ROW_CHARS_MAX as ROW_CHARS_MAX_IMPL } from "./src/limits.ts";
+import { openRows as openRowsImpl } from "./src/open.ts";
 
 // ---- reading rows ----
 
 /** The longest row read, in characters. A text of rows itself may be of any size. */
 // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
-export declare const ROW_CHARS_MAX: 8_000_000;
+export const ROW_CHARS_MAX: 8_000_000 = ROW_CHARS_MAX_IMPL;
 
 /** A text as it is read: `read` opens it from its start, in pieces of any length, each time it is called, since it may
  *  be read more than once. Where it throws, so does the function it was given to. */
@@ -51,7 +54,7 @@ export type RowsOpened = RowsGiven & { readonly ok: true; readonly form: RowForm
  *  is written and its rows, read one at a time however long it is, from the list whose records have that field; or that
  *  it holds none. In a text of lines nothing but its words tells a row, and each has its words as its key. */
 // canon:f3zmz5 — Vintage, of a table
-export declare const openRows: (text: RowsText, key: string | null) => Promise<RowsOpened | NoRows>;
+export const openRows: (text: RowsText, key: string | null) => Promise<RowsOpened | NoRows> = openRowsImpl;
 
 // ---- comparing two versions ----
 
@@ -114,9 +117,9 @@ export type RowsCompared = {
 // canon:v4vvtc — What is followed, and how each is read
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:k96jgc — Following watches and captures, and never says what a change means
-export declare const compareRows: (
+export const compareRows: (
   before: RowsGiven,
   after: RowsGiven,
   shelf: RowShelf,
   page: { readonly after: string | null; readonly limit: number } | null,
-) => Promise<RowsCompared | RowOver | RowPlaceMalformed>;
+) => Promise<RowsCompared | RowOver | RowPlaceMalformed> = compareRowsImpl;

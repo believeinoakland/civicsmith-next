@@ -1521,6 +1521,19 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/found/row-changes:
+    dependencies:
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../jurisdictions
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/found/runtime-limits:
     devDependencies:
       '@types/node':

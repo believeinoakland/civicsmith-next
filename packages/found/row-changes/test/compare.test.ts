@@ -1,0 +1,167 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { compareRows, ROW_CHARS_MAX, type RowCounts, type RowsGiven } from "../contract.ts";
+import { compared, opened, shelfOf } from "./given.ts";
+
+const counted = (some: Partial<RowCounts>): RowCounts => ({
+  added: 0,
+  removed: 0,
+  changed: 0,
+  undetermined: 0,
+  ...some,
+});
+const ofRows = (rows: readonly (readonly [string | null, string])[]): RowsGiven => ({
+  rows: async function* () {
+    for (const [key, value] of rows) yield { key, fields: [{ field: "v", value }] };
+  },
+});
+
+const CSV = "id,name,fee\n1,Oak,5\n2,Elm,6\n3,Fir,7\n";
+
+/** Two versions, and how many of their rows are told as what. */
+const PAIRS: readonly (readonly [string, string, string, Partial<RowCounts>])[] = [
+  ["rows in another order", CSV, "id,name,fee\n3,Fir,7\n1,Oak,5\n2,Elm,6\n", {}],
+  ["a column moved", CSV, "fee,id,name\n5,1,Oak\n6,2,Elm\n7,3,Fir\n", {}],
+  ["a column renamed", CSV, CSV.replace("fee", "cost"), { changed: 3 }],
+  ["the key's column renamed", CSV, CSV.replace("id", "ID"), { undetermined: 6 }],
+  ["an emptied list", CSV, "id,name,fee\n", { undetermined: 3 }],
+  ["a list that was empty", '{"rows":[]}', '{"rows":[{"id":1},{"id":2}]}', { undetermined: 2 }],
+  ["two empty lists", '{"at":1,"rows":[]}', '{"at":2,"rows":[]}', {}],
+  ["an outage in the rows' place", '[{"id":1},{"id":2}]', '{"error":"down"}', { undetermined: 3 }],
+  ["an outage of plain words", CSV, "Down for maintenance.\nTry again.\n", { undetermined: 5 }],
+  [
+    "a key on several rows",
+    '[{"id":1,"a":1},{"id":2}]',
+    '[{"id":1,"a":1},{"id":1,"a":2},{"id":2}]',
+    { undetermined: 1 },
+  ],
+  ["a key on several rows of both, alike", '[{"id":1},{"id":1},{"id":2}]', '[{"id":2},{"id":1},{"id":1}]', {}],
+  ["a row without a key", '[{"id":1},{"a":1}]', '[{"id":1},{"a":2}]', { undetermined: 2 }],
+  [
+    "a number beyond what is counted exactly",
+    '[{"id":1,"a":9007199254740992}]',
+    '[{"id":1,"a":9007199254740993}]',
+    { changed: 1 },
+  ],
+  [
+    "a key as long",
+    '[{"id":90071992547409921},{"id":1}]',
+    '[{"id":90071992547409922},{"id":1}]',
+    { added: 1, removed: 1 },
+  ],
+  ["more names than cells", "id,a,b,c\n1,x\n2,y\n3,z,,w\n", "id,a,b,c\n1,x\n2,y,,\n3,z\n", { changed: 1 }],
+];
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:v4vvtc — What is followed, and how each is read
+for (const [name, before, after, some] of PAIRS)
+  test(`two versions compared: ${name}`, async () => {
+    const { counts, rows } = await compared(await opened(before, "id"), await opened(after, "id"));
+    assert.deepEqual(counts, counted(some));
+    const became = (one: string) => rows.filter((row) => row.became === one).length;
+    assert.deepEqual(
+      {
+        added: became("added"),
+        removed: became("removed"),
+        changed: became("changed"),
+        undetermined: became("undetermined"),
+      },
+      counts,
+    );
+  });
+
+test("each row is told by its key, field by field, in the order of the later version, those gone last", async () => {
+  const before = '[{"id":1,"a":"x","b":[1,2]},{"id":2,"a":"y"},{"id":3,"a":"z","c":null},{"id":5},{"id":5,"a":1}]';
+  const after = '[{"id":4,"a":"n"},{"id":5},{"id":3,"a":"z"},{"a":"none"},{"id":1,"b":[1,3],"d":true,"a":"x"}]';
+  const { rows } = await compared(await opened(before, "id"), await opened(after, "id"));
+  const alone = (was: unknown, now: unknown) => ({ was, now });
+  assert.deepEqual(rows, [
+    {
+      key: "4",
+      became: "added",
+      why: null,
+      fields: [
+        { field: "id", ...alone(null, 4) },
+        { field: "a", ...alone(null, "n") },
+      ],
+    },
+    { key: null, became: "undetermined", why: "key_missing", fields: [{ field: "a", ...alone(null, "none") }] },
+    {
+      key: "1",
+      became: "changed",
+      why: null,
+      fields: [
+        { field: "b", ...alone([1, 2], [1, 3]) },
+        { field: "d", ...alone(null, true) },
+      ],
+    },
+    {
+      key: "2",
+      became: "removed",
+      why: null,
+      fields: [
+        { field: "id", ...alone(2, null) },
+        { field: "a", ...alone("y", null) },
+      ],
+    },
+    {
+      key: "5",
+      became: "undetermined",
+      why: "key_repeated",
+      fields: [
+        { field: "id", ...alone(5, null) },
+        { field: "a", ...alone(1, null) },
+      ],
+    },
+  ]);
+});
+
+test("a place is good for the two versions that answered it, and no other", async () => {
+  const one = ofRows([
+    ["a", "1"],
+    ["b", "1"],
+  ]);
+  const two = ofRows([
+    ["a", "2"],
+    ["b", "2"],
+  ]);
+  const first = await compareRows(one, two, shelfOf(), { after: null, limit: 1 });
+  assert.ok(first.ok && first.next !== null);
+  const refused = { ok: false, code: "row_place_malformed" };
+  assert.deepEqual(await compareRows(two, one, shelfOf(), { after: first.next, limit: 1 }), refused);
+  assert.deepEqual(await compareRows(one, two, shelfOf(), { after: "0", limit: 1 }), refused);
+});
+
+test("a row over the bound ends a comparison", async () => {
+  const over = { ok: false, code: "over_limit", size: ROW_CHARS_MAX + 1, bound: ROW_CHARS_MAX } as const;
+  const cut: RowsGiven = {
+    rows: async function* () {
+      yield { key: "a", fields: [] };
+      yield over;
+    },
+  };
+  assert.deepEqual(await compareRows(ofRows([["a", "1"]]), cut, shelfOf(), null), over);
+});
+
+test("a long comparison is put on the shelf and comes to the same; a short one writes nothing", async () => {
+  const many = 350_000;
+  const long = (later: boolean): RowsGiven => ({
+    rows: async function* () {
+      for (let at = later ? 2 : 0; at < many + (later ? 1 : 0); at++)
+        yield { key: `k${at}`, fields: [{ field: "v", value: later && at % 100_000 === 7 ? "other" : at }] };
+    },
+  });
+  const shelf = shelfOf();
+  const page = await compareRows(long(false), long(true), shelf, { after: null, limit: 100 });
+  assert.ok(page.ok);
+  assert.ok(shelf.parts.size > 0);
+  assert.deepEqual(page.counts, counted({ added: 1, removed: 2, changed: 4 }));
+  assert.equal(page.next, null);
+  assert.deepEqual(
+    page.rows.map(({ key }) => key),
+    [...Array.from({ length: 4 }, (_, one) => `k${one * 100_000 + 7}`), `k${many}`, "k0", "k1"],
+  );
+  const short = shelfOf();
+  await compareRows(ofRows([["a", "1"]]), ofRows([["a", "2"]]), short, null);
+  assert.equal(short.parts.size, 0);
+});
