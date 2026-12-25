@@ -155,7 +155,7 @@ type Owned = Pick<
     readonly normRelationsOf: typeof norms.relationsOf;
   } & Pick<
     typeof obligations,
-    "arisingIn" | "declareObligation" | "namesOfObligations" | "occurrencesOf" | "readObligation"
+    "arisingIn" | "declareObligation" | "namesOfObligations" | "occurrencesOf" | "readObligation" | "reviseObligation"
   > &
   Pick<typeof traverse, "explore"> &
   Pick<typeof capture, "heldAt" | "heldDocument"> &
@@ -273,6 +273,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   resolutionsFor: opRef("resolutions_for"),
   resolve: opRef("resolve_references"),
   responseStatuses: opRef("response_statuses"),
+  reviseObligation: opRef("revise_obligation"),
   samePersonCandidates: opRef("same_person_candidates"),
   search: opRef("search"),
   sequence: opRef("event_sequence"),

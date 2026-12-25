@@ -171,7 +171,7 @@ export const lookForSource = (words: string): Ask<SearchAnswer> =>
     limit: OFFERED,
   });
 
-const sourceShown = ({ passage, document, excerpt }: Source): View =>
+export const sourceShown = ({ passage, document, excerpt }: Source): View =>
   together(
     excerpt === null ? null : layout("passage", foundIn(excerpt.text, excerpt.matches)),
     inLine(

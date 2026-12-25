@@ -11,6 +11,7 @@ import type { Obligation, Occurrence, Occurrences } from "@civicsmith/substrate-
 import type { Event } from "@civicsmith/substrate-time";
 import {
   type Ask,
+  act,
   type Choice,
   called,
   facts,
@@ -48,6 +49,7 @@ import { askPlaces, type PlacesRead } from "./from-places.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
+  askWordsOf,
   atTimes,
   type Bundle,
   bundled,
@@ -68,16 +70,28 @@ import {
   timelineOf,
   UNTOLD,
   utcDay,
+  type Words,
+  wordsSaid,
 } from "./parts.ts";
 import { whenIt } from "./person-events.ts";
-import { askStatuses, type StatusesRead, statusSaid } from "./response-statuses.ts";
+import {
+  askStatuses,
+  NONE_QUOTED,
+  type Quoting,
+  quotedOf,
+  quoting,
+  type StatusesRead,
+  statusSaid,
+} from "./response-statuses.ts";
 
 /** Whose a day is that a document states: the law's or an order's, the body's own, a report's or a contract's. */
 type Stated = "law" | "body" | "report" | "contract";
 /** What may set the date, as the member chooses it: more than the four basis kinds, since a rule either is counted or
  *  names the day, and a commitment is told as whose it is. */
 type Sets = "rule" | Stated | "dependency" | "window";
-type Memory = {
+type Memory = Quoting & {
+  /** Whether the form for quoting what an office reported of the duty stands open. */
+  readonly isQuoting: boolean;
   readonly sets: Sets | "";
   /** The rule chosen, by its key. */
   readonly rule: string | null;
@@ -90,12 +104,14 @@ type Memory = {
   readonly source: Looking<Source>;
 };
 /** What was asked because of the duty: the times it falls due from now on; the rule or decision it rests on, or that states
- *  its day; whether the latter was in force on that day; and the words of what an office reported of it. */
+ *  its day; whether the latter was in force on that day; how the places word what an office reported of it, and the
+ *  office's own words. */
 type DutyAsked =
   | { readonly ahead: Occurrences }
   | { readonly norm: NormRead }
   | { readonly inForce: InForceAnswer }
-  | { readonly statuses: StatusesRead };
+  | { readonly statuses: StatusesRead }
+  | { readonly words: Words };
 type Reads = PlacesRead & {
   readonly duty?: Named<Obligation>;
   readonly beside?: Bundle<Obligation, Readonly<Record<string, DutyAsked>>>;
@@ -106,6 +122,9 @@ type Reads = PlacesRead & {
   readonly rules?: RulesRead;
   readonly facts: FactsRead;
   readonly source?: SearchAnswer;
+  /** What is read for quoting an office's answer. */
+  readonly statuses?: StatusesRead;
+  readonly reported?: SearchAnswer;
 };
 type DueView = ScreenView<Reads, Memory>;
 
@@ -124,6 +143,8 @@ const standing = ({ state: at, reason }: Occurrence): View =>
 // ---- a duty ----
 
 const [AHEAD, NORM, DAY_LAW, DAY_LAW_HELD, STATUSES] = ["ahead", "norm", "day-law", "day-law-held", "statuses"];
+/** The words of an answer that was quoted, by its place among them. */
+const answerKey = (nth: number): string => `answer ${nth}`;
 /** The law or order that states a duty's day, where it isn't the one the duty rests on. */
 const lawOfDay = ({ due }: Obligation["fields"]): string | null => ("norm" in due ? due.norm : null);
 /** The day that a duty states itself, where it is one day: a day that an event or a recurrence gives is each time's own. */
@@ -167,6 +188,13 @@ const askBeside = (obligation: string, now: () => number): Ask<NonNullable<Reads
         }),
       }),
       ...(reported.length > 0 && { [STATUSES]: taken(askStatuses(), (statuses): DutyAsked => ({ statuses })) }),
+      ...Object.fromEntries(
+        reported.flatMap(({ cites }, nth) =>
+          cites.extent.kind === "document"
+            ? []
+            : [[answerKey(nth), taken(askWordsOf(cites), (words): DutyAsked => ({ words }))]],
+        ),
+      ),
     };
   });
 /** The passages a duty's source, its stated date and what was reported of it are cited by. */
@@ -381,28 +409,83 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
   });
 }
 
-/** What an office reported of a duty, each as its places word it and with the passage that says so. */
+/** What an office reported of a duty, each as the places word it, with the office's own words and where they stand; and
+ *  quoting an answer, which often comes after the duty is held. */
+// canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates
 // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
 function reportedOf(view: DueView, { given, names }: Named<Obligation>): ViewPart {
-  const { reported } = given.fields;
-  if (reported.length === 0) return null;
+  const { memory, remember } = view;
+  const { reported, source } = given.fields;
+  const mayQuote = given.withdrawn === null && (source.kind === "court" || source.kind === "recommendation");
+  if (reported.length === 0 && !mayQuote) return null;
   const asked = besideOf(view, STATUSES);
   const statuses: Reading<StatusesRead> | undefined =
     asked?.is !== "read" ? asked : "statuses" in asked.value ? { ...asked, value: asked.value.statuses } : undefined;
+  const wordsOf = (nth: number): Reading<Words> | undefined => {
+    const words = besideOf(view, answerKey(nth));
+    return words?.is !== "read" ? words : "words" in words.value ? { ...words, value: words.value.words } : undefined;
+  };
   return section(
-    "screen.due-date.reported",
-    layout(
-      "sheet",
-      ...reported.map(({ status, cites }, nth) =>
-        row({
-          key: `reported ${nth}`,
-          mark: withIcon("document"),
-          words: strong(statusSaid(status, statuses)),
-          beneath: passageNamed(names, cites),
-        }),
-      ),
+    "screen.subject.reported",
+    together(
+      reported.length === 0
+        ? note("screen.due-date.reported-none")
+        : layout(
+            "sheet",
+            ...reported.map(({ status, cites }, nth) =>
+              row({
+                key: `reported ${nth}`,
+                mark: withIcon("document"),
+                words: strong(statusSaid(status, statuses)),
+                beneath: passageNamed(names, cites),
+                says: wordsSaid(cites, wordsOf(nth)),
+              }),
+            ),
+          ),
+      !mayQuote
+        ? null
+        : layout(
+            "acts",
+            press({
+              key: "open-quoting",
+              label: memory.isQuoting ? "screen.timeline.close-form" : "screen.due-date.quote",
+              means: memory.isQuoting ? "screen.timeline.closes-form" : "screen.timeline.opens-form",
+              does: () => remember({ ...NONE_QUOTED, isQuoting: !memory.isQuoting }),
+            }),
+          ),
+      mayQuote && memory.isQuoting ? aQuote(view, given) : null,
     ),
     { means: "screen.due-date.reported-means" },
+  );
+}
+/** Quoting an answer of an office to a duty that is held already, beside those quoted before. */
+function aQuote(view: DueView, { id: obligation, fields }: Obligation): View {
+  const { memory, remember, readings, now } = view;
+  const statuses = atTimes(readings.statuses);
+  return form(
+    quoting(view, { statuses, found: atTimes(readings.reported), memory, change: remember }),
+    layout(
+      "acts",
+      act(OPS.reviseObligation, {
+        key: "quote",
+        label: "screen.due-date.do-quote",
+        tone: "primary",
+        args: ({ reason }) => {
+          const more = quotedOf(memory, statuses);
+          if ("missing" in more) return more;
+          if (more.length === 0) return { missing: "screen.due-date.quote-needed" };
+          return { obligation, changes: { reported: [...fields.reported, ...more] }, reason };
+        },
+        // The act takes the whole list, so one that another member quoted since the page was read is kept.
+        first: async (args, _, send) => {
+          const more = quotedOf(memory, statuses);
+          if ("missing" in more) return more;
+          const held = await send(OPS.readObligation, { obligation, at: utcDay(now()) });
+          return { ...args, changes: { reported: [...held.fields.reported, ...more] } };
+        },
+        then: () => remember({ ...NONE_QUOTED, isQuoting: false }),
+      }),
+    ),
   );
 }
 
@@ -573,8 +656,17 @@ export const dueDate: Screen<Reads, Memory> = {
   title: "screen.due-date.title",
   place: "queue",
   opens: ["obligation"],
-  memory: { sets: "", rule: null, asked: null, cited: null, missing: null, source: NOWHERE },
-  asks: ({ subject }, { sets, asked, source }, _me, _beside, now) => ({
+  memory: {
+    ...NONE_QUOTED,
+    isQuoting: false,
+    sets: "",
+    rule: null,
+    asked: null,
+    cited: null,
+    missing: null,
+    source: NOWHERE,
+  },
+  asks: ({ subject }, { sets, asked, source, isQuoting, reported }, _me, _beside, now) => ({
     ...(subject !== null &&
       !isEvent(subject) && {
         duty: askDuty(subject, now),
@@ -582,7 +674,10 @@ export const dueDate: Screen<Reads, Memory> = {
         occurrences: look(OPS.occurrencesOf, { obligation: subject, asOf: thisMinute(now), from: null, to: null }),
       }),
     ...(subject !== null && isEvent(subject) && { event: look(OPS.readEvent, { event: subject }) }),
-    ...(sets === "rule" && { rules: askRules(), places: askPlaces() }),
+    ...(sets === "rule" && { rules: askRules() }),
+    ...((sets === "rule" || isQuoting) && { places: askPlaces() }),
+    ...(isQuoting && { statuses: askStatuses() }),
+    ...(isQuoting && reported.words !== "" && reported.chosen === null && { reported: lookForSource(reported.words) }),
     ...(asked !== null && { worked: look(OPS.proposeDeadline, { ask: asked }) }),
     ...(source.words !== "" && source.chosen === null && { source: lookForSource(source.words) }),
     facts: look(OPS.factsDue, { after: null, limit: FACTS }),

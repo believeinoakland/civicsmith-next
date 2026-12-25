@@ -54,13 +54,17 @@ function currency(basis: string, language: string): Phrase {
 }
 
 /** The mark that says how current a thing is, one for each place that gives it, by the place's name where there are
- *  several. */
+ *  several (`isNamed`): here, or in what stands beside it. */
 // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
-export const howCurrent = ({ readings, liking }: FromPlaces, bases: readonly PlaceBasis[]): View =>
+export const howCurrent = (
+  { readings, liking }: FromPlaces,
+  bases: readonly PlaceBasis[],
+  isNamed = bases.length > 1,
+): View =>
   together(
     ...bases.flatMap(({ profile, basis }, nth) => [
       nth === 0 ? null : dot,
-      bases.length === 1 ? null : together(placeNamed(atTimes(readings.places), profile), gapless),
+      isNamed ? together(placeNamed(atTimes(readings.places), profile), gapless) : null,
       tag("screen.subject.current", { means: currency(basis, liking.language) }),
     ]),
   );

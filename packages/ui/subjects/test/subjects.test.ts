@@ -79,6 +79,21 @@ function panels(view: unknown): readonly unknown[] {
   return Object.values(view).flatMap(panels);
 }
 
+/** What choosing in a field of a view does at once. */
+function choosing(view: unknown, name: string): (value: string) => void {
+  const found = (at: unknown): ((value: string) => void) | undefined => {
+    if (typeof at !== "object" || at === null) return undefined;
+    const { name: is, atOnce } = at as { name?: string; atOnce?: { choose: (value: string) => void } };
+    if (is === name && atOnce !== undefined) return atOnce.choose;
+    return Object.values(at)
+      .map(found)
+      .find((one) => one !== undefined);
+  };
+  const choose = found(view);
+  assert.ok(choose, name);
+  return choose;
+}
+
 /** What a button of a view does. */
 function pressed(view: unknown, key: string): (given: object) => void {
   const found = (at: unknown): { readonly does: (given: object) => void } | undefined => {
@@ -981,6 +996,9 @@ test("a day that a body states and the team's own are neither of them said to be
     adoption: { clause: "section 4" },
     withdrawn: null,
   };
+  const said = yes({
+    words: { items: [{ text: "The City will do so by June.", place: { kind: "pdf-page", ref: "page 9" } }] },
+  });
   const none = { occurrences: [], undated: [], unread: [] };
   const norm = yes({ norm: { norm: { citation: "Lease ordinance" } } });
   const ahead = yes({ ahead: { ...none, occurrences: [occurrence] } });
@@ -992,7 +1010,7 @@ test("a day that a body states and the team's own are neither of them said to be
       readings: {
         ...FACTS,
         duty: named(one),
-        beside: yes({ given: one, more: { ahead, norm, statuses, ...more } }),
+        beside: yes({ given: one, more: { ahead, norm, statuses, "answer 0": said, ...more } }),
         occurrences: yes(none),
       },
     });
@@ -1002,7 +1020,9 @@ test("a day that a body states and the team's own are neither of them said to be
   for (const part of ["Lease ordinance", "section 4", "City roster", "page 7"]) assert.ok(text.includes(part), part);
   assert.ok(held.includes("dimension.meaning") && held.includes("screen.subject.overdue-asks"));
   // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
-  assert.ok(text.includes(IMPLEMENTED.label) && text.includes("page 9") && !text.includes(IMPLEMENTED.status));
+  for (const part of [IMPLEMENTED.label, "page 9", "The City will do so by June."])
+    assert.ok(text.includes(part), part);
+  assert.ok(!text.includes(IMPLEMENTED.status));
   // canon:9080e6 — The member sees the due date's basis
   const byLaw = { basis: "rule", statedBy: "law", norm: "STD-7", date: null, cites: FROM };
   const lawful = shown(
@@ -1158,6 +1178,47 @@ test("the roles a party may take are those a line of it may carry", () => {
 });
 
 // canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates
+test("an answer that comes after a duty is held is quoted beside those quoted before, another member's among them", async () => {
+  const quote = (status: string) => ({ status, cites: FROM });
+  const duty = {
+    id: "DUT-1",
+    fields: {
+      obligor: "ENT-2",
+      performance: { act: "Answer the recommendation" },
+      source: { kind: "recommendation", cites: FROM, by: null },
+      reported: [quote("finding_agreed")],
+    },
+    withdrawn: null,
+  };
+  const { act } = drawn(dueDate, {
+    subject: "DUT-1",
+    memory: { isQuoting: true, status: "implemented", reported: CHOSEN },
+    readings: {
+      ...FACTS,
+      duty: named(duty),
+      beside: yes({ given: duty, more: {} }),
+      statuses: yes({ places: ["Port Ellery"], statuses: [IMPLEMENTED] }),
+    },
+  });
+  const options = act(OPS.reviseObligation) as unknown as {
+    args: (given: object) => object;
+    first: (args: object, given: object, send: () => Promise<object>) => Promise<object>;
+  };
+  const args = options.args({ ...typing(), reason: "The City answered." });
+  const [before, more] = [quote("finding_agreed"), { status: "implemented", cites: CHOSEN.chosen.passage }];
+  assert.deepEqual(args, {
+    obligation: "DUT-1",
+    changes: { reported: [before, more] },
+    reason: "The City answered.",
+  });
+  const now = { fields: { ...duty.fields, reported: [before, quote("declined")] } };
+  assert.deepEqual(await options.first(args, typing(), async () => now), {
+    ...args,
+    changes: { reported: [before, quote("declined"), more] },
+  });
+});
+
+// canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates
 // canon:fgdedr — Only a rule may be called a deadline the law sets
 test("what an order or a report requires is held of whoever it names, by its day, which the order sets as law and a report only recommends, with what the office reported", () => {
   const office = { words: "", chosen: { id: "ENT-2", label: "City Clerk", kind: "office" } };
@@ -1165,15 +1226,25 @@ test("what an order or a report requires is held of whoever it names, by its day
   const judged = yes({ given: page({ norm: "STD-1", form: "order", citation: "Order of October 2" }), more: {} });
   const answer = { ...CHOSEN.chosen, passage: { ...FROM, document: "INFO-2" } };
   const differed = { status: "in_hand", differs: true, meanings: [] };
-  const statuses = yes({ places: ["Port Ellery"], statuses: [IMPLEMENTED, differed] });
+  const agreed = {
+    status: "finding_agreed",
+    differs: false,
+    label: "Agrees with the finding",
+    givenBy: [
+      { citation: "Port Act § 2", appliesTo: null, bases: [PORT] },
+      { citation: "Penal Code § 933.05", appliesTo: null, bases: [OAKLAND] },
+    ],
+  };
+  const statuses = yes({ places: ["Oakland", "Port Ellery"], statuses: [IMPLEMENTED, agreed, differed] });
   const heldFrom = (from: string, status: string | null, reported: object) => {
     const typed = { "act-0": "Produce the 2024 rent schedules", [`clause-${from}-0`]: "paragraph 4" };
-    const { act } = matter(
+    const { act, view, remembered } = matter(
       registered,
       {
         form: "order",
         from,
         source: CHOSEN,
+        quoted: from === "court" ? [] : [{ status: "finding_agreed", source: CHOSEN.chosen }],
         status,
         reported,
         whom: { ...proceeding.memory.whom, obligor: office, maker: jury },
@@ -1181,6 +1252,10 @@ test("what an order or a report requires is held of whoever it names, by its day
       { zone: yes("America/Halifax"), judged, statuses },
     );
     const args = act(OPS.declareObligation)?.args;
+    // What an office answered to one document is no answer to another.
+    choosing(view, "from-0")(from === "court" ? "recommendation" : "court");
+    const { status: kept, reported: passage, quoted } = remembered[0] as Record<string, unknown>;
+    assert.deepEqual([kept, passage, quoted], [null, { words: "", chosen: null }, []]);
     // One chosen before the list's page was turned is no longer offered.
     if (from === "court")
       assert.deepEqual(args?.(typing(typed, { "order-0": "STD-2" })), { missing: "screen.proceeding.order-needed" });
@@ -1203,7 +1278,14 @@ test("what an order or a report requires is held of whoever it names, by its day
   assert.deepEqual(order.source, { kind: "court", norm: "STD-1", path: null });
   assert.deepEqual(order.due, { basis: "rule", statedBy: "law", norm: null, date: null, cites: FROM });
   const report = heldFrom("recommendation", "implemented", { words: "", chosen: answer });
-  assert.deepEqual(report.reported, [{ status: "implemented", cites: { ...FROM, document: "INFO-2" } }]);
+  // An office may answer a finding and a recommendation in one reply, and each answer is quoted.
+  assert.deepEqual(report.reported, [
+    { status: "finding_agreed", cites: FROM },
+    { status: "implemented", cites: { ...FROM, document: "INFO-2" } },
+  ]);
+  // Where places give one status under laws of their own, each law stands with its place's name.
+  const offered = matter(registered, { form: "order", from: "court" }, { judged, statuses, places: PLACES }).text;
+  for (const part of ["Oakland", "Port Ellery"]) assert.ok(offered.includes(part), part);
   assert.deepEqual(report.source, { kind: "recommendation", cites: FROM, by: "ENT-8" });
   assert.deepEqual(report.due, { basis: "commitment", statedBy: "report", date: null, cites: FROM });
 });
@@ -1718,10 +1800,10 @@ test("nothing is said to bind nobody that a body made, that a law takes in, or w
 test("the words of a rule that couldn't be read, or are only the beginning of its passage, are said to be so", () => {
   const read = (words: Reading<never>) =>
     rule({}, {}, {}, { words: yes({ given: {}, more: { "words 0": words } }) }).keys;
-  assert.ok(read(UNREAD).includes("screen.standard.words-unread"));
+  assert.ok(read(UNREAD).includes("screen.subject.words-unread"));
   const unit = (ref: string) => yes({ items: [{ text: "Repair within 24 hours.", place: { kind: "pdf-page", ref } }] });
-  assert.ok(!read(unit("page 1")).includes("screen.standard.words-begin"));
-  assert.ok(read(unit("page 1, first paragraph")).includes("screen.standard.words-begin"));
+  assert.ok(!read(unit("page 1")).includes("screen.subject.words-begin"));
+  assert.ok(read(unit("page 1, first paragraph")).includes("screen.subject.words-begin"));
 });
 
 // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
