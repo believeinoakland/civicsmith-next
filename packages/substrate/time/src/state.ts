@@ -5,7 +5,7 @@ import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { DimensionHold, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
+import { heldAndVisible, type RecordHold, readBundle } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import {
   type Clock,
@@ -113,6 +113,14 @@ export class TimeState {
   /** Whether the record holds the id (a document's bundle, or a row) and the call may see it. */
   sees(ctx: CallContext, id: string): boolean {
     return heldAndVisible(this.record, ctx, id as Id<string>).ok;
+  }
+
+  /** Whether the id is a captured document the call may see: a bundle whose live version states a captured original,
+   *  which an event, a finding and a member's own words never do. */
+  // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+  captured(ctx: CallContext, id: string): boolean {
+    const held = readBundle(this.record, ctx, id as Id<string>);
+    return held.ok && held.value.capture !== null;
   }
 
   /** The present, to the millisecond. */

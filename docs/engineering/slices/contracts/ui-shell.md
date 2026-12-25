@@ -75,7 +75,7 @@ None changes what Bob approved in a way he would have to be asked about: each br
 | --- | --- |
 | `kernel/ops`, or the canon | `rzqj80` and an op named by a client in a browser |
 | Whoever builds the public frame's screens (`ui/entry`) | The short page that says what Civicsmith is (`vd97x0`), its `landmark` `about`; until then the credit is no link |
-| `app/plane` | Say whether this is a test Civicsmith. The items at `/api/items` have no user once `ui/feed` has its code. `ProgramCode` is held to `PlaneCode` by a type in `e2e/journeys` |
+| `app/plane` | Say whether this is a test Civicsmith. `ProgramCode` is held to `PlaneCode` by a type in `e2e/journeys` |
 | `kernel/authority` | A member's own settings; what an invitation is, before it is used |
 | `kernel/instance` | The court notice, the team's languages |
 | The owners of the 131 acts declared reasoned with no reason to give | Take one, or declare what the act is (survey, section 4, 2) |

@@ -344,6 +344,7 @@ export function document(w: FullWorld, bytes?: Uint8Array, cites: readonly strin
             bytes: bytes?.length ?? 1000,
           },
         ],
+        capture: "capture.bin",
         resolves: [],
       });
       if (!landed.ok) return { ok: false as const, code: landed.code as ForeignCode };

@@ -11,6 +11,7 @@ import {
   CONCERN,
   DATED_FACT,
   DRAWN_FOR,
+  EARNED,
   EVENT,
   PARTICIPANT,
   PROPOSAL,
@@ -25,6 +26,7 @@ export const TIME_READINGS: OwnerReadings = Object.freeze({
   owner: PACKAGE_NAME,
   tables: Object.freeze({
     [DATED_FACT.name]: SAYS_NOTHING,
+    [EARNED.name]: SAYS_NOTHING,
     [DRAWN_FOR.name]: SAYS_NOTHING,
     [STALE.name]: SAYS_NOTHING,
     [EVENT.name]: SAYS_NOTHING,

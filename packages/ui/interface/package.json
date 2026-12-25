@@ -16,6 +16,7 @@
     "@civicsmith/slice-public-read": "workspace:*",
     "@civicsmith/ui-document": "workspace:*",
     "@civicsmith/ui-entry": "workspace:*",
+    "@civicsmith/ui-feed": "workspace:*",
     "@civicsmith/ui-find": "workspace:*",
     "@civicsmith/ui-intake": "workspace:*",
     "@civicsmith/ui-published": "workspace:*",

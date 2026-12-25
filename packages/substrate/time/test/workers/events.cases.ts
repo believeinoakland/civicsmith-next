@@ -654,7 +654,9 @@ export const Cases = casesObject({
     );
   },
 
-  "attesting refuses an unknown event, a member's absence, an unseen passage and a hypothesis": async (s) => {
+  "attesting refuses an unknown event, a member's absence, a passage unseen or of an event, and a hypothesis": async (
+    s,
+  ) => {
     const w = await world(s);
     const held = await event(w);
     const hidden = document(w, true);
@@ -670,6 +672,10 @@ export const Cases = casesObject({
     const fact = await datedFact(w, hidden, "2026-12-01");
     refusedWith(
       await act(w, attest, { event: held.id, attestation: { datedFact: fact.id, passage: null } }, w.ctx.bo),
+      "passage_unknown",
+    );
+    refusedWith(
+      await act(w, attest, { event: held.id, attestation: { datedFact: fact.id, passage: onPage(held.id, 1) } }),
       "passage_unknown",
     );
     w.hypotheses.add(hidden);
