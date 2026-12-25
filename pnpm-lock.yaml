@@ -606,6 +606,9 @@ importers:
       '@civicsmith/found-images':
         specifier: workspace:*
         version: link:../../found/images
+      '@civicsmith/found-part-locks':
+        specifier: workspace:*
+        version: link:../../found/part-locks
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
@@ -1364,6 +1367,21 @@ importers:
 
   packages/found/jurisdictions:
     devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/found/part-locks:
+    devDependencies:
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
       '@types/node':
         specifier: ^22
         version: 22.20.8

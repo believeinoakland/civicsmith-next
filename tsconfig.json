@@ -11,6 +11,9 @@
       "path": "packages/found/signatures/test"
     },
     {
+      "path": "packages/found/part-locks/test"
+    },
+    {
       "path": "packages/found/civil-time/test"
     },
     {
