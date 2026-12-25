@@ -15,6 +15,7 @@ import type {
   Event,
   EventId,
   EventKind,
+  EventOff,
   EventStatus,
   Participant,
   ParticipantId,
@@ -508,6 +509,41 @@ function dayPutOffFrom(state: TimeState, ctx: CallContext, kept: string | null):
   return given === undefined ? null : (given.row ?? datedBy(state, given.by));
 }
 
+/** Every way a call may read whether an event was put off by a status that kept this, in the order in which they decide,
+ *  each with the attestations a call must see for it: as `dayPutOffFrom` reads the day for one call. Ways that say the
+ *  same whatever more is seen are one. */
+function waysPutOff(
+  state: TimeState,
+  kept: PutOff,
+  by: readonly AttestationId[],
+  judge: (from: DateTime | null) => boolean,
+): readonly Omit<EventOff, "open">[] {
+  const joined = (ways: readonly Omit<EventOff, "open">[], seen: readonly AttestationId[]) =>
+    ways.every(({ off }) => off === ways[0]?.off) ? [{ by: seen, off: ways[0]?.off === true }] : ways;
+  const ways = (
+    days: readonly DayGiven[],
+    after: readonly number[],
+    seen: readonly AttestationId[],
+  ): readonly Omit<EventOff, "open">[] => {
+    const given = (seenToo: readonly AttestationId[]) =>
+      joined(
+        [
+          ...days.map((day) => ({ by: [...seenToo, day.by], off: judge(day.row ?? datedBy(state, day.by)) })),
+          { by: seenToo, off: judge(null) },
+        ],
+        seenToo,
+      );
+    const before = after.flatMap((seq) => {
+      const said = kept.said[seq];
+      if (said === undefined) return [];
+      const seenToo = [...seen, said.by];
+      return said.days === null ? given(seenToo) : ways(said.days, said.after, seenToo);
+    });
+    return joined([...before, ...given(seen)], seen);
+  };
+  return ways(kept.days, kept.after, by);
+}
+
 /** Whether the event is put off with no new day known, by the status the call sees and the when it sees: `postponed`
  *  whatever day it holds, and `rescheduled` until it holds a day its dates settle to be another than the one it was put
  *  off from. A status says that there is a new day, and never which. */
@@ -740,6 +776,31 @@ export function statusSeen(
     statusBy: stated.by,
     putOff: isPutOff(status, () => dayPutOffFrom(state, ctx, stated.from), when),
   };
+}
+
+/** Whether an event gave no date, by each status the call may see and all that it may see it judged by, in the order in
+ *  which they decide, down to the first that every member may see. `open` is time's state narrowed to the team. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function offsSeen(state: TimeState, open: TimeState, ctx: CallContext, id: EventId): readonly EventOff[] {
+  const place = placeOf(state, ctx, id, true);
+  if (typeof place === "string") return [];
+  const { when } = place;
+  const offs: EventOff[] = [];
+  for (const { value, by, from } of statedSeen(state, ctx, id, "status")) {
+    const status = json<EventStatus>(value);
+    const ways =
+      status === "rescheduled"
+        ? waysPutOff(state, putOffOf(from), [by], (day) => isPutOff(status, () => day, when))
+        : [{ by: [by], off: status === "canceled" || status === "postponed" }];
+    for (const way of ways) {
+      if (!way.by.every((one) => attestationIdSeen(state, ctx, one))) continue;
+      const toAll = way.by.every((one) => attestationIdSeen(open, ctx, one));
+      offs.push({ ...way, open: toAll });
+      if (toAll) return offs;
+    }
+  }
+  return offs;
 }
 
 /** The event as the call may see it: `event_unknown` where it may see none of its attestations, and `when_stale`

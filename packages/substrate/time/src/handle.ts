@@ -10,6 +10,7 @@ import type {
   Event,
   EventId,
   EventKind,
+  EventOff,
   EventsConcerning,
   EventWindow,
   FollowReader,
@@ -29,8 +30,9 @@ import {
   eventsListedRun,
   PAGE_MAX,
 } from "./event-reads.ts";
-import { attestationIdSeen, eventView, hypothesisFence, standing } from "./events.ts";
+import { attestationIdSeen, eventView, hypothesisFence, offsSeen, standing } from "./events.ts";
 import { hopGrade } from "./neighbours.ts";
+import { OpenToTeam } from "./open-to-team.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type KindNames, TimeState } from "./state.ts";
 import { teamTimeOf } from "./team-time.ts";
@@ -130,6 +132,12 @@ export function eventListed(time: Time, ctx: CallContext, id: Id<string>): Event
   const event = standing(state, id);
   const view = event === null ? null : eventView(state, ctx, event, true);
   return typeof view === "string" ? null : view;
+}
+
+export function eventOffs(time: Time, ctx: CallContext, id: Id<string>): readonly EventOff[] {
+  const state = TimeState.of(time).serve();
+  const event = standing(state, id);
+  return event === null ? [] : offsSeen(state, new OpenToTeam(state), ctx, event);
 }
 
 export function attestationSeen(time: Time, ctx: CallContext, id: AttestationId): boolean {

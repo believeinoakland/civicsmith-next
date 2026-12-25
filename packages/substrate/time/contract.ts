@@ -104,6 +104,7 @@ import {
   eventIdsConcerning as eventIdsConcerningImpl,
   eventKinds as eventKindsImpl,
   eventListed as eventListedImpl,
+  eventOffs as eventOffsImpl,
   eventOf as eventOfImpl,
   eventsConcerning as eventsConcerningImpl,
   eventsListed as eventsListedImpl,
@@ -1211,6 +1212,25 @@ export const eventsListed: (
  *  see it, which are not told apart. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const eventListed: (time: Time, ctx: CallContext, id: Id<string>) => Event | null = eventListedImpl;
+
+/** One way to read whether an event gave no date (`dateGiven`), being canceled or put off: the attestations that whoever
+ *  reads it so sees (the one stating the status, and, of an event rescheduled, those by which the day it was put off from
+ *  is judged), whether every member may see all of them, and whether the event was then off. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export type EventOff = {
+  readonly by: readonly AttestationId[];
+  readonly open: boolean;
+  readonly off: boolean;
+};
+
+/** Takes the handle, the call's context and an event's id, and answers each way to read whether the event gives no date,
+ *  among what the call may see and by the when it reads, in the order in which they decide: for any reader who sees the
+ *  same when, the first way whose attestations they all see tells what they read of the event, and with none it was not
+ *  off. It ends with the first way that every member sees; none for an event the call may not see. For a package above
+ *  that keeps, for each reader, how an event stood when it read it, as `substrate/calendar`'s overdue scan does. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const eventOffs: (time: Time, ctx: CallContext, id: Id<string>) => readonly EventOff[] = eventOffsImpl;
 
 /** Takes the handle, the call's context and an attestation's id, and answers whether the call may see it, whichever
  *  event holds it now; one not held is not seen. */

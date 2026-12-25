@@ -18,7 +18,18 @@ import { eventListed, teamTime } from "@civicsmith/substrate-time";
 import type { Definition, OverdueDerivation, OverduePosition, OverdueRaised, ProgressionKey } from "../contract.ts";
 import { PRODUCED_BY, RAISED_ID } from "./declare.ts";
 import { zoneGoverned } from "./local-facts.ts";
-import { foundFor, holds, type Observed, observe, placedIn, sameWhen, type Told, toldOf, without } from "./observed.ts";
+import {
+  foundFor,
+  holds,
+  type Observed,
+  observe,
+  placedIn,
+  sameWhen,
+  type Told,
+  toldOf,
+  wasOff,
+  without,
+} from "./observed.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { definition, everyInstance, settledStages, standsAs } from "./progressions.ts";
 import { json, text } from "./shapes.ts";
@@ -76,7 +87,7 @@ type Finding = {
 function hold(state: CalendarState, tx: Transaction, day: string, finding: Finding): void {
   const { progression, entity, stage, observed } = finding;
   const id = must(allocateId(tx, RAISED_ID, state.year(), null), "a raised stage's id");
-  const first = observed.anchors.find((one) => !one.off);
+  const first = observed.anchors.find((one) => !wasOff(one, () => true));
   const overdue = first?.passed === true && observed.held.length === 0 && !observed.excused;
   const derivation = overdue
     ? { from: first.item, fromWhen: first.when, timing: observed.timing, due: first.due }

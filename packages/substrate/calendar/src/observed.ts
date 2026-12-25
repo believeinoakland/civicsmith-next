@@ -6,7 +6,15 @@ import { canonicalJson, type Id, instantAt, type JsonValue } from "@civicsmith/k
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { type AttestationId, attestationSeen, dateGiven, eventListed, type TeamTime } from "@civicsmith/substrate-time";
+import {
+  type AttestationId,
+  attestationSeen,
+  dateGiven,
+  type EventOff,
+  eventListed,
+  eventOffs,
+  type TeamTime,
+} from "@civicsmith/substrate-time";
 import type { Definition, OverdueDerivation, Stage, StageTiming } from "../contract.ts";
 import { plain } from "./dates.ts";
 import { basisUndetermined, excused, later, latestOf, stageDue, standsAs } from "./progressions.ts";
@@ -18,8 +26,8 @@ import { eventIdOf } from "./time.ts";
 type When = OverdueDerivation["fromWhen"];
 
 /** An event a stage may be timed from: the day it holds, by which attestation, and whether the whole team read that
- *  day; the day the stage is then due, `null` where that is not settled, and whether it has passed; and whether the
- *  event was off (canceled or put off), by which attestation, and whether it was so to the whole team. */
+ *  day; the day the stage is then due, `null` where that is not settled, and whether it has passed; and each way to read
+ *  whether the event was off (canceled or put off), in the order in which they decide (`eventOffs`). */
 type Anchor = {
   readonly item: Id<string>;
   readonly when: When;
@@ -27,10 +35,14 @@ type Anchor = {
   readonly whenOpen: boolean;
   readonly due: OverdueDerivation["due"] | null;
   readonly passed: boolean;
-  readonly by: AttestationId | null;
-  readonly off: boolean;
-  readonly offOpen: boolean;
+  readonly offs: readonly EventOff[];
 };
+
+/** Whether an event was off to whoever sees the attestations that `seen` tells: what every member saw then answers whatever
+ *  became of its documents since. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export const wasOff = ({ offs }: Pick<Anchor, "offs">, seen: (by: AttestationId) => boolean): boolean =>
+  offs.find(({ by, open }) => open || by.every(seen))?.off === true;
 
 /** What was found of a stage: its timing; what it may be timed from, in the order placed; what stands in it or after
  *  it, and whether the whole team saw that; whether an exception document excuses it; and whether a scan found it,
@@ -76,9 +88,7 @@ function anchorOf(
     whenOpen: open !== null && open.when !== null && sameWhen(open.when, event.when),
     due,
     passed,
-    by: event.statusBy,
-    off: dateGiven(event) === null,
-    offOpen: open !== null && (open.status === "canceled" || open.putOff),
+    offs: eventOffs(state.time, ctx, event.id),
   };
 }
 
@@ -142,7 +152,7 @@ function observedOf(row: Row): Observed {
   const anchor = { item: from, when: fromWhen, governing, whenOpen: false, due, passed: true };
   return {
     timing,
-    anchors: [{ ...anchor, by: null, off: false, offOpen: false }],
+    anchors: [{ ...anchor, offs: [] }],
     held: [],
     excused: false,
     scanned: true,
@@ -181,7 +191,7 @@ type Sight = {
 function readAs({ seen, item, day }: Sight, rows: readonly Found[]): Told {
   const stands = new Map<string, { readonly position: number; readonly from: Id<string>; readonly anchor: Anchor }>();
   const raised = new Set<number>();
-  const off = (one: Anchor) => (seen(one.by) ? one.off : one.offOpen);
+  const off = (one: Anchor) => wasOff(one, seen);
   for (const { position, observed } of rows) {
     const there = observed.anchors.flatMap((anchor) => {
       const as = item(anchor.item);
@@ -220,9 +230,9 @@ function readAs({ seen, item, day }: Sight, rows: readonly Found[]): Told {
   };
 }
 
-/** What a call is told of a stage by its rows. Where the call may not see the attestation a scan read an event's status
- *  or day by, what the whole team saw that day answers; so neither what is hidden from the call, nor a document purged
- *  since, changes what it is told. */
+/** What a call is told of a stage by its rows. An event was off as the first way to read it that the call sees tells,
+ *  and where the call may not see the attestation its day was read by, what the whole team saw that day answers; so
+ *  neither what is hidden from the call, nor a document purged since, changes what it is told. */
 export function toldOf(state: CalendarState, ctx: CallContext, rows: readonly Found[]): Told {
   const known = new Map<string, boolean>();
   const seen = (by: AttestationId | null): boolean => {

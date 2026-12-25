@@ -30,6 +30,7 @@ import {
   event,
   fireOnce,
   heldApart,
+  PROJECT_B,
   refusedWith,
   testClock,
   testimony,
@@ -483,6 +484,24 @@ export const Cases = casesObject({
       }
     },
 
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a cancellation a member reads ends what they were told, though one they may not see was recorded after it before the scan":
+    async (s) => {
+      const { w, read, status, scan, bodies } = await twoOverdue(s);
+      const [council, board] = bodies;
+      const [heard, before] = [read(null), read(null, w.ctx.bo)];
+      await status("canceled", await limited(w));
+      await status("canceled", await limited(w, PROJECT_B), w.ctx.admin);
+      await scan(23);
+      assert.deepEqual([read(null).told, read(null, w.ctx.bo)], [[board], before]);
+      await status("scheduled");
+      assert.deepEqual(read(null).told, [board], "what has ended stays left out");
+      await scan(24);
+      assert.deepEqual([read(null).told, read(heard.next).told], [[board, council], [council]]);
+      assert.deepEqual(read(null, w.ctx.bo), before);
+    },
+
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   "what ended by a cancellation stays ended once the document stating it is purged, and is raised anew": async (s) => {
     const { w, read, status, scan, bodies } = await twoOverdue(s);
@@ -677,8 +696,8 @@ async function twoOverdue(s: DurableObjectState) {
       const { items, next } = value(overdueRaised(w.calendar, ctx, after, 10));
       return { told: items.map((one) => one.entity), next };
     },
-    status: (status: string, attestation: object = testimony("The notice says so.")) =>
-      wrote(w, setStatus, { event: meeting.id, status, attestation }),
+    status: (status: string, attestation: object = testimony("The notice says so."), ctx = w.ctx.ann) =>
+      wrote(w, setStatus, { event: meeting.id, status, attestation }, ctx),
     scan: async (day: number) => {
       w.clock.set(Date.UTC(2026, 11, day, 9, 0));
       await fireOnce(w);
@@ -686,9 +705,10 @@ async function twoOverdue(s: DurableObjectState) {
   };
 }
 
-/** An attestation resting on a document limited to project A, stating the day the meetings here are held on. */
-const limited = async (w: World) => ({
-  datedFact: (await datedFact(w, document(w, true), "2026-12-01")).id,
+/** An attestation resting on a document limited to project A, or to the one named, stating the day the meetings here are
+ *  held on. */
+const limited = async (w: World, to: true | typeof PROJECT_B = true) => ({
+  datedFact: (await datedFact(w, document(w, to), "2026-12-01", "meeting", "B", 1, w.ctx.admin)).id,
   passage: null,
 });
 
