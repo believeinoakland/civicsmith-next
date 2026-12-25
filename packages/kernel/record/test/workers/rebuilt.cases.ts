@@ -2,15 +2,17 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import * as kernelStore from "@civicsmith/kernel-store";
-import { parseStoreName, purge, registerHoldCheck } from "@civicsmith/kernel-store";
+import { askHold, parseStoreName, purge, registerHoldCheck } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   annotate,
+  bundleHeld,
   cascade,
   cascadesSetOff,
   changesAfter,
   deleteBundle,
+  expungeHistory,
   onProject,
   type Promoted,
   promote,
@@ -25,6 +27,7 @@ import {
   cites,
   documentOf,
   type Fields,
+  id,
   inline,
   inTx,
   PROJECT_A,
@@ -104,6 +107,48 @@ export const Cases = casesObject({
 
       value(await purge(w.store, NAME, { form: "bundle", bundle: gone.bundle }));
       assert.equal(purgedBundle(w.notes, gone.bundle), true);
+    },
+
+  "whether a bundle is held live is told with no sight, alike of every one that is not, and by a copy put back as before":
+    async (s) => {
+      const { w: old, terms } = await started(s);
+      const note = (options = {}) => value(writeNote(old, options)) as Promoted;
+      const [open, deleted, expunged, purged] = [note(), note(), note(), note()];
+      const limited = note({ restrictedTo: [PROJECT_A] });
+      const kase = create(old, caseStore(old, PROJECT_A), onProject(old.casesHold, PROJECT_A), "case", {});
+      const ids = [open, limited, deleted, expunged, purged, kase].map(({ bundle }) => bundle);
+      const told = (hold: RecordHold) => [...ids, id("NOTE-2026-0404")].map((one) => bundleHeld(hold, one));
+      assert.deepEqual(
+        told(old.notes),
+        [true, true, true, true, true, false, false],
+        "another project's is not reached",
+      );
+      for (const { bundle, version } of [deleted, expunged])
+        value(
+          inTx(old.notesStore, (tx) => {
+            const gone = deleteBundle(old.notes, tx, old.ctx.ann, { bundle, base: version, reason: "A duplicate." });
+            assert.equal(bundleHeld(old.notes, bundle), false, "seen in the transaction that removes it");
+            return gone;
+          }),
+        );
+      const every = { bundle: expunged.bundle, versions: "every", ground: { ground: "confidential" } } as const;
+      value(
+        await askHold(old.notesStore, { form: "bundle", bundle: expunged.bundle }, (hold) =>
+          inTx(old.notesStore, (tx) => expungeHistory(old.notes, tx, old.ctx.ann, { ...every, hold })),
+        ),
+      );
+      value(await purge(old.store, NAME, { form: "bundle", bundle: purged.bundle }));
+      const left = [true, true, false, false, false];
+      assert.deepEqual(told(old.notes), [...left, false, false]);
+      assert.deepEqual(told(terms.hold), [...left, false, false], "through a hold in another scope");
+      assert.deepEqual(told(old.cases), [...left, true, false], "through the project's own hold");
+      assert.deepEqual(told(old.casesHold), Array(7).fill(false), "a hold opened on no project reaches none");
+      const copy = takeCopy(kernelStore, s, old.store, BY);
+      await s.storage.deleteAll();
+      const { w } = await started(s);
+      putBack(kernelStore, w.store, BY, copy);
+      rebuilt(rebuild(w));
+      assert.deepEqual(told(w.notes), [...left, false, false]);
     },
 
   // canon:g38qjw — The change feed is emitted from the first version
