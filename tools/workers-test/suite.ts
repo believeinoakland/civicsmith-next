@@ -102,27 +102,37 @@ export function workersSuite(casesModule: URL, options: SuiteOptions = {}): void
     const { outputFiles } = await bundled(path, options.data ?? [], parts);
     const script = outputFiles[0]?.text;
     if (script === undefined) throw new Error("the cases module bundled to nothing");
-    const runtime = new Miniflare(
-      convertV4MiniflareOptions({
-        modules: [{ type: "ESModule", path: "script.js", contents: script }, ...parts.values()],
-        compatibilityDate: COMPATIBILITY_DATE,
-        compatibilityFlags: ["nodejs_compat"],
-        cf: false,
-        durableObjects: { CASES: { className: "Cases", useSQLite: true } },
-        r2Buckets: ["FILES"],
-      }),
-    );
+    const started = (): Miniflare =>
+      new Miniflare(
+        convertV4MiniflareOptions({
+          modules: [{ type: "ESModule", path: "script.js", contents: script }, ...parts.values()],
+          compatibilityDate: COMPATIBILITY_DATE,
+          compatibilityFlags: ["nodejs_compat"],
+          cf: false,
+          durableObjects: { CASES: { className: "Cases", useSQLite: true } },
+          r2Buckets: ["FILES"],
+        }),
+      );
+    let runtime = started();
     let places: ((stack: string) => string) | undefined;
     try {
-      const namespace = await runtime.getDurableObjectNamespace("CASES");
-      const stubFor = (): CasesStub => namespace.get(namespace.newUniqueId()) as unknown as CasesStub;
-      for (const name of await stubFor().names()) {
+      const newObject = async (): Promise<CasesStub> => {
+        const namespace = await runtime.getDurableObjectNamespace("CASES");
+        return namespace.get(namespace.newUniqueId()) as unknown as CasesStub;
+      };
+      for (const name of await (await newObject()).names()) {
         await t.test(name, async () => {
           try {
-            await stubFor().run(name);
+            await (await newObject()).run(name);
           } catch (error) {
-            // The error comes back without where it was thrown, which `./cases` adds as the script has it.
-            if (!(error instanceof Error) || !("thrownAt" in error)) throw error;
+            // The error comes back without where it was thrown, which `./cases` adds as the script has it. One that lacks
+            // that may be the runtime's own, which has reset the object: what the cases' modules still count of its
+            // work never ends, and a later case would wait for it without end. So that one gets a runtime of its own.
+            if (!(error instanceof Error) || !("thrownAt" in error)) {
+              await runtime.dispose();
+              runtime = started();
+              throw error;
+            }
             places ??= await placesOf(path, options.data ?? []);
             error.stack = `${error.name}: ${error.message}\n${places(String(error.thrownAt))}`;
             delete error.thrownAt;
