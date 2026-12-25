@@ -73,6 +73,9 @@ export const Cases = casesObject({
         "basis_missing",
       );
       const basis = { statement: "The open meetings act.", cites: onPage(doc, 2) };
+      // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+      const address = { ...basis, statement: "https://db.example.com/?q=jane doe" };
+      refusedWith(await act(w, declareProgression, declare("meetings", MEETING, address, 1)), "text_malformed");
       const same = await wrote(w, declareProgression, declare("meetings", MEETING, basis, 1));
       assert.deepEqual(same, { definition: first.definition, wrote: false });
       const rule = [stage("vote", []), stage("record", ["vote"], { due: "after", amount: 5, unit: "business_days" })];
