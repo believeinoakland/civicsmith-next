@@ -647,10 +647,12 @@ export type EventRelation = {
   readonly attestation: AttestationId;
 };
 
-/** An event: its id, kind and status; its when, derived from its governing attestation with precision and zone (`null`
- *  when none states one); where, if known; its participants; what it concerns; the larger event it is within, as the
- *  call may see it (held with the event, where it sees that event and the attestation stating it, else by a `within`
- *  relation through an attestation it may see); its attestations; and the old identifiers of acts that are its aliases.
+/** An event: its id, kind and status; its when, derived with precision and zone from the attestation that governs among
+ *  those the call may see, as though the event held no other (`null` when none of them states one); where, if known; its
+ *  participants; what it concerns; the larger event it is within, as the call may see it (held with the event, where it
+ *  sees that event and the attestation stating it, else by a `within` relation through an attestation it may see; where
+ *  what the call sees would have an event lie within itself, the statement attested last counts for nothing); its
+ *  attestations; and the old identifiers of acts that are its aliases.
  *  `putOff` says that it was put off and its new day is not known, as the call may see it, so that nothing is timed from
  *  the day it holds: its status is `postponed`; or `rescheduled` while its when is not settled to be another day than the
  *  one it held when it was put off. A date its status's attestation states is its when only once that attestation
@@ -658,10 +660,10 @@ export type EventRelation = {
  *  may be the old one; and where the new day was made to govern before the status was set, the status tells it only by
  *  resting on the attestation that states that day.
  *
- *  Its status and where are the latest an attestation the call may see states: a status only hidden attestations state
- *  is `null`, undetermined, and such a where reads as not known. `statusBy` is the attestation its status is read from,
- *  `null` with it, so what is derived from a status is shown only to who may see it stated; after a split it may be one
- *  the other event holds. */
+ *  Its kind, status and where are the latest an attestation the call may see states, and each attests the kind that
+ *  whoever added it read: a status only hidden attestations state is `null`, undetermined, and such a where reads as not
+ *  known. `statusBy` is the attestation its status is read from, `null` with it, so what is derived from a status is
+ *  shown only to who may see it stated; after a split it may be one the other event holds. */
 // canon:gg86z4 — Event
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
@@ -893,10 +895,10 @@ export const correctParticipant: Op<
 > = correctParticipantImpl;
 
 /** Takes the event kept, the event absorbed and a reason, and merges them, rebuilding the when in the same
- *  transaction; the absorbed id becomes an alias. The kept event stays within the larger event it was held within, and
- *  where it was held within none it takes the absorbed one's, stated by the same attestation, unless it would then lie
- *  within itself. Where the kept event's date moves, the cascade is set off as for
- *  `chooseGoverning`. */
+ *  transaction; the absorbed id becomes an alias. What each attestation states of either event stays stated by it. Where
+ *  the two state otherwise, the kept event's kind, status, where, when and larger event stand for whoever sees them
+ *  stated, and the absorbed one's for whoever sees only those; neither lies within the other any more, nor, as `Event`
+ *  has it, within itself. Where the kept event's date moves, the cascade is set off as for `chooseGoverning`. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export const mergeEvents: Op<
   { readonly keep: string; readonly absorb: string; readonly reason: string },

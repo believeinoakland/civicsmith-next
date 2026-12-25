@@ -35,7 +35,7 @@ import {
   TIME_PACKAGE,
   teamTime,
 } from "../../contract.ts";
-import { ATTESTATION, CHOICE, CONCERN, DRAWN_FOR, STATED, WHEN } from "../../src/tables.ts";
+import { ATTESTATION, CHOICE, CONCERN, DRAWN_FOR, EVENT, STATED, WHEN } from "../../src/tables.ts";
 import {
   act,
   actor,
@@ -423,6 +423,7 @@ export const Cases = casesObject({
         for (const statement of [
           attested(1, "testimony"),
           attested(2, "source_row"),
+          sql`INSERT INTO ${EVENT} (id, kind, author, made_at) VALUES (${"EVT-2026-1"}, ${"vote"}, ${"ann"}, ${at})`,
           held(1),
           held(2),
           status("EVT-2026-1", "status", '"rescheduled"'),
@@ -437,7 +438,7 @@ export const Cases = casesObject({
     );
     const after = value(bindPackage(opened(), TIME_PACKAGE));
     assert.deepEqual(
-      value(read(after, sql`SELECT put_off_from FROM ${STATED} ORDER BY seq`)).map((row) =>
+      value(read(after, sql`SELECT put_off_from FROM ${STATED} WHERE part <> 'kind' ORDER BY seq`)).map((row) =>
         row.put_off_from === null ? null : JSON.parse(String(row.put_off_from)),
       ),
       [
@@ -448,5 +449,8 @@ export const Cases = casesObject({
         null,
       ],
     );
+    assert.deepEqual(value(read(after, sql`SELECT event, value, attestation FROM ${STATED} WHERE part = 'kind'`)), [
+      { event: "EVT-2026-1", value: '"vote"', attestation: "att-1" },
+    ]);
   },
 });

@@ -61,7 +61,7 @@ export function startContent(start: ContentStart): Outcome<Contents, Registratio
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
 function register(state: ContentState, contents: Contents): Detail | null {
-  const { acquiring, capturing, record, scheduler } = state.given;
+  const { acquiring, record, scheduler, withholding } = state.given;
   const each: readonly (readonly [string, () => Registered])[] = [
     ["kernel-record", () => registerReleaseJudge(record, OBSERVATION_TYPE, observing.releaseJudge(state))],
     // An account names nothing that a reader of it may not see: whom it relays is asked of the member as the team may
@@ -73,9 +73,9 @@ function register(state: ContentState, contents: Contents): Detail | null {
       () => registerReadingListener(acquiring, (tx, changed) => readingChanged(state, tx, changed)),
     ],
     [
-      "intake-capture",
+      "intake-withholding",
       () =>
-        registerDocumentForgetter(capturing, PACKAGE_NAME, (tx, document, ground, by, hold) => {
+        registerDocumentForgetter(withholding, PACKAGE_NAME, (tx, document, ground, by, hold) => {
           const forgotten = forgetContent(contents, tx, document, ground, by, hold);
           if (!forgotten.ok) throw new TypeError(`content: a document was not forgotten (${forgotten.code})`);
         }),

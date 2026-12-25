@@ -52,6 +52,8 @@ export const ACQUISITION_PACKAGE: PackageDeclaration<CorpusScope> = Object.freez
       ...["entities", "ties", "time"].map((name) => `substrate-${name}`),
       "intake-capture",
       "intake-file-safety",
+      "intake-review",
+      "intake-withholding",
       "slice-looks",
     ].map((name) => named(`@civicsmith/${name}`)),
   ),

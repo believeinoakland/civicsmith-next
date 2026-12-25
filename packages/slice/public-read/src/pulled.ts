@@ -424,7 +424,7 @@ const same = (one: unknown, other: unknown): boolean =>
 /** The first part of a case's page that says otherwise than the rest what is given of its edition, or `null`: one
  *  deleted gives nothing it said, one withheld whole no finding, one shown whole its findings, and the signatures go
  *  with the findings. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 function givenOtherwise({ edition, findings, signatures, caseFile }: CasePage): string | null {
   const { document, standing } = edition;
   const by = document.shown === "deleted" ? document.by : null;

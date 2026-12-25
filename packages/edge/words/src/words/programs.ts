@@ -318,13 +318,15 @@ export const TEAM_COPY = {
   "found.file_missing": "A file is missing: {what}",
   "found.manifest_malformed": "The copy's list of contents is missing or can't be read.",
   "found.form_unknown": "The copy was made by a release this program can't read.",
+  "found.kind_unread":
+    "The copy says that it is a complete one, with your team's sources locked in it. This program can't check that kind.",
   "found.manifest_altered": "The list of contents is not the one the fingerprint belongs to.",
   "found.part_fault": "Part of the list of contents is missing or damaged: {what}",
   "found.page_missing": "A page is missing: {what}",
   "found.page_malformed": "A page can't be read: {what}",
   "found.page_altered": "A page is not as it was made: {what}",
   "found.page_misplaced": "A page belongs somewhere else: {what}",
-  "found.withheld_carried": "The copy holds something it says it leaves out: {what}",
+  "found.withheld_carried": "The copy holds something that has to stay out of it: {what}",
   "found.table_unstated": "The copy does not say what became of one part of the record: {what}",
   "found.table_misstated": "The copy says something wrong about one part of the record: {what}",
   "found.table_unread": "One part of the record could not be followed: {what}",
@@ -364,11 +366,19 @@ export const TEAM_COPY = {
   "misfit.table_unknown": "That Civicsmith does not have this part of the record: {what}",
   "misfit.table_newer": "This part of the record comes from a newer release: {what}",
   "misfit.table_not_rebuilt": "This part of the record can't be put back: {what}",
+  "misfit.table_only_locked":
+    "This is about your team's sources, which leave only locked, and the copy holds it unlocked, so the copy can't be put back: {what}",
   "misfit.table_repeated": "The copy names this part of the record twice: {what}",
-  "empty.never_leaves": "This will be empty, because it isn't copied out: {what}",
+  "empty.never_leaves": "This will be empty, because it is never copied out: {what}",
+  "empty.only_locked":
+    "This will be empty, because it is about your team's sources, which leave only locked, in a complete copy: {what}",
   "empty.in_part": "Only some of this will be there: {what}",
   "empty.unstated": "The copy does not say what became of this: {what}",
   "empty.withheld": "This will be empty, because the copy was made without it: {what}",
+  "kind.complete": "It is a complete copy.",
+  "kind.reduced": "It is a reduced copy.",
+  "lacks.reduced":
+    "A reduced copy leaves out who your team's sources are, what is held of them, and the words that say why a document is genuine, since those may name somebody.",
   "left_out.private_leads":
     "Leads that members have not shared with a project are left out. Each of these members is told in Civicsmith.",
   "left_out.unstated": "This copy was made before copies said what of members' writing they leave out.",

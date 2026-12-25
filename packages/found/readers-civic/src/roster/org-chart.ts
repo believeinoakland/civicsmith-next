@@ -33,6 +33,7 @@ import {
   selfNamingLines,
   titlePatterns,
   titleSpans,
+  wholeName,
   withoutContacts,
   wordCount,
 } from "./lines.ts";
@@ -101,10 +102,10 @@ function readBoxes(raw: string, j: Jurisdiction, keep: boolean): Boxes {
     const ts = titleSpans(titles, text);
     const only = ts[0];
     if (only) {
-      const rest = removeSpans(text, ts);
+      const name = wholeName(rw, removeSpans(text, ts));
       b.postLines.add(n);
-      if (ts.length === 1 && isName(rw, rest)) {
-        if (keep) b.posts.push({ label: only.text.trim(), name: rest, offset: x.offset });
+      if (ts.length === 1 && name) {
+        if (keep) b.posts.push({ label: only.text.trim(), name, offset: x.offset });
         return;
       }
       if (keep) for (const h of ts) b.posts.push({ label: h.text.trim(), offset: x.offset + h.index });

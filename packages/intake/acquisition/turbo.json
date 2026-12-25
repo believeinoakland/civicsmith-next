@@ -3,7 +3,11 @@
   "extends": ["//"],
   "tasks": {
     "test": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/packages/found/readers-civic/test/fixtures/**"]
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
+        "$TURBO_ROOT$/packages/found/readers-civic/test/fixtures/**"
+      ]
     }
   }
 }

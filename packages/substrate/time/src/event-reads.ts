@@ -353,7 +353,7 @@ export async function sequenceRun(
   if (!a.ok) return a;
   const b = eventFor(state, ctx, args.value.b);
   if (!b.ok) return b;
-  // Each when as the call may see it: one whose governing attestation it may not see orders nothing.
+  // Each when as the call may see it: a day only an attestation it may not see gives orders nothing.
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   const dated = order(a.value.when, b.value.when);
   const cited = state

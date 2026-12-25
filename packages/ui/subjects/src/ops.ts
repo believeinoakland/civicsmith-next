@@ -54,6 +54,7 @@ type Owned = Pick<
   Pick<
     typeof people,
     | "claimIdentity"
+    | "expungeOfPerson"
     | "identityOf"
     | "personAt"
     | "personFactsOf"
@@ -203,6 +204,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   eventsFor: opRef("events_for"),
   explore: opRef("explore"),
   expunge: opRef("expunge_organisations_item"),
+  expungeOfPerson: opRef("expunge_people_item"),
   factsDue: opRef("facts_due"),
   follows: opRef("follows"),
   followSubject: opRef("follow_subject"),

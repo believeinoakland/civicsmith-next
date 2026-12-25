@@ -17,6 +17,7 @@ import {
   RELATION,
   STALE,
   STATED,
+  WITHIN,
 } from "./tables.ts";
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -32,6 +33,7 @@ export const TIME_READINGS: OwnerReadings = Object.freeze({
     [ATTESTATION.name]: SAYS_NOTHING,
     [CHOICE.name]: SAYS_NOTHING,
     [CONCERN.name]: SAYS_NOTHING,
+    [WITHIN.name]: SAYS_NOTHING,
     [STATED.name]: SAYS_NOTHING,
     [PARTICIPANT.name]: SAYS_NOTHING,
     [RELATION.name]: SAYS_NOTHING,

@@ -10,6 +10,7 @@ type Met = Codes<
   | At<Export.MarkersEntry, "entry">
   | Export.FileHolding
   | Export.RenderingFormat
+  | Export.TeamCopyKind
   | Export.LeftOutCode
   | Export.RenderingWithheld
   | At<Export.ExportVerdict, "verdict">
@@ -51,6 +52,8 @@ export const exported = vocabulary<Met, typeof UNMET>()({
   ftm_money: "Money (FollowTheMoney)",
   ocds: "Contracts (Open Contracting)",
   fiscal_data_package: "Budget and spending (Fiscal Data Package)",
+  complete: "Complete copy",
+  reduced: "Reduced copy",
   private_leads: "Leads their authors have not shared are left out.",
   party_in_words: "A person described only in words is left out, since that may tell where somebody lives.",
   place_in_words: "A place described only in words is left out, since it may be a home.",
@@ -67,7 +70,7 @@ export const exported = vocabulary<Met, typeof UNMET>()({
   table_unsettled:
     "One part of the record kept changing while it was copied. Something in it may be missing or there twice.",
   page_missing: "A page is missing.",
-  withheld_carried: "The copy holds something it says it leaves out.",
+  withheld_carried: "The copy holds something that has to stay out of it.",
   table_unstated: "The copy does not say what became of one part of the record.",
   table_misstated: "The copy says something wrong about one part of the record.",
   table_unread: "One part of the record could not be followed.",

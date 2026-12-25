@@ -15,8 +15,10 @@ import type { Extent, SheetRangeExtent } from "@civicsmith/found-passages";
 import type { Capturing, DocumentUnknown, InformationId } from "@civicsmith/intake-capture";
 import type { AddressCode, Fetching, OwnHost } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
+import type { Gathering } from "@civicsmith/intake-gathering";
 import type { ViewReader } from "@civicsmith/intake-interpretation";
-import type { RestingReader } from "@civicsmith/intake-withholding";
+import type { Reviewing } from "@civicsmith/intake-review";
+import type { RestingReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
   ActiveProjectReader,
@@ -274,13 +276,14 @@ export type ListedReader = (view: View) => {
 };
 
 /** What registers is given at startup: its store handle; its own space of derived files, where the indexes of its rows
- *  and what a reading sets aside are held; its holds on ops, the record (with `REGISTERS_BUNDLES`), the
- *  scheduler, work (with `REGISTER_WORK`), the catalog of items (with `REGISTERS_ITEMS`) and sealed secrets (with
- *  `ALERT_KEY`); the handles of fetch, capture, file safety, provenance, the log of looks, operations, content,
- *  following and entities; the reader of the active profiles' view, and of the registers they list; the team's time
- *  zone, `null` for none, when days are read in UTC; the readers of the contribute capability, of a caller's position in
- *  a project, of whether a member has joined one, of a project's owners, of whether it is active and of who is active;
- *  whether a kind of lawful demand is one the profiles list; the clock and the randomness. */
+ *  and what a reading sets aside are held; its holds on ops, the record (with `REGISTERS_BUNDLES`), the scheduler, work
+ *  (with `REGISTER_WORK`), the catalog of items (with `REGISTERS_ITEMS`) and sealed secrets (with `ALERT_KEY`); the
+ *  handles of fetch, capture, gathering (by which a part of a register is kept), review (the documents held),
+ *  withholding (a document that gives way to its copy, or is expunged), file safety, provenance, the log of looks,
+ *  operations, content, following and entities; the reader of the active profiles' view, and of the registers they
+ *  list; the team's time zone, `null` for none, when days are read in UTC; the readers of the contribute capability, of
+ *  a caller's position in a project, of whether a member has joined one, of a project's owners, of whether it is active
+ *  and of who is active; whether a kind of lawful demand is one the profiles list; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type RegistersStart = {
   readonly store: PackageStore;
@@ -293,6 +296,9 @@ export type RegistersStart = {
   readonly secrets: SecretsHold;
   readonly fetching: Fetching;
   readonly capturing: Capturing;
+  readonly gathering: Gathering;
+  readonly reviewing: Reviewing;
+  readonly withholding: WithholdingActs;
   readonly safety: FileSafety;
   readonly provenance: Provenance;
   readonly looks: Looks;
@@ -353,12 +359,12 @@ export type RegistersConsumer =
   | "register-upkeep";
 
 /** Takes what registers is given; registers with fetch what an import covers, with provenance and the log of looks who
- *  may see one; with the record the focus of an import and an alert, and a judge that releases none; with capture its
- *  forgetter, which does what `RowRemovedAlready` says of a document that is removed; registers its consumers and the
- *  producers of `REGISTERS_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the
+ *  may see one; with the record the focus of an import and an alert, and a judge that releases none; with withholding
+ *  its forgetter, which does what `RowRemovedAlready` says of a document that is removed; registers its consumers and
+ *  the producers of `REGISTERS_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the
  *  composition root, at startup, after those it depends on. The root then gives `interestSource` to following,
- *  `rowPlaces` to content and `rowsTakenFrom` to capture, and joins `standingBehind` with
- *  those of operations and following. */
+ *  `rowPlaces` to content and `rowsTakenFrom` to capture, and joins `standingBehind` with those of operations and
+ *  following. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const startRegisters: (
@@ -1385,7 +1391,7 @@ export type RowUnknown = "row_unknown";
 /** The row was removed, and a mark stands in its place; the detail says on what ground and when.
  *
  *  A row is removed by `removeRow`; or with the last document that kept it, when that is expunged through
- *  `intake/capture`. Either way the mark keeps what the row was known by, as a digest alone, and no reading, of
+ *  `intake/withholding`. Either way the mark keeps what the row was known by, as a digest alone, and no reading, of
  *  whatever import, brings the row in again: it is passed over, and nothing reopens it. A row that stood in an expunged
  *  document and is kept in another too keeps those versions, and is passed over likewise (`RowStanding`, `not_read`). A
  *  kept file given up for its redacted copy removes only the rows whose cells the copy no longer has. */
@@ -1528,7 +1534,7 @@ export type RowRemoved = {
  *  file is flagged. A mark stays, with the ground, by whom and when, and no later reading brings that row in again
  *  (`RowRemovedAlready`). The file at the source is not reached, nor a document of the record it was taken from, which
  *  is answered. The reason is kept for good, so it never holds what was removed. Under a litigation hold the
- *  confidential ground is refused, and the others proceed, as `intake/capture`'s `expungeDocument` has it, whoever
+ *  confidential ground is refused, and the others proceed, as `intake/withholding`'s `expungeDocument` has it, whoever
  *  placed the hold and the administrators being told where the material is unlawful to hold (`rowsRemovedUnderHold`).
  *  Admitted to a session of a member who holds contribute; it cannot be taken back. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -1976,9 +1982,9 @@ export const rowsNamed: (
   rows: readonly RowId[],
 ) => Promise<readonly (RegisterRow | null)[]> = rowsNamedImpl;
 
-/** Takes the handle, and returns what capture asks before a document is limited to projects (`registerRestingReader`):
- *  what rests on each document that is no edge of the record, which is the rows of the whole team's taken from it, and a
- *  reading under way that takes them. */
+/** Takes the handle, and returns what withholding asks before a document is limited to projects
+ *  (`registerRestingReader`): what rests on each document that is no edge of the record, which is the rows of the whole
+ *  team's taken from it, and a reading under way that takes them. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const registersResting: (registers: Registers) => RestingReader = registersRestingImpl;
 

@@ -242,13 +242,13 @@ export const Cases = casesObject({
     const hiddenAttestation = held.attestations[1]?.id;
     const seenToo = await wrote(w, attest, { event: held.id, attestation: testimony("I was there.", "2026-11-05") });
     const own = seenToo.attestations[2]?.id;
-    const later = await event(w, "vote", "2026-11-20");
+    const later = await event(w, "vote", "2026-11-03");
     const bo = w.ctx.bo;
     const asBo = value(await act(w, readEvent, { event: held.id }, bo));
     assert.deepEqual(
       [asBo.when, asBo.attestations.map((one) => one.id)],
-      [null, [own]],
-      "Bo sees the testimony, and no when: the governing attestation is hidden from him",
+      [{ value: "2026-11-05", precision: "day", zone: "America/Los_Angeles" }, [own]],
+      "Bo sees the testimony and its day, as though nothing else attested the event",
     );
     refusedWith(
       await act(w, chooseGoverning, { event: held.id, attestation: hiddenAttestation, reason: "x" }, bo),
@@ -269,8 +269,8 @@ export const Cases = casesObject({
     });
     assert.deepEqual(
       value(await act(w, sequence, { a: held.id, b: later.id }, bo)),
-      { order: "undetermined", by: null, precedes: null },
-      "a hidden date orders nothing for Bo",
+      { order: "after", by: "dates", precedes: null },
+      "Bo's order rests on the testimony's day",
     );
   },
 
@@ -364,12 +364,57 @@ export const Cases = casesObject({
       const elsewhere = await within(other.id, testimony("I was there."));
       const again = await wrote(w, mergeEvents, { keep: keep.id, absorb: elsewhere.id, reason: "The same vote." });
       assert.equal(again.event.within, session.id, "the kept event's own stands");
-      // A session found to be the vote it holds lies in none.
+      // A session found to be the vote it holds lies never in itself, but where the vote was also said to lie.
       const inner = await within(keep.id, testimony("It was part of it."));
       const outer = await event(w);
       await wrote(w, mergeEvents, { keep: outer.id, absorb: keep.id, reason: "One and the same." });
       const last = await wrote(w, mergeEvents, { keep: session.id, absorb: outer.id, reason: "One and the same." });
-      assert.equal(last.event.within, null);
+      assert.equal(last.event.within, other.id);
       assert.equal(value(await act(w, readEvent, { event: inner.id })).within, session.id);
     },
+
+  // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a limited document that would have an event lie within itself takes nothing from whoever may not see it": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [day, absorb] = [await event(w), await event(w)];
+    const secret = await datedFact(w, document(w, true), "2026-12-01");
+    const hidden = { datedFact: secret.id, passage: null };
+    const inside = (from: string, to: string, attestation: unknown, ctx = w.ctx.ann) =>
+      act(w, relateEvents, { from, to, kind: "within", attestation }, ctx);
+    value(await inside(day.id, absorb.id, hidden));
+    const keep = await wrote(w, holdEvent, {
+      kind: "vote",
+      status: "scheduled",
+      attestation: testimony("I was there."),
+      where: null,
+      concerns: [],
+      within: day.id,
+    });
+    const larger = async (id: string) => {
+      const read = async (ctx: CallContext) => value(await act(w, readEvent, { event: id }, ctx)).within;
+      return [await read(w.ctx.ann), await read(w.ctx.bo)];
+    };
+    await wrote(w, mergeEvents, { keep: keep.id, absorb: absorb.id, reason: "One vote." }, w.ctx.bo);
+    assert.deepEqual(
+      [await larger(keep.id), await larger(day.id)],
+      [
+        [null, day.id],
+        [keep.id, null],
+      ],
+    );
+    const other = await event(w);
+    value(await inside(other.id, keep.id, hidden));
+    refusedWith(await inside(keep.id, other.id, testimony("It was there.")), "arguments_malformed");
+    value(await inside(keep.id, other.id, testimony("It was there."), w.ctx.bo));
+    assert.deepEqual(
+      [await larger(keep.id), await larger(other.id)],
+      [
+        [null, day.id],
+        [keep.id, null],
+      ],
+    );
+  },
 });

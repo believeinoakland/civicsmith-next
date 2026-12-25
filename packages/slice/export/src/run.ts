@@ -8,7 +8,7 @@ import {
   type Scope,
   sql,
 } from "@civicsmith/kernel-store";
-import type { ExportEnded, ExportId, ExportUnknown, TableStated } from "../contract.ts";
+import type { ExportEnded, ExportId, ExportUnknown, TableStated, TeamCopyKind } from "../contract.ts";
 import { EXPORT_ID, MANIFEST_DAYS } from "./constants.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { daysAfter, type ExportState, type Query, reached } from "./state.ts";
@@ -28,6 +28,7 @@ import {
 
 export type Run = {
   readonly export: ExportId;
+  readonly kind: TeamCopyKind;
   readonly began: Instant;
   readonly ends: Instant;
   readonly completed: Instant | null;
@@ -46,7 +47,7 @@ export function openRun(
   const named = parseId(EXPORT_ID, id);
   if (!named.ok) return refuse("export_unknown");
   const [row] = query(
-    sql`SELECT l.began, l.ends, c.at, r.export AS open, r.fingerprint FROM ${LOG} AS l LEFT JOIN ${COMPLETIONS} AS c ON c.export = l.export LEFT JOIN ${RUNS} AS r ON r.export = l.export WHERE l.export = ${id}`,
+    sql`SELECT l.kind, l.began, l.ends, c.at, r.export AS open, r.fingerprint FROM ${LOG} AS l LEFT JOIN ${COMPLETIONS} AS c ON c.export = l.export LEFT JOIN ${RUNS} AS r ON r.export = l.export WHERE l.export = ${id}`,
   );
   if (row === undefined) return refuse("export_unknown");
   const completed = row.at === null ? null : (row.at as Instant);
@@ -55,6 +56,7 @@ export function openRun(
   if (row.open === null || reached(state.now(), until)) return refuse("export_ended");
   return accept({
     export: named.value,
+    kind: row.kind as TeamCopyKind,
     began: row.began as Instant,
     ends,
     completed,

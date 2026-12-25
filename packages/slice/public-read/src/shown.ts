@@ -45,7 +45,7 @@ export const placedFirst = ({ standing }: PublishedEdition, orders: readonly Ord
 export const withheld = (by: OrderRef): Withheld => ({ withheld: by });
 
 /** What is said of anything of an edition since deleted, or `null` for one that stands. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export const deletedOf = ({ document }: PublishedEdition): Deleted | null =>
   document.shown === "deleted" ? { deleted: document.by } : null;
 

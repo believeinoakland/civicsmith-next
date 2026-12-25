@@ -22,6 +22,8 @@ import {
 
 const TAKEN = [
   "program.begun",
+  "kind.reduced",
+  "lacks.reduced",
   "program.took",
   "program.completed",
   "verdict.verified",
@@ -69,7 +71,7 @@ export const Cases = casesObject({
     const known = await check(w, folder, "--fingerprint", fingerprint);
     assert.deepEqual(
       [known.status, known.keys],
-      [0, ["verdict.verified", "program.fingerprint", "left_out.private_leads"]],
+      [0, ["verdict.verified", "program.fingerprint", "kind.reduced", "lacks.reduced", "left_out.private_leads"]],
     );
     // canon:k0cnxx — A team can leave
     for (const [leftOut, line] of [
@@ -89,7 +91,11 @@ export const Cases = casesObject({
     const other = await check(w, folder, "--fingerprint", "0".repeat(64));
     assert.deepEqual([other.status, other.keys[1]], [1, "found.manifest_altered"]);
     const again = await take(w, folder);
-    assert.deepEqual([again.status, again.keys], [0, ["program.goes_on", ...TAKEN.slice(2)]], "nothing is taken twice");
+    assert.deepEqual(
+      [again.status, again.keys],
+      [0, ["program.goes_on", ...TAKEN.slice(1, 3), ...TAKEN.slice(4)]],
+      "its kind is said again, and nothing is taken twice",
+    );
     assert.equal(fingerprintIn(again.lines), fingerprint);
   },
 

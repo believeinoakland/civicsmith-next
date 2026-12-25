@@ -73,6 +73,7 @@ import type * as NormBinding from "@civicsmith/substrate-norm-binding";
 import type * as Norms from "@civicsmith/substrate-norms";
 import type * as Obligations from "@civicsmith/substrate-obligations";
 import type * as Organisations from "@civicsmith/substrate-organisations";
+import type * as People from "@civicsmith/substrate-people";
 import type * as Policies from "@civicsmith/substrate-policies";
 import type * as Standards from "@civicsmith/substrate-standards";
 import type * as Ties from "@civicsmith/substrate-ties";
@@ -151,6 +152,7 @@ type OfOps =
   | RefusedBy<typeof Norms>
   | RefusedBy<typeof Obligations>
   | RefusedBy<typeof Organisations>
+  | RefusedBy<typeof People>
   | RefusedBy<typeof Policies>
   | RefusedBy<typeof Standards>
   | RefusedBy<typeof Ties>
@@ -1526,6 +1528,10 @@ export const REFUSALS = {
   export_unknown: ["There is no copy of the record by that name.", "Go back to the list of copies."],
   file_altered: ["A file is not the one the copy says it holds, or arrived damaged.", "Take that file again."],
   file_unnamed: ["Nothing in the copy names that file.", "Take the pages of the record first."],
+  kind_unread: [
+    "This is a complete copy, with a team's sources locked in it, and yours can't read that kind.",
+    "Install the newest Civicsmith and try again.",
+  ],
   form_unknown: [
     "This copy was made by a release that yours can't read.",
     "Install the newest Civicsmith and try again.",
@@ -3024,11 +3030,13 @@ export const OWNERS_REFUSALS = {
     matter_unknown: ["There is no such proceeding or document that you can see.", "Choose it again."],
   },
   organisations: {
-    fact_unknown: ["There is no such fact about this person that you can see.", "Open the person's page."],
     line_unknown: [
       "There is no such position, membership or tie that you can see.",
       "Open the person's or body's page.",
     ],
+  },
+  people: {
+    fact_unknown: ["There is no such fact about this person that you can see.", "Open the person's page."],
   },
   publication: {
     entry_unknown: [
@@ -3093,6 +3101,7 @@ export const OWNERS_REFUSALS = {
   norms: OwnRefusals<typeof Norms>;
   obligations: OwnRefusals<typeof Obligations>;
   organisations: OwnRefusals<typeof Organisations>;
+  people: OwnRefusals<typeof People>;
   publication: OwnRefusals<typeof Publication>;
   registers: OwnRefusals<typeof Registers>;
   ties: OwnRefusals<typeof Ties>;

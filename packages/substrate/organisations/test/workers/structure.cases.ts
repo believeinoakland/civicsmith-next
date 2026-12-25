@@ -10,34 +10,16 @@ import {
   holderOf,
   type Line,
   lineKinds,
-  type PersonAt,
   type ProceedingParties,
   partiesFor,
   partiesOf,
-  personAt,
   proceedingLinks,
   readLine,
-  recordPersonFact,
   type Staffing,
   staffingAt,
   structureAt,
 } from "../../contract.ts";
-import {
-  act,
-  days,
-  document,
-  entity,
-  event,
-  line,
-  looked,
-  onPage,
-  pkg,
-  refusedWith,
-  value,
-  world,
-  wrote,
-  ZONE,
-} from "./support.ts";
+import { act, days, entity, event, line, looked, pkg, refusedWith, value, world, wrote, ZONE } from "./support.ts";
 
 type Holder = { readonly holder: string | null; readonly undetermined?: string; readonly lines?: readonly string[] };
 
@@ -237,74 +219,33 @@ export const Cases = casesObject({
     refusedWith(await act(bare, staffingAt, { organisation: "ENT-2026-9999", at: "2022-01-01" }), "entity_refused");
   },
 
-  // canon:2g99j3 — A person's page gathers what each owner holds, copying nothing
-  "a person as of a date gathers the posts held then, the facts valid then and what binds them, or why not": async (
-    s,
-  ) => {
-    const w = await world(s);
-    const doc = document(w);
-    const pat = await entity(w, "person", "Pat Lee");
-    const office = await entity(w, "office", "Town Clerk");
-    await line(w, pat, office, { valid: days("2020-01-01", "2025-01-01") });
-    await line(w, pat, office, { valid: days("2010-01-01", "2011-01-01") });
-    await wrote(w, recordPersonFact, {
-      person: pat,
-      kind: "birth",
-      value: "1970",
-      valid: days("1970-05-01", "1970-05-01"),
-      cites: onPage(doc),
-    });
-    await wrote(w, recordPersonFact, {
-      person: pat,
-      kind: "name",
-      value: "Patricia Lee",
-      valid: days("2000-01-01", "2010-01-01"),
-      cites: onPage(doc),
-    });
-    w.bindings.set(pat, [{ obligation: "OBL-2026-0001" as never, as: "obligor" }]);
-    const read = await looked<unknown, PersonAt, string>(w, personAt, { person: pat, at: "2022-01-01" });
-    assert.equal(read.lines.length, 1);
-    assert.deepEqual(
-      read.facts.map((one) => one.kind),
-      ["birth"],
-    );
-    assert.deepEqual(read.bound, [{ obligation: "OBL-2026-0001", as: "obligor" }]);
-    const unbound = await world(s, { bindingReader: false });
-    const kim = await entity(unbound, "person", "Kim Ray");
-    const none = await looked<unknown, PersonAt, string>(unbound, personAt, { person: kim, at: "2022-01-01" });
-    assert.deepEqual(none.bound, { undetermined: "obligations_unread" });
-    refusedWith(await act(w, personAt, { person: office, at: "2022-01-01" }), "entity_refused");
-    refusedWith(await act(w, personAt, { person: pat, at: "never" }), "date_malformed");
-  },
-
   // canon:g7n2jv — Lines are not walked by this dimension; every chain is a preset of the one exploration
   // canon:ttfbje — A member's ties are seen by that member and by administrators
-  "the dimension read answers standing lines and claims at a node, graded in two parts, and never a declared tie":
-    async (s) => {
-      const w = await world(s);
-      const pat = await entity(w, "person", "Pat Lee");
-      const office = await entity(w, "office", "Town Clerk");
-      const id = await line(w, pat, office, { valid: days("2020-01-01", "2025-01-01") });
-      await wrote(w, declareTie, {
-        entity: office,
-        kind: "holds",
-        capacity: "employee",
-        note: "Mine.",
-        attribution: "team",
-      });
-      const kinds = lineKinds(w.organisations);
-      const ask = { node: office, kinds: null, at: null, after: null, limit: 100 };
-      const owner = pkg("substrate-organisations");
-      const page = value(neighbours(w.reader, w.ctx.admin, owner, ask));
-      assert.deepEqual(
-        page.items.map((one) => one.id),
-        [id],
-      );
-      assert.equal(page.items[0]?.kind, kinds.holds.employee);
-      assert.equal(page.items[0]?.grounds.ends?.weaker.letter, "D");
-      const at = value(neighbours(w.reader, w.ctx.admin, owner, { ...ask, at: "2030-01-01T00:00:00.000Z" as never }));
-      assert.equal(at.items.length, 0, "out at a moment after its end");
-    },
+  "the dimension read answers standing lines at a node, graded in two parts, and never a declared tie": async (s) => {
+    const w = await world(s);
+    const pat = await entity(w, "person", "Pat Lee");
+    const office = await entity(w, "office", "Town Clerk");
+    const id = await line(w, pat, office, { valid: days("2020-01-01", "2025-01-01") });
+    await wrote(w, declareTie, {
+      entity: office,
+      kind: "holds",
+      capacity: "employee",
+      note: "Mine.",
+      attribution: "team",
+    });
+    const kinds = lineKinds(w.organisations);
+    const ask = { node: office, kinds: null, at: null, after: null, limit: 100 };
+    const owner = pkg("substrate-organisations");
+    const page = value(neighbours(w.reader, w.ctx.admin, owner, ask));
+    assert.deepEqual(
+      page.items.map((one) => one.id),
+      [id],
+    );
+    assert.equal(page.items[0]?.kind, kinds.holds.employee);
+    assert.equal(page.items[0]?.grounds.ends?.weaker.letter, "D");
+    const at = value(neighbours(w.reader, w.ctx.admin, owner, { ...ask, at: "2030-01-01T00:00:00.000Z" as never }));
+    assert.equal(at.items.length, 0, "out at a moment after its end");
+  },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   // canon:8ghvb1 — Undetermined is a first-class answer

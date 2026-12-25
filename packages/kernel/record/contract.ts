@@ -40,6 +40,7 @@ import type {
   DocumentMissing,
   DocumentUnreadable,
   Edge,
+  EdgeKind,
   ExpungedEntry,
   FeedPosition,
   FieldsUndeclared,
@@ -53,6 +54,7 @@ import type {
   InlineFile,
   KindNotDeclared,
   LargeFile,
+  MechanicalOperation,
   NotAccretive,
   PathMalformed,
   Projector,
@@ -143,6 +145,7 @@ import {
 import { changeState as changeStateImpl } from "./src/state.ts";
 import { RECORD_PACKAGE as RECORD_PACKAGEImpl } from "./src/tables.ts";
 import { openVersionReader as openVersionReaderImpl } from "./src/version-reader.ts";
+import { withdrawEdges as withdrawEdgesImpl } from "./src/withdraw.ts";
 import {
   classifyDivergence as classifyDivergenceImpl,
   INLINE_MAX as INLINE_MAXImpl,
@@ -982,9 +985,11 @@ export type VersionUnknown = "version_unknown";
  *  hold both. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type VersionLive = "version_live";
-/** The bundle is held in the published scope, whose past editions stand but where a court orders one deleted or its
- *  material is unlawful to hold; on any other ground a later edition states the correction. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+/** The bundle is held in the published scope, whose past editions stand: a later edition states the correction. Two
+ *  grounds alone destroy something there: a court's order, and, of one document alone, that it is unlawful to hold. The
+ *  record holds to the two grounds and to no more: that a whole edition goes only on an order that names the whole, and
+ *  never as unlawful to hold, is for the package that owns its type to judge before it asks. */
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 export type EditionsStand = "editions_stand";
 
@@ -1121,6 +1126,43 @@ export const annotationsOf: (
   ctx: CallContext,
   bundle: Id<string>,
 ) => Outcome<readonly Annotation[], BundleUnknown> = annotationsOfImpl;
+
+// ---- withdrawing edges a machine made ----
+
+/** Edges to withdraw: their kind, the bundle they lead to, and the operation that withdraws them, whose fields hold
+ *  `references`. */
+export type EdgesWithdrawn = {
+  readonly kind: EdgeKind;
+  readonly to: Id<string>;
+  readonly operation: MechanicalOperation;
+};
+
+/** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
+ *  call's context and what to withdraw, and takes the edges of that kind to that bundle out of every other bundle of the
+ *  package's types held where the hold is, whether or not the caller sees it; so that a link the system wrote keeps
+ *  nobody from limiting or retiring what it leads to. Each bundle gets a new version by the operation, in the name of
+ *  the call's caller, as any mechanical write does; its history keeps the earlier ones, the edge in them.
+ *
+ *  Refused is only a bundle the edges lead to that the caller may not see, or of a type not the package's. Nothing else
+ *  is told, not even whether there was an edge. An edge stays, untold, that an authored write made or altered, a
+ *  member's own among them, though one a machine made beside it goes; that is severed already, one written anew in a
+ *  severed one's place being its own writer's; for which an expunging took what would tell who made it; or whose
+ *  bundle would fail the gate without it, the checks reading the record here in no sight. What an edge left stops then
+ *  (`RestrictionCited`, `RetirementCited`) is refused as ever.
+ *
+ *  Internal: for the package that owns the bundles' type, in an act of its own that it has judged. The kind may be one
+ *  that another package registered and handed to it; no op's caller names it. `CITES`, a kind nobody registered, and an
+ *  operation that isn't the package's or lacks the field are defects and throw. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:gse9ge — Retirement is refused while a live edge cites the item
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:ja743p — A mechanical write changes only its operation's declared fields
+export const withdrawEdges: (
+  hold: RecordHold,
+  tx: Transaction,
+  ctx: CallContext,
+  withdrawn: EdgesWithdrawn,
+) => Outcome<true, BundleUnknown | TypeNotOwned> = withdrawEdgesImpl;
 
 // ---- restricting what is held ----
 

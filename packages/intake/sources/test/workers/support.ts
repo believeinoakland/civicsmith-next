@@ -3,16 +3,7 @@
 // package that stands for those above; and sources started over them.
 import assert from "node:assert/strict";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
-import {
-  arrivalsOf,
-  CAPTURE_PACKAGE,
-  type CaptureStart,
-  INFORMATION,
-  registerFileUse,
-  startCapture,
-  type WaitingFiles,
-  waitingFiles,
-} from "@civicsmith/intake-capture";
+import { arrivalsOf, type WaitingFiles } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
   type Arrival,
@@ -28,13 +19,7 @@ import {
   OWN_BROWSER_COSTS,
   startMemberSignIns,
 } from "@civicsmith/intake-member-sign-ins";
-import {
-  approveRedaction,
-  CAPTURE_ITEMS,
-  limitToProjects,
-  openToTeam,
-  redactDocument,
-} from "@civicsmith/intake-withholding";
+import { approveRedaction, limitToProjects, openToTeam, redactDocument } from "@civicsmith/intake-withholding";
 import { AUTHORITY_PACKAGE, startAuthority } from "@civicsmith/kernel-authority";
 import { CREDENTIALS_PACKAGE, registerQuestionCheck, startCredentials } from "@civicsmith/kernel-credentials";
 import {
@@ -102,6 +87,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import {
   type Audience,
   attributionOf,
@@ -154,7 +140,12 @@ const ABOVE: PackageDeclaration<"corpus"> = {
   scope: "corpus",
   tables: [],
   idKinds: [],
-  dependsOn: [SOURCES_PACKAGE.name, CAPTURE_PACKAGE.name, FETCH_PACKAGE.name, MEMBER_SIGN_INS_PACKAGE.name],
+  dependsOn: [
+    SOURCES_PACKAGE.name,
+    ...CAPTURE_FAMILY.map(({ name }) => name),
+    FETCH_PACKAGE.name,
+    MEMBER_SIGN_INS_PACKAGE.name,
+  ],
 };
 /** The package that keeps links between documents. */
 const TIES: PackageDeclaration<"corpus"> = { ...ABOVE, name: pkg("substrate-ties"), dependsOn: [] };
@@ -225,7 +216,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     signIns: value(bindPackage(store, MEMBER_SIGN_INS_PACKAGE)),
     attesting: value(bindPackage(store, ATTESTATIONS_PACKAGE)),
     looks: value(bindPackage(store, LOOKS_PACKAGE)),
-    capture: value(bindPackage(store, CAPTURE_PACKAGE)),
     sources: value(bindPackage(store, SOURCES_PACKAGE)),
     scheduler: value(bindPackage(store, SCHEDULER_PACKAGE)),
   };
@@ -239,7 +229,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     signIns: value(bindOpsPackage(ops, MEMBER_SIGN_INS_PACKAGE)),
     attesting: value(bindOpsPackage(ops, ATTESTATIONS_PACKAGE)),
     looks: value(bindOpsPackage(ops, LOOKS_PACKAGE)),
-    capture: value(bindOpsPackage(ops, CAPTURE_PACKAGE)),
     sources: value(bindOpsPackage(ops, SOURCES_PACKAGE)),
     above: value(bindOpsPackage(ops, ABOVE)),
     scheduler: value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
@@ -378,45 +367,46 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   // Every case of a file shares one bucket, so each keeps its files under a name of its own.
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
   const files = value(openFiles(timeless(env.FILES), filesOf, "captured"));
-  const capturing = value(
-    startCapture({
-      store: stores.capture,
-      files,
-      derived: value(openFiles(timeless(env.FILES), filesOf, "derived", CAPTURE_PACKAGE.name)),
-      ops: holds.capture,
-      record: recordOf(CAPTURE_PACKAGE, [INFORMATION]),
-      scheduler: value(bindSchedulerPackage(scheduler, CAPTURE_PACKAGE)),
-      items: value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
-      provenance,
-      fetching,
-      attesting,
-      signIns,
-      looks,
-      linksTo: value(registerEdgeKind(recordOf(TIES), "links_to", "the source of one links to the other")),
-      contribute,
-      activeMember,
-      joined: (project, member) => {
-        const { projects = [] } = SIGHTS[member] ?? {};
-        return projects !== "all" && projects.includes(project) && activeMember(member);
-      },
-      owners,
-      everyProject: () => [TIPS, DUES] as unknown as ReturnType<CaptureStart["everyProject"]>,
-      systemOf: () => null,
-      systemKnown: () => false,
-      demandKnown: (kind) => kind === "records_act_order",
-      redactor: null,
-      forgetters: [],
-      resting: [],
-      clock,
-      randomness,
+  const { capturing, gathering, withholding, waitingFiles, registerFileUse } = startCaptureFamily({
+    holds: (of) => ({
+      store: value(bindPackage(store, of)),
+      ops: value(bindOpsPackage(ops, of)),
+      scheduler: value(bindSchedulerPackage(scheduler, of)),
     }),
-  );
-  value(registerFileUse(capturing, () => ({ use: "released" })));
+    recordOf,
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, kinds)),
+    derivedOf: (of) => value(openFiles(timeless(env.FILES), filesOf, "derived", of.name)),
+    captured: files,
+    provenance,
+    fetching,
+    attesting,
+    signIns,
+    looks,
+    linksTo: value(registerEdgeKind(recordOf(TIES), "links_to", "the source of one links to the other")),
+    contribute,
+    activeMember,
+    joined: (project, member) => {
+      const { projects = [] } = SIGHTS[member] ?? {};
+      return projects !== "all" && projects.includes(project) && activeMember(member);
+    },
+    owners,
+    everyProject: () => [TIPS, DUES] as unknown as readonly never[],
+    systemOf: () => null,
+    systemKnown: () => false,
+    demandKnown: (kind) => kind === "records_act_order",
+    redactor: null,
+    largeArchives: null,
+    forgetters: [],
+    resting: [],
+    clock,
+    randomness,
+  });
+  value(registerFileUse(() => ({ use: "released" })));
 
   const sourcesRecord = recordOf(SOURCES_PACKAGE);
   const start: SourcesStart = {
     store: stores.sources,
-    waiting: (options.files ?? ((waiting) => waiting))(waitingFiles(capturing)),
+    waiting: (options.files ?? ((waiting) => waiting))(waitingFiles),
     forgetWaiting: (_tx, item) => void here.forgotten.push(item),
     ops: holds.sources,
     record: sourcesRecord,
@@ -424,6 +414,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     items: value(bindItemPackage(catalog, SOURCES_PACKAGE.name, [...SOURCES_ITEMS])),
     provenance,
     capturing,
+    gathering,
+    withholding,
     secretKey: "secretKey" in options ? options.secretKey : KEY,
     contribute,
     activeMember,
@@ -582,6 +574,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     start,
     sources,
     capturing,
+    gathering,
     fetching,
     scheduler,
     as,

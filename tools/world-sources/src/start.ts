@@ -85,6 +85,8 @@ export function startSourcesFamily(given: SourcesFamilyGiven): SourcesFamily {
       forgetWaiting,
       provenance,
       capturing,
+      gathering,
+      withholding,
       secretKey,
     }),
   );

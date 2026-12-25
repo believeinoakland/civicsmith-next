@@ -428,7 +428,8 @@ const hosting = ({ memory, remember }: Team): View =>
 
 // ---- copies of the record ----
 
-/** The copies that were taken, or begun, as every administrator may read them. */
+/** The copies that were taken, or begun, each with its kind, as every administrator may read them. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 const copies = ({ memory, remember }: Team, { entries, after }: Answer<"exportLog">): View =>
   together(
@@ -436,7 +437,7 @@ const copies = ({ memory, remember }: Team, { entries, after }: Answer<"exportLo
       ? empty("screen.team.copies-none")
       : layout(
           "sheet",
-          ...entries.map(({ export: id, began, reason, taken, completed }) =>
+          ...entries.map(({ export: id, kind, began, reason, taken, completed }) =>
             row({
               key: id,
               mark: withIcon(completed === null ? "clock" : "accepted"),
@@ -446,6 +447,8 @@ const copies = ({ memory, remember }: Team, { entries, after }: Answer<"exportLo
                 completed === null
                   ? tag("screen.team.copy-unfinished", { as: "attention" })
                   : tag("screen.team.copy-finished", { as: "good" }),
+                space,
+                tag(codeWord("export", kind)),
               ],
               beneath: said({
                 key: "screen.team.copy-holds",
@@ -598,6 +601,7 @@ const changing = (view: Team): View => {
       "screen.team.copies",
       together(
         layout("note", said("screen.team.copies-says")),
+        layout("note", said("screen.team.copy-lacks")),
         state(waiting(taken), (log) => copies(view, log)),
       ),
     ),

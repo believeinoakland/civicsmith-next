@@ -27,8 +27,8 @@ export type Case = { readonly id: Id<"CASE">; readonly project: Id<string>; read
 
 /** The case an id from outside names, `null` for one with no published edition. */
 export function caseOf(state: DocketState, id: string): Case | null {
-  const { publication } = state.given;
-  const next = nextDocketEntry(publication, id as Id<"CASE">);
+  const { docket, publication } = state.given;
+  const next = nextDocketEntry(docket, id as Id<"CASE">);
   if (!next.ok) return null;
   const newest = next.value.newestEdition;
   const edition = publishedEdition(publication, { case: id as Id<"CASE">, edition: newest });
@@ -85,13 +85,13 @@ export function editionsNamed(one: Case, named: EditionsNamed): readonly number[
 
 export function entryAt(state: DocketState, of: string, entry: number): PublishedEntry | null {
   if (!Number.isSafeInteger(entry) || entry < 1) return null;
-  const read = docketEntryAt(state.given.publication, of as Id<"CASE">, entry);
+  const read = docketEntryAt(state.given.docket, of as Id<"CASE">, entry);
   return read.ok ? read.value : null;
 }
 /** Every entry of a case's public docket, oldest first. */
 export function* entriesOf(state: DocketState, of: string): Generator<PublishedEntry> {
   for (let after: PublishedPosition | null = null; ; ) {
-    const page = docketOf(state.given.publication, of as Id<"CASE">, after, 200);
+    const page = docketOf(state.given.docket, of as Id<"CASE">, after, 200);
     if (!page.ok) return;
     yield* page.value.items;
     after = page.value.next;

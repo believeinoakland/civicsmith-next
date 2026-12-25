@@ -190,11 +190,11 @@ const homesOf = (state: AcquisitionState, ctx: CallContext, capture: string) =>
 /** When the record first held a capture, by the first of its documents the call may see, in use or not yet; `null` where
  *  it may see none. */
 function firstHeld(state: AcquisitionState, ctx: CallContext, capture: Sha256Hex): Instant | null {
-  const { capturing } = state.given;
+  const { capturing, reviewing } = state.given;
   const holders = holdersOf(capturing, capture).map(({ document }) => document);
   let first: Instant | null = null;
   for (let at = 0; at < holders.length; at += ACQUISITION_PAGE_MAX)
-    for (const held of heldDocuments(capturing, ctx, holders.slice(at, at + ACQUISITION_PAGE_MAX)))
+    for (const held of heldDocuments(reviewing, ctx, holders.slice(at, at + ACQUISITION_PAGE_MAX)))
       if (held !== null && (first === null || compareInstants(held.entered, first) < 0)) first = held.entered;
   return first;
 }

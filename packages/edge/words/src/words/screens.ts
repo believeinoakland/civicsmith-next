@@ -877,6 +877,7 @@ export const SCREEN_WORDS = {
   "screen.find.lane-other": { en: "Other records" },
   "screen.find.lane-passages": { en: "What the documents say" },
   "screen.find.lane-passages-looks": { en: "Looks at the words of the documents, passage by passage." },
+  "screen.find.lane-people": { en: "What is held of people" },
   "screen.find.lane-records-looks": { en: "Looks at facts your team has recorded, each with where it comes from." },
   "screen.find.lane-subjects": { en: "People, bodies and things" },
   "screen.find.lane-subjects-looks": {
@@ -4088,7 +4089,7 @@ export const SCREEN_WORDS = {
   },
   "screen.members.why-leaves": { en: "Why (optional)" },
   "screen.members.why-leaves-help": {
-    en: "Kept with the change, in your words. Administrators can read it only in a copy of the whole record.",
+    en: "Kept with the change, in your words. Administrators can read it only in a copy of your team's record.",
   },
   "screen.members.works-until": { en: "It works until" },
   "screen.notes.a-hunch": { en: "a hunch" },
@@ -4440,10 +4441,13 @@ export const SCREEN_WORDS = {
   "screen.team.copies": { en: "Copies of your team's record" },
   "screen.team.copies-none": { en: "No copy has been taken." },
   "screen.team.copies-says": {
-    en: "Whoever holds the hosting account can take a copy of everything your team keeps, with a program on their own computer. It can't be done from here. Each copy is listed for good, with the reason given, for every administrator to see.",
+    en: "Whoever holds the hosting account can take a copy of your team's record, with a program on their own computer. It can't be done from here. Each copy is listed for good, with its kind and the reason given, for every administrator to see.",
   },
   "screen.team.copy-finished": { en: "finished" },
   "screen.team.copy-holds": { en: "{rows} entries of the record, {files} files" },
+  "screen.team.copy-lacks": {
+    en: "Every copy taken now is a reduced one. It leaves out who your team's sources are, what is held of them, and the words that say why a document is genuine, since those may name somebody.",
+  },
   "screen.team.copy-unfinished": { en: "begun, not finished" },
   "screen.team.court-title": { en: "What a court can reach" },
   "screen.team.court-unchosen": { en: "nobody has chosen yet, so members are not told" },

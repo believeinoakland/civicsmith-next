@@ -9,7 +9,7 @@ import {
 import { bindSecretsPackage } from "@civicsmith/kernel-credentials";
 import { registerUseReader } from "@civicsmith/kernel-record";
 import { fileKey } from "@civicsmith/kernel-store";
-import { captureFamilyOf, capturingOf } from "./intake-capture.ts";
+import { captureFamilyOf, capturingOf, withholdingOf } from "./intake-capture.ts";
 import { credentialsOf } from "./kernel-credentials.ts";
 import { provenanceOf } from "./kernel-provenance.ts";
 import { at, starter, value, type World } from "./world.ts";
@@ -43,6 +43,7 @@ const started = starter("intake-file-safety", (w) => {
     startFileSafety({
       store: own.store,
       capturing: capturingOf(w),
+      withholding: withholdingOf(w),
       raw: captureFamilyOf(w).rawFiles,
       derived: w.files("derived", FILE_SAFETY_PACKAGE.name),
       keyOf: (files, digest) =>

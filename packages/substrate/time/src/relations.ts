@@ -4,7 +4,7 @@ import { type EndGrades, type Grade, type RelationshipId, weakerGrade } from "@c
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { AttestationId, EventId, EventRelation, EventRelationKind } from "../contract.ts";
-import { attestationIdSeen, deriveWhen } from "./events.ts";
+import { attestationsSeen, datedInOrder, deriveWhen } from "./events.ts";
 import { json, text } from "./shapes.ts";
 import { rowsIn, type TimeState } from "./state.ts";
 import { ATTESTATION, RELATION } from "./tables.ts";
@@ -12,13 +12,12 @@ import { ATTESTATION, RELATION } from "./tables.ts";
 /** The grade a record cannot yet tell: an end with no attestation the call may see that governs it. */
 const UNDETERMINED: Grade = { scale: "capture", letter: null };
 
-/** The grade of an event's governing attestation, or undetermined where none governs that the call may see. */
+/** The grade of the attestation that governs among those of the event the call may see, or undetermined where none does. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function governingGrade(state: TimeState, ctx: CallContext, event: EventId, tx: Transaction | null): Grade {
-  const { governing } = deriveWhen(state, tx, event);
-  if (governing === null || !attestationIdSeen(state, ctx, governing, tx)) return UNDETERMINED;
-  const [row] = rowsIn(state, tx, sql`SELECT grade FROM ${ATTESTATION} WHERE id = ${governing}`);
-  return row === undefined ? UNDETERMINED : json<Grade>(row.grade);
+  const seen = new Map(attestationsSeen(state, ctx, event, tx).map((row) => [text(row.id), row]));
+  const { governing } = deriveWhen(datedInOrder(state, tx, event), new Set(seen.keys()));
+  return governing === null ? UNDETERMINED : json<Grade>(seen.get(governing)?.grade);
 }
 
 /** A relation by its id, as the contract's `EventRelation` and as the call may see its ends' grades; a relation not held is a defect. */

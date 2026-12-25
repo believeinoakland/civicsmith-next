@@ -100,7 +100,7 @@ const CAPACITIES = {
 
 const valueOf = (one: Stated, prefix: string): string => `${prefix}${"line" in one ? one.line : one.fact}`;
 const wordOf = (one: Stated): Phrase => {
-  if ("fact" in one) return codeWord("organisations.person-fact-kind", one.fact);
+  if ("fact" in one) return codeWord("people.person-fact-kind", one.fact);
   if (one.reversed === true) return "screen.person.held-by";
   return codeWord("organisations", one.line);
 };

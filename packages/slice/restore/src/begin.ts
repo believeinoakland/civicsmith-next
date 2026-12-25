@@ -19,6 +19,7 @@ import {
   type ExportId,
   type ExportManifest,
   type FormUnknown,
+  type KindUnread,
   type ManifestAltered,
   type ManifestEntry,
   type ManifestMalformed,
@@ -41,7 +42,7 @@ const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "publi
 type Read = { readonly manifest: ExportManifest; readonly fingerprint: CopyRead["fingerprint"] };
 
 // A manifest's text is canonical, so a text that is not is no manifest's.
-function manifestIn(text: string): Outcome<Read, ManifestMalformed | FormUnknown> {
+function manifestIn(text: string): Outcome<Read, ManifestMalformed | FormUnknown | KindUnread> {
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -56,14 +57,21 @@ function manifestIn(text: string): Outcome<Read, ManifestMalformed | FormUnknown
 export function readCopyRun(
   state: RestoreState,
   { manifest }: { readonly manifest: string },
-): Outcome<CopyRead, ManifestMalformed | FormUnknown> {
+): Outcome<CopyRead, ManifestMalformed | FormUnknown | KindUnread> {
   const read = manifestIn(manifest);
   return read.ok ? accept(readOf(read.value.manifest, read.value.fingerprint, state.tables(), state.inPart)) : read;
 }
 
 type BeginArgs = { readonly manifest: string; readonly fingerprint: string | null; readonly reason: string };
 type BeginRefusal =
-  ReasonMalformed | RestoreUnready | CopyNotEmpty | ManifestMalformed | FormUnknown | ManifestAltered | CopyMisfits;
+  | ReasonMalformed
+  | RestoreUnready
+  | CopyNotEmpty
+  | ManifestMalformed
+  | FormUnknown
+  | KindUnread
+  | ManifestAltered
+  | CopyMisfits;
 
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
 export async function beginRestorationRun(

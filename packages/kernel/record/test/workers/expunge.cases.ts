@@ -276,7 +276,7 @@ export const Cases = casesObject({
   },
 
   // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   "a bundle of another package's type is refused, and one in the published scope stands but on an edition's two grounds":
     async (s) => {
       const w = await world(s);

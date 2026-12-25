@@ -45,7 +45,7 @@ export const startDocket: typeof C.startDocket = (start) => {
   const state = new DocketState(start);
   const held: object = state;
   const bound = bindInbox(state);
-  if (!bound.ok) return refuse("registration_refused", { package: "intake/sources", packageCode: bound.code });
+  if (!bound.ok) return refuse("registration_refused", { package: "intake/inbox", packageCode: bound.code });
   state.inbox = bound.value;
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
