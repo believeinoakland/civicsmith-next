@@ -110,5 +110,11 @@
   -8-contradiction-users (none): w8-question-users, w6-worlds. -9-contradiction (halves, 2 parts; lands nothing): 8, w6-family, w6-after, w7-content, w8-question-family. -10-contradiction-acts (blind, 2 parts; lands both): 9. -11-contradiction-screen (blind): 10, w7-content-after.
   -12-case-drafts (halves, 3 parts): w5-publication, w5-document-deletion, w5-removed-shown, w5-sources, w4-capture-family, w5-users-rest, w6-worlds, w8-question-users.
   No room left in two contracts: slice/registers (89,605 bound) and slice/contradiction (89,790): nothing goes into either without a cut (the pages say where). slice/register-imports is 9 bytes over the line for two checkers; its page says one, and so does the script.
-  Before the landings of wave 9: the folds of import's family (605, a new entry for slice/import-keeping) and of contradiction's (603).
+  The folds of all four families of wave 9 are in the canon (epffy2 register-files, 353q5p import-keeping).
 - 608 merged. w4-gathering finished (245d15b6b). Stage 5 (w4-capture-family) STARTED.
+- 611 merged (organisations' family complete). store-copies-2-declared and small-flaws-2-subjects started.
+- 09:52: wave10-contracts-1-docket and wave11-14-contracts-1-understanding started; -2-projects when w11's builder has committed its papers; -3 and -4 when w12's has (and -4 needs wave 10's papers). Papers, not packages/ (decided).
+- 615 (reason-cut) merging; instant-unknown started.
+- 615 merged. Wave 9 folded (609, 612, 613, 614). p16-import-606: worker judging ExpungedPlace of slice/import against ruling 606; tell Arch the verdict.
+- 616 (w6-starts), 618 (import 606), 619 (fetch-folder) merging. After 616: land-w6-users-content.js.
+- 09:57 the container restarted; files kept, 13 workflows resumed by themselves (their workers begin the step anew over what stands uncommitted in the worktrees). 616, 618, 619 merged.

@@ -33,3 +33,6 @@ Look at the open pull requests by FILE. At 08:31 UTC only 585 and the held ones 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01RAN5ekKRevu9zWPZcPXaUn
+
+
+DONE 25 December, 09:50 UTC: pull request 616 is open, main merged in up to 611. Nothing is left but ci and the merge (the workflow's).

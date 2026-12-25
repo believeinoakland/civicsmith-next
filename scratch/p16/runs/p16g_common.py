@@ -3,7 +3,7 @@ import json,os
 import p16f_common as f, p16b_common as b
 from p16f_common import *
 from p16f_common import _cut
-MAIN='''every pull request up to 610 but the held ones and 608: all of waves 2 and 3; of wave 4 intake/captured-files, substrate/interest-checks and people, substrate/norms and norm-binding with their own code, the starts of capture's pieces and all of their users; of wave 5 the starts of its pieces, all three jobs for its users and found/part-locks; of wave 6 what intake/file-safety gives it; what a refusal tells beyond its code (`facts`, kernel/ops, 568), and the facts of money, obligations, ties, judgments, interest-checks and the norms' family; tools/clock, the tests' one clock; and all the papers of waves 5 to 9'''
+MAIN='''every pull request up to 610 but the held ones: all of waves 2 and 3; of wave 4 intake/captured-files, substrate/interest-checks and people, substrate/norms and norm-binding with their own code, the starts of capture's pieces and all of their users; of wave 5 the starts of its pieces, all three jobs for its users and found/part-locks; of wave 6 what intake/file-safety gives it; what a refusal tells beyond its code (`facts`, kernel/ops, 568), and the facts of money, obligations, ties, judgments, interest-checks and the norms' family; tools/clock, the tests' one clock; and all the papers of waves 5 to 9'''
 RUNS={k:f.RUNS[k] for k in ('org','pieces','copies','w5pieces','flaws','w6pieces','looks','w7pieces','flaws-b','w8pieces')}
 RUNS['w9pieces']='the pieces of wave 9 with their users (the branches claude/w9-* that aren\'t of its contracts)'
 RUNS['papers']='the contracts of waves 10 to 14 on paper (the branches claude/w10-*-contracts to claude/w14-*-contracts, documents alone)'

@@ -6,4 +6,4 @@ for f in sorted(glob.glob('/root/.claude/projects/-home-user-civicsmith-next/*/s
     if j['type']=='started': o[k]=j.get('label')
     elif j['type']=='result': o.pop(k,None)
   a=(time.time()-os.path.getmtime(f))/60
-  if o: print(f.split('/')[-2][:11], list(o.values()), f'{a:.0f} min since last step')
+  if o and 'wf_1a77892a' not in f: print(f.split('/')[-2][:11], sorted(set(o.values())), f'{a:.0f} min since last step')
