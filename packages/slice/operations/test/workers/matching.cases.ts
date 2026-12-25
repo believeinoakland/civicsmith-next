@@ -1,6 +1,7 @@
 // A sweep's run where its pages or links are not had, not read, or long to match: when an archive is asked, what a
 // format not taken is remembered by, what cuts a run, and a list matched over several goes.
 import assert from "node:assert/strict";
+import { stopAct, takeOverAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   changeSweep,
@@ -8,10 +9,8 @@ import {
   type Sweep,
   type SweepFields,
   type SweepRun,
-  stopAct,
   sweepRuns,
   sweeps,
-  takeOverAct,
 } from "../../contract.ts";
 import { draft } from "./acts.ts";
 import { DAY, HOUR, linksPage, page, SITE, sweep, type World, world } from "./support.ts";

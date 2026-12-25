@@ -4,10 +4,43 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": ["contract.ts"],
+  "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../operations"
+      "path": "../../found/html-capture"
+    },
+    {
+      "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/fetch"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/notice"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/record"
+    },
+    {
+      "path": "../../kernel/scheduler"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../../kernel/work"
+    },
+    {
+      "path": "../looks"
     }
   ]
 }

@@ -4,17 +4,9 @@
 import assert from "node:assert/strict";
 import { CAPTURE_LIMITS } from "@civicsmith/intake-capture";
 import { heldDocument } from "@civicsmith/intake-review";
+import { stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  checkNow,
-  type Look,
-  looksFor,
-  newsAfter,
-  resumeRequest,
-  stopAct,
-  takeVersion,
-  watchDocument,
-} from "../../contract.ts";
+import { checkNow, type Look, looksFor, newsAfter, resumeRequest, takeVersion, watchDocument } from "../../contract.ts";
 import { looks, plant, watchOf } from "./acts.ts";
 import { halfScanned } from "./scans.ts";
 import {

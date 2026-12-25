@@ -1,5 +1,5 @@
-// Operations' state, which its handle is: what it was given at startup and the slots other packages fill. It holds
-// nothing read from storage, so nothing outlives a request.
+// Operations' state, which its handle is: what it was given at startup, its hold on each kind of act, and the slots other
+// packages fill. It holds nothing read from storage, so nothing outlives a request.
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { positionRead, positionShown } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
@@ -16,16 +16,17 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type {
-  AlsoWatchedReader,
-  MeetingClock,
-  Operating,
-  OperationsStart,
-  ProjectStandingReader,
-  RestingReader,
-  SlotFilled,
-  WorkOrder,
-} from "../contract.ts";
+import {
+  type ActKind,
+  type ActKindHold,
+  armActs,
+  fetchingPause,
+  noteTurn,
+  type PauseNow,
+  type SlotFilled,
+  type StandingAct,
+} from "@civicsmith/slice-standing-acts";
+import type { AlsoWatchedReader, MeetingClock, Operating, OperationsStart, RestingReader } from "../contract.ts";
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { REACHED } from "./tables.ts";
@@ -35,20 +36,18 @@ export interface Slots {
   objective: RestingReader | null;
   finding: RestingReader | null;
   also: AlsoWatchedReader | null;
-  standing: ProjectStandingReader | null;
   meetings: MeetingClock | null;
-  order: WorkOrder | null;
 }
 
 export class OperationsState {
   readonly given: OperationsStart;
+  /** By which acts of each kind are written, once it is registered. */
+  readonly holds = new Map<ActKind, ActKindHold>();
   readonly slots: Slots = {
     objective: null,
     finding: null,
     also: null,
-    standing: null,
     meetings: null,
-    order: null,
   };
 
   constructor(start: OperationsStart) {
@@ -60,6 +59,13 @@ export class OperationsState {
     if (!(given instanceof OperationsState))
       throw new TypeError("operations: the handle was not made by startOperations");
     return given;
+  }
+
+  /** The hold on acts of one kind. */
+  hold(kind: ActKind): ActKindHold {
+    const hold = this.holds.get(kind);
+    if (hold === undefined) throw new TypeError(`operations: the kind ${kind} was not registered`);
+    return hold;
   }
 
   /** The present as milliseconds since the epoch. */
@@ -101,9 +107,14 @@ export class OperationsState {
   }
 
   /** Has the alarm set for the work operations now owes. */
+  async armOwn(): Promise<void> {
+    await arm(this.given.scheduler);
+  }
+
+  /** Has the alarm set once acts were written: for what operations and standing acts now owe. */
   // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
   async arm(): Promise<void> {
-    await arm(this.given.scheduler);
+    await armActs(this.given.acts);
   }
 
   /** How far a feed was read, or the last position given in one, or 0. */
@@ -128,6 +139,17 @@ export class OperationsState {
 export function setReached(tx: Transaction, name: string, value: number): void {
   runIn(tx, sql`INSERT OR REPLACE INTO ${REACHED} (name, value) VALUES (${name}, ${value})`);
 }
+
+/** The pause of unattended fetching that goes on, or `null`; or that it cannot be read. */
+export function pauseNow(state: OperationsState): PauseNow {
+  const paused = fetchingPause(state.given.acts);
+  return paused.ok ? paused.value : paused.code;
+}
+
+/** Has an act's next turn worked out from what the transaction holds by now. */
+// canon:j323sj — Frequency is scheduled per address, once in each project that watches it and once for the team, never per captured version
+export const plan = (state: OperationsState, tx: Transaction, act: StandingAct): void =>
+  noteTurn(state.hold(act.kind), tx, act, { turn: "anew" });
 
 /** Rows a statement run in a transaction answers; a statement the store refuses is a defect here. */
 export function runIn(tx: Transaction, statement: Statement): readonly Row[] {

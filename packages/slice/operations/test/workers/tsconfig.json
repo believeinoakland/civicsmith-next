@@ -54,6 +54,9 @@
     },
     {
       "path": "../../../../../tools/world-capture"
+    },
+    {
+      "path": "../../../../../tools/clock"
     }
   ]
 }

@@ -1,30 +1,22 @@
 // What operations answers the packages below and above it: what an act may fetch and who may see it; the feed of what
-// looks found; who stands behind what; what rests on a document; and what was watched without a break.
+// looks found; what rests on a document; and what was watched without a break.
 import type { InformationId } from "@civicsmith/intake-capture";
 import type { Mandate, PublicAddress } from "@civicsmith/intake-fetch";
 import type { NamedRequestReaders } from "@civicsmith/intake-gathering";
 import type { WatchedReader } from "@civicsmith/intake-review";
 import type { RestingReader as LimitReader } from "@civicsmith/intake-withholding";
-import type { PauseKind, PauseReader } from "@civicsmith/kernel-authority";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import type {
-  NewsPosition,
-  NotRunning,
-  OneWatchReader,
-  Operating,
-  RequestFields,
-  SourceNews,
-  SweepFields,
-} from "../contract.ts";
-import { fieldsOf } from "./acting.ts";
-import { hostOf, isClosed, isUnder, keyOf } from "./address.ts";
-import type { ActKind } from "./ids.ts";
-import { hasEnded, looksItself, stands, whyNot } from "./schedule.ts";
-import { actRow, seesAct } from "./sight.ts";
+import { type ActKind, actFetches, actRunning, addressKey, type StandingAct } from "@civicsmith/slice-standing-acts";
+import type { NewsPosition, OneWatchReader, Operating, RequestFields, SourceNews, SweepFields } from "../contract.ts";
+import { hostOf, isClosed, isUnder } from "./address.ts";
+import { addressesOf } from "./asking.ts";
+import type { WatchFields } from "./looking.ts";
+import { hasEnded } from "./schedule.ts";
+import { fieldsOf, heldAct, heldAsking, seenAct, stands } from "./sight.ts";
 import { OperationsState } from "./state.ts";
-import { ACT, ADDRESS, LOOK, NEWS } from "./tables.ts";
+import { ADDRESS, LOOK, NEWS, SOURCE } from "./tables.ts";
 import { DAY, idOf, isSet, limitOf, msOf, textOrNull, written } from "./values.ts";
 
 // ---- what an act may fetch ----
@@ -34,18 +26,17 @@ const isUnattended = (ctx: CallContext): boolean => ctx.class === "scheduler" ||
 /** What an act covers: the address asked, and the addresses a redirect may lead it to. None is closed. */
 // canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
 // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
-function coversOf(state: OperationsState, act: Row): Mandate["covers"] {
+function coversOf(state: OperationsState, act: StandingAct): Mandate["covers"] {
   if (act.kind === "sweep") {
     const { scope } = fieldsOf<SweepFields>(act);
     return (address) => isUnder(address, scope) && !isClosed(state, address);
   }
-  const keys = state
-    .rows(sql`SELECT address_key FROM ${ADDRESS} WHERE act = ${String(act.act)}`)
-    .map(({ address_key }) => String(address_key));
+  const keys = addressesOf(state, act.act).map(({ address_key }) => String(address_key));
   const hosts = act.kind === "request" ? new Set(fieldsOf<RequestFields>(act).addresses.map(hostOf)) : null;
   return (address: PublicAddress, reached) =>
     !isClosed(state, address) &&
-    (keys.includes(keyOf(address)) || (reached === "by_redirect" && (hosts === null || hosts.has(hostOf(address)))));
+    (keys.includes(addressKey(address)) ||
+      (reached === "by_redirect" && (hosts === null || hosts.has(hostOf(address)))));
 }
 
 /** The member who last looked there and then, for as long as what they asked for may still be coming. */
@@ -63,46 +54,34 @@ const askedBy = (state: OperationsState, act: string): Actor | null =>
 const mandateOf =
   (state: OperationsState, ...kinds: readonly ActKind[]) =>
   (ctx: CallContext, act: Id<string>): Mandate | null => {
-    const row = actRow(state, act);
-    if (row === null || ctx.away || !kinds.includes(String(row.kind) as ActKind)) return null;
+    const held = heldAct(state, act);
+    if (held === null || ctx.away || !kinds.includes(held.kind)) return null;
+    const asking = held.kind === "sweep" ? null : heldAsking(state, act);
+    const isOver = asking !== null && hasEnded(state, asking);
     const mandate = (member: Actor, finishes: boolean): Mandate => ({
       member,
-      covers: coversOf(state, row),
+      covers: coversOf(state, held),
       finishes,
       directsLogin: () => false,
     });
     if (ctx.class === "interface")
-      return row.kind !== "sweep" && seesAct(state, ctx, row) && !hasEnded(state, row)
+      return held.kind !== "sweep" && !isOver && seenAct(state, ctx, act, held.kind) !== null
         ? mandate(ctx.caller, false)
         : null;
     if (ctx.class !== "scheduler") return null;
-    const why = whyNot(state, row);
-    const behind = String(row.behind) as Actor;
-    if (why.length === 0) return mandate(behind, false);
-    const asker = hasEnded(state, row) ? null : askedBy(state, act);
+    if (actRunning(state.given.acts, held).runs) return mandate(held.behind.member, false);
+    const asker = isOver ? null : askedBy(state, act);
     if (asker !== null) return mandate(asker, true);
-    return why.every((one) => GOES_ON.includes(one)) ? mandate(behind, false) : null;
+    const goesOn = actFetches(state.hold(held.kind), held.act);
+    return goesOn === null ? null : mandate(goesOn, false);
   };
-
-/** What keeps an act from another turn and does not end what it is fetching: the first four fetch asks for itself, and
- *  says which it was; the rest came with the document. */
-const GOES_ON: readonly NotRunning[] = [
-  "fetching_paused",
-  "pause_unread",
-  "member_gone",
-  "browser_unread",
-  "backlog_full",
-  "done",
-  "unwatchable",
-  "meetings_unread",
-];
 
 const seenOf =
   (state: OperationsState, ...kinds: readonly ActKind[]) =>
   (ctx: CallContext, act: Id<string>): boolean => {
-    const row = actRow(state, act);
-    if (row === null || !kinds.includes(String(row.kind) as ActKind)) return false;
-    return isUnattended(ctx) || seesAct(state, ctx, row);
+    if (!isUnattended(ctx)) return seenAct(state, ctx, act, ...kinds) !== null;
+    const held = heldAct(state, act);
+    return held !== null && kinds.includes(held.kind);
   };
 
 export const requestReaders = (state: OperationsState): NamedRequestReaders => ({
@@ -113,31 +92,21 @@ export const sweepMandate = (state: OperationsState) => mandateOf(state, "sweep"
 export const sweepSeen = (state: OperationsState) => seenOf(state, "sweep");
 export const watchSeen = (state: OperationsState) => seenOf(state, "watch");
 
-// ---- who stands behind what, and what rests on a document ----
-
-// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export const standingBehind =
-  (operating: Operating, kind: PauseKind): PauseReader =>
-  async (member) => {
-    const state = OperationsState.of(operating);
-    const kinds = written(kind === "sweep" ? ["sweep"] : ["watch", "request"]);
-    return state
-      .rows(
-        sql`SELECT * FROM ${ACT} WHERE behind = ${member} AND kind IN (SELECT value FROM json_each(${kinds})) ORDER BY seq`,
-      )
-      .filter((act) => looksItself(state, act))
-      .map(({ act, project }) => ({ ref: idOf(act), project: textOrNull<Id<string>>(project) }));
-  };
+// ---- what rests on a document ----
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const actsResting =
   (operating: Operating): LimitReader =>
-  (documents, within) =>
-    OperationsState.of(operating)
+  (documents, within) => {
+    const state = OperationsState.of(operating);
+    return state
       .rows(
-        sql`SELECT act FROM ${ACT} WHERE state = 'standing' AND against IN (SELECT value FROM json_each(${written(documents)})) AND (project IS NULL OR project NOT IN (SELECT value FROM json_each(${written(within)}))) ORDER BY seq`,
+        sql`SELECT act FROM ${SOURCE} WHERE against IN (SELECT value FROM json_each(${written(documents)})) AND (project IS NULL OR project NOT IN (SELECT value FROM json_each(${written(within)}))) ORDER BY seq`,
       )
-      .map(({ act }) => idOf(act));
+      .map(({ act }) => heldAct(state, String(act)))
+      .filter((act) => act !== null && stands(act))
+      .map((act) => idOf(act?.act));
+  };
 
 /** Whether an address was watched for the whole team from one instant to another with nothing found changed. */
 // canon:c3bj1m — Contemporaneity is established by four routes, strongest first
@@ -148,7 +117,7 @@ export const watchedReader =
     const state = OperationsState.of(operating);
     const answers = state
       .rows(
-        sql`SELECT a.act FROM ${ACT} a JOIN ${ADDRESS} d ON d.act = a.act WHERE a.kind = 'watch' AND a.project IS NULL AND d.address_key = ${keyOf(address)}`,
+        sql`SELECT s.act FROM ${SOURCE} s JOIN ${ADDRESS} d ON d.act = s.act WHERE s.kind = 'watch' AND s.project IS NULL AND d.address_key = ${addressKey(address)}`,
       )
       .map(({ act }) => unbroken(state, String(act), msOf(from), msOf(to)));
     if (answers.includes(true)) return true;
@@ -183,7 +152,7 @@ export function newsAfter(
   const state = OperationsState.of(operating);
   const news = state
     .rows(
-      sql`SELECT n.position, n.news, n.act, a.project, l.address, l.document, l.at FROM ${NEWS} n JOIN ${ACT} a ON a.act = n.act JOIN ${LOOK} l ON l.look = n.look WHERE n.position > ${after ?? 0} ORDER BY n.position LIMIT ${limitOf(limit, 1000)}`,
+      sql`SELECT n.position, n.news, n.act, s.project, l.address, l.document, l.at FROM ${NEWS} n JOIN ${SOURCE} s ON s.act = n.act JOIN ${LOOK} l ON l.look = n.look WHERE n.position > ${after ?? 0} ORDER BY n.position LIMIT ${limitOf(limit, 1000)}`,
     )
     .map(
       (row): SourceNews => ({
@@ -202,23 +171,17 @@ export function newsAfter(
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
 export function watchReader(operating: Operating): OneWatchReader {
   const state = OperationsState.of(operating);
-  const rowOf = (watch: string): Row | null => {
-    const row = actRow(state, watch);
-    return row?.kind === "watch" ? row : null;
-  };
   return Object.freeze({
-    seen: (ctx: CallContext, watch: Id<string>): boolean => {
-      const row = rowOf(watch);
-      return row !== null && seesAct(state, ctx, row);
-    },
+    seen: (ctx: CallContext, watch: Id<string>): boolean => seenAct(state, ctx, watch, "watch") !== null,
     standing: (watch: Id<string>) => {
-      const row = rowOf(watch);
-      if (row === null) return null;
+      const asking = heldAsking(state, watch);
+      if (asking?.act.kind !== "watch") return null;
+      const { act, row } = asking;
       return {
-        address: fieldsOf<{ readonly address: string }>(row).address,
-        project: textOrNull<Id<string>>(row.project),
+        address: fieldsOf<WatchFields>(act).address,
+        project: act.project,
         until: textOrNull(row.ended_day),
-        ended: !stands(row) || hasEnded(state, row),
+        ended: !stands(act) || hasEnded(state, asking),
       };
     },
   });
