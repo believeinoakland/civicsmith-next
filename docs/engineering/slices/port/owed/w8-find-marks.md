@@ -15,4 +15,4 @@ From `w8-following-contracts.md`, "Owed by others", and its "In what order", 3:
 
 ## Must act
 
-- `slice/find` `Marks`, `MarksReader`, `registerMarks`, `Listed`, `browse` -> none: `app/plane` and `ui/find` are in step here, and `slice/watches` answers this shape by its paper.
+- `slice/find` `Marks`, `registerMarks` -> none: `app/plane` and `ui/find` are in step here; `ui/document`, `ui/settings` and `ui/subjects` read no marks.
