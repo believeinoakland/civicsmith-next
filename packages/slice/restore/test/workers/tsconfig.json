@@ -92,6 +92,9 @@
       "path": "../../../../slice/network"
     },
     {
+      "path": "../../../../slice/public-docket"
+    },
+    {
       "path": "../../../../slice/public-read"
     },
     {
@@ -135,6 +138,15 @@
     },
     {
       "path": "../../../../substrate/time"
+    },
+    {
+      "path": "../../../../substrate/datasets"
+    },
+    {
+      "path": "../../../../substrate/patterns"
+    },
+    {
+      "path": "../../../../../tools/world-published"
     }
   ]
 }

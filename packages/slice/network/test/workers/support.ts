@@ -81,8 +81,11 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { PUBLICATION_PACKAGE, type Publication, startPublication } from "@civicsmith/slice-publication";
+import type { PublicDocket } from "@civicsmith/slice-public-docket";
+import type { Publication } from "@civicsmith/slice-publication";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import { startPublishedFamily } from "@civicsmith/world-published";
+import { type Key, newKey } from "@civicsmith/world-published/publishers";
 import {
   armWeeklySeal,
   NETWORK_PACKAGE,
@@ -95,7 +98,6 @@ import {
 } from "../../contract.ts";
 import type { Stamper } from "../../src/stamp.ts";
 import { startWith } from "../../src/start.ts";
-import { type Key, newKey } from "./editions.ts";
 import { tokenOver } from "./tokens.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
@@ -110,6 +112,8 @@ export const WEEK = 7 * DAY;
 export const MONDAY = Date.UTC(2026, 11, 7);
 
 export const id = <P extends string>(text: string) => text as Id<P>;
+/** The team these cases are of. */
+export const TEAM = "harbor-watch" as TeamSlug;
 /** Two projects Ana works on, and one hidden from her that Bo works on. */
 export const LEASE = id<string>("PROJ-2026-4k7m2p9qa3xtn6bw");
 export const DREDGING = id<string>("PROJ-2026-0c0c0c0c0c0c0c0c");
@@ -211,6 +215,7 @@ export type World = {
   readonly storeName: string;
   readonly given: NetworkStart;
   readonly network: Network;
+  readonly docket: PublicDocket;
   readonly publication: Publication;
   readonly scheduler: Scheduler;
   readonly holds: Readonly<Record<Kind, { readonly store: PackageStore | ProjectScopes; readonly hold: RecordHold }>>;
@@ -262,7 +267,7 @@ export async function bound(
   const now: Now = before?.now ?? {
     at: MONDAY + 10 * HOUR,
     projects: [LEASE, DREDGING, HIDDEN],
-    team: "harbor-watch" as TeamSlug,
+    team: TEAM,
     focus: new Map(),
     answering: "good",
     asked: [],
@@ -278,7 +283,7 @@ export async function bound(
   const store = value(openStore(storage, name, clock, steady));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, steady);
-  value(registerTeamReader(record, () => "harbor-watch" as TeamSlug));
+  value(registerTeamReader(record, () => TEAM));
   value(registerProjectReader(record, () => ({ owners: [actor("ana")] })));
 
   const papers = value(bindPackage(store, PAPERS)) as PackageStore;
@@ -331,19 +336,19 @@ export async function bound(
   );
 
   const team = () => now.team;
-  const publication = value(
-    startPublication({
-      store: value(bindPackage(store, PUBLICATION_PACKAGE)) as PackageStore,
-      record: value(bindRecordPackage(record, stores.published, PUBLICATION_PACKAGE, [])),
-      ops: value(bindOpsPackage(ops, PUBLICATION_PACKAGE)),
-      scheduler: value(bindSchedulerPackage(scheduler, PUBLICATION_PACKAGE)),
-      files: value(openFiles(env.FILES, name, "published")),
-      clock,
-      team: () => "harbor-watch" as TeamSlug,
-      displayName: () => null,
-      projects: () => ({ owners: [actor("ana")] }),
+  const { docket, publication } = startPublishedFamily({
+    holds: (of) => ({
+      store: value(bindPackage(store, of)) as PackageStore,
+      ops: value(bindOpsPackage(ops, of)),
+      scheduler: value(bindSchedulerPackage(scheduler, of)),
     }),
-  );
+    recordOf: (of, types) => value(bindRecordPackage(record, stores.published, of, types)),
+    files: value(openFiles(env.FILES, name, "published")),
+    clock,
+    team: () => TEAM,
+    displayName: () => null,
+    projects: () => ({ owners: [actor("ana")] }),
+  });
   const given: NetworkStart = {
     store: value(bindPackage(store, NETWORK_PACKAGE)) as PackageStore,
     record: value(bindRecordPackage(record, stores.head, NETWORK_PACKAGE, [])),
@@ -381,6 +386,7 @@ export async function bound(
       storeName,
       given,
       network,
+      docket,
       publication,
       scheduler,
       holds: {
