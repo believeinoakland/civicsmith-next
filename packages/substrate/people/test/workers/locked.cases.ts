@@ -248,6 +248,48 @@ export const Cases = casesObject({
   },
 
   // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+  "a link made anew after the one expunged stays wherever it travels, though the clock says it is no later": async (
+    s,
+  ) => {
+    for (const behind of [0, -5000]) {
+      await s.storage.deleteAll();
+      const { w: from, pat, link } = await linking(s);
+      const item = { source: "SRC-1", person: pat };
+      await link("SRC-1", "Expunged.", ["ann"]);
+      await wrote(from, expungeOfPerson, { item, ground: UNLAWFUL });
+      from.clock.advance(behind);
+      await wrote(from, linkSourceToPerson, { ...item, evidence: "Made knowing.", sight: ["ann"] });
+      const part = peopleLocked(from.people).seen(from.ctx.ann);
+      await s.storage.deleteAll();
+      const w = await world(s);
+      assert.equal(peopleLocked(w.people).putBack(part, OPENED), 0);
+      assert.deepEqual(evidenceOf(await linksOf(w, pat, w.ctx.ann)), ["Made knowing."]);
+    }
+  },
+
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  "a part with two thousand links and as many removals opens within what one storage operation may take": async (s) => {
+    const { w, pat, link } = await linking(s);
+    const { seen, putBack } = peopleLocked(w.people);
+    await link("SRC-1", "Kept.", ["ann"]);
+    const [kept] = seen(w.ctx.ann) as readonly [LockedRow];
+    await link("SRC-2", "Expunged.", ["ann"]);
+    await wrote(w, expungeOfPerson, { item: { source: "SRC-2", person: pat }, ground: UNLAWFUL });
+    const removed = seen(w.ctx.ann).find(({ row }) => row.evidence === undefined) as LockedRow;
+    const like = ({ table, key, row }: LockedRow, at: number, other: LockedRow["row"]): LockedRow => {
+      const version = `${key.slice(0, -6)}${900_000 + at}`;
+      return { table, key: version, row: { ...row, ...other, version } };
+    };
+    const many = Array.from({ length: 2000 }, (_, at) => at);
+    const part = [
+      ...many.map((at) => like(kept, at, { source: `SRC-${10 + at}` })),
+      ...many.map((at) => like(removed, 2000 + at, { key: at.toString(16).padStart(64, "5") })),
+    ];
+    assert.equal(putBack(part, OPENED), 0);
+    assert.equal((await linksOf(w, pat, w.ctx.ann)).length, 2001);
+  },
+
+  // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
   "once the installation's key was replaced a removal keeps out its own link alone, until a part brings its fingerprint":
     async (s) => {
       const { pat, older, again, since } = await removedSince(s);

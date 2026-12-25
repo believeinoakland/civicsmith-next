@@ -523,8 +523,8 @@ export type PersonItemAsked =
  *  `kernel/store`, leaving a tombstone and never the content, as the act of a named member in their own session, the
  *  authority that releases and redacts; never a machine's. Beside the tombstone of a claim or a fact is kept of whom
  *  `removedOfPerson` tells it and by which documents and events it was seen, and nothing else it said; of a source
- *  link not even that, only who could read it and a fingerprint of the two under a key that isn't in the store, so that
- *  their parts of a later copy say that it went (`peopleLocked`).
+ *  link not even that, only an opaque id of its own, who could read it, when it was made and a fingerprint of the two
+ *  under a key that isn't in the store, so that their parts of a later copy say that it went (`peopleLocked`).
  *  None of these belongs to one bundle, so the hold asked is any in place: while one is, or it cannot be told, the
  *  confidential ground is refused, and the other three proceed with that recorded on the tombstone, which
  *  `peopleExpungedUnderHold` tells the package that keeps the holds: this act tells no one. A correction is a
@@ -619,9 +619,10 @@ export const PEOPLE_EXPORT_CLASSES: Readonly<
  *  Put back, the latest link of a pair governs, by when it was made, one made here meanwhile among them, and the others
  *  stand as replaced; one that a part says was replaced doesn't govern again. So a link put back is read by nobody whom
  *  a later one held here leaves out. What a part says was expunged goes, with what it had replaced, and stays out,
- *  whichever part is opened first. An expunging reaches every link of its pair made until then, one that only a part
- *  still closed holds too, by a fingerprint of the two (`3jyfzs`); where the installation's key for these was replaced,
- *  only those that were held. Once the whole store was purged here, no part brings a link back.
+ *  whichever part is opened first. An expunging reaches every link of its pair made no later than the one expunged, one
+ *  that only a part still closed holds too, by a fingerprint of the two (`3jyfzs`); where the installation's key for
+ *  these was replaced, only those that were held. A link made after the one expunged, which no part opened by then
+ *  held, comes in with its part. Once the whole store was purged here, no part brings a link back.
  *  `expungings` counts the links expunged here or as a part opened here says, and only grows. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing

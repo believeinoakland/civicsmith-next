@@ -17,9 +17,9 @@ import {
 } from "@civicsmith/kernel-store";
 import type { People } from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY, ROW_ID } from "./declare.ts";
-import { type Fingerprint, fingerprintOf, isPrintOf, type Pair, type Sealed, seal, unseal } from "./fingerprint.ts";
+import { type Fingerprint, fingerprintOf, type Pair, readyPair, seal, testerOf } from "./fingerprint.ts";
 import { accept, must } from "./outcome.ts";
-import { namesReader, replaceLink } from "./people.ts";
+import { namesReader, openedPrint, replaceLink } from "./people.ts";
 import { idText, json, keysAre, memberText, text } from "./shapes.ts";
 import { PeopleState, runIn } from "./state.ts";
 import { SOURCE_LINK, SOURCE_LINK_REMOVED, SOURCE_LINK_REPLACED } from "./tables.ts";
@@ -73,9 +73,6 @@ export const keepRemovedLink = (state: PeopleState, tx: Transaction, link: Remov
 const isRemoved = (tx: Transaction, version: string): boolean =>
   runIn(tx, sql`SELECT 1 AS h FROM ${SOURCE_LINK_REMOVED} WHERE version = ${version}`).length > 0;
 
-const opened = (state: PeopleState, row: Row): Fingerprint | null =>
-  unseal(state.linkKey, text(row.version), row as Sealed);
-
 /** What a member's part of a copy holds of source links. A replaced link is seen by whoever it named, while the one
  *  that governs names them still: one who was dropped is answered as if none were held. That a link was expunged is
  *  told to whoever it named, since a part of theirs of an earlier copy may hold it; with it goes the key its fingerprint
@@ -100,7 +97,7 @@ export function seenLocked(state: PeopleState, ctx: CallContext): readonly Locke
   );
   const removed = named(state.rows(sql`SELECT * FROM ${SOURCE_LINK_REMOVED} ORDER BY version`)).map((row) => {
     const { version, sight, made_at } = row as Removed;
-    return { version, sight, made_at, ...(opened(state, row) ?? { print: null, key: null }) };
+    return { version, sight, made_at, ...(openedPrint(state, row) ?? { print: null, key: null }) };
   });
   const locked = (table: TableDeclaration, rows: readonly Row[]): readonly LockedRow[] =>
     rows.map((row) => ({ table: table.name, key: text(row.version), row }));
@@ -150,14 +147,15 @@ const replacedFrom = ({ under, ...row }: Row): ReplacedLink | null => {
   return link !== null && isLinkId(under) ? { ...link, under: text(under) } : null;
 };
 
-const isDigest = (value: unknown): boolean => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
+const isHex = (value: unknown, characters: number): boolean =>
+  typeof value === "string" && value.length === characters && /^[0-9a-f]+$/.test(value);
 
 const removalFrom = (row: Row): HeldRemoval | null =>
   keysAre(row, ["version", "sight", "made_at", "print", "key"]) &&
   isLinkId(row.version) &&
   isSight(row.sight) &&
   isInstant(row.made_at) &&
-  (row.print === null ? row.key === null : isDigest(row.print) && isDigest(row.key))
+  (row.print === null ? row.key === null : isHex(row.print, 68) && isHex(row.key, 64))
     ? (row as HeldRemoval)
     : null;
 
@@ -216,21 +214,25 @@ function place(
 
 /** How far the removals held here reach by their fingerprints, among the links held. Each was tested already against
  *  every pair held as it came, so a removal new here is tested against every pair, and any other against the pairs that
- *  the part brought; a test costs a digest, so what was made too late to be reached is passed over. */
+ *  the part brought. A link made too late to be reached is passed over. */
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 function reachedByPrint(state: PeopleState, tx: Transaction, { pairs, removals }: Brought): readonly Reach[] {
   if (pairs.size === 0 && removals.size === 0) return [];
   const held = runIn(
     tx,
     sql`SELECT source, person, min(made_at) AS made_at FROM (SELECT source, person, made_at FROM ${SOURCE_LINK} UNION ALL SELECT source, person, made_at FROM ${SOURCE_LINK_REPLACED}) GROUP BY source, person`,
-  ) as readonly Reach[];
+  ).map((row) => {
+    const pair = readyPair(row as Pair);
+    return { ...pair, made_at: text(row.made_at), isNew: pairs.has(pairOf(row)) };
+  });
+  const came = held.filter((pair) => pair.isNew);
   return runIn(tx, sql`SELECT * FROM ${SOURCE_LINK_REMOVED}`).flatMap((row) => {
     const made_at = text(row.made_at);
-    const tested = held.filter(
-      (pair) => pair.made_at <= made_at && (removals.has(text(row.version)) || pairs.has(pairOf(pair))),
-    );
-    const fingerprint = tested.length === 0 ? null : opened(state, row);
-    const met = fingerprint === null ? undefined : tested.find((pair) => isPrintOf(fingerprint, pair));
+    const tested = removals.has(text(row.version)) ? held : came;
+    const fingerprint = tested.length === 0 ? null : openedPrint(state, row);
+    if (fingerprint === null) return [];
+    const isOfThis = testerOf(fingerprint);
+    const met = tested.find((pair) => pair.made_at <= made_at && isOfThis(pair));
     return met === undefined ? [] : [{ source: met.source, person: met.person, made_at }];
   });
 }
