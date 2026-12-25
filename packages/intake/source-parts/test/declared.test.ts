@@ -5,9 +5,10 @@ import { lockMyPart, openMyPart, partsAsked, SOURCE_PARTS_PACKAGE, sourcePartSta
 
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-test("no table is cleared by a purge, and that a copy was put back is all that ever leaves", () => {
+test("a purge clears the mark of a copy being taken and nothing else, and that a copy was put back is all that ever leaves", () => {
   const { tables } = SOURCE_PARTS_PACKAGE;
-  for (const { name, purge } of tables) assert.equal(purge, "exempt", name);
+  const cleared = tables.filter(({ purge }) => purge !== "exempt").map(({ name }) => name);
+  assert.deepEqual(cleared, ["under_way"]);
   const leaving = tables.filter(({ exportClass }) => exportClass !== "never");
   assert.deepEqual(
     leaving.map(({ name, exportClass }) => [name, exportClass]),

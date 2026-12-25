@@ -550,6 +550,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: [
       "BadSignature",
       "CryptoUnavailable",
+      "CopyField",
       "EmptyNonce",
       "Malformed",
       "MalformedDigest",

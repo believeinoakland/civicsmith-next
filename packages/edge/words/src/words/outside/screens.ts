@@ -402,6 +402,10 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "Each piece of evidence has a letter that says how easily you could check it yourself, from A, the easiest, to D, a person's word alone. A finding is no stronger than its weakest piece. Where something isn't known, the case says so.",
   },
   "screen.tour.title": { en: "How this team works, step by step" },
+  "screen.doorbell.team-moved": {
+    en: "A team that moved to a new Civicsmith may not recognize a secret phrase from before. If you want to take your agreement back and your answer isn't accepted, tell a member of the team.",
+    protected: true,
+  },
   "screen.doorbell.title": { en: "Hand material to the team" },
   "screen.doorbell.title-named": { en: "Hand material to {team}" },
   // Of setup, what somebody with no account is shown as they claim the installation. The rest is an administrator's.

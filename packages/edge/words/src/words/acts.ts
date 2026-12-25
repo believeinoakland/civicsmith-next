@@ -815,7 +815,7 @@ export const ACTS = {
     "Enter a position, membership or tie",
     "It is part of your team's record from now on, with where it comes from.",
   ],
-  confirm_offices: ["Confirm this office", "It is no longer marked as named by a member."],
+  confirm_offices: ["Confirm this office", "It stands in your team's record as confirmed by you."],
   correct_office: [
     "Say which office this really is",
     "This one is offered no more, and what your team recorded with it stays as it is.",

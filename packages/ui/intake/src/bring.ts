@@ -37,7 +37,7 @@ import {
 } from "./adding.ts";
 import { broughtIn } from "./came.ts";
 import { OPS } from "./ops.ts";
-import { sizeOf } from "./parts.ts";
+import { earlierMissing, sizeOf } from "./parts.ts";
 import { clockTyped, instantOf } from "./when.ts";
 
 /** The size of each part of an upload but its last, as capture takes them. */
@@ -89,9 +89,13 @@ function whence(view: Adding): View | null {
         }),
       );
     case "handed":
-      return together(from, line("custody", "screen.add.custody", "screen.add.custody-help"));
+      return together(
+        earlierMissing(view.readings.parts),
+        from,
+        line("custody", "screen.add.custody", "screen.add.custody-help"),
+      );
     case "sent":
-      return from;
+      return together(earlierMissing(view.readings.parts), from);
     case "downloaded":
       return together(
         layout("note", said("screen.add.downloaded-better")),

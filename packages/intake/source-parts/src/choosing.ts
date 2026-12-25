@@ -19,6 +19,10 @@ export const askForParts: typeof C.askForParts = (handle, copy, until) => {
   state.write((tx) => askedFor(tx, copy, until, at));
 };
 
+export const armParts: typeof C.armParts = async (handle) => {
+  await arm(State.of(handle).given.scheduler);
+};
+
 /** Whether passphrases for it are still chosen. */
 export const isChosenFor = (state: State, { state: stands, until }: Copy): boolean =>
   stands === "asked" && compareInstants(until, state.instant()) > 0;
