@@ -14,6 +14,7 @@
       "tools/world-analysis/**",
       "tools/world-capture/**",
       "tools/world-contradiction/**",
+      "tools/world-following/**",
       "tools/world-norms/**",
       "tools/world-published/**",
       "tools/world-questions/**",
