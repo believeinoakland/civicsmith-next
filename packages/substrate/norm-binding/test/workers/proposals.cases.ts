@@ -110,6 +110,10 @@ export const Cases = casesObject({
     refusedWith(await aside(first, null, w.ctx.assistant), "assistant_fenced");
     refusedWith(await aside(first, null, w.ctx.sessionless), "not_a_member");
     refusedWith(await aside(first, " "), "arguments_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedTelling(await aside(UNHELD_PROPOSAL, "https://db.example.com/?q=jane doe"), "text_malformed", [
+      toldPart("field", "reason"),
+    ]);
     const kept = value(await aside(first, " Repealed. ", w.ctx.bo)).written;
     assert.deepEqual(kept, { proposal: first, by: "bo", at: kept.at, reason: "Repealed." });
     const read = value(await act(w, readProposal, { proposal: first }));
@@ -125,6 +129,7 @@ export const Cases = casesObject({
       [await listed("open"), await listed("adopted"), await listed("set_aside"), await listed("all")],
       [[third], [second], [first], [first, second, third]],
     );
+    assert.equal(value(await aside(third, null)).written.reason, null);
   },
 
   // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
@@ -349,6 +354,16 @@ export const Cases = casesObject({
     refusedTelling(await propose(w, 1, proposedNorm(doc, { why: "" })), "text_malformed", [
       { name: "field", code: "why", owner: "@civicsmith/substrate-norm-binding" },
     ]);
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    const why = "https://db.example.com/?q=jane doe";
+    const byMachine = value(await propose(w, 2, proposedNorm(doc, { why })));
+    refusedWith(await propose(w, 3, proposedNorm(doc, { why }), w.ctx.ann), "text_malformed");
+    const edited = (words: string) =>
+      accept(w, byMachine, {
+        taken: { uptake: "edited", content: proposedNorm(doc, { why: words, citation: "P.E.B.L. § 14" }) },
+      });
+    refusedWith(await edited(`${why} smith`), "text_malformed");
+    value(await edited(why));
     refusedWith(await propose(w, 1, proposedNorm(doc, { kind: "contract" })), "kind_unregistered");
     refusedWith(await propose(w, 1, proposedNorm(doc, { text: [whole(hidden)] })), "passage_unknown");
     refusedWith(await propose(w, 1, proposedNorm(doc, { project: PROJECT_A })), "arguments_malformed");
