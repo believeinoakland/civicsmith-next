@@ -46,7 +46,7 @@ A change keeps these:
 Rules for a change:
 
 - `kernel/provenance` judges what was observed only as it records it, when a document is written already. So `judgeObserved` judges it beforehand by the same rules, those of its `ObservationMalformed`: a change there is made here too. What gets past it throws.
-- Provenance builds a cut file's chain on the way its archive lies least deep, and `depthOf` counts so.
+- Provenance builds a cut file's chain on the least deep receipt of its archive that the call may see, and a chain once built stays, whatever becomes of an archive or comes to it. So each arrival keeps its `depth`, and `depthOf` goes by those.
 - An archive may hold itself, at any depth, so whatever goes up from a file to its archives keeps which it has passed.
 - Whatever else comes to rest on the document an arrival names in `from_document` must be written to that arrival by `below.ts` too, as it changes and as that document is removed (`comingAgain`, `changing`, `keepForOthers`), or it is lost once that one is expunged or purged.
 - A mark of a paid result is told to nobody here as it is made. So `kept` keeps which arrivals it may be made of, and `PaidReader` is asked of them at each reading, after a purge too. An expunging settles them, and leaves no arrival named.

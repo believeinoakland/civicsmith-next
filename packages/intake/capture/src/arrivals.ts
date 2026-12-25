@@ -43,6 +43,7 @@ export type ArrivalRow = {
   readonly signedIn: boolean | null;
   readonly from: C.InformationId | null;
   readonly fromCopy: boolean | null;
+  readonly depth: number | null;
   readonly pageAt: Instant | null;
   readonly letter: C.ReceivedLetter | null;
   readonly letterBy: Actor | null;
@@ -88,6 +89,7 @@ export const arrivalOf = (row: Row): ArrivalRow =>
     signedIn: flag(row.signed_in),
     from: textOrNull(row.from_document),
     fromCopy: flag(row.from_copy),
+    depth: row.depth === null ? null : Number(row.depth),
     pageAt: textOrNull(row.page_at),
     letter: textOrNull(row.letter),
     letterBy: textOrNull(row.letter_by),
@@ -136,6 +138,7 @@ export type ArrivalColumns = Readonly<
     | "signed_in"
     | "from_document"
     | "from_copy"
+    | "depth"
     | "page_at"
     | "letter"
     | "letter_by"
@@ -158,7 +161,7 @@ export type ArrivalColumns = Readonly<
 export function insertArrival(tx: Transaction, of: ArrivalColumns): void {
   runIn(
     tx,
-    sql`INSERT INTO ${ARRIVAL} (n, arrival, document, at, own_receipt, receipt_at, came, route, confirmed, caller, by_actor, asked, name, media_type, address, normal, address_cut, served_by, served_at, directed, signed_in, from_document, from_copy, page_at, letter, letter_by, kept, unprotected, fetched, public, given, said, transport, copy_said, root_arrival, root_address, root_by, root_signed_in) VALUES (${of.n}, ${of.arrival}, ${of.document}, ${of.at}, ${of.own_receipt}, ${of.receipt_at}, ${of.came}, ${of.route}, ${of.confirmed}, ${of.caller}, ${of.by_actor}, ${of.asked}, ${of.name}, ${of.media_type}, ${of.address}, ${of.normal}, ${of.address_cut}, ${of.served_by}, ${of.served_at}, ${of.directed}, ${of.signed_in}, ${of.from_document}, ${of.from_copy}, ${of.page_at}, ${of.letter}, ${of.letter_by}, ${of.kept}, ${of.unprotected}, ${of.fetched}, ${of.public}, ${of.given}, ${of.said}, ${of.transport}, ${of.copy_said}, ${of.root_arrival}, ${of.root_address}, ${of.root_by}, ${of.root_signed_in})`,
+    sql`INSERT INTO ${ARRIVAL} (n, arrival, document, at, own_receipt, receipt_at, came, route, confirmed, caller, by_actor, asked, name, media_type, address, normal, address_cut, served_by, served_at, directed, signed_in, from_document, from_copy, depth, page_at, letter, letter_by, kept, unprotected, fetched, public, given, said, transport, copy_said, root_arrival, root_address, root_by, root_signed_in) VALUES (${of.n}, ${of.arrival}, ${of.document}, ${of.at}, ${of.own_receipt}, ${of.receipt_at}, ${of.came}, ${of.route}, ${of.confirmed}, ${of.caller}, ${of.by_actor}, ${of.asked}, ${of.name}, ${of.media_type}, ${of.address}, ${of.normal}, ${of.address_cut}, ${of.served_by}, ${of.served_at}, ${of.directed}, ${of.signed_in}, ${of.from_document}, ${of.from_copy}, ${of.depth}, ${of.page_at}, ${of.letter}, ${of.letter_by}, ${of.kept}, ${of.unprotected}, ${of.fetched}, ${of.public}, ${of.given}, ${of.said}, ${of.transport}, ${of.copy_said}, ${of.root_arrival}, ${of.root_address}, ${of.root_by}, ${of.root_signed_in})`,
   );
 }
 
