@@ -18,8 +18,7 @@
 // inbox too, reads as `unstated` until a member states who gave it anew (`recordGiver`) or a part that says it is
 // opened. A package that kept there that something was withdrawn may not take `none` or `unstated` as its having ended.
 // Paid marks travel in every copy; so does that a document was shown genuine, by what, by whom and when, whose words
-// stay behind. Until a complete copy is made, by `slice/export`, every copy put back reads as after a
-// reduced one.
+// stay behind. Until a complete copy is made, by `slice/export`, every copy put back reads as after a reduced one.
 //
 // What is put back is seen by nobody who couldn't have seen it where it came from: while that rests on something still
 // closed, only by those who recorded it or are named to read it. What was expunged here, or cut back for a paid result,
@@ -164,7 +163,8 @@ import { sourceReader as sourceReaderImpl } from "./src/view.ts";
  *  tables, no id kind and its dependencies. Every table is exempt from purge. What is held of a source leaves locked
  *  (rule: a copy put back), and `kernel/store` keeps back the mark of what was expunged there. Paid marks travel in
  *  every copy, and so do that a document was shown genuine, by what, by whom and when, and what each document was made
- *  from; the words that show it genuine, and why a member said so, stay behind in every copy. What is still to be told, and the places read to, never leave. */
+ *  from; the words that show it genuine, and why a member said so, stay behind in every copy. What is still to be told,
+ *  the addresses cut back and the places read to never leave. */
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without

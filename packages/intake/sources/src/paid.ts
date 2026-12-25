@@ -178,6 +178,9 @@ function cutCited(state: SourcesState, tx: Transaction, address: string, kept: s
         sql`UPDATE ${GENUINE_WORDS} SET who = ${now.who ?? null}, how = ${now.how ?? null}, reason = ${now.reason ?? null} WHERE statement = ${row.statement ?? null}`,
       );
     }
+  // One cut again was itself what an earlier cut left: it goes too, and what it counted is counted on.
+  for (const row of runIn(tx, sql`DELETE FROM ${CUT} WHERE kept = ${address} RETURNING times`))
+    times += Number(row.times);
   runIn(
     tx,
     sql`INSERT INTO ${CUT} (kept, times) VALUES (${kept}, ${times}) ON CONFLICT (kept) DO UPDATE SET times = times + excluded.times`,

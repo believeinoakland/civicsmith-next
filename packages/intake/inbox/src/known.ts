@@ -80,6 +80,9 @@ export function cutInReasons(inbox: Inbox, tx: Transaction, address: string, kep
     runIn(own, sql`UPDATE ${REMOVED} SET reason = ${kept} WHERE removal = ${String(row.removal)}`);
     times += 1;
   }
+  // One cut again was itself what an earlier cut left: it goes too, and what it counted is counted on.
+  for (const row of runIn(own, sql`DELETE FROM ${CUT} WHERE kept = ${address} RETURNING times`))
+    times += Number(row.times);
   runIn(
     own,
     sql`INSERT INTO ${CUT} (kept, times) VALUES (${kept}, ${times}) ON CONFLICT (kept) DO UPDATE SET times = times + excluded.times`,

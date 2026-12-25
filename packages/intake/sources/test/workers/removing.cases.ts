@@ -147,7 +147,8 @@ export const Cases = casesObject({
     assert.equal(again.address, "https://people.example.com/search");
     assert.deepEqual(await w.done("cy", paidMarks, { document }), [marked]);
     assert.equal((await w.done("cy", heldDocument, { document })).address, "https://people.example.com/search");
-    assert.equal(kept(w).includes("people.example.com"), false);
+    // The shorter one is kept, by which a part of a team's copy opened later is cut too, and nothing of the longer.
+    assert.equal(kept(w).includes("search/rosa"), false);
     // Taking it back lifts the mark and brings nothing back.
     const back = value(await mark(w, document, { service: null }));
     assert.deepEqual(back, {

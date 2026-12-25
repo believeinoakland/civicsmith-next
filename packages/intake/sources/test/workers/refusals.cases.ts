@@ -67,6 +67,11 @@ async function acts(w: World) {
 const ask = (w: World, who: CallerName, [op, args]: readonly [unknown, unknown]) => w.ask(who, op as AnyOp, args);
 
 export const Cases = casesObject({
+  "sources starts once, since the inbox takes one owner of a source's answers": async (state, env) => {
+    const w = await world(state, env);
+    refusedWith(contract.startSources(w.start), "inbox_kind_taken");
+  },
+
   // canon:zy2aav — A stored detail names who may read it, and every read is logged
   // canon:y34vs4 — Only an authenticated member's act writes record state
   "every op is a member's own session's: no machine, no member away, none who has left, and none who may not act":
