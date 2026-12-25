@@ -1,7 +1,7 @@
 // What each cite of a case holds, read from the document alone.
 
 import type { Figure, Undetermined } from "@civicsmith/found-calc";
-import type { JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
   type AcceptedWork,
   type CaseCalculation,
@@ -34,9 +34,8 @@ import {
   unlessWithheld,
   whenWords,
 } from "./content.ts";
-import { cureStands, fellShort } from "./determined.ts";
-import { rowsOf } from "./extracts.ts";
-import { type Lists, listsOf } from "./facts.ts";
+import { cureStands, fellShort } from "./determinations.ts";
+import { listsOf, rowsOf } from "./facts.ts";
 import { type Say, sayIn } from "./words.ts";
 
 const texts = (...all: readonly (string | null)[]): Evidence => ({
@@ -127,6 +126,7 @@ const acceptedTexts = (say: Say, accepted: AcceptedWork): readonly string[] => [
   ...accepted.missing,
   say(accepted.shownTheirs ? "accepted.shown_theirs" : "accepted.not_shown_theirs"),
   ...accepted.unconfirmed,
+  creditWords(say, accepted.accepted.by),
   accepted.accepted.at,
   accepted.accepted.reason,
   ...accepted.openIssues,
@@ -158,12 +158,14 @@ function determinedOnTexts(
 function determinationTexts(say: Say, chain: ReadonlyMap<string, ChainFinding>, one: CaseDetermination): Evidence {
   const { act, rests, norms, cause, by, at } = one;
   const held = texts(
+    one.determination,
     act.what,
     act.office,
     whenWords(say, act.when),
     ...act.actedBy,
     ...rests.flatMap((on) => determinedOnTexts(say, chain, on)),
-    ...norms.flatMap(({ title, citedAs, portion, inForce, binding, outcome, asked, done, questions }) => [
+    ...norms.flatMap(({ norm, title, citedAs, portion, inForce, binding, outcome, asked, done, questions }) => [
+      norm,
       title,
       citedAs,
       portion,
@@ -192,11 +194,11 @@ function outcomeTexts(say: Say, document: CaseDocument, one: CaseOutcome): Evide
       made.act.what,
       made.act.office,
       whenWords(say, made.act.when),
-      ...(by === undefined ? [] : [by.title, by.citedAs, by.portion, say(`determination.${by.outcome}`)]),
+      ...(by === undefined ? [] : [by.norm, by.title, by.citedAs, by.portion, say(`determination.${by.outcome}`)]),
     ];
   };
   const told = [one.on, one.says, creditWords(say, one.carriedBy), one.carriedAt];
-  if (one.is === "success") return texts(...told);
+  if (one.is === "success") return texts(one.success, ...told);
   if (one.is === "cure")
     return texts(
       ...told,
@@ -204,12 +206,17 @@ function outcomeTexts(say: Say, document: CaseDocument, one: CaseOutcome): Evide
       ...judged(one.curedBy),
       cureStands(document, one) === "after" ? null : say("outcome.order_not_shown"),
     );
-  return texts(...told, ...judged(one.breach), one.how === null ? null : say(`outcome.how.${one.how}`));
+  return texts(
+    one.consequence,
+    ...told,
+    ...judged(one.breach),
+    one.how === null ? null : say(`outcome.how.${one.how}`),
+  );
 }
 
 export function caseEvidence(document: CaseDocument): SentenceEvidence {
   const say = sayIn(document.format);
-  const lists: Lists = listsOf(document);
+  const lists = listsOf(document);
   const chain = new Map(document.chain.map((one) => [one.key, one]));
   const strengths = new Map(document.findings.map((one) => [one.key, one.strength]));
   const quoted = new Map<Sha256Hex, string[]>();
@@ -239,7 +246,7 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
     return made;
   };
   const ofCalculations = new Map<string, readonly string[]>();
-  const calculationTexts = (id: string): readonly string[] | null => {
+  const calculationTexts = (id: Id<"CALC">): readonly string[] | null => {
     const known = ofCalculations.get(id);
     if (known !== undefined) return known;
     const calculation = lists.calculations.get(id);
@@ -261,13 +268,16 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
   const legTexts = (leg: CaseLeg): readonly string[] => {
     if ("passages" in leg) return leg.passages.map((passage) => passage.quoted);
     if ("published" in leg) return [leg.target.finding, ...publishedTexts(say, leg.target, leg.published)];
-    if ("accepted" in leg) return [leg.target.finding, ...acceptedTexts(say, leg.accepted)];
+    if ("accepted" in leg) return [leg.target.finding, leg.target.imported, ...acceptedTexts(say, leg.accepted)];
     if ("standard" in leg) {
       const { title, madeBy, citedAs, access, binding, text } = leg.standard;
+      const { norm, portion } = leg.target;
       return [
+        norm,
         title,
         madeBy,
         citedAs,
+        ...(portion === null ? [] : [portion]),
         say(`access.${access}`),
         say(`binding.${binding.answer}`, { body: binding.body, because: binding.because }),
         ...(text === null ? [] : [text]),
@@ -275,11 +285,19 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
     }
     if ("occurrence" in leg) {
       const { duty, owedBy, owedTo, due } = leg.occurrence;
-      return [duty, owedBy, ...(owedTo === null ? [] : [owedTo]), whenWords(say, due)];
+      return [
+        leg.target.occurrence,
+        leg.target.obligation,
+        duty,
+        owedBy,
+        ...(owedTo === null ? [] : [owedTo]),
+        whenWords(say, due),
+      ];
     }
     if ("connection" in leg) {
       const { from, to, relationship, asserted } = leg.connection;
-      return [from, to, relationship, asserted.by, asserted.says];
+      const { id, from: one, to: other, asOf, method } = leg.target;
+      return [from, to, relationship, asserted.by, asserted.says, id, one, other, asOf, method];
     }
     if (leg.target.kind === "calculation") return calculationTexts(leg.target.calculation) ?? [];
     const answering = lists.answering.get(leg.target.inquiry);
@@ -306,6 +324,9 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       "citedAs" in material.travels ? material.travels.citedAs : null,
       ...material.custody.map((hop) => ("day" in hop ? hop.day : hop.at)),
       ...(material.is === "observation" ? [] : material.releases.map(({ day }) => day)),
+      ...(material.is === "observation" || material.selfAttested === null
+        ? []
+        : ["day" in material.selfAttested ? material.selfAttested.day : material.selfAttested.at]),
       ...(material.is === "observation" ? [] : material.leftVisible.map(({ reason }) => reason)),
       ...material.attestations.map((one) => ("day" in one ? one.day : "at" in one ? one.at : null)),
       ...rowsOf(material).flatMap(({ register, cells, file: { origin }, standing }) => [
@@ -417,7 +438,8 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
           editionNumber(previous.edition),
           unlessWithheld(document.format, previous.title, (title) => title),
           previous.preparedAt,
-          ...previous.findings.flatMap(({ claim, role, strength }) => [
+          ...previous.findings.flatMap(({ inquiry, claim, role, strength }) => [
+            inquiry,
             unlessWithheld(document.format, claim, (one) => one),
             unlessWithheld(document.format, role, (one) => say(`role.${one}`)),
             unlessWithheld(document.format, strength, (one) => strengthWords(say, one)),

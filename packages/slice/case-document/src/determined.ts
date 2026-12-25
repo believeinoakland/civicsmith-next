@@ -1,7 +1,6 @@
 // What the document alone can tell of its determinations and outcomes: that each says what it must, rests on something,
 // is shown by something, and says no more than the norm, the breach or the evidence allows.
 
-import { compare } from "@civicsmith/found-civil-time";
 import type { AcceptedWork } from "@civicsmith/slice-case-facts";
 import type {
   CaseDetermination,
@@ -12,6 +11,7 @@ import type {
   SaidAndShown,
   ShownBy,
 } from "../contract.ts";
+import { cureStands, fellShort } from "./determinations.ts";
 import { blank, plain } from "./stated.ts";
 
 type Resolves = (cite: Cite) => boolean;
@@ -68,12 +68,6 @@ const wordsOf = ({ act, rests, norms }: CaseDetermination): readonly string[] =>
   ]),
 ];
 
-/** Whether an act was found to fall short of any norm, without which there is no cause to state, nor to say is not
- *  established. */
-// canon:nh6ewp — The published form of an obligation-against-act finding
-export const fellShort = (norms: CaseDetermination["norms"]): boolean =>
-  norms.some(({ outcome }) => outcome === "noncompliant");
-
 // canon:zx7qjw — A determination rests on published, held or accepted findings
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
 // canon:nh6ewp — The published form of an obligation-against-act finding
@@ -128,19 +122,6 @@ export const overstatedDeterminations = ({ determinations }: CaseDocument): read
 // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
 const isOwnActsAlone = (by: readonly ShownBy[]): boolean =>
   by.every((one) => isCarried(one) && (one.to === "action" || (one.to === "timeline" && one.lane === "we_did")));
-
-/** How the act that cured a breach stands to the breach by their dates. `undetermined` where either has none, or they
- *  may be of one time. */
-// canon:gvzb94 — An action uses five kinds of link, from a closed list
-export function cureStands(
-  { determinations }: CaseDocument,
-  { breach, curedBy }: Extract<CaseOutcome, { is: "cure" }>,
-): "before" | "after" | "undetermined" {
-  const [broke, cured] = [breach, curedBy].map(({ determination }) => determinations[determination]?.act.when ?? null);
-  if (!broke || !cured) return "undetermined";
-  const stands = compare(cured, broke);
-  return stands === "before" || stands === "after" ? stands : "undetermined";
-}
 
 function isOutcomeSound(doc: CaseDocument, one: CaseOutcome, resolves: Resolves): boolean {
   const judged = ({ determination, norm }: JudgedRef) => {

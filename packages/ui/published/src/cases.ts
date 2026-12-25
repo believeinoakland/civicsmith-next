@@ -30,6 +30,7 @@ import { identityOf, line, matterStake, type Turned, teamStake, titleOrder, turn
 type Listed = CasesPage["cases"][number];
 
 /** A case by its title; by its number where an order withholds that, which is said, or its newest edition was deleted. */
+// canon:5c6yd3 — Published cases
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 const listed = ({
   case: id,
