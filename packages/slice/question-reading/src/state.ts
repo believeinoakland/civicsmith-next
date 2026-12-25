@@ -51,4 +51,8 @@ export class State {
   instant(): Instant {
     return instantAt(this.given.clock.now(), "millisecond");
   }
+  /** The present to the second, as `substrate/obligations` takes an instant. */
+  second(): string {
+    return `${this.instant().slice(0, 19)}Z`;
+  }
 }

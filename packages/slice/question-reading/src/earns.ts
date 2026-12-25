@@ -4,7 +4,7 @@
 import { type Extent, extentRelation } from "@civicsmith/found-passages";
 import { gradeOf } from "@civicsmith/intake-capture";
 import type { Grade } from "@civicsmith/kernel-dimension";
-import { type GradeLetter, type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
+import { type GradeLetter, type Id, parseId } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import type { Bound, BoundKind, LegTarget } from "@civicsmith/slice-basis";
 import { type Content, earnedBy, OBSERVATION_ID, portionEarns } from "@civicsmith/slice-content";
@@ -20,11 +20,9 @@ import { must, orNull } from "./values.ts";
 /** What one call has read already of the documents its legs share. It ends with the call. */
 export class Look {
   readonly state: State;
-  readonly at: Instant;
   readonly connections = new Map<string, ReturnType<typeof connectionsRead>>();
   constructor(state: State) {
     this.state = state;
-    this.at = state.instant();
   }
 }
 
@@ -174,9 +172,10 @@ async function occurrenceRead(
   const read = await occurrenceAt(look.state.given.obligations, look.state.whole, {
     obligation,
     occurrence,
-    asOf: look.at,
+    asOf: look.state.second(),
   });
   if (read.ok) return read.value;
+  if (read.code === "date_malformed") throw new TypeError("question-reading: the present was refused as an instant");
   return read.code === "occurrence_unread" ? "unread" : "unknown";
 }
 

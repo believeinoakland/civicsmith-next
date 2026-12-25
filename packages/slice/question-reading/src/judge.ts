@@ -124,7 +124,6 @@ export const citableStill: typeof C.citableStill = (reading, _tx, ctx, question,
     question: question?.id ?? null,
     limitedTo: question !== null ? question.limitedTo : (before?.on.limitedTo ?? null),
   });
-  // A leg carried on is asked for no more than the first four kinds of thing: it may stand on a document out of use.
   if (refused !== null) return refused as Refusal<C.LegUncitable>;
   const stood: LegStood = {
     limited: limitOf(state, target, known?.startedBy ?? null),
@@ -180,7 +179,7 @@ async function targetAsked(
   if (named.kind === "occurrence") {
     // Its target doesn't name the event that started it, so its owner is asked in the call's own sight.
     const { obligation, occurrence } = named;
-    const seen = await occurrenceAt(state.given.obligations, ctx, { obligation, occurrence, asOf: state.instant() });
+    const seen = await occurrenceAt(state.given.obligations, ctx, { obligation, occurrence, asOf: state.second() });
     if (!seen.ok) return refuse("target_unknown");
   }
   return accept(named);
