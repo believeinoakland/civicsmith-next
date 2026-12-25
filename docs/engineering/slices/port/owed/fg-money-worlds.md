@@ -20,7 +20,7 @@
 
 ## For the canon
 
-- `nj9e72`: nothing further than [`fg-money-sums.md`](fg-money-sums.md) says. `0vxfpt` and `1a76ee`: nothing here touches them.
+- `nj9e72`, with this landing, is untrue where it says: "A money fact taken from a table has no standing from that table yet." The rest stands: no screen offers the choice yet. `0vxfpt` and `1a76ee`: nothing here touches them.
 
 ## Must act
 
