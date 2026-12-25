@@ -51,7 +51,8 @@ export const text = (row: Row, column: string): string => {
   return value;
 };
 
-const textOrNull = (row: Row, column: string): string | null => (row[column] === null ? null : text(row, column));
+export const textOrNull = (row: Row, column: string): string | null =>
+  row[column] === null ? null : text(row, column);
 
 const whole = (row: Row, column: string): number => {
   const value = row[column];

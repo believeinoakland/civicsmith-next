@@ -19,23 +19,28 @@ import { isCutBack, isSameAddress } from "./address.ts";
 import { cameAt } from "./cut.ts";
 import { Kernel, must, rows, runIn, seenBy, sightValues } from "./kernel.ts";
 import { accept } from "./outcome.ts";
-import { givenWithheld, isAttestation, text } from "./rows.ts";
+import { givenWithheld, isAddressCut, isAttestation, text, textOrNull } from "./rows.ts";
 import { GIVERS, PACKAGE_NAME, PRODUCED_BY, RECEIPTS, REGISTER, SYSTEM } from "./tables.ts";
 
 /** The words a part holds of one receipt, by the receipt's document and instant. `receipt` is the number by which the
  *  files cut from it name their giver: the receipt's own, or, of a file that was itself cut from a container, that of
  *  the one whose giver it repeats, since a file cut from it names that one too. `is_address` says that the giver is the
- *  address the capture came at and nothing more. */
+ *  address the capture came at and nothing more, and `is_cut` that this address had been cut back already, so that a
+ *  giver with a `#` part of its own was left with it by that cut. */
 type Given = {
   readonly document: string;
   readonly at: string;
   readonly receipt: number;
   readonly is_address: 0 | 1;
+  readonly is_cut: 0 | 1;
   readonly name: string | null;
   readonly custody: string | null;
   readonly attested: string | null;
 };
-const COLUMNS = ["document", "at", "receipt", "is_address", "name", "custody", "attested"];
+const COLUMNS = ["document", "at", "receipt", "is_address", "is_cut", "name", "custody", "attested"];
+
+const isCutAt = (receipt: Row): boolean =>
+  isAddressCut({ address: textOrNull(receipt, "address"), hops: JSON.parse(text(receipt, "hops")) });
 
 /** The givers of the receipts the call may see, in the order these were recorded, read so many at a time. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
@@ -55,15 +60,22 @@ function* giversSeen(kernel: Kernel, ctx: CallContext, size: number): Generator<
       after = Number(row.seq);
       if (!isSeen(row)) continue;
       const name = row.given_by as string | null;
+      const custody = row.given_custody as string | null;
+      // A file cut from a container whose attestation wasn't here had, until this table left locked, a row with the
+      // evidence's bare kind, which says nothing.
+      const evidence = row.given_attested as string | null;
+      const attested = evidence !== null && isAttestation(evidence) ? evidence : null;
+      if (name === null && custody === null && attested === null) continue;
       const address = name === null ? null : cameAt(row);
       yield {
         document: text(row, "document"),
         at: text(row, "at"),
         receipt: Number(row.giver_receipt ?? row.seq),
         is_address: name !== null && address !== null && isSameAddress(name, address) ? 1 : 0,
+        is_cut: isCutAt(row) ? 1 : 0,
         name,
-        custody: row.given_custody as string | null,
-        attested: row.given_attested as string | null,
+        custody,
+        attested,
       };
     }
   } while (read.length === size);
@@ -87,7 +99,7 @@ const isWords = (value: SqlValue | undefined): boolean => value === null || (typ
 
 /** A row of a part, or `null` where it can't be read as one. */
 function givenFrom({ table, row }: LockedRow): Given | null {
-  const { document, at, receipt, is_address: isAddress, name, custody, attested } = row;
+  const { document, at, receipt, is_address: isAddress, is_cut: isCut, name, custody, attested } = row;
   const isRead =
     table === GIVERS.name &&
     Object.keys(row).length === COLUMNS.length &&
@@ -98,6 +110,7 @@ function givenFrom({ table, row }: LockedRow): Given | null {
     typeof receipt === "number" &&
     Number.isSafeInteger(receipt) &&
     (isAddress === 0 || (isAddress === 1 && name !== null)) &&
+    (isCut === 0 || isCut === 1) &&
     [name, custody, attested].every(isWords) &&
     (attested === null || isAttestation(String(attested))) &&
     [name, custody, attested].some((words) => words !== null);
@@ -105,12 +118,14 @@ function givenFrom({ table, row }: LockedRow): Given | null {
 }
 
 /** The giver's name as it stands beside a receipt here: the address the receipt states now, where the name is that and
- *  it was cut since; one that is shorter already stays. */
+ *  it was cut since; one that is shorter already stays. Words searched for may stand after a `#` that the shorter
+ *  address lacks, where the two are otherwise the same. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-function nameHere({ name, is_address }: Given, receipt: Row): string | null {
+function nameHere({ name, is_address, is_cut }: Given, receipt: Row): string | null {
   const address = cameAt(receipt);
-  if (name === null || is_address === 0 || address === null) return name;
-  return isSameAddress(name, address) || isCutBack(address, name) ? name : address;
+  if (name === null || is_address === 0 || address === null || !isCutAt(receipt)) return name;
+  const isSame = isSameAddress(name, address) && (is_cut === 1 || !name.includes("#"));
+  return isSame || isCutBack(address, name) ? name : address;
 }
 
 /** Puts words beside a receipt that says it withholds them and has none here. */

@@ -32,6 +32,7 @@ import {
   type Captured,
   CYS,
   capture,
+  damaged,
   digest,
   direct,
   id,
@@ -249,12 +250,30 @@ export const Cases = casesObject({
         locator: { locator: "address", address: paid },
         source: { source: "stated", giver: paid },
       });
+      // An address may be told in more than its query: words searched for may stand after `#`.
+      const anchored = ["https://paid.example.org/search#q=jane+doe", "https://open.example.org/report#page=2"].map(
+        (address) =>
+          capture(old, digest(address), {
+            route: "upload",
+            locator: { locator: "address", address: address.replace("#page=2", "") },
+            source: { source: "stated", giver: address },
+          }),
+      );
+      const [searched, paged] = anchored;
+      assert.ok(searched && paged);
       const gone = capture(old, digest("gone"), uploaded("Ruth Bell"));
       const cys = capture(old, digest("cys"), uploaded("A friend of Cy's"), { ctx: old.ctx.cy, restrictedTo: [CYS] });
+      // As a file cut from a record made in person was kept, before this table left locked, where the words weren't here.
+      const bare = capture(old, digest("bare"), direct());
+      const [{ seq } = {}] = s.storage.sql
+        .exec("SELECT max(seq) AS seq FROM corpus__kernel_provenance__receipts")
+        .toArray();
+      const words = { name: null, custody: null, attested: '{"kind":"member_attestation"}' };
+      damaged(old, "givers", { seq: Number(seq), document: bare.document, ...words });
       const offered = provenanceLocked(old.provenance);
       const part = offered.seen(old.ctx.ann);
       const documents = (rows: typeof part) => rows.map(({ row }) => row.document);
-      const anns = [packet, inner, box, linked, gone].map(({ document }) => document);
+      const anns = [packet, inner, box, linked, searched, paged, gone].map(({ document }) => document);
       assert.deepEqual(documents(part), anns);
       assert.deepEqual(offered.seen(old.ctx.away), part);
       assert.deepEqual(documents(offered.seen(old.ctx.cy)), [...anns, cys.document]);
@@ -286,13 +305,17 @@ export const Cases = casesObject({
       await expunged(box);
       await expunged(gone);
       const kept = "https://paid.example.org/people/results";
-      value(
-        await askHold(w.intakeStore, { form: "whole" }, (hold) =>
-          inTx(w.intakeStore, (tx) =>
-            cutReceiptAddress(w.provenance, tx, w.ctx.ann, { arrivals: [linked.receipt], kept, hold }),
+      const search = "https://paid.example.org/search";
+      const cutTo = async ({ receipt }: Captured, shorter: string) =>
+        value(
+          await askHold(w.intakeStore, { form: "whole" }, (hold) =>
+            inTx(w.intakeStore, (tx) =>
+              cutReceiptAddress(w.provenance, tx, w.ctx.ann, { arrivals: [receipt], kept: shorter, hold }),
+            ),
           ),
-        ),
-      );
+        );
+      await cutTo(linked, kept);
+      await cutTo(searched, search);
       const at = "2026-12-25T09:00:00.000Z" as Instant;
       const read = ({ receipt }: Captured) => receiptsOf(w.provenance, w.ctx.ann, receipt.capture)[0];
       // A part made after the archive itself was removed there holds the row of the file alone.
@@ -309,9 +332,11 @@ export const Cases = casesObject({
       assert.deepEqual(read(leaf)?.source, packet.receipt.source);
       assert.deepEqual(read(memo)?.hops.slice(1), box.receipt.hops);
       assert.deepEqual(read(linked)?.source, { source: "stated", giver: kept });
+      assert.deepEqual(read(searched)?.source, { source: "stated", giver: search });
+      assert.deepEqual(read(paged), paged.receipt);
       const givers = () => s.storage.sql.exec("SELECT * FROM corpus__kernel_provenance__givers ORDER BY seq").toArray();
       const held = givers();
-      assert.equal(held.length, 5, "of what was expunged here nothing came back but to the file cut from it");
+      assert.equal(held.length, 7, "of what was expunged here nothing came back but to the file cut from it");
       assert.ok(!JSON.stringify(held).includes("jane"));
       assert.equal(back.putBack(part, at), 0);
       assert.deepEqual(givers(), held);
