@@ -183,7 +183,21 @@ export const Cases = casesObject({
     w.wait(DAY);
     assert.equal(await w.fetched("ann", PLAN, "the plan, as amended"), after);
     await w.settle();
-    assert.deepEqual((await verdictsOn(w, second)).at(-1), ["superseded", "watched"]);
+    assert.deepEqual(await verdictsOn(w, second), [
+      ["undetermined", null],
+      ["superseded", "watched"],
+    ]);
+
+    // Nor where the change was found on the way to the page alone, and nobody can tell of what came after it.
+    w.wait(DAY);
+    const third = await w.fetched("ann", `${PAGE}/third`, `<p>3</p><a href="/plan">plan</a>`);
+    const thirdServed = addressServings(w.hold, { document: third })[0]?.at as Instant;
+    watched.answer = (_, to) => (to === thirdServed ? false : null);
+    await w.settle();
+    w.wait(DAY);
+    assert.equal(await w.fetched("ann", PLAN, "the plan, as amended"), after);
+    await w.settle();
+    assert.deepEqual(await verdictsOn(w, third), [["undetermined", null]]);
   },
 
   // canon:c3bj1m — Contemporaneity is established by four routes, strongest first

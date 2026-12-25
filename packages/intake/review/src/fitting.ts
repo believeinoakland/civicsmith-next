@@ -27,7 +27,8 @@ import {
 } from "./tables.ts";
 import { must } from "./values.ts";
 
-/** A page that the call doesn't see is left to the consumer: the record writes no edge of what a call may not see. */
+/** A page that the call doesn't see keeps its link here, since `setDocumentEdge` writes no edge of what a call may not
+ *  see. The consumer comes too late for it: the limiting that follows is refused by that link, and this is undone. */
 // canon:vw1p27 — A link the source made is kept apart from a citation a member makes
 export const fitLinks: typeof C.fitLinks = (handle, open, ctx, documents, within) => {
   const state = State.of(handle);
