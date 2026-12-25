@@ -1510,6 +1510,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **644** [`slice/case-drafts` is divided into `slice/case-drafts` and `slice/review-copies`](rulings/644.md). 25 December, a session, under Bob's delegation
 - **645** [`slice/contradiction` is divided into `slice/contradiction` and `slice/contradiction-acts`](rulings/645.md). 25 December, a session, under Bob's delegation
 - **646** [`slice/registers` is divided into `found/register-files`, `slice/registers` and `slice/register-imports`](rulings/646.md). 25 December, a session, under Bob's delegation
+- **647** [`slice/import` is divided into four, not three: `slice/import-keeping`, `slice/import`, `slice/import-arrivals` and `slice/import-lens`](rulings/647.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

@@ -380,7 +380,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       time,
       money,
       jurisdiction: () => current,
-      contribute: () => false,
       cover: () => null,
       clock,
     }),

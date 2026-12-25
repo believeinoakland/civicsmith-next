@@ -2,12 +2,17 @@
 // and an entity's page; sectors and seeded offices.
 import assert from "node:assert/strict";
 import { cascadesSetOff } from "@civicsmith/kernel-record";
-import { setStatus } from "@civicsmith/substrate-time";
+import { attest, chooseGoverning, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  confirmOffices,
+  correctOffice,
+  expunge,
   importSourceLines,
   type Line,
   linesOf,
+  type OfficeState,
+  officesAsHeld,
   readLine,
   recordLine,
   type SectorHeld,
@@ -33,6 +38,7 @@ import {
   type World,
   world,
   wrote,
+  ZONE,
 } from "./support.ts";
 
 /** A person known by a number to a source, a seat, and the import of the source's one row of who holds it. */
@@ -60,21 +66,24 @@ async function seated(w: World) {
 
 export const Cases = casesObject({
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-  "no telephone number is taken into a line's title, and a title that only resembles an address is": async (s) => {
-    const w = await world(s);
-    const doc = document(w);
-    const [pat, office] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Town Clerk")];
-    const titled = (title: string) =>
-      act(w, recordLine, lineArgs(pat, office, { title, basis: { passage: onPage(doc) } }));
-    refusedWith(await titled("Clerk, tel. 555-0100"), "phone_in_text");
-    for (const title of [
-      "Clerk of the Harbor",
-      "Judge, Department 5 Superior Court",
-      "Presiding Justice, Division 3 Appellate Court",
-      "Commissioner, District 4 Park Place",
-    ])
-      value(await titled(title));
-  },
+  "no telephone number is taken into a line's title, nor an address into what a member states of it, and a title that only resembles one is":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const [pat, office] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Town Clerk")];
+      const titled = (title: string) =>
+        act(w, recordLine, lineArgs(pat, office, { title, basis: { passage: onPage(doc) } }));
+      refusedWith(await titled("Clerk, tel. 555-0100"), "phone_in_text");
+      const stated = { testimony: { author: "ann", statement: "He lives at 12 Oak Street." } };
+      refusedWith(await act(w, recordLine, lineArgs(pat, office, { basis: stated })), "street_address_in_text");
+      for (const title of [
+        "Clerk of the Harbor",
+        "Judge, Department 5 Superior Court",
+        "Presiding Justice, Division 3 Appellate Court",
+        "Commissioner, District 4 Park Place",
+      ])
+        value(await titled(title));
+    },
 
   // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
   // canon:xw2sj3 — Two-part grade
@@ -164,6 +173,13 @@ export const Cases = casesObject({
       await act(w, recordLine, lineArgs(person, office, { basis: { passage: onPage(hidden) } }), w.ctx.bo),
       "passage_unknown",
     );
+    refusedWith(
+      await ok({ valid: { valid: { from: { value: { value: "2020-01-01" } }, to: null } } }),
+      "validity_malformed",
+      "a value that is no text",
+    );
+    refusedWith(await ok({ kind: "associate_of", capacity: null }), "basis_refused", "an associate no document states");
+    value(await ok({ kind: "associate_of", capacity: null, basis: { passage: onPage(doc) } }));
     refusedWith(await ok({ basis: null }), "basis_refused", "no basis");
     refusedWith(
       await ok({ basis: { rule: { profile: "p", entry: "e" } } }),
@@ -406,6 +422,51 @@ export const Cases = casesObject({
     assert.deepEqual(await importing(ended), { key: "row-1", held: second });
   },
 
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+  "a source's row writes no line again once one from it was expunged, whatever it states, and what stands from it stays":
+    async (s) => {
+      const w = await world(s);
+      const { importing } = await seated(w);
+      const ended = { valid: days("2022-01-01", "2024-06-30") };
+      const gone = async (line: string | undefined) =>
+        wrote(w, expunge, { item: { line }, ground: { ground: "unlawful_to_hold" } });
+      const refused = { key: "row-1", refused: "line_expunged", detail: null };
+      const { written: first } = await importing({});
+      const { corrected } = await importing(ended);
+      await gone(first);
+      assert.deepEqual(await importing(ended), { key: "row-1", held: corrected });
+      assert.deepEqual(await importing({}), refused, "what the one expunged said");
+      await gone(corrected);
+      for (const fields of [ended, {}]) assert.deepEqual(await importing(fields), refused);
+      await importing({ key: "row-2" });
+      await gone((await importing({ key: "row-2", ...ended })).corrected);
+      assert.deepEqual(
+        await importing({ key: "row-2" }),
+        { ...refused, key: "row-2" },
+        "one that a correction withdrew is not said to be held",
+      );
+    },
+
+  // canon:az72de — An appointment or a departure is an event, and may bound a "holds" line
+  "a row that says what it said is held, though the event bounding its line has since moved past its end": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const { importing } = await seated(w);
+    const appointed = await event(w, "appointment", "2022-01-01");
+    const from = { event: appointed.id, edge: "start" };
+    const bounded = { valid: { valid: { from, to: "2024-06-30", precision: "day", zone: ZONE } } };
+    const { written } = await importing(bounded);
+    const moved = await wrote(w, attest, {
+      event: appointed.id,
+      attestation: { testimony: { basis: "The minutes say so.", date: "2025-01-01" } },
+    });
+    const attestation = moved.attestations.at(-1)?.id;
+    await wrote(w, chooseGoverning, { event: appointed.id, attestation, reason: "The minutes." });
+    assert.deepEqual(await importing(bounded), { key: "row-1", held: written });
+  },
+
   // canon:tnxf4b — The removal of cited material is never silent
   "a row's days read in another zone are the same days, and a time of day in another is another": async (s) => {
     const w = await world(s);
@@ -521,6 +582,96 @@ export const Cases = casesObject({
     const own = await entity(w, "office", "Deputy Clerk");
     assert.equal(seededOffice(w.organisations, w.ctx.ann, own), null);
   },
+
+  // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
+  "a seeding stopped once an office's entity was made is completed by the next, with that entity": async (s) => {
+    const w = await world(s);
+    const db = s.storage.sql;
+    const { created } = await wrote(w, seedOffices, {}, w.ctx.admin);
+    const [table] = db
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%\\_seeded\\_office' ESCAPE '\\'")
+      .toArray();
+    // The row as a call leaves it that stops before it fills it.
+    db.exec(`UPDATE "${table?.name}" SET office = NULL WHERE office = ?`, created[0]?.office);
+    w.clock.advance(1000);
+    const next = await wrote(w, seedOffices, {}, w.ctx.admin);
+    assert.deepEqual([next.created.map(({ office }) => office), next.held], [[created[0]?.office], 1]);
+    assert.deepEqual(await wrote(w, seedOffices, {}, w.ctx.admin), { created: [], held: 2 });
+  },
+
+  // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+  "a refusal tells its caller which argument it is about, and which hypothesis was named": async (s) => {
+    const w = await world(s);
+    const [pat, office] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Town Clerk")];
+    const told = async (fields: Record<string, unknown>) => {
+      const asked = await act(w, recordLine, lineArgs(pat, office, fields));
+      if (asked.ok) return null;
+      const { ok: _, ...refusal } = asked;
+      return refusal;
+    };
+    const field = (value: string) => [{ name: "field", value }];
+    assert.deepEqual(await told({ capacity: "loud" }), { code: "vocabulary_unknown", facts: field("capacity") });
+    assert.deepEqual(await told({ title: " " }), { code: "text_malformed", facts: field("title") });
+    assert.deepEqual(await told({ to: "ENT-2026-9999" }), { code: "entity_refused", facts: field("to") });
+    w.hypotheses.add("HYP-2026-0004");
+    const basis = { testimony: { author: "ann", statement: "HYP-2026-0004" } };
+    assert.deepEqual(await told({ basis }), { code: "hypothesis_cited", items: ["HYP-2026-0004"] });
+  },
+
+  // canon:8a58kc — Places and offices
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  "an office says where it comes from and how it stands; an administrator confirms a list, or corrects one to another":
+    async (s) => {
+      const w = await world(s);
+      const [seeded] = (await wrote(w, seedOffices, {}, w.ctx.admin)).created;
+      const clerk = seeded?.office as string;
+      const [named, other] = [
+        await entity(w, "office", "Clerk's Office"),
+        await entity(w, "office", "Clerk of Harbor"),
+      ];
+      const [body, unseen] = [await entity(w, "body", "Town of Harbor"), "ENT-2026-9999"];
+      const held = (...offices: string[]) =>
+        looked<unknown, readonly OfficeState[], string>(w, officesAsHeld, { offices });
+      const none = { seeded: null, latest: null, readAs: null };
+      assert.deepEqual(await held(named, clerk), [
+        { office: named, ...none },
+        { office: clerk, ...none, seeded },
+      ]);
+      const refused = await act(w, confirmOffices, { offices: [named, body, unseen] }, w.ctx.admin);
+      assert.deepEqual(refused.ok ? null : [refused.code, refused.items], ["entity_refused", [body, unseen]]);
+      assert.deepEqual((await held(named))[0]?.latest, null, "all or none");
+      refusedWith(await act(w, confirmOffices, { offices: [named] }), "not_an_administrator");
+      refusedWith(await act(w, officesAsHeld, { offices: Array(201).fill(named) }), "arguments_malformed");
+      const correct = (office: string, to: string, ctx = w.ctx.admin) => act(w, correctOffice, { office, to }, ctx);
+      refusedWith(await correct(named, clerk, w.ctx.ann), "not_an_administrator");
+      const [state] = await wrote(w, confirmOffices, { offices: [named, named] }, w.ctx.admin);
+      assert.deepEqual([state?.latest?.correctedTo, state?.latest?.by, state?.readAs], [null, "ada", null]);
+      w.clock.advance(1000);
+      const again = await wrote(w, confirmOffices, { offices: [named] }, w.ctx.admin);
+      assert.deepEqual(again, [state], "one confirmed already is left as it is");
+      value(await correct(other, named));
+      const corrected = value(await correct(named, clerk)).written;
+      assert.deepEqual([corrected.latest?.correctedTo, corrected.readAs], [clerk, clerk]);
+      const [first] = await held(other);
+      assert.deepEqual([first?.latest?.correctedTo, first?.readAs], [named, clerk], "read as the last one leads to");
+      const field = async (asked: ReturnType<typeof correct>) => {
+        const answer = await asked;
+        return answer.ok ? null : [answer.code, answer.facts];
+      };
+      const about = (end: string) => ["entity_refused", [{ name: "field", value: end }]];
+      assert.deepEqual(await field(correct(body, clerk)), about("office"));
+      for (const [from, to] of [
+        [clerk, body],
+        [clerk, clerk],
+        [clerk, other],
+      ] as const)
+        assert.deepEqual(await field(correct(from, to)), about("to"));
+      await wrote(w, confirmOffices, { offices: [named] }, w.ctx.admin);
+      assert.deepEqual(
+        (await held(other, named)).map(({ readAs }) => readAs),
+        [named, null],
+      );
+    },
 
   // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
   "two seedings at once create each office once, each entry claimed before its entity is made": async (s) => {

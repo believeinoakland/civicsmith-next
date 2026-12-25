@@ -16,6 +16,7 @@
     "@civicsmith/found-query": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-notice": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/kernel-passages": "workspace:*",
     "@civicsmith/kernel-record": "workspace:*",

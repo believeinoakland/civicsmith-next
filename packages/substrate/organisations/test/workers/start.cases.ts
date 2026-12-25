@@ -151,10 +151,19 @@ export const Cases = casesObject({
     assert.deepEqual(LINE_ROLES.reports_to, ["administrative", "functional", "budgetary"]);
     assert.deepEqual(LINE_ROLES.acts_for, ["lobbyist", "agent", "counsel"]);
     assert.equal(LINE_ROLES.holds, undefined);
-    assert.equal(EXPORT_CLASSES.member_tie, "never");
-    assert.equal(EXPORT_CLASSES.tie_disclosure, "never");
-    assert.equal(EXPORT_CLASSES.tie_noticed, "never");
-    assert.equal(EXPORT_CLASSES.line, "exported");
+    // A kind of record goes by the class of the table that holds it.
+    const { line_removed, line, sector, seeded_office, office_act, proposal, tie_attestation, ...ties } =
+      EXPORT_CLASSES;
+    assert.deepEqual(
+      Object.entries(EXPORT_CLASSES),
+      Object.keys(EXPORT_CLASSES).map((kind) => [
+        kind,
+        ORGANISATIONS_PACKAGE.tables.find(({ name }) => String(name) === kind)?.exportClass,
+      ]),
+    );
+    assert.deepEqual([...new Set([line, sector, seeded_office, office_act, proposal])], ["exported"]);
+    assert.deepEqual([line_removed, tie_attestation], ["administrators_only", "administrators_only"]);
+    assert.deepEqual(ties, { member_tie: "never", tie_disclosure: "never", tie_noticed: "never" });
   },
 
   // canon:03dfck — The people ladder

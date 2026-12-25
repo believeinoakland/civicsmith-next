@@ -411,7 +411,9 @@ import {
   overlapKinds,
   partyReader,
   registerRosterSource,
+  registerTieItems,
   startOrganisations,
+  TIE_ITEMS,
 } from "@civicsmith/substrate-organisations";
 import {
   PEOPLE_PACKAGE,
@@ -972,6 +974,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const organisations = kept(
     startOrganisations({ ...dimensional(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS), ...common, time, money }),
   );
+  kept(registerTieItems(organisations, itemsOf(ORGANISATIONS_PACKAGE, TIE_ITEMS)));
   const people = kept(
     startPeople({
       ...holds(PEOPLE_PACKAGE),
