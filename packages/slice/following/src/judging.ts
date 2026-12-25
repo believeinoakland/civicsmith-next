@@ -147,7 +147,7 @@ export function filesOf(
   before: string,
   after: string,
 ): readonly [string, string] {
-  const [one, other] = heldDocuments(state.given.capturing, ctx, [before, after] as unknown as Id<string>[]);
+  const [one, other] = heldDocuments(state.given.reviewing, ctx, [before, after] as unknown as Id<string>[]);
   return [String(one?.capture ?? before), String(other?.capture ?? after)];
 }
 
@@ -253,7 +253,7 @@ export async function judge(state: FollowingState, ctx: CallContext, row: Row, l
   const before = againstOf(state, row, look);
   const since = at(Number(look.at_ms));
   const [met = null, accepted = null] = heldDocuments(
-    state.given.capturing,
+    state.given.reviewing,
     ctx,
     [document, before].filter((one) => one !== null) as Id<string>[],
   );

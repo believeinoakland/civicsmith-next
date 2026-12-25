@@ -96,9 +96,9 @@ test("the main program is bound to each member it calls, and a member it does no
   );
   assert.deepEqual(calledAs, {
     main: null,
-    // The assistant has no code yet, and no reader hands an archive over.
+    // The assistant has no code yet.
     agent: null,
-    "archive-worker": null,
+    "archive-worker": "ARCHIVE_WORKER",
     "ai-tester": "AI_TESTER",
     browser: "BROWSER",
     "file-scanner": "FILE_SCANNER",
