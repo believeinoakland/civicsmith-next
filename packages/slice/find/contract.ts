@@ -515,7 +515,8 @@ export type NotSearched =
  *  (`SearchAsk`), or some documents after others (`Looked`), the order holds within each.
  *
  *  Unless a field orders them, documents on one page that hold the same data stand together where the first of them
- *  would, the later state first, so far as that is looked for (`DataTold`). */
+ *  would, the later state first, so far as each is told of the others (`StatesOfData` of `intake/interpretation`, at most
+ *  100 for one thing measured). */
 // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
 // canon:gtsnmp — The default order is relevance
 // canon:ne30sk — Relevance is published as an order, never as a score
@@ -633,11 +634,9 @@ export type DocumentTold = HeldDocument & {
 };
 
 /** What is told of a document's data, read for each answer and kept in no index: how settled it says that is, `null`
- *  while it is out of use; and why it was brought in, with the later states of it that the call may see. `brought` is
- *  `null` where that wasn't looked for: one answer goes through 400 other holders of the same data, as the call sees
- *  them, for its documents in their order, and each after that which holds data has `null`. */
+ *  while it is out of use; and why it was brought in, with the later states of it that the call may see. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
-export type DataTold = { readonly standing: StandingTold | null; readonly brought: BroughtIn | null };
+export type DataTold = { readonly standing: StandingTold | null; readonly brought: BroughtIn };
 
 /** A member's observation a piece of content is of, as `slice/content` answers it to the call, without its words. */
 // canon:yh42e8 — A result carries its ids and its full provenance, not ids alone

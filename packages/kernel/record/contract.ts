@@ -157,7 +157,7 @@ import { deleteBundle as deleteBundleImpl } from "./src/deletion.ts";
 import { expungeHistory as expungeHistoryImpl } from "./src/expunge.ts";
 import { readFile as readFileImpl, readOwnFile as readOwnFileImpl } from "./src/file-references.ts";
 import { focusOf as focusOfImpl } from "./src/focus.ts";
-import { heldAndVisible as heldAndVisibleImpl } from "./src/held.ts";
+import { bundleHeld as bundleHeldImpl, heldAndVisible as heldAndVisibleImpl } from "./src/held.ts";
 import { bindRecordPackage as bindRecordPackageImpl, createRecord as createRecordImpl } from "./src/kernel.ts";
 import { positionRead as positionReadImpl, positionShown as positionShownImpl } from "./src/positions.ts";
 import {
@@ -615,6 +615,16 @@ export const heldAndVisible: (
   ctx: CallContext,
   id: Id<string>,
 ) => Outcome<HeldBundle | HeldRow, IdUnknown> = heldAndVisibleImpl;
+
+/** Takes a package's hold and an id, and answers whether a bundle of that id is held live, whoever may see it. It
+ *  answers `false` alike for one a gated deletion removed, one expunged, one purged, one never held and the id of a
+ *  row, and so tells nobody which it was; a copy put back answers each the same. It is looked for where the hold is
+ *  and then in each team-wide scope, as `readBundle` looks, so it answers `false` for one in another project's scope
+ *  too, and for any through a project-scoped hold not opened on a project. Asked in the caller's open transaction, it
+ *  sees what that wrote. Internal: it takes no context and applies no sight, for a package that must know, where no
+ *  call asks, whether a document its facts rest on still stands in the record. Whether a call may see the bundle is
+ *  `heldAndVisible`'s, and is asked before anything is shown or counted. */
+export const bundleHeld: (hold: RecordHold, bundle: Id<string>) => boolean = bundleHeldImpl;
 
 /** Takes a package's hold and an id, and answers whether a purge cleared a bundle of that id. It answers `false` alike
  *  for one held, one deleted and not purged, one expunged, and one never held. It is looked for where the hold is and

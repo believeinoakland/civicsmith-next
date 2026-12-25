@@ -1,6 +1,6 @@
 // The documents that what a calculation was computed over was taken from: a table's own, a money fact's source, a
-// passage's; and, through a set, a draw or another calculation, those of what it holds. Which documents stand behind a
-// table, a set or a draw is asked of `substrate/datasets`, and behind a fact of `substrate/money`, under the call's sight.
+// passage's; and, through a set, a draw, a frozen table of uses or another calculation, those of what it holds. Which
+// documents stand behind each thing is asked of the package that keeps it, under the call's sight.
 import type { HiddenReader } from "@civicsmith/kernel-authority";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -18,6 +18,9 @@ import {
 } from "@civicsmith/substrate-datasets";
 import type { DocumentId } from "@civicsmith/substrate-entities";
 import { factOf, MONEY_FACT_ID } from "@civicsmith/substrate-money";
+import { NORM_ID, type NormId, normDocuments } from "@civicsmith/substrate-norms";
+import { OBLIGATION_ID, obligationRests } from "@civicsmith/substrate-obligations";
+import { EVENT_ID, eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type { GradeFacts, InputDocuments, InputRef, Threshold } from "../contract.ts";
 import { CALCULATION_ID } from "./declare.ts";
 import { heldAs, heldOf, heldOrNone } from "./held.ts";
@@ -31,6 +34,8 @@ import { CALCULATION, WORKBOOK } from "./tables.ts";
 type Told = { readonly documents: readonly DocumentId[]; readonly whole: boolean };
 
 const UNTOLD: Told = Object.freeze({ documents: Object.freeze([]), whole: false });
+/** What is told of a thing that the call may not see at all, or that isn't held: known by being this very value. */
+const UNSEEN: Told = Object.freeze({ ...UNTOLD });
 const only = (document: string): Told => ({ documents: [document as DocumentId], whole: true });
 const together = (all: readonly Told[]): Told => ({
   documents: [...new Set(all.flatMap((one) => one.documents))],
@@ -75,9 +80,19 @@ class Behind {
     return [...asked];
   }
 
+  /** What a table is seen by. A frozen table of uses is seen by any one statement of each thing it tells, so it is asked
+   *  of every one, and one that the call may not see is left out without a word: to the scheduler's context, which sees
+   *  all, none is. */
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  #stating(table: TableKey): Told {
+    const told = this.#seenBy({ table }).map((id) => this.#named(id));
+    return together(this.#ctx.class === "scheduler" ? told : told.filter((one) => one !== UNSEEN));
+  }
+
   /** The documents a table was read from, and those of the crosswalks by which it is told whom its values name. A frozen
-   *  table of uses was read from none, and rests on the acts in it. That a table was declared from another document too
-   *  is told to the scheduler's context alone, since the call may not see that one. */
+   *  table of uses was read from none, and rests on the acts and the powers in it. That a table was declared from another
+   *  document too is told to the scheduler's context alone, since the call may not see that one. */
   // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
   // canon:m3nb22 — A count is a disclosure
   #table(key: TableKey): Told {
@@ -93,9 +108,7 @@ class Behind {
           continue;
         }
         documents.push(
-          seen.document === null || this.#ctx.class === "scheduler"
-            ? together(this.#seenBy({ table }).map((id) => this.#named(id)))
-            : only(seen.document),
+          seen.document === null || this.#ctx.class === "scheduler" ? this.#stating(table) : only(seen.document),
         );
         for (const { resolves } of whole.value.table.columns)
           if (resolves !== null && "crosswalk" in resolves) tables.add(resolves.crosswalk);
@@ -112,13 +125,55 @@ class Behind {
     });
   }
 
-  /** What one id rests on: a captured document is one, a calculation or a money fact rests on its own, and of anything
-   *  else nothing here tells. */
+  /** What one id rests on: a captured document and a member's own account are each one, a calculation, a money fact, an
+   *  event, an obligation and a norm rest on their own, and of anything else nothing here tells. */
   #named(id: Id<string>): Told {
     if (parseId(CALCULATION_ID, id).ok) return this.#calculation(id);
     if (parseId(MONEY_FACT_ID, id).ok) return this.#fact(id);
+    if (parseId(EVENT_ID, id).ok) return this.#event(id);
+    if (parseId(OBLIGATION_ID, id).ok) return this.#obligation(id);
+    if (parseId(NORM_ID, id).ok) return this.#norm(id as NormId);
     const bundle = readBundle(this.#state.record, this.#ctx, id);
-    return bundle.ok && bundle.value.capture !== null ? only(id) : UNTOLD;
+    if (!bundle.ok) return UNSEEN;
+    return bundle.value.capture !== null || this.#state.account?.(id) === true ? only(id) : UNTOLD;
+  }
+
+  /** The documents an event's attestations cite. A source's row and a member's testimony are somebody's word that stands
+   *  in no document, so where the call is shown one, whose word the event is can't be told from the documents. Of an
+   *  attestation in a document it may not see, the call is told nothing. An event whose when is stale is refused whole,
+   *  and so its documents are untold for as long. */
+  // canon:m3nb22 — A count is a disclosure
+  #event(id: string): Told {
+    return this.#once(id, () => {
+      const event = eventOf(this.#state.time, this.#ctx, id);
+      const documents = eventDocuments(this.#state.time, this.#ctx, id);
+      if (!event.ok) return event.code === "when_stale" ? UNTOLD : UNSEEN;
+      if (!documents.ok) return UNTOLD;
+      const { attestations } = event.value;
+      const stated = attestations.length > 0 && attestations.every(({ by }) => "datedFact" in by);
+      return { documents: documents.value, whole: stated };
+    });
+  }
+
+  /** What an obligation is seen by, in all its versions: whoever sees it sees all of those. */
+  #obligation(id: string): Told {
+    return this.#once(id, () => {
+      const rests = obligationRests(this.#state.obligations, this.#ctx, id);
+      if (!rests.ok) return UNSEEN;
+      const told = together(rests.value.on.map((one) => this.#named(one)));
+      return { ...told, whole: told.whole && rests.value.all };
+    });
+  }
+
+  /** The documents a norm's text is in, or the one whose passage cites a norm that is only cited, as the call is shown
+   *  them: where it is shown none, they are untold. */
+  // canon:m3nb22 — A count is a disclosure
+  #norm(id: NormId): Told {
+    return this.#once(id, () => {
+      const documents = normDocuments(this.#state.norms, this.#ctx, id);
+      if (!documents.ok) return UNSEEN;
+      return documents.value.length === 0 ? UNTOLD : { documents: documents.value, whole: true };
+    });
   }
 
   /** What a draw was drawn from; and, where it carries a question, so that how each thing drawn stands is computed over,
