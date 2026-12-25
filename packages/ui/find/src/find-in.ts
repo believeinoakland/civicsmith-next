@@ -29,6 +29,7 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { lookedFor } from "./choosing.ts";
 import { matched } from "./find-in-found.ts";
 import {
   BEGINS,
@@ -66,7 +67,8 @@ const TERM_MOST = 200;
 function asks(address: Address, memory: Memory) {
   const { subject, within } = address;
   const where = lookedIn(address);
-  const { asked: sought, open, turned } = memory;
+  const { asked: sought, open, turned, settledBy } = memory;
+  const passages = open?.doing === "money" ? lookedFor(settledBy?.looking ?? null, ["passages"]) : null;
   return {
     mine: look(OPS.mySelections, {}),
     questions: look(OPS.questions, { states: ["open"], about: null, project: null, after: null, limit: MANY }),
@@ -85,6 +87,7 @@ function asks(address: Address, memory: Memory) {
         ),
       }),
     ...(open?.doing === "table" && { cells: look(OPS.cellsIn, { ...tableAt(open.key), fromRow: null }) }),
+    ...(passages !== null && { passages }),
   };
 }
 /** What the screen looks in, set by where it was opened, and what else the member may turn to. */

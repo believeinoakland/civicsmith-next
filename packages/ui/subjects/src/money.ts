@@ -25,15 +25,20 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { chooseWhom, lookForSource, lookForWhom } from "./choosing.ts";
+import { checksOn } from "./money-checks.ts";
 import { figuresOn, type Row } from "./money-figures.ts";
-import { bringIn, checksOn, chooseContract, eventsOf, kindsOf, readFigure, startTrail } from "./money-forms.ts";
+import { bringIn, chooseContract, eventsOf, kindsOf, readFigure, startTrail } from "./money-forms.ts";
 import { followed, type Known, pictureOn } from "./money-graph.ts";
 import {
+  askChecks,
   askFact,
+  askListed,
   askMoneyOf,
   BEGUN,
+  checkKey,
   type FactAsked,
   type FormName,
+  hasOthers,
   isDocument,
   isEvent,
   isFigure,
@@ -88,7 +93,22 @@ const latest = (acts: readonly SetAct[], fact: string): SetAct | null =>
   acts.findLast((one) => one.fact === fact) ?? null;
 
 /** What a figure read by itself is as a row. */
-const rowOf = ({ given: { fact, adjustments }, names }: FactAsked): Row => ({ fact, names, adjustments });
+const rowOf = ({ given: { fact, adjustments, ...stands }, names, labels }: FactAsked): Row => ({
+  fact,
+  names,
+  adjustments,
+  stands,
+  ...(labels !== undefined && { labels }),
+});
+/** The figures of a list as rows, each that other sources state too, or may, as it was read by itself. */
+function listed({ given: { given, names }, more }: NonNullable<Reads["facts"]>): readonly Row[] {
+  return given.items.map((fact) => {
+    const one = more[fact.id];
+    if (one?.is === "read") return rowOf(one.value);
+    if (!hasOthers(fact)) return { fact, names };
+    return { fact, names, stands: one === undefined || one.is === "waiting" ? "waiting" : "unread" };
+  });
+}
 
 /** The acts of the whole screen, above the table, and the form that stands open. */
 function actsOn(
@@ -266,18 +286,17 @@ function moneyOn(view: MoneyView, id: string): View {
     entity !== undefined && entity.is !== "read"
       ? state(entity, () => null)
       : together(
-          isContract ? section("screen.money.checks", checksOn(atTimes(readings.checks))) : null,
+          isContract
+            ? section("screen.money.checks", checksOn(view, { contract: id, at: "page" }, atTimes(readings.checks)))
+            : null,
           isContract ? section("screen.money.attributions", setsOn(view, "screen.money.no-attributions")) : null,
-          state(atTimes(readings.facts) ?? { is: "waiting" }, ({ given: { items, next }, names }) =>
-            together(
-              figures(
-                view,
-                items.map((fact) => ({ fact, names })),
-                items.map((fact) => ({ fact, names })),
-              ),
-              pager("figures", memory.turned, next, (turned) => remember({ turned })),
-            ),
-          ),
+          state(atTimes(readings.facts) ?? { is: "waiting" }, (facts) => {
+            const all = listed(facts);
+            return together(
+              figures(view, all, all),
+              pager("figures", memory.turned, facts.given.given.next, (turned) => remember({ turned })),
+            );
+          }),
           waysOn(id),
         ),
   );
@@ -302,7 +321,8 @@ export const moneyTrail: Screen<Reads, Memory> = {
   opens: ["money", "money_set"],
   memory: BEGUN,
   asks: ({ subject }, memory, _me, _beside, now) => {
-    const { form, whom, source, chain, pair, trail, turned, turnedSets, turnedBrought, beside } = memory;
+    const { form, whom, source, settledBy, counts, chain, pair, trail, turned, turnedSets, turnedBrought, beside } =
+      memory;
     const contract = form === "checks" ? (whom.contract.chosen?.id ?? null) : null;
     const events = form === "read" && memory.phase === "actual" ? eventsOf(memory) : null;
     const isOf = subject !== null && !isTrail(subject) && !isFigure(subject) && !isProject(subject);
@@ -311,7 +331,7 @@ export const moneyTrail: Screen<Reads, Memory> = {
       ...(subject !== null && isFigure(subject) && { fact: askFact(subject) }),
       ...(isOf && {
         entity: look(OPS.readEntity, { entity: subject }),
-        facts: askMoneyOf(subject, after(turned)),
+        facts: askListed(subject, after(turned)),
         fund: look(OPS.fundTypeOf, { fund: subject }),
       }),
       ...((subject === null || isOf || isProject(subject)) && {
@@ -323,8 +343,14 @@ export const moneyTrail: Screen<Reads, Memory> = {
           limit: TRAILS,
         }),
       }),
-      ...(isOf && { checks: look(OPS.contractChecks, { contract: subject, chosen: null }) }),
-      ...(contract !== null && { chosenChecks: look(OPS.contractChecks, { contract, chosen: null }) }),
+      ...(isOf && { checks: askChecks(subject, null) }),
+      ...(contract !== null && { chosenChecks: askChecks(contract, null) }),
+      ...Object.fromEntries(
+        Object.entries(counts).flatMap(([key, chosen]) => {
+          const of = [isOf ? subject : null, contract].find((id) => id !== null && key.startsWith(checkKey(id, "")));
+          return of == null ? [] : [[`counts-${key}`, askChecks(of, chosen)]];
+        }),
+      ),
       ...(chain !== "" && {
         chain: bundled(look(OPS.authorityChain, { fact: chain }), ({ chains }) =>
           Object.fromEntries(
@@ -351,6 +377,7 @@ export const moneyTrail: Screen<Reads, Memory> = {
       ...(form === "read" && { zone: placeZone(now) }),
       ...(events !== null && { events: askEventsOf(events) }),
       ...(source.words !== "" && source.chosen === null && { source: lookForSource(source.words) }),
+      ...(settledBy.words !== "" && settledBy.chosen === null && { "settled-by": lookForSource(settledBy.words) }),
       ...Object.fromEntries(
         WHOM.flatMap((key) =>
           whom[key].words === "" || whom[key].chosen !== null

@@ -82,6 +82,17 @@ function panels(view: unknown): readonly unknown[] {
   return Object.values(view).flatMap(panels);
 }
 
+/** The ids of the figures in a view's tables, in the order of the rows. */
+function rowIds(view: unknown): readonly string[] {
+  if (typeof view !== "object" || view === null) return [];
+  const at = view as {
+    readonly rows?: readonly { readonly fact: { readonly id: string } }[];
+    readonly panel?: unknown;
+  };
+  if (typeof at.panel === "function") return (at.rows ?? []).map(({ fact: { id } }) => id);
+  return Object.values(view).flatMap(rowIds);
+}
+
 /** What choosing in a field of a view does at once. */
 function choosing(view: unknown, name: string): (value: string) => void {
   const found = (at: unknown): ((value: string) => void) | undefined => {
@@ -1533,6 +1544,7 @@ const figure = (more: object = {}) => ({
   adjusts: null,
   basis: "accrual",
   period: { period: DAY("2021-07-01/2022-06-30"), fiscal: { label: "FY2022", body: null } },
+  standing: { standing: "undetermined", why: "not_read" },
   debtPart: null,
   payer: { stated: true, entity: null, fund: "ENT-1", account: null, asWritten: null, identifier: null },
   payee: { stated: false },
@@ -1549,7 +1561,16 @@ const figure = (more: object = {}) => ({
   withdrawn: null,
   ...more,
 });
-const fact = (more: object = {}) => named({ fact: figure(more), adjustments: [] });
+/** A figure that no other source states, or with what is given of those that do. */
+const factRead = (more: object = {}, beside: object = {}) => ({
+  fact: figure(more),
+  adjustments: [],
+  states: { states: [], others: [], said: [] },
+  mayBeOne: { facts: [], more: false },
+  standings: [],
+  ...beside,
+});
+const fact = (more: object = {}, beside: object = {}) => named(factRead(more, beside));
 const trail = (
   more: Readonly<Record<string, unknown>>,
   acts: readonly object[],
@@ -1597,7 +1618,7 @@ test("a figure whose source names no payee and no day says so, with what would h
   const dated = trail(
     {
       "MNY-1": yes({
-        given: { fact: figure({ concerns: ["EVT-1"] }), adjustments: [] },
+        given: factRead({ concerns: ["EVT-1"] }),
         names: {
           ...NAMES,
           event: () => ({
@@ -1628,12 +1649,12 @@ test("a figure in the trail can be left out, one left out can be put in, and one
 
 // canon:9yxrmk — Reconciling, of two readings
 test("two figures compared are told by each thing they differ in, and by nothing where they agree", () => {
-  const compared = (pair: unknown) =>
+  const compared = (pair: object) =>
     trail(
       { "MNY-1": fact(), "MNY-2": fact({ id: "MNY-2" }) },
       [included("MNY-1"), included("MNY-2")],
       { pair: ["MNY-1", "MNY-2"] },
-      { pair: yes(pair) },
+      { pair: yes({ related: { figure: "two" }, ...pair }) },
     ).keys;
   const differ = compared({ consistent: false, differs: [{ dimension: "basis", a: "budgetary", b: "accrual" }] });
   assert.ok(differ.includes("money.basis") && differ.includes("money.budgetary"));
@@ -1643,20 +1664,29 @@ test("two figures compared are told by each thing they differ in, and by nothing
   );
 });
 
+/** Checks of a contract as they were read: with nothing chosen, unless it is given. */
+const checked = (all: readonly object[]) =>
+  yes({
+    given: all.map((one) => ({
+      check: "committed_against_paid",
+      chosen: { states: null, facts: [], resolution: { by: "natural" } },
+      counted: [],
+      leftOut: [],
+      ...one,
+    })),
+    more: {},
+  });
 // canon:9dbf4x — Setting a flow against a rule or commitment raises a question, never a violation, and never "overpaid"
 test("what was committed against what was paid is noticed at the level looked at, as a question", () => {
   const { keys } = drawn(moneyTrail, {
     subject: "ENT-1",
     readings: {
       entity: yes({ ...CLERK, kind: "contract" }),
-      facts: named(page()),
+      facts: yes({ given: { given: page(), names: NAMES }, more: {} }),
       sets: yes(page()),
-      checks: yes([
-        {
-          check: "committed_against_paid",
-          noticed: { derivation: "a", denominator: "b", level: "meaning", facts: [] },
-        },
-        { check: "signed_against_award", undetermined: "no_award_held" },
+      checks: checked([
+        { noticed: { derivation: "a", denominator: "b", level: "meaning", facts: [] } },
+        { check: "signed_against_award", undetermined: "no_award_held", waitsOn: [], suggested: null },
       ]),
     },
   });
@@ -1731,6 +1761,111 @@ test("a figure is entered with a side its source doesn't name as not stated, and
   assert.deepEqual(
     [sent.payer, sent.payee, sent.stage],
     [{ stated: true, asWritten: "Sewer Fund" }, { stated: false }, null],
+  );
+});
+
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+test("a figure is entered as settled as its source calls it, in its words and with their passage, and never as final unasked", () => {
+  const read = (memory: object, words = "") =>
+    trail(
+      {},
+      [],
+      {
+        form: "read",
+        kind: "transfer",
+        phase: "adopted",
+        source: { words: "", chosen: { passage: PASSAGE, document: { name: "Report", address: null }, excerpt: null } },
+        ...memory,
+      },
+      { zone: yes("America/Los_Angeles") },
+    )
+      .act(OPS.recordFact)
+      ?.args({
+        typed: (name: string) =>
+          ({ "figure-0": "310,000", "fiscal-0": "FY2022", "settled-words-0": words })[name] ?? "",
+        chosen: (name: string) => (name === "basis-0" ? "budgetary" : null),
+        reason: "",
+      }) as Record<string, unknown>;
+  assert.equal(read({}).standing, null);
+  assert.deepEqual(read({ settled: "undetermined" }).standing, { standing: "undetermined" });
+  assert.deepEqual(read({ settled: "preliminary" }), { missing: "screen.money.standing-words-needed" });
+  assert.deepEqual(read({ settled: "preliminary" }, "unaudited").standing, {
+    standing: "preliminary",
+    words: "unaudited",
+    passage: PASSAGE,
+  });
+});
+
+/** A state of a figure, as money answers it. */
+const stateOf = (id: string, value: string, laterThan: readonly string[], place: number | null) => ({
+  fact: id,
+  figure: { value, sign: "+", precision: "exact", currency: "USD", asRead: value },
+  standing: { standing: "undetermined", why: "not_read" },
+  place,
+  laterThan,
+});
+
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+test("the sources of one payment stand together, the latest first and the others behind it, or it is said that their order can't be told", () => {
+  const listed = (states: readonly object[]) => {
+    const beside = { states: { states, others: [], said: [] } };
+    const { view, keys } = trail(
+      { "MNY-1": fact({}, beside), "MNY-3": fact({ id: "MNY-3" }), "MNY-2": fact({ id: "MNY-2" }, beside) },
+      [included("MNY-1"), included("MNY-3"), included("MNY-2")],
+    );
+    return { view, keys };
+  };
+  const told = listed([stateOf("MNY-2", "400,000", ["MNY-1"], 1), stateOf("MNY-1", "310,000", [], 0)]);
+  assert.deepEqual(rowIds(told.view), ["MNY-2", "MNY-1", "MNY-3"]);
+  assert.ok(told.keys.includes("screen.money.state-latest") && told.keys.includes("screen.money.state-superseded"));
+  const untold = listed([stateOf("MNY-1", "310,000", [], null), stateOf("MNY-2", "400,000", [], null)]).keys;
+  assert.ok(untold.includes("screen.money.state-untold") && !untold.includes("screen.money.state-latest"));
+});
+
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+// canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
+test("a check that waits counts what the member chooses, for that answer alone, and a period suggested only once it is taken", () => {
+  const over = { unit: "year" };
+  const contract = {
+    entity: yes({ ...CLERK, kind: "contract" }),
+    facts: yes({ given: { given: page(), names: NAMES }, more: {} }),
+    sets: yes(page()),
+    checks: checked([
+      {
+        undetermined: "states_to_choose",
+        waitsOn: [
+          {
+            why: "choice_needed",
+            states: [stateOf("MNY-1", "310,000", [], 0), stateOf("MNY-2", "400,000", ["MNY-1"], 1)],
+          },
+        ],
+        suggested: { over, start: "2022-01-01", end: "2022-12-31" },
+      },
+    ]),
+  };
+  const { view, remembered } = drawn(moneyTrail, { subject: "ENT-1", readings: contract });
+  pressed(view, "page-committed_against_paid-count-latest")({});
+  pressed(view, "page-committed_against_paid-accept")({});
+  const chosen = { states: { by: "latest" }, facts: [], resolution: null };
+  const key = "ENT-1/committed_against_paid";
+  assert.deepEqual(remembered, [
+    { counts: { [key]: chosen } },
+    { counts: { [key]: { states: null, facts: [], resolution: { by: "accepted", over } } } },
+  ]);
+  const asks = JSON.parse(
+    JSON.stringify(
+      moneyTrail.asks(
+        { subject: "ENT-1", within: null, secret: null },
+        { ...moneyTrail.memory, counts: { [key]: chosen } } as unknown as typeof moneyTrail.memory,
+        null,
+        null,
+        () => NOW,
+      ),
+    ),
+  );
+  assert.deepEqual(
+    [asks.checks.request.args.chosen, asks[`counts-${key}`].request.args],
+    [null, { contract: "ENT-1", chosen }],
   );
 });
 
