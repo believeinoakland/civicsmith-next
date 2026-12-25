@@ -185,14 +185,16 @@ export type EngineIdentity = {
 
 /** One formula cell as the engine computed it: its sheet and address; its value as text, a number as a plain decimal
  *  and an error every spreadsheet program gives as that error's text, or the engine's code for why it could not compute
- *  it; `doubt`, its code for why the value may not be the workbook's own though it gave one (`null` for none); and
+ *  it; what kind of value that is (`null` with no value), so that a text `7` is told from the number; `doubt`, its code for why the value may not be the workbook's own though it gave one (`null` for none); and
  *  whether the cell is volatile, by its own formula or by one it rests on. A doubted value that agrees agrees, and one
  *  that differs is a cell the engine cannot compute. */
 // canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
+// canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
 export type EngineCell = {
   readonly sheet: string;
   readonly cell: string;
   readonly value: string | null;
+  readonly kind: "number" | "text" | "boolean" | "error" | null;
   readonly cannotCompute: ForeignCode | null;
   readonly doubt: ForeignCode | null;
   readonly volatile: boolean;
@@ -310,8 +312,7 @@ export type RegistrationRefused = "registration_refused";
  *  `kernel/scheduler`, `analysis-patterns` (it runs the shipped patterns within its budget into their own results,
  *  idempotently), `analysis-money-ingest` (it writes the rows of members' requested ingests within its budget, each row
  *  once) and `analysis-staleness` (it marks stale each calculation whose input's fingerprint changed, once; nothing
- *  recomputes); registers its work kinds (a proposed recipe, a table's types or structure, an explanation of lint) with
- *  `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */
+ *  recomputes); provides every op below; and returns the handle, or refuses. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:rd9d8p — The system runs shipped patterns within a budget and holds them behind their gate
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
@@ -368,8 +369,9 @@ export const registerSuggestionsReader: (analysis: Analysis, reader: Suggestions
 
 /** Takes the handle, and answers the resolver `substrate/money`'s `registerBindingResolver` is filled with: the
  *  binding of that key a member adopted for that table, with who and when, or `null` when none is adopted that the
- *  call may see. One adopted over a declaration of the table the call may not see is not answered to it. It names the
- *  passage the table was read from (the sheet's range, or the whole document), of a declaration the call sees, one whose
+ *  call may see. One adopted over a declaration of the table the call may not see is not answered to it, nor one whose
+ *  payer, payee or fund is read through a crosswalk's table it may not see, so a fact written through a crosswalk is seen
+ *  only with it. It names the passage the table was read from (the sheet's range, or the whole document), of a declaration the call sees, one whose
  *  document is in use where there is one; none for a frozen table of uses, which was read from no document. Money's slot
  *  names a table and a binding by analysis's own keys (money's `TableKey` and `BindingKey` are these), which are their
  *  only identity, and a row crosses to money as the decimal form of the row number its sheet gave it. */
@@ -492,11 +494,13 @@ export type Column = {
 export type Vintage = { readonly key: string; readonly valid: AsJson<Validity> };
 
 /** Why a cell is undetermined, a closed list the interface words: it does not parse as its column's declared type, two
- *  locales would read its figure differently and no locale is stated, or `found/formats` could not read its text (an
- *  undecodable byte, a shared string not held, a formula with no cached value). */
-export type CellWhy = "type_mismatch" | "locale_ambiguous" | "unreadable";
+ *  locales would read its figure differently and no locale is stated, `found/formats` could not read its text (an
+ *  undecodable byte, a shared string not held, a formula with no cached value), or, in a frozen table of uses alone,
+ *  nothing was looked up for it (`FrozenUses`). */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type CellWhy = "type_mismatch" | "locale_ambiguous" | "unreadable" | "not_looked_for";
 
-/** A cell that did not parse as its column's declared type: its row (as its sheet numbered it), its column and why. */
+/** A cell left undetermined: its row (as its sheet numbered it), its column and why. */
 // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 export type CellUndetermined = { readonly row: number; readonly column: string; readonly why: CellWhy };
@@ -529,7 +533,11 @@ export type TableOver = "table_over";
 /** The declared header or columns do not match the cells read, a role is declared twice, or a resolved role names no
  *  way to resolve; the detail says which. */
 export type SchemaRefused = "schema_refused";
-/** No table of that key is held, or the call's sight may not see it, or it was made in a project fenced from them. */
+/** No table of that key is held, or the call's sight may not see it, or it was made in a project fenced from them. A
+ *  frozen table of uses is seen only by who may see each act in it, the power it used, and a document that states each
+ *  thing its row tells: who decided, whom it concerned, its day and its grade; and one frozen before what states them was
+ *  kept, by nobody, until the same uses are frozen again. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export type TableUnknown = "table_unknown";
 
 /** Takes a capture, the extent within it, the columns and the declared header, its vintage (or `null`) and a project
@@ -607,10 +615,11 @@ export type MoneyBinding = {
 };
 
 /** A role is not a money role, names a column not declared with it, or a required role (amount, payer, payee, kind,
- *  phase, basis, currency, period) is missing; or money cannot read a value given for every row. The detail names the
- *  role. */
+ *  phase, basis, currency, period) is missing; or the column it names is resolved through a crosswalk's table the call may not
+ *  see; or money cannot read a value given for every row. The detail names the role. */
 export type BindingRolesRefused = "binding_roles_refused";
-/** No binding of that key is held, or the call's sight may not see it. */
+/** No binding of that key is held, or the call's sight may not see it, or a crosswalk's table its columns are resolved
+ *  through. */
 export type BindingUnknown = "binding_unknown";
 
 /** Takes a table and the roles, and adopts the binding, as the caller's act; the same roles again answer the binding
@@ -646,7 +655,8 @@ export type MoneyIngest = {
 
 /** Taking every row names no reason. */
 export type ReasonMissing = "reason_missing";
-/** No ingest of that key is held, or the call's sight may not see it. */
+/** No ingest of that key is held, or the call's sight may not see it, or a crosswalk's table its rows were resolved
+ *  through. */
 export type IngestUnknown = "ingest_unknown";
 
 /** Takes a binding and the rows asked (their row numbers, or `null` for every row with a stated reason), and records
@@ -839,11 +849,12 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
 
 /** A calculation as held: its id, engine and kind (`null` for a workbook, whose formulas say what it computes); its
  *  question, terms and period; its inputs; its recipe (`null` for a workbook) or its captured workbook (`null` for a
- *  recipe); its threshold; its method version and method note; what it is evidence of; its result key and results, with
- *  when they were computed (a workbook's value is undetermined, a third-party engine's); for kind target, its reading;
- *  its grade facts; those of the passages it cites that the record could not place in their documents when it was made
- *  (none where it could place every one); its status; its acceptance (`null` until accepted); the project it names as
- *  its focus, to who may see that project (`null` otherwise); who made it and when. */
+ *  recipe); its threshold; its method version and method note; what it is evidence of, each to who may see the
+ *  obligation and what set the occurrence running (one named before that was kept, to nobody); its result key and
+ *  results, with when they were computed (a workbook's value is undetermined, a third-party engine's); for kind target, its reading; its grade facts; those of the passages it cites that the record
+ *  could not place in their documents when it was made (none where it could place every one); its status; its
+ *  acceptance (`null` until accepted); the project it names as its focus, to who may see that project (`null`
+ *  otherwise); who made it and when. */
 // canon:9kdg28 — Calculation
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 // canon:akrcn1 — A read answers the stored results, with when they were computed and under which method version
@@ -875,8 +886,11 @@ export type Calculation = {
   readonly at: Instant;
 };
 
-/** No calculation has that id, or the call may not see every input it names, or it was made in a project fenced from
- *  the caller: a hidden one is answered exactly as an absent one. */
+/** No calculation has that id, or the call may not see every input it names, or what tells whether its target binds the
+ *  body it is read for (that the norm was in force, and what makes it bind), or it was made in a project fenced from the
+ *  caller: a hidden one is answered exactly as an absent one. One of kind target made before what tells that was kept is
+ *  absent to everybody, and is made again. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export type CalculationUnknown = "calculation_unknown";
@@ -1127,7 +1141,10 @@ export type WorkbookForCase = {
 };
 
 /** A calculation as a case carries it: the calculation as read, its inputs as computed over, what the evaluation read
- *  besides them, and, for a workbook, what its cells are tied to (`null` for a recipe). */
+ *  besides them, and, for a workbook, what its cells are tied to (`null` for a recipe). Where an input no longer reads
+ *  as it was computed over, by a cause the call may see, the calculation's `status` is `stale` at once, and its results
+ *  and inputs are still those it was made with; whether that stops a case is for the publication to judge. */
+// canon:v9cwcd — Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
 export type CalculationForCase = {
   readonly calculation: Calculation;
   readonly inputs: readonly ComputedOver[];
@@ -1135,7 +1152,9 @@ export type CalculationForCase = {
   readonly workbook: WorkbookForCase | null;
 };
 
-/** An input of the calculation no longer reads as it was computed over, so its rows could not give its results. */
+/** What the evaluation read was not kept, the calculation having been made before anything kept it, so nothing says that
+ *  what is read now would give its results. One made since is never refused so, whatever became of its inputs; and one of
+ *  kind target made before then is absent instead (`CalculationUnknown`). */
 export type CalculationStale = "calculation_stale";
 
 /** Takes the handle, the call's context and a calculation's id from outside, and answers it with everything needed to
@@ -1198,7 +1217,8 @@ export type IdsOver = "ids_over";
 export type SetUnknown = "set_unknown";
 
 /** Takes the saved query in words, the ids it answered and a project as focus (or `null`), and freezes them, as the
- *  caller's act; the same ids again answer the set held. It carries no rung, on the ground of an observation. */
+ *  caller's act; the same ids again, with the same words and focus, answer the freezing held, and with others are a
+ *  freezing of their own under the same key. It carries no rung, on the ground of an observation. */
 export const freezeSet: Op<
   { readonly query: string; readonly ids: readonly string[]; readonly focus: string | null },
   FrozenSet,
@@ -1344,6 +1364,9 @@ export type Estimate = {
 
 /** No item of the draw is judged yet. */
 export type NoneJudged = "none_judged";
+/** More items of the draw are judged than an interval is worked out for (2,000, `found/calc`'s bound); the detail names
+ *  how many and the bound. */
+export type EstimateOver = "estimate_over";
 
 /** Takes a draw and a confidence (or `null` for 0.95), and answers the estimate over its visits with the visits; a
  *  draw the call may not see, or one any of whose visits' testimony or exhibits it may not see, is answered as
@@ -1352,14 +1375,20 @@ export type NoneJudged = "none_judged";
 export const spotCheck: Op<
   { readonly draw: string; readonly confidence: string | null },
   { readonly estimate: Estimate; readonly visits: readonly Visit[] },
-  ArgumentsMalformed | SetUnknown | NoneJudged,
+  ArgumentsMalformed | SetUnknown | NoneJudged | EstimateOver,
   "look"
 > = spotCheckImpl;
 
 /** A frozen table of the held uses of powers: the table it is held as (one row per act, with the decider, subject,
  *  subject's class, date, stated reason, outcome and relationship, an empty relationship reading "none held", and no
  *  date for an act put off whose new day is not known, or canceled), each row's grade (its act's governing
- *  attestation's) and the table's (its weakest row's). */
+ *  attestation's) and the table's (its weakest row's). The decider and the subject are whoever the act states took part
+ *  as such, several joined by `; `; with no decider stated, the power's office. A date less exact than a day is kept as
+ *  the record states it, and undetermined. Nothing answers an act's subject's class, stated reason, outcome or
+ *  relationship yet: each is undetermined in every row as `not_looked_for`, and is no finding that none was stated or is
+ *  held. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
 // canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
 // canon:b0fwqj — A relationship column that is empty reads "none held", never "none"
 export type FrozenUses = { readonly table: Table; readonly grade: Grade; readonly rowGrades: readonly Grade[] };
@@ -1406,11 +1435,11 @@ export type Pattern = {
 /** One result of a pattern: the pattern and version; what it attaches to, a pattern over facts (`null`) or a
  *  transaction (an event, a money fact or an occurrence), never a person or an organisation; its value; its
  *  denominator, which says it is a sample when gathering stopped at its bound and gives the whole where the whole was
- *  counted; its derivation; and the ids it rests on. Labeled the machine's and held apart from every fact, in
- *  analysis's own pattern rows: the hypothesis layer is `slice/understanding`'s, which reads results through
- *  `patternResults` and places them there, since no substrate package imports a slice. The record's gate refuses any
- *  fact, claim or leg citing a result. It reaches members as "Noticed", a question with its derivation shown, never a
- *  violation. */
+ *  counted; its derivation; and the ids it rests on, a use of a power by its event and the power. Labeled the
+ *  machine's and held apart from every fact, in analysis's own pattern rows: the hypothesis layer is
+ *  `slice/understanding`'s, which reads results through `patternResults` and places them there, since no substrate
+ *  package imports a slice. The record's gate refuses any fact, claim or leg citing a result. It reaches members as
+ *  "Noticed", a question with its derivation shown, never a violation. */
 // canon:bxa6qk — Signal, a machine's judgment-like output
 // canon:m659tj — A pattern's result is labeled the machine's, in the hypothesis layer, shown as "Noticed"; a pattern runs in every project unless a member taking part switches it off
 // canon:0wghqb — A pattern's result attaches to a pattern or a transaction, never stored on a person or an organization
@@ -1513,8 +1542,11 @@ export type BindingComparison = {
   readonly differing: readonly { readonly cell: string; readonly held: string; readonly source: string }[];
 };
 
-/** A recompute's outcome, a closed list: agrees, differs, partial, or not recomputed here. Agreement is between two
- *  engines, never called accuracy. */
+/** A recompute's outcome, a closed list: agrees, differs, partial, or not recomputed here. It is partial where none
+ *  differed and either a cell could not be computed or had no cached value, or no cell was found to agree at all. A
+ *  cell agrees by its kind of value and the value both: a cached text `7` differs from the number 7, which is compared
+ *  within the relative difference, where text and a true-or-false value match exactly.
+ *  Agreement is between two engines, never called accuracy. */
 // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
 // canon:7maxag — Agreement is agreement between two engines, never called accuracy
 export type RecomputeOutcome = "agrees" | "differs" | "partial" | "not_recomputed_here";
@@ -1524,10 +1556,11 @@ export type RecomputeOutcome = "agrees" | "differs" | "partial" | "not_recompute
 export type NotRecomputedWhy = "no_worker" | "worker_refused" | "over_bound";
 
 /** One recompute of a workbook: its outcome; its counts (formula cells that agree, differ, cannot be computed, are
- *  volatile and so listed and never compared, and stale caches, an error cached where the engine gives a value); the
- *  cells it could not compute, each with the engine's code; the volatile cells; why, when not recomputed here, with the
- *  worker's code when it refused; the engine that answered and its measured agreement (`null` when none did); who asked
- *  and when. Every statement of it carries the disclosure the interface words from these fields. */
+ *  volatile and so listed and never compared, stale caches, an error cached where the engine gives a value, and those
+ *  uncached, for which the file holds no value to compare with); the cells it could not compute, each with the engine's
+ *  code; the volatile cells; why, when not recomputed here, with the worker's code when it refused; the engine that
+ *  answered and its measured agreement (`null` when none did); who asked and when. Every statement of it carries the
+ *  disclosure the interface words from these fields. */
 // canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
 // canon:pm595q — A cell whose cached value is an error while the engine gives a value is a stale cache, not a disagreement
 // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
@@ -1541,6 +1574,7 @@ export type Recompute = {
     readonly cannotCompute: number;
     readonly volatile: number;
     readonly staleCache: number;
+    readonly uncached: number;
   };
   readonly cannotCompute: readonly { readonly sheet: string; readonly cell: string; readonly cause: ForeignCode }[];
   readonly volatile: readonly { readonly sheet: string; readonly cell: string }[];
@@ -1550,7 +1584,8 @@ export type Recompute = {
   readonly at: Instant;
 };
 
-/** A kind of lint finding, a closed list: a range that stops short of its data, a constant inside a formula, an input
+/** A kind of lint finding, a closed list: a range a formula reads that stops short of its data (a constant number stands
+ *  directly below it, or, for a range of one row, directly to its right), a constant inside a formula, an input
  *  in a hidden row, column or sheet, a number stored as text, an error value, totals that do not cross-foot; and a
  *  formula the file holds in a form that could not be read, so that no other finding covers it and the cells it reads
  *  are not known. */
@@ -1596,10 +1631,11 @@ export type SecondCheck = {
 };
 
 /** A workbook as read: its calculation; its captured file; its bindings and their comparisons; its recomputes, latest
- *  last; its lint findings; its method notes; its second checks; and its grade facts (each bound input its capture
- *  grade capped by derivation, each unbound input testimony, each formula result undetermined as a third-party
- *  engine's value, whatever the recompute found; and, where a formula could not be read, the inputs it may read,
- *  undetermined as `unread`). Nothing about it is a gate. */
+ *  last; its lint findings, and the kinds that were not looked for in it (a number stored as text, which can't be told
+ *  yet), so that having no finding of one says nothing; its method notes; its second checks; and its grade facts (each
+ *  bound input its capture grade capped by derivation, each unbound input testimony, each formula result undetermined
+ *  as a third-party engine's value, whatever the recompute found; and, where a formula could not be read, the inputs it
+ *  may read, undetermined as `unread`). Nothing about it is a gate. */
 // canon:wsb20m — Workbook
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
@@ -1611,6 +1647,7 @@ export type Workbook = {
   readonly comparisons: readonly BindingComparison[];
   readonly recomputes: readonly Recompute[];
   readonly lint: readonly LintFinding[];
+  readonly lintNotChecked: readonly LintKind[];
   readonly methodNotes: readonly MethodNote[];
   readonly checks: readonly SecondCheck[];
   readonly grade: GradeFacts;

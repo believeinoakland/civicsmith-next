@@ -262,7 +262,8 @@ export type SheetState = { readonly name: string; readonly state: "visible" | "h
 /** One formula cell as the file holds it: its sheet and A1 address, its formula as written (an XLS holds no text of one,
  * and what a program shows for its tokens is given), the value the file cached
  * (`null` for none) with its kind and, for a typed cell, its
- * stored value, whether it calls a volatile function, and, for a cell of an array formula (an ODS
+ * stored value, whether the file stores that value as text (so that a text `7` is told from the number; false of a
+ * typed cell, and where no value is cached), whether it calls a volatile function, and, for a cell of an array formula (an ODS
  * matrix), the array's range. A shared formula's dependents are given their master's formula moved to their own cell,
  * and an array's other cells its formula. */
 // canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
@@ -273,6 +274,7 @@ export type FormulaCell = {
   readonly cached: string | null;
   readonly cachedKind: CellKind | null;
   readonly cachedStored: string | null;
+  readonly cachedAsText: boolean;
   readonly volatile: boolean;
   readonly array: string | null;
 };

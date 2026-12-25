@@ -22,7 +22,8 @@ const table = (
 /** Every declaration of a table, numbered in the order declared: its key; the capture and extent it was read from,
  *  the document whose sight it follows (`null` for a frozen table of uses, which follows its events) and the capture's
  *  grade (as JSON); its columns, declared header, row and byte counts and undetermined cells (as JSON); its vintage's
- *  key and vintage (as JSON); for a frozen table of uses, the events it rests on and its grades (as JSON); its focus;
+ *  key and vintage (as JSON); for a frozen table of uses, the events it rests on, its grades and what
+ *  states each thing its rows tell (as JSON); its focus;
  *  who declared it and when. One key may be declared more than once, from captures of the same bytes, so a table is
  *  seen through any declaration the call may see; its rows are held once. Which declaration supersedes which is read
  *  from their vintages under the call's sight, never stored, since one the call may not see supersedes nothing for it. */
@@ -109,7 +110,9 @@ export const INGEST_OUTCOME = table(
 
 /** Every calculation: its id, numbered in the order made; its engine, kind, question, terms, period, inputs, recipe,
  *  workbook, threshold, method and method note; its result key, results, target reading and grade facts (as JSON) and
- *  when they were computed; its status as last recomputed, whether it is stale being its stalings' to say; its acceptance; its focus; who made it and when. */
+ *  when they were computed; its status as last recomputed, whether it is stale being its stalings' to say; its
+ *  acceptance; its focus; who made it and when; and, for a recipe, what its evaluation read besides its inputs (`read`,
+ *  as JSON), `null` in one made before that was kept. */
 // canon:9kdg28 — Calculation
 // canon:37329b — A calculation is evaluated when it is created, and its results are stored under the result key
 export const CALCULATION = table(
@@ -118,9 +121,26 @@ export const CALCULATION = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, engine TEXT NOT NULL, kind TEXT, question TEXT NOT NULL, terms TEXT NOT NULL, period TEXT NOT NULL, inputs TEXT NOT NULL, recipe TEXT, workbook TEXT, threshold TEXT, method TEXT NOT NULL, method_note TEXT, result_key TEXT NOT NULL, results TEXT NOT NULL, target TEXT, grade TEXT NOT NULL, passages_undetermined TEXT NOT NULL, settings TEXT NOT NULL, computed_at TEXT NOT NULL, status TEXT NOT NULL, accepted_by TEXT, accepted_at TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, engine TEXT NOT NULL, kind TEXT, question TEXT NOT NULL, terms TEXT NOT NULL, period TEXT NOT NULL, inputs TEXT NOT NULL, recipe TEXT, workbook TEXT, threshold TEXT, method TEXT NOT NULL, method_note TEXT, result_key TEXT NOT NULL, results TEXT NOT NULL, target TEXT, grade TEXT NOT NULL, passages_undetermined TEXT NOT NULL, computed_at TEXT NOT NULL, status TEXT NOT NULL, accepted_by TEXT, accepted_at TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_focus ON ${t} (focus, seq)`,
-  ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN accepted_reason TEXT`] }),
+  ]).concat(
+    { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN accepted_reason TEXT`] },
+    { step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN read TEXT`] },
+  ),
+);
+
+/** The rows a calculation was computed over, for each input whose rows may change afterward (money facts, and a draw as
+ *  its visits stood), a run of them (as JSON) to a row here, in order; their fields stand in the calculation's `read`.
+ *  Every other input reads always as it did, being named by its own bytes or never changed. */
+// canon:fp4kz9 — What the case file holds
+export const COMPUTED_ROW = table(
+  "computed_row",
+  "exported",
+  "append-only",
+  ["calculation", "input", "seq"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (calculation TEXT NOT NULL, input TEXT NOT NULL, seq INTEGER NOT NULL, rows TEXT NOT NULL)`,
+  ]),
 );
 
 /** What each calculation's inputs refer to, one row per reference (a table, a money fact, a passage's document, a
@@ -136,7 +156,9 @@ export const CALC_INPUT = table(
   ]),
 );
 
-/** What each calculation names as measured evidence: an obligation and an occurrence. */
+/** What each calculation names as measured evidence: an obligation and an occurrence, with what set that running, by
+ *  which it is named to a call; `null` where nothing says whom it may be shown to, as in a row written before it was
+ *  kept. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 export const CALC_EVIDENCE = table(
   "calc_evidence",
@@ -146,7 +168,7 @@ export const CALC_EVIDENCE = table(
   created((t) => [
     sql`CREATE TABLE ${t} (calculation TEXT NOT NULL, obligation TEXT NOT NULL, occurrence TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_occurrence ON ${t} (occurrence, obligation)`,
-  ]),
+  ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN started TEXT`] }),
 );
 
 /** Every staling, numbered in the order marked: its id, which is a feed's position; the calculation, the input whose
@@ -259,10 +281,11 @@ export const PATTERN_RESULT = table(
   ]),
 );
 
-/** When the patterns last ran. */
+/** When the patterns last ran, on this copy: its row says nothing of the record, and one that a copy holding nothing
+ *  had written would stop a team's copy from being put back into it, so it never leaves. */
 export const PATTERNS_RUN = table(
   "patterns_run",
-  "exported",
+  "never",
   "mutable",
   [],
   created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), at TEXT NOT NULL)`]),
@@ -317,10 +340,10 @@ export const WORKBOOK_NOTE = table(
   ]),
 );
 
-/** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
- *  aside: the request it answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work,
- *  and for whom (`null` where the call names no member), when, how it was taken up, by whom, when and what it made, and
- *  who set it aside, when and why. */
+/** Every proposal received from the work route, held apart under its own id until a member decides it: the request it
+ *  answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work, and for whom (`null`
+ *  where the call names no member), when, and how it was taken up, by whom, when and what it made; or its setting aside
+ *  (as JSON: by whom, when and why). At most one of the two decides it. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
@@ -328,8 +351,11 @@ export const PROPOSAL = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, member TEXT, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
-  ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN taken_reason TEXT`] }),
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, member TEXT, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT)`,
+  ]).concat(
+    { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN taken_reason TEXT`] },
+    { step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN set_aside TEXT`] },
+  ),
 );
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
@@ -340,6 +366,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   INGEST,
   INGEST_OUTCOME,
   CALCULATION,
+  COMPUTED_ROW,
   CALC_INPUT,
   CALC_EVIDENCE,
   STALED,

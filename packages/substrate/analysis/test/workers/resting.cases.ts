@@ -5,7 +5,8 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { type OutsideReader, standsOutside } from "@civicsmith/kernel-passages";
 import { factsOutside } from "@civicsmith/substrate-money";
 import { dutiesOutside } from "@civicsmith/substrate-obligations";
-import { eventsOutside } from "@civicsmith/substrate-time";
+import { releasePolicy } from "@civicsmith/substrate-policies";
+import { addParticipant, eventsOutside } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addWorkbook,
@@ -21,6 +22,7 @@ import {
   writeMoneyFromTable,
 } from "../../contract.ts";
 import {
+  attested,
   B,
   capture,
   captured,
@@ -29,11 +31,13 @@ import {
   entity,
   heldUses,
   identifier,
+  occurrenceOf,
   PROJECT_A,
   page,
   payment,
   spreadsheet,
   table,
+  targetPolicy,
   value,
   type World,
   world,
@@ -231,12 +235,41 @@ export const Cases = casesObject({
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+  "a calculation measured against a released policy whose text stays limited is seen by nobody outside, so it rests on nothing":
+    async (s) => {
+      const w = await world(s);
+      const one = await held(w, 1);
+      const policy = await targetPolicy(w, await entity(w), "at_least", undefined, false, true);
+      await wrote(w, releasePolicy, { policy: policy.id, reason: "It may be public." }, w.ctx.ada);
+      await counted(
+        w,
+        { table: one.key },
+        {
+          kind: "target",
+          terms: { counts: "requests", population: "all", definition: "each row", measuresOn: null },
+          recipe: {
+            method: "bio-calc/1",
+            inputs: [{ name: "n0", kind: "table" }],
+            steps: [
+              { as: "n", op: "count", from: "n0" },
+              { as: "share", op: "ratio", numerator: "n", denominator: "n" },
+            ],
+            output: "share",
+          },
+          threshold: { norm: policy.id, path: null },
+        },
+      );
+      assert.deepEqual(resting(w, one.document), []);
+    },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
   "a calculation rests on its document where an obligation that stays is left without what measured it": async (s) => {
     const w = await world(s);
     const { power } = await heldUses(w, ["waiver"]);
     const one = await held(w, 1);
-    const evidenceOf = [{ obligation: power, occurrence: `OCC-${"a".repeat(32)}` }];
+    const evidenceOf = [{ obligation: power, occurrence: await occurrenceOf(w, power) }];
     const made = await counted(w, { table: one.key }, { evidenceOf });
     assert.deepEqual(resting(w, one.document), [made]);
     const going: OutsideReader = (asked) => {
@@ -263,6 +296,23 @@ export const Cases = casesObject({
       (["goes", "apart", null] as const).map((said) => resting(w, doc, PROJECT_A, saying(said))),
       [[uses.table.key], [], null],
     );
+    // A document that alone states whom an act concerned takes the table with it, though the act is seen without it.
+    const only = await attested(w, events[0]?.id ?? "", "2026-02-10");
+    const subject = { event: events[0]?.id, entity: await entity(w), role: "subject", vote: null };
+    await wrote(w, addParticipant, { ...subject, attestation: only.attestation });
+    const told = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+    const documents = [only.document as Id<string>];
+    const how = calculationsOutside(
+      w.analysis,
+      hiddenIn(w),
+      stands(w),
+    )({
+      documents,
+      within: [PROJECT_A],
+      projects: [PROJECT_A, OTHER],
+    });
+    const over = async (key: string) => how((await counted(w, { table: key })) as Id<string>);
+    assert.deepEqual([await over(uses.table.key), await over(told.table.key)], ["loses", "goes"]);
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

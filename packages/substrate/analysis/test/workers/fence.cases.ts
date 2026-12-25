@@ -43,6 +43,7 @@ import {
   identifier,
   later,
   looked,
+  occurrenceOf,
   PROJECT_A,
   refusedWith,
   spreadsheet,
@@ -93,7 +94,7 @@ export const Cases = casesObject({
       const w = await world(s);
       const t = value(await table(w, CSV, COLUMNS)).written;
       const obligation = (await heldUses(w, ["waiver"])).power;
-      const occurrence = `OCC-${"a".repeat(32)}`;
+      const occurrence = await occurrenceOf(w, obligation);
       const made = value(
         await count(w, { table: t.key }, { focus: PROJECT_A, evidenceOf: [{ obligation, occurrence }] }),
       ).written;
@@ -240,7 +241,7 @@ export const Cases = casesObject({
     const { bo, ann } = w.ctx;
     const vintage = { key: "closed", valid: VALID };
     const obligation = (await heldUses(w, ["waiver"])).power;
-    const occurrence = `OCC-${"a".repeat(32)}`;
+    const occurrence = await occurrenceOf(w, obligation);
     const t = value(await table(w, CSV, COLUMNS, { vintage }, bo)).written;
     const made = value(await count(w, { table: t.key }, { evidenceOf: [{ obligation, occurrence }] }, bo)).written;
     await wrote(w, acceptCalculation, { calculation: made.id, reason: "It is so." }, bo);

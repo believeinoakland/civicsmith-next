@@ -15,10 +15,12 @@ import {
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { Analysis, Column, Input, InputRef, Threshold } from "../contract.ts";
-import { declarationsOf } from "./datasets.ts";
+import { declarationsOf, type UsesRead } from "./datasets.ts";
 import { CALCULATION_ID } from "./declare.ts";
+import type { EvaluationRead } from "./settings.ts";
 import { json, text } from "./shapes.ts";
 import { AnalysisState } from "./state.ts";
+import type { Rests } from "./stated.ts";
 import {
   CALC_EVIDENCE,
   CALCULATION,
@@ -82,11 +84,21 @@ class Outside {
     return (this.#hidden(project)?.hidden ?? true) ? ["hidden"] : [];
   }
 
-  /** What a declaration of a table is seen by: its document, or, frozen from uses, every event it rests on. */
+  /** What values told rest on, each seen by any one of its statements; kept without it, they are seen by nobody. */
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  #stated(rests: Rests | undefined): readonly Told[] {
+    return (
+      rests?.map((statements) => byAny(statements.map((ids) => together(ids.map(this.id))))) ?? (["hidden"] as const)
+    );
+  }
+
+  /** What a declaration of a table is seen by: its document, or, frozen from uses, every event it rests on and what
+   *  states what its rows tell of them. */
   #seenBy(row: Row): readonly Told[] {
-    const events = row.uses === null ? [] : json<{ readonly events: readonly string[] }>(row.uses).events;
-    const on = row.document === null ? events : [text(row.document)];
-    return [...on.map(this.id), ...this.#madeIn(row.focus)];
+    const uses = row.uses === null ? null : json<UsesRead>(row.uses);
+    const on =
+      uses === null ? [this.id(text(row.document))] : [...uses.events.map(this.id), ...this.#stated(uses.rests)];
+    return [...on, ...this.#madeIn(row.focus)];
   }
 
   /** One declaration of a table, with what a column of it is resolved through: it is seen still without that crosswalk's
@@ -165,8 +177,8 @@ class Outside {
     return row.question === null ? this.#drawn(row) : [...this.#drawn(row), ...this.#visits(text(row.key))];
   }
 
-  /** What a calculation is seen by: its inputs, its threshold's passage or norm and, for a workbook, its capture and the
-   *  source of every binding, withdrawn ones included. */
+  /** What a calculation is seen by: its inputs, its threshold's passage, or norm and that one's text, what states whether
+   *  its target binds the body, and, for a workbook, its capture and the source of every binding, withdrawn ones included. */
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
   // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
   computed(row: Row): readonly Told[] {
@@ -174,7 +186,11 @@ class Outside {
     if (row.threshold !== null) {
       const threshold = json<Threshold>(row.threshold);
       on.push(this.id("value" in threshold ? (threshold.cites as CitedPassage).document : threshold.norm));
+      // A norm released is seen by whoever may not read its text, and a calculation resting on its target is not.
+      if (row.read !== null) on.push(...(json<EvaluationRead>(row.read).normText ?? []).map(this.id));
     }
+    if (row.target !== null)
+      on.push(...this.#stated(row.read === null ? undefined : json<EvaluationRead>(row.read).binding));
     if (row.workbook !== null) {
       const id = text(row.id);
       for (const held of this.#state.rows(sql`SELECT document FROM ${WORKBOOK} WHERE calculation = ${id}`))

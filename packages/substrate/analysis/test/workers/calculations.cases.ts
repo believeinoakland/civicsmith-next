@@ -4,11 +4,15 @@ import assert from "node:assert/strict";
 import { readWorkbook as readEnvelope } from "@civicsmith/found-formats";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { readFact, withdrawFact } from "@civicsmith/substrate-money";
-import { declareNorm } from "@civicsmith/substrate-norms";
+import { recordAdoption, recordImposition, withdrawBinding } from "@civicsmith/substrate-norm-binding";
+import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
+import { releasePolicy } from "@civicsmith/substrate-policies";
+import { chooseGoverning } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptCalculation,
   type Calculation,
+  calculationForCase,
   calculationsOf,
   createCalculation,
   exportCalculation,
@@ -19,10 +23,14 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  attested,
   captured,
   column,
+  day,
   entity,
+  event,
   fireOnce,
+  hiddenEvent,
   later,
   looked,
   PROJECT_A,
@@ -541,7 +549,7 @@ export const Cases = casesObject({
         .map((one) => [one.cell, one.formula, one.cached]);
       assert.deepEqual(steps, [
         ["B2", "ROWS('requests'!A2:A5)", "4"],
-        ["B3", "COUNTIFS('requests'!A2:A5,\"=Ports\")", "2"],
+        ["B3", "SUMPRODUCT(--EXACT('requests'!A2:A5,\"Ports\"))", "2"],
         ["B4", "B2-'figures'!B1", "1"],
         ["B5", "ROUND((B3)/(B2),12)", "0.500000000000"],
         ["B6", 'IF(B2<\'figures\'!B1,"lower",IF(B2=\'figures\'!B1,"equal","higher"))', "higher"],
@@ -557,6 +565,222 @@ export const Cases = casesObject({
       );
       await wrote(w, withdrawFact, { fact, reason: "a duplicate" });
       refusedWith(await act(w, exportCalculation, { calculation: paid.id }), "export_refused");
+    },
+
+  // canon:4994gh — A recipe calculation can be exported as a spreadsheet that opens anywhere and recomputes to the stored results
+  "an exported table's figures are numbers, tested as the evaluator tests them, on sheets whose names never collide":
+    async (s) => {
+      const w = await world(s);
+      const pay = value(
+        await table(w, 'unit,paid,amount\r\nPorts,2025-01-02,"$1,000.50"\r\nports,2025-03-04,50\r\n', [
+          column("unit"),
+          column("paid", "date"),
+          column("amount", "number", { unit: "USD" }),
+        ]),
+      ).written.key;
+      const names = ["steps", "Steps", "x".repeat(40), `${"x".repeat(40)}y`];
+      const [named] = names;
+      const chosen = (as: string, field: string, test: string, value: unknown) => [
+        { as, op: "select", from: named, where: [{ field, test, value }] },
+        { as: `${as}_sum`, op: "sum", from: as, field: "amount" },
+      ];
+      const made = await wrote(
+        w,
+        createCalculation,
+        args(
+          names.map((name) => ({ name, ref: { table: pay } })),
+          {
+            recipe: {
+              method: "bio-calc/1",
+              inputs: names.map((name) => ({ name, kind: "table" })),
+              steps: [
+                { as: "all", op: "sum", from: named, field: "amount" },
+                ...chosen("exact", "unit", "eq", "Ports"),
+                ...chosen("late", "paid", "ge", "2025-02-01"),
+                ...chosen("small", "amount", "lt", 100),
+                ...chosen("either", "unit", "in", ["Ports"]),
+              ],
+              output: "all",
+            },
+          },
+        ),
+      );
+      const { file } = await looked(w, exportCalculation, { calculation: made.id });
+      const bytes = Uint8Array.from(atob(file), (ch) => ch.charCodeAt(0));
+      const read = await readEnvelope(bytes);
+      if (!read.ok) assert.fail(`the export was not read: ${read.code}`);
+      assert.deepEqual(
+        read.sheets.map((one) => one.name),
+        ["steps_2", "Steps_3", "x".repeat(31), `${"x".repeat(29)}_2`, "steps"],
+      );
+      assert.deepEqual(
+        read.formulas.map((one) => [one.formula, one.cached]),
+        [
+          ["SUM('steps_2'!C2:C3)", "1050.50"],
+          ["SUMPRODUCT(--EXACT('steps_2'!A2:A3,\"Ports\"),'steps_2'!C2:C3)", "1000.50"],
+          ["SUMPRODUCT(--('steps_2'!B2:B3>=\"2025-02-01\"),'steps_2'!C2:C3)", "50"],
+          ["SUMPRODUCT(--('steps_2'!C2:C3<100),'steps_2'!C2:C3)", "50"],
+        ],
+      );
+      // The parts are stored as they are, so the cells a sum reads are seen to be numbers and not text.
+      const parts = new TextDecoder("latin1").decode(bytes);
+      assert.match(parts, /<c r="C2"[^>]*><v>1000\.50<\/v>/);
+      assert.match(parts, /<c r="C3"[^>]*><v>50<\/v>/);
+    },
+
+  // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+  "a calculation measured against a released policy is absent to a caller who may not read the policy's text": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const policy = await targetPolicy(w, await entity(w), "at_least", undefined, false, true);
+    await wrote(w, releasePolicy, { policy: policy.id, reason: "It may be public." }, w.ctx.ada);
+    const [part, whole] = [
+      value(await table(w, "office\r\nPorts\r\n", [column("office")])).written.key,
+      value(await table(w, CSV, COLUMNS)).written.key,
+    ];
+    const made = await wrote(w, createCalculation, targetArgs(part, whole, policy.id));
+    assert.equal((await looked(w, readCalculation, { calculation: made.id })).id, made.id);
+    refusedWith(await act(w, readCalculation, { calculation: made.id }, w.ctx.bo), "calculation_unknown");
+    refusedWith(gradeFactsOf(w.analysis, w.ctx.bo, made.id), "calculation_unknown");
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+  "a target's reading is absent to who may not see the adoption by which it binds, or what dates that": async (s) => {
+    const w = await world(s);
+    const harbour = await entity(w, "body", "Harbour Board");
+    const [part, whole] = [
+      value(await table(w, "office\r\nPorts\r\n", [column("office")])).written.key,
+      value(await table(w, CSV, COLUMNS)).written.key,
+    ];
+    const order = await targetPolicy(w, harbour, "at_least", figure("0.4"), false, true);
+    const text = order.held.state === "text" ? order.held.text[0] : undefined;
+    const voted = await event(w, "vote", "2020-02-01");
+    const minutes = await attested(w, voted.id, "2020-03-01");
+    const dated = await attested(w, voted.id, "2020-04-01", true);
+    const govern = { event: voted.id, attestation: dated.attestation, reason: "The order says so." };
+    await wrote(w, chooseGoverning, govern);
+    const from = { date: "2020-06-01" };
+    for (const adopting of [
+      { body: null, act: { norm: order.id }, cites: text, from },
+      { body: harbour, act: { event: voted.id }, cites: page(minutes.document), from: { event: voted.id } },
+    ]) {
+      const pledge = await targetPolicy(w, harbour, "at_least", figure("0.4"), true);
+      const asked = targetArgs(part, whole, pledge.id);
+      const before = await wrote(w, createCalculation, asked);
+      assert.equal(
+        (await looked(w, readCalculation, { calculation: before.id }, w.ctx.bo)).target?.reading.binds,
+        false,
+      );
+      const reason = "The board took it up.";
+      const adopted = await wrote(w, recordAdoption, { norm: pledge.id, detail: null, reason, ...adopting });
+      const made = await wrote(w, createCalculation, asked);
+      assert.deepEqual(made.target?.reading, { binds: true, met: "not_met" });
+      refusedWith(await act(w, readCalculation, { calculation: made.id }, w.ctx.bo), "calculation_unknown");
+      await wrote(w, withdrawBinding, { fact: adopted.id, reason: "It was read wrongly." });
+      assert.deepEqual((await looked(w, readCalculation, { calculation: made.id })).target, made.target);
+    }
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
+  "a target's reading is absent to who may not see that the norm or its imposing law was in force, or the page an adoption cites":
+    async (s) => {
+      const w = await world(s);
+      const harbour = await entity(w, "body", "Harbour Board");
+      const [part, whole] = [
+        value(await table(w, "office\r\nPorts\r\n", [column("office")])).written.key,
+        value(await table(w, CSV, COLUMNS)).written.key,
+      ];
+      const pledge = (owner: boolean, start?: unknown) =>
+        targetPolicy(w, harbour, "at_least", figure("0.4"), owner, false, start);
+      const start = { stated: true, event: (await hiddenEvent(w, "enactment", "2020-02-01")).id };
+      const dated = await pledge(false, start);
+      const adopted = await pledge(true);
+      const voted = await event(w, "vote", "2020-02-01");
+      const minutes = await attested(w, voted.id, "2020-02-01", true);
+      const reason = "The board is held to it.";
+      await wrote(w, recordAdoption, {
+        norm: adopted.id,
+        body: harbour,
+        act: { event: voted.id },
+        cites: page(minutes.document),
+        from: { date: "2020-06-01" },
+        detail: null,
+        reason,
+      });
+      const imposed = await pledge(true);
+      const text = page(captured(w));
+      const law = await wrote(w, declareNorm, {
+        citation: "P.E.B.L. § 14",
+        kind: "ordinance",
+        issuer: { name: "Port Ellery Selectboard" },
+        held: { state: "text", text: [text] },
+        copy: { declared: "official", saysOfItself: [], currentThrough: null },
+        period: { start, end: { stated: true, date: day("2030-12-31"), cites: text } },
+        basis: null,
+        supersedes: null,
+        reason,
+        inquiry: null,
+        restrictedTo: null,
+        detail: null,
+      });
+      const by = { norm: law.id, path: null };
+      await wrote(w, recordImposition, { norm: imposed.id, body: harbour, by, cites: text, reason });
+      for (const { id } of [dated, adopted, imposed]) {
+        const made = await wrote(w, createCalculation, targetArgs(part, whole, id));
+        assert.deepEqual(made.target?.reading, { binds: true, met: "not_met" });
+        assert.equal((await looked(w, readCalculation, { calculation: made.id })).id, made.id);
+        refusedWith(await act(w, readCalculation, { calculation: made.id }, w.ctx.bo), "calculation_unknown");
+        refusedWith(calculationForCase(w.analysis, w.ctx.bo, made.id), "calculation_unknown");
+      }
+    },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:zpzwpr — A member may record that a held version is known to be in force through a date
+  // canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
+  "a target's reading is absent to who may not see the record its norm is known in force by, or the later version that allows it":
+    async (s) => {
+      const w = await world(s);
+      const harbour = await entity(w, "body", "Harbour Board");
+      const [part, whole] = [
+        value(await table(w, "office\r\nPorts\r\n", [column("office")])).written.key,
+        value(await table(w, CSV, COLUMNS)).written.key,
+      ];
+      const kept = { restrictedTo: [PROJECT_A] };
+      const pledge = (over: Record<string, unknown>) =>
+        targetPolicy(w, harbour, "at_least", figure("0.4"), false, false, undefined, over);
+      const cites = page(captured(w));
+      const from = (start: string) => ({
+        start: { stated: true, date: day(start), cites },
+        end: { stated: false },
+      });
+      const measured = async (norm: string) => {
+        const made = await wrote(w, createCalculation, targetArgs(part, whole, norm));
+        assert.deepEqual(made.target?.reading, { binds: true, met: "not_met" });
+        return made.id;
+      };
+      const reason = "The clerk was asked that day.";
+      const open = await pledge({ ...kept, period: from("2020-01-01") });
+      const through = { norm: open.id, through: "2026-01-01", reason };
+      await wrote(w, recordKnownThrough, { ...through, source: page(captured(w, true)) });
+      const byHidden = await measured(open.id);
+      await wrote(w, recordKnownThrough, { ...through, source: cites });
+      const byEither = await measured(open.id);
+      await wrote(w, releasePolicy, { policy: open.id, reason: "It may be public." }, w.ctx.ada);
+      refusedWith(await act(w, readCalculation, { calculation: byHidden }, w.ctx.bo), "calculation_unknown");
+      assert.equal((await looked(w, readCalculation, { calculation: byEither }, w.ctx.bo)).id, byEither);
+
+      const copied = await pledge({
+        citation: "HSO 4/21",
+        copy: { declared: "codifier", saysOfItself: [], currentThrough: { date: "2024-12-31", cites } },
+      });
+      await pledge({ ...kept, citation: "HSO 4/21", period: from("2026-06-01") });
+      refusedWith(
+        await act(w, readCalculation, { calculation: await measured(copied.id) }, w.ctx.bo),
+        "calculation_unknown",
+      );
     },
 
   // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark

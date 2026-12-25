@@ -3,19 +3,18 @@
 // passage in their own right.
 import type { Figure } from "@civicsmith/found-calc";
 import { bounds, type DateTime, localDay, type Validity } from "@civicsmith/found-civil-time";
+import { canonicalExtent, type Extent, extentCovers, readExtent } from "@civicsmith/found-passages";
 import { type Holding, instantHeld, keysHeld, type Stands } from "@civicsmith/found-query";
 import {
   type FindDeclaration,
   type FindField,
   type FindPart,
-  type FindRecord,
   type FindSource,
   type CitedPassage as FoundPassage,
-  findField,
+  type Grade,
   type RecordedAt,
   type RecordedAtAnswer,
   type RecordedAtAsk,
-  recordedWithin,
   searchOver,
 } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type JsonValue, type ObjectTypeName, type Outcome } from "@civicsmith/kernel-grammar";
@@ -34,24 +33,29 @@ import { json, text, textOrNull } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 import { CALC_INPUT, CALCULATION, WORKBOOK, WORKBOOK_BINDING } from "./tables.ts";
 
-/** The record type a calculation is cited, graded and searched as. */
-export const CALCULATION_TYPE = "calculation" as ObjectTypeName;
-
 /** The most calculations the call may see that one look goes through. */
 // canon:13fwm1 — The tally is bounded and publishes its bound
 const LOOK_MAX = 1000;
 
+type SearchedCalculation = ReturnType<FindSource> extends Iterable<infer One> ? One : never;
+
+/** The record type a calculation is cited, graded and searched as. */
+export const CALCULATION_TYPE = "calculation" as ObjectTypeName;
+
+const field = (name: string, holds: FindField["holds"], values?: readonly string[]): FindField =>
+  values === undefined ? { name, holds, sortable: true } : { name, holds, values, sortable: true };
+
 /** What may be asked of a calculation: its engine, what it computes and where it stands; its grade, and its parties'
  *  beside it; its question; and when it was made and accepted. */
 const FIELDS: readonly FindField[] = Object.freeze([
-  findField("engine", "closed", { values: ["recipe", "workbook"] }),
-  findField("kind", "closed", { values: CALCULATION_KINDS }),
-  findField("status", "closed", { values: ["unchecked", "agrees", "differs", "stale"] }),
-  findField("grade", "grade"),
-  findField("parties", "grade"),
-  findField("question", "text"),
-  findField("made", "date"),
-  findField("accepted", "date"),
+  field("engine", "closed", ["recipe", "workbook"]),
+  field("kind", "closed", CALCULATION_KINDS),
+  field("status", "closed", ["unchecked", "agrees", "differs", "stale"]),
+  field("grade", "grade"),
+  field("parties", "grade"),
+  field("question", "text"),
+  field("made", "date"),
+  field("accepted", "date"),
 ]);
 
 /** A passage a calculation or a binding of its workbook cites in its own right, with who cited it. */
@@ -168,131 +172,145 @@ function sharesDay({ first, last }: ReturnType<typeof daysOf>, from: string, to:
   return (first !== null && last !== null) || known(first) || known(last) ? true : "undetermined";
 }
 
-/** What a calculation holds in a field, a grade undetermined where it has no letter. */
-function holdingOf(name: string, value: string | null | undefined): Holding | null {
-  if (name === "grade" || name === "parties") return value === null ? null : { holds: "grade", letter: value ?? null };
-  if (value === null || value === undefined) return null;
-  if (name === "question") return { holds: "text", texts: [value] };
-  return name === "made" || name === "accepted" ? instantHeld(value) : keysHeld(value);
-}
+const gradeHeld = (grade: Grade | null): Holding | null =>
+  grade === null ? null : { holds: "grade", letter: grade.letter };
 
-/** A calculation as a search reads it, or `null` where the call may not see it whole. */
+/** A calculation as a search looks at it, or `null` where the call may not see it whole. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
-function foundOf(state: AnalysisState, ctx: CallContext, id: string): FindRecord | null {
+function searched(state: AnalysisState, ctx: CallContext, id: string): SearchedCalculation | null {
   const row = calculationRow(state, ctx, id);
   if (row === null) return null;
-  const facts = json<readonly Input[]>(row.inputs).flatMap(({ ref }) =>
-    "moneyFacts" in ref
-      ? ref.moneyFacts.flatMap((fact) => {
-          const read = factOf(state.money, ctx, fact);
-          return read.ok ? [read.value] : [];
-        })
-      : [],
+  const facts = once(() =>
+    json<readonly Input[]>(row.inputs).flatMap(({ ref }) =>
+      "moneyFacts" in ref
+        ? ref.moneyFacts.flatMap((fact) => {
+            const read = factOf(state.money, ctx, fact);
+            return read.ok ? [read.value] : [];
+          })
+        : [],
+    ),
   );
-  const terms = json<Terms>(row.terms);
-  const grade = gradeSeen(state, ctx, row);
+  const grade = once(() => gradeSeen(state, ctx, row));
+  const cites = once(() => restsOn(state, ctx, row, facts()));
   const period = json<AsJson<DateTime>>(row.period);
-  const days = daysOf(period);
+  const days = once(() => daysOf(period));
   const question = text(row.question);
-  const words = (
-    [
-      ["question", question],
-      // A workbook's terms are its question again.
-      ["counts", terms.counts === question ? null : terms.counts],
-      ["population", terms.population],
-      ["definition", terms.definition],
-      ["method_note", textOrNull(row.method_note)],
-    ] as const
-  ).flatMap(([part, value]) => (value === null ? [] : [{ part, value }]));
-  // A part held undetermined is `undefined`, and one no value is held for `null`.
-  const values: Readonly<Record<string, string | null | undefined>> = {
-    engine: text(row.engine),
-    kind: textOrNull(row.kind),
-    status: statusSeen(state, ctx, row),
-    grade: grade.grade.letter ?? undefined,
-    parties: grade.parties === null ? null : (grade.parties.letter ?? undefined),
-    question,
-    made: text(row.made_at),
-    accepted: textOrNull(row.accepted_at),
+  const words = once(() => {
+    const terms = json<Terms>(row.terms);
+    return (
+      [
+        ["question", question],
+        // A workbook's terms are its question again.
+        ["counts", terms.counts === question ? null : terms.counts],
+        ["population", terms.population],
+        ["definition", terms.definition],
+        ["method_note", textOrNull(row.method_note)],
+      ] as const
+    ).flatMap(([part, value]) => (value === null ? [] : [{ part, value }]));
+  });
+  const kind = textOrNull(row.kind);
+  const accepted = textOrNull(row.accepted_at);
+  const fields: Readonly<Record<string, () => Holding | null>> = {
+    engine: () => keysHeld(text(row.engine)),
+    kind: () => keysHeld(kind),
+    status: () => keysHeld(statusSeen(state, ctx, row)),
+    grade: () => gradeHeld(grade().grade),
+    parties: () => gradeHeld(grade().parties),
+    question: () => ({ holds: "text", texts: [question] }),
+    made: () => instantHeld(text(row.made_at)),
+    accepted: () => (accepted === null ? null : instantHeld(accepted)),
   };
-  const valid: Validity = {
-    valid: { from: days.first, to: days.last, precision: "day", zone: period.zone },
-  };
-  const concerned = concerns(row, facts);
-  const cites = restsOn(state, ctx, row, facts);
   return {
-    place: { at: "", id },
+    place: { at: id, id },
     type: CALCULATION_TYPE,
-    concerns: () => concerned,
-    cites: () => cites,
-    texts: () => words.map((one) => one.value),
-    field: (name) => holdingOf(name, values[name]),
-    during: (on) => sharesDay(days, on.from, on.to),
-    item: () => ({
-      record: id as Id<string>,
-      type: CALCULATION_TYPE,
-      shown: [
-        ...words,
-        ...valueParts(json<Results>(row.results)),
-        // A part no value is held for is not shown; one held undetermined is, as `null`.
-        ...Object.entries(values).flatMap(([part, value]) =>
-          part === "question" || value === null ? [] : [{ part, value: value ?? null }],
-        ),
-      ],
-      concerns: concerned,
-      cites,
-      grounds: { basis: { cites: basisOf(state, row) }, grade: grade.grade },
-      valid,
-    }),
+    concerns: () => concerns(row, facts()),
+    cites,
+    texts: () => words().map((one) => one.value),
+    field: (name) => (Object.hasOwn(fields, name) ? (fields[name]?.() ?? null) : null),
+    during: (on) => sharesDay(days(), on.from, on.to),
+    item: () => {
+      const { grade: own, parties } = grade();
+      const valid: Validity = {
+        valid: { from: days().first, to: days().last, precision: "day", zone: period.zone },
+      };
+      return {
+        record: id as Id<string>,
+        type: CALCULATION_TYPE,
+        shown: [
+          ...words(),
+          ...valueParts(json<Results>(row.results)),
+          { part: "engine", value: text(row.engine) },
+          ...(kind === null ? [] : [{ part: "kind", value: kind }]),
+          { part: "status", value: statusSeen(state, ctx, row) },
+          // A grade held undetermined is shown so; parties that no fact names are not shown.
+          { part: "grade", value: own.letter },
+          ...(parties === null ? [] : [{ part: "parties", value: parties.letter }]),
+          { part: "made", value: text(row.made_at) },
+          ...(accepted === null ? [] : [{ part: "accepted", value: accepted }]),
+        ],
+        concerns: concerns(row, facts()),
+        cites: cites(),
+        grounds: { basis: { cites: basisOf(state, row) }, grade: own },
+        valid,
+      };
+    },
+  };
+}
+
+/** Reads a value once, when it is first asked for. */
+function once<T>(read: () => T): () => T {
+  let held: { readonly value: T } | null = null;
+  return () => {
+    held ??= { value: read() };
+    return held.value;
   };
 }
 
 /** The calculations the call may see, in the order of their ids. */
 const records = (state: AnalysisState, ctx: CallContext): FindSource =>
   function* (after) {
-    const from = after?.id ?? "";
-    for (const { id } of state.rows(sql`SELECT id FROM ${CALCULATION} WHERE id > ${from} ORDER BY id`)) {
-      const found = foundOf(state, ctx, text(id));
-      if (found !== null) yield found;
+    for (const row of state.rows(sql`SELECT id FROM ${CALCULATION} WHERE id > ${after?.at ?? ""} ORDER BY id`)) {
+      const one = searched(state, ctx, text(row.id));
+      if (one !== null) yield one;
     }
   };
 
 /** The calculations citing one of the passages or a part of one in their own right, each with who cited it, in the
- *  order of their ids. The look's bound is on the calculations gone through, not on their citations, so it is kept here
- *  and none is given to `recordedWithin`. */
-// canon:13fwm1 — The tally is bounded and publishes its bound
+ *  order of their ids. */
 function recordedAt(
   state: AnalysisState,
   ctx: CallContext,
   ask: RecordedAtAsk,
 ): Outcome<RecordedAtAnswer, ForeignCode> {
-  let cut = false;
-  function* cited(): Iterable<RecordedAt> {
-    let looked = 0;
-    // Only what names the document is read: an input's or a binding's is indexed, a threshold's stands in its row.
-    for (const { id } of state.rows(
-      sql`SELECT id FROM ${CALCULATION} WHERE id IN (SELECT calculation FROM ${CALC_INPUT} WHERE ref = ${ask.document}) OR instr(COALESCE(threshold, ''), ${JSON.stringify(ask.document)}) > 0 ORDER BY id`,
-    )) {
-      const row = calculationRow(state, ctx, text(id));
-      if (row === null) continue;
-      if (looked === LOOK_MAX) {
-        cut = true;
-        return;
-      }
-      looked++;
-      for (const { passage, by } of ownPassages(state, row))
-        if ((passage.document as string) === ask.document)
-          yield {
-            record: text(id) as Id<string>,
-            type: CALCULATION_TYPE,
-            extent: passage.extent as unknown as JsonValue,
-            recordedBy: by as RecordedAt["recordedBy"],
-          };
+  const items: RecordedAt[] = [];
+  let looked = 0;
+  // Only what names the document is read: an input's or a binding's is indexed, a threshold's stands in its row.
+  for (const { id } of state.rows(
+    sql`SELECT id FROM ${CALCULATION} WHERE id IN (SELECT calculation FROM ${CALC_INPUT} WHERE ref = ${ask.document}) OR instr(COALESCE(threshold, ''), ${JSON.stringify(ask.document)}) > 0 ORDER BY id`,
+  )) {
+    const row = calculationRow(state, ctx, text(id));
+    if (row === null) continue;
+    if (looked === LOOK_MAX) return accept({ items, bounded: true });
+    looked++;
+    const at = new Map<string, { readonly extent: Extent; readonly by: string }>();
+    for (const { passage, by } of ownPassages(state, row)) {
+      const read = (passage.document as string) === ask.document ? readExtent(passage.extent) : null;
+      if (!read?.ok || !ask.extents.some((extent) => extentCovers(extent, read.extent))) continue;
+      const key = canonicalExtent(read.extent);
+      if (!at.has(key)) at.set(key, { extent: read.extent, by });
+    }
+    for (const { extent, by } of at.values()) {
+      if (items.length === ask.limit) return accept({ items, bounded: true });
+      items.push({
+        record: text(id) as Id<string>,
+        type: CALCULATION_TYPE,
+        extent: extent as unknown as JsonValue,
+        recordedBy: by as RecordedAt["recordedBy"],
+      });
     }
   }
-  const { items, bounded } = recordedWithin(cited(), ask, Number.POSITIVE_INFINITY);
-  return accept({ items, bounded: bounded || cut });
+  return accept({ items, bounded: false });
 }
 
 /** What analysis declares of itself to a search. */
@@ -300,7 +318,7 @@ function recordedAt(
 export const findDeclaration = (state: AnalysisState): FindDeclaration => ({
   ...searchOver(
     FIELDS,
-    () => ({ zone: state.zone(), most: LOOK_MAX, places: /^$/ }),
+    () => ({ zone: state.zone(), most: LOOK_MAX, places: /^CALC-\S+$/ }),
     (ctx) => records(state.serve(), ctx),
   ),
   recordedAt: (ctx, ask) => recordedAt(state.serve(), ctx, ask),

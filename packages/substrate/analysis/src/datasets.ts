@@ -10,7 +10,6 @@ import { canonicalJson, type Instant, type JsonValue, type Outcome, sha256 } fro
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type AsJson, entityByIdentifier, type Page } from "@civicsmith/substrate-entities";
-import { eventOf } from "@civicsmith/substrate-time";
 import type {
   CellUndetermined,
   CellWhy,
@@ -27,11 +26,20 @@ import type {
 } from "../contract.ts";
 import { focusAllowed, focusSeen } from "./acts.ts";
 import { readCapture } from "./citations.ts";
-import { COLUMN_ROLES, oneOf, parseDeclareTable, parseReadTable, parseValidOn, RESOLVED_ROLES } from "./declare.ts";
+import {
+  COLUMN_ROLES,
+  FIGURE_LOCALES,
+  oneOf,
+  parseDeclareTable,
+  parseReadTable,
+  parseValidOn,
+  RESOLVED_ROLES,
+} from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { utf8 } from "./platform.ts";
 import { asJson, idText, isObject, json, keysAre, NAME_MAX, seqAfter, shaKey, text, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
+import { type Rests, restSeen, restsSeen } from "./stated.ts";
 import { DATA_TABLE, ROSTER_MATCH, TABLE_ROW } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -128,6 +136,22 @@ function columns(
   return out;
 }
 
+/** Whether a value from outside is a column with every part of its type. Whether it fits its table is for the
+ *  declaration to judge. */
+export const isColumn = (one: unknown): one is Column =>
+  isObject(one) &&
+  keysAre(one, ["name", "type", "role", "resolves", "unit", "combinedMeasure", "locale"]) &&
+  typeof one.name === "string" &&
+  oneOf<FieldType>(fieldTypes, one.type) &&
+  (one.role === null || oneOf(COLUMN_ROLES, one.role)) &&
+  (one.resolves === null ||
+    (isObject(one.resolves) &&
+      ((keysAre(one.resolves, ["space"]) && typeof one.resolves.space === "string") ||
+        (keysAre(one.resolves, ["crosswalk"]) && shaKey(one.resolves.crosswalk) !== null)))) &&
+  (one.unit === null || typeof one.unit === "string") &&
+  typeof one.combinedMeasure === "boolean" &&
+  (one.locale === null || oneOf(FIGURE_LOCALES, one.locale));
+
 /** How a column resolves, from outside: `null` for none, `undefined` where it is not a space or a crosswalk the call
  *  sees. */
 function resolvesOf(state: AnalysisState, ctx: CallContext, value: unknown): Column["resolves"] | undefined {
@@ -166,9 +190,6 @@ export function vintageOf(value: unknown): Vintage | null | undefined {
 const localeAmbiguous = (cell: string): boolean =>
   /^[^\d]*\d{1,3}([.,])\d{3}(?![\d.,])/.test(cell.trim()) && !/\d[.,]\d{3}[.,]/.test(cell);
 
-/** The locales a column may state its figures in. */
-const FIGURE_LOCALES: readonly FigureLocale[] = ["decimal_point", "decimal_comma"];
-
 /** A figure of a column whose stated locale writes a comma before the fraction, in canonical form: the comma and the
  *  point exchanged, so `1.234,5` is held as `1,234.5`. Any other cell, and text that is no figure, is held as written. */
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
@@ -182,7 +203,7 @@ function canonicalCell(column: Column, cell: string | null): string | null {
 /** Why a cell is undetermined as its column's type, or `null`: never coerced, and an empty cell is empty, not
  *  undetermined. A figure two locales read differently is undetermined only where the column states no locale. */
 // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
-function cellWhy(type: FieldType, cell: string | null, locale: FigureLocale | null): CellWhy | null {
+export function cellWhy(type: FieldType, cell: string | null, locale: FigureLocale | null): CellWhy | null {
   if (cell === null || cell.trim() === "") return null;
   const v = cell.trim();
   switch (type) {
@@ -279,9 +300,17 @@ function build(
 
 // ---- held tables ----
 
+/** What a frozen table of uses is kept with: its acts' events and grades, in row order, and what states each thing its
+ *  rows tell, absent in one frozen before that was kept. */
+export type UsesRead = {
+  readonly events: readonly string[];
+  readonly grades: readonly Grade[];
+  readonly rests?: Rests;
+};
+
 /** The held table of a key, when the call may see it: its first declaration the call may see, a captured table
- *  following its document's sight and a frozen table of uses every event it rests on. A table is never withheld
- *  because a capture the call may not see holds the same bytes. */
+ *  following its document's sight and a frozen table of uses its events' and that of what states each thing its rows
+ *  tell of them. A table is never withheld because a capture the call may not see holds the same bytes. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function tableRow(state: AnalysisState, ctx: CallContext, key: string): Row | null {
@@ -305,11 +334,13 @@ export function repeated(state: AnalysisState, ctx: CallContext, key: string, sa
 
 /** Whether the call may see a held table: not made in a project fenced from it, and resting on what it sees. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export function tableSeen(state: AnalysisState, ctx: CallContext, row: Row): boolean {
   if (!state.open(ctx, row.focus)) return false;
   if (row.document !== null) return state.sees(ctx, text(row.document));
-  const events = row.uses === null ? [] : json<{ readonly events: readonly string[] }>(row.uses).events;
-  return events.every((event) => eventOf(state.time, ctx, event).ok);
+  if (row.uses === null) return true;
+  const { events, rests } = json<UsesRead>(row.uses);
+  return restsSeen(state, ctx, rests) && events.every((event) => restSeen(state, ctx, event));
 }
 
 /** Whether the call may see a declaration, by its number. */
@@ -381,6 +412,53 @@ export function rowsOf(
     row: Number(one.row),
     cells: json<readonly (string | null)[]>(one.cells),
   }));
+}
+
+/** The crosswalks read for one page or table, each once: its pairs by the value at its near end, and its far end's
+ *  space. */
+export type Walks = Map<string, { readonly pairs: ReadonlyMap<string, string>; readonly space: string | null } | null>;
+
+/** A crosswalk read once: the first partner its far end lists for each value at its near end. */
+function walkOf(state: AnalysisState, key: string, walks: Walks) {
+  if (walks.has(key)) return walks.get(key) ?? null;
+  const [walk] = state.rows(sql`SELECT columns FROM ${DATA_TABLE} WHERE key = ${key} LIMIT 1`);
+  let read: { readonly pairs: ReadonlyMap<string, string>; readonly space: string | null } | null = null;
+  if (walk !== undefined) {
+    const cols = json<readonly Column[]>(walk.columns);
+    const from = cols.findIndex((one) => one.role === "crosswalk_from");
+    const end = cols[cols.findIndex((one) => one.role === "crosswalk_to")];
+    const to = end === undefined ? -1 : cols.indexOf(end);
+    const pairs = new Map<string, string>();
+    for (const row of rowsOf(state, key)) {
+      const near = row.cells[from]?.trim();
+      const far = row.cells[to];
+      if (near !== undefined && far !== null && far !== undefined && !pairs.has(near)) pairs.set(near, far);
+    }
+    read =
+      end === undefined
+        ? null
+        : { pairs, space: end.resolves !== null && "space" in end.resolves ? end.resolves.space : null };
+  }
+  walks.set(key, read);
+  return read;
+}
+
+/** A cell's value and the space it resolves in: through its column's space, or through its captured crosswalk to the
+ *  partner its other end lists and that end's space; `null` where the crosswalk lists none. */
+// canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+export function crossed(
+  state: AnalysisState,
+  column: Column,
+  value: string,
+  walks: Walks,
+): { readonly value: string; readonly space: string | null } | null {
+  const resolves = column.resolves;
+  if (resolves === null) return { value, space: null };
+  if ("space" in resolves) return { value, space: resolves.space };
+  const walk = walkOf(state, resolves.crosswalk, walks);
+  const found = walk?.pairs.get(value.trim());
+  if (walk === null || found === undefined) return null;
+  return { value: found, space: walk.space };
 }
 
 /** The entities the roster rows of a declaration resolved to, by each row's order in the table. */
@@ -547,8 +625,9 @@ export async function judgeTable(state: AnalysisState, ctx: CallContext, given: 
 }
 
 /** The entities a roster's organisation and person columns name, each value resolved once through the identifier
- *  space its column resolves through, on the vintage's first day or today; a value resolved through a crosswalk, or
- *  through no entity, is left unresolved. */
+ *  space its column resolves through, or through its captured crosswalk and the space of that one's far end, on the
+ *  vintage's first day or today; a value that comes to no space, or to no entity, is left unresolved. */
+// canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 async function resolveRosters(
   state: AnalysisState,
@@ -565,14 +644,17 @@ async function resolveRosters(
   const from = vintage === null ? null : (vintage.valid as unknown as Validity).valid.from;
   const at = typeof from === "string" && isCalendarDate(from) ? from : state.now().slice(0, 10);
   const memo = new Map<string, string | null>();
+  const walks: Walks = new Map();
   for (const [seq, row] of built.rows.entries())
     for (const { column, index } of roster) {
       const value = row[index];
-      if (value === null || value === undefined || column.resolves === null || !("space" in column.resolves)) continue;
-      const space = column.resolves.space;
-      const memoKey = `${space}\u0000${value}`;
+      if (value === null || value === undefined) continue;
+      const through = crossed(state, column, value, walks);
+      if (through === null || through.space === null) continue;
+      const { space } = through;
+      const memoKey = `${space}\u0000${through.value}`;
       if (!memo.has(memoKey)) {
-        const found = await call(state.ops, ctx, entityByIdentifier, { space, value: value.trim(), at });
+        const found = await call(state.ops, ctx, entityByIdentifier, { space, value: through.value.trim(), at });
         memo.set(memoKey, found.ok && found.value.found === "entity" ? found.value.entity : null);
       }
       const entity = memo.get(memoKey);

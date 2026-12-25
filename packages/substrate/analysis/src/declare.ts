@@ -102,6 +102,9 @@ export const COLUMN_ROLES: readonly C.ColumnRole[] = Object.freeze([
   "crosswalk_to",
 ]);
 
+/** The locales a column may state its figures in. */
+export const FIGURE_LOCALES: readonly C.FigureLocale[] = Object.freeze(["decimal_point", "decimal_comma"]);
+
 /** The roles whose values name an entity, so their columns say how they resolve. */
 // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
 export const RESOLVED_ROLES: readonly C.ColumnRole[] = Object.freeze([
@@ -263,6 +266,7 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
 const MODEL_USES = modelUses({
   calculationKinds: CALCULATION_KINDS,
   columnRoles: COLUMN_ROLES,
+  figureLocales: FIGURE_LOCALES,
   lintKinds: LINT_KINDS,
 });
 
@@ -513,7 +517,12 @@ export const proposeToAnalysis: typeof C.proposeToAnalysis = must(
     Proposed<C.AnalysisProposal>,
     "one",
     { readonly proposal: WorkProposalId },
-    C.ArgumentsMalformed | C.SuggestionsOff | C.TableUnknown | C.CaptureUnknown | C.WorkbookUnknown,
+    | C.ArgumentsMalformed
+    | C.SuggestionsOff
+    | C.TableUnknown
+    | C.CaptureUnknown
+    | C.DocumentNotInUse
+    | C.WorkbookUnknown,
     ProposeNature
   >({
     owner: PACKAGE_NAME,
@@ -548,6 +557,7 @@ export const acceptAnalysisProposal: typeof C.acceptAnalysisProposal = authoredO
   parseAcceptAnalysisProposal,
 );
 
+// canon:3c03sk — Proposal
 export const setAsideAnalysisProposal: typeof C.setAsideAnalysisProposal = authoredOp(
   "set_aside_analysis_proposal",
   parseSettingAside,

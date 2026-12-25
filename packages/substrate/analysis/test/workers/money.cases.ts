@@ -58,6 +58,7 @@ export const Cases = casesObject({
       refusedWith(await act(w, adoptBinding, { table: t.key, roles, reason: "It is so." }), "binding_roles_refused");
     await refused({ ...ROLES, payee: { column: "amount" } });
     await refused({ ...ROLES, kind: { value: "loan" } });
+    await refused({ ...ROLES, kind: { value: "constructor" } });
     await refused({ ...ROLES, payer: { value: "V-999" } });
     const { currency: _c, ...missing } = ROLES;
     await refused(missing);
@@ -214,6 +215,51 @@ export const Cases = casesObject({
     const read = await looked(w, readFact, { fact });
     assert.equal(read.fact.payee.stated && read.fact.payee.entity, vendor);
   },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a binding, an ingest and a fact whose payee a hidden crosswalk tells are absent to who may not see the crosswalk":
+    async (s) => {
+      const w = await world(s);
+      await identifier(w, await entity(w, "body", "Town of Ellery"), "vendor", "V-999");
+      await identifier(w, await entity(w, "institution", "Acme Paving"), "vendor", "V-100");
+      const pairs = "local,official\r\nacme,V-100\r\n";
+      const walk = value(
+        await table(
+          w,
+          pairs,
+          [
+            column("local", "string", { role: "crosswalk_from" }),
+            column("official", "string", { role: "crosswalk_to", resolves: { space: "vendor" } }),
+          ],
+          { capture: capture(w, pairs, true) },
+        ),
+      ).written;
+      const t = value(
+        await table(w, "vendor,payer,amount,paid\r\nacme,V-999,5.00,2025-03-15\r\n", [
+          column("vendor", "string", { role: "payee", resolves: { crosswalk: walk.key } }),
+          column("payer", "string", { role: "payer", resolves: { space: "vendor" } }),
+          column("amount", "number", { role: "amount", unit: "USD" }),
+          column("paid", "date", { role: "period" }),
+        ]),
+      ).written;
+      const { payer_fund: _f, ...roles } = ROLES;
+      const adopting = { table: t.key, roles, reason: "It is so." };
+      const binding = await wrote(w, adoptBinding, adopting);
+      const { ingest } = await wrote(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null });
+      await fireOnce(w);
+      const asked = { ingest, after: null, limit: 10 };
+      const [outcome] = (await looked(w, readMoneyIngest, asked)).outcomes.items;
+      const fact = outcome !== undefined && "written" in outcome ? outcome.written : "";
+      await looked(w, readFact, { fact });
+      const { bo } = w.ctx;
+      refusedWith(await act(w, readFact, { fact }, bo), "fact_unknown");
+      refusedWith(await act(w, readMoneyIngest, asked, bo), "ingest_unknown");
+      refusedWith(
+        await act(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null }, bo),
+        "binding_unknown",
+      );
+      refusedWith(await act(w, adoptBinding, adopting, bo), "binding_roles_refused");
+    },
 
   "the binding resolver answers an adopted binding only for its table and only to a call that sees the table": async (
     s,

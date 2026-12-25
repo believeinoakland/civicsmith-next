@@ -26,7 +26,7 @@ import type {
   TableKey,
 } from "../contract.ts";
 import { heldOutOfUse } from "./citations.ts";
-import { declarationSeen, declarationsOf, rowsOf, tableRow, tableSeen } from "./datasets.ts";
+import { crossed, declarationSeen, declarationsOf, rowsOf, tableRow, tableSeen, type Walks } from "./datasets.ts";
 import { parseAdoptBinding, parseReadIngest, parseWriteMoney } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { isObject, json, memberText, seqAfter, text, wholeIn } from "./shapes.ts";
@@ -68,7 +68,7 @@ const BASES: readonly string[] = ["budgetary", "cash", "modified_accrual", "accr
 function valueRead(role: string, value: string): boolean {
   switch (role) {
     case "kind":
-      return value in STAGE_FAMILIES;
+      return Object.hasOwn(STAGE_FAMILIES, value);
     case "stage":
       return Object.values(STAGE_FAMILIES).some((stages) => (stages as readonly string[]).includes(value));
     case "phase":
@@ -104,14 +104,33 @@ function rolesOf(value: unknown, cols: readonly Column[]): Roles | { readonly re
   return missing === undefined ? out : { refused: missing };
 }
 
+/** The first role mapped to a column that is resolved through a crosswalk's table the call may not see, or `null`: whom
+ *  such a column names is told by that crosswalk alone, so a fact written through it is seen only with it. A table's
+ *  columns are part of its key, so every declaration of it has the same. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+function unseenThrough(state: AnalysisState, ctx: CallContext, roles: Roles, cols: readonly Column[]): string | null {
+  for (const [role, given] of Object.entries(roles)) {
+    const resolves = "column" in given ? cols.find((one) => one.name === given.column)?.resolves : null;
+    if (resolves && "crosswalk" in resolves && tableRow(state, ctx, resolves.crosswalk) === null) return role;
+  }
+  return null;
+}
+
 /** The first adoption of a binding over a declaration of its table the call may see, or `null`: one adopted over a
- *  declaration made in a project fenced from the call is never answered to it, nor by whom or when. */
+ *  declaration made in a project fenced from the call is never answered to it, nor by whom or when; nor is any whose
+ *  parties are read through a crosswalk the call may not see. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-const bindingRow = (state: AnalysisState, ctx: CallContext, key: string): Row | null =>
-  state
-    .rows(sql`SELECT * FROM ${MONEY_BINDING} WHERE key = ${key} ORDER BY made_at, declaration`)
-    .find((row) => declarationSeen(state, ctx, Number(row.declaration))) ?? null;
+function bindingRow(state: AnalysisState, ctx: CallContext, key: string): Row | null {
+  const held = state.rows(sql`SELECT * FROM ${MONEY_BINDING} WHERE key = ${key} ORDER BY made_at, declaration`);
+  const [one] = held;
+  const [declared] = one === undefined ? [] : declarationsOf(state, text(one.data_table));
+  if (one === undefined || declared === undefined) return null;
+  if (unseenThrough(state, ctx, json<Roles>(one.roles), json<readonly Column[]>(declared.columns)) !== null)
+    return null;
+  return held.find((row) => declarationSeen(state, ctx, Number(row.declaration))) ?? null;
+}
 
 /** The declaration of a binding's table that facts are written from: the one it was adopted over, or another the call
  *  may see, whose document is released for use; or the refusal naming the first's document. Each holds the same rows. */
@@ -157,11 +176,14 @@ export async function adoptBindingRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   if (state.hypothesis === null) return refuse("hypotheses_unreadable");
   const reason = memberText(args.value.reason);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return refuse("text_malformed", { detail: "reason" });
   const table = tableRow(state, ctx, args.value.table);
   if (table === null) return refuse("table_unknown");
-  const roles = rolesOf(args.value.roles, json<readonly Column[]>(table.columns));
+  const cols = json<readonly Column[]>(table.columns);
+  const roles = rolesOf(args.value.roles, cols);
   if ("refused" in roles) return refuse("binding_roles_refused", { role: roles.refused });
+  const unseen = unseenThrough(state, ctx, roles, cols);
+  if (unseen !== null) return refuse("binding_roles_refused", { role: unseen });
   const key = sha256(canonicalJson({ table: text(table.key), roles: roles as unknown as JsonValue }));
   const held = bindingRow(state, ctx, key);
   if (held !== null) return accept(bindingOf(held));
@@ -213,7 +235,7 @@ export async function writeMoneyRun(
   if (asked === null) {
     if (parsed.value.reason === null) return refuse("reason_missing");
     reason = memberText(parsed.value.reason);
-    if (reason === null) return refuse("text_malformed");
+    if (reason === null) return refuse("text_malformed", { detail: "reason" });
   } else {
     const rows = new Set(held);
     if (new Set(asked).size !== asked.length || asked.some((row) => !rows.has(row)))
@@ -249,6 +271,7 @@ export async function readIngestRun(
   const [row] = state.rows(sql`SELECT * FROM ${INGEST} WHERE key = ${args.value.ingest}`);
   if (row === undefined || ![row.adopted, row.declaration].every((one) => declarationSeen(state, ctx, Number(one))))
     return refuse("ingest_unknown");
+  if (bindingRow(state, ctx, text(row.binding)) === null) return refuse("ingest_unknown");
   const page = state.rows(
     sql`SELECT seq, outcome FROM ${INGEST_OUTCOME} WHERE ingest = ${text(row.key)} AND seq >= ${after} ORDER BY seq LIMIT ${limit + 1}`,
   );
@@ -299,52 +322,6 @@ function boundRow(
     if (through.space !== null) fields[`${field}Space`] = through.space;
   }
   return { row: String(row.row), fields };
-}
-
-/** A party's value and the space it resolves in: through the column's space, or through its captured crosswalk to the
- *  partner its other end lists and that end's space; `null` where the crosswalk lists none. */
-// canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
-/** The crosswalks a page has read, each once: its pairs by the value at its near end, and its far end's space. */
-type Walks = Map<string, { readonly pairs: ReadonlyMap<string, string>; readonly space: string | null } | null>;
-
-/** A crosswalk read once for a page: the first partner its far end lists for each value at its near end. */
-function walkOf(state: AnalysisState, key: string, walks: Walks) {
-  if (walks.has(key)) return walks.get(key) ?? null;
-  const [walk] = state.rows(sql`SELECT columns FROM ${DATA_TABLE} WHERE key = ${key} LIMIT 1`);
-  let read: { readonly pairs: ReadonlyMap<string, string>; readonly space: string | null } | null = null;
-  if (walk !== undefined) {
-    const cols = json<readonly Column[]>(walk.columns);
-    const from = cols.findIndex((one) => one.role === "crosswalk_from");
-    const end = cols[cols.findIndex((one) => one.role === "crosswalk_to")];
-    const to = end === undefined ? -1 : cols.indexOf(end);
-    const pairs = new Map<string, string>();
-    for (const row of rowsOf(state, key)) {
-      const near = row.cells[from]?.trim();
-      const far = row.cells[to];
-      if (near !== undefined && far !== null && far !== undefined && !pairs.has(near)) pairs.set(near, far);
-    }
-    read =
-      end === undefined
-        ? null
-        : { pairs, space: end.resolves !== null && "space" in end.resolves ? end.resolves.space : null };
-  }
-  walks.set(key, read);
-  return read;
-}
-
-function crossed(
-  state: AnalysisState,
-  column: Column,
-  value: string,
-  walks: Walks,
-): { readonly value: string; readonly space: string | null } | null {
-  const resolves = column.resolves;
-  if (resolves === null) return { value, space: null };
-  if ("space" in resolves) return { value, space: resolves.space };
-  const walk = walkOf(state, resolves.crosswalk, walks);
-  const found = walk?.pairs.get(value.trim());
-  if (walk === null || found === undefined) return null;
-  return { value: found, space: walk.space };
 }
 
 /** The consumer that writes the rows of members' requested ingests through money's act, a page of rows a call, a few
@@ -443,8 +420,9 @@ function passageOf(declaration: Row): AdoptedBinding["passage"] | null {
 }
 
 /** The resolver money's `registerBindingResolver` is filled with: the binding of that key adopted for that table, when
- *  the call may see a declaration it was adopted over, or `null`; with the passage of the declaration a new fact would
- *  be written from, or of the one it was adopted over where none is released for use. */
+ *  the call may see a declaration it was adopted over and each crosswalk its columns are read through, or `null`; with
+ *  the passage of the declaration a new fact would be written from, or of the one it was adopted over where none is
+ *  released for use. Money shows a fact written by it only where this answers it. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 export function bindingResolver(state: AnalysisState): BindingResolver {

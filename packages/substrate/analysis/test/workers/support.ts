@@ -5,6 +5,7 @@
 // over them, its capture reader and spreadsheet worker fakes the cases change, its slots filled; and the test
 // jurisdiction Port Ellery.
 import assert from "node:assert/strict";
+import { crc32 } from "node:zlib";
 import { type WriteTable, writeSpreadsheet } from "@civicsmith/found-formats";
 import { combine, get, type Profile, profileId } from "@civicsmith/found-jurisdictions";
 import type { Position } from "@civicsmith/kernel-authority";
@@ -43,7 +44,7 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import { registerPassageReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
@@ -120,6 +121,7 @@ import {
   OBLIGATIONS_PACKAGE,
   OBLIGATIONS_WORK_KINDS,
   type Obligations,
+  occurrencesOf,
   registerHypothesisTest as registerObligationsHypothesisTest,
   registerOccurrenceEvidence,
   registerProceedingReader,
@@ -141,8 +143,11 @@ import {
   startPolicies,
 } from "@civicsmith/substrate-policies";
 import {
+  attest,
   type Event,
+  eventOf,
   holdEvent,
+  recordDatedFacts,
   registerHypothesisTest as registerTimeHypothesisTest,
   startTime,
   TIME_PACKAGE,
@@ -319,7 +324,7 @@ export type Fakes = {
   readonly captures: Map<string, HeldCapture>;
   /** Whether the caller holds contribute, by caller. */
   readonly contributors: Set<string>;
-  /** Extents (as JSON) the passage reader says their document does not hold. */
+  /** Extents (as JSON) the passage reader says are past the last page of their document, which has one. */
   readonly missingPassages: Set<string>;
   /** Extents (as JSON) of which the passage reader cannot tell. */
   readonly untoldPassages: Set<string>;
@@ -368,15 +373,6 @@ export type Options = {
   readonly before?: (analysis: Analysis, start: AnalysisStart) => void;
 };
 
-/** The bound the passage reader could not check, and the one a passage lies outside, as it answers them. */
-export const UNCHECKED = { within: "undetermined", level: "page_count", why: "not_held" } as const;
-export const OUTSIDE = { code: "extent_outside", field: "page", value: 12, figure: 9 } as const;
-/** The bounds the passage reader answers for whether a document holds the passage: `null` where it cannot tell. */
-const boundsOf = (holds: boolean | null): ReturnType<PassageReader> => {
-  if (holds === null) return { ok: true, ...UNCHECKED };
-  return holds ? { ok: true, within: "inside" } : { ok: false, ...OUTSIDE };
-};
-
 /** Binds every package as the composition root would and starts analysis. */
 export async function world(state: DurableObjectState, options: Options = {}): Promise<World> {
   const clock = testClock();
@@ -396,7 +392,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       registerPassageReader(kernel, (passage) => {
         const extent = JSON.stringify(passage.extent);
         if (notCitable.has(passage.document)) return { citable: false, why: "not_citable_yet" };
-        return boundsOf(untoldPassages.has(extent) ? null : !missingPassages.has(extent));
+        if (missingPassages.has(extent))
+          return { ok: false, code: "extent_outside", field: "page", value: 1, figure: 1 };
+        if (untoldPassages.has(extent))
+          return { ok: true, within: "undetermined", level: "page_count", why: "not_held" };
+        return { ok: true, within: "inside" };
       }),
     );
   if (options.useReader !== false)
@@ -556,6 +556,22 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   for (const name of ["team_sending", "member_account"] as const)
     value(registerTextOriginCheck(policies, name, () => "body"));
   value(openNorms(norms));
+  const fakes: Fakes = {
+    hypotheses: new Set(),
+    suggesting: new Set(),
+    captures: new Map(),
+    contributors: new Set(),
+    missingPassages,
+    untoldPassages,
+    notInUse,
+    notCitable,
+    positions: new Map(),
+    discoverable: new Set(),
+  };
+  const sees = (ctx: CallContext, project: string) =>
+    ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
+  const position = (ctx: CallContext, project: string) =>
+    fakes.positions.get(`${ctx.caller} ${project}`) ?? (sees(ctx, project) ? "joined" : null);
   const obligations = value(
     startObligations({
       store: value(bindPackage(store, OBLIGATIONS_PACKAGE)),
@@ -573,26 +589,12 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       bindings,
       contracts,
       jurisdiction: () => current,
-      position: () => "joined",
+      position,
       clock,
     }),
   );
   value(registerObligationsHypothesisTest(obligations, () => false));
   value(registerProceedingReader(obligations, () => false));
-  const fakes: Fakes = {
-    hypotheses: new Set(),
-    suggesting: new Set(),
-    captures: new Map(),
-    contributors: new Set(),
-    missingPassages,
-    untoldPassages,
-    notInUse,
-    notCitable,
-    positions: new Map(),
-    discoverable: new Set(),
-  };
-  const sees = (ctx: CallContext, project: string) =>
-    ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
   // As the contract has it: a capture not released is refused by the reader itself, and so is one over the bytes asked.
   const captures: CaptureReader = async (ctx, capture, maxBytes) => {
     const held = fakes.captures.get(capture);
@@ -621,8 +623,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     policies,
     jurisdiction: () => current,
     contribute: (ctx) => fakes.contributors.has(ctx.caller),
-    position: (ctx, project) =>
-      fakes.positions.get(`${ctx.caller} ${project}`) ?? (sees(ctx, project) ? "joined" : null),
+    position,
     fence: (ctx, project) => (sees(ctx, project) || fakes.discoverable.has(project) ? "open" : "fenced"),
     captures,
     sheets: options.sheets ?? null,
@@ -649,6 +650,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
         ANALYSIS_PACKAGE.name,
         OBLIGATIONS_PACKAGE.name,
         ...NORMS_FAMILY.map(({ name }) => name),
+        POLICIES_PACKAGE.name,
         ORGANISATIONS_PACKAGE.name,
         MONEY_PACKAGE.name,
         TIME_PACKAGE.name,
@@ -910,17 +912,20 @@ export async function payment(
   ).fact;
 }
 
-/** Declares a policy as Ann, held as the text of a fresh document, issued by the body given (or, with `owner`, by a
+/** Declares a policy as Ann, held as the text of a fresh document (restricted where asked, and the policy with it), issued by the body given (or, with `owner`, by a
  *  named council and owned by the body) and carrying a target of the comparator and figure given, its period stated in
- *  force 2020 through 2030; answers it. */
+ *  force 2020 through 2030, any field of the declaration overridable; answers it. */
 export async function targetPolicy(
   w: World,
   body: string,
   comparator = "at_least",
   figure: Record<string, unknown> = { value: "90", sign: "+", precision: "exact", unit: "percent" },
   owner = false,
+  restricted = false,
+  start?: unknown,
+  over: Record<string, unknown> = {},
 ): Promise<Norm> {
-  const doc = captured(w);
+  const doc = captured(w, restricted);
   const stated = (value: string) => ({ stated: true, date: day(value), cites: page(doc) });
   return wrote(w, declareNorm, {
     citation: "Harbour Service Pledge 2020",
@@ -928,12 +933,12 @@ export async function targetPolicy(
     issuer: owner ? { name: "Harbour Pledge Council" } : { entity: body },
     held: { state: "text", text: [page(doc, 0), page(doc, 1), page(doc, 2)] },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
-    period: { start: stated("2020-01-01"), end: stated("2030-12-31") },
+    period: { start: start ?? stated("2020-01-01"), end: stated("2030-12-31") },
     basis: null,
     supersedes: null,
     reason: "The harbour pledges its service.",
     inquiry: null,
-    restrictedTo: null,
+    restrictedTo: restricted ? [PROJECT_A] : null,
     detail: {
       family: null,
       forceSource: null,
@@ -945,24 +950,66 @@ export async function targetPolicy(
         definition: { stated: false },
       },
     },
+    ...over,
   });
 }
 
 /** A request id in the form `kernel/work` makes. */
 export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as WorkRequestId;
 
-/** An office holding a power under an ordinance in force, and events of the kinds given, each a use of the power a
+/** Attests an event from a dated fact of a document, restricted where asked, stating the day given; answers the
+ *  attestation's id, the dated fact's and the document. */
+export async function attested(w: World, event: string, on: string, restricted = false) {
+  const document = captured(w, restricted);
+  const [fact] = await wrote(w, recordDatedFacts, {
+    document,
+    requestedBy: captured(w, restricted, "tester", [document]),
+    facts: [{ passage: page(document), kind: "issued", value: day(on), method: "reader", grade: "B" }],
+  });
+  const before = value(eventOf(w.time, w.ctx.ann, event)).attestations.map((one) => one.id);
+  const after = await wrote(w, attest, { event, attestation: { datedFact: fact?.id, passage: null } });
+  const made = after.attestations.find((one) => !before.includes(one.id));
+  if (made === undefined) assert.fail("the event was attested");
+  return { attestation: made.id, fact: fact?.id, document };
+}
+
+/** An event only a hidden document states. */
+export async function hiddenEvent(
+  w: World,
+  kind: string,
+  on: string,
+  concerns: readonly string[] = [],
+): Promise<Event> {
+  const document = captured(w, true);
+  const [fact] = await wrote(w, recordDatedFacts, {
+    document,
+    requestedBy: captured(w, true, "tester", [document]),
+    facts: [{ passage: page(document), kind: "issued", value: day(on), method: "reader", grade: "B" }],
+  });
+  return wrote(w, holdEvent, {
+    kind,
+    status: "scheduled",
+    attestation: { datedFact: fact?.id, passage: null },
+    where: null,
+    concerns,
+    within: null,
+  });
+}
+
+/** An office holding a power under an ordinance in force (or, where asked, under a policy restricted to project A), and events of the kinds given, each a use of the power a
  *  member linked; answers the office and the events. */
 export async function heldUses(
   w: World,
   kinds: readonly string[],
+  restricted = false,
+  trigger: (clerk: EntityId) => unknown = () => ({ kind: "date", date: day("2026-02-02") }),
 ): Promise<{ readonly clerk: EntityId; readonly events: readonly Event[]; readonly power: string }> {
   const clerk = await entity(w);
-  const doc = captured(w);
+  const doc = captured(w, restricted);
   const stated = (value: string) => ({ stated: true, date: day(value), cites: page(doc) });
   const n = await wrote(w, declareNorm, {
     citation: "P.E.B.L. § 12",
-    kind: "ordinance",
+    kind: restricted ? "policy" : "ordinance",
     issuer: { name: "Port Ellery Selectboard" },
     held: { state: "text", text: [page(doc)] },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
@@ -971,7 +1018,7 @@ export async function heldUses(
     supersedes: null,
     reason: "The selectboard governs the town under it.",
     inquiry: null,
-    restrictedTo: null,
+    restrictedTo: restricted ? [PROJECT_A] : null,
     detail: null,
   });
   const power = await wrote(w, declareObligation, {
@@ -983,7 +1030,7 @@ export async function heldUses(
       performance: { act: "waive a fee", moneyFacts: [], reaches: [] },
       source: { kind: "norm", norm: n.id, path: null },
       commitsTo: null,
-      trigger: { kind: "date", date: day("2026-02-02") },
+      trigger: trigger(clerk),
       due: { basis: "rule", rule: RULE, office: null },
       exceptions: [],
       enforcer: null,
@@ -1005,6 +1052,14 @@ export async function heldUses(
   return { clerk, events, power: power.obligation };
 }
 
+/** The one occurrence the power of `heldUses` derives, by its key. */
+export async function occurrenceOf(w: World, obligation: string): Promise<string> {
+  const read = await looked(w, occurrencesOf, { obligation, asOf: "2026-03-09T16:00:00Z", from: null, to: null });
+  const [one, ...more] = read.occurrences;
+  if (one === undefined || more.length > 0) assert.fail("the power derives one occurrence");
+  return one.key;
+}
+
 /** Makes every marking of a proposal's uptake fail, as a storage failure would; answers what puts it right. */
 export function failUptakes(state: DurableObjectState): () => void {
   const db = state.storage.sql;
@@ -1017,3 +1072,39 @@ export function failUptakes(state: DurableObjectState): () => void {
   );
   return () => void db.exec("DROP TRIGGER fail_uptakes");
 }
+
+/** Takes from every calculation held what its evaluation read, as one made before that was kept has it. */
+export function forgetRead(state: DurableObjectState): void {
+  const db = state.storage.sql;
+  const [table] = db
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%analysis%\\_calculation' ESCAPE '\\'")
+    .toArray();
+  if (table === undefined) assert.fail("no table of calculations is held");
+  db.exec(`UPDATE "${table.name}" SET read = NULL`);
+}
+
+/** The spreadsheet with one of its parts changed, for what the writer cannot write: in place, at the same length, and
+ *  the part's checksum with it. */
+export function remade(bytes: Uint8Array, part: string, root: string, change: (text: string) => string): Uint8Array {
+  const before = new TextDecoder("latin1").decode(bytes);
+  const start = before.indexOf(`${part}<?xml`) + part.length;
+  const end = before.indexOf(`</${root}>`, start) + `</${root}>`.length;
+  const text = change(before.slice(start, end));
+  assert.equal(text.length, end - start);
+  const changed = new TextEncoder().encode(text);
+  const out = bytes.slice();
+  out.set(changed, start);
+  const view = new DataView(out.buffer);
+  view.setUint32(start - part.length - 16, crc32(changed), true);
+  view.setUint32(before.lastIndexOf(part) - 30, crc32(changed), true);
+  return out;
+}
+
+/** The spreadsheet with its first text that reads as an error made a true error cell, which the writer cannot write. */
+export const erring = (bytes: Uint8Array): Uint8Array =>
+  remade(bytes, "xl/worksheets/sheet1.xml", "worksheet", (sheet) =>
+    sheet.replace(/ t="inlineStr"><is><t xml:space="preserve">(#[^<]*)<\/t><\/is>/, (whole, error: string) => {
+      const [open, rest] = [' t="e"', `><v>${error}</v>`];
+      return open.padEnd(whole.length - rest.length) + rest;
+    }),
+  );

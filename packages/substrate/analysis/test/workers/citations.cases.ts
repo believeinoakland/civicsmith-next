@@ -31,7 +31,6 @@ import {
   refusedWith,
   requestId,
   spreadsheet,
-  UNCHECKED,
   value,
   type World,
   world,
@@ -77,6 +76,7 @@ const tableOf = (address: string) => ({
 
 const documentOf = (w: World, address: string) => w.fakes.captures.get(address)?.document as string;
 const extent = (n: number) => JSON.stringify(page("any", n).extent);
+const items = (outcome: unknown) => (outcome as { readonly items?: readonly string[] }).items;
 
 /** A spreadsheet with one constant to bind, held as a workbook. */
 async function workbook(w: World) {
@@ -127,16 +127,21 @@ export const Cases = casesObject({
     };
     for (const [what, [document, run]] of Object.entries(acts)) {
       w.fakes.notInUse.add(document);
-      const refused = await run();
-      assert.deepEqual(
-        refused,
-        { ok: false, code: "document_not_in_use", items: [document], heldFor: "no_verdict" },
-        what,
-      );
+      const refused = (await run()) as Parameters<typeof refusedWith>[0];
+      refusedWith(refused, "document_not_in_use", what);
+      assert.deepEqual(items(refused), [document], what);
+      assert.equal((refused as { readonly heldFor?: string }).heldFor, "no_verdict", what);
       w.fakes.notInUse.clear();
       const taken = (await run()) as { readonly ok: boolean };
       assert.equal(taken.ok, true, what);
     }
+    // Of several, no reason is said, since nothing would say whose it is.
+    for (const one of [waiting, clear]) w.fakes.notInUse.add(one);
+    assert.deepEqual(await act(w, freezeSet, { query: "q", ids: [clear, waiting], focus: null }), {
+      ok: false,
+      code: "document_not_in_use",
+      items: [waiting, clear],
+    });
   },
 
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
@@ -184,6 +189,20 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+  "a passage its document does not hold is refused, naming the document and what the passage is outside": async (s) => {
+    const w = await world(s);
+    const [figure, threshold] = [captured(w), captured(w)];
+    const outside = { code: "extent_outside", field: "page", value: 1, figure: 1 };
+    const refused = { ok: false, code: "passage_unknown", items: [threshold], outside };
+    w.fakes.missingPassages.add(extent(1));
+    assert.deepEqual(await act(w, createCalculation, created(figure, threshold)), refused);
+    assert.deepEqual(await act(w, trialEvaluation, asked(figure, threshold)), refused);
+    const { calculation } = value(await (await workbook(w)).add()).written;
+    const source = { figure: ONE, cites: page(threshold, 1) };
+    assert.deepEqual(await act(w, bindWorkbookInput, { ...binding(calculation, threshold), source }), refused);
+  },
+
   // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a passage the record cannot place is admitted and said to be so, on the trial, the calculation and the binding":
@@ -192,11 +211,10 @@ export const Cases = casesObject({
       const [figure, threshold] = [captured(w), captured(w)];
       const unsettled = (passage: unknown) => ({
         passage,
-        ...UNCHECKED,
+        within: "undetermined",
+        level: "page_count",
+        why: "not_held",
       });
-      w.fakes.missingPassages.add(extent(1));
-      refusedWith(await act(w, createCalculation, created(figure, threshold)), "passage_unknown");
-      w.fakes.missingPassages.clear();
       w.fakes.untoldPassages.add(extent(1));
       const made = await wrote(w, createCalculation, created(figure, threshold));
       assert.deepEqual(made.passagesUndetermined, [unsettled(page(threshold, 1))]);
@@ -254,16 +272,4 @@ export const Cases = casesObject({
         "document_not_in_use",
       );
     },
-
-  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-  "a set naming two documents not released for use names both, and says of neither why it is held": async (s) => {
-    const w = await world(s);
-    const ids = [captured(w), captured(w)];
-    for (const one of ids) w.fakes.notInUse.add(one);
-    assert.deepEqual(await act(w, freezeSet, { query: "q", ids, focus: null }), {
-      ok: false,
-      code: "document_not_in_use",
-      items: ids,
-    });
-  },
 });

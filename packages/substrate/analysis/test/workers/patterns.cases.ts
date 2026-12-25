@@ -23,7 +23,7 @@ export const Cases = casesObject({
   "a pattern's results are answered once its gate is recorded at 20% or less, and not where a project switched it off":
     async (s) => {
       const w = await world(s);
-      const { events } = await heldUses(w, ["waiver", "discretion"]);
+      const { events, power } = await heldUses(w, ["waiver", "discretion"]);
       await fireOnce(w);
       const ask = { project: PROJECT_A, pattern: null, after: null, limit: 10 };
       assert.deepEqual((await looked(w, patternResults, ask)).items, []);
@@ -51,8 +51,12 @@ export const Cases = casesObject({
         value: { figure: { value: "0.500000000000", sign: "+", precision: "exact" } },
         denominator: { counted: 2, sample: false, whole: 2 },
         derivation: "share_of_uses_of_kind_waiver",
-        restsOn: events.map((one) => one.id),
+        restsOn: [events[0]?.id, power, events[1]?.id],
       });
+      // canon:m3nb22 — A count is a disclosure
+      // A result's number would tell how many were made before it, so it is no position.
+      for (const after of ["0", "1"])
+        refusedWith(await act(w, patternResults, { ...ask, after }), "position_malformed");
       refusedWith(
         await act(w, switchPattern, { pattern: "waiver_share", project: PROJECT_A, on: false }),
         "not_a_contributor",
@@ -89,41 +93,15 @@ export const Cases = casesObject({
       assert.equal((await looked(w, patterns, {}))[0]?.gate?.falseAlarmRate, "0.1");
     },
 
-  // canon:m3nb22 — A count is a disclosure
   // canon:n6sz2x — A pattern's result resting on a row the viewer may not see is withheld whole and not counted
-  "a page's position is that of a result the caller sees, and is the same whatever is withheld before it": async (
-    s,
-  ) => {
+  "a result over uses of a power only a hidden project may see is withheld from who sees the acts alone": async (s) => {
     const w = await world(s);
-    const { events } = await heldUses(w, ["waiver", "discretion"]);
+    await heldUses(w, ["waiver"], true);
     await fireOnce(w);
-    const gate = { pattern: "waiver_share", goldSet: "2025 audit", falseAlarmRate: "0.1" };
-    await wrote(w, recordPatternGate, gate, w.ctx.ada);
-    // The one shipped pattern makes one result, so the others a page needs are written beside it.
-    const sql = s.storage.sql;
-    const [table] = sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%pattern_result'").toArray();
-    const beside = (key: string, seq: number, rest: string) =>
-      sql.exec(
-        `INSERT INTO "${table?.name}" SELECT ?, ?, pattern, version, result, ?, made_at FROM "${table?.name}" WHERE seq = 1`,
-        seq,
-        key,
-        JSON.stringify([rest]),
-      );
-    const [seen, unseen] = [events[0]?.id as string, "EVT-2026-nobody"];
-    beside("a".repeat(64), 7, seen);
-    const page = (after: string | null) =>
-      looked(w, patternResults, { project: PROJECT_A, pattern: null, after, limit: 1 });
-    const { next } = await page(null);
-    assert.ok(next !== null && /^[0-9a-f]{64}$/.test(next));
-    beside("b".repeat(64), 3, unseen);
-    beside("c".repeat(64), 9, unseen);
-    assert.equal((await page(null)).next, next);
-    const second = await page(next);
-    assert.deepEqual([second.items.length, second.next], [1, null], "nothing is said to follow that is withheld");
-    refusedWith(
-      await act(w, patternResults, { project: PROJECT_A, pattern: null, after: "b".repeat(64), limit: 1 }),
-      "position_malformed",
-    );
+    await wrote(w, recordPatternGate, { pattern: "waiver_share", goldSet: "g", falseAlarmRate: "0.1" }, w.ctx.ada);
+    const ask = { project: "PRJ-2026-0002", pattern: null, after: null, limit: 10 };
+    const counted = async (ctx = w.ctx.ann) => (await looked(w, patternResults, ask, ctx)).items.length;
+    assert.deepEqual([await counted(), await counted(w.ctx.bo)], [1, 0]);
   },
 
   "a pattern named, a gate and a page given are judged": async (s) => {

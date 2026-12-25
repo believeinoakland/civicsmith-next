@@ -6,10 +6,11 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import { type Grade, weakerGrade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFact, type MoneyFactId } from "@civicsmith/substrate-money";
-import { normOf } from "@civicsmith/substrate-norms";
+import { isMeasure } from "@civicsmith/substrate-norms";
+import { policyDetail } from "@civicsmith/substrate-policies";
 import type {
   CalculationId,
   Column,
@@ -23,8 +24,10 @@ import type {
   Threshold,
 } from "../contract.ts";
 import { rowsOf, tableGrade, tableRow } from "./datasets.ts";
+import type { EvaluationRead } from "./settings.ts";
 import { idText, isObject, json, keysAre, passage, shaKey, text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
+import { restsSeen } from "./stated.ts";
 import { CALCULATION, DRAW, FROZEN_SET, VISIT, WORKBOOK, WORKBOOK_BINDING } from "./tables.ts";
 
 /** An input as given: its name in the recipe and what it refers to. */
@@ -93,6 +96,9 @@ export type Bound = {
   readonly parties: Grade | null;
   /** For money facts, each standing fact's accounting period in row order, `null` where it is undetermined. */
   readonly periods?: readonly (AsJson<DateTime> | null)[];
+  /** Whether its rows may read otherwise later under the same reference: money facts, corrected or withdrawn, and a draw
+   *  with its visits. Every other input is named by its own bytes, or never changes once held. */
+  readonly changes?: true;
 };
 
 const fingerprintOf = (value: JsonValue): Sha256Hex => sha256(canonicalJson(value));
@@ -223,6 +229,7 @@ export function bindInput(
   // A draw carrying its question is bound as its visits stand, one row per drawn item, and each is testimony.
   if (!visitsSeen(state, ctx, text(row.key))) return "unknown";
   const standings = standingsOf(state, text(row.key), sample);
+  const account = accountOf(state, text(row.key), () => true);
   return {
     bound: {
       fields: [
@@ -232,13 +239,14 @@ export function bindInput(
       rows: sample.map((item) => ({ item, standing: standings.get(item) ?? "not_visited" })),
     },
     fingerprint: fingerprintOf(sample.map((item) => [item, standings.get(item) ?? "not_visited"])),
-    grade: { scale: "testimony", letter: "D", author: text(row.author) as never },
-    why: "testimony",
+    grade: account ?? UNDETERMINED_CAPTURE,
+    why: account === null ? "capture" : "testimony",
     people: false,
     withdrawn: 0,
     transfers: false,
     refs: [text(row.key)],
     parties: null,
+    changes: true,
   };
 }
 
@@ -301,6 +309,7 @@ function moneyInput(state: AnalysisState, ctx: CallContext, ids: readonly MoneyF
     refs: [...ids],
     parties: weakestParties(facts.map((fact) => fact.grade.parties?.weaker ?? null)),
     periods: facts.map((fact) => fact.period.period),
+    changes: true,
   };
 }
 
@@ -337,6 +346,16 @@ export function visitsSeen(state: AnalysisState, ctx: CallContext, draw: string)
     );
 }
 
+/** The grade of what rests on a draw's visits to the items that `counts` says count: testimony's, naming who made the
+ *  first of them recorded, since a grade names one member and every visit names its own; `null` where there is none. */
+// canon:pygct7 — A visit is a member's own firsthand testimony about one drawn item, and is never changed or removed
+export function accountOf(state: AnalysisState, draw: string, counts: (item: string) => boolean): Grade | null {
+  const first = state
+    .rows(sql`SELECT item, author FROM ${VISIT} WHERE draw = ${draw} ORDER BY seq`)
+    .find((visit) => counts(text(visit.item)));
+  return first === undefined ? null : { scale: "testimony", letter: "D", author: text(first.author) as Actor };
+}
+
 /** Each visited item's standing: yes or no where its visits agree, disagree where they find both, could not tell where
  *  none finds either. */
 // canon:1ptkjv — Where visits to one item disagree, both are kept and shown in tension, and neither is picked
@@ -361,8 +380,9 @@ export function standingsOf(state: AnalysisState, draw: string, sample: readonly
 
 // ---- calculations ----
 
-/** A calculation held, when it is not fenced from the call and the call may see every input it names, its threshold's passage or norm, and, for a
- *  workbook, its capture and every binding's source; one it may not see is answered as absent. */
+/** A calculation held, when it is not fenced from the call and the call may see every input it names, its threshold's
+ *  passage or norm, what states whether its target binds the body, and, for a workbook, its capture and every binding's
+ *  source; one it may not see is answered as absent. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
@@ -377,6 +397,11 @@ export function calculationRow(
   const within = new Set([...seen, id]);
   for (const input of json<readonly Input[]>(row.inputs)) if (!refSeen(state, ctx, input.ref, within)) return null;
   if (row.threshold !== null && !thresholdSeen(state, ctx, json<Threshold>(row.threshold))) return null;
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  if (row.target !== null) {
+    const read = row.read === null ? null : json<EvaluationRead>(row.read);
+    if (!restsSeen(state, ctx, read?.binding)) return null;
+  }
   if (row.workbook !== null && !workbookSeen(state, ctx, text(row.id))) return null;
   return row;
 }
@@ -392,10 +417,16 @@ export function refSeen(state: AnalysisState, ctx: CallContext, ref: InputRef, s
   return draw !== null && (draw.question === null || visitsSeen(state, ctx, ref.draw));
 }
 
-/** Whether the call may see what a threshold rests on: its passage, or its norm. */
+/** Whether the call may see what a threshold rests on: its passage; or its norm, the text of it and the passages its
+ *  target rests on. A declaration is never revised, so a norm answered here without a target is one whose target the
+ *  call may not read. */
+// canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export function thresholdSeen(state: AnalysisState, ctx: CallContext, threshold: Threshold): boolean {
   if ("value" in threshold) return state.sees(ctx, (threshold.cites as CitedPassage).document);
-  return normOf(state.norms, ctx, threshold.norm).ok;
+  const measure = isMeasure(state.norms, ctx, threshold.norm);
+  if (!measure.ok || !measure.value.measure) return false;
+  const detail = policyDetail(state.policies, ctx, threshold.norm);
+  return detail.ok && (detail.value?.target ?? null) !== null;
 }
 
 /** Whether the call may see a workbook's capture and every binding's source, a withdrawn one included, since a read

@@ -15,12 +15,12 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { AsJson, Page } from "@civicsmith/substrate-entities";
 import { heldUses } from "@civicsmith/substrate-obligations";
-import { eventOf } from "@civicsmith/substrate-time";
 import type { Pattern, PatternId, PatternResult, Value } from "../contract.ts";
 import { parsePatternResults, parseRecordGate, parseSwitchPattern } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { json, memberText, NAME_MAX, text, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
+import { restSeen } from "./stated.ts";
 import { PATTERN_GATE, PATTERN_RESULT, PATTERN_SWITCH, PATTERNS_RUN } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -86,7 +86,8 @@ const SHIPPED: readonly Shipped[] = [
           ],
           rows: uses.map((use) => ({ event: use.event, kind: use.kind })),
         },
-        restsOn: uses.map((use) => use.event),
+        // The power says that the act is a use of it, so a result rests on both.
+        restsOn: [...new Set(uses.flatMap((use): readonly string[] => [use.event, use.power]))],
         more: held.ok && held.value.more,
       };
     },
@@ -173,11 +174,6 @@ function switchedOn(state: AnalysisState, pattern: string, project: string): boo
   return row === undefined || Number(row.switched_on) === 1;
 }
 
-/** Whether the call may see an id a result rests on: an event through time, anything else through the record. */
-function restSeen(state: AnalysisState, ctx: CallContext, id: string): boolean {
-  return id.startsWith("EVT-") ? eventOf(state.time, ctx, id).ok : state.sees(ctx, id);
-}
-
 /** Answers a page of the results of the patterns switched on for the project, only from a version whose gate is open,
  *  and only those resting on rows the call may see, every other withheld whole and not counted. */
 // canon:8bpbsz — A pattern's results are answered only once an administrator records its false-alarm rate, on a gold set, at no more than 20%
@@ -204,30 +200,27 @@ export async function patternResultsRun(
       gate !== null && opens(gate.falseAlarmRate) && (!joined || switchedOn(state, pattern.id, args.value.project))
     );
   });
-  const shown = (row: Row): boolean =>
+  const answered = (row: Row): boolean =>
     open.some(({ pattern }) => pattern.id === text(row.pattern) && pattern.version === Number(row.version)) &&
     json<readonly string[]>(row.rests_on).every((id) => restSeen(state, ctx, id));
-  // A position is a result's own key, the digest of what the result says, never its number, which would tell how many
-  // were withheld before it.
+  // A position is the last result's own key, a digest of what it answers, never its number, which would tell how many
+  // were made before it; one of a result withheld is refused as one of none.
   // canon:m3nb22 — A count is a disclosure
-  const from = args.value.after;
-  const [last] = from === null ? [] : state.rows(sql`SELECT * FROM ${PATTERN_RESULT} WHERE result_key = ${from}`);
-  if (from !== null && (last === undefined || !shown(last))) return refuse("position_malformed");
+  let after = 0;
+  if (args.value.after !== null) {
+    const [last] = state.rows(sql`SELECT * FROM ${PATTERN_RESULT} WHERE result_key = ${args.value.after}`);
+    if (last === undefined || !answered(last)) return refuse("position_malformed");
+    after = Number(last.seq);
+  }
   const items: PatternResult[] = [];
   let next: string | null = null;
-  let more = false;
-  for (const row of state.rows(
-    sql`SELECT * FROM ${PATTERN_RESULT} WHERE seq > ${Number(last?.seq ?? 0)} ORDER BY seq`,
-  )) {
-    if (!shown(row)) continue;
-    if (items.length === limit) {
-      more = true;
-      break;
-    }
+  for (const row of state.rows(sql`SELECT * FROM ${PATTERN_RESULT} WHERE seq > ${after} ORDER BY seq`)) {
+    if (!answered(row)) continue;
+    if (items.length === limit) return accept({ items, next });
     items.push(json<PatternResult>(row.result));
     next = text(row.result_key);
   }
-  return accept({ items, next: more ? next : null });
+  return accept({ items, next: null });
 }
 
 /** Runs one shipped pattern over what it gathers, through the evaluator, into its own results, replacing what its
