@@ -12,16 +12,22 @@ import { bump, isHeld, runIn, State, tell, textOrNull } from "./state.ts";
 import { DATA, DESCRIBED, FILE, FOUND, HELD, PASS, PROVED, ROW } from "./tables.ts";
 import { accept, grouped, jsonOf, refuse } from "./values.ts";
 
+function newsOf(state: State, register: string) {
+  const now = describedNow(state.given.list, register as C.RegisterId);
+  if (now === null) return null;
+  const [described, limit] = [jsonOf(now.then), jsonOf(now.useLimit)];
+  const row = state.one(sql`SELECT described, use_limit FROM ${HELD} WHERE register = ${register}`);
+  const [toldThen, toldLimit] = [textOrNull(row?.described), textOrNull(row?.use_limit)];
+  return toldThen === described && toldLimit === limit ? null : { described, limit, toldThen, toldLimit };
+}
+export const hasNews = (state: State, register: string): boolean => newsOf(state, register) !== null;
 /** What is said of a register now, set against what was last told of it, for the profiles tell nobody that they
  *  changed: each difference is told once. */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export function noteDescribed(state: State, register: string): void {
-  const now = describedNow(state.given.list, register as C.RegisterId);
-  if (now === null || !isHeld(state, register)) return;
-  const [described, limit] = [jsonOf(now.then), jsonOf(now.useLimit)];
-  const row = state.one(sql`SELECT described, use_limit FROM ${HELD} WHERE register = ${register}`);
-  const [toldThen, toldLimit] = [textOrNull(row?.described), textOrNull(row?.use_limit)];
-  if (toldThen === described && toldLimit === limit) return;
+  const news = isHeld(state, register) ? newsOf(state, register) : null;
+  if (news === null) return;
+  const { described, limit, toldThen, toldLimit } = news;
   state.transact(null, (tx) => {
     const at = state.instant();
     if (toldThen !== null && toldThen !== described) tell(tx, register, null, "register_changed", at);
@@ -150,7 +156,7 @@ function noteGivenAgain(
   const isOpen = state.askedOf(reading, file.sha256)?.open === true;
   runIn(
     tx,
-    sql`INSERT INTO ${PASS} (file, reading, data, open, speaks, every, keyed, listed, upto) SELECT ${n}, ${reading}, data, ${isOpen ? 1 : 0}, speaks, every, keyed, ${at}, ${ENDED} FROM ${PASS} WHERE file = ${before} ORDER BY listed DESC LIMIT 1 ON CONFLICT (file, reading) DO NOTHING`,
+    sql`INSERT INTO ${PASS} (file, reading, data, open, speaks, every, keyed, listed, upto, owed) SELECT ${n}, ${reading}, data, ${isOpen ? 1 : 0}, speaks, every, keyed, ${at}, ${ENDED}, owed FROM ${PASS} WHERE file = ${before} ORDER BY listed DESC LIMIT 1 ON CONFLICT (file, reading) DO NOTHING`,
   );
   if (!isOpen) return bump(tx, register, part);
   const { before: stood, changed } = takePlace(state, tx, register, part, n);

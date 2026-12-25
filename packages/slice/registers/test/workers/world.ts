@@ -14,13 +14,19 @@ import {
   useReader,
 } from "@civicsmith/intake-file-safety";
 import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
-import { registerTextIndex, textReader } from "@civicsmith/intake-text";
+import { registerRegisterFiles, registerTextIndex, textReader } from "@civicsmith/intake-text";
 import { bindSecretsPackage } from "@civicsmith/kernel-credentials";
 import { type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { registerPassageReader } from "@civicsmith/kernel-passages";
 import { registerUseReader } from "@civicsmith/kernel-record";
 import { type Actor, fileKey, type PackageDeclaration, type Transaction, transact } from "@civicsmith/kernel-store";
-import { CONTENT_PACKAGE, OBSERVATION, passageReader, startContent } from "@civicsmith/slice-content";
+import {
+  CONTENT_PACKAGE,
+  OBSERVATION,
+  passageReader,
+  registerRowPlaces,
+  startContent,
+} from "@civicsmith/slice-content";
 import {
   type ListedLimit,
   type ListedRegister,
@@ -63,6 +69,7 @@ import {
   type RowsKeptNow,
   type RowToKeep,
   registerImportsSeen,
+  rowPlaces,
   rowsMeeting,
   type StretchCompared,
   setAgainstHeld,
@@ -212,7 +219,7 @@ const contents = starter("content", (w) => {
     }),
   );
   value(registerPassageReader(w.recordKernel, passageReader(started)));
-  return started;
+  return { contents: started, text };
 });
 const listed = starter("the list of registers", (w) => {
   const own = w.holds(REGISTER_LIST_PACKAGE);
@@ -270,7 +277,7 @@ const started = starter("slice-registers", (w) => {
       reviewing,
       withholding,
       safety: safe(w).safety,
-      contents: contents(w),
+      contents: contents(w).contents,
       entities: entitiesOf(w),
       view: () => viewOf(w),
       zone: () => null,
@@ -280,6 +287,10 @@ const started = starter("slice-registers", (w) => {
       randomness: w.randomness,
     }),
   );
+  // As the composition root does: a kept file is never read into the text of the record, and its rows can be cited.
+  const places = rowPlaces(registers);
+  value(registerRowPlaces(contents(w).contents, places));
+  value(registerRegisterFiles(contents(w).text, places.holds));
   const imports: Imports = { asked: new Map(), seen: () => [], listing: null };
   value(
     registerImportsSeen(
@@ -296,6 +307,7 @@ export const importsOf = (w: World): Imports => started(w).imports;
 export const listOf = (w: World) => listed(w).list;
 export const profilesOf = (w: World) => listed(w).profiles;
 export const captureOf = (w: World) => capture(w);
+export const contentsOf = (w: World) => contents(w).contents;
 export const scannerOf = (w: World) => safe(w).scan;
 
 /** The package of whoever reads imports, whose transaction a stretch is marked in. */

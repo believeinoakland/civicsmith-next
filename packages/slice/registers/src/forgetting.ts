@@ -1,12 +1,135 @@
-// What goes from here as a document is expunged.
+// What goes from here as a document is expunged. Rows are many, so their marks are left to `register-rows`; from the
+// same commit on none of their cells is read.
+
+import { arrivalsOf, documentFacts, holdersOf, madeFrom } from "@civicsmith/intake-capture";
 import type { DocumentForgetter } from "@civicsmith/intake-withholding";
-import { isKeptOrSource } from "./files.ts";
-import { later } from "./later.ts";
-import type { State } from "./state.ts";
+import {
+  type ExpungeGround,
+  expunge,
+  type HoldAnswer,
+  joinTransaction,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
+import type { FileStanding } from "@civicsmith/slice-register-list";
+import { bar, leaveBarring } from "./barring.ts";
+import { giveWayToMembers, letFileGo } from "./copies.ts";
+import { fileAt } from "./files.ts";
+import { type Barring, jobOf } from "./moving.ts";
+import { bump, moveKept, noteChanged, parsed, runIn, type State } from "./state.ts";
+import { FILE, KEPT_FILE, MEANT, PUT_BY, SETTLED } from "./tables.ts";
+import { keptOfRow } from "./texts.ts";
+import { jsonOf, must } from "./values.ts";
+
+const AT_A_TIME = 1000;
 
 /** Removes what is held of a document. Most documents are no register's, and nothing is held of them. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const forgetter =
   (state: State): DocumentForgetter =>
-  (tx, document, ground, by, hold) => {
-    if (isKeptOrSource(state, document)) later<DocumentForgetter>("the forgetter")(tx, document, ground, by, hold);
+  (open, document, ground, by, hold) => {
+    const tx = joinTransaction(open, state.given.store);
+    // A file that a member's removal of a row gives up: its copy stands in its place already.
+    const giving = state.giving.get(document);
+    if (giving !== undefined) return giving(tx, hold);
+    const going = { ground, by, at: state.instant() };
+    forgetKept(state, tx, document, going);
+    forgetSource(state, tx, document, going);
+    forgetWords(state, tx, document, going, hold);
   };
+type Going = Pick<Barring, "ground" | "by" | "at">;
+
+const barLater = (state: State, tx: Transaction, register: string, part: string, one: Barring): void => {
+  leaveBarring(tx, jobOf(state, register, part, "bar"), register, part, one);
+  noteChanged(tx, register, one.at);
+  bump(tx, register, part);
+};
+
+/** A kept file: a member's own redacted copy takes its place, or its rows get their marks and go with it. */
+function forgetKept(state: State, tx: Transaction, document: string, going: Going): void {
+  const { capturing } = state.given;
+  const [row] = runIn(tx, sql`SELECT * FROM ${KEPT_FILE} WHERE document = ${document}`);
+  if (row === undefined) {
+    if (arrivalsOf(capturing, document as never).some(({ came }) => came === "register_part"))
+      forgetMeant(state, tx, document);
+    return;
+  }
+  const kept = keptOfRow(row);
+  const copy = madeFrom(capturing, document as never).findLast(
+    (made) => made.as === "redacted" && documentFacts(capturing, [made.document])[0]?.limitedTo === null,
+  );
+  if (copy !== undefined) {
+    giveWayToMembers(tx, kept, copy.document, going);
+    noteChanged(tx, kept.register, going.at);
+    bump(tx, kept.register, kept.part);
+    return;
+  }
+  if (!moveKept(tx, kept.n, "expunged")) return;
+  letFileGo(tx, kept.sha256);
+  letFileGo(tx, kept.searched);
+  barLater(state, tx, kept.register, kept.part, { ...going, kept: kept.n, file: null });
+}
+/** A file that was filed and is not held here yet: what was put by of it goes, and its rows get their marks, so that the
+ *  reading that asks again brings none of them. */
+function forgetMeant(state: State, tx: Transaction, document: string): void {
+  for (const meant of runIn(tx, sql`SELECT * FROM ${MEANT}`)) {
+    const sha = String(meant.sha256);
+    if (!holdersOf(state.given.capturing, sha as never).some((holder) => holder.document === document)) continue;
+    const [reading, file] = [String(meant.reading), Number(meant.file_no)];
+    const [register, part] = [String(meant.register), String(meant.part)];
+    for (let line = 0; ; ) {
+      const page = runIn(
+        tx,
+        sql`SELECT line, keep FROM ${PUT_BY} WHERE reading = ${reading} AND file_no = ${file} AND line > ${line} ORDER BY line LIMIT ${AT_A_TIME}`,
+      );
+      if (page.length === 0) break;
+      const rows = page.map((one) => parsed<{ known: string; compared: { stated: string } }>(one.keep));
+      bar(
+        { state, tx, register, part },
+        rows.map(({ known, compared }) => ({ known, stated: compared.stated })),
+      );
+      line = Number(page.at(-1)?.line);
+    }
+    runIn(tx, sql`DELETE FROM ${PUT_BY} WHERE reading = ${reading} AND file_no = ${file}`);
+    runIn(tx, sql`DELETE FROM ${MEANT} WHERE reading = ${reading} AND file_no = ${file}`);
+    letFileGo(tx, sha);
+    bump(tx, register, part);
+  }
+}
+
+/** A document that rows were read from: the file keeps its place, its date, its fingerprint and what it said, without
+ *  the document and any words of it; and the rows that stood in it come in by no later file. */
+function forgetSource(state: State, tx: Transaction, document: string, going: Going): void {
+  for (const { n } of runIn(tx, sql`SELECT n FROM ${FILE} WHERE document = ${document}`)) {
+    const file = fileAt(state, Number(n));
+    if (file === null) continue;
+    const { dated, standing, standingBy } = file;
+    const isOwn = (one: FileStanding | null): boolean => one !== null && one.passage?.in !== "document";
+    runIn(
+      tx,
+      sql`UPDATE ${FILE} SET document = NULL, inside = NULL, dated = ${jsonOf(dated.dated === "stated" ? { ...dated, words: null } : dated)}, standing = ${jsonOf(isOwn(standing) ? wordless(standing) : standing)}, standing_by = ${standingBy === null ? null : jsonOf(isOwn(standingBy) ? wordless(standingBy) : standingBy)} WHERE n = ${file.n}`,
+    );
+    barLater(state, tx, file.register, file.part, { ...going, kept: null, file: file.n });
+  }
+}
+const wordless = (standing: FileStanding): FileStanding => ({ ...standing, words: null, passage: null });
+
+/** The words that a member quoted from the document as they said how final a file is. */
+function forgetWords(
+  state: State,
+  tx: Transaction,
+  document: string,
+  { ground, by }: { readonly ground: ExpungeGround; readonly by: Barring["by"] },
+  hold: HoldAnswer,
+): void {
+  for (const { n } of runIn(tx, sql`SELECT DISTINCT file AS n FROM ${SETTLED} WHERE page = ${document}`)) {
+    const file = fileAt(state, Number(n));
+    if (file === null) continue;
+    const { standingBy } = file;
+    if (standingBy?.passage?.in === "document" && standingBy.passage.document === document)
+      runIn(tx, sql`UPDATE ${FILE} SET standing_by = ${jsonOf(wordless(standingBy))} WHERE n = ${file.n}`);
+    bump(tx, file.register, file.part);
+  }
+  const gone = expunge(tx, SETTLED, { page: document }, ground, by, hold);
+  if (!gone.ok && gone.code !== "nothing_to_expunge") must(gone, "what members said of a file, expunged");
+}

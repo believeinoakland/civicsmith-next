@@ -5,10 +5,15 @@ import { type CallContext, type Nature, type OffendingItems, type Op, provideOp 
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerRegisterUse } from "@civicsmith/slice-register-list";
 import type * as C from "../contract.ts";
+import { betweenRun } from "./between.ts";
 import { rowsConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
+import { citeDifferenceRun, citeRun, matchRun } from "./evidence.ts";
 import { forgetter } from "./forgetting.ts";
 import { useOf } from "./held.ts";
+import { readRun } from "./reading.ts";
+import { removeRun } from "./removing.ts";
+import { searchRun } from "./search.ts";
 import { filesRun, settleRun } from "./settling.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -47,6 +52,13 @@ export const startRegisters: typeof C.startRegisters = (start) => {
   const provided = [
     provide(D.filesOfRegister, PARSE.filesOfRegister, filesRun),
     provide(D.settleFile, PARSE.settleFile, settleRun),
+    provide(D.searchRegisters, PARSE.searchRegisters, searchRun),
+    provide(D.readRow, PARSE.readRow, readRun),
+    provide(D.rowsBetween, PARSE.rowsBetween, betweenRun),
+    provide(D.citeRow, PARSE.citeRow, citeRun),
+    provide(D.citeDifference, PARSE.citeDifference, citeDifferenceRun),
+    provide(D.matchRow, PARSE.matchRow, matchRun),
+    provide(D.removeRow, PARSE.removeRow, removeRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.Registers);

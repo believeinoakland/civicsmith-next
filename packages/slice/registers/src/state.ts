@@ -11,14 +11,18 @@
 //   whether anything goes by a file                  that it stands in `placed`
 //   which files were the better as a file came in    `lesser`
 //   by whose reading a file was read, and how far    `pass`
-//   what a file says of a row                        `say`, or where nothing is written `spoke` of `src/moving.ts`
+//   what a file says of a row                        `say`, or where nothing is written `spoke` of `src/moving.ts`; to a
+//                                                    call, and by a file read before the row came in, `wordsOf` of
+//                                                    `src/between.ts`
 //   which row this is                                `src/comparing.ts` alone
 //   how a row stands, and which text it shows        `restate` of `src/moving.ts` alone, which writes `row`, by `STANDS` and
 //                                                    `TOLD` of `src/history.ts`; with it the feed and the source's status
 //   a row's cells                                    its kept file, by the place that `text` gives
 //   where a kept file stands                         `meant` while it is being kept, then `kept_file`, moved by `KEPT_MOVES`
 //   whether a kept file may be read                  file safety, asked at each use and never kept
-//   what may not come in again                       `bar`
+//   what may not come in again                       `bar`, written by `src/barring.ts` alone
+//   which row an id names, or that it is removed     `src/asked.ts`
+//   what is left of a removal                        `removed`: its places that `text` still has
 //   whether what was compared still holds            `mark`
 //   what an import is, and who sees it               the slot
 
@@ -28,6 +32,7 @@ import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { instantAt, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
+  type HoldAnswer,
   parseActor,
   type Row,
   read,
@@ -41,7 +46,7 @@ import {
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { BAR_KEY, HELD, KEPT, KEPT_FILE, MARK, MEANT, MOVED } from "./tables.ts";
-import { accept, digestOf, must, refuse } from "./values.ts";
+import { accept, digestOf, must, refuse, textIn, utf8 } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
 const ITSELF = must(parseActor("registers"), "the package's own name as an actor");
@@ -64,6 +69,9 @@ export class State {
   seen: C.ImportsSeen | null = null;
   asked: C.AskedOfFile | null = null;
   readonly released: ReturnType<typeof useReader>;
+  /** What this call takes out of a document that gives way in the same commit, by the document: `forgetting.ts` hands it
+   *  the transaction and what the litigation hold's check answered. */
+  readonly giving = new Map<string, (tx: Transaction, hold: HoldAnswer) => void>();
   /** What was worked out for a caller and is asked for again by the very value it was given. */
   readonly memo = new WeakMap<object, unknown>();
   constructor(given: C.RegistersStart) {
@@ -220,6 +228,26 @@ export function positionAt(state: State, list: string, n: number): string {
   const secret = state.secret();
   const mark = sha256(`${secret}\n${list}\n${n}`).slice(0, 16);
   return `${mark}${crossed(secret, mark, n).toString(16).padStart(12, "0")}`;
+}
+/** A position that is a text, such as where a row stands in an order: sealed likewise, so that it tells nothing of itself. */
+export function sealedAt(state: State, list: string, text: string): string {
+  const secret = state.secret();
+  const mark = sha256(`${secret}\n${list}\n${text}`).slice(0, 16);
+  return `${mark}${hexOf(hidden(secret, mark, utf8(text)))}`;
+}
+export function textAt(state: State, list: string, position: string) {
+  if (!/^([0-9a-f]{2}){9,}$/.test(position) || position.length > 4000) return refuse("position_malformed");
+  const text = textIn(hidden(state.secret(), position.slice(0, 16), bytesIn(position.slice(16))));
+  return sealedAt(state, list, text) === position ? accept(text) : refuse("position_malformed");
+}
+const hexOf = (bytes: Uint8Array): string => [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+const bytesIn = (hex: string): Uint8Array =>
+  Uint8Array.from({ length: hex.length / 2 }, (_, at) => Number.parseInt(hex.slice(at * 2, at * 2 + 2), 16));
+/** Bytes hidden by a stream of digests, and shown again by the same. */
+function hidden(secret: string, mark: string, bytes: Uint8Array): Uint8Array {
+  let stream = "";
+  for (let at = 0; stream.length < bytes.length * 2; at += 1) stream += sha256(`${secret}\n${mark}\n${at}`);
+  return bytes.map((byte, at) => byte ^ Number.parseInt(stream.slice(at * 2, at * 2 + 2), 16));
 }
 export function numberAt(state: State, list: string, position: string) {
   if (!/^[0-9a-f]{28}$/.test(position)) return refuse("position_malformed");

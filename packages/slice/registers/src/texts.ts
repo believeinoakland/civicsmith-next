@@ -6,6 +6,7 @@ import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Row, readFile, sql } from "@civicsmith/kernel-store";
 import { type Area, type AreaOf, type Column, type Compared, readCell } from "./cells.ts";
 import type { CellOf } from "./filter.ts";
+import type { Barring } from "./moving.ts";
 import { numberOrNull, parsed, rowsIn, type State, textOrNull } from "./state.ts";
 import { AREA, FILLED, KEPT_FILE, TEXT } from "./tables.ts";
 import { grouped, textIn } from "./values.ts";
@@ -24,7 +25,7 @@ export type TextRow = Compared & {
   readonly entry: string | null;
   readonly nth: number | null;
 };
-const textOf = (row: Row): TextRow => ({
+export const textRow = (row: Row): TextRow => ({
   n: Number(row.n),
   kept: Number(row.kept),
   line: Number(row.line),
@@ -49,9 +50,15 @@ export const textsAt = (state: State, numbers: readonly number[]): Map<number, T
       [...new Set(numbers)],
       (list) => sql`SELECT * FROM ${TEXT} WHERE n IN (SELECT value FROM json_each(${list}))`,
     )
-      .map(textOf)
+      .map(textRow)
       .map((text) => [text.n, text]),
   );
+
+/** The next texts of a kept file, by its lines. */
+export const textsIn = (state: State, kept: number, after: number, most: number): readonly TextRow[] =>
+  state
+    .rows(sql`SELECT * FROM ${TEXT} WHERE kept = ${kept} AND line > ${after} ORDER BY line LIMIT ${most}`)
+    .map(textRow);
 
 /** A kept file as its rows are read. */
 export type KeptRow = {
@@ -62,6 +69,13 @@ export type KeptRow = {
   readonly sha256: string | null;
   readonly searched: string | null;
   readonly file: number | null;
+  readonly register: string;
+  readonly part: string;
+  /** How many lines it has, its headings and the lines of rows removed since among them. */
+  readonly lines: number;
+  readonly leftOut: readonly string[];
+  /** On what ground its document went, where a member's copy stands in its place and isn't read yet. */
+  readonly redacted: Pick<Barring, "ground" | "by" | "at"> | null;
 };
 export const keptOfRow = (row: Row): KeptRow => ({
   n: Number(row.n),
@@ -71,6 +85,11 @@ export const keptOfRow = (row: Row): KeptRow => ({
   sha256: textOrNull(row.sha256),
   searched: textOrNull(row.searched),
   file: numberOrNull(row.file),
+  register: String(row.register),
+  part: String(row.part),
+  lines: Number(row.lines),
+  leftOut: parsed(row.left_out),
+  redacted: row.redacted === null ? null : parsed(row.redacted),
 });
 export const keptAt = (state: State, numbers: readonly number[]): Map<number, KeptRow> =>
   new Map(

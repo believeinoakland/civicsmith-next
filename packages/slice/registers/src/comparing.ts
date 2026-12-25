@@ -478,7 +478,7 @@ export const markRows: typeof C.markRows = (registers, open, ctx, reading, compa
   const n = noteFile(state, tx, register, file);
   const { data } = there(fileAt(state, n), "the file");
   runIn(tx, sql`UPDATE ${DATA} SET keyed = ${keyDigest(read.key)} WHERE data = ${data} AND keyed IS NULL`);
-  const { isOpen, isEvery, filter } = notePass(state, tx, reading, plan, n, data);
+  const { isOpen, isEvery, filter } = notePass(state, tx, reading, plan, n, data, compared.keep.length);
 
   const items = plan.items.filter(({ ifOpen }) => isOpen || !ifOpen);
   const isKeyed = read.key.length > 0;
@@ -495,6 +495,7 @@ export const markRows: typeof C.markRows = (registers, open, ctx, reading, compa
         keyed: isKeyed,
         listed: file.listed,
         upto: ENDED,
+        owed: 0,
       };
       if (says.some((say) => say.file === n) || !covers(state, ready, row.n, pass, file.from.sha256)) continue;
       const did = file.speaks === "whole" && isKeyed && asksNothing(filter) ? "gone" : "not_found";
@@ -540,17 +541,18 @@ function notePass(
   state: State,
   tx: Moving["tx"],
   reading: C.ReadingId,
-  { read, file, upTo }: Plan,
+  { read, file, upTo, isFirst }: Plan,
   n: number,
   data: number,
+  owed: number,
 ) {
   const asked = state.askedOf(reading, file.from.sha256);
   const filter = asked?.filter ?? NOTHING;
   const isEvery = asked !== null && asksNothing(filter);
   const [row] = runIn(
     tx,
-    sql`INSERT INTO ${PASS} (file, reading, data, open, speaks, every, keyed, listed, upto) VALUES (${n}, ${reading}, ${data}, ${asked?.open === true ? 1 : 0}, ${file.speaks}, ${isEvery ? 1 : 0}, ${read.key.length > 0 ? 1 : 0}, ${file.listed}, ${upTo ?? ENDED})
-      ON CONFLICT (file, reading) DO UPDATE SET data = excluded.data, speaks = excluded.speaks, listed = excluded.listed, upto = excluded.upto RETURNING open`,
+    sql`INSERT INTO ${PASS} (file, reading, data, open, speaks, every, keyed, listed, upto, owed) VALUES (${n}, ${reading}, ${data}, ${asked?.open === true ? 1 : 0}, ${file.speaks}, ${isEvery ? 1 : 0}, ${read.key.length > 0 ? 1 : 0}, ${file.listed}, ${upTo ?? ENDED}, ${owed})
+      ON CONFLICT (file, reading) DO UPDATE SET data = excluded.data, speaks = excluded.speaks, listed = excluded.listed, upto = excluded.upto, owed = ${isFirst ? 0 : 1} * owed + excluded.owed RETURNING open`,
   );
   return { isOpen: Number(row?.open) === 1, isEvery, filter };
 }

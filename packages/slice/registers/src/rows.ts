@@ -19,12 +19,15 @@ import { DATA, DESCRIBED, FOUND, KEPT_FILE, MEANT, ROW, TEXT } from "./tables.ts
 import { cellsOf, closedFor, type KeptRow, keptAt, type TextRow, textsAt } from "./texts.ts";
 import { accept, jsonOf, limitOf, refuse, there, utf8 } from "./values.ts";
 
-const SHEET = "Sheet1";
+/** The one sheet of a kept file, as `found/formats` names that of a delimited one. */
+export const SHEET = "csv";
 /** The column a number stands for as a sheet names it, counted from 1. */
-const lettersOf = (column: number): string =>
+export const lettersOf = (column: number): string =>
   column <= 26
     ? String.fromCharCode(64 + column)
     : `${lettersOf(Math.floor((column - 1) / 26))}${String.fromCharCode(65 + ((column - 1) % 26))}`;
+export const columnAt = (letters: string): number =>
+  [...letters].reduce((column, letter) => column * 26 + letter.charCodeAt(0) - 64, 0);
 /** The place of a row in its kept file: its whole line, as a sheet of one name is cited. */
 export function placeAt(line: number, columns: number): C.RowVersion["place"] {
   const range = columns === 1 ? `A${line}` : `A${line}:${lettersOf(columns)}${line}`;
@@ -34,12 +37,14 @@ export function placeAt(line: number, columns: number): C.RowVersion["place"] {
 /** What a page of rows is told by, read once for all of them. */
 export type Shelf = {
   readonly state: State;
+  readonly ctx: CallContext;
   readonly ready: Ready;
   readonly files: Map<number, C.SourceFile>;
   readonly kept: Map<number, KeptRow>;
   readonly described: Map<number, C.RegisterThen>;
   readonly worlds: Map<string, (row: RowRow) => World>;
 };
+const GONE: readonly string[] = ["barring", "gone"];
 const once = <K, V>(held: Map<K, V>, key: K, make: () => V): V => {
   const before = held.get(key);
   if (before !== undefined) return before;
@@ -47,14 +52,28 @@ const once = <K, V>(held: Map<K, V>, key: K, make: () => V): V => {
   held.set(key, made);
   return made;
 };
-export async function shelfFor(state: State, rows: readonly RowRow[], more: readonly number[] = []): Promise<Shelf> {
-  const ready = await readied(state, rows, [...new Set(rows.map(({ data }) => data))]);
+export async function shelfFor(
+  state: State,
+  ctx: CallContext,
+  rows: readonly RowRow[],
+  more: readonly number[] = [],
+  forAll = false,
+): Promise<Shelf> {
+  const ready = await readied(state, rows, [...new Set(rows.map(({ data }) => data))], forAll);
   for (const [n, text] of textsAt(state, more)) ready.texts.set(n, text);
   const kept = keptAt(
     state,
     [...ready.texts.values()].map((text) => text.kept),
   );
-  return { state, ready, files: new Map(), kept, described: new Map(), worlds: new Map() };
+  // A text whose file was expunged is none any more, though the marks of its rows are still being written.
+  const isGone = (text: number | null): boolean =>
+    text !== null && GONE.includes(kept.get(ready.texts.get(text)?.kept ?? -1)?.stands ?? "");
+  for (const [row, says] of ready.says)
+    ready.says.set(
+      row,
+      says.map((say) => (isGone(say.text) ? { ...say, text: null } : say)),
+    );
+  return { state, ctx, ready, files: new Map(), kept, described: new Map(), worlds: new Map() };
 }
 type OfRow = { readonly register: C.RegisterId; readonly part: string; readonly covers: C.FileCovers };
 const dataOf = (state: State, data: number): OfRow => {
@@ -72,9 +91,9 @@ export function worldIn(shelf: Shelf, row: RowRow): World {
 export const fileIn = (shelf: Shelf, n: number): C.SourceFile =>
   once(shelf.files, n, () => {
     const file: FileRow = there(fileAt(shelf.state, n), "a file");
-    return tellFile(shelf.state, file, worldOf(shelf.state, file.data));
+    return tellFile(shelf.state, shelf.ctx, file, worldOf(shelf.state, file.data));
   });
-const thenIn = (shelf: Shelf, n: number): C.RegisterThen =>
+export const thenIn = (shelf: Shelf, n: number): C.RegisterThen =>
   once(shelf.described, n, () => {
     const row = there(
       shelf.state.one(sql`SELECT name, source, address FROM ${DESCRIBED} WHERE n = ${n}`),
@@ -82,6 +101,7 @@ const thenIn = (shelf: Shelf, n: number): C.RegisterThen =>
     );
     return { name: String(row.name), source: String(row.source), address: String(row.address) };
   });
+/** A row's versions and how it stands; it has no version once its last document is expunged, and is then in no answer. */
 export const historyIn = (shelf: Shelf, row: RowRow): History =>
   historyOf(shelf.ready.says.get(row.n) ?? [], worldIn(shelf, row), alikeIn(shelf.ready.texts));
 
@@ -161,12 +181,8 @@ async function matchesOf(state: State, ctx: CallContext, version: C.RowVersion):
 }
 
 /** Rows as a call reads them, in the order given, with the cells of their latest versions. */
-export async function registerRows(
-  shelf: Shelf,
-  ctx: CallContext,
-  rows: readonly RowRow[],
-): Promise<readonly C.RegisterRow[]> {
-  const { state } = shelf;
+export async function registerRows(shelf: Shelf, rows: readonly RowRow[]): Promise<readonly C.RegisterRow[]> {
+  const { state, ctx } = shelf;
   const latest = rows.map((row) => ({ row, history: historyIn(shelf, row) }));
   const cells = await cellsOf(
     state,
@@ -196,8 +212,9 @@ export async function registerRows(
   }
   return told;
 }
-const bytesOf = (row: C.RegisterRow): number =>
-  row.latest.cells.reduce((sum, { written }) => sum + utf8(written ?? "").length, 0);
+/** How many bytes of cells a version has, by which a page of rows is bounded. */
+export const bytesOf = ({ cells }: Pick<C.RowVersion, "cells">): number =>
+  cells.reduce((sum, { written }) => sum + utf8(written ?? "").length, 0);
 
 // ---- a reading ----
 
@@ -240,19 +257,20 @@ export const rowsOfReading: typeof C.rowsOfReading = async (registers, ctx, read
       text: numberOrNull(row.text),
       row: rowOf(row),
     }));
-  const page = found.slice(0, most);
-  const others = page.flatMap(({ before, text }) => [
+  const whole = found.slice(0, most);
+  const others = whole.flatMap(({ before, text }) => [
     which === "changed" ? before : null,
     which === "behind" ? text : null,
   ]);
   const shelf = await shelfFor(
     state,
-    page.map(({ row }) => row),
+    ctx,
+    whole.map(({ row }) => row),
     others.filter((text) => text !== null),
   );
+  const page = whole.filter(({ row }) => historyIn(shelf, row).runs.length > 0);
   const rows = await registerRows(
     shelf,
-    ctx,
     page.map(({ row }) => row),
   );
   const cells = await cellsOf(
@@ -272,19 +290,22 @@ export const rowsOfReading: typeof C.rowsOfReading = async (registers, ctx, read
     );
   };
   const items: { row: C.RegisterRow; before: C.RowVersion | null; behind: C.RowVersion | null }[] = [];
-  let [bytes, last] = [0, from.value];
+  let [bytes, last, isCut] = [0, whole.at(-1)?.place ?? from.value, false];
   for (const [at, one] of page.entries()) {
     const row = there(rows[at], "a row");
-    bytes += bytesOf(row);
-    if (items.length > 0 && bytes > ROWS_ANSWER_MAX) break;
-    last = one.place;
+    bytes += bytesOf(row.latest);
+    if (items.length > 0 && bytes > ROWS_ANSWER_MAX) {
+      last = page[at - 1]?.place ?? last;
+      isCut = true;
+      break;
+    }
     items.push({
       row,
       before: which === "changed" ? versionAt(one.row, one.before) : null,
       behind: which === "behind" ? versionAt(one.row, one.text) : null,
     });
   }
-  return accept({ items, next: found.length > items.length ? positionAt(state, list, last) : null });
+  return accept({ items, next: isCut || found.length > most ? positionAt(state, list, last) : null });
 };
 
 export const sourceFileOf: typeof C.sourceFileOf = (registers, file) => sourceOf(State.of(registers), file);

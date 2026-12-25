@@ -103,18 +103,35 @@ import {
   setAgainstHeld as setAgainstHeldImpl,
 } from "./src/comparing.ts";
 import {
+  citeDifference as citeDifferenceImpl,
+  citeRow as citeRowImpl,
   filesOfRegister as filesOfRegisterImpl,
+  matchRow as matchRowImpl,
   REGISTERS_PACKAGE as REGISTERS_PACKAGEImpl,
+  readRow as readRowImpl,
+  removeRow as removeRowImpl,
+  rowsBetween as rowsBetweenImpl,
+  searchRegisters as searchRegistersImpl,
   settleFile as settleFileImpl,
 } from "./src/declare.ts";
+import {
+  extractOf as extractOfImpl,
+  keptFileOf as keptFileOfImpl,
+  registersResting as registersRestingImpl,
+  rowPlaces as rowPlacesImpl,
+} from "./src/evidence.ts";
+import { rowsMovedAfter as rowsMovedAfterImpl, rowsRemovedUnderHold as rowsRemovedUnderHoldImpl } from "./src/feeds.ts";
 import {
   forgetNamedWords as forgetNamedWordsImpl,
   noteRead as noteReadImpl,
   registerImportsSeen as registerImportsSeenImpl,
 } from "./src/held.ts";
 import { keepRows as keepRowsImpl } from "./src/keeping.ts";
-import { later } from "./src/later.ts";
-import { REGISTERS_READINGS as REGISTERS_READINGSImpl } from "./src/readings.ts";
+import { rowsNamed as rowsNamedImpl } from "./src/reading.ts";
+import {
+  REGISTERS_READINGS as REGISTERS_READINGSImpl,
+  registersRebuild as registersRebuildImpl,
+} from "./src/readings.ts";
 import {
   keptOf as keptOfImpl,
   rowsOfReading as rowsOfReadingImpl,
@@ -204,7 +221,7 @@ export const REGISTERS_READINGS: OwnerReadings = REGISTERS_READINGSImpl;
  *  files as each comes into use (`Searched.unsearched`), and rows that were still being kept come by the next reading.
  *  The feeds here go on past the last position given. The rebuild arms no alarm. */
 // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
-export const registersRebuild: (registers: Registers) => OwnerRebuild = later("registersRebuild");
+export const registersRebuild: (registers: Registers) => OwnerRebuild = registersRebuildImpl;
 
 // ---- the registers there are, passed on ----
 
@@ -367,8 +384,9 @@ export type FileOrder = "last" | "earlier" | "out_of_order";
  *  `amended` is the better beside one it calls `partial` or `preliminary`, whatever their dates; any other two go by
  *  their order, the later the better. A reason a member gave, whoever may read the file reading it too; that none was
  *  given yet, which refuses nothing and leads out by `settleFile`; or that none is needed. It is judged as the file
- *  comes in, by the files every member may know, so that it tells of no other; and again as a member dates it or states
- *  its standing; a better file that comes after it asks nothing of it. */
+ *  comes in, and again as a member dates it or states its standing; a better file that comes after it asks nothing of
+ *  it. Of a better file that only a hidden project's reading knows, `none_given` tells those alone who are told of
+ *  that file. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 export type WhyLesser =
   { readonly reason: string; readonly by: Actor; readonly at: Instant } | "none_given" | "none_needed";
@@ -662,7 +680,7 @@ export const searchRegisters: Op<
   },
   ArgumentsMalformed | RegisterUnknown | FilterMalformed | PositionMalformed | AssistedWaits,
   "look"
-> = later("searchRegisters");
+> = searchRegistersImpl;
 
 /** No row of that id is held. */
 export type RowUnknown = "row_unknown";
@@ -690,7 +708,7 @@ export const readRow: Op<
   RegistersPage<RowVersion> & { readonly row: RegisterRow },
   ArgumentsMalformed | RowUnknown | RowRemovedAlready | PositionMalformed | AssistedWaits,
   "look"
-> = later("readRow");
+> = readRowImpl;
 
 // ---- two files side by side ----
 
@@ -739,7 +757,7 @@ export const rowsBetween: Op<
   },
   ArgumentsMalformed | SourceFileUnknown | NotSameData | PositionMalformed | AssistedWaits,
   "look"
-> = later("rowsBetween");
+> = rowsBetweenImpl;
 
 /** `rowsBetween` answers no difference of that row between the two files. */
 export type NoDifference = "no_difference";
@@ -773,7 +791,7 @@ export const citeDifference: Op<
   | DifferenceUntold
   | RowHeld,
   "authored"
-> = later("citeDifference");
+> = citeDifferenceImpl;
 
 // ---- a row as evidence ----
 
@@ -794,7 +812,7 @@ export const citeRow: Op<
   PieceNamed & { readonly useLimit: UseLimit | null },
   ArgumentsMalformed | NotASession | CapabilityMissing | RowUnknown | RowRemovedAlready | DocumentUnknown | RowHeld,
   "authored"
-> = later("citeRow");
+> = citeRowImpl;
 
 /** A register's file as it is told outside the team: as `SourceFile` has it, but with no member's name, their reason or
  *  any document of the record, and saying of its period only whether a member confirmed it, and of the words of its
@@ -856,7 +874,7 @@ export const extractOf: (
   ctx: CallContext,
   document: Id<string>,
   place: Extent,
-) => Promise<Outcome<RowExtract, DocumentUnknown | NotARow | RowRemovedAlready | RowHeld>> = later("extractOf");
+) => Promise<Outcome<RowExtract, DocumentUnknown | NotARow | RowRemovedAlready | RowHeld>> = extractOfImpl;
 
 /** The number in that column is of no space the registry keeps (`ColumnRole`), so nothing but a name would join the row
  *  to anyone. */
@@ -886,7 +904,7 @@ export const matchRow: Op<
   | EntityUnknown
   | ForeignCode,
   "authored"
-> = later("matchRow");
+> = matchRowImpl;
 
 /** What removing a row did: the row; the ground; whether a litigation hold covered it, or could not be asked; the
  *  copies of the kept files, each in the place of one that held it; and the documents the caller may see that a version
@@ -937,7 +955,7 @@ export const removeRow: Op<
   | OverLimit
   | FilesUnavailable,
   "authored"
-> = later("removeRow");
+> = removeRowImpl;
 
 /** A place in the list `rowsRemovedUnderHold` answers: opaque. */
 export type RowRemovalPosition = Branded<number, "RowRemovalPosition">;
@@ -963,7 +981,7 @@ export const rowsRemovedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: RowRemovalPosition | null;
-} = later("rowsRemovedUnderHold");
+} = rowsRemovedUnderHoldImpl;
 
 /** A place in the feed `rowsMovedAfter` answers: opaque. */
 export type RowMovePosition = Branded<number, "RowMovePosition">;
@@ -998,7 +1016,7 @@ export const rowsMovedAfter: (
   registers: Registers,
   after: RowMovePosition | null,
   limit: number,
-) => { readonly moved: readonly RowMoved[]; readonly next: RowMovePosition | null } = later("rowsMovedAfter");
+) => { readonly moved: readonly RowMoved[]; readonly next: RowMovePosition | null } = rowsMovedAfterImpl;
 
 // ---- for `slice/register-imports`: a file as it is read, and its rows as they arrive ----
 
@@ -1448,14 +1466,14 @@ export const registerImportsSeen: (
 export const keptFileOf: (
   registers: Registers,
   document: Id<string>,
-) => { readonly kept: { readonly register: RegisterId; readonly part: string } | null } | null = later("keptFileOf");
+) => { readonly kept: { readonly register: RegisterId; readonly part: string } | null } | null = keptFileOfImpl;
 
 /** Takes the handle, and returns what `slice/content` asks of a document that is a register's kept file, at most
  *  `ROWS_ANSWER_MAX` bytes of cells at a time. `holds` is `keptFileOf`; given to `intake/text` too, for its
  *  `registerRegisterFiles`, it tells it that the document is not to be read into the text of the record. */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
-export const rowPlaces: (registers: Registers) => RowPlaces = later("rowPlaces");
+export const rowPlaces: (registers: Registers) => RowPlaces = rowPlacesImpl;
 
 /** Takes the handle, the call's context and at most `REGISTERS_PAGE_MAX` rows, and returns each in the order asked, or
  *  `null` for one not held, removed or held from use, as many from the first as `ROWS_ANSWER_MAX` holds and one at
@@ -1466,11 +1484,11 @@ export const rowsNamed: (
   registers: Registers,
   ctx: CallContext,
   rows: readonly RowId[],
-) => Promise<readonly (RegisterRow | null)[]> = later("rowsNamed");
+) => Promise<readonly (RegisterRow | null)[]> = rowsNamedImpl;
 
 /** Takes the handle, and returns what withholding asks before a document is limited to projects
  *  (`registerRestingReader`): what rests on each document that is no edge of the record, which is the rows of the whole
  *  team's taken from it, and those of a file being kept, from the first commit of `keepRows`. A reading or a count
  *  under way that takes some is `slice/register-imports`' to say (`registerImportsResting`). */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const registersResting: (registers: Registers) => RestingReader = later("registersResting");
+export const registersResting: (registers: Registers) => RestingReader = registersRestingImpl;

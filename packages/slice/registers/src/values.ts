@@ -102,6 +102,31 @@ export const shape =
     isObject(value) &&
     Object.keys(value).every((key) => Object.hasOwn(fields, key)) &&
     Object.entries(fields).every(([key, check]) => Object.hasOwn(value, key) && check(value[key]));
+const listOf =
+  (check: Check): Check =>
+  (value) =>
+    Array.isArray(value) && value.every(check);
+export const texts = listOf(text);
+export const flag: Check = (value) => typeof value === "boolean";
+const bounds = shape({ from: orNull(text), to: orNull(text) });
+export const rowFilter = shape({
+  names: orNull(texts),
+  organizations: orNull(texts),
+  identifiers: orNull(
+    listOf(
+      shape({ is: oneOf("filer", "license", "docket", "registration", "other"), space: orNull(text), value: text }),
+    ),
+  ),
+  amount: orNull(bounds),
+  days: orNull(bounds),
+  places: orNull(texts),
+  entryKinds: orNull(texts),
+});
+export const ground = either(
+  shape({ ground: oneOf("unlawful_to_hold", "confidential") }),
+  shape({ ground: oneOf("court_order"), order: text }),
+  shape({ ground: oneOf("lawful_demand"), demandKind: text, demand: text }),
+);
 export const parser =
   <A>(fields: Readonly<Record<string, Check>>) =>
   (input: unknown): Outcome<A, "arguments_malformed"> =>

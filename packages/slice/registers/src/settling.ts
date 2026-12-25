@@ -29,7 +29,8 @@ import {
   writePlaces,
 } from "./files.ts";
 import type { World } from "./history.ts";
-import { type Job, jobOf, jobStep, leaveMoves } from "./moving.ts";
+import { jobStep } from "./jobs.ts";
+import { type Job, jobOf, leaveMoves } from "./moving.ts";
 import { actRefused, bump, isBeingKept, numberAt, positionAt, runIn, type State } from "./state.ts";
 import { DATA, FILE, SETTLED } from "./tables.ts";
 import { accept, byText, coded, isBlank, jsonOf, limitOf, must, refuse, said, sizeOf, there } from "./values.ts";
@@ -83,7 +84,7 @@ export async function filesRun(
   const items = told.slice(0, limit);
   const last = items.at(-1);
   return accept({
-    items: items.map((file) => tellFile(state, file, placesFor(file.data))),
+    items: items.map((file) => tellFile(state, ctx, file, placesFor(file.data))),
     next: told.length > limit && last !== undefined ? positionAt(state, list, last.n) : null,
   });
 }
@@ -95,7 +96,7 @@ const misstated = (field: string, ...facts: readonly ReturnType<typeof said>[]) 
   refuse("file_misstated", { facts: [coded("field", field), ...facts] });
 /** Whether a reason can stand: nothing cuts it later, so it doesn't begin with a web address. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-const isReason = (reason: string): boolean =>
+export const isReason = (reason: string): boolean =>
   !isBlank(reason) && sizeOf(reason) <= REASON_MAX && !beginsWithAddress(reason);
 const isDate = (on: When): boolean => {
   const itself = compare(on, on);
@@ -185,6 +186,12 @@ export async function settleRun(
         file: n,
         n: Number(times?.times ?? 0) + 1,
         said: jsonOf(settled),
+        page:
+          typeof standing === "object" && standing !== null && standing.standing !== "undetermined"
+            ? standing.passage.in === "document"
+              ? standing.passage.document
+              : file.from.document
+            : null,
         reason,
         by_actor: by,
         at,
@@ -244,13 +251,13 @@ export async function settleRun(
   for (let step = 0; step < STEPS; step += 1) if (!(await jobStep(state, ctx, register, part))) break;
   if (jobOf(state, register, part) !== null) await arm(state.given.scheduler);
   const file = there(fileAt(state, n), "the file");
-  return accept(tellFile(state, file, worldOf(state, file.data)));
+  return accept(tellFile(state, ctx, file, worldOf(state, file.data)));
 }
 const orderOf = (world: World): string =>
   jsonOf(
     [...world].sort(([a, x], [b, y]) => (x ?? 0) - (y ?? 0) || a - b).map(([file, place]) => [file, place === null]),
   );
-function seenFile(state: State, ctx: CallContext, asked: string): FileRow | null {
+export function seenFile(state: State, ctx: CallContext, asked: string): FileRow | null {
   const row = state.one(sql`SELECT n FROM ${FILE} WHERE file = ${asked}`);
   const file = row === null ? null : fileAt(state, Number(row.n));
   return file !== null && isTold(state, ctx, file, worldOf(state, file.data)) ? file : null;

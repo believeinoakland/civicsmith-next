@@ -1,7 +1,7 @@
 // The files read of a register: which file this is, what is told of one, where each stands, and which was the better as
 // it came in.
 import { type When } from "@civicsmith/found-civil-time";
-import { arrivalsOf, documentFacts } from "@civicsmith/intake-capture";
+import { documentFacts } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -9,7 +9,7 @@ import type * as C from "../contract.ts";
 import type { World } from "./history.ts";
 import { goesBy, isBetter, placesOf } from "./order.ts";
 import { parsed, runIn, type State, textOrNull } from "./state.ts";
-import { DATA, FILE, KEPT_FILE, LESSER, PASS, PLACED } from "./tables.ts";
+import { DATA, FILE, LESSER, PASS, PLACED } from "./tables.ts";
 import { digestOf, jsonOf } from "./values.ts";
 
 // ---- the data a file holds ----
@@ -253,17 +253,20 @@ export function orderIn(places: World, n: number): C.FileOrder | null {
   if (place === null) return "out_of_order";
   return [...places.values()].some((other) => other !== null && other > place) ? "earlier" : "last";
 }
-/** Why a file came in beside a better one: the reason, or that none was given where one that every member may know was
- *  the better. */
-function whyOf(state: State, file: FileRow): C.WhyLesser {
+/** Why a file came in beside a better one: the reason, or that none was given where a better one is told to this call;
+ *  with no call, to every member. */
+function whyOf(state: State, ctx: CallContext | null, file: FileRow, places: World): C.WhyLesser {
   if (file.why !== null) return file.why;
-  const better = state.one(
-    sql`SELECT 1 AS held FROM ${LESSER} l JOIN ${PLACED} p ON p.file = l.than WHERE l.file = ${file.n} LIMIT 1`,
-  );
-  return better === null ? "none_needed" : "none_given";
+  const better = state.rows(sql`SELECT than FROM ${LESSER} WHERE file = ${file.n}`).map(({ than }) => Number(than));
+  const isKnown = better.some((n) => {
+    if (places.has(n)) return true;
+    const other = ctx === null ? null : fileAt(state, n);
+    return ctx !== null && other !== null && isTold(state, ctx, other, places);
+  });
+  return isKnown ? "none_given" : "none_needed";
 }
-export const tellFile = (state: State, file: FileRow, places: World): C.SourceFile =>
-  toldOf(state, file, { file: file.file, order: orderIn(places, file.n), why: whyOf(state, file) });
+export const tellFile = (state: State, ctx: CallContext | null, file: FileRow, places: World): C.SourceFile =>
+  toldOf(state, file, { file: file.file, order: orderIn(places, file.n), why: whyOf(state, ctx, file, places) });
 export const nameFile = (told: C.SourceFile): C.FileNamed => ({
   file: told.file,
   dated: told.dated,
@@ -283,7 +286,7 @@ export function sourceOf(state: State, file: C.FileToPlace): C.SourceFile {
     sql`SELECT n FROM ${FILE} WHERE part = ${file.data.part} AND same = ${same} ORDER BY n DESC LIMIT 1`,
   );
   const held = row === null ? null : fileAt(state, Number(row.n));
-  if (held !== null) return tellFile(state, held, worldOf(state, held.data));
+  if (held !== null) return tellFile(state, null, held, worldOf(state, held.data));
   const known = {
     part: file.data.part,
     covers: file.data.covers,
@@ -301,9 +304,3 @@ export function sourceOf(state: State, file: C.FileToPlace): C.SourceFile {
     why: file.reason ?? "none_needed",
   });
 }
-
-/** Whether a document is a register's kept file, or one that rows were read from. */
-export const isKeptOrSource = (state: State, document: string): boolean =>
-  state.one(
-    sql`SELECT 1 AS held FROM ${KEPT_FILE} WHERE document = ${document} UNION ALL SELECT 1 AS held FROM ${FILE} WHERE document = ${document} LIMIT 1`,
-  ) !== null || arrivalsOf(state.given.capturing, document as Id<string>).some(({ came }) => came === "register_part");

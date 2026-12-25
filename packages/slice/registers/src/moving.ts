@@ -1,9 +1,9 @@
 // A row moved: the one function that writes how a row stands, with the feed and the source's status; and the jobs that
-// move the rows of a part where files now stand elsewhere, or its key is another.
+// move the rows of a part where files now stand elsewhere, or its key is another (`src/jobs.ts` does their steps).
 import { recordSourceStatus } from "@civicsmith/intake-capture";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, type ExpungeGround, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { amends, isAlike, keyCells, knownBy } from "./cells.ts";
 import { worldOf } from "./files.ts";
@@ -49,7 +49,7 @@ export const rowsKnown = (state: State, data: number, known: readonly string[]):
 // ---- what is known of rows before they are moved ----
 
 /** One reading of a file, as `pass` has it. */
-type Pass = {
+export type Pass = {
   readonly file: number;
   readonly reading: string;
   readonly data: number;
@@ -59,6 +59,7 @@ type Pass = {
   readonly keyed: boolean;
   readonly listed: string;
   readonly upto: string;
+  readonly owed: number;
 };
 export const passesOf = (state: State, data: number): Map<number, Pass[]> =>
   grouped(
@@ -72,11 +73,14 @@ export const passesOf = (state: State, data: number): Map<number, Pass[]> =>
       keyed: Number(row.keyed) === 1,
       listed: String(row.listed),
       upto: String(row.upto),
+      owed: Number(row.owed),
     })),
     ({ file }) => file,
   );
 /** That a file was compared to its end. */
 export const ENDED = "~";
+/** That a file was compared to its end and every row it brought was kept, so that what it hasn't is known. */
+export const hasSaidAll = ({ upto, owed }: Pick<Pass, "upto" | "owed">): boolean => upto === ENDED && owed === 0;
 
 /** What moving some rows rests on, read before the transaction that moves them, since cells are waited for: what each
  *  file says of them, their texts, the readings of their data, and, where some reading that every member may know asked
@@ -103,7 +107,13 @@ export function saysOf(state: State, rows: readonly number[]): Map<number, Say[]
     ({ row }) => row,
   );
 }
-export async function readied(state: State, rows: readonly RowRow[], data: readonly number[]): Promise<Ready> {
+/** `forAll` reads the cells where a reading that not every member may know asked by a filter too. */
+export async function readied(
+  state: State,
+  rows: readonly RowRow[],
+  data: readonly number[],
+  forAll = false,
+): Promise<Ready> {
   const says = saysOf(
     state,
     rows.map(({ n }) => n),
@@ -114,7 +124,7 @@ export async function readied(state: State, rows: readonly RowRow[], data: reado
   );
   const passes = new Map(data.map((one) => [one, passesOf(state, one)]));
   const isFiltered = [...passes.values()].some((all) =>
-    [...all.values()].flat().some(({ open, every }) => open && !every),
+    [...all.values()].flat().some(({ open, every }) => (open || forAll) && !every),
   );
   return { says, texts, passes, cells: isFiltered ? await cellsOf(state, texts.values()) : new Map() };
 }
@@ -175,12 +185,12 @@ export const alikeIn =
     return a === b || (one !== undefined && other !== undefined && isAlike(one, other));
   };
 
-export function writeSay(m: Pick<Moving, "tx" | "ready">, row: number, say: Say): void {
+export function writeSay(m: Pick<Moving, "tx" | "ready" | "at">, row: number, say: Say): void {
   const says = (m.ready.says.get(row) ?? []).filter(({ file }) => file !== say.file);
   m.ready.says.set(row, [...says, say]);
   runIn(
     m.tx,
-    sql`INSERT INTO ${SAY} (row, file, did, text) VALUES (${row}, ${say.file}, ${say.did}, ${say.text}) ON CONFLICT (row, file) DO UPDATE SET did = excluded.did, text = excluded.text`,
+    sql`INSERT INTO ${SAY} (row, file, did, text, at) VALUES (${row}, ${say.file}, ${say.did}, ${say.text}, ${m.at}) ON CONFLICT (row, file) DO UPDATE SET did = excluded.did, text = excluded.text, at = excluded.at`,
   );
 }
 
@@ -276,7 +286,8 @@ function markModified(m: Moving, row: number, world: World, shown: number, isCha
 /** What is left to do to the rows of a part, in the order they are known in. `files`: some files stand elsewhere, so
  *  each row is moved from where they stood (`stood`, whole for each data concerned) to where they stand; `moved` is a
  *  file that covers something else since; `done` the rows moved ahead of their turn. `key`: each row is to be known by
- *  another key, the last place being a row's number. */
+ *  another key, the last place being a row's number. `bar`: documents were expunged, and the rows that stood in each,
+ *  one after another, get their marks (`Barring`). */
 export type Job =
   | {
       readonly job: "files";
@@ -286,11 +297,21 @@ export type Job =
       readonly source: boolean;
       readonly done: readonly string[];
     }
-  | { readonly job: "key"; readonly key: readonly string[] };
-type Standing = { readonly register: string; readonly part: string; readonly job: Job; readonly upto: string };
-export function jobOf(state: State, register: string, part: string): Standing | null {
+  | { readonly job: "key"; readonly key: readonly string[] }
+  | { readonly job: "bar"; readonly of: readonly Barring[] };
+/** A document that was expunged: a kept file, or one that rows were read from; on what ground, by whom and when. */
+export type Barring = {
+  readonly kept: number | null;
+  readonly file: number | null;
+  readonly ground: ExpungeGround;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+export type Standing = { readonly register: string; readonly part: string; readonly job: Job; readonly upto: string };
+/** What is left to do to a part's rows, or of one kind; what was expunged comes first. */
+export function jobOf(state: State, register: string, part: string, kind: Job["job"] | null = null): Standing | null {
   const row = state.one(
-    sql`SELECT job, upto FROM ${JOB} WHERE register = ${register} AND part = ${part} ORDER BY kind LIMIT 1`,
+    sql`SELECT job, upto FROM ${JOB} WHERE register = ${register} AND part = ${part} AND (${kind} IS NULL OR kind = ${kind}) ORDER BY kind LIMIT 1`,
   );
   return row === null ? null : { register, part, job: parsed(row.job), upto: String(row.upto) };
 }
@@ -303,7 +324,7 @@ export const setJob = (tx: Transaction, register: string, part: string, job: Job
 /** Where the files stand that a row goes by: as they stood, where files of its part were moved and its turn hasn't come,
  *  so that each row is moved whole or not at all. */
 export function worldFor(state: State, register: string, part: string): (row: RowRow) => World {
-  const standing = jobOf(state, register, part);
+  const standing = jobOf(state, register, part, "files");
   const now = new Map<number, World>();
   const current = (data: number): World => {
     const held = now.get(data) ?? worldOf(state, data);
@@ -317,19 +338,11 @@ export function worldFor(state: State, register: string, part: string): (row: Ro
     row.known <= upto || job.done.includes(row.row) ? current(row.data) : (stood.get(row.data) ?? current(row.data));
 }
 
-const AT_A_TIME = 500;
-/** Does one part of what is left to do to a part's rows; whether there was any. */
-export async function jobStep(state: State, ctx: CallContext, register: string, part: string): Promise<boolean> {
-  const standing = jobOf(state, register, part);
-  if (standing === null) return false;
-  await (standing.job.job === "key"
-    ? rekeyStep(state, standing, standing.job)
-    : filesStep(state, ctx, standing, standing.job));
-  return true;
-}
+export const AT_A_TIME = 500;
 /** Whether the job stands where it did as its rows were read. */
-const isStill = (state: State, was: Standing): boolean => jsonOf(jobOf(state, was.register, was.part)) === jsonOf(was);
-const endJob = (tx: Transaction, { register, part, job }: Standing): void =>
+export const isStill = (state: State, was: Standing): boolean =>
+  jsonOf(jobOf(state, was.register, was.part, was.job.job)) === jsonOf(was);
+export const endJob = (tx: Transaction, { register, part, job }: Standing): void =>
   void runIn(tx, sql`DELETE FROM ${JOB} WHERE register = ${register} AND part = ${part} AND kind = ${job.job}`);
 /** Leaves the rows of files that stand elsewhere to be moved. Where some are being moved already, all go on from where
  *  the files stood before either: what was written of a row on the way says the same when it is met again. */
@@ -340,7 +353,7 @@ export function leaveMoves(
   part: string,
   job: Extract<Job, { job: "files" }>,
 ): void {
-  const standing = jobOf(state, register, part)?.job;
+  const standing = jobOf(state, register, part, "files")?.job;
   if (standing?.job !== "files") return setJob(tx, register, part, job, "");
   const stood = new Map([...job.stood, ...standing.stood].map((one) => [one[0], one]));
   const changed = [...new Set([...standing.changed, ...job.changed])];
@@ -353,7 +366,12 @@ export function leaveMoves(
   );
 }
 
-async function filesStep(state: State, ctx: CallContext, standing: Standing, job: Extract<Job, { job: "files" }>) {
+export async function filesStep(
+  state: State,
+  ctx: CallContext,
+  standing: Standing,
+  job: Extract<Job, { job: "files" }>,
+) {
   const { register, part, upto } = standing;
   const data = job.stood.map(([one]) => one);
   const next = state
@@ -464,7 +482,7 @@ export function newRow(
 /** Rows known by another key from now on: each by its cells as it is shown, and one whose cells don't tell the key is
  *  looked for no more. */
 // canon:nnapet — The store is accretive
-async function rekeyStep(state: State, standing: Standing, job: Extract<Job, { job: "key" }>): Promise<void> {
+export async function rekeyStep(state: State, standing: Standing, job: Extract<Job, { job: "key" }>): Promise<void> {
   const { register, part } = standing;
   const rows = state
     .rows(

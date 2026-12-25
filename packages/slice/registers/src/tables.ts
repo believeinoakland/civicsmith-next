@@ -40,13 +40,14 @@ export const FILE = table("file", (t) => [
   sql`CREATE INDEX ${t}_by_data ON ${t} (data)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
 ]);
-/** What members said of a file, each time whole, the last of them standing. */
+/** What members said of a file, each time whole, the last of them standing. `page` is the document that the words quoted
+ *  in it stand in, with which it goes. */
 export const SETTLED = table(
   "settled",
   (t) => [
-    sql`CREATE TABLE ${t} (write_order INTEGER PRIMARY KEY, file INTEGER NOT NULL, n INTEGER NOT NULL, said TEXT NOT NULL, reason TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, UNIQUE (file, n))`,
+    sql`CREATE TABLE ${t} (write_order INTEGER PRIMARY KEY, file INTEGER NOT NULL, n INTEGER NOT NULL, said TEXT NOT NULL, page TEXT, reason TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, UNIQUE (file, n))`,
   ],
-  { mode: "append-only", key: ["file", "n"] },
+  { mode: "append-only", key: ["file", "n"], bundleColumn: "page" },
 );
 /** The files by which something goes, each with its place among those of its data, `NULL` out of order. One that isn't
  *  here only a hidden project's reading found as it was, so it leaves for administrators alone. */
@@ -63,12 +64,12 @@ export const LESSER = table(
   forAdministrators,
 );
 /** Each reading of a file: for an import every member could see (`open`) or not; how far it speaks; whether it asked for
- *  every row there is, and the register had a key; when the rows it was to look for were listed; and up to which row
- *  (`RowKnown`) it was compared, `~` once to its end. */
+ *  every row there is, and the register had a key; when the rows it was to look for were listed; up to which row
+ *  (`RowKnown`) it was compared, `~` once to its end; and how many of its rows are `owed`, compared and not kept yet. */
 export const PASS = table(
   "pass",
   (t) => [
-    sql`CREATE TABLE ${t} (file INTEGER NOT NULL, reading TEXT NOT NULL, data INTEGER NOT NULL, open INTEGER NOT NULL, speaks TEXT NOT NULL, every INTEGER NOT NULL, keyed INTEGER NOT NULL, listed TEXT NOT NULL, upto TEXT NOT NULL, PRIMARY KEY (file, reading))`,
+    sql`CREATE TABLE ${t} (file INTEGER NOT NULL, reading TEXT NOT NULL, data INTEGER NOT NULL, open INTEGER NOT NULL, speaks TEXT NOT NULL, every INTEGER NOT NULL, keyed INTEGER NOT NULL, listed TEXT NOT NULL, upto TEXT NOT NULL, owed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (file, reading))`,
     sql`CREATE INDEX ${t}_by_reading ON ${t} (reading)`,
   ],
   forAdministrators,
@@ -92,9 +93,9 @@ export const TEXT = table("text", (t) => [
   sql`CREATE INDEX ${t}_by_entry ON ${t} (entry)`,
 ]);
 /** What a file says of a row, where that differs from the file before it in order, or where no reading that every member
- *  may know tells it. */
+ *  may know tells it; and when that was written. A `text` that went with its document is `NULL`. */
 export const SAY = table("say", (t) => [
-  sql`CREATE TABLE ${t} (row INTEGER NOT NULL, file INTEGER NOT NULL, did TEXT NOT NULL, text INTEGER, PRIMARY KEY (row, file)) WITHOUT ROWID`,
+  sql`CREATE TABLE ${t} (row INTEGER NOT NULL, file INTEGER NOT NULL, did TEXT NOT NULL, text INTEGER, at TEXT NOT NULL, PRIMARY KEY (row, file)) WITHOUT ROWID`,
   sql`CREATE INDEX ${t}_by_file ON ${t} (file)`,
   sql`CREATE INDEX ${t}_by_text ON ${t} (text)`,
 ]);
@@ -124,10 +125,12 @@ export const MOVED = table("moved", (t) => [
 // ---- the kept files ----
 
 /** Every file kept, once it was filed: by which reading, and which of its files it is; the file its rows were read from;
- *  its document; where it stands; its columns; and what it brought. `searched` names its index among the derived
- *  files. A file of which every row was removed before it was filed has no document. */
+ *  its document; where it stands; its columns, and the headings left out as it arrived; how many lines it has, its
+ *  headings and the lines of rows removed since among them; and what it brought. `searched` names its index among the
+ *  derived files. `redacted` is the ground its document went on where a member's own copy stands in its place, until
+ *  that is read for the rows it still has. A file of which every row was removed before it was filed has no document. */
 export const KEPT_FILE = table("kept_file", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL, file_no INTEGER NOT NULL, register TEXT NOT NULL, part TEXT NOT NULL, file INTEGER, document TEXT UNIQUE, stands TEXT NOT NULL, columns TEXT NOT NULL, sha256 TEXT, searched TEXT, added INTEGER NOT NULL, changed INTEGER NOT NULL, behind INTEGER NOT NULL, passed_over INTEGER NOT NULL, at TEXT NOT NULL, UNIQUE (reading, file_no))`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL, file_no INTEGER NOT NULL, register TEXT NOT NULL, part TEXT NOT NULL, file INTEGER, document TEXT UNIQUE, stands TEXT NOT NULL, columns TEXT NOT NULL, left_out TEXT NOT NULL, lines INTEGER NOT NULL, redacted TEXT, sha256 TEXT, searched TEXT, added INTEGER NOT NULL, changed INTEGER NOT NULL, behind INTEGER NOT NULL, passed_over INTEGER NOT NULL, at TEXT NOT NULL, UNIQUE (reading, file_no))`,
   sql`CREATE INDEX ${t}_by_register ON ${t} (register)`,
 ]);
 /** A file still being kept: what is to be filed, and under which digest its bytes are put by. */
@@ -163,11 +166,14 @@ export const BAR = table(
   (t) => [sql`CREATE TABLE ${t} (bar TEXT PRIMARY KEY, register TEXT NOT NULL)`],
   forAdministrators,
 );
-/** What is left of a row removed: the ground, by whom and when; `ended` is `NULL` while a file still has to give way. */
+/** What is left of a row removed: the ground, by whom and when; the places it stood at, each a kept file and a line, and
+ *  the files it was read from; `ended`, `NULL` while a file still has to give way; and how far the count of removals had
+ *  come (`fed`), by which `UNDER_HOLD` goes on in a copy put back, and which tells of no hold since every step of every
+ *  removal counts. `into_row` is the row that the id named, where it named another. */
 export const REMOVED = table(
   "removed",
   (t) => [
-    sql`CREATE TABLE ${t} (row TEXT PRIMARY KEY, register TEXT NOT NULL, ground TEXT NOT NULL, reason TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, ended TEXT)`,
+    sql`CREATE TABLE ${t} (row TEXT PRIMARY KEY, register TEXT NOT NULL, ground TEXT NOT NULL, reason TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, ended TEXT, places TEXT NOT NULL, files TEXT NOT NULL, fed INTEGER NOT NULL, into_row TEXT)`,
   ],
   forAdministrators,
 );
@@ -175,7 +181,7 @@ export const REMOVED = table(
 export const UNDER_HOLD = table(
   "under_hold",
   (t) => [
-    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, row TEXT NOT NULL, over TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, row TEXT NOT NULL, over TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
   ],
   never,
 );
@@ -190,8 +196,8 @@ export const HELD = table("held", (t) => [
 export const PROVED = table("proved", (t) => [
   sql`CREATE TABLE ${t} (register TEXT NOT NULL, part TEXT NOT NULL, reading TEXT NOT NULL, bytes INTEGER NOT NULL, rows INTEGER NOT NULL, at TEXT NOT NULL, changed INTEGER NOT NULL, PRIMARY KEY (register, part, reading))`,
 ]);
-/** Rows of a part that are being moved, in parts: to where files now stand, or to be known by another key (`Job` of
- *  `moving.ts`), one of each kind at most. `upto` is the last row that was moved. */
+/** Rows of a part that are being moved, in parts: to where files now stand, to be known by another key, or to be marked
+ *  since a document they stood in was expunged (`Job` of `moving.ts`), one of each kind at most. `upto` is the last row that was moved. */
 export const JOB = table("job", (t) => [
   sql`CREATE TABLE ${t} (register TEXT NOT NULL, part TEXT NOT NULL, kind TEXT NOT NULL, job TEXT NOT NULL, upto TEXT NOT NULL, PRIMARY KEY (register, part, kind))`,
 ]);

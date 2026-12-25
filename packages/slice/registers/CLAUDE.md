@@ -29,7 +29,7 @@ Rules a change must keep:
 
 1. The tables at `RowStanding` are the one place that says what a file does to a row, and the one at `KeptState` what moves a kept file. A row is moved by one function, a kept file by one.
 2. A file's place goes by its own date and never by when it was read (`FileOrder`). No file is refused for its age, and one that is earlier or out of order moves no standing, no line of `rowsMovedAfter`, no source status and no flag.
-3. What a hidden project's reading alone found as it was is told to nobody, and nothing goes by it.
+3. What a hidden project's reading alone found as it was is told only to a call that sees that reading, and nothing goes by it.
 4. An import is known only by what `registerImportsSeen` answers. Its filter, its project and its member are told by nothing here but `Searched.by`.
 
 ## How it is built
@@ -39,16 +39,19 @@ Rules a change must keep:
 - `src/order.ts`: the place of a file (`placesOf`), and which of two is the better. `src/history.ts`: `STANDS` and `TOLD`, the tables of a row, and its versions by what files said of it. Both pure.
 - `src/cells.ts`, `src/filter.ts`: a row cut down, compared and read; a filter's one form, and whether a row meets it. Both pure.
 - `src/files.ts`: which file this is, and what is told of it. `src/settling.ts`: the files listed, and what a member says of one.
-- `src/moving.ts`: `restate`, the one function that moves a row; and the jobs that move the rows of a part in parts.
+- `src/moving.ts`: `restate`, the one function that moves a row; and the jobs that move the rows of a part in parts, whose steps `src/jobs.ts` does.
 - `src/comparing.ts`: which row is which, and a stretch marked. `src/keeping.ts`: rows kept as a file. `src/filing.ts`: bytes among the derived files.
 - `src/texts.ts`: a row's cells read from its file. `src/searched.ts`: a file's index, the bounds of its blocks. `src/rows.ts`: rows as they are answered.
-- `src/held.ts`: what is held of a register as a whole, and the slot. `src/consumer.ts`: `register-rows`. `src/start.ts`, `src/declare.ts`, `src/readings.ts`: as they are named.
+- `src/asked.ts`: the row an id names. `src/reading.ts`: a row with its versions, and rows by their ids. `src/search.ts`: the search. `src/between.ts`: what a file says of a row to a call, and two files side by side.
+- `src/evidence.ts`: citing, the extract, a match, and what other packages ask of a kept file. `src/feeds.ts`: both feeds.
+- `src/barring.ts`: `loseTexts`, the one function by which rows lose cells, and every mark. `src/removing.ts`: `removeRow`. `src/copies.ts`: a kept file that gives way to a copy. `src/forgetting.ts`: a document expunged.
+- `src/held.ts`: what is held of a register as a whole, and the slot. `src/consumer.ts`: `register-rows`. `src/start.ts`, `src/declare.ts`, `src/readings.ts`: as they are named; the last has what is done once a copy is put back too.
 
 What a file says of a row is written only where it differs from the file before it in order. Whoever takes a file out, puts one in or moves one first writes what it and the next to speak had said by nothing being written: `restate` does so, and nobody else writes `say` but for a row that comes in.
 
 A row's cells are read from the derived copy of its kept file, by the bytes `text` gives, and only while file safety has the captured document released and the index is ready.
 
-Not written yet: the search, `readRow`, two files side by side, a row as evidence, its removal, the forgetter, what rests on a document, and what is done once a copy is put back. Each is bound to `later` of `src/later.ts`, which throws once it is called.
+A line of a kept file is a row only while something is said of it (`say`): the cells of a row whose removal was begun are read by nobody, though its last files still have to give way. Whoever takes cells away calls `loseTexts`, then `dropTexts` for those that stand nowhere any more.
 
 ## Dependencies
 

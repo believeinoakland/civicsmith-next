@@ -5,12 +5,13 @@ import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { hasFile, putFile, readFile, sql } from "@civicsmith/kernel-store";
 import { readCell } from "./cells.ts";
+import { readCopy } from "./copies.ts";
 import { putStream } from "./filing.ts";
 import { byAmount } from "./filter.ts";
 import { moveKept, runIn, type State } from "./state.ts";
 import { KEPT_FILE, TEXT } from "./tables.ts";
 import { cellsIn, type KeptRow } from "./texts.ts";
-import { accept, byText, jsonOf, must, textIn, utf8, wholeDigest } from "./values.ts";
+import { accept, byText, jsonOf, textIn, utf8, wholeDigest } from "./values.ts";
 
 /** The least and the most of what one kind of column reads as in a block, `null` where none reads; and whether a cell of
  *  one can't be read. */
@@ -34,28 +35,39 @@ function widened({ within, unread }: Bounds, value: string | null, order: (a: st
   return { within: [order(value, least) < 0 ? value : least, order(value, most) > 0 ? value : most], unread };
 }
 
-/** Takes one released file into its index; whether that was done. Its bytes are put among the derived files where they
- *  aren't, as after a team's copy was put back. */
+class NotGiven extends Error {}
+/** Whether a kept file's bytes stand among the derived files; they are put there where they don't, as after a team's
+ *  copy was put back, which only a file that is released can be. */
+export async function isPutBy(state: State, ctx: CallContext, { document, sha256 }: KeptRow): Promise<boolean> {
+  const { derived, safety } = state.given;
+  if (document === null || sha256 === null) return false;
+  if ((await hasFile(derived, sha256 as Sha256Hex)) === true) return true;
+  const captured = async function* (): AsyncIterable<Uint8Array> {
+    for (let [offset, size] = [0, 1]; offset < size; offset += RANGE) {
+      const read = await readForUse(safety, ctx, document as never, null, { offset, length: RANGE });
+      if (!read.ok) throw new NotGiven(read.code);
+      size = read.value.size;
+      yield read.value.bytes;
+    }
+  };
+  try {
+    return (await putStream(derived, sha256 as Sha256Hex, captured())).ok;
+  } catch (fault) {
+    if (fault instanceof NotGiven) return false;
+    throw fault;
+  }
+}
+
+/** Takes one released file into its index; whether that was done. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export async function takeIn(state: State, ctx: CallContext, kept: KeptRow): Promise<boolean> {
-  const { derived, safety } = state.given;
+  const { derived } = state.given;
   const { document, columns } = kept;
   const sha = kept.sha256 as Sha256Hex;
   if (document === null) return false;
   state.transact(null, (tx) => accept(moveKept(tx, kept.n, "released")));
-  if ((await hasFile(derived, sha)) !== true) {
-    const captured = async function* (): AsyncIterable<Uint8Array> {
-      for (let [offset, size] = [0, 1]; offset < size; offset += RANGE) {
-        const read = must(
-          await readForUse(safety, ctx, document as never, null, { offset, length: RANGE }),
-          "a kept file",
-        );
-        size = read.size;
-        yield read.bytes;
-      }
-    };
-    if (!(await putStream(derived, sha, captured())).ok) return false;
-  }
+  if (!(await isPutBy(state, ctx, kept))) return false;
+  if (kept.redacted !== null) await readCopy(state, ctx, kept, kept.redacted);
   const blocks: Block[] = [];
   for (let line = 0; ; ) {
     const lines = state.rows(

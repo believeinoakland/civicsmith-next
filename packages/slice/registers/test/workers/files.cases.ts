@@ -9,10 +9,9 @@ import {
   registerRead,
 } from "@civicsmith/slice-register-list";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { HOUR, SCHEDULER, value, type World } from "@civicsmith/world";
+import { HOUR, SCHEDULER, value } from "@civicsmith/world";
 import {
   type FileSettled,
-  filesOfRegister,
   filterFor,
   forgetNamedWords,
   keepRows,
@@ -23,14 +22,12 @@ import {
   REGISTERS_PACKAGE,
   type ReadingId,
   type RegisterRead,
-  type RegisterRow,
   rowsMeeting,
-  rowsOfReading,
-  type SourceFile,
   setAgainstHeld,
   settleFile,
   sourceFileOf,
 } from "../../contract.ts";
+import { ADA, BEN, CID, countsOf, csv, did, filesOf, NONE, rowNamed, told, written } from "./support.ts";
 import {
   arrive,
   brought,
@@ -52,30 +49,6 @@ import {
   world,
 } from "./world.ts";
 
-const HEAD = "Contributor,Amount,Filing ID\n";
-const csv = (...rows: readonly string[]): string => `${HEAD}${rows.map((row) => `${row}\n`).join("")}`;
-const ADA = "Ada Lane,100.00,F-1";
-const BEN = "Ben Stone,50.00,F-2";
-const CID = "Cid Moor,75.00,F-3";
-
-const filesOf = async (w: World, read: RegisterRead, who = "bo"): Promise<readonly SourceFile[]> =>
-  (await w.done(who, filesOfRegister, { register: read.register, part: null, after: null, limit: 50 })).items;
-type Which = "added" | "changed" | "behind" | "gone" | "not_found";
-const did = async (w: World, { reading }: Reading, which: Which) =>
-  value(await rowsOfReading(registersOf(w), await w.as("bo"), reading, which, null, 50)).items;
-const written = (row: RegisterRow["latest"] | null, at = 1): string | null | undefined => row?.cells[at]?.written;
-const rowNamed = async (w: World, first: Reading, name: string): Promise<RegisterRow> => {
-  const found = (await did(w, first, "added")).find(({ row }) => written(row.latest, 0) === name);
-  return found?.row ?? assert.fail(`no row of ${name}`);
-};
-const countsOf = ({ compared }: Reading) => compared.rows;
-const NONE = { added: 0, changed: 0, gone: 0, notFound: 0, held: 0, behind: 0, passedOver: 0 };
-/** What the feed tells, by the line its table holds, since its reader is the second writer's. */
-const told = (w: World): readonly string[] =>
-  w.state.storage.sql
-    .exec("SELECT did FROM corpus__slice_registers__moved ORDER BY position")
-    .toArray()
-    .map(({ did }) => String(did));
 export const Cases = casesObject({
   // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
   "a later file changes, adds and ends rows, and each is told once": async (state, env) => {
@@ -459,8 +432,8 @@ export const Cases = casesObject({
     const limit = { limit: "soliciting", law: "Campaign bylaw, section 9", words: "Not for soliciting." };
     profilesOf(w).limits = [{ ...limit, hosts: [], headings: [] }];
     listed({ columns, keyed: ["Filing ID"], limit: "soliciting" });
-    partStands(registersOf(w), keyed, PART, null);
-    partStands(registersOf(w), keyed, PART, null);
+    await w.settle();
+    await w.settle();
     assert.deepEqual(told(w), ["changed", "not_read", "changed", "use_limit_changed"]);
   },
 

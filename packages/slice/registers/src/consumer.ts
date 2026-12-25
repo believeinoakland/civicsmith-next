@@ -3,11 +3,13 @@
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
+import { isUnnamed, nameCopies } from "./copies.ts";
+import { hasNews, noteDescribed } from "./held.ts";
+import { jobStep, partsLeft } from "./jobs.ts";
 import { endKeeping, letGo } from "./keeping.ts";
-import { jobStep } from "./moving.ts";
 import { takeIn } from "./searched.ts";
 import type { State } from "./state.ts";
-import { JOB, KEPT_FILE, LET_GO, MEANT } from "./tables.ts";
+import { KEPT_FILE, LET_GO, MEANT } from "./tables.ts";
 import { type KeptRow, keptOfRow } from "./texts.ts";
 import { must } from "./values.ts";
 
@@ -15,7 +17,6 @@ import { must } from "./values.ts";
 const LEFT_ALONE = 20 * 60_000;
 const STEPS = 20;
 
-const jobs = (state: State) => state.rows(sql`SELECT DISTINCT register, part FROM ${JOB} LIMIT ${STEPS}`);
 /** The released files that have no index yet. One that is held or still judged asks for no turn: file safety's own run,
  *  which judges it, comes before this one in the same firing. */
 const released = (state: State): readonly KeptRow[] =>
@@ -29,8 +30,16 @@ const leftAt = (state: State): string | null => {
   const row = state.one(sql`SELECT min(at) AS at FROM ${MEANT}`);
   return row === null || row.at === null ? null : new Date(Date.parse(String(row.at)) + LEFT_ALONE).toISOString();
 };
+/** Registers of which something is said otherwise than was last told: nobody tells when the profiles change. */
+const described = (state: State): readonly string[] =>
+  state
+    .rows(sql`SELECT DISTINCT register FROM ${KEPT_FILE} WHERE stands <> 'gone'`)
+    .map(({ register }) => String(register))
+    .filter((register) => hasNews(state, register));
 const isOwed = (state: State): boolean =>
-  jobs(state).length > 0 ||
+  partsLeft(state, 1).length > 0 ||
+  described(state).length > 0 ||
+  isUnnamed(state) ||
   state.one(sql`SELECT 1 AS held FROM ${LET_GO} LIMIT 1`) !== null ||
   released(state).length > 0;
 
@@ -45,14 +54,16 @@ export const rowsConsumer = (state: State): ConsumerSpec => ({
   holdsItself: false,
   async run(ctx, began) {
     let hasEnded = false;
-    for (const { register, part } of jobs(state))
+    for (const register of described(state)) noteDescribed(state, register);
+    for (const { register, part } of partsLeft(state, STEPS))
       for (let step = 0; step < STEPS; step += 1) {
-        if (!(await jobStep(state, ctx, String(register), String(part)))) break;
+        if (!(await jobStep(state, ctx, register, part))) break;
         hasEnded = true;
       }
     const left = new Date(Date.parse(began) - LEFT_ALONE).toISOString();
     for (const row of state.rows(sql`SELECT reading, file_no FROM ${MEANT} WHERE at <= ${left} ORDER BY at LIMIT 1`))
       hasEnded = (await endKeeping(state, ctx, String(row.reading), Number(row.file_no))) || hasEnded;
+    if (isUnnamed(state)) nameCopies(state, ctx);
     const [file] = released(state);
     if (file !== undefined) hasEnded = (await takeIn(state, ctx, file)) || hasEnded;
     return { endedRows: (await letGo(state, STEPS)) || hasEnded };

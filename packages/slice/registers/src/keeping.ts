@@ -35,7 +35,7 @@ import { putStream, streamOf } from "./filing.ts";
 import { asksNothing, meets } from "./filter.ts";
 import type { World } from "./history.ts";
 import {
-  ENDED,
+  hasSaidAll,
   jobOf,
   type Moving,
   newRow,
@@ -47,7 +47,7 @@ import {
   writeSay,
 } from "./moving.ts";
 import { barKey, barsOf, bump, isBeingKept, markOf, noteChanged, parsed, rowsIn, runIn, State } from "./state.ts";
-import { AREA, BAR, DESCRIBED, KEPT_FILE, LET_GO, MEANT, PUT_BY, ROW, TEXT } from "./tables.ts";
+import { AREA, BAR, DESCRIBED, KEPT_FILE, LET_GO, MEANT, PASS, PUT_BY, ROW, TEXT } from "./tables.ts";
 import { accept, jsonOf, must, refuse, there, utf8 } from "./values.ts";
 
 type Refused =
@@ -226,8 +226,9 @@ async function mean(
         const none: C.RowsKeptNow = { document: null, added: 0, changed: 0, behind: 0, passedOver: put.barred.size };
         runIn(
           tx,
-          sql`INSERT INTO ${KEPT_FILE} (reading, file_no, register, part, file, stands, columns, added, changed, behind, passed_over, at) VALUES (${reading}, ${file}, ${register}, ${part}, ${n}, 'gone', ${jsonOf(columns)}, 0, 0, 0, ${put.barred.size}, ${at})`,
+          sql`INSERT INTO ${KEPT_FILE} (reading, file_no, register, part, file, stands, columns, left_out, lines, added, changed, behind, passed_over, at) VALUES (${reading}, ${file}, ${register}, ${part}, ${n}, 'gone', ${jsonOf(columns)}, '[]', 0, 0, 0, 0, ${put.barred.size}, ${at})`,
         );
+        noteKept(tx, reading, n, put.barred.size);
         also(tx, none);
         return accept({ kept: none });
       }
@@ -335,7 +336,7 @@ function behindOf(state: State, register: string, source: C.FileToPlace) {
   const passes = passesOf(state, data);
   const speaking = later.flatMap(([file]) =>
     (passes.get(file) ?? [])
-      .filter(({ open, upto }) => open && upto === ENDED)
+      .filter((pass) => pass.open && hasSaidAll(pass))
       .map((pass) => ({
         ...pass,
         filter: state.askedOf(pass.reading, fileAt(state, file)?.sha256 ?? "")?.filter ?? null,
@@ -370,7 +371,7 @@ async function* linesOf(
   yield utf8(text + "\n".repeat(blank));
 }
 /** Bytes that nobody holds: the file's own, with as many blank lines after them as that takes. */
-async function apart(state: State, hash: ReturnType<typeof startSha256>, held: readonly string[]) {
+export async function apart(state: State, hash: ReturnType<typeof startSha256>, held: readonly string[]) {
   const line = utf8("\n");
   for (let blank = 0; ; blank += 1) {
     const sha256 = startSha256(hash.snapshot()).digest();
@@ -408,6 +409,10 @@ const nameOf = ({ read, reading, file, source }: C.RowsKeep): string =>
   read.listed === "member"
     ? `${read.register}-${reading}-${file}.csv`
     : `${read.register}-${source.data.part}-${file}.csv`;
+
+/** Takes from what a reading has still to keep of a file what was kept, or passed over, now. */
+const noteKept = (tx: Transaction, reading: string, file: number, rows: number): void =>
+  void runIn(tx, sql`UPDATE ${PASS} SET owed = max(0, owed - ${rows}) WHERE file = ${file} AND reading = ${reading}`);
 
 // ---- 2. filed ----
 
@@ -453,7 +458,7 @@ async function fileIt(state: State, ctx: CallContext, begun: Meant, also: Also, 
   throw new TypeError("registers: a kept file could not be told apart");
 }
 /** Lets what was put by go. */
-function drop(state: State, { reading, fileNo, register, part, sha256 }: Meant): void {
+export function drop(state: State, { reading, fileNo, register, part, sha256 }: Meant): void {
   state.transact(null, (tx) => {
     runIn(tx, sql`DELETE FROM ${PUT_BY} WHERE reading = ${reading} AND file_no = ${fileNo}`);
     runIn(tx, sql`DELETE FROM ${MEANT} WHERE reading = ${reading} AND file_no = ${fileNo}`);
@@ -506,7 +511,7 @@ async function hold(state: State, ctx: CallContext, meant: Meant, document: Info
       judgeLesserOnce(state, tx, file, before, after);
       const [made] = runIn(
         tx,
-        sql`INSERT INTO ${KEPT_FILE} (reading, file_no, register, part, file, document, stands, columns, sha256, added, changed, behind, passed_over, at) VALUES (${reading}, ${fileNo}, ${register}, ${part}, ${file}, ${document}, 'waits', ${jsonOf(meant.columns)}, ${meant.sha256}, 0, 0, 0, ${meant.passedOver}, ${at}) RETURNING n`,
+        sql`INSERT INTO ${KEPT_FILE} (reading, file_no, register, part, file, document, stands, columns, left_out, lines, sha256, added, changed, behind, passed_over, at) VALUES (${reading}, ${fileNo}, ${register}, ${part}, ${file}, ${document}, 'waits', ${jsonOf(meant.columns)}, ${jsonOf(meant.observed.dropped)}, 1, ${meant.sha256}, 0, 0, 0, ${meant.passedOver}, ${at}) RETURNING n`,
       );
       const kept = Number(made?.n);
       const described = describedAs(state, tx, register);
@@ -535,8 +540,9 @@ async function hold(state: State, ctx: CallContext, meant: Meant, document: Info
       }
       runIn(
         tx,
-        sql`UPDATE ${KEPT_FILE} SET added = ${counts.added}, changed = ${counts.changed}, behind = ${counts.behind} WHERE n = ${kept}`,
+        sql`UPDATE ${KEPT_FILE} SET added = ${counts.added}, changed = ${counts.changed}, behind = ${counts.behind}, lines = (SELECT max(line) FROM ${TEXT} WHERE kept = ${kept}) WHERE n = ${kept}`,
       );
+      noteKept(tx, reading, file, counts.added + counts.changed + counts.behind + meant.passedOver);
       runIn(tx, sql`DELETE FROM ${PUT_BY} WHERE reading = ${reading} AND file_no = ${fileNo}`);
       runIn(tx, sql`DELETE FROM ${MEANT} WHERE reading = ${reading} AND file_no = ${fileNo}`);
       noteChanged(tx, register, at);
