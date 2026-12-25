@@ -82,7 +82,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
+import { bindWorkPackage, createWork } from "@civicsmith/kernel-work";
 import {
   type CitedPassage,
   createEntity,
@@ -106,22 +106,26 @@ import {
 import {
   type DetailPart,
   declareNorm,
+  forcesOf,
   holdPortion,
   type KindRegistration,
+  knownThroughOf,
   type LayerHold,
   type LayerRegistration,
   type NamedDetail,
   NORM_BUNDLE,
   NORMS_PACKAGE,
-  NORMS_WORK_KIND,
   type Norm,
+  type NormId,
   type Norms,
   type NormsStart,
   namedDetail,
   openNorms,
+  portionsOf,
   registerLayer,
   releaseNorm,
   startNorms,
+  withNewerCaptures,
 } from "../../contract.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
@@ -510,7 +514,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ops: value(bindOpsPackage(ops, NORMS_PACKAGE)),
     record: value(bindRecordPackage(kernel, stores.meaning, NORMS_PACKAGE, [NORM_BUNDLE])),
     dimension: value(bindDimensionPackage(dimensions, NORMS_PACKAGE)),
-    work: value(bindWorkPackage(work, NORMS_PACKAGE.name, [NORMS_WORK_KIND as never])),
     provenance,
     entities,
     time,
@@ -857,6 +860,18 @@ export async function released(
   return n;
 }
 
+/** A norm as the viewer reads it, by each read the core has of one: with whether a newer capture is held, its portions,
+ *  its provisions' forces and the days it was recorded as known in force. */
+export async function readOf(w: World, norm: string, ctx: CallContext = w.ctx.ann) {
+  const id = norm as NormId;
+  return {
+    norm: value(await withNewerCaptures(w.norms, ctx, id)),
+    portions: value(portionsOf(w.norms, ctx, id)),
+    forces: value(forcesOf(w.norms, ctx, id)),
+    knownThrough: value(knownThroughOf(w.norms, ctx, id)),
+  };
+}
+
 /** Holds a portion of the norm at the path, its passage the norm's first text passage. */
 export async function portion(w: World, n: Norm, path: string): Promise<void> {
   const text = n.held.state === "text" ? n.held.text : [];
@@ -892,9 +907,3 @@ export async function stated(w: World, id: string, status: string, date: string 
   } as never);
   return value(held).written;
 }
-
-/** A request id in the form `kernel/work` makes. */
-export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as WorkRequestId;
-
-/** A proposal's id in the form work makes, under which nothing is held. */
-export const UNHELD_PROPOSAL = `proposal-${"0".repeat(32)}`;

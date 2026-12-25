@@ -5,14 +5,21 @@
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { instrumentKey } from "@civicsmith/found-passages";
 import { canonicalJson, type Id, type JsonValue, type Outcome, writeDocument } from "@civicsmith/kernel-grammar";
-import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { heldAndVisible, type Promoted, promote, readBundle } from "@civicsmith/kernel-record";
 import { append, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type AsJson, type CitedPassage, type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import {
+  type AsJson,
+  type CitedPassage,
+  type EntityId,
+  type EntityKind,
+  entityOf,
+} from "@civicsmith/substrate-entities";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { acted, holdUndetermined } from "./cited.ts";
+import { acted, holdUndetermined, marked } from "./cited.ts";
 import { COPY_KINDS, HELD_STATE, NORM_TYPE, PACKAGE_NAME, PASSAGES_MAX, parseDeclareNorm } from "./declare.ts";
+import { tell } from "./feed.ts";
 import { answered, holdNames, namedEvents, namedPassages } from "./named.ts";
 import { normFrom } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -32,12 +39,10 @@ import {
 } from "./shapes.ts";
 import { isMember, type NormsState, runIn } from "./state.ts";
 import { NORM } from "./tables.ts";
-import { type ProposalDecided, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
-/** The entity kinds that issue, adopt or are bound by a norm: those that act. */
-export const BODY_KINDS: readonly string[] = Object.freeze([
+export const BODY_KINDS: readonly EntityKind[] = Object.freeze([
   "source",
   "institution",
   "office",
@@ -504,14 +509,14 @@ const documentsNamed = (d: Declaration): Id<string>[] => {
 // canon:mbtpr6 — A norm is held as content in the record, with its own words, citation, kind, issuer, origin and period
 // canon:395eea — When the text is found, a norm holding it supersedes the cited or not-found entry
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export function writeNorm(
+export function writeNorm<K extends string>(
   state: NormsState,
   ctx: CallContext,
   d: Declaration,
   undetermined: C.PlaceUndetermined,
-  taking: Taking | null,
-): Outcome<C.Norm, C.SupersessionRefused | C.RestrictionRefused> {
-  const proposal = taking?.id ?? null;
+  taking: C.NormTaking<K> | null,
+): Outcome<C.Norm, C.SupersessionRefused | C.RestrictionRefused | K> {
+  const proposal = taking?.proposal ?? null;
   const issuerName =
     "entity" in d.issuer
       ? (entityOf(state.given.entities, ctx, d.issuer.entity) as { ok: true; value: { label: string } }).value.label
@@ -525,7 +530,7 @@ export function writeNorm(
           return view.ok ? view.value.version : null;
         })
       : [];
-  const written = state.transact(ctx, (tx: Transaction) => {
+  const written = state.transact<string, C.SupersessionRefused | C.RestrictionRefused | K>(ctx, (tx: Transaction) => {
     if (d.supersedes !== null && runIn(tx, sql`SELECT id FROM ${NORM} WHERE supersedes = ${d.supersedes}`).length > 0)
       return refuse("supersession_refused");
     const at = state.now();
@@ -588,6 +593,7 @@ export function writeNorm(
       declared_at: at,
       reason: d.reason,
       proposal,
+      proposal_project: taking?.project ?? null,
       inquiry: d.inquiry,
       restricted: d.restrictedTo === null ? 0 : 1,
       detail: canonical(d.detail),
@@ -596,8 +602,9 @@ export function writeNorm(
     if (!appended.ok) throw new TypeError(`norms: a norm's row was refused (${appended.code})`);
     holdNames(tx, promoted.bundle, d.names);
     holdUndetermined(tx, promoted.bundle, undetermined);
-    takeUp(state, tx, ctx, taking, promoted.bundle);
-    return accept(promoted.bundle as string);
+    tell(tx, at, { norm: promoted.bundle, did: "declared" });
+    if (d.supersedes !== null) tell(tx, at, { norm: d.supersedes, did: "superseded" });
+    return marked(tx, taking, promoted.bundle as C.NormId, promoted.bundle as string);
   });
   if (!written.ok) return written;
   const row = state.normRow(ctx, written.value);
@@ -612,13 +619,13 @@ export function writeNorm(
 // canon:hb7cmy — A passage found by search becomes a norm's text only by the declaring member's act
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 // canon:mfmh17 — Declaring a norm, and entering one cited or not found
-export async function declareNormRun(
+export async function declareNormRun<K extends string = never>(
   state: NormsState,
   ctx: CallContext,
   given: unknown,
-  taking: Taking | null = null,
-): Answer<C.Norm, Codes | C.CitationRefused | ProposalDecided> {
-  return acted<C.Norm, Codes, OffendingItems>(state, ctx, taking, () => {
+  taking: C.NormTaking<K> | null = null,
+): Answer<C.Norm, Codes | C.CitationRefused | K> {
+  return acted<C.Norm, Codes, OffendingItems, K>(state, ctx, taking, () => {
     const judged = judge(state, ctx, given);
     if (!judged.ok) return refuse(judged.code);
     const d = judged.value;
@@ -626,6 +633,3 @@ export async function declareNormRun(
     return accept({ cites, write: (undetermined) => writeNorm(state, ctx, d, undetermined, taking) });
   });
 }
-
-/** A foreign code, for the layers' own codes carried in a detail. */
-export const foreign = (code: string): ForeignCode => code as ForeignCode;

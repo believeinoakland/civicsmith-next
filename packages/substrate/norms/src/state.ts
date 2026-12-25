@@ -1,5 +1,5 @@
 // The core's state, which its handle is: what it was given at startup, the layers' registrations, the names
-// `kernel/dimension` gave the relationship kinds, and the commitments slot. It holds nothing read from storage, so
+// `kernel/dimension` gave the relationship kinds, and what stands beside norms. It holds nothing read from storage, so
 // nothing outlives a request; registration closes at `openNorms`, the slot at the first call served.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
@@ -45,7 +45,7 @@ export class NormsState {
   /** The kinds `kernel/dimension` named at `openNorms`, by their names. */
   readonly kindInfo = new Map<RelationshipKindName, KindInfo>();
   opened = false;
-  commitments: C.CommitmentsReader | null = null;
+  beside: C.BesideNorms | null = null;
   #served = false;
 
   constructor(given: C.NormsStart) {

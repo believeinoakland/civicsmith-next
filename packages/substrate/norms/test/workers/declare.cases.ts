@@ -6,7 +6,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { focusOf, promote, readBundle, readFile } from "@civicsmith/kernel-record";
 import { transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { declareNorm, readNorm } from "../../contract.ts";
+import { declareNorm, normOf } from "../../contract.ts";
 import {
   act,
   actor,
@@ -22,6 +22,7 @@ import {
   page,
   pkg,
   portEllery,
+  readOf,
   refusedWith,
   UNSTATED,
   value,
@@ -62,7 +63,7 @@ export const Cases = casesObject({
     assert.deepEqual(n.passages, [
       { passage: whole(doc), standing: "captured", newerCapture: "unread", newerCaptureHolds: null },
     ]);
-    const read = value(await act(w, readNorm, { norm: n.id }, w.ctx.bo));
+    const read = await readOf(w, n.id, w.ctx.bo);
     assert.equal(read.norm.at, n.at);
     assert.equal(read.norm.declaredBy, "ann");
   },
@@ -176,7 +177,7 @@ export const Cases = casesObject({
     const cited = await wrote(w, declareNorm, declaration([], { held: { state: "cited", citedBy: page(doc, 0) } }));
     const found = await norm(w, { supersedes: cited.id }, doc);
     assert.equal(found.supersedes, cited.id);
-    const old = value(await act(w, readNorm, { norm: cited.id }));
+    const old = await readOf(w, cited.id);
     assert.equal(old.norm.supersededBy, found.id);
     refusedWith(await act(w, declareNorm, declaration(whole(doc), { supersedes: cited.id })), "supersession_refused");
     refusedWith(
@@ -222,7 +223,7 @@ export const Cases = casesObject({
       const hidden = captured(w, { restrictedTo: [PROJECT_A] });
       const policy = await norm(w, { kind: "policy", citation: "HSO 4/21", restrictedTo: [PROJECT_A] }, hidden);
       assert.deepEqual(policy.notPublic, { releaseBy: [PROJECT_A] });
-      refusedWith(await act(w, readNorm, { norm: policy.id }, w.ctx.bo), "norm_unknown");
+      refusedWith(normOf(w.norms, w.ctx.bo, policy.id), "norm_unknown");
       refusedWith(
         await act(w, declareNorm, declaration(whole(hidden), { restrictedTo: [PROJECT_A] })),
         "restriction_refused",
@@ -302,9 +303,9 @@ export const Cases = casesObject({
       }
       const open = await wrote(w, declareNorm, declaration(whole(doc), policy));
       assert.equal(open.notPublic, null);
-      assert.equal(value(await act(w, readNorm, { norm: open.id }, w.ctx.bo)).norm.id, open.id);
+      assert.equal((await readOf(w, open.id, w.ctx.bo)).norm.id, open.id);
       const law = await norm(w, { period: { start: on("2020-01-01", page(doc, 2)), end: UNSTATED } }, doc);
-      assert.equal(value(await act(w, readNorm, { norm: law.id }, w.ctx.bo)).norm.id, law.id);
+      assert.equal((await readOf(w, law.id, w.ctx.bo)).norm.id, law.id);
     },
 
   // canon:atkneg — A declaration may name the inquiry it was declared from, answered only to a viewer who may see that inquiry
@@ -313,7 +314,7 @@ export const Cases = casesObject({
     const from = inquiry(w);
     const n = await norm(w, { inquiry: from });
     assert.equal(n.inquiry, from);
-    assert.equal(value(await act(w, readNorm, { norm: n.id }, w.ctx.bo)).norm.inquiry, null);
+    assert.equal((await readOf(w, n.id, w.ctx.bo)).norm.inquiry, null);
     refusedWith(
       await act(w, declareNorm, declaration(whole(captured(w)), { inquiry: from }), w.ctx.bo),
       "inquiry_unseen",

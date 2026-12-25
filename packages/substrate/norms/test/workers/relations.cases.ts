@@ -10,7 +10,6 @@ import {
   type LayerHold,
   NORMS_PACKAGE,
   type Norm,
-  readNorm,
   relationsAt,
   relationsOf,
   releaseNorm,
@@ -27,6 +26,7 @@ import {
   norm,
   PROJECT_A,
   portion,
+  readOf,
   refusedWith,
   value,
   type World,
@@ -295,7 +295,7 @@ export const Cases = casesObject({
     refusedWith(releaseNorm(w.layers.policies, w.ctx.ada, { ...release, reason: " " }), "text_malformed");
     const released = value(releaseNorm(w.layers.policies, w.ctx.ada, release));
     assert.deepEqual([released.norm, released.by], [policy.id, "ada"]);
-    const read = value(await act(w, readNorm, { norm: policy.id }, w.ctx.bo));
+    const read = await readOf(w, policy.id, w.ctx.bo);
     assert.equal(read.norm.notPublic, null);
     refusedWith(releaseNorm(w.layers.policies, w.ctx.ada, release), "release_unrestricted");
     const open = await norm(w, { kind: "policy", citation: "HSO 5/21" });

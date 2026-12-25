@@ -20,10 +20,11 @@ import { releaseRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, PositionMalformed } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { acted, citedJudged, holdUndetermined, type Ready, undeterminedOf } from "./cited.ts";
+import { acted, citedJudged, holdUndetermined, marked, type Ready, undeterminedOf } from "./cited.ts";
 import { NORM_TYPE, PACKAGE_NAME, parseRelationsOf, RELATION_ROLES, TEMPORAL_ROLES } from "./declare.ts";
 import { eventSeen } from "./declare-norm.ts";
 import { appendRow, judgedDetail, newFact } from "./facts.ts";
+import { tell } from "./feed.ts";
 import { findDeclared } from "./find.ts";
 import { answered, holdNames, namedEvents, namedPassages, relationDetailSeen } from "./named.ts";
 import { heldText, kindOf, normDetail, portionRow, portionSeen, textReadable, withdrawalOf } from "./norms.ts";
@@ -42,7 +43,6 @@ import {
 } from "./shapes.ts";
 import { isMember, type KindInfo, type Layer, NormsState, ROLE_HUB_BOUND } from "./state.ts";
 import { OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
-import { type ProposalDecided, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -200,12 +200,6 @@ export function roleKinds(norms: C.Norms): Readonly<Partial<Record<C.RelationRol
   return out;
 }
 
-/** The relationship kind of a role, where a layer claimed it. */
-export function kindOfRole(state: NormsState, role: C.RelationRole): KindInfo | null {
-  for (const info of state.kindInfo.values()) if (info.role === role) return info;
-  return null;
-}
-
 // ---- relations ----
 
 /** A relation as held, with its withdrawal, its detail as the call may read it. */
@@ -313,32 +307,31 @@ export function relationDetailJudged(
   return judged.ok ? accept(answered(judged.value)) : judged;
 }
 
-/** Writes a relation of a kind the layer claimed or added, as the caller's act. */
+/** Writes a relation of a kind the layer claimed or added, or of any where no layer is given, as the caller's act. */
 // canon:bfd6v7 — Relations, forces, adoptions, impositions and treatments are each recorded by a member's act
 // canon:13aqb8 — A relation cites a passage of the "from" norm the viewer may read, and a relation from a portion to itself is refused
 // canon:hn20wy — A temporal relation cites the amending passage with its effective date or enactment event; a referential one cites the referring passage
 // canon:61zmpc — Amendment, repeal, renumbering and recodification are relations from captured enactments, adopted by a member where they change an answer
-export async function writeRelationAs(
+export async function writeRelationAs<K extends string = never>(
   state: NormsState,
-  layer: Layer,
+  layer: Layer | null,
   ctx: CallContext,
   relation: C.RelationWrite,
-  taking: Taking | null = null,
-): Promise<Outcome<C.Relation, RelationCodes | C.CitationRefused | ProposalDecided, RelationDetail>> {
-  state.serve();
+  taking: C.NormTaking<K> | null = null,
+): Promise<Outcome<C.Relation, RelationCodes | C.CitationRefused | K, RelationDetail>> {
   return acted(state, ctx, taking, () => relationJudged(state, layer, ctx, relation, taking));
 }
 
-function relationJudged(
+function relationJudged<K extends string>(
   state: NormsState,
-  layer: Layer,
+  layer: Layer | null,
   ctx: CallContext,
   relation: C.RelationWrite,
-  taking: Taking | null,
-): Ready<C.Relation, RelationCodes, RelationDetail> {
+  taking: C.NormTaking<K> | null,
+): Ready<C.Relation, RelationCodes | K, RelationDetail> {
   if (!isMember(ctx)) return refuse("not_a_member");
   const info = state.kindInfo.get(relation.kind);
-  if (info === undefined || info.layer !== layer) return refuse("relation_kind_unregistered");
+  if (info === undefined || (layer !== null && info.layer !== layer)) return refuse("relation_kind_unregistered");
   const reason = memberText(relation.reason, REASON_MAX);
   if (reason === null) return refuse("text_malformed");
   const fromEnd = endOf(relation.from);
@@ -364,7 +357,7 @@ function relationJudged(
     if ("date" in effective && !calendarDate(effective.date)) return refuse("date_malformed");
     if ("event" in effective && !eventSeen(state, ctx, effective.event)) return refuse("event_unknown");
   }
-  const detail = relationDetailJudged(state, layer, ctx, relation.kind, from, to, relation.detail);
+  const detail = relationDetailJudged(state, info.layer, ctx, relation.kind, from, to, relation.detail);
   if (!detail.ok) return detail;
   // A passage or an event the detail names is the relation's own: the caller must see each, as it sees the citation.
   const { detail: held, names } = detail.value;
@@ -375,8 +368,8 @@ function relationJudged(
     cites: [cites, ...namedPassages(names)],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const id = newFact(state, tx, "relation", fromEnd.norm);
-        takeUp(state, tx, ctx, taking, id);
+        const at = state.now();
+        const id = newFact(state, tx, "relation", [fromEnd.norm, toEnd.norm], at);
         appendRow(tx, RELATION, {
           id,
           kind: relation.kind,
@@ -390,14 +383,14 @@ function relationJudged(
           detail: canonical(held),
           proposal,
           by: ctx.caller,
-          at: state.now(),
+          at,
           reason,
         });
         holdNames(tx, id, names);
         holdUndetermined(tx, id, undetermined);
         const [row] = state.rowsIn(tx, sql`SELECT * FROM ${RELATION} WHERE id = ${id}`);
         if (row === undefined) throw new TypeError("norms: a relation just written is not read back");
-        return accept(relationFrom(state, ctx, row));
+        return marked(tx, taking, id, relationFrom(state, ctx, row));
       }),
   });
 }
@@ -408,8 +401,7 @@ export async function writeRelation(
   relation: C.RelationWrite,
 ): Promise<Outcome<C.Relation, RelationCodes | C.CitationRefused, RelationDetail>> {
   const { state, layer } = LayerHoldOf.of(hold);
-  state.serve();
-  return acted(state, ctx, null, () => relationJudged(state, layer, ctx, relation, null));
+  return writeRelationAs(state.serve(), layer, ctx, relation);
 }
 
 export async function judgeCited(
@@ -554,7 +546,8 @@ function overrideJudged(
     cites: [override.cites],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const id = newFact(state, tx, "override", override.by.norm);
+        const at = state.now();
+        const id = newFact(state, tx, "override", [override.by.norm, override.target.norm], at);
         appendRow(tx, OVERRIDE, {
           id,
           by_norm: override.by.norm,
@@ -564,7 +557,7 @@ function overrideJudged(
           until: canonical(heldUntil),
           cites: canonical(override.cites),
           author: ctx.caller,
-          at: state.now(),
+          at,
           reason,
         });
         holdUndetermined(tx, id, undetermined);
@@ -611,7 +604,9 @@ export function releaseNorm(
       if (code === "reason_missing") return refuse("text_malformed");
       throw new TypeError(`norms: the record refused a release (${code})`);
     }
-    return accept({ norm: release.norm, by: released.value.entry.by, at: released.value.entry.at });
+    const { by, at } = released.value.entry;
+    tell(tx, at, { norm: release.norm, did: "released" });
+    return accept({ norm: release.norm, by, at });
   });
 }
 

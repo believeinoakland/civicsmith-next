@@ -124,8 +124,14 @@ function groundsOf(
       const from = state.normRow(ctx, relation.from_norm);
       if (from === null || seen.has(text(from.id))) continue;
       if (!state.sees(ctx, json<{ document: string }>(relation.cites).document)) continue;
-      restsOn.push({ incorporatedBy: { relation: text(relation.id) as C.FactId, norm: text(from.id) as C.NormId } });
       const inner = groundsOf(state, ctx, from, body, date, seen);
+      restsOn.push({
+        incorporatedBy: {
+          relation: text(relation.id) as C.FactId,
+          norm: text(from.id) as C.NormId,
+          restsOn: inner.restsOn,
+        },
+      });
       if (inner.answer === "binds" && own === "in_force") return { answer: "binds", why: null, restsOn };
       if (inner.answer === "undetermined") unsure("adoption_undetermined");
       else if (inner.answer === "binds" && own === "undetermined") ownUnsure();
@@ -255,18 +261,4 @@ export function adoptionsOf(
         };
       }),
   );
-}
-
-/** Whether the norm is a measure for the caller: its text held, and every passage of it one the caller may read. */
-// canon:3by4rc — Measure
-// canon:rp75ea — A norm is a measure only when its text is held and the viewer may read it, and whatever judges an act asks that first
-export function isMeasure(norms: C.Norms, ctx: CallContext, norm: C.NormId): Outcome<C.Measure, C.NormUnknown> {
-  const state = NormsState.of(norms).serve();
-  const row = state.normRow(ctx, norm);
-  if (row === null) return refuse("norm_unknown");
-  const held = heldText(row);
-  if (held === null) return accept({ measure: false, why: "text_not_held" });
-  const readable =
-    textReadable(state, ctx, text(row.kind), json(row.detail)) && held.every((one) => state.sees(ctx, one.document));
-  return accept(readable ? { measure: true } : { measure: false, why: "text_unread" });
 }

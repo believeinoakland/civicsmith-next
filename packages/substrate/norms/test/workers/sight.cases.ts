@@ -7,7 +7,6 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  binds,
   declareNorm,
   holdPortion,
   inForce,
@@ -17,8 +16,6 @@ import {
   type Norm,
   normsIn,
   portionOf,
-  readNorm,
-  recordAdoption,
   recordForce,
   recordKnownThrough,
   relationsOf,
@@ -31,13 +28,13 @@ import {
   act,
   captured,
   declaration,
-  entity,
   hiddenEvent,
   norm,
   on,
   PROJECT_A,
   page,
   portion,
+  readOf,
   refusedWith,
   released,
   UNSTATED,
@@ -99,7 +96,7 @@ export const Cases = casesObject({
         basis: { enactment: page(hidden, 0) },
       });
       assert.deepEqual(cited.held, { state: "cited", citedBy: whole(hidden) });
-      const read = value(await act(w, readNorm, { norm: cited.id }, w.ctx.bo));
+      const read = await readOf(w, cited.id, w.ctx.bo);
       assert.deepEqual(read.norm.held, { state: "cited", citedBy: null });
       assert.deepEqual(read.norm.copy, { declared: "codifier", saysOfItself: [page(doc, 1)], currentThrough: null });
       assert.deepEqual(read.norm.period, { start: UNSTATED, end: UNSTATED });
@@ -130,7 +127,7 @@ export const Cases = casesObject({
       await norm(w, { kind: "policy", citation: "HSO 9/21", supersedes: entry.id, restrictedTo: [PROJECT_A] }, hidden);
       assert.deepEqual(at(w, entry, "2025-01-01", w.ctx.bo), before);
       assert.deepEqual(at(w, entry, "2025-01-01").reason, { boundNotStated: "start" });
-      assert.equal(value(await act(w, readNorm, { norm: entry.id }, w.ctx.bo)).norm.supersededBy, null);
+      assert.equal((await readOf(w, entry.id, w.ctx.bo)).norm.supersededBy, null);
       refusedWith(
         await act(
           w,
@@ -218,27 +215,8 @@ export const Cases = casesObject({
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a fact resting on an event the viewer may not see is not held to them, read or withdrawn by them": async (s) => {
     const w = await world(s);
-    const board = await entity(w);
     const doc = captured(w);
-    const actDoc = captured(w);
     const secret = await hiddenEvent(w, "2026-03-01");
-    const code = await norm(w, { kind: "standard", citation: "MHS 101", detail: {} }, doc);
-    const resolution = await norm(w, { issuer: { entity: board }, citation: "Harbour notice 2" }, actDoc);
-    const adoption = await wrote(w, recordAdoption, {
-      norm: code.id,
-      body: null,
-      act: { norm: resolution.id },
-      cites: whole(actDoc),
-      from: { event: secret.id },
-      detail: null,
-      reason: "Adopted at the closed session.",
-    });
-    assert.ok(factHeld(w, adoption.id));
-    assert.ok(!factHeld(w, adoption.id, w.ctx.bo));
-    const boBinds = value(binds(w.norms, w.ctx.bo, { norm: code.id, body: board as never, date: "2026-06-01" }));
-    assert.ok(!JSON.stringify(boBinds).includes(adoption.id));
-    refusedWith(await act(w, withdrawFact, { fact: adoption.id, reason: "Wrong." }, w.ctx.bo), "fact_unknown");
-
     const old = await norm(
       w,
       { citation: "Harbour notice 30", period: { start: on("2020-01-01", page(doc, 0)), end: UNSTATED } },
@@ -268,7 +246,7 @@ export const Cases = casesObject({
       },
       doc,
     );
-    const read = value(await act(w, readNorm, { norm: bounded.id }, w.ctx.bo)).norm;
+    const read = (await readOf(w, bounded.id, w.ctx.bo)).norm;
     assert.deepEqual(read.period.end, UNSTATED);
     assert.deepEqual(at(w, bounded, "2025-01-01", w.ctx.bo).reason, { boundNotStated: "end" });
     assert.ok(!JSON.stringify(read).includes(secret.id));
@@ -325,7 +303,7 @@ export const Cases = casesObject({
       await wrote(w, recordKnownThrough, { ...checked, source: whole(doc) });
       const elsewhere = await wrote(w, recordKnownThrough, { ...checked, source: whole(captured(w)) });
       for (const ctx of [w.ctx.assistant, w.ctx.sessionless]) {
-        const read = value(await act(w, readNorm, { norm: room.id }, ctx));
+        const read = await readOf(w, room.id, ctx);
         assert.deepEqual([read.norm.held, read.portions, read.forces], [{ state: "text", text: [] }, [], []]);
         assert.deepEqual(read.knownThrough, [elsewhere]);
         refusedWith(portionOf(w.norms, ctx, room.id, "1" as never), "portion_unknown");
@@ -335,7 +313,7 @@ export const Cases = casesObject({
         );
         assert.ok(!factHeld(w, force.id, ctx));
       }
-      const member = value(await act(w, readNorm, { norm: room.id }));
+      const member = await readOf(w, room.id);
       assert.deepEqual([member.portions.length, member.forces.length, member.knownThrough.length], [1, 1, 2]);
     },
 

@@ -6,15 +6,11 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { readFile } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  acceptNormsProposal,
   declareNorm,
   holdPortion,
   normOf,
   normsIn,
   normsOfKinds,
-  proposeToNorms,
-  readNorm,
-  recordAdoption,
   recordForce,
   roleKinds,
   versionsOf,
@@ -24,13 +20,12 @@ import {
   act,
   captured,
   declaration,
-  entity,
   norm,
   PROJECT_A,
   page,
+  readOf,
   refusedWith,
   released,
-  requestId,
   value,
   type World,
   whole,
@@ -111,8 +106,8 @@ export const Cases = casesObject({
       await wrote(w, holdPortion, { norm: made.id, path: "1", passage: whole(doc), requires: [] });
       await wrote(w, recordForce, forceArgs(made.id, whole(doc), forceDetail));
     });
-    const read = value(await act(w, readNorm, { norm: n.id }, w.ctx.bo));
-    assert.deepEqual(read.norm.detail, withheld, "readNorm");
+    const read = await readOf(w, n.id, w.ctx.bo);
+    assert.deepEqual(read.norm.detail, withheld, "withNewerCaptures");
     assert.deepEqual(
       read.forces.map((one) => one.detail),
       [{ lone: whole(doc), list: [whole(doc)] }],
@@ -145,7 +140,7 @@ export const Cases = casesObject({
       [withheld],
       "versionsOf",
     );
-    const whole_ = value(await act(w, readNorm, { norm: n.id }));
+    const whole_ = await readOf(w, n.id);
     assert.deepEqual(whole_.norm.detail, detail, "Ann sees every passage");
     assert.deepEqual(
       whole_.forces.map((one) => one.detail),
@@ -216,7 +211,7 @@ export const Cases = casesObject({
   },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-  "a relation's and an adoption's validator are shown each norm's detail as the caller may read it": async (s) => {
+  "a relation's validator is shown each norm's detail as the caller may read it": async (s) => {
     const w = await world(s);
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
     const doc = captured(w);
@@ -237,86 +232,6 @@ export const Cases = casesObject({
         }),
       );
     assert.deepEqual((await relation()).detail, { from: { lone: null, words: "kept" }, to: law.detail });
-    const board = await entity(w);
-    const actDoc = captured(w);
-    const resolution = await norm(w, { issuer: { entity: board }, citation: "Res. 7" }, actDoc);
-    const adoption = (ctx = w.ctx.bo) =>
-      wrote(
-        w,
-        recordAdoption,
-        {
-          norm: n.id,
-          body: null,
-          act: { norm: resolution.id },
-          cites: whole(actDoc),
-          from: { date: "2025-01-01" },
-          detail: { echo: true },
-          reason: "The board adopted it by resolution.",
-        },
-        ctx,
-      );
-    assert.deepEqual((await adoption()).detail, { adopted: { lone: null, words: "kept" } });
-    assert.deepEqual((await adoption(w.ctx.ann)).detail, { adopted: { lone: whole(hidden), words: "kept" } });
-  },
-
-  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-  "a proposed norm or force taken up with a detail naming an unseen or a hidden project's passage is refused": async (
-    s,
-  ) => {
-    const w = await world(s);
-    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
-    const doc = captured(w);
-    const why = "The minutes cite it.";
-    const taken = (proposal: string, detail: unknown, ctx = w.ctx.ann) =>
-      act(
-        w,
-        acceptNormsProposal,
-        {
-          proposal,
-          taken: { uptake: "as_proposed" },
-          declaration: { detail },
-          reason: "We hold them to it.",
-        },
-        ctx,
-      );
-    const adopted = value(
-      await act(
-        w,
-        proposeToNorms,
-        {
-          request: requestId(1),
-          proposal: {
-            norm: {
-              citation: "HSO 4/21",
-              kind: "policy",
-              issuer: { name: "Harbour Master" },
-              text: [whole(doc)],
-              why,
-              project: null,
-            },
-          },
-        },
-        w.ctx.assistant,
-      ),
-    ).proposal;
-    refusedWith(await taken(adopted, { lone: whole(hidden) }, w.ctx.bo), "passage_unknown");
-    refusedWith(await taken(adopted, { lone: whole(hidden) }), "restriction_refused");
-    const { n, doc: text } = await policy(w);
-    const forced = value(
-      await act(
-        w,
-        proposeToNorms,
-        {
-          request: requestId(2),
-          proposal: { force: { norm: n.id, path: "1", force: "discretionary", cites: whole(text), why } },
-        },
-        w.ctx.assistant,
-      ),
-    ).proposal;
-    refusedWith(await taken(forced, { list: [whole(hidden)] }, w.ctx.bo), "passage_unknown");
-    refusedWith(await taken(forced, { list: [whole(hidden)] }), "restriction_refused");
-    value(await taken(forced, { list: [whole(text)] }));
-    assert.deepEqual(value(await act(w, readNorm, { norm: n.id })).forces[0]?.detail, { list: [whole(text)] });
   },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

@@ -1,5 +1,5 @@
 // Starting the core: what it registers with the kernel, the layers' registration and its refusals, the one
-// dimension `openNorms` registers, and the commitments slot closing at the first call served.
+// dimension `openNorms` registers, and the one slot.
 import assert from "node:assert/strict";
 import { dimensions, registerDimension } from "@civicsmith/kernel-dimension";
 import { composeId, parseId } from "@civicsmith/kernel-grammar";
@@ -10,13 +10,11 @@ import {
   NORM_BUNDLE,
   NORM_ID,
   NORMS_PACKAGE,
-  NORMS_WORK_KIND,
   type Norms,
   openNorms,
   PASSAGES_MAX,
   RELATION_ROLES,
-  readNorm,
-  registerCommitmentsReader,
+  registerBesideNorms,
   registerLayer,
   roleKinds,
   startNorms,
@@ -27,7 +25,6 @@ import {
   declaration,
   JUDGMENTS,
   LAW,
-  norm,
   POLICIES,
   PROJECT_A,
   pkg,
@@ -48,14 +45,12 @@ export const Cases = casesObject({
     refusedWith(composeId(NORM_ID, 2026, "0001", null), "core_malformed");
   },
 
-  "the core declares its two id kinds, its bundle type, its work kind, the roles and its limit": async () => {
+  "the core declares its two id kinds, its bundle type, the roles and its limit": async () => {
     assert.deepEqual([NORM_ID.prefix, NORM_ID.form, FACT_ID.prefix, FACT_ID.form], ["STD", "opaque", "NRF", "opaque"]);
     assert.equal(NORMS_PACKAGE.scope, "meaning");
     assert.deepEqual(NORMS_PACKAGE.idKinds, [NORM_ID, FACT_ID]);
     assert.equal(NORM_BUNDLE.name, "norm");
     assert.equal(NORM_BUNDLE.kind, NORM_ID);
-    assert.equal(NORMS_WORK_KIND.name, "norms_proposal");
-    assert.equal(NORMS_WORK_KIND.vouches, false);
     assert.deepEqual(RELATION_ROLES, [
       "amends",
       "repeals",
@@ -205,23 +200,10 @@ export const Cases = casesObject({
     assert.equal(!opened.ok && opened.kernelCode, "dimension_registered");
   },
 
-  // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
-  "the commitments slot takes one reader, and closes at the first call served": async (s) => {
-    const first = await world(s);
-    value(registerCommitmentsReader(first.norms, () => ({ ok: true, value: [] })));
-    refusedWith(
-      registerCommitmentsReader(first.norms, () => ({ ok: true, value: [] })),
-      "slot_closed",
-    );
-  },
-
-  "a call served closes the commitments slot": async (s) => {
+  "the slot for what stands beside norms takes one filler, and closes at the first call served": async (s) => {
     const w = await world(s);
-    const n = await norm(w);
-    value(await act(w, readNorm, { norm: n.id }));
-    refusedWith(
-      registerCommitmentsReader(w.norms, () => ({ ok: true, value: [] })),
-      "slot_closed",
-    );
+    const beside = { bodiesOf: () => [], recordedOf: () => [] };
+    value(registerBesideNorms(w.norms, beside));
+    refusedWith(registerBesideNorms(w.norms, beside), "slot_closed");
   },
 });

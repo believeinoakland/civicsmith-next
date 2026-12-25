@@ -12,10 +12,11 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { undeterminedOf } from "./cited.ts";
+import type { FactKind } from "./facts.ts";
 import { normDetailSeen } from "./named.ts";
 import { json, text, textOrNull, within } from "./shapes.ts";
 import { fullySees, isMember, type NormsState } from "./state.ts";
-import { FACT, NORM, PORTION, PROPOSAL, WITHDRAWAL } from "./tables.ts";
+import { FACT, NORM, PORTION, WITHDRAWAL } from "./tables.ts";
 
 /** Whether the caller may read a text the norm's kind keeps inside the team: only a member may, in their own session or
  *  while away. */
@@ -60,14 +61,11 @@ export function basisSeen(state: NormsState, ctx: CallContext, basis: C.VersionB
   return ("event" in on ? state.seesEvent(ctx, on.event) : state.sees(ctx, on.document)) ? basis : null;
 }
 
-/** The proposal a norm was adopted from, where the call may fully see the project it was made for. */
+/** The proposal the norm of the row was adopted from, where the call may fully see the project it was made for. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
-export function proposalSeen(state: NormsState, ctx: CallContext, id: string | null): C.ProposalId | null {
-  if (id === null) return null;
-  const [row] = state.rows(sql`SELECT project FROM ${PROPOSAL} WHERE id = ${id}`);
-  if (row === undefined) return null;
-  const project = textOrNull(row.project);
-  return project === null || fullySees(ctx, project) ? (id as C.ProposalId) : null;
+export function proposalSeen(ctx: CallContext, row: Row): C.ProposalId | null {
+  const project = textOrNull(row.proposal_project);
+  return project === null || fullySees(ctx, project) ? (textOrNull(row.proposal) as C.ProposalId | null) : null;
 }
 
 /** The norm's held state as the call may read it: text passages in documents it may not see left out, all of them
@@ -96,7 +94,7 @@ function heldSeen(state: NormsState, ctx: CallContext, row: Row): C.Held {
 }
 
 /** The id of the norm that supersedes this one, where the call may see it. */
-function successorOf(state: NormsState, ctx: CallContext, id: string): C.NormId | null {
+export function successorOf(state: NormsState, ctx: CallContext, id: string): C.NormId | null {
   const [row] = state.rows(sql`SELECT id FROM ${NORM} WHERE supersedes = ${id}`);
   return row !== undefined && state.normRow(ctx, row.id) !== null ? (text(row.id) as C.NormId) : null;
 }
@@ -173,7 +171,7 @@ export function normFrom(state: NormsState, ctx: CallContext, row: Row): C.Norm 
     declaredBy: text(row.declared_by) as C.Norm["declaredBy"],
     at: text(row.declared_at) as C.Norm["at"],
     reason: text(row.reason),
-    proposal: proposalSeen(state, ctx, textOrNull(row.proposal)),
+    proposal: proposalSeen(ctx, row),
     inquiry:
       inquiry !== null && heldAndVisible(state.record, ctx, inquiry as Id<string>).ok ? (inquiry as Id<string>) : null,
     notPublic: notPublicOf(state, ctx, row),
@@ -268,9 +266,9 @@ export function forceSeen(state: NormsState, ctx: CallContext, norm: Row, force:
 }
 
 /** The fact's index row: its kind and the norm it is about. */
-export function factIndex(state: NormsState, id: string): { readonly kind: string; readonly norm: string } | null {
+export function factIndex(state: NormsState, id: string): { readonly kind: FactKind; readonly norm: string } | null {
   const [row] = state.rows(sql`SELECT kind, norm FROM ${FACT} WHERE id = ${id}`);
-  return row === undefined ? null : { kind: text(row.kind), norm: text(row.norm) };
+  return row === undefined ? null : { kind: text(row.kind) as FactKind, norm: text(row.norm) };
 }
 
 /** The fact's withdrawal, or `null` while it stands. */

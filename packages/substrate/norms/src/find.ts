@@ -23,7 +23,6 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { type AsJson, type CitedPassage, entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { standingFactsSeen } from "./binding.ts";
 import { COPY_KINDS, NORM_TYPE } from "./declare.ts";
 import { eventsNamed, passagesNamed } from "./declare-norm.ts";
 import { factSeen } from "./facts.ts";
@@ -33,7 +32,7 @@ import { textReadable, withdrawalOf } from "./norms.ts";
 import { accept, POSITION_MALFORMED, refuse } from "./outcome.ts";
 import { dayBand, json, text, textOrNull } from "./shapes.ts";
 import type { NormsState } from "./state.ts";
-import { ADOPTION, DETAIL_NAMES, FACT, FORCE, IMPOSITION, KNOWN, NORM, OVERRIDE, PORTION, RELATION } from "./tables.ts";
+import { DETAIL_NAMES, FACT, FORCE, KNOWN, NORM, OVERRIDE, PORTION, RELATION } from "./tables.ts";
 
 export const FIND_SCAN_MAX = 1000 as const;
 
@@ -184,12 +183,10 @@ function copyWord(row: Row): string | null {
 
 // ---- one norm against an ask ----
 
-/** The entities a norm concerns: its issuer, and each body a standing adoption, imposition or benchmark declaration
- *  the call may see names. */
-// canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+/** The entities a norm concerns: its issuer, and each body that what stands beside it names (`registerBesideNorms`),
+ *  none where nothing is registered. */
 function concerns(state: NormsState, ctx: CallContext, row: Row): readonly Id<string>[] {
-  const { adoptions, impositions, benchmarks } = standingFactsSeen(state, ctx, text(row.id));
-  const bodies = [...adoptions, ...impositions, ...benchmarks].map((one) => text(one.body));
+  const bodies = state.beside?.bodiesOf(ctx, text(row.id) as C.NormId) ?? [];
   const issuer = textOrNull(row.issuer_entity);
   return [...new Set(issuer === null ? bodies : [issuer, ...bodies])] as Id<string>[];
 }
@@ -291,7 +288,14 @@ function normsAsked(state: NormsState, ctx: CallContext, ask: CountAsk, onUnplac
 
 // ---- what is recorded at a passage ----
 
-type Recorded = { readonly norm: string; readonly by: string; readonly passages: readonly CitedPassage[] };
+/** What cites the document: the norm it is of, who recorded it, when (`null` for the norm's own declaration, before
+ *  which nothing beside it is recorded) and its passages. */
+type Recorded = {
+  readonly norm: string;
+  readonly by: string;
+  readonly at: string | null;
+  readonly passages: readonly CitedPassage[];
+};
 
 /** Whether the call may see a fact and every passage and event its detail names; a read of the fact itself withholds
  *  those parts instead. */
@@ -307,19 +311,17 @@ function factWholeSeen(state: NormsState, ctx: CallContext, id: string): boolean
 }
 
 /** The standing facts beside norms that name the document and that the call may see whole, in the order they were
- *  recorded, each with the norm it is about, who recorded it and its passages, its detail's included. A portion held
- *  before who held it was kept is left out, as no one can be named for it. */
+ *  recorded, each with the norm it is about, who recorded it, when, and its passages, its detail's included. A portion
+ *  held before who held it was kept is left out, as no one can be named for it. */
 function factsAt(state: NormsState, ctx: CallContext, document: string): readonly Recorded[] {
   const inDetail = sql`SELECT subject FROM ${DETAIL_NAMES} WHERE instr(names, ${document}) > 0`;
   const named = JSON.stringify(state.rows(inDetail).map((row) => text(row.subject)));
   const rows = [
-    sql`SELECT id, norm, by, passage AS cites, requires FROM ${PORTION} WHERE instr(passage, ${document}) > 0 OR instr(requires, ${document}) > 0`,
-    sql`SELECT id, norm, by, cites FROM ${FORCE} WHERE instr(cites, ${document}) > 0 OR id IN (SELECT value FROM json_each(${named}))`,
-    sql`SELECT id, from_norm AS norm, by, cites FROM ${RELATION} WHERE instr(cites, ${document}) > 0 OR id IN (SELECT value FROM json_each(${named}))`,
-    sql`SELECT id, by_norm AS norm, author AS by, cites FROM ${OVERRIDE} WHERE instr(cites, ${document}) > 0`,
-    sql`SELECT id, norm, by, cites FROM ${ADOPTION} WHERE instr(cites, ${document}) > 0`,
-    sql`SELECT id, norm, author AS by, cites FROM ${IMPOSITION} WHERE instr(cites, ${document}) > 0`,
-    sql`SELECT id, norm, by, source AS cites FROM ${KNOWN} WHERE instr(source, ${document}) > 0`,
+    sql`SELECT id, norm, by, at, passage AS cites, requires FROM ${PORTION} WHERE instr(passage, ${document}) > 0 OR instr(requires, ${document}) > 0`,
+    sql`SELECT id, norm, by, at, cites FROM ${FORCE} WHERE instr(cites, ${document}) > 0 OR id IN (SELECT value FROM json_each(${named}))`,
+    sql`SELECT id, from_norm AS norm, by, at, cites FROM ${RELATION} WHERE instr(cites, ${document}) > 0 OR id IN (SELECT value FROM json_each(${named}))`,
+    sql`SELECT id, by_norm AS norm, author AS by, at, cites FROM ${OVERRIDE} WHERE instr(cites, ${document}) > 0`,
+    sql`SELECT id, norm, by, at, source AS cites FROM ${KNOWN} WHERE instr(source, ${document}) > 0`,
   ].flatMap((statement) => state.rows(statement));
   const byId = new Map(rows.map((row) => [text(row.id), row]));
   const ids = JSON.stringify([...byId.keys()]);
@@ -331,6 +333,7 @@ function factsAt(state: NormsState, ctx: CallContext, document: string): readonl
     .map((row) => ({
       norm: text(row.norm),
       by: text(row.by),
+      at: text(row.at),
       passages: [
         json<CitedPassage>(row.cites),
         ...(row.requires === undefined ? [] : json<CitedPassage[]>(row.requires)),
@@ -341,7 +344,7 @@ function factsAt(state: NormsState, ctx: CallContext, document: string): readonl
 
 /** The norms that cite one of the passages asked or a part of one, in the order the norms were declared and within a
  *  norm by passage, each once at one passage with who recorded it there first: the norm itself, or a portion or a
- *  standing fact beside it. */
+ *  standing fact beside it, what is registered as standing beside norms (`registerBesideNorms`) included. */
 function recordedAt(state: NormsState, ctx: CallContext, ask: RecordedAtAsk): RecordedAtAnswer {
   const { document } = ask;
   if (!state.sees(ctx, document)) return { items: [], bounded: false };
@@ -358,10 +361,13 @@ function recordedAt(state: NormsState, ctx: CallContext, ask: RecordedAtAsk): Re
   const citing = sql`SELECT id FROM ${NORM} WHERE instr(held, ${document}) > 0 OR instr(copy, ${document}) > 0 OR instr(period, ${document}) > 0 OR instr(basis, ${document}) > 0 OR id IN (SELECT subject FROM ${DETAIL_NAMES} WHERE instr(names, ${document}) > 0)`;
   const own = state.rows(citing).flatMap((row): readonly Recorded[] => {
     const norm = normSeen(text(row.id));
-    return norm === null ? [] : [{ norm: text(norm.id), by: text(norm.declared_by), passages: restsOn(state, norm) }];
+    if (norm === null) return [];
+    return [{ norm: text(norm.id), by: text(norm.declared_by), at: null, passages: restsOn(state, norm) }];
   });
-  const beside = factsAt(state, ctx, document).filter((one) => normSeen(one.norm) !== null);
-  const cited = [...own, ...beside].flatMap(({ norm, by, passages }) =>
+  const beside = [...factsAt(state, ctx, document), ...(state.beside?.recordedOf(ctx, document) ?? [])].filter(
+    (one) => normSeen(one.norm) !== null,
+  );
+  const cited = [...own, ...beside].flatMap(({ norm, by, at, passages }) =>
     passages.flatMap((one) => {
       const read = one.document === document ? readExtent(one.extent) : null;
       if (read === null || !read.ok) return [];
@@ -371,12 +377,14 @@ function recordedAt(state: NormsState, ctx: CallContext, ask: RecordedAtAsk): Re
         extent: one.extent as never,
         recordedBy: by as RecordedAt["recordedBy"],
       };
-      return [{ place: Number(normSeen(norm)?.write_order), at: canonicalExtent(read.extent), recorded }];
+      return [
+        { place: Number(normSeen(norm)?.write_order), extent: canonicalExtent(read.extent), at: at ?? "", recorded },
+      ];
     }),
   );
-  // A norm is declared before any fact beside it is recorded, and the sort keeps that order at one passage, so the
-  // first there is the earliest.
-  cited.sort((a, b) => a.place - b.place || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  // The sort keeps the order given within one instant: the core's own, then what stands beside norms.
+  const inOrder = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  cited.sort((a, b) => a.place - b.place || inOrder(a.extent, b.extent) || inOrder(a.at, b.at));
   return recordedWithin(
     cited.map((one) => one.recorded),
     ask,
