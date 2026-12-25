@@ -1,7 +1,0 @@
-{
- "reason": "Substrate follow-up 14, completed: the governing ruling's own source row on the contracts package's entry (harvest map §6 item 277; item 283).",
- "source": "docs/harvest/HARVEST-MAP.md §6 items 277, 283",
- "ops": [
-  {"op": "source", "key": "k36rq5", "document": "docs/harvest/HARVEST-MAP.md", "locator": "§6 item 277"}
- ]
-}
