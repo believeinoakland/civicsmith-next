@@ -2443,6 +2443,9 @@ importers:
 
   packages/intake/review:
     dependencies:
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
       '@civicsmith/found-formats-container':
         specifier: workspace:*
         version: link:../../found/formats-container
