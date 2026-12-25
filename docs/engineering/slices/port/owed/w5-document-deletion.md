@@ -8,6 +8,7 @@ The second landing of "In which order", 4, in [`w5-publication-contracts.md`](w5
 - `slice/docket`: the lines of `ruling-606.md` on `DeletedWhat`, `DeletionGround`, `OrderNotFitting`, `DeletionTold` and `deleteForCause`, in the words of the paper of `slice/docket-signing`; the notices `n6qvcnjc7`, `nk6kedcxf`, `ngn8kckds`, `ntsgh90b4` and `nc11kfe82`. An item that says something is still published leaves once the document it is about was destroyed there.
 - `slice/public-read`: its line in `ruling-606.md`, and the notice `nacj7yq2f`: the edition is shown as it was, the note being its stamp `document_deleted`, and whoever asks by the file's fingerprint is told that it was published and which entry destroyed it. `ui/published`: the new kind of entry on a docket's page.
 - `edge/words`: the entry, the stamp, the refusal `material_unknown` and the words of the act.
+- `slice/public-read`: two of its tests counted every consumer of a firing, and failed since `slice/publication` has `late-archives`, which runs at each (`w5-publication`, its last change). They leave that one out now.
 
 ## Owed by others
 
@@ -15,6 +16,8 @@ The second landing of "In which order", 4, in [`w5-publication-contracts.md`](w5
 - `slice/docket-signing`, its paper: `AsData` of `intake/file-safety` makes of a branded text (a digest, an id) an object that no text fits, so `AsData<DeletionGround>` as an argument can't be given without a cast. `slice/docket` states the ground's shape itself for that.
 - `slice/public-read`: the unit `w5-removed-shown` shows `removedFrom`; `CasePage` gives no paths of deleted files (`CaseFile.deleted`), since a page's stamps say which document went.
 - `slice/import`: until it reads `document_deletion` (below) it lists one on a watched docket as an entry it can't read, and marks no edition by it.
+
+- The plan of the splits, for the coordinator: the contract of `slice/public-docket` is 91,278 bytes, past the 90,000 its paper kept to, and the unit `w5-removed-shown` adds some 1,300 more; it stays under 100 KB.
 
 ## For the canon
 
