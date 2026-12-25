@@ -43,7 +43,7 @@ A worktree is `/home/user/<unit>`, a branch `claude/<unit>`. A unit that isn't m
 | `w11-beneath` | `wave11-pieces-1-beneath` | Built; its blind check runs. `from: 'check'` |
 | `six-filings-contracts`, `six-escalation-contracts` | `six-contracts-3`, `-4` | Documents, being written; nothing committed yet. `from: 'build'` |
 
-**On GitHub?** `save.sh` pushes the branches `w3-` to `w9-`, `p16-` and `sf-` alone. `w11-beneath` and the two last named weren't there when this was written: where a branch is missing, the unit is begun anew by its script.
+**On GitHub?** `save.sh` pushes every branch that a worker has, but those with an open pull request, every hour or so; where a branch is missing, the unit is begun anew by its script. Started since this was written: `wave7-pieces-2-operations-users` and `wave9-pieces-1-register-files`.
 
 ## Queued, in this order
 
