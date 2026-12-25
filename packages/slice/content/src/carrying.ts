@@ -193,6 +193,7 @@ export async function howItTravels(
   ctx: CallContext,
   { document }: { readonly document: string },
 ): Promise<Outcome<Carried, DocumentUnknown | NothingCaptured>> {
+  state.copies();
   const viewer = new Viewer(state, ctx);
   const holder = viewer.holder(document);
   if (holder === null) return refuse("document_unknown");
@@ -206,7 +207,9 @@ export async function carry(
   documents: readonly Id<string>[],
   covers: Covers,
 ): Promise<readonly (Carried | null)[]> {
-  const viewer = new Viewer(ContentState.of(contents), ctx);
+  const state = ContentState.of(contents);
+  state.copies();
+  const viewer = new Viewer(state, ctx);
   const carried: (Carried | null)[] = [];
   for (const document of few(documents, "documents")) {
     const holder = viewer.holder(document);
@@ -249,5 +252,6 @@ export function carriageLapsed(
   since: Instant,
 ): readonly Id<string>[] {
   const state = ContentState.of(contents);
+  state.copies();
   return stated.filter((one) => isLapsed(state, one, Date.parse(since))).map(({ document }) => document);
 }

@@ -1,8 +1,8 @@
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { registerPassageReader } from "@civicsmith/kernel-passages";
 import { CONTENT_PACKAGE, markCitable, OBSERVATION, passageReader, startContent } from "@civicsmith/slice-content";
-import { acquiringOf } from "./intake-acquisition.ts";
-import { capturingOf, reviewingOf, withholdingOf } from "./intake-capture.ts";
+import { acquiringOf, textKeepingOf } from "./intake-acquisition.ts";
+import { reviewingOf, withholdingOf } from "./intake-capture.ts";
 import { safetyOf } from "./intake-file-safety.ts";
 import { provenanceOf } from "./kernel-provenance.ts";
 import { tiesOf } from "./substrate-ties.ts";
@@ -13,16 +13,14 @@ export const contentsOf = starter("slice-content", (w) => {
   const contents = value(
     startContent({
       store: own.store,
-      derived: w.files("derived", CONTENT_PACKAGE.name),
-      capturing: capturingOf(w),
       reviewing: reviewingOf(w),
       withholding: withholdingOf(w),
       safety: safetyOf(w),
+      text: textKeepingOf(w),
       acquiring: acquiringOf(w),
       provenance: provenanceOf(w),
       ops: own.ops,
       record: own.record([OBSERVATION]),
-      scheduler: own.scheduler,
       contribute: w.authority.contribute,
       position: w.authority.position,
       activeMember: w.authority.activeMember,

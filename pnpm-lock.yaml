@@ -3875,9 +3875,6 @@ importers:
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../intake/fetch
-      '@civicsmith/intake-interpretation':
-        specifier: workspace:*
-        version: link:../../intake/interpretation
       '@civicsmith/intake-member-sign-ins':
         specifier: workspace:*
         version: link:../../intake/member-sign-ins
@@ -3908,6 +3905,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-acquisition':
+        specifier: workspace:*
+        version: link:../../../tools/world-acquisition
       '@civicsmith/world-capture':
         specifier: workspace:*
         version: link:../../../tools/world-capture
@@ -3929,9 +3929,6 @@ importers:
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
-      '@civicsmith/intake-acquisition':
-        specifier: workspace:*
-        version: link:../../intake/acquisition
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../../intake/capture
@@ -4065,6 +4062,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-acquisition':
+        specifier: workspace:*
+        version: link:../../../tools/world-acquisition
       '@civicsmith/world-analysis':
         specifier: workspace:*
         version: link:../../../tools/world-analysis
@@ -4456,6 +4456,9 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../kernel/notice
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
@@ -5191,9 +5194,6 @@ importers:
       '@civicsmith/found-text-chain':
         specifier: workspace:*
         version: link:../../found/text-chain
-      '@civicsmith/intake-acquisition':
-        specifier: workspace:*
-        version: link:../../intake/acquisition
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../../intake/capture
@@ -5330,6 +5330,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-acquisition':
+        specifier: workspace:*
+        version: link:../../../tools/world-acquisition
       '@civicsmith/world-analysis':
         specifier: workspace:*
         version: link:../../../tools/world-analysis
@@ -6149,6 +6152,9 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../kernel/notice
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
@@ -6195,9 +6201,6 @@ importers:
       '@civicsmith/kernel-members':
         specifier: workspace:*
         version: link:../../kernel/members
-      '@civicsmith/kernel-notice':
-        specifier: workspace:*
-        version: link:../../kernel/notice
       '@civicsmith/kernel-passages':
         specifier: workspace:*
         version: link:../../kernel/passages
@@ -8264,6 +8267,9 @@ importers:
         specifier: workspace:*
         version: link:../../slice/restore
     devDependencies:
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../kernel/notice
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
