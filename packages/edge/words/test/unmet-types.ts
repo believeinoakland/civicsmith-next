@@ -520,6 +520,19 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     starting: ["Registered"],
   },
+  "found/register-files": {
+    between_packages: [
+      "ColumnCut",
+      "ColumnLeftOut",
+      "DayOrder",
+      "FileUnread",
+      "NamePart",
+      "PartedAs",
+      "RegisterForm",
+      "RowNotTaken",
+      "RowUnread",
+    ],
+  },
   "found/row-changes": {
     between_packages: ["NoRows", "RowChanged", "RowOver", "RowPlaceMalformed"],
     shape: ["RowForm"],

@@ -946,6 +946,9 @@ importers:
       '@civicsmith/found-readers-civic':
         specifier: workspace:*
         version: link:../../found/readers-civic
+      '@civicsmith/found-register-files':
+        specifier: workspace:*
+        version: link:../../found/register-files
       '@civicsmith/found-row-changes':
         specifier: workspace:*
         version: link:../../found/row-changes
@@ -1527,11 +1530,36 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/found/register-files:
+    dependencies:
+      '@civicsmith/found-formats':
+        specifier: workspace:*
+        version: link:../formats
+      '@civicsmith/found-formats-container':
+        specifier: workspace:*
+        version: link:../formats-container
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../jurisdictions
+      '@civicsmith/found-runtime-limits':
+        specifier: workspace:*
+        version: link:../runtime-limits
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/found/row-changes:
     dependencies:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../jurisdictions
+      '@civicsmith/found-register-files':
+        specifier: workspace:*
+        version: link:../register-files
     devDependencies:
       '@types/node':
         specifier: ^22

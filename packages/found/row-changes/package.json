@@ -10,7 +10,8 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
-    "@civicsmith/found-jurisdictions": "workspace:*"
+    "@civicsmith/found-jurisdictions": "workspace:*",
+    "@civicsmith/found-register-files": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22",

@@ -1559,6 +1559,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **693** [What falls due before its trigger is looked for two years ahead](rulings/693.md). 25 December, a session, under Bob's delegation
 - **694** [`intake/capture` is four packages in code, `intake/capture`, `intake/gathering`, `intake/review` and `intake/withholding`, each written anew from its contract](rulings/694.md). 25 December, a session, under Bob's delegation
 - **695** [The assistant is four packages, and an answer keeps for each reader only what they may still see it rest on](rulings/695.md). 25 December, a session, under Bob's delegation
+- **696** [A public register's file is read from any place in it by `found/register-files`, which alone says where a record ends](rulings/696.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
