@@ -1,6 +1,7 @@
 // What the cases share: ops called by a caller named, as another package would; time let pass, with what falls due run
 // on the way; documents and questions of the team's own; and cases brought in from another team's copy or from files.
 import assert from "node:assert/strict";
+import { MINUTE } from "@civicsmith/clock";
 import {
   beginUpload,
   type FileStated,
@@ -19,12 +20,11 @@ import { openQuestion } from "@civicsmith/slice-inquiry";
 import { createEntity } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { MINUTE } from "./time.ts";
 import { type CallerName, id, type Options, value, world as wire } from "./world.ts";
 
+export * from "@civicsmith/clock";
 export * from "./case.ts";
 export { type Body, Publisher } from "./publisher.ts";
-export * from "./time.ts";
 export { actor, type CallerName, DUES, id, MINE, TIPS, value } from "./world.ts";
 export type { CasesEnv };
 

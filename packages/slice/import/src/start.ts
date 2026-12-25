@@ -1,5 +1,6 @@
 // Starting import: its kind of row registered with the record, what its acts cover with fetch and provenance, its reader
-// of accepted findings with inquiry, its producer of items and its consumers, every op provided, and its handle made.
+// of accepted findings with question-reading, its producer of items and its consumers, every op provided, and its
+// handle made.
 import { registerMandateReader } from "@civicsmith/intake-fetch";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
@@ -108,7 +109,7 @@ export const startImport: typeof C.startImport = (start) => {
     ],
     ["kernel/provenance", () => registerActReader(start.provenance, "import", actsSeen(state))],
     ["intake/fetch", () => registerMandateReader(start.fetching, "import", mandates(state))],
-    ["slice/inquiry", () => registerAcceptedFindings(start.inquiries, acceptedFindings(held as C.Importing))],
+    ["slice/question-reading", () => registerAcceptedFindings(start.reading, acceptedFindings(held as C.Importing))],
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ...consumersOf(state).map(
       (consumer) => ["kernel/scheduler", () => registerConsumer(start.scheduler, consumer)] as const,

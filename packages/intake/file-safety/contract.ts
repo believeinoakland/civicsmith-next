@@ -213,8 +213,8 @@ export type RegistrationRefused = "registration_refused";
 /** Takes what file safety is given; registers with capture `useReader`, for what the record does not ask about
  *  (`registerFileUse`), and `forgetDocument` (`registerDocumentForgetter`); registers its consumers and the producers
  *  of `FILE_SAFETY_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition
- *  root, at startup, which then gives `useReader` to `kernel/record`, `captureReader` to `substrate/analysis` and
- *  `forgetWaiting` to `intake/sources`, and fills `registerWaitingFiles`.
+ *  root, at startup, which then gives `useReader` to `kernel/record`, `captureReader` to `substrate/datasets` and
+ *  `substrate/analysis` and `forgetWaiting` to `intake/sources`, and fills `registerWaitingFiles`.
  *
  *  `file-scan` takes up every file capture took in (`filesArrived`) at the firing its arrival wakes, scans it, unless
  *  capture gives it as not sound, when it reads `file_altered` unscanned, looks its addresses up with each tool of web
@@ -515,7 +515,7 @@ export const objectForUse: (
 export type CaptureUnknown = "capture_unknown";
 /** The capture holds more bytes than were asked for at most; the detail carries how many. */
 export type CaptureOver = "capture_over";
-/** Takes the handle, and returns the reader `substrate/analysis` is given (`AnalysisStart.captures`): it takes the
+/** Takes the handle, and returns the reader `substrate/datasets` and `substrate/analysis` are given: it takes the
  *  call's context, a capture's digest and the most bytes to read, and answers the bytes, the document whose sight
  *  applies and the capture's grade, or refuses. Where several documents the call may see hold those bytes, it is the
  *  earliest of those in which they are released; and where they are released in none, the refusal names the earliest.
