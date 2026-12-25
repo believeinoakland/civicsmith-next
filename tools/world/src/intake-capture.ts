@@ -12,7 +12,9 @@ import { CAPTURE_ITEMS, limitToProjects } from "@civicsmith/intake-withholding";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { registerNewerDocumentsReader } from "@civicsmith/kernel-passages";
 import { linksTo } from "@civicsmith/substrate-ties";
+import { attestingOf } from "./intake-attestations.ts";
 import { fetchingOf, pagesOf } from "./intake-fetch.ts";
+import { signInsOf } from "./intake-member-sign-ins.ts";
 import { provenanceOf } from "./kernel-provenance.ts";
 import { looksOf } from "./slice-looks.ts";
 import { tiesOf } from "./substrate-ties.ts";
@@ -34,6 +36,8 @@ export const capturingOf = starter("intake-capture", (w) => {
       items: own.items(CAPTURE_ITEMS),
       provenance: provenanceOf(w),
       fetching: fetchingOf(w),
+      attesting: attestingOf(w),
+      signIns: signInsOf(w),
       looks: looksOf(w),
       linksTo: linksTo(tiesOf(w)),
       contribute: w.authority.contribute,

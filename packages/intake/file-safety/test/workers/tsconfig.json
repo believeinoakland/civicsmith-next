@@ -20,6 +20,12 @@
       "path": "../../../../kernel/passages"
     },
     {
+      "path": "../../../attestations"
+    },
+    {
+      "path": "../../../member-sign-ins"
+    },
+    {
       "path": "../../../review"
     }
   ]
