@@ -1,16 +1,14 @@
 // Watches: asking for one, how often it looks, its last day, who may change it, and how it is listed.
 import assert from "node:assert/strict";
 import { broughtByMember } from "@civicsmith/intake-capture";
+import { actHistory, type FrequencyReason, stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  actHistory,
   changeWatch,
   checkNow,
-  type FrequencyReason,
   registerMeetingClock,
   setFrequency,
   setWatchEnd,
-  stopAct,
   takeVersion,
   watchDocument,
   watches,

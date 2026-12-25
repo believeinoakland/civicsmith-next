@@ -23,11 +23,18 @@ import {
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type ActId, addressKey } from "@civicsmith/slice-standing-acts";
 import type { Found, FoundNotFollowed, FoundNotTaken, Look } from "../contract.ts";
-import { keyOf } from "./address.ts";
 import { type OperationsState, runIn, setReached } from "./state.ts";
 import { OPEN } from "./tables.ts";
 import { jsonOrNull, msOf, written } from "./values.ts";
+
+/** The act a fetch is directed by: a watch directs as a request does. */
+export const directing = (act: ActId, kind: "request" | "sweep"): StandingOrder["directedBy"] => ({
+  directed: "act",
+  kind,
+  act,
+});
 
 /** What asking an address came to. `document`: a version was met, and its judgment follows; `servedAt` is when the source
  *  served it or, for an archive's copy, when the archive took it, `null` where nothing says. `found`: nothing was, and
@@ -77,15 +84,15 @@ type Asked = Pick<StandingOrder, "address" | "archives">;
 
 /** What was tried for an address since the feed was last read, by the routes the order allowed. */
 const triedFor = (state: OperationsState, { address, archives }: Asked): readonly Attempt[] => {
-  const key = keyOf(address);
+  const key = addressKey(address);
   return attemptsSince(state).filter(
-    (one) => keyOf(one.address) === key && (one.route !== "archive" || archives === "may"),
+    (one) => addressKey(one.address) === key && (one.route !== "archive" || archives === "may"),
   );
 };
 
 /** Where a redirect led, `null` where the document stands at the address asked. */
 const movedTo = (address: string, led: string | null | undefined): string | null =>
-  led == null || keyOf(led) === keyOf(address) ? null : led;
+  led == null || addressKey(led) === addressKey(address) ? null : led;
 
 // ---- what a refusal is told as ----
 
@@ -273,8 +280,8 @@ export function requestSince(
 ): CaptureRequest | null {
   const page = requestsUnder(state.given.gathering, directedBy, null, 200);
   if (!page.ok) return null;
-  const key = keyOf(address);
-  return page.value.items.find((one) => keyOf(one.address) === key && msOf(one.asked) >= since) ?? null;
+  const key = addressKey(address);
+  return page.value.items.find((one) => addressKey(one.address) === key && msOf(one.asked) >= since) ?? null;
 }
 
 /** A request an act made, by its id. */

@@ -6,7 +6,7 @@ import type { ActEntry, ActUnknown, OperationsPage, PositionMalformed } from "..
 import { accept, refuse } from "./outcome.ts";
 import { pauseNow } from "./pausing.ts";
 import { seenAct, seesDocument } from "./sight.ts";
-import { add, type OperationsState, runIn } from "./state.ts";
+import { type ActsState, add, runIn } from "./state.ts";
 import { ENTRY } from "./tables.ts";
 import { json, pageOf } from "./values.ts";
 
@@ -14,7 +14,7 @@ import { json, pageOf } from "./values.ts";
 type Told<E> = E extends ActEntry ? Omit<E, "at" | "by"> : never;
 export type Did = Told<ActEntry>;
 
-export function note(state: OperationsState, tx: Transaction, act: string, by: string | null, entry: Did): void {
+export function note(state: ActsState, tx: Transaction, act: string, by: string | null, entry: Did): void {
   const [last] = runIn(tx, sql`SELECT COALESCE(MAX(n), 0) AS n FROM ${ENTRY} WHERE act = ${act}`);
   const { did, ...detail } = entry;
   add(tx, ENTRY, { act, n: Number(last?.n) + 1, at: state.instant(), by, did, detail: JSON.stringify(detail) });
@@ -34,11 +34,11 @@ const entryOf = (row: Row): ActEntry =>
 const ENTRIES = 2 ** 24;
 
 export async function actHistory(
-  state: OperationsState,
+  state: ActsState,
   ctx: CallContext,
   { act, after, limit }: { readonly act: string; readonly after: string | null; readonly limit: number },
 ): Promise<Outcome<OperationsPage<ActEntry>, ActUnknown | PositionMalformed>> {
-  const seen = seenAct(state, ctx, act);
+  const seen = seenAct(state, ctx, act)?.row ?? null;
   if (seen === null) return refuse("act_unknown");
   const start = Number(seen.seq) * ENTRIES;
   const place = after === null ? start + ENTRIES : state.orderOf(after);

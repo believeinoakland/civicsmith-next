@@ -170,12 +170,7 @@ import {
 import { inquiry, inquiryLegInIn, inquiryNarrowerPartBecause, inquiryQuestionActDid } from "./slice-inquiry.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
-import {
-  operations,
-  operationsActEntryDid,
-  operationsFoundUnreachableFound,
-  operationsLookBecause,
-} from "./slice-operations.ts";
+import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
 import { publicDocketUnmet } from "./slice-public-docket.ts";
 import { publicReadUnmet } from "./slice-public-read.ts";
 import { publicationEditionRefusal } from "./slice-publication.ts";
@@ -194,6 +189,7 @@ import { restore } from "./slice-restore.ts";
 import { reviewCopiesUnmet } from "./slice-review-copies.ts";
 import { sealFormat, sealFormatUnmet } from "./slice-seal-format.ts";
 import { standing } from "./slice-standing.ts";
+import { standingActs, standingActsActEntryDid } from "./slice-standing-acts.ts";
 import { steps, stepsStepProposalPropose } from "./slice-steps.ts";
 import { webSearch } from "./slice-web-search.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
@@ -385,7 +381,6 @@ export const VOCABULARIES = {
   network,
   operations,
   "operations.look.because": operationsLookBecause,
-  "operations.act-entry.did": operationsActEntryDid,
   "operations.found-unreachable.found": operationsFoundUnreachableFound,
   registers,
   "registers.alert-not-running": registersAlertNotRunning,
@@ -399,6 +394,8 @@ export const VOCABULARIES = {
   restore,
   "seal-format": sealFormat,
   standing,
+  "standing-acts": standingActs,
+  "standing-acts.act-entry.did": standingActsActEntryDid,
   steps,
   "steps.step-proposal.propose": stepsStepProposalPropose,
   "web-search": webSearch,

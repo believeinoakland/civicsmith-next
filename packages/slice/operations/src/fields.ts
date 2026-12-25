@@ -1,10 +1,15 @@
 // What is wrong with what a member writes in a request or a sweep, field by field. Pure.
 import { type FormatKey, formatRows } from "@civicsmith/found-formats";
 import { readPublicAddress } from "@civicsmith/intake-fetch";
-import type { FieldFault, FieldFinding, RequestFields, SweepFields } from "../contract.ts";
-import { isUnder, keyOf } from "./address.ts";
+import {
+  addressKey,
+  type FieldFault,
+  type FieldFinding,
+  STANDING_LIMITS as MOST,
+} from "@civicsmith/slice-standing-acts";
+import { isUnder } from "./address.ts";
 import { termOf } from "./term.ts";
-import { STANDING_LIMITS as MOST, said } from "./values.ts";
+import { said } from "./values.ts";
 
 type Loose = { readonly [key: string]: unknown };
 export const isObject = (value: unknown): value is Loose =>
@@ -74,7 +79,7 @@ class Faults {
         this.add(field, read.code, at);
         return [];
       }
-      return this.once(field, seen, keyOf(given), at) ? [{ text: given, at }] : [];
+      return this.once(field, seen, addressKey(given), at) ? [{ text: given, at }] : [];
     });
   }
 
@@ -154,10 +159,3 @@ export function sweepFaults(fields: unknown): readonly FieldFinding[] {
   faults.word("archiveSave", given.archiveSave, ARCHIVE_SAVES);
   return faults.found;
 }
-
-/** A request's fields, judged. */
-export const requestFields = (fields: unknown): RequestFields | null =>
-  requestFaults(fields).length === 0 ? (fields as RequestFields) : null;
-/** A sweep's fields, judged. */
-export const sweepFields = (fields: unknown): SweepFields | null =>
-  sweepFaults(fields).length === 0 ? (fields as SweepFields) : null;
