@@ -1,23 +1,19 @@
 // Whether a norm binds a body on a date, computed from the record at each read; whom a norm binds, with the
-// commitments under contracts read through the slot; and whether a norm is a measure.
+// commitments under contracts read through the slot.
 import assert from "node:assert/strict";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
+import { declareNorm, type Norm, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   adoptionsOf,
   binds,
   bindsAt,
   declareBenchmark,
-  declareNorm,
-  isMeasure,
-  type Norm,
   recordAdoption,
   recordImposition,
   registerCommitmentsReader,
-  roleKinds,
   whomItBinds,
-  withdrawFact,
-  writeRelation,
+  withdrawBinding,
 } from "../../contract.ts";
 import {
   act,
@@ -31,7 +27,6 @@ import {
   PROJECT_A,
   page,
   refusedWith,
-  released,
   stated,
   UNSTATED,
   value,
@@ -47,7 +42,38 @@ const period = (doc: string, start: string | null, end: string | null) => ({
 });
 
 const bound = (w: World, n: Norm, body: string, date: string) =>
-  value(binds(w.norms, w.ctx.ann, { norm: n.id, body: body as never, date }));
+  value(binds(w.bindings, w.ctx.ann, { norm: n.id, body: body as never, date }));
+
+/** Records that one norm incorporates another, citing the first's text, and answers the relation's id. */
+async function takesIn(w: World, from: Norm, to: Norm): Promise<string> {
+  const text = from.held.state === "text" ? from.held.text : [];
+  const written = await writeRelation(w.layers.standards, w.ctx.ann, {
+    kind: roleKinds(w.norms).incorporates as never,
+    from: { norm: from.id, path: null },
+    to: { norm: to.id, path: null },
+    cites: text[0] as never,
+    effective: null,
+    detail: { edition: "2018" },
+    reason: "It takes the other in.",
+    proposal: null,
+  });
+  return value(written).id;
+}
+
+/** A board, a bylaw of its own that is in force, and a maker of standards in force from 2010 to the day given. */
+async function chain(w: World) {
+  const board = await entity(w);
+  const dated = async (over: Record<string, unknown>, start: string, end: string): Promise<Norm> => {
+    const doc = captured(w);
+    return norm(w, { ...over, period: period(doc, start, end) }, doc);
+  };
+  return {
+    board,
+    bylaw: await dated({ issuer: { entity: board } }, "2020-01-01", "2030-12-31"),
+    code: (citation: string, end = "2030-12-31") =>
+      dated({ kind: "standard", citation, detail: {} }, "2010-01-01", end),
+  };
+}
 
 export const Cases = casesObject({
   // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
@@ -104,7 +130,7 @@ export const Cases = casesObject({
         answer: "benchmark",
         restsOn: [{ benchmark: declared.id }],
       });
-      await wrote(w, withdrawFact, { fact: declared.id, reason: "No longer compared." });
+      await wrote(w, withdrawBinding, { fact: declared.id, reason: "No longer compared." });
       assert.equal(bound(w, law, board, "2022-01-01").answer, "undetermined");
     },
 
@@ -173,7 +199,7 @@ export const Cases = casesObject({
       reason: "Adopted at the meeting.",
     };
     const adoption = await wrote(w, recordAdoption, adopting);
-    const days = () => value(adoptionsOf(w.norms, w.ctx.ann, code.id)).map((one) => one.start);
+    const days = () => value(adoptionsOf(w.bindings, w.ctx.ann, code.id)).map((one) => one.start);
     assert.deepEqual(days(), [{ first: "2025-01-01", last: "2025-01-01" }]);
     const before = bound(w, code, board, "2025-02-01");
     for (const status of ["postponed", "canceled"] as const) {
@@ -211,7 +237,7 @@ export const Cases = casesObject({
       detail: null,
       reason: "Adopted at the meeting.",
     });
-    const days = () => value(adoptionsOf(w.norms, w.ctx.ann, code.id)).map((one) => one.start);
+    const days = () => value(adoptionsOf(w.bindings, w.ctx.ann, code.id)).map((one) => one.start);
     const answers = () => ["2025-01-10", "2025-02-01"].map((day) => bound(w, code, board, day));
     const before = answers();
     assert.deepEqual([days(), before[1]?.answer], [[{ first: "2025-01-15", last: "2025-01-15" }], "binds"]);
@@ -223,6 +249,29 @@ export const Cases = casesObject({
     ]);
     await stated(w, vote.id, "scheduled");
     assert.deepEqual(answers(), before);
+  },
+
+  // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+  "an adoption whose event is dated only as by a day binds from that day": async (s) => {
+    const w = await world(s);
+    const { board, bylaw, code: standard } = await chain(w);
+    const code = await standard("MHS 100");
+    const by = await event(w, { value: "../2020-06-01", precision: "edtf", zone: "America/Halifax" } as never, "vote");
+    await wrote(w, recordAdoption, {
+      norm: code.id,
+      body: null,
+      act: { norm: bylaw.id },
+      cites: bylaw.held.state === "text" ? bylaw.held.text[0] : null,
+      from: { event: by.id },
+      detail: null,
+      reason: "Adopted some time before June 2020.",
+    });
+    assert.deepEqual(
+      ["2020-05-31", "2020-06-01", "2025-01-01"].map((day) => bound(w, code, board, day).answer),
+      ["undetermined", "binds", "binds"],
+    );
+    const [held] = value(adoptionsOf(w.bindings, w.ctx.ann, code.id));
+    assert.deepEqual(held?.start, { first: null, last: "2020-06-01" });
   },
 
   // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
@@ -281,7 +330,7 @@ export const Cases = casesObject({
     );
     assert.deepEqual(bound(w, code, board, "2022-01-01"), {
       answer: "binds",
-      restsOn: [{ incorporatedBy: { relation: relation.id, norm: bylaw.id } }],
+      restsOn: [{ incorporatedBy: { relation: relation.id, norm: bylaw.id, restsOn: [{ issued: true }] } }],
     });
     assert.equal(bound(w, code, board, "2019-01-01").answer, "benchmark");
   },
@@ -291,14 +340,14 @@ export const Cases = casesObject({
     const board = await entity(w);
     const n = await norm(w);
     refusedWith(
-      binds(w.norms, w.ctx.ann, { norm: "STD-2026-9999" as never, body: board, date: "2025-01-01" }),
+      binds(w.bindings, w.ctx.ann, { norm: "STD-2026-9999" as never, body: board, date: "2025-01-01" }),
       "norm_unknown",
     );
     refusedWith(
-      binds(w.norms, w.ctx.ann, { norm: n.id, body: "ENT-2026-9999" as never, date: "2025-01-01" }),
+      binds(w.bindings, w.ctx.ann, { norm: n.id, body: "ENT-2026-9999" as never, date: "2025-01-01" }),
       "entity_unknown",
     );
-    refusedWith(binds(w.norms, w.ctx.ann, { norm: n.id, body: board, date: "soon" }), "date_malformed");
+    refusedWith(binds(w.bindings, w.ctx.ann, { norm: n.id, body: board, date: "soon" }), "date_malformed");
     const answered = value(await act(w, bindsAt, { norm: n.id, body: board, date: "2025-01-01" }, w.ctx.assistant));
     assert.equal(answered.answer, "undetermined");
     refusedWith(await act(w, bindsAt, { norm: n.id, body: board }), "arguments_malformed");
@@ -357,9 +406,9 @@ export const Cases = casesObject({
   "commitments are read through the registered reader, its refusal answered as refused": async (s) => {
     let closed: string | null = null;
     const w = await world(s, {
-      before: (norms) =>
+      before: (bindings) =>
         value(
-          registerCommitmentsReader(norms, (_ctx, n) =>
+          registerCommitmentsReader(bindings, (_ctx, n) =>
             n === closed ? { ok: false, code: "commitments_closed" as ForeignCode } : { ok: true, value: [] },
           ),
         ),
@@ -402,17 +451,17 @@ export const Cases = casesObject({
     assert.equal(value(await act(w, whomItBinds, { norm: code.id })).adoptions.length, 1);
     assert.equal(value(await act(w, whomItBinds, { norm: code.id }, w.ctx.bo)).adoptions.length, 0);
     // The layers' synchronous read answers the same adoptions, to each as its sight allows.
-    const seen = value(adoptionsOf(w.norms, w.ctx.ann, code.id));
+    const seen = value(adoptionsOf(w.bindings, w.ctx.ann, code.id));
     assert.deepEqual(
       seen.map((one) => [one.adoption.act, one.start]),
       [[{ norm: policy.id }, { first: "2025-01-01", last: "2025-01-01" }]],
     );
-    assert.deepEqual(value(adoptionsOf(w.norms, w.ctx.bo, code.id)), []);
-    refusedWith(adoptionsOf(w.norms, w.ctx.bo, policy.id), "norm_unknown");
+    assert.deepEqual(value(adoptionsOf(w.bindings, w.ctx.bo, code.id)), []);
+    refusedWith(adoptionsOf(w.bindings, w.ctx.bo, policy.id), "norm_unknown");
     const first = seen[0];
     if (first === undefined) assert.fail("an adoption is read");
-    await wrote(w, withdrawFact, { fact: first.adoption.id, reason: "Recorded in error." });
-    assert.deepEqual(value(adoptionsOf(w.norms, w.ctx.ann, code.id)), []);
+    await wrote(w, withdrawBinding, { fact: first.adoption.id, reason: "Recorded in error." });
+    assert.deepEqual(value(adoptionsOf(w.bindings, w.ctx.ann, code.id)), []);
     await wrote(w, recordAdoption, {
       norm: code.id,
       body: null,
@@ -423,27 +472,94 @@ export const Cases = casesObject({
       reason: "Adopted by the confidential order.",
     });
     assert.equal(bound(w, code, board, "2025-06-01").answer, "binds");
-    const toBo = value(binds(w.norms, w.ctx.bo, { norm: code.id, body: board, date: "2025-06-01" }));
+    const toBo = value(binds(w.bindings, w.ctx.bo, { norm: code.id, body: board, date: "2025-06-01" }));
     assert.deepEqual(toBo, { answer: "benchmark", restsOn: [{ kindDefault: "benchmark" }] });
   },
 
-  // canon:3by4rc — Measure
-  // canon:rp75ea — A norm is a measure only when its text is held and the viewer may read it, and whatever judges an act asks that first
-  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  "a norm is a measure only when its text is held and the viewer may read it": async (s) => {
+  // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+  "a norm reached by two ways binds by either, whichever is read first, and its own basis is named once": async (s) => {
     const w = await world(s);
-    const doc = captured(w);
-    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
-    const n = await norm(w, {}, doc);
-    assert.deepEqual(value(isMeasure(w.norms, w.ctx.bo, n.id)), { measure: true });
-    const cited = await wrote(w, declareNorm, declaration([], { held: { state: "cited", citedBy: whole(doc) } }));
-    assert.deepEqual(value(isMeasure(w.norms, w.ctx.ann, cited.id)), { measure: false, why: "text_not_held" });
-    const fenced = await released(w, whole(hidden));
-    assert.deepEqual(value(isMeasure(w.norms, w.ctx.ann, fenced.id)), { measure: true });
-    assert.deepEqual(value(isMeasure(w.norms, w.ctx.bo, fenced.id)), { measure: false, why: "text_unread" });
-    const room = await norm(w, { kind: "standard", citation: "MHS 101", detail: { access: "reading_room" } }, doc);
-    assert.deepEqual(value(isMeasure(w.norms, w.ctx.bo, room.id)), { measure: true });
-    assert.deepEqual(value(isMeasure(w.norms, w.ctx.assistant, room.id)), { measure: false, why: "text_unread" });
-    refusedWith(isMeasure(w.norms, w.ctx.ann, "STD-2026-9999" as never), "norm_unknown");
+    const { board, code, bylaw } = await chain(w);
+    const [ended, standing] = [await code("MHS 200", "2020-12-31"), await code("MHS 201")];
+    const asked = await code("MHS 300");
+    const [taken, takenToo] = [await takesIn(w, bylaw, ended), await takesIn(w, bylaw, standing)];
+    const [first, second] = [await takesIn(w, ended, asked), await takesIn(w, standing, asked)];
+    const by = (relation: string, from: Norm, restsOn: unknown) => ({
+      incorporatedBy: { relation, norm: from.id, restsOn },
+    });
+    assert.deepEqual(bound(w, asked, board, "2022-01-01"), {
+      answer: "binds",
+      restsOn: [
+        by(first, ended, [by(taken, bylaw, [{ issued: true }])]),
+        by(second, standing, [by(takenToo, bylaw, null)]),
+      ],
+    });
   },
+
+  // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+  "a norm out of force on the day binds nobody, whatever adoption, law or incorporating norm can't be told": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const { board, code, bylaw } = await chain(w);
+    const ended = await code("MHS 200", "2020-12-31");
+    const untold = await wrote(w, declareNorm, {
+      ...declaration(whole(captured(w)), { citation: "Harbour Act s. 4", kind: "statute", issuer: { entity: board } }),
+    });
+    const [cites] = untold.held.state === "text" ? untold.held.text : [];
+    const undated = await event(w, null, "vote");
+    const adoption = await wrote(w, recordAdoption, {
+      norm: ended.id,
+      body: null,
+      act: { norm: untold.id },
+      cites,
+      from: { event: undated.id },
+      detail: null,
+      reason: "Adopted at a meeting not yet dated.",
+    });
+    const imposed = { norm: ended.id, body: board, by: { norm: untold.id, path: null }, cites, reason: "It says so." };
+    const imposition = await wrote(w, recordImposition, imposed);
+    const relation = await takesIn(w, untold, ended);
+    assert.deepEqual(bound(w, ended, board, "2022-01-01"), {
+      answer: "benchmark",
+      restsOn: [
+        { adoption: adoption.id },
+        { imposition: imposition.id },
+        { incorporatedBy: { relation, norm: untold.id, restsOn: [{ issued: true }] } },
+        { kindDefault: "benchmark" },
+      ],
+    });
+    assert.equal(bound(w, ended, board, "2015-01-01").answer, "undetermined", "in force, each of them decides");
+    // What is only undetermined by way of a norm out of force is not undetermined either.
+    const further = await code("MHS 300");
+    await takesIn(w, ended, further);
+    assert.equal(bound(w, further, board, "2022-01-01").answer, "benchmark");
+    assert.equal(bound(w, bylaw, board, "2022-01-01").answer, "binds");
+  },
+
+  // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+  "norms that incorporate one another bind only by what stands outside the circle, and each names its basis once":
+    async (s) => {
+      const w = await world(s);
+      const { board, code, bylaw } = await chain(w);
+      const [one, two] = [await code("MHS 200"), await code("MHS 201")];
+      const there = await takesIn(w, one, two);
+      const back = await takesIn(w, two, one);
+      const by = (relation: string, from: Norm, restsOn: unknown) => ({
+        incorporatedBy: { relation, norm: from.id, restsOn },
+      });
+      assert.deepEqual(bound(w, one, board, "2022-01-01"), {
+        answer: "benchmark",
+        restsOn: [by(back, two, [by(there, one, null)]), { kindDefault: "benchmark" }],
+      });
+      const relation = await takesIn(w, bylaw, one);
+      assert.deepEqual(bound(w, one, board, "2022-01-01"), {
+        answer: "binds",
+        restsOn: [by(back, two, [by(there, one, null)]), by(relation, bylaw, [{ issued: true }])],
+      });
+      assert.deepEqual(bound(w, two, board, "2022-01-01"), {
+        answer: "binds",
+        restsOn: [by(there, one, [by(back, two, null), by(relation, bylaw, [{ issued: true }])])],
+      });
+    },
 });
