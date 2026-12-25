@@ -559,5 +559,13 @@ export async function event(w: World, kind: string, date: string, concerns: read
   });
 }
 
-/** Fires the scheduler once, as its alarm would. */
-export const fireOnce = (w: World) => fire(w.scheduler);
+/** Lets the object commit what it has written: the platform ends what never yields to a timer as one operation. */
+const committed = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** Fires the scheduler once, as its alarm would, apart from what came before and what comes after. */
+export async function fireOnce(w: World) {
+  await committed();
+  const fired = await fire(w.scheduler);
+  await committed();
+  return fired;
+}

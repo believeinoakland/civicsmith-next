@@ -583,8 +583,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/inquiry",
     "slice/looks",
     "slice/steps",
-    "substrate/datasets",
-    "substrate/ties",
     "ui/feed",
   ],
   version_unknown: ["slice/inquiry", "slice/operations", "substrate/contracts"],
