@@ -6,4 +6,4 @@
 
 ## Must act
 
-- `substrate/entities` `entityDirectory` -> none: only the order `name` changed, "Ángel" now beside "Angela", and no package on `main` reads it yet.
+- `substrate/entities` `entityDirectory` -> none: only the order `name` changed, "Ángel" now beside "Angela" and, of names alike but for accents, the one in plain letters first, and no package on `main` reads it yet.

@@ -28,53 +28,114 @@ export function fold(text: string): string {
     .trim();
 }
 
-/** Letters whose stroke, hook or bar is part of the letter, so that Unicode takes no mark off them, and joined letters,
- *  each with the plain letters it stands among. */
+/** Letters whose stroke, hook, tail or bar is part of the letter, so that Unicode takes no mark off them, and joined
+ *  letters, each with the plain letters it stands among. They are those that Unicode names as a plain letter with
+ *  something ("zhe with descender") or as a barred or dotless one, and a few it names apart; those of phonetic or
+ *  Koranic notation alone are left out. A letter with a sound and a name of its own, as Є or پ, is a plain letter. */
 const PLAIN_LETTERS: ReadonlyMap<string, string> = new Map(
   Object.entries({
     a: "ⱥ",
     ae: "æ",
-    b: "ƀƃɓ",
-    c: "ƈȼ",
-    d: "đðƌɖɗ",
-    e: "ɇ",
-    f: "ƒ",
-    g: "ǥɠ",
-    h: "ħⱨ",
+    b: "ƀƃɓꞗ",
+    c: "ƈȼɕꞓꞔ",
+    d: "ðđƌȡɖɗꟈ",
+    e: "ɇⱸ",
+    f: "ƒꞙ",
+    g: "ǥɠꞡ",
+    h: "ħɦⱨꞕ",
     i: "ıɨ",
     ij: "ĳ",
-    j: "ȷɉ",
-    k: "ƙⱪ",
-    l: "łŀƚɫⱡ",
-    n: "ŋŉƞɲ",
-    o: "øɵ",
+    j: "ȷɉɟʄʝ",
+    k: "ƙⱪꝁꝃꝅꞣ",
+    l: "łƚȴɫɬɭⱡꝉꞎ",
+    m: "ɱ",
+    n: "ŉŋƞȵɲɳꞑꞥ",
+    o: "øɵⱺꝋꝍ",
     oe: "œ",
-    p: "ƥᵽ",
-    q: "ɋ",
-    r: "ɍɽ",
-    s: "ȿʂ",
+    p: "ƥꝑꝓꝕ",
+    q: "ɋʠꝗꝙ",
+    r: "ɍɼɽɾꞧ",
+    s: "ſȿʂẜẝꞩꟊ",
     ss: "ß",
-    t: "ŧƭʈⱦ",
-    th: "þ",
-    u: "ʉ",
-    v: "ʋ",
+    t: "ŧƫƭȶʈⱦ",
+    th: "þꝥꝧ",
+    u: "ʉꞹ",
+    v: "ʋⱱⱴꝟ",
     w: "ⱳ",
-    y: "ƴɏ",
-    z: "ƶȥɀⱬ",
-    г: "ґғ",
-    к: "қ",
-    н: "ң",
-    х: "ҳ",
-    ч: "ҷ",
+    y: "ƴɏỿ",
+    z: "ƶȥɀʐʑⱬ",
+    г: "ґғҕӷӻ",
+    ж: "җ",
+    з: "ҙ",
+    и: "ҋ",
+    к: "қҝҟҡӄԟ",
+    л: "ӆԓԡԯ",
+    м: "ӎ",
+    н: "ңӈӊԣԩ",
+    о: "ө",
+    п: "ҧԥ",
+    р: "ҏ",
+    с: "ҫ",
+    т: "ҭꚋ",
+    х: "ҳӽӿ",
+    ч: "ҷҹӌ",
+    ы: "ꙑ",
+    ѡ: "ѽ",
     ү: "ұ",
+    һ: "ԧ",
+    ҽ: "ҿ",
+    յ: "ֈ",
+    ا: "ٱٲٳݳݴ",
+    ب: "ݐݑݒݓݔݕݖࢠࢡࢶ",
+    ت: "ټٽࢸࢿ",
+    ج: "ࢢࣅࣆ",
+    ح: "ځڂڅݗݘݮݯݲݼࢊ",
+    د: "ډڊڋڏڐۮݙݚࢮ",
+    ر: "ڒړڔڕږڗڙۯݛݫݬݱࢪࢹ",
+    ز: "ࢲ",
+    س: "ښڛڜݜݭݰݽݾ",
+    ش: "ۺ",
+    ص: "ڝڞࢯ",
+    ض: "ۻ",
+    ط: "ڟࢋࢌࢣ",
+    ع: "ڠݝݞݟࢳ",
+    غ: "ۼࣃ",
+    ف: "ڢڣڥݠݡࢤ",
+    ق: "ڧڨࢥࢵ",
+    ك: "ګڬڮݿࢴ",
+    ل: "ڵڶڷڸݪࢦࣇ",
+    م: "ݥݦࢧ",
+    ن: "ڹڼڽݧݨݩࢉ",
+    ه: "ۿ",
+    و: "ۄۊۏݸݹࢫ",
+    ي: "ۍێۑࢨࢩࢺ",
+    ٹ: "ࣀ",
+    پ: "ࢷࢾ",
+    چ: "ڿࣁ",
+    ک: "ػؼݢݣݤࢍࣂ",
+    گ: "ڰڲڴࢰ",
+    ی: "ؽؾؿݵݶݷ",
+    ے: "ݺݻ",
+    ࢼ: "ࣄ",
+    র: "ৰৱ",
   }).flatMap(([plain, marked]) => [...marked].map((letter) => [letter, plain] as const)),
 );
 
-/** One character of a folded name without its marks. A mark that belongs to one script alone, as a vowel sign of
- *  Devanagari does, is part of how a word is spelled and stays. The letters taken off whole are those that stand for an
- *  apostrophe, as the ʻokina does. */
+/** What is read past: marks that scripts share; the letters that stand for an apostrophe, as the ʻokina does; the
+ *  points of the scripts that are commonly written without them; and any other script's accents, dots and tones. */
+const PASSED_OVER =
+  /\p{Script=Inherited}|[ʹ-ˁˆ-ˑˬˮ]|(?=\p{M})(?:[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}]|(?![\p{Script=Thaana}\p{Script=Myanmar}\p{Script=Miao}])\p{Diacritic})/gu;
+
+/** Whether a character is a sign that a consonant has no vowel, as the virama is, which Unicode calls a diacritic
+ *  though it is part of how a word is spelled. Such signs are of combining class 9, which JavaScript doesn't tell but
+ *  by the order marks are normalized in: after a voicing mark, of class 8, and before a sheva, of class 10. */
+const isVirama = (mark: string): boolean =>
+  `${mark}\u3099`.normalize("NFD") === `\u3099${mark}` && `\u05b0${mark}`.normalize("NFD") === `${mark}\u05b0`;
+
+/** One character of a folded name without its marks. A mark that spells a sound, as a vowel sign of Devanagari does, is
+ *  part of the word and stays. */
 const plainLetter = (letter: string): string =>
-  [...letter.normalize("NFD").replace(/[\p{Script=Inherited}ʹ-ˁˆ-ˑˬˮ]/gu, "")]
+  [...letter.normalize("NFD").replace(PASSED_OVER, (mark) => (isVirama(mark) ? mark : ""))]
     .map((bare) => PLAIN_LETTERS.get(bare) ?? bare)
     .join("")
     .normalize("NFC");
@@ -87,21 +148,44 @@ export const plainForm = (name: string): string => Array.from(fold(name), plainL
 /** Where the letters stand that `plainLetter` changes: a wider reading would cost each new storage object more, and
  *  find none. */
 const MARKED: readonly (readonly [number, number])[] = [
-  [0x80, 0x4ff],
-  [0x622, 0x6d3],
-  [0x951, 0x954],
-  [0x1ab0, 0x1aff],
-  [0x1cd0, 0x1fff],
-  [0x20d0, 0x20ff],
-  [0x2c60, 0x2c7f],
-  [0x302a, 0x30ff],
+  [0xdf, 0xb55],
+  [0xc3c, 0xcbc],
+  [0xe47, 0xfc6],
+  [0x135d, 0x135f],
+  [0x17c9, 0x17dd],
+  [0x1939, 0x193b],
+  [0x1a75, 0x1ff7],
+  [0x20d0, 0x20f0],
+  [0x2c61, 0x2cf1],
+  [0x302a, 0x30dd],
+  [0xa651, 0xa7ca],
+  [0xa8e0, 0xa9b3],
+  [0xaabf, 0xaac1],
+  [0xabec, 0xabec],
+  [0xfb1e, 0xfb1e],
   [0xfe00, 0xfe2f],
   [0x101fd, 0x101fd],
   [0x102e0, 0x102e0],
   [0x105c9, 0x105e4],
-  [0x1133b, 0x1133b],
+  [0x10a38, 0x10ae6],
+  [0x10d24, 0x10d6d],
+  [0x10efa, 0x10f85],
+  [0x1109a, 0x114c3],
+  [0x115c0, 0x115c0],
+  [0x116b7, 0x116b7],
+  [0x1183a, 0x1183a],
+  [0x11943, 0x11943],
+  [0x11d42, 0x11d42],
+  [0x11f5a, 0x11f5a],
+  [0x13447, 0x13455],
+  [0x16af0, 0x16b36],
+  [0x16ff0, 0x16ff1],
   [0x1cf00, 0x1cf46],
-  [0x1d165, 0x1d1ad],
+  [0x1d167, 0x1d1ad],
+  [0x1e130, 0x1e136],
+  [0x1e2ae, 0x1e2ef],
+  [0x1e5ee, 0x1e5ef],
+  [0x1e8d0, 0x1e94a],
   [0xe0100, 0xe01ef],
 ];
 

@@ -65,13 +65,14 @@ export const ALIAS = table(
     sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, seq)`,
   ]).concat({
     step: 2,
-    // A label of plain letters alone is its own plain form; the letters of the others are changed one by one.
+    // A label of plain letters alone is its own plain form; the letters of the others are changed one by one. The
+    // index holds whether a label is its own plain form, so that those which are come first of the names alike.
     statements: (t) => [
       sql`ALTER TABLE ${t} ADD COLUMN label_kind TEXT`,
       sql`ALTER TABLE ${t} ADD COLUMN label_plain TEXT`,
       sql`UPDATE ${t} SET label_plain = fold, label_kind = (SELECT kind FROM ${ENTITY} e WHERE e.id = entity) WHERE seq IN (SELECT min(seq) FROM ${t} GROUP BY entity)`,
       sql`WITH RECURSIVE place (seq, fold, n) AS (SELECT seq, fold, 1 FROM ${t} WHERE label_kind IS NOT NULL AND fold GLOB '*[^ -~]*' UNION ALL SELECT seq, fold, n + 1 FROM place WHERE n < length(fold)), letter AS MATERIALIZED (SELECT key, value FROM json_each(${plainLettersJson()})), made AS (SELECT seq, group_concat(coalesce(letter.value, substr(fold, n, 1)), '' ORDER BY n) AS plain FROM place LEFT JOIN letter ON letter.key = substr(fold, n, 1) GROUP BY seq) UPDATE ${t} SET label_plain = made.plain FROM made WHERE made.seq = ${t}.seq`,
-      sql`CREATE INDEX ${t}_by_name ON ${t} (label_kind, label_plain, fold, entity) WHERE label_kind IS NOT NULL`,
+      sql`CREATE INDEX ${t}_by_name ON ${t} (label_kind, label_plain, fold <> label_plain, fold, entity) WHERE label_kind IS NOT NULL`,
     ],
   }),
 );

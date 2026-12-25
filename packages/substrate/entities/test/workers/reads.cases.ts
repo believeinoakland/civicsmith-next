@@ -279,7 +279,7 @@ export const Cases = casesObject({
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
   "by name, accented letters stand among the plain ones, for names held before their plain forms were and for new ones":
     async (s) => {
-      // In the order they are to be listed in: the plainer spelled first of those that are plain-equal, then by id.
+      // In the order they are to be listed in: of those that are plain-equal the one in plain letters first, then by id.
       const names = [
         "Angel Diaz",
         "Ángel Díaz",
@@ -293,8 +293,23 @@ export const Cases = casesObject({
         "Nguyễn Văn Ân",
         "Søren Ægidius",
         "Zoe Reyes",
+        "Μαρια",
+        "Μαρία",
+        "Жанна",
+        "Җәмилә",
         "Йосип Коваль",
         "Кравець Ольга",
+        "Румянцев",
+        "Румʼянцев",
+        "Сара",
+        "Ҫәйҙә",
+        "Тимур",
+        "שרה",
+        "שָׂרָה",
+        "احمد",
+        "أحمد",
+        "फिरोज",
+        "फ़िरोज़",
         "हरि कुमार",
         "हिमानी",
         "が行",
