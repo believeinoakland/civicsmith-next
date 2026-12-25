@@ -1027,19 +1027,23 @@ export type OverdueRaised = {
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit, and answers what the scan
  *  raised after it that the call may see, with the position to read after: the one given where nothing it may see was
- *  raised since. A position this package did not make, or made of an item the call may not see, or counted from a day
- *  it may not see stated, is refused; one of an item that no longer stands still reads on.
+ *  raised since. A position is refused where this package did not make it, or where it was made of an item the call may
+ *  not see, of a day it could never see stated, or of what was raised anew after an end it may not see; so one made for
+ *  a member may be refused once the projects they are in have changed, and they then read from the start. One of an item
+ *  that no longer stands, or resting on a document purged since, still reads on.
  *
  *  What was raised for an event since canceled or put off, or for an item since taken out of its stage, is left out,
  *  as nothing is overdue for it, and so is what was counted from any other when than the one the call now reads of the
- *  event, as where its date was corrected. It ends there: at once where the item was taken out, and else as the next
- *  scan finds it so, or finds the stage not due that day, the calendar corrected or disputed. What has ended stays
- *  left out for good; and where the stage is overdue again, from another day or the same, as when the item is placed
- *  again (the head's rule "an item in a stage") or its event is on again, the next scan raises it anew. What stands
- *  again before any scan found it otherwise has not ended: it is answered as it was, and next to a reader whose
- *  position went past it meanwhile, so that no reader who reads on misses it. An end that came of a status only
- *  documents the call may not see state is not told: what was raised before is answered still, and what was raised
- *  anew is not. Read by the slice that shows "Noticed". */
+ *  event, as where its date was corrected or is now given by a document the call may not see. It ends there: at once
+ *  where the item was taken out, and else as the next scan finds it so, or finds the stage not due that day, the
+ *  calendar corrected or disputed. What has ended stays left out for good; and where the stage is overdue again, from
+ *  another day or the same, as when the item is placed again (the head's rule "an item in a stage") or its event is on
+ *  again, the next scan raises it anew. What stands again before any scan found it otherwise has not ended: it is
+ *  answered as it was, and next to a reader whose position went past it meanwhile, so that no reader who reads on
+ *  misses it. An end that came of a status only documents the call may not see state is not told: what was raised
+ *  before is answered still, and what was raised anew is not. A document purged since changes nothing of what was found
+ *  while it was held: what it ended stays ended to whoever could see it, and is untold to the rest. Read by the slice
+ *  that shows "Noticed". */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const overdueRaised: (

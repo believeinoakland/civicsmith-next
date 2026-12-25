@@ -4,7 +4,8 @@
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type JsonValue, parseId, type Refused } from "@civicsmith/kernel-grammar";
-import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { CallContext, OffendingItems, Sight } from "@civicsmith/kernel-ops";
+import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type CitedPassage, type EntityId, entityOf, type UncheckedBound } from "@civicsmith/substrate-entities";
 import type {
@@ -15,11 +16,14 @@ import type {
   Event,
   EventId,
   EventKind,
-  EventOff,
+  EventOffs,
   EventStatus,
+  LimitedTo,
   Participant,
   ParticipantId,
+  PutOffRead,
   Role,
+  StatusBeforeOff,
   Where,
 } from "../contract.ts";
 import { order, plain, readDate } from "./dates.ts";
@@ -509,39 +513,34 @@ function dayPutOffFrom(state: TimeState, ctx: CallContext, kept: string | null):
   return given === undefined ? null : (given.row ?? datedBy(state, given.by));
 }
 
-/** Every way a call may read whether an event was put off by a status that kept this, in the order in which they decide,
- *  each with the attestations a call must see for it: as `dayPutOffFrom` reads the day for one call. Ways that say the
- *  same whatever more is seen are one. */
-function waysPutOff(
+/** What a status that put the event off keeps, as `EventOffs` holds it: each day that whoever asks sees given, judged, and
+ *  each status before it that they see, once however many come after it. Both end with the first that every member sees. */
+function putOffRead(
   state: TimeState,
   kept: PutOff,
-  by: readonly AttestationId[],
   judge: (from: DateTime | null) => boolean,
-): readonly Omit<EventOff, "open">[] {
-  const joined = (ways: readonly Omit<EventOff, "open">[], seen: readonly AttestationId[]) =>
-    ways.every(({ off }) => off === ways[0]?.off) ? [{ by: seen, off: ways[0]?.off === true }] : ways;
-  const ways = (
-    days: readonly DayGiven[],
-    after: readonly number[],
-    seen: readonly AttestationId[],
-  ): readonly Omit<EventOff, "open">[] => {
-    const given = (seenToo: readonly AttestationId[]) =>
-      joined(
-        [
-          ...days.map((day) => ({ by: [...seenToo, day.by], off: judge(day.row ?? datedBy(state, day.by)) })),
-          { by: seenToo, off: judge(null) },
-        ],
-        seenToo,
-      );
-    const before = after.flatMap((seq) => {
+  told: { readonly before: Record<string, StatusBeforeOff>; readonly limits: (by: AttestationId) => number | null },
+): PutOffRead {
+  const read = (days: readonly DayGiven[], after: readonly number[]): PutOffRead => {
+    const judged: { by: AttestationId; off: boolean }[] = [];
+    for (const { by, row } of days) {
+      const limits = told.limits(by);
+      if (limits === null) continue;
+      judged.push({ by, off: judge(row ?? datedBy(state, by)) });
+      if (limits === 0) break;
+    }
+    const numbers: number[] = [];
+    for (const seq of after) {
       const said = kept.said[seq];
-      if (said === undefined) return [];
-      const seenToo = [...seen, said.by];
-      return said.days === null ? given(seenToo) : ways(said.days, said.after, seenToo);
-    });
-    return joined([...before, ...given(seen)], seen);
+      const limits = said === undefined ? null : told.limits(said.by);
+      if (said === undefined || limits === null) continue;
+      numbers.push(seq);
+      told.before[seq] ??= { by: said.by, putOff: said.days === null ? null : read(said.days, said.after) };
+      if (limits === 0) break;
+    }
+    return { days: judged, after: numbers };
   };
-  return ways(kept.days, kept.after, by);
+  return read(kept.days, kept.after);
 }
 
 /** Whether the event is put off with no new day known, by the status the call sees and the when it sees: `postponed`
@@ -778,29 +777,95 @@ export function statusSeen(
   };
 }
 
-/** Whether an event gave no date, by each status the call may see and all that it may see it judged by, in the order in
- *  which they decide, down to the first that every member may see. `open` is time's state narrowed to the team. */
+/** Whether an event gives no date, by each status the call may see, the latest first, down to the first that every member
+ *  may see, with all that it is judged by for whoever sees less. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function offsSeen(state: TimeState, open: TimeState, ctx: CallContext, id: EventId): readonly EventOff[] {
+export function offsSeen(state: TimeState, ctx: CallContext, id: EventId): EventOffs | null {
   const place = placeOf(state, ctx, id, true);
-  if (typeof place === "string") return [];
+  if (typeof place === "string") return null;
   const { when } = place;
-  const offs: EventOff[] = [];
+  const limited: Record<string, LimitedTo> = {};
+  const known = new Map<AttestationId, number | null>();
+  /** How many of the documents an attestation rests on are limited, or `null` where the call may not see it. */
+  const limits = (by: AttestationId): number | null => {
+    const held = known.get(by);
+    if (held !== undefined) return held;
+    const to = attestationIdSeen(state, ctx, by) ? limitedToOf(state, by) : null;
+    if (to !== null && to.length > 0) limited[by] = to;
+    known.set(by, to?.length ?? null);
+    return to?.length ?? null;
+  };
+  const before: Record<string, StatusBeforeOff> = {};
+  const judge = (day: DateTime | null) => isPutOff("rescheduled", () => day, when);
+  const stated: EventOffs["stated"][number][] = [];
   for (const { value, by, from } of statedSeen(state, ctx, id, "status")) {
     const status = json<EventStatus>(value);
-    const ways =
+    const open = limits(by) === 0;
+    stated.push(
       status === "rescheduled"
-        ? waysPutOff(state, putOffOf(from), [by], (day) => isPutOff(status, () => day, when))
-        : [{ by: [by], off: status === "canceled" || status === "postponed" }];
-    for (const way of ways) {
-      if (!way.by.every((one) => attestationIdSeen(state, ctx, one))) continue;
-      const toAll = way.by.every((one) => attestationIdSeen(open, ctx, one));
-      offs.push({ ...way, open: toAll });
-      if (toAll) return offs;
-    }
+        ? { by, putOff: putOffRead(state, putOffOf(from), judge, { before, limits }) }
+        : { by, off: status === "canceled" || status === "postponed" },
+    );
+    if (open) break;
   }
-  return offs;
+  return { stated, before, dayless: judge(null), limited };
+}
+
+/** Reads what `offsSeen` kept as whoever sees, of the limited attestations, those that `sees` tells: as `statusSeen` and
+ *  `dayPutOffFrom` read the event for one call. */
+export function offReadBy(
+  { stated, before, dayless, limited }: EventOffs,
+  sees: (by: AttestationId, to: LimitedTo) => boolean,
+): boolean {
+  const seen = ({ by }: { readonly by: AttestationId }): boolean => {
+    const to = limited[by];
+    return to === undefined || sees(by, to);
+  };
+  const status = stated.find(seen);
+  if (status === undefined) return false;
+  if ("off" in status) return status.off;
+  const lastSeen = (after: readonly number[]) => after.flatMap((seq) => before[seq] ?? []).find(seen)?.putOff ?? null;
+  let { putOff } = status;
+  for (let last = lastSeen(putOff.after); last !== null; last = lastSeen(last.after)) putOff = last;
+  return putOff.days.find(seen)?.off ?? dayless;
+}
+
+// ---- who could see what is kept ----
+
+/** The documents an attestation rests on, each `null` where its dated fact was purged; none for a testimony or a
+ *  source's row; and the id itself where no attestation has it. */
+function documentsOf(state: TimeState, id: string): readonly (string | null)[] {
+  const [row] = state.rows(
+    sql`SELECT a.form, a.passage, f.document AS fact_document FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id = ${id}`,
+  );
+  if (row === undefined) return [id];
+  if (row.form !== "dated_fact") return [];
+  const passage = row.passage === null ? [] : [json<CitedPassage>(row.passage).document as string];
+  return [...new Set([textOrNull(row.fact_document), ...passage])];
+}
+
+export const limitedToOf = (state: TimeState, id: string): LimitedTo =>
+  documentsOf(state, id).flatMap((document) => {
+    const to = document === null ? null : wholeRestriction(state.record, document as Id<string>);
+    return to === null ? [] : [to];
+  });
+
+/** Whether a sight lets in who holds it where a document is limited to those projects. */
+const letsIn = ({ projects, keptAway = [] }: Sight, to: readonly Id<string>[]): boolean =>
+  projects === "all" || (to.some((one) => projects.includes(one)) && !to.some((one) => keptAway.includes(one)));
+
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function seenOrGoneOf(state: TimeState, ctx: CallContext, id: string, to: LimitedTo): boolean {
+  let gone = false;
+  for (const document of documentsOf(state, id)) {
+    if (document !== null && state.sees(ctx, document)) continue;
+    // One still held is unseen only by whoever its projects don't let in; one unseen though they do is gone.
+    const now = document === null ? null : wholeRestriction(state.record, document as Id<string>);
+    if (now !== null && !letsIn(ctx.sight, now)) return false;
+    gone = true;
+  }
+  return !gone || to.every((projects) => letsIn(ctx.sight, projects));
 }
 
 /** The event as the call may see it: `event_unknown` where it may see none of its attestations, and `when_stale`

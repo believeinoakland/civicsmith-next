@@ -517,6 +517,113 @@ export const Cases = casesObject({
       assert.deepEqual([read(null, ctx).told, read(heard.next, ctx).told], [[board, council], [council]]);
   },
 
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "what a limited cancellation ended stays ended once its document is purged, to whoever could see it and to no other":
+    async (s) => {
+      const { w, read, status, scan, bodies } = await twoOverdue(s);
+      const [council, board] = bodies;
+      const [heard, before] = [read(null), read(null, w.ctx.bo)];
+      const cancel = async (day: number) => {
+        const notice = document(w, true);
+        await status("canceled", { datedFact: (await datedFact(w, notice, "2026-12-01")).id, passage: null });
+        await scan(day);
+        return notice;
+      };
+      await w.purgeBundle(await cancel(23));
+      assert.deepEqual([read(null).told, read(null, w.ctx.bo)], [[board], before]);
+      await scan(24);
+      const anew = read(heard.next);
+      assert.deepEqual([read(null).told, anew.told], [[board, council], [council]]);
+      assert.deepEqual(read(null, w.ctx.bo), before);
+      const notice = await cancel(25);
+      await status("scheduled");
+      await scan(26);
+      const again = read(anew.next);
+      assert.deepEqual(again.told, [council]);
+      await w.purgeBundle(notice);
+      assert.deepEqual(read(again.next), { told: [], next: again.next }, "a position given is good still");
+      assert.deepEqual(read(anew.next), again);
+      refusedWith(overdueRaised(w.calendar, w.ctx.bo, again.next, 10), "position_malformed");
+    },
+
+  // canon:kgagp5 — An expected document that has not appeared by its due date is a dated fact about the body
+  "a stage in which a limited document stood is raised once that is purged, to whoever saw it there and read on":
+    async (s) => {
+      const w = await world(s);
+      await minutesFlow(w);
+      const place = (entity: string, stage: string, item: string) =>
+        wrote(w, placeInStage, { progression: "meetings", entity, stage, item, reason: "It is so." });
+      const [council, board] = [await entity(w, "body", "Harbor Council"), await entity(w, "body", "Parks Board")];
+      for (const body of [council, board]) await place(body, "meeting", (await event(w, "meeting", "2026-12-01")).id);
+      const minutes = document(w, true);
+      await place(council, "minutes", minutes);
+      await fireOnce(w);
+      const read = (after: OverduePosition | null, ctx = w.ctx.ann) => {
+        const { items, next } = value(overdueRaised(w.calendar, ctx, after, 10));
+        return { told: items.map((one) => one.entity), next };
+      };
+      const [heard, before] = [read(null), read(null, w.ctx.bo)];
+      assert.deepEqual([heard.told, before.told], [[board], [council, board]]);
+      await w.purgeBundle(minutes);
+      assert.deepEqual(read(null).told, [board]);
+      w.clock.set(Date.UTC(2026, 11, 23, 9, 0));
+      await fireOnce(w);
+      assert.deepEqual([read(heard.next).told, read(null, w.ctx.bo)], [[council], before]);
+    },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "what was raised ends for a member who can no longer read its day, and is raised anew, whatever day a limited document gives":
+    async (s) => {
+      const { w, read, status, scan, bodies, meeting } = await twoOverdue(s);
+      const [council, board] = bodies;
+      const { attestations } = value(await act(w, readEvent, { event: meeting }));
+      let heard = read(null, w.ctx.bo);
+      let day = 22;
+      const governs = (attestation: string | undefined) =>
+        wrote(w, chooseGoverning, { event: meeting, attestation, reason: "It is the day." });
+      for (const hidden of ["2026-12-05", "2026-12-01"]) {
+        const fact = await datedFact(w, document(w, true), hidden);
+        const told = await wrote(w, attest, { event: meeting, attestation: { datedFact: fact.id, passage: null } });
+        await governs(told.attestations.find(({ by }) => "datedFact" in by && by.datedFact === fact.id)?.id);
+        await status("rescheduled");
+        const { when, putOff } = value(await act(w, readEvent, { event: meeting }, w.ctx.bo));
+        assert.deepEqual([when, putOff], [null, true]);
+        await scan(++day);
+        assert.deepEqual(read(null, w.ctx.bo).told, [board], hidden);
+        await governs(attestations[0]?.id);
+        await status("scheduled");
+        assert.deepEqual(read(null, w.ctx.bo).told, [board], hidden);
+        await scan(++day);
+        const anew = read(heard.next, w.ctx.bo);
+        assert.deepEqual([anew.told, read(null, w.ctx.bo).told], [[council], [board, council]], hidden);
+        heard = anew;
+      }
+    },
+
+  // canon:56px7a — No test depends on load, and load on a copy never causes an error
+  "a meeting put off again and again by limited documents keeps no other stage from being raised": async (s) => {
+    const { w, read, status, scan, bodies } = await twoOverdue(s);
+    const [council, board] = bodies;
+    const before = read(null, w.ctx.bo);
+    for (let count = 0; count < 12; count++) await status("postponed", await limited(w));
+    await status("rescheduled", await limited(w));
+    const school = await entity(w, "body", "School Board");
+    const item = (await event(w, "meeting", "2026-12-12")).id;
+    const where = { progression: "meetings", entity: school, stage: "meeting", item, reason: "It is so." };
+    await wrote(w, placeInStage, where);
+    await scan(23);
+    assert.deepEqual(read(before.next, w.ctx.bo).told, [school]);
+    assert.deepEqual(
+      [read(null).told, read(null, w.ctx.bo).told],
+      [
+        [board, school],
+        [council, board, school],
+      ],
+    );
+  },
+
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:m3nb22 — A count is a disclosure
   "what a member is told is raised by what they see alone: a limited document in the stage or canceling the meeting changes nothing":

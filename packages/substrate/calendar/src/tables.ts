@@ -122,7 +122,7 @@ export const RECURRENCE = table(
 );
 
 /** What the overdue scan found of each stage that has come overdue to anyone, a row whenever that changed (`observed`,
- *  as JSON: what the stage may be timed from, what stands against it, and what the whole team saw of each), with the
+ *  as JSON: what the stage may be timed from, what stands against it, and who could see each), with the
  *  day it was found. The rows of a stage, read in order under one sight, say what was raised for that sight and what of
  *  it has ended, so neither is held here. An act that takes out what a stage was timed from adds a row too. With each is
  *  how the stage read overdue to a sight that sees everything (`derivation`; JSON's `null` where it did not).

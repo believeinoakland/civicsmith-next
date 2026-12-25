@@ -94,7 +94,7 @@ import {
   whoWasSent as whoWasSentImpl,
   withdrawEventRelation as withdrawEventRelationImpl,
 } from "./src/declare.ts";
-import { dateGiven as dateGivenImpl } from "./src/events.ts";
+import { dateGiven as dateGivenImpl, offReadBy as offReadByImpl } from "./src/events.ts";
 import {
   attestationSeen as attestationSeenImpl,
   datedFactOf as datedFactOfImpl,
@@ -108,10 +108,12 @@ import {
   eventOf as eventOfImpl,
   eventsConcerning as eventsConcerningImpl,
   eventsListed as eventsListedImpl,
+  limitedTo as limitedToImpl,
   noHypothesisCited as noHypothesisCitedImpl,
   registerFollowReader as registerFollowReaderImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
   registerTimelineSource as registerTimelineSourceImpl,
+  seenOrGone as seenOrGoneImpl,
   teamTime as teamTimeImpl,
 } from "./src/handle.ts";
 import { timeRebuild as timeRebuildImpl } from "./src/put-back.ts";
@@ -1213,24 +1215,60 @@ export const eventsListed: (
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const eventListed: (time: Time, ctx: CallContext, id: Id<string>) => Event | null = eventListedImpl;
 
-/** One way to read whether an event gave no date (`dateGiven`), being canceled or put off: the attestations that whoever
- *  reads it so sees (the one stating the status, and, of an event rescheduled, those by which the day it was put off from
- *  is judged), whether every member may see all of them, and whether the event was then off. */
+/** Who could see a thing when it was read: for each document it rests on that was limited, the projects that one was
+ *  limited to; none where every member could see it. For a package that keeps it, and shown to nobody. */
+export type LimitedTo = readonly (readonly Id<string>[])[];
+
+/** What a status that put an event off keeps of it: each day it may have been put off from, by the attestation giving it,
+ *  the first a reader sees being theirs, with whether the event is off to them; and the statuses stated before it, by
+ *  their numbers in `EventOffs.before`, the first they see being the one it had for them. Where that one put the event off
+ *  with no new day, it was put off from the day that one keeps. */
+export type PutOffRead = {
+  readonly days: readonly { readonly by: AttestationId; readonly off: boolean }[];
+  readonly after: readonly number[];
+};
+/** A status stated before another: the attestation stating it, and what it keeps where it was `postponed`, or `null`. */
+export type StatusBeforeOff = { readonly by: AttestationId; readonly putOff: PutOffRead | null };
+
+/** Whether an event gives no date (`dateGiven`), being canceled or put off, to each reader who sees its when: the
+ *  statuses stated of it, the latest first, the first they see being theirs, with whether the event is then off, or what
+ *  that is judged by; the statuses before those; whether it is off to one who sees no day it was put off from; and the
+ *  attestations among all these that not every member could see (`LimitedTo`). Plain data, to be kept, whose size grows
+ *  with the statuses and the dates stated of the event; read by `offReadBy` alone. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-export type EventOff = {
-  readonly by: readonly AttestationId[];
-  readonly open: boolean;
-  readonly off: boolean;
+export type EventOffs = {
+  readonly stated: readonly (
+    | { readonly by: AttestationId; readonly off: boolean }
+    | { readonly by: AttestationId; readonly putOff: PutOffRead }
+  )[];
+  readonly before: { readonly [number: string]: StatusBeforeOff };
+  readonly dayless: boolean;
+  readonly limited: { readonly [attestation: string]: LimitedTo };
 };
 
-/** Takes the handle, the call's context and an event's id, and answers each way to read whether the event gives no date,
- *  among what the call may see and by the when it reads, in the order in which they decide: for any reader who sees the
- *  same when, the first way whose attestations they all see tells what they read of the event, and with none it was not
- *  off. It ends with the first way that every member sees; none for an event the call may not see. For a package above
- *  that keeps, for each reader, how an event stood when it read it, as `substrate/calendar`'s overdue scan does. */
+/** Takes the handle, the call's context and an event's id, and answers what tells each reader whether the event gives no
+ *  date, among what the call may see and by the when it reads; `null` for an event the call may not see. For a package
+ *  above that keeps, for each reader, how an event stood when it read it, as `substrate/calendar`'s overdue scan does. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export const eventOffs: (time: Time, ctx: CallContext, id: Id<string>) => readonly EventOff[] = eventOffsImpl;
+export const eventOffs: (time: Time, ctx: CallContext, id: Id<string>) => EventOffs | null = eventOffsImpl;
+
+/** Takes what `eventOffs` answered and which of its limited attestations a reader sees, and answers whether the event was
+ *  off to them, as `eventOf` told them then; right only for a reader who saw the when it was read by. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export const offReadBy: (offs: EventOffs, sees: (by: AttestationId, to: LimitedTo) => boolean) => boolean =
+  offReadByImpl;
+
+/** Takes the handle and an attestation's id or a document's, and answers who could see it now, to be kept. */
+export const limitedTo: (time: Time, id: AttestationId | Id<string>) => LimitedTo = limitedToImpl;
+
+/** Takes the handle, the call's context, an attestation's id or a document's, and who could see it when it was read, and
+ *  answers whether the call may see it, or, once a document it rests on is purged or deleted, whether the call's sight
+ *  is one that could: so that what a package told a reader of it stays as it was told. A package names neither the
+ *  attestation nor the document to anybody by it. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const seenOrGone: (time: Time, ctx: CallContext, id: AttestationId | Id<string>, to: LimitedTo) => boolean =
+  seenOrGoneImpl;
 
 /** Takes the handle, the call's context and an attestation's id, and answers whether the call may see it, whichever
  *  event holds it now; one not held is not seen. */

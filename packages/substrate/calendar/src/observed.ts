@@ -1,5 +1,5 @@
 // What a scan finds of one stage of one instance, as every sight must be answered from it later: what the stage may be
-// timed from, what stands against its being overdue, and beside each what the whole team saw of it that day. And the
+// timed from, what stands against its being overdue, and beside each who could see it that day. And the
 // one reading of a stage's rows, by which a call is told what was raised for it and what of that has ended.
 import { overdueOn } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
@@ -10,9 +10,13 @@ import {
   type AttestationId,
   attestationSeen,
   dateGiven,
-  type EventOff,
+  type EventOffs,
   eventListed,
   eventOffs,
+  type LimitedTo,
+  limitedTo,
+  offReadBy,
+  seenOrGone,
   type TeamTime,
 } from "@civicsmith/substrate-time";
 import type { Definition, OverdueDerivation, Stage, StageTiming } from "../contract.ts";
@@ -25,24 +29,34 @@ import { eventIdOf } from "./time.ts";
 
 type When = OverdueDerivation["fromWhen"];
 
-/** An event a stage may be timed from: the day it holds, by which attestation, and whether the whole team read that
- *  day; the day the stage is then due, `null` where that is not settled, and whether it has passed; and each way to read
- *  whether the event was off (canceled or put off), in the order in which they decide (`eventOffs`). */
+/** An event a stage may be timed from: the day it holds, by which attestation, and who could see that one (`limited`,
+ *  not known of one raised before it was held); the day the stage is then due, `null` where that is not settled, and
+ *  whether it has passed; and what tells each reader who sees the day whether the event was off, canceled or put off. */
 type Anchor = {
   readonly item: Id<string>;
   readonly when: When;
   readonly governing: AttestationId | null;
-  readonly whenOpen: boolean;
+  readonly limited: LimitedTo | null;
   readonly due: OverdueDerivation["due"] | null;
   readonly passed: boolean;
-  readonly offs: readonly EventOff[];
+  readonly offs: EventOffs | null;
 };
 
-/** Whether an event was off to whoever sees the attestations that `seen` tells: what every member saw then answers whatever
- *  became of its documents since. */
+/** Whether a reader sees, or could see before its document was purged, what those limits were kept for. */
+type Sees = (id: AttestationId | Id<string>, to: LimitedTo) => boolean;
+
+/** Whether an event was off to whoever sees the limited attestations that `sees` tells: what every member saw then
+ *  answers whatever became of its documents since. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-export const wasOff = ({ offs }: Pick<Anchor, "offs">, seen: (by: AttestationId) => boolean): boolean =>
-  offs.find(({ by, open }) => open || by.every(seen))?.off === true;
+export const wasOff = ({ offs }: Pick<Anchor, "offs">, sees: Sees): boolean => offs !== null && offReadBy(offs, sees);
+
+/** What stands in a stage or after it: whether the whole team saw it; and else what shows it to whoever sees one of them,
+ *  the document itself or an event's attestations, with who could see each. */
+type Held = {
+  readonly item: Id<string>;
+  readonly open: boolean;
+  readonly by: readonly { readonly id: AttestationId | Id<string>; readonly limited: LimitedTo }[];
+};
 
 /** What was found of a stage: its timing; what it may be timed from, in the order placed; what stands in it or after
  *  it, and whether the whole team saw that; whether an exception document excuses it; and whether a scan found it,
@@ -50,7 +64,7 @@ export const wasOff = ({ offs }: Pick<Anchor, "offs">, seen: (by: AttestationId)
 export type Observed = {
   readonly timing: StageTiming | null;
   readonly anchors: readonly Anchor[];
-  readonly held: readonly { readonly item: Id<string>; readonly open: boolean }[];
+  readonly held: readonly Held[];
   readonly excused: boolean;
   readonly scanned: boolean;
 };
@@ -66,14 +80,12 @@ export const sameWhen = (one: When, other: When): boolean => asText(one) === asT
 function anchorOf(
   state: CalendarState,
   ctx: CallContext,
-  team: TeamTime,
   def: Definition,
   timing: StageTiming,
   item: Id<string>,
 ): Anchor | null {
   const event = eventIdOf(item) === null ? null : eventListed(state.time, ctx, item);
   if (event === null || event.when === null) return null;
-  const open = team.event(item);
   const counted = stageDue(state, timing, event.when);
   const due = counted === null ? null : plain(latestOf(counted));
   const passed =
@@ -81,15 +93,23 @@ function anchorOf(
     due !== null &&
     overdueOn({ due: counted, at: instantAt(state.nowMs(), "second"), side: "body" }) === "overdue" &&
     !basisUndetermined(state, ctx, def.basis, due);
+  const governing = event.attestations.find((one) => one.governs)?.id ?? null;
   return {
     item: event.id,
     when: plain(event.when),
-    governing: event.attestations.find((one) => one.governs)?.id ?? null,
-    whenOpen: open !== null && open.when !== null && sameWhen(open.when, event.when),
+    governing,
+    limited: governing === null ? null : limitedTo(state.time, governing),
     due,
     passed,
     offs: eventOffs(state.time, ctx, event.id),
   };
+}
+
+/** What shows an item that not every member sees: the document itself, or an event's attestations. */
+function shownBy(state: CalendarState, ctx: CallContext, item: Id<string>): Held["by"] {
+  const ids: readonly (AttestationId | Id<string>)[] =
+    eventIdOf(item) === null ? [item] : (eventListed(state.time, ctx, item)?.attestations ?? []).map(({ id }) => id);
+  return ids.map((id) => ({ id, limited: limitedTo(state.time, id) }));
 }
 
 /** What was placed in an instance, in the order placed. */
@@ -117,16 +137,17 @@ export function observe(
       ),
     ),
   ];
-  const held = standing([stage.key, ...later(def.stages, stage.key)]).map((item) => ({
+  const inPlace = standing([stage.key, ...later(def.stages, stage.key)]).map((item) => ({
     item,
     open: (eventIdOf(item) === null ? team.document(item) : team.event(item)) !== null,
   }));
   const isExcused = excused(state, def.key, entity, stage.key);
-  if (last === null && (stage.timing === null || isExcused || held.some(({ open }) => open))) return null;
+  if (last === null && (stage.timing === null || isExcused || inPlace.some(({ open }) => open))) return null;
   const { timing } = stage;
   const anchors =
-    timing === null ? [] : standing(stage.after).flatMap((item) => anchorOf(state, ctx, team, def, timing, item) ?? []);
+    timing === null ? [] : standing(stage.after).flatMap((item) => anchorOf(state, ctx, def, timing, item) ?? []);
   if (last === null && !anchors.some(({ passed }) => passed)) return null;
+  const held = inPlace.map((one) => ({ ...one, by: one.open ? [] : shownBy(state, ctx, one.item) }));
   const found: Observed = { timing, anchors, held, excused: isExcused, scanned: true };
   return last !== null && canonicalJson(last as unknown as JsonValue) === canonicalJson(found as unknown as JsonValue)
     ? null
@@ -149,10 +170,10 @@ function observedOf(row: Row): Observed {
   if (kept !== null) return json<Observed>(kept);
   const { from, fromWhen, timing, due } = json<OverdueDerivation>(row.derivation);
   const governing = textOrNull(row.governing) as AttestationId | null;
-  const anchor = { item: from, when: fromWhen, governing, whenOpen: false, due, passed: true };
+  const anchor = { item: from, when: fromWhen, governing, limited: null, due, passed: true };
   return {
     timing,
-    anchors: [{ ...anchor, offs: [] }],
+    anchors: [{ ...anchor, offs: null }],
     held: [],
     excused: false,
     scanned: true,
@@ -174,24 +195,26 @@ export type Told = {
   readonly raised: ReadonlySet<number>;
 };
 
-/** What one sight sees: whether it sees an attestation, the id an item stands under to it, and whether it sees the day
- *  an event was found to hold stated. */
+/** What one sight sees: which limited attestations, the id an item stands under to it, whether it reads the day an event
+ *  was found to hold, and whether it sees something that stood against a stage. */
 type Sight = {
-  readonly seen: (by: AttestationId | null) => boolean;
+  readonly sees: Sees;
   readonly item: (id: Id<string>) => string | null;
   readonly day: (anchor: Anchor) => boolean;
+  readonly held: (held: Held) => boolean;
 };
 
 /** Reads a stage's rows in order, as one sight has them: at each, what was raised ends where its event was off, held on
- *  another day, due on another or no longer there; and the first event the stage is then timed from raises it, if its
- *  due day has passed and nothing the sight sees stands against it. */
+ *  another day or on none the sight reads, due on another or no longer there; and the first event the stage is then
+ *  timed from raises it, if its due day has passed and nothing the sight sees stands against it. What is hidden from
+ *  the sight is asked first, since whether an event was off is told only to one who reads its day. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function readAs({ seen, item, day }: Sight, rows: readonly Found[]): Told {
+function readAs({ sees, item, day, held }: Sight, rows: readonly Found[]): Told {
   const stands = new Map<string, { readonly position: number; readonly from: Id<string>; readonly anchor: Anchor }>();
   const raised = new Set<number>();
-  const off = (one: Anchor) => wasOff(one, seen);
+  const on = (one: Anchor) => day(one) && !wasOff(one, sees);
   for (const { position, observed } of rows) {
     const there = observed.anchors.flatMap((anchor) => {
       const as = item(anchor.item);
@@ -199,19 +222,17 @@ function readAs({ seen, item, day }: Sight, rows: readonly Found[]): Told {
     });
     for (const [key, one] of stands) {
       const now = there.find(({ as }) => as === item(one.from))?.anchor;
-      // A day the sight can't read says nothing of what was raised from another.
-      if (now !== undefined && !seen(now.governing) && !now.whenOpen && !off(now)) continue;
       const same =
         now !== undefined &&
-        !off(now) &&
+        on(now) &&
         now.passed &&
         sameWhen(now.when, one.anchor.when) &&
         now.due?.value === one.anchor.due?.value;
       if (!same) stands.delete(key);
     }
-    const from = there.find(({ anchor }) => !off(anchor) && day(anchor));
+    const from = there.find(({ anchor }) => on(anchor));
     if (!observed.scanned || observed.excused || from === undefined || !from.anchor.passed) continue;
-    if (observed.held.some((one) => one.open || item(one.item) !== null)) continue;
+    if (observed.held.some(held)) continue;
     const key = canonicalJson([from.as, asText(from.anchor.when), from.anchor.due?.value ?? ""]);
     if (stands.has(key)) continue;
     stands.set(key, { position, from: from.anchor.item, anchor: from.anchor });
@@ -230,16 +251,16 @@ function readAs({ seen, item, day }: Sight, rows: readonly Found[]): Told {
   };
 }
 
-/** What a call is told of a stage by its rows. An event was off as the first way to read it that the call sees tells,
- *  and where the call may not see the attestation its day was read by, what the whole team saw that day answers; so
- *  neither what is hidden from the call, nor a document purged since, changes what it is told. */
+/** What a call is told of a stage by its rows. Each row is read by what the call sees of what was found then, and by what
+ *  its sight could see of that before the document was purged; so neither what is hidden from the call, nor a document
+ *  purged since, changes what it is told. */
 export function toldOf(state: CalendarState, ctx: CallContext, rows: readonly Found[]): Told {
   const known = new Map<string, boolean>();
-  const seen = (by: AttestationId | null): boolean => {
-    if (by === null) return true;
-    const held = known.get(by) ?? attestationSeen(state.time, ctx, by);
-    known.set(by, held);
-    return held;
+  const sees: Sees = (id, to) => {
+    const key = canonicalJson([id, to]);
+    const seen = known.get(key) ?? seenOrGone(state.time, ctx, id, to);
+    known.set(key, seen);
+    return seen;
   };
   const standing = new Map<string, string | null>();
   const item = (id: Id<string>): string | null => {
@@ -250,20 +271,18 @@ export function toldOf(state: CalendarState, ctx: CallContext, rows: readonly Fo
     return as;
   };
   // One raised before the attestation was held is read only while its event holds that day.
-  const day = (one: Anchor): boolean =>
-    one.governing === null ? holds(state, ctx, one.item, one.when) : seen(one.governing);
-  const own = readAs({ seen, item, day }, rows);
+  const day = (one: Anchor): boolean => {
+    if (one.governing === null) return holds(state, ctx, one.item, one.when);
+    if (one.limited === null) return attestationSeen(state.time, ctx, one.governing);
+    return one.limited.length === 0 || sees(one.governing, one.limited);
+  };
+  const held = (one: Held): boolean =>
+    one.open || item(one.item) !== null || one.by.some(({ id, limited }) => sees(id, limited));
+  const own = readAs({ sees, item, day, held }, rows);
   // A position the call was given once stays good though it has since been shown what it could not see then.
-  const open = readAs({ seen: () => false, item, day }, withOpen(rows));
+  const open = readAs({ sees: () => false, item, day, held: (one) => one.open }, rows);
   return { stands: own.stands, raised: new Set([...own.raised, ...open.raised]) };
 }
-
-/** The rows with only what the whole team saw standing against a stage. */
-const withOpen = (rows: readonly Found[]): readonly Found[] =>
-  rows.map(({ position, observed }) => ({
-    position,
-    observed: { ...observed, held: observed.held.filter(({ open }) => open) },
-  }));
 
 /** Whether an event, as the call now sees it, is on and holds that very when. */
 // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document

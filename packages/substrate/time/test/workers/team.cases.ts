@@ -17,6 +17,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type AttestationId,
   attest,
   attestationSeen,
   chooseGoverning,
@@ -26,6 +27,7 @@ import {
   holdEvent,
   importSourceRows,
   mergeEvents,
+  offReadBy,
   readEvent,
   relateEvents,
   setStatus,
@@ -103,16 +105,16 @@ export const Cases = casesObject({
       });
       /** Whether Ann and Bo read the event off; the same is told by what whoever sees everything reads of it. */
       const off = async (id: string) => {
-        const ways = eventOffs(w.time, w.ctx.admin, id as Id<string>);
+        const offs = eventOffs(w.time, w.ctx.admin, id as Id<string>);
         const read = [];
         for (const ctx of [w.ctx.ann, w.ctx.bo]) {
           const event = value(await act(w, readEvent, { event: id }, ctx));
           read.push(dateGiven(event) === null);
-          const first = ways.find((way) => way.by.every((one) => attestationSeen(w.time, ctx, one)));
-          assert.equal(first?.off === true, read.at(-1));
-          assert.equal(eventOffs(w.time, ctx, event.id)[0]?.off === true, read.at(-1));
+          const own = eventOffs(w.time, ctx, event.id);
+          assert.ok(offs !== null && own !== null);
+          const sees = (one: AttestationId) => attestationSeen(w.time, ctx, one);
+          assert.deepEqual([offReadBy(offs, sees), offReadBy(own, sees)], [read.at(-1), read.at(-1)]);
         }
-        assert.ok(ways.slice(0, -1).every(({ open }) => !open));
         return read;
       };
       const { id } = await event(w, "meeting", "2027-01-12");
@@ -141,6 +143,13 @@ export const Cases = casesObject({
         await wrote(w, chooseGoverning, { event: held.id, attestation: governing, reason: "It is the notice's day." });
         await wrote(w, setStatus, { event: held.id, status: "rescheduled", attestation: notice });
         assert.deepEqual(await off(held.id), read, `${hidden}, ${postponed}`);
+        // Put off again and again, by what both see and by what one does not.
+        for (const said of ["postponed", "rescheduled", "postponed", "rescheduled"]) {
+          await wrote(w, setStatus, { event: held.id, status: said, attestation: await by("2027-01-12", true) });
+          await off(held.id);
+          await wrote(w, setStatus, { event: held.id, status: said, attestation: await by("2027-01-12", false) });
+          await off(held.id);
+        }
       }
     },
 
