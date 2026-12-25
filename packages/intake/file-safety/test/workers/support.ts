@@ -377,7 +377,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     startFetch({
       store: stores.fetch,
       ops: holds.fetch,
-      scheduler: schedulerOf(FETCH_PACKAGE),
       contribute,
       activeMember,
       memberContributes: (member) => !here.idle.has(member),

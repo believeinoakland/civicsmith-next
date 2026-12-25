@@ -1,6 +1,5 @@
 // What fetch declares: its package, and its ops with the parsers their arguments enter by from outside. A parser checks
 // only each argument's type; what each holds is judged by the op.
-import { browserNotices } from "@civicsmith/fleet-browser";
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -13,7 +12,6 @@ import {
 } from "@civicsmith/kernel-ops";
 import type { CorpusScope, PackageDeclaration } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { OWN_BROWSER_COSTS } from "./hand-over.ts";
 import { named, PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { TABLES } from "./tables.ts";
@@ -24,15 +22,12 @@ export const FETCH_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   tables: TABLES,
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze(
-    ["grammar", "store", "ops", "scheduler", "members", "authority"].map((kernel) =>
-      named(`@civicsmith/kernel-${kernel}`),
-    ),
+    ["grammar", "store", "ops", "members", "authority"].map((kernel) => named(`@civicsmith/kernel-${kernel}`)),
   ),
 }) as PackageDeclaration<CorpusScope>;
 
 // ---- parsers ----
 
-type Args<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
 type Check = (value: unknown) => boolean;
 
 const isObject = (value: unknown): value is { readonly [key: string]: unknown } =>
@@ -45,14 +40,6 @@ const orNull =
   (value) =>
     value === null || check(value);
 const figure: Check = (value) => typeof value === "number" && !Number.isNaN(value);
-const oneOf =
-  (words: readonly string[]): Check =>
-  (value) =>
-    typeof value === "string" && words.includes(value);
-const list =
-  (check: Check): Check =>
-  (value) =>
-    Array.isArray(value) && value.every(check);
 
 /** Whether a value is an object holding each of the fields given, of its type, and nothing else. */
 const fields =
@@ -61,10 +48,6 @@ const fields =
     isObject(value) &&
     Object.keys(value).length === Object.keys(checks).length &&
     Object.entries(checks).every(([key, check]) => Object.hasOwn(value, key) && check(value[key]));
-
-/** A side of a window, in whole points, as far as the browser shows one. */
-const side: Check = (value) => Number.isSafeInteger(value) && Number(value) >= 1 && Number(value) <= 10_000;
-const place = { site: text, whose: oneOf(["own", "team"]) } as const;
 
 function parser<A>(checks: Readonly<Record<string, Check>>): (input: unknown) => Outcome<A, ArgumentsMalformed> {
   const check = fields(checks);
@@ -75,18 +58,6 @@ function parser<A>(checks: Readonly<Record<string, Check>>): (input: unknown) =>
 
 /** An act whose effect stays here and can be set right by another. */
 const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
-/** An act that keeps what an outside service answered; `effectOutside` where asking tells another party something nothing
- *  here takes back. */
-// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
-// canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
-const observing = (effectOutside: boolean): Weight => ({
-  rung: null,
-  ground: "observation",
-  neverUndone: false,
-  effectOutside,
-});
-
-const SESSION: readonly CallerClass[] = ["interface"];
 
 type Spec<A, Codes extends string> = {
   readonly name: string;
@@ -127,73 +98,4 @@ export const setHostAppetite: typeof C.setHostAppetite = authoredOp({
   classes: ["interface", "operator"],
   weight: REVERSIBLE,
   parse: parser({ host: text, perMinute: orNull(figure) }),
-});
-
-/** An act that destroys what is kept of a sign-in, which only signing in again brings back. */
-const DESTROYS: Weight = { rung: "terminal", neverUndone: false, effectOutside: false };
-
-// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
-export const beginSourceSignIn: typeof C.beginSourceSignIn = authoredOp({
-  name: "begin_source_sign_in",
-  classes: SESSION,
-  weight: REVERSIBLE,
-  parse: parser({
-    ...place,
-    page: orNull(text),
-    window: fields({ width: side, height: side }),
-    told: list(oneOf(browserNotices)),
-    charge: orNull(text),
-    secret: text,
-  }),
-});
-
-export const sourceLogins: typeof C.sourceLogins = lookOp({
-  name: "source_logins",
-  classes: SESSION,
-  parse: parser({}),
-});
-
-export const withdrawSourceLogin: typeof C.withdrawSourceLogin = authoredOp({
-  name: "withdraw_source_login",
-  classes: SESSION,
-  weight: DESTROYS,
-  parse: parser(place),
-});
-
-export const giveUpTeamAccount: typeof C.giveUpTeamAccount = authoredOp({
-  name: "give_up_team_account",
-  classes: SESSION,
-  weight: DESTROYS,
-  parse: parser({ site: text }),
-});
-
-export const forgetSavedPassword: typeof C.forgetSavedPassword = authoredOp({
-  name: "forget_saved_password",
-  classes: SESSION,
-  weight: DESTROYS,
-  parse: parser(place),
-});
-
-export const mendSourceSignIns: typeof C.mendSourceSignIns = authoredOp({
-  name: "mend_source_sign_ins",
-  classes: SESSION,
-  weight: REVERSIBLE,
-  parse: parser({ from: text, to: text }),
-});
-
-// Any value enters, as it does where the fetch is begun, so that both refuse one that is no address by the same code.
-export const judgeOwnBrowserAddress: typeof C.judgeOwnBrowserAddress = lookOp({
-  name: "judge_own_browser_address",
-  classes: SESSION,
-  parse: parser<Args<typeof C.judgeOwnBrowserAddress>>({ address: () => true }),
-});
-
-export const beginOwnBrowserFetch: typeof C.beginOwnBrowserFetch = authoredOp({
-  name: "begin_own_browser_fetch",
-  classes: SESSION,
-  weight: observing(true),
-  parse: parser<Args<typeof C.beginOwnBrowserFetch>>({
-    address: () => true,
-    costsShown: list(oneOf(OWN_BROWSER_COSTS)),
-  }),
 });

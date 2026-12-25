@@ -8,7 +8,7 @@
 - **Notices raised: 95,** one for each item: 39 on packages with code, 56 on contracts without. Each says what goes wrong, what it breaks, how sure it is, and who mends it and when. The last eight, seven on `slice/filings` and the one on `slice/action` `RemovedUnderHold`, were raised once 469 was in, since `edge/words`, which it changed, takes those items. One is closed: row 31's.
 - **Left to mend before wave 2** (531, 532): nothing. Every row that holds is of a package written anew, or one of the nine of item 532.
 
-**Brought up to date again on 25 December** (origin/main at d699d700, pull request 519), by the notices still open and the descriptions of pull requests 499 to 519. Of sections 1 and 2 nothing more was mended: every notice they name is open, but row 31's. In section 3 one point was gone further into (`kernel/authority` `deactivateMember`), and one is gone (`substrate/money` `acceptMoneyProposal`). What was found since stands in section 7: 17 flaws, of which 6 are mended and 11 hold.
+**Brought up to date again on 25 December** (origin/main at 4e719466, pull request 531), by the notices still open and the descriptions of pull requests 499 to 531. Of sections 1 and 2 nothing more was mended: every notice they name is open, but row 31's. In section 3 one point was gone further into (`kernel/authority` `deactivateMember`), and one is gone (`substrate/money` `acceptMoneyProposal`). What was found since stands in section 7: 28 flaws, of which 11 are mended and 17 hold.
 
 By reading alone: no test or build was run, and no fault was reproduced. Nothing is installed, so no member or reader has met one.
 
@@ -210,10 +210,21 @@ Raised as notices while waves 2 and 3 and the screens were built. "Mended by" is
 | `found/civil-time` `DueAnswer` | A stated date can't be asked or answered as one that law sets: the same fault, beneath. | F | seen in the code | `n5jmgdzwd` | Holds |
 | `kernel/instance` `placesToTurnTo` | No op lists the deadline rules or the kinds of proceeding that the places chosen give, so a member must know a rule's key to work out a due date (`43wr4h`). | R | seen in the code | `n7j9tkp30` | Holds |
 | `intake/fetch` `forgetMemberSignIns` | Where telling fetch of a departure failed, a member brought back before its next wake keeps their browser and sign-ins (`dmfxpy`). | P | seen in the code | `n5maxxv4s` | Holds; mended as `intake/member-sign-ins` gets its code |
-| `substrate/time` `overdueRaised` | A stage overdue again from the same day, after its event was off for a while, isn't told to a reader that had read past it. | F | seen in the code | `nyxxf5yaz` | Holds; `substrate/calendar`'s, with its code |
+| `substrate/time` `overdueRaised` | A stage overdue again from the same day, after its event was off for a while, isn't told to a reader that had read past it. | F | seen in the code | `nyxxf5yaz` | **Mended** by 530 |
 | `slice/inquiry` `BasisShown` | In a copy put back, a leg that names a purged document is shown to a member, with its id (`arfayn`). | P | seen in the code | `n67v3w6ae` | Holds; wave 8 |
 | `substrate/organisations` `expunge` | What is expunged under a litigation hold is told to nobody (`5qbxm3`). | F | seen in the code | `n210vpge2` | Holds; wave 4 |
 | `substrate/organisations` `checkResults` | The position of a page tells more than its results: every way in which their events matched, those included that only a limited document states (`p80hn5`, `8vc2p7`). | P | seen in the code | `nb4vpjd8x` | Holds; wave 4, with `substrate/interest-checks` |
-| `slice/bias`, its `CLAUDE.md` | It says that `substrate/time` fills the slot `registerMeasure`; it is `substrate/calendar`'s `lateStage`. No code changes. | minor | seen | `nw93zrhr5` | Holds |
+| `substrate/time` `Event` | No read tells which statuses an event was given, each with its attestation, so what came overdue can be told twice, or not told anew, where two limited documents disagree. | F | seen in the code | `nn3xdjanm` | **Mended** by 530 |
+| `substrate/organisations` `identityOf` | Expunging a line opens an identity claim to people it was hidden from (`p80hn5`, `8vc2p7`). | P | seen in the code | `n6tqctckp` | Holds; wave 4, with `substrate/people` |
+| `substrate/organisations` `EXPORT_CLASSES` | It leaves out four kinds of record; the tables themselves declare the right classes (`j328nb`, `xh1y8s`). | minor | seen in the code | `n3vszsy56` | Holds; wave 4 |
+| `substrate/money` `AmountCheck` | Why a check is undetermined is bare text and no closed list, so a screen can't say why (`19f91f`). | F | seen in the code | `nh4x3s1bj` | Holds; a job of its own, with the next row |
+| `substrate/money` `setsOf` | A trail that a member begins outside a project is in no list (`7gkfw3`). | R | seen in the code | `n15d40k9z` | Holds |
+| `substrate/analysis` `recordDraw` | No sample can be drawn from a declared table's rows, no recorded draw can be read, and nothing lists the tables or the draws (`h1g4tx`). | R | seen in the code | `n72b7t8zg` | Holds; wave 5, with `substrate/datasets` |
+| `substrate/norms` `recordKnownThrough` | Nothing reads the days up to which a version was recorded as still in force. | R | seen in the contract | `nfnfy1061` | Holds; wave 4 |
+| `substrate/norms` `acceptNormsProposal` | The comment doesn't say what taking up a proposed adoption or force needs. | minor | seen in the code | `nr1596svw` | Holds; wave 4 |
+| `found/calc` `Step` | The comment doesn't say what a share's `part` may be. | minor | seen in the code | `nyx6sqxfa` | Holds |
+| `slice/bias`, its `CLAUDE.md` | It says that `substrate/time` fills the slot `registerMeasure`; it is `substrate/calendar`'s `lateStage`. No code changes. | minor | seen | `nw93zrhr5` | **Mended** by 527 |
+| `intake/attestations` `setArchiveSaving` | An address that only the team's setting, now off, asked to have saved in an archive could be sent in place of the one a member asked for (`2vvmf0`). | P | seen in the code | `nbexbw9tf` | **Mended** by 531 |
+| `intake/attestations` `Attestations` | What is told of an archive save was read from one home alone of the same bytes. | F | seen in the code | `njc1dvgqy` | **Mended** by 531 |
 | `intake/file-safety`, a test of its grades | It fails on a loaded machine and passes alone (`56px7a`). | minor | seen once, its cause not proven | `negpjgnty` | Holds |
 | `slice/restore`, a test | The same: the runtime resets its object for a storage timeout under load. | minor | seen once, its cause not known | `n23gykytp` | Holds |

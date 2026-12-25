@@ -869,6 +869,133 @@ export const Cases = casesObject({
     assert.equal(standing(w, ann, capture).noArchiveSave, "team_turned_off");
   },
 
+  // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+  // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+  "each arrival's save is asked for by its own act alone, and one the setting alone asked for goes when it is turned off":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      value(registerHoldCheck(w.store, async () => false));
+      const openly = (n: number) => `https://open.example.org/${n}`;
+      const told = (capture: Sha256Hex) => {
+        const { owed, noArchiveSave } = standing(w, ann, capture);
+        return [owed.includes("archive_save"), noArchiveSave];
+      };
+      const since = (before: number) => saved(w.net).slice(before);
+      const retry = (capture: Sha256Hex) => retryAttestations(w.attesting, ann, capture);
+      // Asked for at one address, then come by the setting from another: the first alone is saved once it is off.
+      const taken = (bytes: string, n: number) => {
+        const { capture } = w.capture(ann, bytes, direct(ann, openly(n)), "ask");
+        w.clock.advance(MINUTE);
+        w.capture(ann, bytes, direct(ann, openly(n + 1)));
+        return capture;
+      };
+      const byRun = taken("by the run", 1);
+      const byRetry = taken("by a retry", 3);
+      // The setting's first, then one asked for whose address is cut back.
+      const team = w.capture(ann, "cut", direct(ann, openly(5))).capture;
+      w.clock.advance(MINUTE);
+      const paid = w.capture(ann, "cut", direct(ann, PAID), "ask");
+      await cutBack(w, ann, paid);
+      await turn(w, false);
+      assert.deepEqual(
+        [byRun, byRetry, team].map((capture) => told(capture)),
+        [
+          [true, null],
+          [true, null],
+          [false, "team_turned_off"],
+        ],
+      );
+      value(await retry(byRetry));
+      value(await retry(team));
+      assert.deepEqual(saved(w.net), [openly(3)]);
+      await atWake(w);
+      assert.deepEqual(saved(w.net), [openly(3), openly(1)]);
+      assert.equal(await armAttestations(w.attesting), null);
+      await turn(w, true);
+      // Both ask, the latest first, and the other once that one has failed; what a copy spares ends with the setting too.
+      const both = taken("both", 6);
+      failing(w);
+      let before = saved(w.net).length;
+      await atWake(w);
+      assert.deepEqual(since(before), [openly(7), openly(6)]);
+      archiveSaves(w.net);
+      authoritiesAnswer(w.net);
+      before = saved(w.net).length;
+      while (told(both)[0] === true) await atWake(w);
+      assert.deepEqual(since(before), [openly(7)]);
+      const spared = w.capture(ann, "spared", direct(ann, PAID), "ask");
+      await atWake(w);
+      w.clock.advance(MINUTE);
+      w.capture(ann, "spared", direct(ann, openly(8)));
+      await turn(w, false);
+      await turn(w, true);
+      await cutBack(w, ann, spared);
+      assert.deepEqual(told(spared.capture), [false, "team_turned_off"]);
+      // Two that come in one instant answer each for itself.
+      const { capture } = w.capture(ann, "at once", direct(ann, openly(9)), "ask");
+      w.capture(ann, "at once", direct(ann, openly(10)), "declined");
+      assert.deepEqual(told(capture), [true, null]);
+      before = saved(w.net).length;
+      await atWake(w);
+      assert.deepEqual(since(before), [openly(9)]);
+    },
+
+  // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+  "one the setting ended stays so though a retry was asking then, and only a later act's asking is told in its place":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      const { capture } = w.capture(ann, "minutes", direct(ann));
+      failing(w);
+      authoritiesAnswer(w.net);
+      await atWake(w);
+      w.clock.advance(MINUTE);
+      let answer = () => {};
+      w.net.waits = new Promise((settle) => {
+        answer = settle;
+      });
+      const before = w.net.sent.length;
+      const retrying = retryAttestations(w.attesting, ann, capture);
+      while (w.net.sent.length === before) await new Promise((settle) => setImmediate(settle));
+      await turn(w, false);
+      const ended = at(w.clock.now());
+      w.team.down = { ok: false, code: "browser-stopped" };
+      w.net.waits = null;
+      answer();
+      const told = () => {
+        const { owed, noArchiveSave, archiveSaveEnded } = standing(w, ann, capture);
+        return [owed, noArchiveSave, archiveSaveEnded];
+      };
+      value(await retrying);
+      w.team.down = null;
+      assert.deepEqual(told(), [[], "team_turned_off", ended]);
+      w.clock.advance(HOUR);
+      await turn(w, true);
+      assert.deepEqual(told(), [[], "team_turned_off", ended]);
+      w.capture(ann, "minutes", direct(ann, `${PAGE}/2`), "ask");
+      assert.deepEqual(told(), [["archive_save"], null, null]);
+      for (let n = 0; n < 3; n++) await atWake(w);
+      assert.deepEqual(told(), [[], null, null], "it was tried and failed");
+    },
+
+  // canon:a91wgz — Document
+  "a save its act declined and a member asked for since is recorded as asked for later": async (state) => {
+    const { w, ann } = await begun(state);
+    value(registerHoldCheck(w.store, async () => false));
+    const { capture } = w.capture(ann, "minutes", direct(ann), "declined");
+    failing(w);
+    assert.equal(value(await save(w, "ann", capture)).written.outcome, "failed");
+    archiveSaves(w.net);
+    authoritiesAnswer(w.net);
+    w.clock.advance(MINUTE);
+    const paid = w.capture(ann, "minutes", direct(ann, PAID), "ask");
+    await atWake(w);
+    await cutBack(w, ann, paid);
+    await atWake(w);
+    assert.deepEqual(saved(w.net), [PAGE, PAID, PAGE]);
+    const last = standing(w, ann, capture).attempts.at(-1);
+    assert.deepEqual([last?.kind, last?.outcome, last?.asked], ["archive_save", "held", "later"]);
+  },
+
   "nothing that was received, signed in for, brought from an archive, cut out, redacted, kept of a register, made in person or came with a page is saved":
     async (state) => {
       const { w, ann } = await begun(state);
@@ -988,6 +1115,29 @@ export const Cases = casesObject({
     // Expunging one leaves what is held of the other.
     w.inTx((tx) => forgetDocument(w.attesting, tx, limited.document));
     assert.deepEqual(standing(w, bo, open.capture), told);
+  },
+
+  // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+  "what is told of a save covers every home the caller may see, and nothing of one they may not": async (state) => {
+    const { w, ann } = await begun(state);
+    const bo = await w.as("bo");
+    value(registerHoldCheck(w.store, async () => false));
+    const told = (ctx: CallContext, capture: Sha256Hex) => {
+      const { owed, noArchiveSave } = standing(w, ctx, capture);
+      return [owed.includes("archive_save"), noArchiveSave];
+    };
+    // Whichever home was cut back, the save the other is owed is told, and only to those who may see that home.
+    for (const [bytes, cut, bos] of [
+      ["cut for the team", undefined, [false, "address_cut"]],
+      ["cut in the project", TIPS, [true, null]],
+    ] as const) {
+      const lost = w.capture(ann, bytes, direct(ann, PAID), "ask", cut);
+      w.capture(ann, bytes, direct(ann), "ask", cut === undefined ? TIPS : undefined);
+      w.clock.advance(MINUTE);
+      w.capture(ann, bytes, direct(ann, `${PAGE}/other`), "declined", TIPS);
+      await cutBack(w, ann, lost);
+      assert.deepEqual([told(ann, lost.capture), told(bo, lost.capture)], [[true, null], bos], bytes);
+    }
   },
 
   // ---- a file cut from a container ----
@@ -1234,10 +1384,10 @@ export const Cases = casesObject({
     w.clock.advance(MINUTE);
     w.capture(ann, "declining", open(4), "declined");
     await cutBack(w, ann, declining);
-    assert.deepEqual(told(declining.capture), [false, "declined", false]);
+    assert.deepEqual(told(declining.capture), [false, null, false], "it was not declined at every act");
     await atWake(w);
     value(await retryAttestations(w.attesting, ann, declining.capture));
-    assert.deepEqual(told(declining.capture), [false, "declined", false]);
+    assert.deepEqual(told(declining.capture), [false, null, false], "it was not declined at every act");
     assert.deepEqual(saved(w.net).slice(2), [PAID]);
     value(await save(w, "ann", declining.capture));
     assert.deepEqual(told(declining.capture), [false, null, true]);
@@ -1253,7 +1403,7 @@ export const Cases = casesObject({
     // One that comes after it is owed what its own act asks, and no more.
     for (const [n, choice, after] of [
       [2, "ask", [false, null, true]],
-      [3, "declined", [false, "declined", false]],
+      [3, "declined", [false, null, false]],
     ] as const) {
       w.clock.advance(MINUTE);
       const { capture, ...held } = w.capture(ann, `after ${n}`, direct(ann, PAID), "ask");
