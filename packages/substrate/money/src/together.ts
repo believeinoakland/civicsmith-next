@@ -1,0 +1,113 @@
+// What the package that takes facts together for a question reads here: the standing facts it asks for under the call's
+// sight, whether any was left out for that, which sets include some, and what tells it that something has moved.
+import { canonicalJson, type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { type Row, sql } from "@civicsmith/kernel-store";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import type { AccountingPeriod, FactsGiven, Money, MoneyFactId, MoneySetId, Phase, Stage } from "../contract.ts";
+import { factRow, factSeen, factView, withdrawnOf } from "./facts.ts";
+import { hypothesisFence } from "./judge.ts";
+import { accept } from "./outcome.ts";
+import { periodNow, rowNow, rowUndetermined } from "./period.ts";
+import { json, text } from "./shapes.ts";
+import { MoneyState } from "./state.ts";
+import { CONCERN, FACT, MONEY_SET, SAME_SAID, SET_ACT, WITHDRAWAL } from "./tables.ts";
+
+/** Standing facts as the call may see them, and whether any was left out because it may not. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function given(state: MoneyState, ctx: CallContext, rows: readonly Row[]): FactsGiven {
+  const seen = rows.filter((row) => factSeen(state, ctx, row));
+  return { facts: seen.map((row) => factView(state, ctx, rowNow(state, ctx, row))), unseen: seen.length < rows.length };
+}
+
+const listed = (ids: readonly string[]): string => canonicalJson(ids as unknown as JsonValue);
+
+export function standingFactsOn(
+  money: Money,
+  ctx: CallContext,
+  asked: { readonly concerning: readonly Id<string>[]; readonly phase: Phase | null; readonly stage: Stage | null },
+): FactsGiven {
+  const state = MoneyState.of(money).serve();
+  const { concerning, phase, stage } = asked;
+  return given(
+    state,
+    ctx,
+    state.rows(
+      sql`SELECT * FROM ${FACT} WHERE id IN (SELECT fact FROM ${CONCERN} WHERE target IN (SELECT value FROM json_each(${listed(concerning)}))) AND (${phase} IS NULL OR phase = ${phase}) AND (${stage} IS NULL OR stage = ${stage}) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
+    ),
+  );
+}
+
+// canon:0htwma — Each payment counted toward a contract, or left out, is a member's act with a reason, and the latest act on a fact governs
+export function factsAttributed(money: Money, ctx: CallContext, contract: EntityId): FactsGiven {
+  const state = MoneyState.of(money).serve();
+  return given(
+    state,
+    ctx,
+    state.rows(
+      sql`SELECT * FROM ${FACT} WHERE phase = 'actual' AND stage = 'paid' AND id IN (SELECT a.fact FROM ${SET_ACT} a WHERE a.act = 'include' AND a.money_set IN (SELECT id FROM ${MONEY_SET} WHERE purpose = 'attribution' AND concerns = ${contract}) AND a.seq = (SELECT max(b.seq) FROM ${SET_ACT} b WHERE b.money_set = a.money_set AND b.fact = a.fact)) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
+    ),
+  );
+}
+
+export function setsIncluding(
+  money: Money,
+  ctx: CallContext,
+  facts: readonly Id<string>[],
+): readonly { readonly set: MoneySetId; readonly facts: readonly MoneyFactId[] }[] {
+  const state = MoneyState.of(money).serve();
+  const seen = new Map<string, boolean>();
+  const isSeen = (fact: string): boolean => {
+    const known = seen.get(fact);
+    if (known !== undefined) return known;
+    const row = withdrawnOf(state, fact) === null ? factRow(state, fact) : null;
+    const answer = row !== null && factSeen(state, ctx, row);
+    seen.set(fact, answer);
+    return answer;
+  };
+  const sets = new Map<string, MoneyFactId[]>();
+  for (const row of state.rows(
+    sql`SELECT a.money_set, a.fact FROM ${SET_ACT} a WHERE a.act = 'include' AND a.fact IN (SELECT value FROM json_each(${listed(facts)})) AND a.seq = (SELECT max(b.seq) FROM ${SET_ACT} b WHERE b.money_set = a.money_set AND b.fact = a.fact) ORDER BY a.money_set, a.fact`,
+  )) {
+    const [set, fact] = [text(row.money_set), text(row.fact)];
+    if (isSeen(fact)) sets.set(set, [...(sets.get(set) ?? []), fact as MoneyFactId]);
+  }
+  return [...sets].map(([set, included]) => ({ set: set as MoneySetId, facts: included }));
+}
+
+/** Every period held undetermined, as it is read now: by the team's own statement, the profiles' years, the zone, and
+ *  the names of the body whose year it is. */
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+function periodsNow(state: MoneyState, whole: () => CallContext): readonly AccountingPeriod[] {
+  const held = state
+    .rows(
+      sql`SELECT DISTINCT period FROM ${FACT} WHERE fiscal_label IS NOT NULL AND period_start IS NULL AND period_end IS NULL ORDER BY period`,
+    )
+    .filter(rowUndetermined);
+  if (held.length === 0) return [];
+  const ctx = whole();
+  return held.map((row) => periodNow(state, ctx, { period: json(row.period), start: null, end: null }).period);
+}
+
+/** A digest of the last thing done of each kind that a pattern over facts may turn on: a fact recorded or withdrawn, an
+ *  act on a fact in a set, and what was said of facts; with the periods held undetermined, as they are read now. */
+// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+export function moneyMoved(money: Money, whole: () => CallContext): string {
+  const state = MoneyState.of(money).serve();
+  const [last] = state.rows(
+    sql`SELECT (SELECT max(position) FROM ${FACT}) AS recorded, (SELECT max(withdrawn_position) FROM ${FACT}) AS withdrawn, (SELECT max(seq) FROM ${SET_ACT}) AS acted, (SELECT max(seq) FROM ${SAME_SAID}) AS said`,
+  );
+  const at = [last?.recorded, last?.withdrawn, last?.acted, last?.said].map((one) =>
+    one == null ? null : Number(one),
+  );
+  return sha256(canonicalJson([...at, periodsNow(state, whole)] as unknown as JsonValue));
+}
+
+// canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
+export function hypothesisNamed(
+  money: Money,
+  value: JsonValue,
+): Outcome<true, "hypothesis_cited" | "hypotheses_unreadable", OffendingItems> {
+  return hypothesisFence(MoneyState.of(money).serve(), [value]) ?? accept(true);
+}

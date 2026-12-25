@@ -314,6 +314,7 @@ const money: Recording = {
                 phase,
                 stage: phase === "actual" ? stage : null,
                 adjusts: null,
+                standing: null,
                 basis,
                 period: {
                   period: period === null ? null : dated(period, zone),

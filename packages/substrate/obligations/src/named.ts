@@ -3,6 +3,7 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
+import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
 import { eventIdsConcerning, eventOf } from "@civicsmith/substrate-time";
 import type { ObligationId, OccurrenceTrigger, SourceUnread, TriggerItem } from "../contract.ts";
 import { fieldsOf, type Held } from "./held.ts";
@@ -14,7 +15,6 @@ import {
   eventRests,
   eventTrigger,
   expansion,
-  occurrenceKey,
   PIECE_DAYS,
   triggersOf,
 } from "./occurrences.ts";
@@ -133,12 +133,12 @@ export function givenNow(
 /** The instance the key names among all the events the trigger gives: looked for by their ids alone, so that none is
  *  past a page or a day's bound, and the one found is read. */
 function amongEvents(state: ObligationsState, ctx: CallContext, held: Held, key: string): Found {
-  const id = text(held.row.id);
+  const id = text(held.row.id) as ObligationId;
   const given = fieldsOf(held).trigger;
   if (given.kind !== "event") return NONE;
   const ids = eventIdsConcerning(state.time, ctx, given.entity, given.eventKind);
   if (!ids.ok) return { ...NONE, unread: [{ source: "events", why: "refused", code: ids.code as ForeignCode }] };
-  const ref = ids.value.find((one) => occurrenceKey(id, "event", one) === key);
+  const ref = ids.value.find((one) => occurrenceKeyOf(id, "event", one) === key);
   return ref === undefined ? NONE : ofEvent(state, ctx, held, ref);
 }
 
@@ -153,7 +153,7 @@ function* piecesAbout(day: string, last: string, start: string): Generator<reado
 
 /** The instance of the trigger the key names, among all it gives, and what could not be read where there is none. */
 async function among(state: ObligationsState, ctx: CallContext, held: Held, key: string, asOf: string): Promise<Found> {
-  const id = text(held.row.id);
+  const id = text(held.row.id) as ObligationId;
   const fields = fieldsOf(held);
   const { trigger: gives } = fields;
   if (gives.kind === "event") return amongEvents(state, ctx, held, key);
@@ -171,7 +171,7 @@ async function among(state: ObligationsState, ctx: CallContext, held: Held, key:
     }
     pieces += 1;
     const { items, unread } = await triggersOf(state, ctx, id, fields, { from, to });
-    const trigger = items.find((one) => occurrenceKey(id, one.kind, one.ref) === key);
+    const trigger = items.find((one) => occurrenceKeyOf(id, one.kind, one.ref) === key);
     if (trigger !== undefined) return { trigger, resting: null, unread: [] };
     missed.push(...unread);
   }
@@ -191,7 +191,7 @@ export async function triggerNamed(
   const known = recorded(state, ctx, held, key);
   const { trigger } = known;
   const found =
-    trigger !== null && occurrenceKey(text(held.row.id), trigger.kind, trigger.ref) === key
+    trigger !== null && occurrenceKeyOf(text(held.row.id) as ObligationId, trigger.kind, trigger.ref) === key
       ? known
       : await among(state, ctx, held, key, asOf);
   const isAfter =

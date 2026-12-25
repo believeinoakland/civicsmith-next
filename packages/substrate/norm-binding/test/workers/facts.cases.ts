@@ -213,6 +213,11 @@ export const Cases = casesObject({
     const benchmark = await wrote(w, declareBenchmark, { norm: n.id, body: board, reason: "Compared." });
     refusedWith(await act(w, withdrawBinding, { fact: "NBF-nothing", reason: "x" }), "fact_unknown");
     refusedWith(await act(w, withdrawBinding, { fact: benchmark.id, reason: "" }), "text_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedWith(
+      await act(w, withdrawBinding, { fact: benchmark.id, reason: "https://db.example.com/?q=jane doe" }),
+      "text_malformed",
+    );
     refusedWith(await act(w, withdrawBinding, { fact: benchmark.id, reason: "x" }, w.ctx.sessionless), "not_a_member");
     refusedWith(await act(w, withdrawBinding, { fact: benchmark.id }), "arguments_malformed");
   },

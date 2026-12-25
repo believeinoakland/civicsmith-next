@@ -1500,8 +1500,10 @@ export type KindUnfit = "kind_unfit";
  *  A difference that no leg shows leaves the question concluded and the candidate explained, not resolved. A
  *  question reopened makes its candidate taken up again, and what followed from the resolution goes. An obligation
  *  against an act says nothing of compliance. A wrong subject is reported on that document's resolutions just after, as
- *  the member's, with the claim concluded as the reason. A side that came to be held no longer meanwhile stops nothing: the
- *  conclusion says what became of the conflict. Rung: reasoned. */
+ *  the member's, with the claim concluded as the reason, or, where that begins with a web address, which nothing could
+ *  cut from a reason later, with words that name the question instead. A side that came to be held no longer meanwhile
+ *  stops nothing: the conclusion says what became of the conflict. Rung: reasoned. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
 // canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion
 // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine

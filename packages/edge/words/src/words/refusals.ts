@@ -73,6 +73,7 @@ import type * as InterestChecks from "@civicsmith/substrate-interest-checks";
 import type * as Judgments from "@civicsmith/substrate-judgments";
 import type * as Law from "@civicsmith/substrate-law";
 import type * as Money from "@civicsmith/substrate-money";
+import type * as MoneySums from "@civicsmith/substrate-money-sums";
 import type * as NormBinding from "@civicsmith/substrate-norm-binding";
 import type * as Norms from "@civicsmith/substrate-norms";
 import type * as Obligations from "@civicsmith/substrate-obligations";
@@ -155,6 +156,7 @@ type OfOps =
   | RefusedBy<typeof Judgments>
   | RefusedBy<typeof Law>
   | RefusedBy<typeof Money>
+  | RefusedBy<typeof MoneySums>
   | RefusedBy<typeof NormBinding>
   | RefusedBy<typeof Norms>
   | RefusedBy<typeof Obligations>
@@ -2363,6 +2365,10 @@ export const REFUSALS = {
     "A figure is linked to a duty from the duty's side.",
     "Open the duty and cite the figure there.",
   ],
+  choice_unknown: [
+    "What was chosen to count isn't one of these figures, or two were chosen for one payment.",
+    "Choose one of the figures named for each payment.",
+  ],
   detector_unknown: ["There is no such check on money, or no such version of it.", "Choose one from the list."],
   fact_unknown: ["There is no such figure that you can see.", "Choose it again."],
   fact_withdrawn: ["This has already been withdrawn.", "There is nothing more to do."],
@@ -2377,6 +2383,10 @@ export const REFUSALS = {
   lines_unreadable: [
     "Positions and ties can't be read just now.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
+  ],
+  not_one_figure: [
+    "These figures can't state one payment: what their sources say of them differs.",
+    "Compare what is named here, or say that they are two.",
   ],
   parameter_unknown: ["This check has no such setting.", "Choose from its settings."],
   population_refused: [
@@ -2393,6 +2403,7 @@ export const REFUSALS = {
     "A figure has exactly one source, and here there is none or more than one.",
     "Choose the one it comes from.",
   ],
+  same_standing: ["That is what your team says of these figures already.", "There is nothing more to do."],
   stage_mismatch: [
     "That stage does not fit this kind of money.",
     "A stage is given for money already committed, spent or collected, and only then.",
@@ -3109,6 +3120,9 @@ export const OWNERS_REFUSALS = {
       "Write something, shorten it, or say why before you give the address.",
     ],
   },
+  contracts: {
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   contradiction: {
     hunch_uncleared: [
       "This version rests on something that the question now holds as a hunch that was never cleared.",
@@ -3124,6 +3138,9 @@ export const OWNERS_REFUSALS = {
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
     set_unknown: ["There is no such set or sample that you can see.", "Go back to the list of sets."],
     ids_over: ["There are too many things for one set.", "Choose fewer, up to 100,000."],
+  },
+  entities: {
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   export: {
     signature_refused: [
@@ -3208,6 +3225,10 @@ export const OWNERS_REFUSALS = {
   },
   money: {
     set_unknown: ["There is no such set of money figures.", "Go back to the list of sets."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  "money-sums": {
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   "norm-binding": {
     fact_unknown: ["There is no such fact about a rule that you can see.", "Open the rule to see its facts."],
@@ -3220,6 +3241,7 @@ export const OWNERS_REFUSALS = {
   },
   obligations: {
     matter_unknown: ["There is no such proceeding or document that you can see.", "Choose it again."],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   organisations: {
     line_unknown: [
@@ -3307,8 +3329,10 @@ export const OWNERS_REFUSALS = {
   capture: OwnRefusals<typeof Capture>;
   "case-drafts": OwnRefusals<typeof CaseDrafts>;
   content: OwnRefusals<typeof Content>;
+  contracts: OwnRefusals<typeof Contracts>;
   contradiction: OwnRefusals<typeof Contradiction>;
   datasets: OwnRefusals<typeof Datasets>;
+  entities: OwnRefusals<typeof Entities>;
   export: OwnRefusals<typeof Export>;
   feed: OwnRefusals<typeof Feed>;
   "file-safety": OwnRefusals<typeof FileSafety>;
@@ -3323,6 +3347,7 @@ export const OWNERS_REFUSALS = {
   law: OwnRefusals<typeof Law>;
   looks: OwnRefusals<typeof Looks>;
   money: OwnRefusals<typeof Money>;
+  "money-sums": OwnRefusals<typeof MoneySums>;
   "norm-binding": OwnRefusals<typeof NormBinding>;
   norms: OwnRefusals<typeof Norms>;
   obligations: OwnRefusals<typeof Obligations>;
