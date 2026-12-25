@@ -14,11 +14,11 @@ As of 25 December 2026, 01:00 UTC, written by Arch #11 for Arch #12. One page, r
 
 1. **Done:** items [558](rulings/558.md) and [559](rulings/559.md) are folded, and their six questions are marked applied (pull request 502).
 2. Look for newer answers: `canon questions answered`, by the time of the answer, against the items. Some 20 older ones there were judged on 24 December to need nothing.
-3. Next free item: 569. This session gives the numbers out.
+3. Next free item: 579; 569 is kept for whether a team whose work already cites an edition is told when a document is removed from it, which isn't recorded yet. This session gives the numbers out.
 
 ## With Bob
 
-- **Open questions in the viewer, none urgent:** `q85w3kpdt`, `qny0exanm`, `q6nvarze9`, `qnyhe57s7`, `qtf3kk4sw`, `qc5c2wp2h`, `qwxyq8vv6`, `q7d14h1n7`, `q3nxh09s0` (which notes about a document's text a member sees), `q7tgj9am9` (a response taken back after it was listed), `q21epqkh7` (who may take an item out of a stage).
+- **Open questions in the viewer, none urgent:** `q85w3kpdt`, `qny0exanm`, `q6nvarze9`, `qnyhe57s7`, `qtf3kk4sw`, `qc5c2wp2h`, `qwxyq8vv6`, `q7d14h1n7`, `q3nxh09s0` (which notes about a document's text a member sees), `q7tgj9am9` (a response taken back after it was listed), `q21epqkh7` (who may take an item out of a stage), `qxfnvpth5` (when a document in a published case must be destroyed, does it alone go, or the whole edition), `q3jr50re4` (an administrator's unused invitation when the administrators change).
 - **Approved, waiting for his word to start:** measuring the folding once, on some 40 rulings (527).
 - **Not decided:** one reading across all packages, for what can't be undone, before a first team uses Civicsmith; whether a design may propose simpler rules to him where one rule makes dozens of cases; `canon notices --below` as a part of `ci` (531).
 - **From before:** deleting the branches of the thrown-out packages; a lawyer for the starter letters; an OpenAI account; the pass marks; the signing keys; the procedure guides.

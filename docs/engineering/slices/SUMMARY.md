@@ -20,7 +20,7 @@
 
 **Search.** Results come in separate lists: passages, the team's own notes, money, events and so on. They are not mixed into one ranking, because a ranking across unlike things can't be explained. A search inside a project starts with that project's chosen material, and a member can step outside it at any time. Nobody's searches are recorded. Asking for grade `>=B` means B and better *(your ruling)*.
 
-**People.** Listed by name, a person stands under the first word of the name as it was entered. For now a letter with an accent comes after z; putting Ángel beside Angela is the next step *(your ruling)*.
+**People.** Listed by name, a person stands under the first word of the name as it was entered. A letter with an accent stands among the plain letters, whatever the language, so Ángel stands beside Angela *(your ruling)*; every name is shown as it was entered.
 
 **Investigations.** Questions and evidence are shared by the whole team. What a project makes of them (its conclusions, chosen material, objective, milestones) belongs to those who joined it. A hidden project is never named or counted anywhere. In two cases a member can guess that one exists: "Limiting confidential material later" and "Being asked how to be named", both below. A step that is still waiting for something may be started; what it waits for stands beside it *(your ruling)*.
 
