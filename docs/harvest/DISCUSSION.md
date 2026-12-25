@@ -55,7 +55,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - All ways of connecting an AI, and the browser tool, are in the first build (313, 359). Publishing at a set time is after the beta (82).
 - Sign-ins are passed by reference, and only the keyholder runs providers' programs (361, 365, 370).
 - Unattended work is refused only where a plan's terms unambiguously rule it out; none is refused now (376, 378).
-- A team alone decides which privacy checks it requires (357). Published editions are deleted whole, for cause (351, 366).
+- A team alone decides which privacy checks it requires (357). A document in a published case that must be destroyed goes alone and the edition stays; an edition is deleted whole only for an order that names all of it (351, 606).
 - "By name" is the handle, never a legal name (DEC-102, 371).
 - The assistant's conversations stay on the member's device, a day at most in the team's account (DEC-61, DEC-113). Its log keeps no search words, and a judged answer leaves only the verdict and the cause (380, 383). It searches freely, with words from confidential material too (394).
 - An AI with no search of its own uses Exa through Cloudflare (382). Search results aren't kept.

@@ -9,6 +9,7 @@ import {
   due as dueImpl,
   evaluateRule as evaluateRuleImpl,
   overdueOn as overdueOnImpl,
+  setBy as setByImpl,
   span as spanImpl,
 } from "./src/rules.ts";
 import {
@@ -493,6 +494,28 @@ export interface RuleQuery {
 /** A due date's basis kind. */
 export type BasisKind = "rule" | "commitment" | "dependency" | "window";
 
+/** Whose a stated date is, one that nothing was counted for: a law's or an order's (`law`); a report's, which recommends
+ *  it (`report`); a contract's, which binds its parties to it (`contract`); the body's own (`body`); or the team's own
+ *  (`team`). */
+// canon:f1g411 — Every due date carries its basis kind from the start
+// canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
+export type StatedBy = "law" | "report" | "contract" | "body" | "team";
+
+/**
+ * What sets a due date, told of every answer about one, a refused, an undetermined and a canceled one too: its basis
+ * kind; whether law sets it, which only a rule does; and, where the date is stated and not counted, whose it is. A date
+ * a law or an order states is of the kind `rule`; one a report recommends or a contract states is told as the report's
+ * or the contract's, under `commitment`, and no law sets it. `statedBy` is absent from what is counted.
+ */
+// canon:f1g411 — Every due date carries its basis kind from the start
+// canon:fgdedr — Only a rule may be called a deadline the law sets
+export type DueSetBy =
+  | { readonly basisKind: "rule"; readonly lawSet: true }
+  | { readonly basisKind: "rule"; readonly lawSet: true; readonly statedBy: "law" }
+  | { readonly basisKind: "commitment"; readonly lawSet: false; readonly statedBy: "body" | "report" | "contract" }
+  | { readonly basisKind: "window"; readonly lawSet: false; readonly statedBy: "team" }
+  | { readonly basisKind: "dependency"; readonly lawSet: false };
+
 /** A dependency's lead: a number of calendar days, or an amount counted as a rule counts. */
 export type Lead =
   | number
@@ -505,13 +528,22 @@ export type Lead =
     };
 
 /**
- * What `due` derives: a rule's count, the body's stated date with its citation, the team's own date, or a lead before
- * the event it must precede, with why.
+ * What `due` derives: a rule's count; a date that a law or an order states itself, that a report recommends or that a
+ * contract states, each with its citation; the body's stated date with its citation; the team's own date; or a lead
+ * before the event it must precede, with why. That the citation is of a law, an order, a report or a contract is the
+ * caller's to know.
  */
 // canon:f1g411 — Every due date carries its basis kind from the start
 export type DueQuery =
   | ({ readonly basis: "rule" } & RuleQuery)
+  | { readonly basis: "rule"; readonly statedBy: "law"; readonly date: When; readonly citation: JsonValue }
   | { readonly basis: "commitment"; readonly date: When; readonly citation: JsonValue }
+  | {
+      readonly basis: "commitment";
+      readonly statedBy: "report" | "contract";
+      readonly date: When;
+      readonly citation: JsonValue;
+    }
   | { readonly basis: "window"; readonly date: When }
   | {
       readonly basis: "dependency";
@@ -524,9 +556,11 @@ export type DueQuery =
       readonly tolled?: readonly TolledSpan[];
     };
 
-/** How a stated date was taken: its basis kind, the date, a commitment's citation, and the runtime's versions. */
+/** How a stated date was taken: its basis kind, whose it is, the date, its citation (none for the team's own), and the
+ *  runtime's versions. Nothing was counted for it, so it names no rule, no day passed over and no calendar. */
 export interface StatedTrace {
-  readonly basisKind: "commitment" | "window";
+  readonly basisKind: "rule" | "commitment" | "window";
+  readonly statedBy: StatedBy;
   readonly date: When;
   readonly citation?: JsonValue;
   readonly runtime: Runtime;
@@ -539,20 +573,13 @@ export interface DependencyTrace extends RuleTrace {
   readonly why: JsonValue;
 }
 
-/** A due date with its basis kind and whether law sets it. */
+/** A due date with what sets it (`DueSetBy`). One of the kind `rule` was counted by a rule where it has no `statedBy`,
+ *  and else is the day that a law or an order states, with the trace of a stated date. */
 export type DueAnswer =
   | (RuleAnswer & { readonly basisKind: "rule"; readonly lawSet: true })
-  | {
-      readonly due: Due;
-      readonly basisKind: "commitment" | "window";
-      readonly lawSet: false;
-      readonly trace: StatedTrace;
-    }
+  | ({ readonly due: Due; readonly trace: StatedTrace } & Extract<DueSetBy, { readonly statedBy: StatedBy }>)
   | { readonly due: Due; readonly basisKind: "dependency"; readonly lawSet: false; readonly trace: DependencyTrace }
-  | ((Undetermined | Refusal<"date_invalid" | "zone_invalid" | "edtf_unsupported">) & {
-      readonly basisKind: BasisKind;
-      readonly lawSet: boolean;
-    });
+  | ((Undetermined | Refusal<"date_invalid" | "zone_invalid" | "edtf_unsupported">) & DueSetBy);
 
 /** Whose reading of an uncertain due date governs: the team's (`group`) takes the earliest, the body's the latest. */
 export type Side = "group" | "body";
@@ -775,7 +802,22 @@ export const evaluateRule: (
   query: RuleQuery,
 ) => RuleAnswer | RuleUndetermined | Refusal<"date_invalid" | "zone_invalid" | "edtf_unsupported"> = evaluateRuleImpl;
 
-/** A due date with its basis kind: a rule's count (law sets it), a stated date, or a lead before the event it precedes. */
+/**
+ * What sets a due date, by its basis kind and, for a day that a law or an order states, a report recommends or a
+ * contract states, whose it is: `lawSet` is worked out here alone, and whoever answers of a due date without `due`, as
+ * that nothing is owed, says so by this.
+ */
+// canon:f1g411 — Every due date carries its basis kind from the start
+// canon:fgdedr — Only a rule may be called a deadline the law sets
+export const setBy: (
+  asked:
+    | { readonly basis: "rule"; readonly statedBy?: "law" }
+    | { readonly basis: "commitment"; readonly statedBy?: "report" | "contract" }
+    | { readonly basis: "window" | "dependency" },
+) => DueSetBy = setByImpl;
+
+/** A due date with what sets it: a rule's count or the day a law or an order states (law sets either), any other stated
+ *  date, or a lead before the event it precedes. */
 // canon:f1g411 — Every due date carries its basis kind from the start
 // canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 export const due: (query: DueQuery) => DueAnswer = dueImpl;
