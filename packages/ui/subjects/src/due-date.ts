@@ -1,5 +1,5 @@
 // How this date was worked out: one time a duty falls due, with what sets it and how its days were counted; or a due date
-// a member works out here, from a rule of their places, a date a document states, an event it comes before or their own.
+// a member works out here, from a rule of their places, a day that a document states, an event it comes before or their own.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { SearchAnswer } from "@civicsmith/slice-find";
@@ -69,9 +69,13 @@ import {
 } from "./parts.ts";
 import { whenIt } from "./person-events.ts";
 
-type Basis = DueAsk["basis"];
+/** Whose a day is that a document states: the law's or an order's, the body's own, a report's or a contract's. */
+type Stated = "law" | "body" | "report" | "contract";
+/** What may set the date, as the member chooses it: more than the four basis kinds, since a rule either is counted or
+ *  names the day, and a commitment is told as whose it is. */
+type Sets = "rule" | Stated | "dependency" | "window";
 type Memory = {
-  readonly basis: Basis | "";
+  readonly sets: Sets | "";
   /** The rule chosen, by its key. */
   readonly rule: string | null;
   /** What was last asked to be worked out. */
@@ -317,49 +321,73 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
 
 // ---- working one out ----
 
-const BASES = {
+const SETS = {
   rule: ["screen.due-date.by-rule", "screen.due-date.by-rule-means"],
-  commitment: ["screen.due-date.by-commitment", "screen.due-date.by-commitment-means"],
+  law: ["screen.due-date.by-law", "screen.due-date.by-law-means"],
+  body: ["screen.due-date.by-commitment", "screen.due-date.by-commitment-means"],
+  report: ["screen.due-date.by-report", "screen.due-date.by-report-means"],
+  contract: ["screen.due-date.by-contract", "screen.due-date.by-contract-means"],
   dependency: ["screen.due-date.by-dependency", "screen.due-date.by-dependency-means"],
   window: ["screen.due-date.by-window", "screen.due-date.by-window-means"],
-} as const satisfies Readonly<Record<Basis, readonly [Phrase, Phrase]>>;
+} as const satisfies Readonly<Record<Sets, readonly [Phrase, Phrase]>>;
+
+/** What is asked of a day that a document states, as whose it is. */
+// canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
+// canon:fgdedr — Only a rule may be called a deadline the law sets
+function statedAsk(by: Stated, on: string, cites: CitedPassage): DueAsk {
+  if (by === "law") return { basis: "rule", statedBy: by, anchor: { at: on }, cites };
+  if (by === "body") return { basis: "commitment", date: on, cites };
+  return { basis: "commitment", statedBy: by, date: on, cites };
+}
+const isStated = (sets: Sets): sets is Stated =>
+  sets === "law" || sets === "body" || sets === "report" || sets === "contract";
 
 // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
 // canon:f1g411 — Every due date carries its basis kind from the start
 function working(view: DueView, event: string | null): View {
   const { memory, remember, readings } = view;
-  const { basis } = memory;
+  const { sets } = memory;
   const dated = event === null;
   const asked = (given: { readonly typed: (name: string) => string }): DueAsk | Missing => {
     const typed = (name: string): string => given.typed(`due-${name}`).trim();
     const on = typed("day");
-    if (basis === "") return { missing: "screen.due-date.basis-needed" };
-    if (basis === "rule") {
+    if (sets === "") return { missing: "screen.due-date.basis-needed" };
+    if (sets === "rule") {
       const { rule } = memory;
       if (rule === null) return { missing: "screen.due-date.rule-needed" };
       if (dated && on === "") return { missing: "screen.due-date.day-needed" };
       return {
-        basis,
+        basis: sets,
         rule,
         anchor: dated ? { at: on } : { event: event as Event["id"] },
         office: null,
       };
     }
-    if (basis === "dependency") {
+    if (sets === "dependency") {
       const [lead, why] = [Number(typed("lead")), typed("why")];
       if (event === null) return { missing: "screen.due-date.event-needed" };
       if (!Number.isInteger(lead) || lead < 0 || typed("lead") === "")
         return { missing: "screen.due-date.lead-needed" };
       if (why === "") return { missing: "screen.due-date.why-needed" };
-      return { basis, precedes: event as Event["id"], lead, why };
+      return { basis: sets, precedes: event as Event["id"], lead, why };
     }
     if (on === "") return { missing: "screen.due-date.day-needed" };
-    if (basis === "window") return { basis, date: on };
+    if (sets === "window") return { basis: sets, date: on };
     const source = memory.source.chosen;
-    return source === null ? { missing: "screen.subject.source-needed" } : { basis, date: on, cites: source.passage };
+    return source === null ? { missing: "screen.subject.source-needed" } : statedAsk(sets, on, source.passage);
   };
   const rules = atTimes(readings.rules);
-  const fields: Readonly<Record<Basis, readonly ViewPart[]>> = {
+  const stated = [
+    field({ name: "due-day", label: "screen.due-date.stated-day", takes: "day" }),
+    chooseSource({
+      key: "source",
+      label: "screen.subject.source",
+      stands: memory.source,
+      change: (source) => remember({ source }),
+      found: atTimes(readings.source),
+    }),
+  ];
+  const fields: Readonly<Record<Sets, readonly ViewPart[]>> = {
     rule: [
       chooseRule(view, rules, memory.rule, (rule) => remember({ rule, asked: null, missing: null })),
       !hasRules(rules)
@@ -373,16 +401,10 @@ function working(view: DueView, event: string | null): View {
             })
           : note("screen.due-date.from-event"),
     ],
-    commitment: [
-      field({ name: "due-day", label: "screen.due-date.stated-day", takes: "day" }),
-      chooseSource({
-        key: "source",
-        label: "screen.subject.source",
-        stands: memory.source,
-        change: (source) => remember({ source }),
-        found: atTimes(readings.source),
-      }),
-    ],
+    law: stated,
+    body: stated,
+    report: stated,
+    contract: stated,
     dependency:
       event === null
         ? [note("screen.due-date.event-needed")]
@@ -398,15 +420,18 @@ function working(view: DueView, event: string | null): View {
     together(
       form(
         field({
-          name: "due-basis",
+          name: "due-sets",
           label: "screen.due-date.what-sets-it",
           takes: {
-            one: Object.entries(BASES).map(([value, [words, means]]): Choice => ({ value, words: said(words), means })),
+            one: Object.entries(SETS).map(([value, [words, means]]): Choice => ({ value, words: said(words), means })),
           },
-          atOnce: { stands: basis, choose: (value) => remember({ basis: value as Basis, asked: null }) },
+          atOnce: {
+            stands: sets,
+            choose: (value) => remember({ sets: value as Sets, asked: null, missing: null }),
+          },
         }),
-        ...(basis === "" ? [] : fields[basis]),
-        basis === "" || (basis === "rule" && !hasRules(rules))
+        ...(sets === "" ? [] : fields[sets]),
+        sets === "" || (sets === "rule" && !hasRules(rules))
           ? null
           : layout(
               "acts",
@@ -420,7 +445,7 @@ function working(view: DueView, event: string | null): View {
                   remember({
                     asked: "missing" in ask ? null : ask,
                     missing: "missing" in ask ? ask.missing : null,
-                    cited: basis === "commitment" ? memory.source.chosen : null,
+                    cited: isStated(sets) ? memory.source.chosen : null,
                   });
                 },
               }),
@@ -441,6 +466,7 @@ function working(view: DueView, event: string | null): View {
                       memory.cited.passage.extent.kind === "document" ? null : called(memory.cited.passage.extent.ref),
                     ),
               ),
+              memory.cited === null ? null : note("screen.due-date.not-checked"),
               note("screen.due-date.nothing-kept"),
             ),
           ),
@@ -458,8 +484,8 @@ export const dueDate: Screen<Reads, Memory> = {
   title: "screen.due-date.title",
   place: "queue",
   opens: ["obligation"],
-  memory: { basis: "", rule: null, asked: null, cited: null, missing: null, source: NOWHERE },
-  asks: ({ subject }, { basis, asked, source }, _me, _beside, now) => ({
+  memory: { sets: "", rule: null, asked: null, cited: null, missing: null, source: NOWHERE },
+  asks: ({ subject }, { sets, asked, source }, _me, _beside, now) => ({
     ...(subject !== null &&
       !isEvent(subject) && {
         duty: askDuty(subject, now),
@@ -467,7 +493,7 @@ export const dueDate: Screen<Reads, Memory> = {
         occurrences: look(OPS.occurrencesOf, { obligation: subject, asOf: thisMinute(now), from: null, to: null }),
       }),
     ...(subject !== null && isEvent(subject) && { event: look(OPS.readEvent, { event: subject }) }),
-    ...(basis === "rule" && { rules: askRules(), places: askPlaces() }),
+    ...(sets === "rule" && { rules: askRules(), places: askPlaces() }),
     ...(asked !== null && { worked: look(OPS.proposeDeadline, { ask: asked }) }),
     ...(source.words !== "" && source.chosen === null && { source: lookForSource(source.words) }),
     facts: look(OPS.factsDue, { after: null, limit: FACTS }),

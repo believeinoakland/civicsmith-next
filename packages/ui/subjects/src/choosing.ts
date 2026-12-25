@@ -13,6 +13,7 @@ import {
   link,
   look,
   type Phrase,
+  paragraph,
   press,
   type Reading,
   said,
@@ -26,7 +27,7 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { AT, documentName, entityThing, gapless, inLine, kindWord, note } from "./parts.ts";
+import { AT, documentName, entityThing, inLine, kindWord, note } from "./parts.ts";
 
 /** What is looked for in one place of a screen, and what was chosen of it. */
 export type Looking<T> = { readonly words: string; readonly chosen: T | null };
@@ -214,14 +215,15 @@ export const chooseSource = (given: {
     placeholder: "screen.subject.source-words",
     shown: ({ passage, document, excerpt }) =>
       together(
-        thing({
-          kind: "document",
-          id: passage.document,
-          name: documentName(document),
-          card: [said("screen.subject.document-card")],
-        }),
-        passage.extent.kind === "document" ? null : together(called(", "), called(passage.extent.ref)),
-        gapless,
+        paragraph(
+          thing({
+            kind: "document",
+            id: passage.document,
+            name: documentName(document),
+            card: [said("screen.subject.document-card")],
+          }),
+          passage.extent.kind === "document" ? null : together(called(", "), called(passage.extent.ref)),
+        ),
         excerpt === null ? null : layout("passage", foundIn(excerpt.text, excerpt.matches)),
       ),
     offered: (answer) =>

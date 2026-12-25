@@ -1,9 +1,11 @@
 // What a member records of a proceeding: entering it from its caption, or correcting that; a party in its role; following
-// its register, or giving a copy of one that needs an account; and what a decision makes of a law or rule.
+// its register, or giving a copy of one that needs an account; what an order or a report requires, of whom and by when; and
+// what a decision makes of a law or rule.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { FollowSettings } from "@civicsmith/slice-follow-readings";
 import type { Follow } from "@civicsmith/slice-following";
+import type { EntityId } from "@civicsmith/substrate-entities";
 import type { LinkKind, ProceedingFacet } from "@civicsmith/substrate-judgments";
 import {
   act,
@@ -29,10 +31,18 @@ import {
 } from "@civicsmith/ui-shell";
 import { chooseSource, chooseWhom, NOWHERE } from "./choosing.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, ELSEWHERE, inLine, note, proceedingAt } from "./parts.ts";
+import { atTimes, ELSEWHERE, inLine, note, proceedingAt, zoneIn } from "./parts.ts";
 import { everyField, isEvery, settings } from "./person-follow.ts";
 import { chooseKind, kindKept } from "./proceeding-kinds.ts";
-import { FORUMS, type Judged, type ProceedingView, recorded, registerIn, type WhomKey } from "./proceeding-page.ts";
+import {
+  type DutyFrom,
+  FORUMS,
+  type Judged,
+  type ProceedingView,
+  recorded,
+  registerIn,
+  type WhomKey,
+} from "./proceeding-page.ts";
 
 const menu = (name: string, label: Phrase, one: readonly Choice[], help?: Phrase): View =>
   field({ name, label, ...(help !== undefined && { help }), takes: { one }, choices: "menu" });
@@ -312,13 +322,112 @@ export const aCopy = (view: ProceedingView, followed: readonly Follow[]): View =
   );
 };
 
-// ---- its decisions ----
+// ---- its decisions, and what they require ----
 
 const judgments = (judged: readonly Judged[]): readonly Choice[] =>
   judged.map(({ norm, form: is, citation }) => ({
     value: norm,
     words: together(said(codeWord("judgments", is)), called(`: ${citation}`)),
   }));
+
+/** Draws what is chosen among the decisions held, of which the page's list shows a page at a time. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+const amongDecisions = ({ readings, memory }: ProceedingView, drawing: (judged: readonly Judged[]) => View): View =>
+  state(atTimes(readings.judged) ?? { is: "waiting" }, ({ given: { items, next } }) =>
+    items.length === 0
+      ? note("screen.proceeding.no-decisions")
+      : together(
+          drawing(items),
+          next === null && memory.turnedDecisions.length === 0 ? null : note("screen.proceeding.decisions-paged"),
+        ),
+  );
+
+const DUTY_FROM = {
+  court: "screen.proceeding.order-from-decision",
+  recommendation: "screen.proceeding.order-from-report",
+} as const satisfies Readonly<Record<DutyFrom, Phrase>>;
+
+// canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates
+// canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
+export function anOrder(view: ProceedingView, proceeding: string, forum: EntityId): View {
+  const { memory, remember, readings } = view;
+  const { made, from } = memory;
+  return form(
+    field({
+      name: `from-${made}`,
+      label: "screen.proceeding.order-from",
+      takes: { one: Object.entries(DUTY_FROM).map(([value, words]) => ({ value, words: said(words) })) },
+      choices: "plain",
+      atOnce: { stands: from, choose: (value) => remember({ from: value as DutyFrom }) },
+    }),
+    from === "court"
+      ? amongDecisions(view, (judged) => menu(`order-${made}`, "screen.proceeding.which-order", judgments(judged)))
+      : null,
+    whomIn(view, "obligor", "screen.proceeding.obligor", "screen.proceeding.obligor-help"),
+    field({ name: `act-${made}`, label: "screen.proceeding.order-act", takes: "lines", ownWords: true }),
+    field({
+      name: `clause-${made}`,
+      label: "screen.proceeding.order-clause",
+      help: "screen.proceeding.order-clause-help",
+      takes: "line",
+    }),
+    field({ name: `by-${made}`, label: "screen.proceeding.order-by", takes: "day" }),
+    sourceIn(view, "screen.proceeding.order-source"),
+    layout(
+      "acts",
+      act(OPS.declareObligation, {
+        key: "order",
+        label: "screen.proceeding.hold-order",
+        tone: "primary",
+        args: ({ typed, chosen }) => {
+          const [what, clause, by] = ["act", "clause", "by"].map((name) => typed(`${name}-${made}`).trim());
+          const [obligor, source, order] = [memory.whom.obligor.chosen, memory.source.chosen, chosen(`order-${made}`)];
+          if (from === "") return { missing: "screen.proceeding.order-from-needed" };
+          if (from === "court" && !order) return { missing: "screen.proceeding.order-needed" };
+          if (obligor === null) return { missing: "screen.proceeding.obligor-needed" };
+          if (!what) return { missing: "screen.proceeding.order-act-needed" };
+          if (!clause) return { missing: "screen.proceeding.order-clause-needed" };
+          if (!by) return { missing: "screen.proceeding.order-by-needed" };
+          if (source === null) return { missing: "screen.subject.source-needed" };
+          // canon:5zvp8j — Every wait says by when; dates are written out, and times carry their zone
+          const place = zoneIn(atTimes(readings.zone));
+          if ("missing" in place) return place;
+          const cites = source.passage;
+          return {
+            clause,
+            fields: {
+              modality: "duty",
+              obligor: obligor.id,
+              obligee: null,
+              actingFor: null,
+              performance: { act: what, moneyFacts: [], reaches: [] },
+              source:
+                from === "court"
+                  ? { kind: "court", norm: order, path: null }
+                  : { kind: "recommendation", cites, by: forum },
+              commitsTo: null,
+              trigger: { kind: "date", date: { value: by, precision: "day", zone: place.zone } },
+              // canon:fgdedr — Only a rule may be called a deadline the law sets
+              due:
+                from === "court"
+                  ? { basis: "rule", statedBy: "law", norm: null, date: null, cites }
+                  : { basis: "commitment", statedBy: "report", date: null, cites },
+              exceptions: [],
+              enforcer: null,
+              observers: [],
+              matter: { proceeding },
+              reported: [],
+              delegation: null,
+              reviews: null,
+              focus: null,
+            },
+          };
+        },
+        then: () => remember(recorded(memory)),
+      }),
+    ),
+  );
+}
 
 const LINKS = {
   interprets: true,
@@ -397,12 +506,11 @@ function chooseLaw({ memory, remember, readings }: ProceedingView): View {
 }
 
 // canon:zkmsah — The member links a decision to the provision it interprets; each citation shows "verified" or "not verified"
-export function aLink(view: ProceedingView, judged: readonly Judged[]): ViewPart {
+export function aLink(view: ProceedingView): View {
   const { memory, remember } = view;
   const { made } = memory;
-  if (judged.length === 0) return note("screen.proceeding.no-decisions");
   return form(
-    menu(`decision-${made}`, "screen.proceeding.which-decision", judgments(judged)),
+    amongDecisions(view, (judged) => menu(`decision-${made}`, "screen.proceeding.which-decision", judgments(judged))),
     menu(
       `link-${made}`,
       "screen.proceeding.link-kind",

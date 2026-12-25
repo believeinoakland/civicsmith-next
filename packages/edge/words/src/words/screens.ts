@@ -5392,13 +5392,25 @@ export const SCREEN_WORDS = {
   "screen.due-date.by-commitment-means": {
     en: "Its own word, with the passage that says so. It is never called a deadline the law sets.",
   },
+  "screen.due-date.by-contract": { en: "A day that a contract states" },
+  "screen.due-date.by-contract-means": {
+    en: "It binds the contract's parties, with the passage that says so. It is no deadline the law sets, unless a law or an order makes it one: then choose that.",
+  },
   "screen.due-date.by-dependency": { en: "It has to come before an event" },
   "screen.due-date.by-dependency-means": {
     en: "Such as a report that should be out before the vote. It moves when the event moves, and is no legal deadline.",
   },
-  "screen.due-date.by-rule": { en: "A law or an order" },
+  "screen.due-date.by-law": { en: "A day that a law or an order states itself" },
+  "screen.due-date.by-law-means": {
+    en: "Such as the day by which a court's order wants papers filed, with the passage that says so. Nothing is counted. It is a deadline the law sets.",
+  },
+  "screen.due-date.by-report": { en: "A day that a report recommends" },
+  "screen.due-date.by-report-means": {
+    en: "Such as a grand jury's or an audit's, with the passage that says so. It is the report's day, neither the office's own word nor a deadline the law sets.",
+  },
+  "screen.due-date.by-rule": { en: "A rule of your places, counted from a day" },
   "screen.due-date.by-rule-means": {
-    en: "Counted as the rules of your places say, from the day that starts it. Only this is a deadline the law sets.",
+    en: "Such as ten days from when a request came in. The rule gives the time, and the days are counted here. It is a deadline the law sets.",
   },
   "screen.due-date.by-window": { en: "Your team's own date" },
   "screen.due-date.by-window-means": {
@@ -5461,6 +5473,9 @@ export const SCREEN_WORDS = {
   "screen.due-date.moved": { en: "The last day was a closed one, so it moved:" },
   "screen.due-date.no-occurrence": {
     en: "This date isn't there any more. What it was counted from may have been corrected.",
+  },
+  "screen.due-date.not-checked": {
+    en: "That this passage states the day, and whose day it is, is what you said here. Civicsmith has not checked it.",
   },
   "screen.due-date.not-cited": { en: "its rule gives no citation" },
   "screen.due-date.not-counted": { en: "Not counted:" },
@@ -5771,6 +5786,9 @@ export const SCREEN_WORDS = {
   "screen.proceeding.decision-needed": { en: "Choose the decision first." },
   "screen.proceeding.decisions": { en: "Decisions and orders" },
   "screen.money.total": { en: "Work out a total of these figures" },
+  "screen.proceeding.decisions-paged": {
+    en: "Only the decisions on the page shown in the list above can be chosen. Turn its page for the others.",
+  },
   "screen.proceeding.enter-decision": { en: "Enter a decision or an order" },
   "screen.subject.money-of": { en: "Its money" },
   "screen.proceeding.facts": {
@@ -5783,6 +5801,7 @@ export const SCREEN_WORDS = {
   },
   "screen.proceeding.forum-needed": { en: "Choose the court or other forum first." },
   "screen.proceeding.forum-stays": { en: "Leave this empty to keep the one entered." },
+  "screen.proceeding.hold-order": { en: "Hold an order as an obligation" },
   "screen.proceeding.kind": { en: "What kind of proceeding it is" },
   "screen.proceeding.kind-gone": {
     en: "Your places no longer list the kind it was entered as, or differ on it. Choose one that they list.",
@@ -5827,6 +5846,26 @@ export const SCREEN_WORDS = {
   "screen.proceeding.not-verified": { en: "Citation not verified" },
   "screen.proceeding.number": { en: "Its number, as the court writes it" },
   "screen.proceeding.number-needed": { en: "Write its number first." },
+  "screen.proceeding.obligor": { en: "Who has to do it" },
+  "screen.proceeding.obligor-help": {
+    en: "The office or public body that the order or report names. What somebody outside government has to do can't be held here.",
+  },
+  "screen.proceeding.obligor-needed": { en: "Choose who has to do it first." },
+  "screen.proceeding.order-act": { en: "What has to be done" },
+  "screen.proceeding.order-act-needed": { en: "Write what has to be done." },
+  "screen.proceeding.order-by": { en: "By which day" },
+  "screen.proceeding.order-by-needed": { en: "Give the day that the order or report states." },
+  "screen.proceeding.order-clause": { en: "The paragraph that says so" },
+  "screen.proceeding.order-clause-help": { en: "Such as paragraph 4 of the order." },
+  "screen.proceeding.order-clause-needed": { en: "Name the paragraph that says so." },
+  "screen.proceeding.order-from": { en: "Where it comes from" },
+  "screen.proceeding.order-from-decision": { en: "A decision or an order made in this proceeding" },
+  "screen.proceeding.order-from-needed": { en: "Say where it comes from first." },
+  "screen.proceeding.order-from-report": {
+    en: "A recommendation in a report made in this proceeding, such as a grand jury's",
+  },
+  "screen.proceeding.order-needed": { en: "Choose the decision or order first." },
+  "screen.proceeding.order-source": { en: "The passage that states it, with its day" },
   "screen.proceeding.orders": { en: "Orders, held as obligations" },
   "screen.proceeding.orders-none": { en: "Nothing that an order or a report here requires is held yet." },
   "screen.proceeding.parties": { en: "Parties" },

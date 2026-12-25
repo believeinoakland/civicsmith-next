@@ -18,6 +18,12 @@ export const REMEDIES = {
     draft_published: "Read the published case. A comment belongs to the draft of its next edition.",
   },
   conclude_question: { question_aside: "Reopen the question, then conclude it." },
+  declare_obligation: {
+    amount_held:
+      "Say what has to be done without the amount. The figure itself is entered from its document, on Money trail.",
+    enforcer_missing: "Choose an office or a public body.",
+    obligor_refused: "Choose an office or a public body.",
+  },
   decline_filing: { must_be_listed: "List it in public. Only one that came with parts taken out can be declined." },
   disclose_tie: { line_withdrawn: "Declare the tie again first, if you still have it." },
   dismiss_lead: { candidate_closed: "There is nothing more to do." },

@@ -988,6 +988,22 @@ test("a day that a body states and the team's own are neither of them said to be
   assert.ok(![...held, ...own].includes("screen.due-date.set-by-law"));
 });
 
+// canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
+// canon:fgdedr — Only a rule may be called a deadline the law sets
+test("a day that an order, a report or a contract states is asked as whose it is, and only the order's as law's", () => {
+  const askedOf = (sets: string): unknown => {
+    const { view, remembered } = drawn(dueDate, { memory: { sets, source: CHOSEN }, readings: FACTS });
+    pressed(view, "work-out")(typing({ "due-day": "2026-10-30" }));
+    const [{ asked, cited }] = remembered as [{ asked: unknown; cited: unknown }];
+    assert.equal(cited, CHOSEN.chosen);
+    return asked;
+  };
+  const on = "2026-10-30";
+  assert.deepEqual(askedOf("law"), { basis: "rule", statedBy: "law", anchor: { at: on }, cites: FROM });
+  for (const statedBy of ["report", "contract"])
+    assert.deepEqual(askedOf(statedBy), { basis: "commitment", statedBy, date: on, cites: FROM });
+});
+
 // canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates
 test("a duty that falls due on a day it names is looked for on that day, however far ahead or behind", () => {
   const on = (date: object) => windowOf({ kind: "date", date } as never, () => NOW);
@@ -1081,7 +1097,7 @@ test("a rule and a kind that the places differ on are shown with what each place
     passedOver: [],
   };
   const ruled = drawn(dueDate, {
-    memory: { basis: "rule" },
+    memory: { sets: "rule" },
     readings: { ...FACTS, places: PLACES, rules: yes({ places: ["Oakland", "Port Ellery"], rules: [rule] }) },
   });
   pressed(ruled.view, "due-rule-records_answer")(typing());
@@ -1111,6 +1127,39 @@ test("the roles a party may take are those a line of it may carry", () => {
   assert.deepEqual([...PARTY_ROLES], organisations.LINE_ROLES.party_to);
 });
 
+// canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates
+// canon:fgdedr — Only a rule may be called a deadline the law sets
+test("what an order or a report requires is held of whoever it names, by its day, which the order sets as law and a report only recommends", () => {
+  const office = { words: "", chosen: { id: "ENT-2", label: "City Clerk", kind: "office" } };
+  const typed = { "act-0": "Produce the 2024 rent schedules", "clause-0": "paragraph 4" };
+  const heldFrom = (from: string) => {
+    const { act } = matter(
+      registered,
+      { form: "order", from, source: CHOSEN, whom: { ...proceeding.memory.whom, obligor: office } },
+      { zone: yes("America/Halifax") },
+    );
+    const args = act(OPS.declareObligation)?.args;
+    const chosen = { "order-0": "STD-1" };
+    assert.deepEqual(args?.(typing(typed, chosen)), { missing: "screen.proceeding.order-by-needed" });
+    const { clause, fields } = args?.(typing({ ...typed, "by-0": "2026-10-30" }, chosen)) as {
+      clause: string;
+      fields: Record<string, { date?: object }>;
+    };
+    assert.equal(clause, "paragraph 4");
+    assert.equal(fields.obligor, "ENT-2");
+    assert.deepEqual(fields.matter, { proceeding: "ENT-5" });
+    // The day is the place's, whoever records it and wherever they are.
+    assert.deepEqual(fields.trigger?.date, { value: "2026-10-30", precision: "day", zone: "America/Halifax" });
+    return fields;
+  };
+  const order = heldFrom("court");
+  assert.deepEqual(order.source, { kind: "court", norm: "STD-1", path: null });
+  assert.deepEqual(order.due, { basis: "rule", statedBy: "law", norm: null, date: null, cites: FROM });
+  const report = heldFrom("recommendation");
+  assert.deepEqual(report.source, { kind: "recommendation", cites: FROM, by: "ENT-9" });
+  assert.deepEqual(report.due, { basis: "commitment", statedBy: "report", date: null, cites: FROM });
+});
+
 test("each form of a proceeding can be drawn with the others' ways to open", () => {
   const follow = { follow: "FLW-1", subject: { of: "register", address: "https://court.example/1" } };
   const follows = page({
@@ -1121,7 +1170,7 @@ test("each form of a proceeding can be drawn with the others' ways to open", () 
     last: null,
   });
   const judged = yes({ given: page({ norm: "STD-1", form: "order", citation: "Order of October 2" }), more: {} });
-  for (const form of ["party", "register", "copy", "link", "correct"])
+  for (const form of ["party", "register", "copy", "order", "link", "correct"])
     assert.ok(matter(registered, { form }, { follows: yes(follows), judged }).acts.length > 0);
 });
 

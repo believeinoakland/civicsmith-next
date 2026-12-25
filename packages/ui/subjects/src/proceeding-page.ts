@@ -22,8 +22,9 @@ import type { KindsRead } from "./proceeding-kinds.ts";
 import type { EventsRead } from "./timeline-page.ts";
 
 /** The forms of the page. One stands open at a time. */
-export type FormName = "" | "party" | "register" | "copy" | "link" | "correct";
-export type WhomKey = "forum" | "party";
+export type FormName = "" | "party" | "register" | "copy" | "order" | "link" | "correct";
+export type WhomKey = "forum" | "party" | "obligor";
+export type DutyFrom = "court" | "recommendation";
 export type Law = Pick<Norm, "id" | "citation">;
 export type Memory = {
   readonly form: FormName;
@@ -33,6 +34,8 @@ export type Memory = {
   readonly whom: Readonly<Record<WhomKey, Looking<Whom>>>;
   /** The kind of proceeding chosen, by its key. */
   readonly kind: string | null;
+  /** Whether a duty comes of a decision held here, or of a report that recommends it. */
+  readonly from: DutyFrom | "";
   /** The law or rule a decision is linked to: what it was looked for by, and the one chosen. */
   readonly law: Looking<Law>;
   /** The pages turned to: of the list, and of a proceeding's registers and its decisions. */
@@ -65,6 +68,8 @@ export type Reads = {
   readonly entity?: Entity;
   readonly read?: Named<ProceedingRead>;
   readonly line?: Timeline;
+  /** The time zone of the team's place, asked for once a duty is to be held by a day. */
+  readonly zone?: string | null;
   readonly follows?: { readonly items: readonly Follow[]; readonly next: string | null };
   readonly judged?: Bundle<Page<Judged>, Readonly<Record<string, JudgedAsked>>>;
   readonly orders?: Bundle<{ readonly obligations: readonly Arising[] }, Readonly<Record<string, OrdersAsked>>>;
@@ -81,8 +86,9 @@ export const BEGUN: Memory = {
   form: "",
   made: 0,
   source: NOWHERE,
-  whom: { forum: NOWHERE, party: NOWHERE },
+  whom: { forum: NOWHERE, party: NOWHERE, obligor: NOWHERE },
   kind: null,
+  from: "",
   law: NOWHERE,
   turned: [],
   turnedFollows: [],
