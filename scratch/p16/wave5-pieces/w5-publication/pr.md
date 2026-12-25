@@ -12,7 +12,7 @@ One unit of wave 5 of the splits (harvest map §6 items 525, 528, 529, 532, 556 
 ## How it was checked
 
 - `pnpm check` passed on `slice/public-docket`, `slice/publication`, `slice/docket`, `app/plane`, `edge/words` and `ui/published`, and the whole was type-checked after the contract changes. Four checkers who wrote none of it then read it: what they found is mended, with a test for each broken promise but the two below.
-- Once capture's family (#667) and #652 were on `main`, it was merged in: `publishedPlaces` is the `PublishedReader` of `intake/withholding`, which `app/plane` registers in place of its own; and an archive limited to projects, of which the team held a file openly already, is told of as an archive of that file (`arrivalsUntold`). The whole was type-checked, and `pnpm check` passed on `slice/publication`, `app/plane`, `slice/docket`, `slice/restore` and `edge/words`.
+- Once capture's family (#667) and #652 were on `main`, it was merged in: `publishedPlaces` is the `PublishedReader` of `intake/withholding`, which `app/plane` registers in place of its own; and an archive limited to projects, of which the team held a file openly already, is told of as an archive of that file (`arrivalsUntold`). A checker of the merge found that an archive removed from the record was lost as the holder of a file published later: it is found now by what the docket kept, with a test. The whole was type-checked, and `pnpm check` passed on `slice/publication`, `app/plane`, `slice/docket`, `slice/restore` and `edge/words`.
 - Not tested: that the case file's run stops on an edition deleted meanwhile, and `app/plane`'s reading of a register of captures that can't be read whole, and of archives (`archivesHolding`), since nothing in the program publishes yet.
 
 ## Contract changes, and who must act
@@ -33,7 +33,7 @@ One unit of wave 5 of the splits (harvest map §6 items 525, 528, 529, 532, 556 
 - The acts by which an owner settles numbers or lets a document in again are `slice/docket-signing`'s (wave 10).
 - An entry's captured copy is withheld by its own digest, though an order withholds the entry for its words, as before.
 - For the canon, by the architecture role: the fourth unsigned fact in `x6f6q1` and `jc4gqp` (the words are in `w5-publication-contracts.md`), and `wp95fe`, whose first two of "four things not built" are built here.
-- Questions for Bob: none new. `qpbfggyy6` and `q9v5vr4zg` stand open.
+- Questions for Bob: one new, on `t5w5rx` (an archive inside another, removed before anything of it was published; its text is in left.md; put its id here). `qpbfggyy6` and `q9v5vr4zg` stand open.
 
 ## Notices
 

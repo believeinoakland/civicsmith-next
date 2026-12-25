@@ -1,6 +1,9 @@
 # STATE (f699cf1cd, 25 December, after #667 and #652 merged): nothing is left to build
 
-The five steps below are done, main (up to #667) is merged in and committed, not pushed. The checker reads `git show --remerge-diff f699cf1cd`; then the lander pushes, opens the pull request with pr.md (both places filled in) and closes the notices it lists. `canon merged --dry-run` raises the two notices as before. What follows is history, but for the decisions, notices and contract lists.
+The five steps below are done, main (up to #667) is merged in and committed, not pushed. The checker reads `git show --remerge-diff f699cf1cd`; then the lander pushes, opens the pull request with pr.md (both places filled in) and closes the notices it lists. `canon merged --dry-run` raises the two notices as before. The checker's four findings (V1 to V4) are mended in the commit after it.
+- The question to raise (canon ask t5w5rx, --kind question; built by the recommendation, so it ends "Do you agree, Bob?"): An archive O is published. Inside it lies a second archive M, and in M a file F. The team removes M from its record, before M or F was ever published. Later F is published for the first time, and a court orders F withheld. Nothing in the record then says that F was in O: a removal takes with it where M came from (2tmbhk). So O stays readable with F in it, unless the order's entry names O too. Options: (1) leave it so, and the owner names O; costs nothing, and an owner who doesn't know leaves F in public. (2) As a document is removed, keep for good the fingerprints of what was cut from it and of what it was cut from; that catches it, but keeps a trace of what was removed, against 2tmbhk, for a rare case. Recommended and built: (1); the contract says so at `ContainersReader`. Do you agree, Bob?
+
+What follows is history, but for the decisions, notices and contract lists.
 
 # w5-publication: after writer 3. Everything is built but what needs claude/w4-capture-family
 
