@@ -6,7 +6,7 @@ Of "Owed by others" in `w3-time-contracts.md`:
 
 - `substrate/obligations`: `ObligationsStart.calendar`, by which `dueDate` is asked; calendar in `dependsOn`. The notice `nm473151q`.
 - `slice/following`: `FollowingStart.calendar`, by which `dueDate` is asked; calendar in `dependsOn`.
-- `substrate/norms`: `startNorms` no longer registers in `registerInForceResolver`, and the package no longer depends on calendar. The notice `npxntfkp0`.
+- `substrate/norms`: `startNorms` no longer registers in `registerInForceResolver`, and the package no longer depends on calendar. The notice `npxntfkp0`. The comment of `PassageStanding` names `kernel/passages`: the notice `nxtzhs39f`.
 - `substrate/money`: calendar in `dependsOn`, for `readInstance`.
 - `app/plane`: `startCalendar` after `startTime`, `CALENDAR_PACKAGE` in its list, `registerInForceResolver` filled by it, and calendar's handle to obligations, following, `registerGoverningLines`, `registerLiveDeadlines` and `registerTimeItems`.
 - `tools/world`: `calendarOf`, which `obligationsOf` takes.
@@ -26,7 +26,7 @@ For the builder of `substrate/calendar`:
 
 - `substrate/calendar` * -> none: its declaration and its start are new, and `app/plane` starts it here; `Calendar` is the type it was.
 - `substrate/time` * -> none: the comment of `registerInForceResolver` says that the composition root fills it, which it does here.
-- `substrate/norms` * -> none: `startNorms` fills no slot of calendar's any more, and `app/plane` does; no world that starts norms alone needs it.
+- `substrate/norms` * -> none: `PassageStanding` names `kernel/passages` for `NewerDocument` (the notice `nxtzhs39f`); `startNorms` fills no slot of calendar's any more, and `app/plane` does; no world that starts norms alone needs it.
 - `substrate/obligations` * -> none: each package that starts obligations gives it calendar's handle here; the other comments name calendar where they named time, and promise the same.
 - `slice/following` * -> none: each package that starts following gives it calendar's handle here.
 - `substrate/money` * -> none: one comment names calendar where it named time.

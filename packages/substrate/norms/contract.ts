@@ -699,7 +699,7 @@ export type VersionBasis =
  *  `versionsOf`, which do not, since one answer may hold thousands of passages and asking waits on the documents of
  *  each. `readNorm` asks. `newerCaptureHolds` is `null` but where one is held, and there too when
  *  the passage reader cannot tell or that capture is not released for use. A newer capture is a later document of the
- *  same address, never a later revision of the document cited (`kernel/record`'s `NewerDocument`); whether it holds the
+ *  same address, never a later revision of the document cited (`kernel/passages`'s `NewerDocument`); whether it holds the
  *  passage is the passage reader's judgment, the one that answers a passage's sight. All this is answered of a passage
  *  whose own document was withdrawn from use as of any other. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
