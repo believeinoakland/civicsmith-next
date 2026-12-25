@@ -1,11 +1,11 @@
 // Frozen tables of the held uses of powers: what obligations answers for the member, one row per act, held as a table
 // with each act's grade and what states each thing its row tells.
 import type { Grade } from "@civicsmith/kernel-dimension";
-import { canonicalJson, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { append, sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { heldUses } from "@civicsmith/substrate-obligations";
+import { type HeldUse, heldUses } from "@civicsmith/substrate-obligations";
 import { dateGiven, type Event, eventOf } from "@civicsmith/substrate-time";
 import type { CellUndetermined, Column, FrozenUses, TableRow } from "../contract.ts";
 import { focusAllowed } from "./acts.ts";
@@ -115,17 +115,20 @@ export async function freezeUsesRun(
   const grades: Grade[] = [];
   const events: string[] = [];
   const stated = new Stated(state, ctx);
-  for (const use of held.value.uses) {
-    const event = eventOf(state.time, ctx, use.event);
+  // An act that is a use of several powers, or that two links of one power name since a merge, is one row.
+  const acts = new Map<string, HeldUse[]>();
+  for (const use of held.value.uses) acts.set(use.event, [...(acts.get(use.event) ?? []), use]);
+  for (const [id, uses] of acts) {
+    const event = eventOf(state.time, ctx, id);
     if (!event.ok) continue;
     grades.push(governingOf(event.value)?.grade ?? { scale: "capture", letter: null });
-    // The power says that the act is a use of it, and by which office; the day's statement gives the grade too.
-    stated.by(use.power);
+    // Each power says that the act is a use of it, and by which office; the day's statement gives the grade too.
+    for (const { power } of uses) stated.by(power);
     stated.dated(event.value);
     const cells = [
-      use.event,
-      use.kind,
-      takingPart(event.value, "decider", stated) ?? use.office,
+      id,
+      event.value.kind,
+      takingPart(event.value, "decider", stated) ?? [...new Set(uses.map(({ office }) => office))].join("; "),
       takingPart(event.value, "subject", stated),
       null,
       dayOf(event.value),
@@ -135,7 +138,7 @@ export async function freezeUsesRun(
     ];
     // Its rows are numbered from 1, having no sheet to number them.
     rows.push({ row: rows.length + 1, cells });
-    events.push(use.event);
+    events.push(id);
   }
   const header = USES_COLUMNS.map((column) => column.name);
   // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
@@ -150,15 +153,14 @@ export async function freezeUsesRun(
   const key = sha256(bytes);
   const grade = weakest(grades);
   const read: UsesRead = { events, grades, rests: stated.all() };
-  // The same cells stated by other documents are a declaration of their own, seen by who sees those.
+  // The same cells stated by other documents, or graded otherwise, are a declaration of their own, seen by who sees
+  // those.
+  const same = ({ grades, rests }: UsesRead) => canonicalJson({ grades, rests } as unknown as JsonValue);
   const already = repeated(
     state,
     ctx,
     key,
-    (row) =>
-      row.document === null &&
-      row.focus === focus &&
-      JSON.stringify(usesOf(state, row).rests) === JSON.stringify(read.rests),
+    (row) => row.document === null && row.focus === focus && same(usesOf(state, row)) === same(read),
   );
   const rowsHeld = declarationsOf(state, key).length > 0;
   const seq =

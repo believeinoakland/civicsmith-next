@@ -37,6 +37,7 @@ export const datasets = vocabulary<
 >()(
   {
     query: "What the set was chosen by",
+    seed: "The starting word for the draw",
     header: "The heading row",
     columns: "How many columns are described",
     column: "The description of a column",

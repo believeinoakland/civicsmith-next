@@ -1,6 +1,6 @@
 # `w5-analysis`: the code of `substrate/datasets`, `substrate/analysis` and `substrate/patterns`, by their papers
 
-Pull request 396's changes to `substrate/analysis` and `found/formats` came in first; then the code was cut along the papers, which leave `splits/contracts/`. The contracts measure 57,248, 72,394 and 13,502 bytes.
+Pull request 396's changes to `substrate/analysis` and `found/formats` came in first; then the code was cut along the papers, which leave `splits/contracts/`. The contracts measure 57,787, 72,394 and 13,734 bytes.
 
 ## Met
 
@@ -15,14 +15,21 @@ Everything under "Owes" and "Met" in [`w5-analysis-contracts.md`](w5-analysis-co
 Otherwise than the pages have it:
 
 - `substrate/datasets`, `CountedOutside`: it answers how each thing that a counted one is seen by stands, a list and not one word. With one word a calculation over a draw of two documents, one of them limited, was taken to rest on nothing that stays, against `analysesResting`'s own promise.
+- `substrate/datasets`, `TableUnknown`: the words on a table of uses frozen before what states it was kept are gone: nothing is installed, so there is none.
+- `substrate/datasets`, `Estimate`: the estimated count is written to 12 places where it doesn't end. `t6hk4d` calls it "an exact decimal, never rounded", which a third of a set can't be: its words want "never rounded to a whole one".
+- `substrate/datasets`, `FigureLocale`: a number that a workbook stores as one has no locale, and is held so that nothing takes its point for a grouping. `found/formats`' `CellsRead.numbers` tells one.
 - `edge/words`: a vocabulary `datasets` stands beside `analysis`. A refusal's fact is worded by the vocabulary of the package whose code it is, so datasets' needs one of its own; it holds what a refusal calls wrong and takes the rest from `analysis`, where every key stays as it was.
 
 ## Owed by others
 
 - `ui/subjects`, `src/calculation-spot.ts`, at its next job: a sample from a table's rows (`Frame` loses `cannot: "table"`); `readDraw` in place of the list the member keeps (`drawn`, `listOf`), and for the items a visit is counted for; `drawsFrom` a set or a table; a list of tables by `tablesHeld`. In `src/calculation.ts`: "Work out the workbook again", and accepting a spreadsheet, whose two notices are mended here; whoever accepts one is shown the `recompute` answered, as `qkfafhpsp` stands. Until then the screens work as they did.
 - `slice/understanding`, a contract alone: its start gets `readonly patterns: Patterns`; `readNoticed` reads `patternNoticedBy`, and an item says when a pattern's result was found.
-- `slice/case-drafts`, `contradiction`, `docket`, `import`, `inquiry`, `steps`, `tools/world`: `startAnalysisFamily` is given `entities`, `organisations` and `contribute`, which neither package takes any more. The next change of these worlds drops the three from its call; the last of them takes the fields out of `tools/world-analysis`. It blocks nothing.
+- `slice/case-drafts`, `contradiction`, `docket`, `import`, `inquiry`, `steps`, `tools/world`: `startAnalysisFamily` asks no more for `entities`, `organisations` and `contribute`. The next change of these worlds drops the three from its call; the last of them takes the fields out of `tools/world-analysis`. It blocks nothing.
 - `substrate/obligations` or `substrate/time`: an act's stated reason and outcome, and nobody's yet its subject's class and the relationship: a frozen table of uses goes on saying `not_looked_for`.
+
+- `substrate/time`, `Event`, before the first installation (flaw notice `neyzdejbk`): it says by which attestation its kind is read, as it does of its status. Then `freezeUses` keeps that beside the act's day, so that a table of uses shows no kind which only a hidden document states. Whoever makes the change in `substrate/time` names `substrate/datasets` under its "Must act".
+- `substrate/obligations`, `heldUses` (`ntwnz7hm8`): after a merge it answers one act twice for one power. Both users here drop the repeat.
+- `substrate/money` (`np2vnhkmn`), `substrate/organisations` (`natg9v10g`), `intake/file-safety` (`ns609vaag`), at their next change: comments that still name `substrate/analysis` where `substrate/datasets` now is.
 
 ## Must act
 
@@ -31,4 +38,5 @@ Otherwise than the pages have it:
 - `substrate/analysis` `acceptCalculation`, `Recompute` -> `ui/subjects`: offer working a workbook out again, and accepting a spreadsheet, showing what was found, by "Owed by others" above.
 - `substrate/datasets` * -> none: the other items are those that stood in `substrate/analysis`, under the names their users take them by.
 - `substrate/patterns` * -> none: `app/plane` starts it here, and `slice/understanding`, whose contract alone stands, is owed above.
+- `found/formats` `CellsRead` -> none: `numbers` is a new field; whoever else reads cells takes the others, which are as they were.
 - `found/formats` `FormulaCell` -> none: `cachedAsText` is a new field; `fleet/sheet-worker` reads the others, which are as they were.

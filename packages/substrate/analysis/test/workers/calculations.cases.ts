@@ -706,6 +706,43 @@ export const Cases = casesObject({
       assert.match(parts, /<c r="C3"[^>]*><v>50<\/v>/);
     },
 
+  // canon:4994gh — A recipe calculation can be exported as a spreadsheet that opens anywhere and recomputes to the stored results
+  "a rounding whose tie a spreadsheet takes the other way is exported as its stored value": async (s) => {
+    const w = await world(s);
+    const cites = page(captured(w));
+    const names = ["low", "high", "one", "many"];
+    const inputs = ["2.5", "3.5", "1", "8192"].map((one, i) => ({
+      name: names[i],
+      ref: { figure: figure(one), cites },
+    }));
+    const recipe = {
+      method: "bio-calc/1",
+      inputs: names.map((name) => ({ name, kind: "figure" })),
+      steps: [
+        { as: "to_even", op: "round", of: "low", places: 0, mode: "half_even" },
+        { as: "to_even_up", op: "round", of: "high", places: 0, mode: "half_even" },
+        { as: "up", op: "round", of: "low", places: 0, mode: "half_up" },
+        { as: "part", op: "ratio", numerator: "one", denominator: "many" },
+      ],
+      output: "part",
+    };
+    const made = await wrote(w, createCalculation, args(inputs, { kind: "ratio", recipe }));
+    const { file } = await looked(w, exportCalculation, { calculation: made.id });
+    const read = await readEnvelope(Uint8Array.from(atob(file), (ch) => ch.charCodeAt(0)));
+    if (!read.ok) assert.fail(`the export was not read: ${read.code}`);
+    assert.deepEqual(
+      read.formulas.map((one) => [one.cell, one.formula, one.cached]),
+      [
+        ["B2", "ROUND('figures'!B2,0)", "4"],
+        ["B3", "ROUND('figures'!B1,0)", "3"],
+      ],
+    );
+    assert.deepEqual(
+      read.constants.filter((one) => one.sheet === "steps" && !one.cell.startsWith("A")).map((one) => one.value),
+      ["2", "0.000122070312"],
+    );
+  },
+
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
   "a calculation measured against a released policy is absent to a caller who may not read the policy's text": async (
     s,
@@ -878,6 +915,22 @@ export const Cases = casesObject({
       definition: "no_definition_stated",
       reading: { binds: true, met: "not_met" },
     });
+    // A target that is a range is met where all the measure may stand for lies in it, and settles nothing at its edge.
+    const range = (low: string, high: string) => ({ low, high, sign: "+", precision: "range" });
+    const against = async (within: Record<string, unknown>) => {
+      const { id } = await targetPolicy(w, harbour, "within", within);
+      const { target } = await wrote(w, createCalculation, targetArgs(part.key, whole.key, id));
+      return target !== null && "met" in target.reading ? target.reading.met : null;
+    };
+    assert.deepEqual(
+      [
+        await against(range("0.2", "0.25")),
+        await against(range("0.26", "0.3")),
+        await against({ ...range("0.25", "0.3"), lowPrecision: "rounded" }),
+        await against({ ...range("0.1", "0.3"), lowPrecision: "rounded" }),
+      ],
+      ["met", "not_met", "undetermined", "met"],
+    );
     refusedWith(
       await act(w, createCalculation, args([{ name: "all", ref: { table: whole.key } }], { kind: "target" })),
       "threshold_refused",

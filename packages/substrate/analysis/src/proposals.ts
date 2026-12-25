@@ -77,7 +77,7 @@ function judged(state: AnalysisState, ctx: CallContext, value: unknown, proposed
       return "arguments_malformed";
     const inputs = inputsOf(p.inputs);
     if (inputs === null || (proposed && inputs.some((input) => "figure" in input.ref))) return "arguments_malformed";
-    if (!inputs.every((input) => refSeen(state, ctx, input.ref))) return "table_unknown";
+    if (proposed && !inputs.every((input) => refSeen(state, ctx, input.ref))) return "table_unknown";
     const { question, kind, terms, period, recipe } = p;
     if (proposed && "ok" in askedOf({ question, kind, terms, period, inputs, recipe, threshold: null }))
       return "arguments_malformed";

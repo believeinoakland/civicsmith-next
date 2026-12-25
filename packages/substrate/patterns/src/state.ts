@@ -15,8 +15,8 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import type { ContributeReader } from "@civicsmith/substrate-money";
-import type { Obligations } from "@civicsmith/substrate-obligations";
-import { eventOf, type Time } from "@civicsmith/substrate-time";
+import type { ObligationId, Obligations } from "@civicsmith/substrate-obligations";
+import { type EventId, type EventKind, eventOf, type Time } from "@civicsmith/substrate-time";
 import type { PatternsStart } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 
@@ -44,11 +44,16 @@ export class PatternsState {
     return value;
   }
 
-  /** Whether the call may see an id that a result rests on: an event through time, anything else through the record. */
-  sees(ctx: CallContext, id: string): boolean {
-    return id.startsWith("EVT-")
-      ? eventOf(this.#time, ctx, id).ok
-      : heldAndVisible(this.#record, ctx, id as Id<string>).ok;
+  /** Whether the call may see a power. */
+  sees(ctx: CallContext, power: ObligationId): boolean {
+    return heldAndVisible(this.#record, ctx, power).ok;
+  }
+
+  /** The kind of act the call reads an event as, by the attestations it may see; `null` for an event it doesn't see. */
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  kindOf(ctx: CallContext, event: EventId): EventKind | null {
+    const read = eventOf(this.#time, ctx, event);
+    return read.ok ? read.value.kind : null;
   }
 
   /** Whether the call's caller has joined a project, whatever their sight of it: custody sees projects never joined. */

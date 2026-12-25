@@ -43,7 +43,8 @@ type Bundles = readonly BundleType[];
 type Kinds = readonly WorkKind<JsonValue, JsonValue>[];
 
 /** What a world gives. The first four make a package's own holds by its declaration, and each is asked at most once for
- *  each package. Neither takes `entities`, `organisations` or `contribute`. */
+ *  each package. `entities`, `organisations` and `contribute` are asked for no more: worlds that still give them drop
+ *  them at their next change. */
 export type AnalysisFamilyGiven = {
   readonly holds: (of: OfTheFamily) => {
     readonly store: PackageStore;
@@ -53,16 +54,16 @@ export type AnalysisFamilyGiven = {
   readonly recordOf: (of: OfTheFamily, bundles: Bundles) => RecordHold;
   readonly dimensionOf: (of: OfTheFamily) => DimensionHold;
   readonly workOf: (of: OfTheFamily, kinds: Kinds) => WorkHold;
-  readonly entities: Entities;
+  readonly entities?: Entities;
   readonly time: Time;
   readonly money: Money;
-  readonly organisations: Organisations;
+  readonly organisations?: Organisations;
   readonly obligations: Obligations;
   readonly norms: Norms;
   readonly bindings: NormBindings;
   readonly policies: Policies;
   readonly jurisdiction: JurisdictionReader;
-  readonly contribute: ContributeReader;
+  readonly contribute?: ContributeReader;
   readonly position: PositionReader;
   readonly fence: ProjectFence;
   readonly captures: CaptureReader;

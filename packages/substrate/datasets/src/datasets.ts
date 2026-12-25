@@ -178,22 +178,30 @@ function vintageOf(value: unknown): Vintage | null | undefined {
 
 // ---- cells ----
 
-/** Whether a figure's text is one two locales would read differently: a single group of three digits after one
- *  separator, which one locale reads as thousands and another as a decimal fraction. */
+/** Whether a figure's text holds a number two locales would read differently, a range's either end being one: a single
+ *  group of three digits after one mark, which one locale reads as thousands and another as a decimal fraction. After a
+ *  lone zero it is a fraction in both. The evaluator tells one so too. */
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 const localeAmbiguous = (cell: string): boolean =>
-  /^[^\d]*\d{1,3}([.,])\d{3}(?![\d.,])/.test(cell.trim()) && !/\d[.,]\d{3}[.,]/.test(cell);
+  (cell.match(/\d[\d.,]*/g) ?? []).some((number) => /^[1-9]\d{0,2}[.,]\d{3}$/.test(number));
+
+const isFigures = (type: FieldType): boolean => type === "number" || type === "integer";
 
 /** A figure of a column whose stated locale writes a comma before the fraction, in canonical form: the comma and the
- *  point exchanged, so `1.234,5` is held as `1,234.5`. Any other cell, and text that is no figure, is held as
- *  written. */
+ *  point of each number in it exchanged, so `1.234,5` is held as `1,234.5` and `1.500-2.000` as `1,500-2,000`. Any other
+ *  cell, and text that is a figure in neither form, is held as written. */
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
-function canonicalCell(column: Column, cell: string | null): string | null {
-  if (cell === null || column.locale !== "decimal_comma" || (column.type !== "number" && column.type !== "integer"))
-    return cell;
-  if (!/^[^\d]*[\d.,]+[^\d]*$/.test(cell.trim())) return cell;
-  return cell.replace(/[.,]/g, (mark) => (mark === "." ? "," : "."));
+export function canonicalCell(type: FieldType, locale: FigureLocale | null, cell: string): string {
+  if (locale !== "decimal_comma" || !isFigures(type) || !/[.,]/.test(cell)) return cell;
+  const exchanged = cell.replace(/(?<=\d)[.,]|[.,](?=\d)/g, (mark) => (mark === "." ? "," : "."));
+  return parseFigure(exchanged).ok || parseFigure(cell).ok ? exchanged : cell;
 }
+
+/** A number as a workbook stores one, in canonical form: a point before its fraction, whatever locale its column states,
+ *  since the file stores the number and not how a sheet shows it. One with three places gets a fourth, a zero, so that
+ *  nothing that reads the table takes the point for a mark between thousands. */
+// canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
+const storedNumber = (cell: string): string => (/^-?[1-9]\d{0,2}\.\d{3}$/.test(cell) ? `${cell}0` : cell);
 
 /** Why a cell is undetermined as its column's type, or `null`: never coerced, and an empty cell is empty, not
  *  undetermined. A figure two locales read differently is undetermined only where the column states no locale. */
@@ -268,6 +276,7 @@ function build(
   let count = 0;
   for (const [i, given] of read.rows.entries()) {
     const number = read.rowNumbers[i] as number;
+    const numbers = new Set(read.numbers[i]);
     if (i === 0 && given.length >= width && names.every((name, k) => (given[k] ?? "").trim() === name)) {
       if (given.slice(width).every((cell) => cell === null || cell.trim() === "")) continue;
     }
@@ -276,7 +285,9 @@ function build(
     for (let k = 0; k < width; k++) {
       const place = `${number}:${read.firstColumn + k}`;
       const column = cols[k] as Column;
-      let cell = canonicalCell(column, given[k] ?? null);
+      let cell = given[k] ?? null;
+      if (cell !== null && isFigures(column.type))
+        cell = numbers.has(read.firstColumn + k) ? storedNumber(cell) : canonicalCell(column.type, column.locale, cell);
       if (cell !== null && booleans.has(place)) cell = cell.toLowerCase();
       const why: CellWhy | null = unreadable.has(place) ? "unreadable" : cellWhy(column.type, cell, column.locale);
       if (why !== null) {
@@ -633,7 +644,7 @@ async function declaring<C extends string, G extends string>(
     columns: JSON.stringify(cols),
     header: JSON.stringify(names),
     undetermined: JSON.stringify(built.undetermined),
-    vintage: vintage === null ? null : JSON.stringify(vintage),
+    vintage: vintage === null ? null : canonicalJson(vintage as unknown as JsonValue),
   };
   const rows = built.rows.map((one) => ({ row: one.row, cells: JSON.stringify(one.cells) }));
   const widest = [Object.values(declared).join(""), ...rows.map((one) => one.cells)]

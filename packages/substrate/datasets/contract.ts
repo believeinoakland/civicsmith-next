@@ -236,7 +236,8 @@ export const rosterSource: (datasets: Datasets) => RosterSource = rosterSourceIm
 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
-/** A question, terms, a reason, a note or a label is blank or past its limit; the detail names it. */
+/** A question, terms, a reason, a note or a label is blank or past its limit, or a draw's seed is past its own (400
+ *  characters); the detail names it. */
 export type TextMalformed = "text_malformed";
 /** A kind, role, field type, finding, outcome or lint kind is not one of its list; the detail names the list. */
 export type VocabularyUnknown = "vocabulary_unknown";
@@ -272,6 +273,7 @@ export type RefusedPart =
   | "query"
   | "question"
   | "reason"
+  | "seed"
   | "header"
   | "columns"
   | "column"
@@ -327,7 +329,9 @@ export type Resolves = { readonly space: string } | { readonly crosswalk: TableK
 
 /** How the figures of a column are written, as its declaring member states it: a point before the decimal fraction
  *  and commas grouping thousands (`1,234.5`), or a comma before the fraction and points grouping (`1.234,5`). A figure
- *  of a column stated in the second is held in canonical form with the two marks exchanged. */
+ *  of a column stated in the second is held in canonical form with the two marks exchanged. A number that a workbook
+ *  stores as one is in no locale: it is held with a point before its fraction whatever its column states, and with a
+ *  fourth place, a zero, where it has three (`1.234` as `1.2340`), so that no reader takes the point for a grouping. */
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 export type FigureLocale = "decimal_point" | "decimal_comma";
 
@@ -385,16 +389,16 @@ export type Table = {
 };
 
 /** The table is over its size bound, or one row of it, or its columns with their header, over what is held as one piece
- *  (2,000,000 bytes); the detail names the size and the bound. */
+ *  (2,000,000 bytes); the detail names the size and the bound, or, where a member freezes more uses than one table
+ *  takes, the bound alone, since they are read no further than that. */
 // canon:h1yv81 — A table over its size bound is refused, naming its size and the bound
 export type TableOver = "table_over";
 /** The declared header or columns do not match the cells read, a role is declared twice, or a resolved role names no
  *  way to resolve; the detail says which. */
 export type SchemaRefused = "schema_refused";
 /** No table of that key is held, or the call's sight may not see it, or it was made in a project fenced from them. A
- *  frozen table of uses is seen only by who may see each act in it, the power it used, and a document that states each
- *  thing its row tells: who decided, whom it concerned, its day and its grade; and one frozen before what states them
- *  was kept, by nobody, until the same uses are frozen again. */
+ *  frozen table of uses is seen only by who may see each act in it, each power it used, and a document that states each
+ *  thing its row tells: who decided, whom it concerned, its day and its grade. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export type TableUnknown = "table_unknown";
 
@@ -683,7 +687,8 @@ export type DocumentUnknown = "document_unknown";
 export type ObservedGiven = Visit["observedAt"];
 
 /** Takes a draw, a drawn item, the caller's testimony, the finding, the exhibits and when they observed it (or
- *  `null`), and records the visit as the caller's own; a member records only their own testimony. */
+ *  `null`), and records the visit as the caller's own; a member records only their own testimony. Exhibits are at most
+ *  500, each named once: others are `arguments_malformed`. */
 // canon:pygct7 — A visit is a member's own firsthand testimony about one drawn item, and is never changed or removed
 export const recordVisit: Op<
   {
@@ -740,10 +745,11 @@ export const drawsFrom: Op<
 
 /** A population estimate over a draw's visits: the size of what was drawn from (called the set here, though it be a
  *  table's rows) and the draw's; the items judged and those judged yes; the share judged yes; the exact interval at the
- *  confidence, as counts of the set and as shares of it; the estimated count, an exact decimal never rounded; what was
- *  counted apart by reason (could not tell, visits that disagree, not visited), never as no and never as zero; the
- *  items whose visits disagree, as the draw names them, each visit kept; the assumption it states (that the judged
- *  items are treated as a simple random draw from the set), a code the interface words; and its grade, testimony's. */
+ *  confidence, as counts of the set and as shares of it; the estimated count, a decimal never rounded to a whole one,
+ *  but written, as each share is, to 12 places where it doesn't end; what was counted apart by reason (could not tell,
+ *  visits that disagree, not visited), never as no and never as zero; the items whose visits disagree, as the draw
+ *  names them, each visit kept; the assumption it states (that the judged items are treated as a simple random draw
+ *  from the set), a code the interface words; and its grade, testimony's. */
 // canon:5cz5s7 — A population estimate is answered only over a recorded draw, with its exact interval
 // canon:1ptkjv — Where visits to one item disagree, both are kept and shown in tension, and neither is picked
 // canon:5wzt0c — Items that could not be judged are counted apart by reason, never as no and never as zero
@@ -792,10 +798,10 @@ export const spotCheck: Op<
  *  subject's class, date, stated reason, outcome and relationship, an empty relationship reading "none held", and no
  *  date for an act put off whose new day is not known, or canceled), each row's grade (its act's governing
  *  attestation's) and the table's (its weakest row's). The decider and the subject are whoever the act states took part
- *  as such, several joined by `; `; with no decider stated, the power's office. A date less exact than a day is kept as
- *  the record states it, and undetermined. Nothing answers an act's subject's class, stated reason, outcome or
- *  relationship yet: each is undetermined in every row as `not_looked_for`, and is no finding that none was stated or
- *  is held. */
+ *  as such, several joined by `; `; with no decider stated, the office of the power, or of each it is a use of. A date
+ *  less exact than a day is kept as the record states it, and undetermined. Nothing answers an act's subject's class,
+ *  stated reason, outcome or relationship yet: each is undetermined in every row as `not_looked_for`, and is no finding
+ *  that none was stated or is held. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
 // canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's

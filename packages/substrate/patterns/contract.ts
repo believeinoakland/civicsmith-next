@@ -4,8 +4,8 @@
 // switched on for a project, and what a run found, apart from every fact; a result reaches members only as "Noticed",
 // from a version whose rate is recorded and low enough. A member's own recipe over the same data is a calculation of
 // `substrate/analysis`, of which this package takes one type alone. It offers no reader of what rests on a document
-// about to be limited, since a result is made anew at each run and is shown only with all it rests on. Team-wide, in
-// the meaning scope; the switches are rows keyed by project.
+// about to be limited, since a result is made anew at each run and is shown only with all it rests on, and to who reads
+// that as the run did. Team-wide, in the meaning scope; the switches are rows keyed by project.
 
 import type { Recipe } from "@civicsmith/found-calc";
 import type { PositionReader } from "@civicsmith/kernel-authority";
@@ -113,7 +113,8 @@ export type Pattern = {
 /** One result of a pattern: the pattern and version; what it attaches to, a pattern over facts (`null`) or a
  *  transaction (an event, a money fact or an occurrence), never a person or an organisation; its value; its
  *  denominator, which says it is a sample when gathering stopped at its bound and gives the whole where the whole was
- *  counted; its derivation; the ids it rests on, a use of a power by its event and the power; and `found`, when a run
+ *  counted; its derivation; the ids it rests on, a use of a power by its event and the power, in the order of the ids,
+ *  which tells of no day; and `found`, when a run
  *  first raised it as it stands: one over other rows, one that answers otherwise, and one that comes back after a run
  *  that did not raise it, is found anew. Labeled the machine's and held apart from every fact, in this package's own
  *  rows: the hypothesis layer is `slice/understanding`'s, which lists what was noticed for a project by
@@ -145,7 +146,8 @@ export type PatternUnknown = "pattern_unknown";
 export type NotAContributor = "not_a_contributor";
 /** The caller does not administer. */
 export type NotAnAdministrator = "not_an_administrator";
-/** The rate is not a share from 0 to 1, or the gold set is not named. */
+/** The rate is not a share from 0 to 1, or the gold set is not named, or either is written in more than 200
+ *  characters. */
 export type GateMalformed = "gate_malformed";
 
 /** Takes nothing, and answers every shipped pattern's current version, with its gate. */
@@ -177,7 +179,8 @@ export const switchPattern: Op<
 
 /** Takes a project, a pattern (or `null` for every one), a position and a limit (at most 500), and answers a page of
  *  results of the patterns switched on for it: only from a version whose recorded false-alarm rate is at most 20%, and
- *  only results resting on rows the call may see, every other withheld whole and not counted. A position is that of a
+ *  only results resting on rows the call may see and reads as the run did (an act's kind may be stated by a document it
+ *  may not see), every other withheld whole and not counted. A position is that of a
  *  result the call may see, telling nothing of any withheld; once a run has replaced that result it is refused, and the
  *  reader begins again. A member's own recipe
  *  over the same data is an ordinary calculation and is not gated. */

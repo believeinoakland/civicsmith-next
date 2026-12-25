@@ -1,16 +1,7 @@
 // Frozen sets of the record's ids, draws from them or from a table's rows recorded with their seed, members' visits to
 // what was drawn, the reads of a draw and of the draws from a set or a table, and the estimate over the visits with its
 // exact interval.
-import {
-  decimalText,
-  divide,
-  draw,
-  type Hashing,
-  interval,
-  multiply,
-  parseDecimal,
-  ratioDefault,
-} from "@civicsmith/found-calc";
+import { decimalText, divide, draw, type Hashing, interval, parseDecimal, ratioDefault } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import {
   canonicalJson,
@@ -65,7 +56,18 @@ import {
 import { holdList, listOf } from "./lists.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { about, CODES_OF, over, passedOn, textRefused } from "./refusals.ts";
-import { dateTimeOf, idText, json, memberText, PROSE_MAX, shaKey, text, textOrNull, wholeIn } from "./shapes.ts";
+import {
+  dateTimeOf,
+  idText,
+  json,
+  memberText,
+  NAME_MAX,
+  PROSE_MAX,
+  shaKey,
+  text,
+  textOrNull,
+  wholeIn,
+} from "./shapes.ts";
 import { type DatasetsState, isMember, runIn } from "./state.ts";
 import { DRAW, FROZEN_SET, TABLE_ROW, VISIT } from "./tables.ts";
 
@@ -77,6 +79,8 @@ const IDS_MAX = 100_000;
 const PAGE_MAX = 500;
 /** The most judged items an interval is worked out for, as `found/calc`'s `interval` takes at most. */
 const JUDGED_MAX = 2_000;
+/** The most exhibits one visit names. */
+const EXHIBITS_MAX = 500;
 
 /** The one hash and canonical JSON of the record, given to the draw. */
 const HASHING: Hashing = {
@@ -213,6 +217,7 @@ export async function recordDrawRun(
   const question = args.value.question === null ? null : memberText(args.value.question, PROSE_MAX);
   if (args.value.question !== null && question === null) return textRefused("question", args.value.question, PROSE_MAX);
   if (!Number.isInteger(n)) return refuse("arguments_malformed");
+  if (seed.length > NAME_MAX) return textRefused("seed", seed, NAME_MAX);
   const key = shaKey(args.value.set);
   const frame = key === null ? null : frameOf(state, ctx, key);
   if (key === null || frame === null) return refuse("set_unknown");
@@ -351,6 +356,8 @@ export async function recordVisitRun(
   const args = parseRecordVisit(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
+  const { exhibits } = args.value;
+  if (exhibits.length > EXHIBITS_MAX || new Set(exhibits).size < exhibits.length) return refuse("arguments_malformed");
   const row = drawRow(state, ctx, args.value.draw);
   if (row === null) return refuse("set_unknown");
   if (!sampleOf(state, row).includes(args.value.item)) return refuse("item_not_drawn");
@@ -358,9 +365,9 @@ export async function recordVisitRun(
   if (testimony === null || !state.sees(ctx, testimony)) return refuse("document_unknown");
   const bundle = readBundle(state.record, ctx, testimony as Id<string>);
   if (!bundle.ok || bundle.value.fields.produced_by !== ctx.caller) return refuse("testimony_refused");
-  const unseen = args.value.exhibits.filter((exhibit) => idText(exhibit) === null || !isBundle(state, ctx, exhibit));
+  const unseen = exhibits.filter((exhibit) => idText(exhibit) === null || !isBundle(state, ctx, exhibit));
   if (unseen.length > 0) return refuse("document_unknown", { items: unseen as Id<string>[] });
-  const waiting = heldOutOfUse(state, ctx, [testimony, ...args.value.exhibits]);
+  const waiting = heldOutOfUse(state, ctx, [testimony, ...exhibits]);
   if (waiting !== null) return waiting;
   if (!oneOf(FINDINGS, args.value.finding)) return about("vocabulary_unknown", "findings");
   const observed = args.value.observedAt === null ? null : dateTimeOf(args.value.observedAt);
@@ -377,7 +384,7 @@ export async function recordVisitRun(
         item: args.value.item,
         testimony,
         finding: args.value.finding,
-        exhibits: JSON.stringify(args.value.exhibits),
+        exhibits: JSON.stringify(exhibits),
         observed_at: observed === null ? null : JSON.stringify(observed),
         author: ctx.caller,
         made_at: at,
@@ -391,15 +398,15 @@ export async function recordVisitRun(
   return accept(visitOf(made));
 }
 
-/** An exact decimal's text from a figure `found/calc` answered, or `null`. */
-const figureText = (figure: unknown): string | null => {
-  if (typeof figure !== "object" || figure === null || !("value" in figure)) return null;
-  const f = figure as { readonly value: string; readonly sign: string };
-  const d = parseDecimal(`${f.sign === "-" ? "-" : ""}${f.value}`);
-  return d === null ? null : decimalText(d);
-};
-
 const whole = (n: number) => ({ value: String(n), sign: "+" as const, precision: "exact" as const });
+
+/** The decimal text of one count over another, to the places a ratio is taken to where it doesn't end. */
+function quotient(count: number, of: number): string {
+  const figure = divide(whole(count), whole(of), ratioDefault);
+  const decimal = "value" in figure ? parseDecimal(figure.value) : null;
+  if (decimal === null) throw new TypeError("datasets: a count over another gave no figure");
+  return decimalText(decimal);
+}
 
 /** Answers the estimate over a draw's visits with the visits: the share of judged items found yes, the exact interval
  *  for the set at the confidence, the estimated count never rounded, what was counted apart by reason, the items in
@@ -435,11 +442,6 @@ export async function spotCheckRun(
   const setSize = Number(row.frame_size);
   const bounded = interval(setSize, judged, yes, confidence);
   if (!bounded.ok) return refuse("arguments_malformed");
-  const share = divide(whole(yes), whole(judged), ratioDefault);
-  const shareText = figureText(share) ?? "0";
-  const lowShare = figureText(divide(whole(bounded.low), whole(setSize), ratioDefault)) ?? "0";
-  const highShare = figureText(divide(whole(bounded.high), whole(setSize), ratioDefault)) ?? "0";
-  const estimated = figureText(multiply(share as never, whole(setSize))) ?? "0";
   const visits = visitsTo(state, key);
   const counted = new Set([...itemsOf("yes"), ...itemsOf("no")]);
   const grade = accountOf(state, key, (item) => counted.has(item));
@@ -450,9 +452,16 @@ export async function spotCheckRun(
     drawn: standings.length,
     judged,
     yes,
-    share: shareText,
-    interval: { confidence, low: bounded.low, high: bounded.high, lowShare, highShare },
-    estimated,
+    share: quotient(yes, judged),
+    interval: {
+      confidence,
+      low: bounded.low,
+      high: bounded.high,
+      lowShare: quotient(bounded.low, setSize),
+      highShare: quotient(bounded.high, setSize),
+    },
+    // The size is taken first, so that a share that doesn't end is not rounded before the count is worked out.
+    estimated: quotient(yes * setSize, judged),
     apart: {
       couldNotTell: count("could_not_tell"),
       disagree: count("disagree"),

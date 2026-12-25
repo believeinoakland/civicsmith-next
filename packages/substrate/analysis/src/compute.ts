@@ -3,11 +3,17 @@
 // the target's reading and the grade facts made from what the evaluator answered, with what it read besides its inputs.
 // Nothing here writes.
 import {
+  addDecimals,
   checkRecipe,
+  compareDecimals,
+  type Decimal,
+  decimalText,
   evaluate,
   type Figure,
+  figureReading,
   type Hashing,
   methodVersion,
+  parseDecimal,
   type Ratio,
   type Recipe,
   relate,
@@ -408,6 +414,32 @@ function valueOf(result: unknown): Value {
   return { figure: result as AsJson<Figure> };
 }
 
+/** Whether a figure meets a target that is a range: met where all it may stand for lies in the range, whatever a bound
+ *  rounded in print stands for; not met where none does; else undetermined. */
+// canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
+// canon:8ghvb1 — Undetermined is a first-class answer
+function isWithin(figure: Figure, range: Figure): "met" | "not_met" | "undetermined" {
+  const relation = relate(figure, range);
+  if (relation === "equal") return "met";
+  if (relation === "lower" || relation === "higher") return "not_met";
+  const [one, all] = [figureReading(figure), figureReading(range)];
+  if (!("why" in relation) || relation.why !== "readings_overlap" || !one.ok || !all.ok) return "undetermined";
+  const [low, high] =
+    range.precision === "range"
+      ? [range.low, range.high]
+      : [`${range.sign === "-" ? "-" : ""}${range.value}`, `${range.sign === "-" ? "-" : ""}${range.value}`];
+  // A bound rounded in print reads as far either side of what is printed: what is surely inside lies past both.
+  const inner = (printed: string, outer: Decimal): Decimal | null => {
+    const at = parseDecimal(printed);
+    const away = decimalText(outer);
+    const back = parseDecimal(away.startsWith("-") ? away.slice(1) : `-${away}`);
+    return at === null || back === null ? null : addDecimals(addDecimals(at, at), back);
+  };
+  const [from, to] = [inner(low, all.lo), inner(high, all.hi)];
+  if (from === null || to === null) return "undetermined";
+  return compareDecimals(one.lo, from) >= 0 && compareDecimals(one.hi, to) <= 0 ? "met" : "undetermined";
+}
+
 /** The reading of whether a target was met: met or not met only where the target binds the body measured on the
  *  period's last day; else the comparison, labeled not binding on the body, or with the reason `substrate/norm-binding`
  *  gives. With it, what its answer rests on. */
@@ -428,15 +460,17 @@ function targetReading(
   const settled = relation === "lower" || relation === "equal" || relation === "higher" ? relation : null;
   const comparison = settled === null ? "undetermined" : settled === "lower" ? "below" : "at_or_above";
   const met =
-    settled === null || threshold.comparator === "within"
-      ? "undetermined"
-      : threshold.comparator === "at_least"
-        ? settled === "lower"
-          ? "not_met"
-          : "met"
-        : settled === "higher"
-          ? "not_met"
-          : "met";
+    threshold.comparator === "within" && figure !== null
+      ? isWithin(figure, threshold.figure)
+      : settled === null
+        ? "undetermined"
+        : threshold.comparator === "at_least"
+          ? settled === "lower"
+            ? "not_met"
+            : "met"
+          : settled === "higher"
+            ? "not_met"
+            : "met";
   // Two definitions are never judged equal: a stated one is said to differ.
   const definition: TargetReading["definition"] = !threshold.definitionStated ? "no_definition_stated" : "differs";
   const day = lastDay(period);

@@ -185,8 +185,10 @@ export type Dialect = {
 
 /** A source read to its end: each row that holds a cell, as a list of cells from the extent's first column (`null` for
  * an empty or undetermined cell, which keeps its column), with the row number its sheet gave it; the first column's
- * number and the widest row's width; the undetermined and typed cells; and, for a delimited file, its dialect. A
- * delimited file's row is its record's number; no row is taken as a header. */
+ * number and the widest row's width; the undetermined and typed cells; for each row, the columns whose cell the file
+ * stores as a number, which no country's way of writing changes (`numbers`; none in a delimited file, all of whose cells
+ * are text); and, for a delimited file, its dialect. A delimited file's row is its record's number; no row is taken as a
+ * header. */
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
 // canon:b29evm — In a CSV, row 1 is row 1, and a header is a reading, never assumed
 export type CellsRead = {
@@ -198,6 +200,7 @@ export type CellsRead = {
   readonly width: number;
   readonly undetermined: readonly CellUndetermined[];
   readonly typed: readonly TypedCell[];
+  readonly numbers: readonly (readonly number[])[];
   readonly dialect: Dialect | null;
 };
 

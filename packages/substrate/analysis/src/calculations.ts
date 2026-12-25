@@ -4,10 +4,15 @@
 import {
   type Condition,
   compareDecimals,
+  type Decimal,
   decimalText,
+  divide,
+  type Figure,
   parseDecimal,
   parseFigure,
+  type Ratio,
   type Recipe,
+  type Rounding,
   ratioDefault,
   type TableField,
   type TraceStep,
@@ -58,10 +63,10 @@ import {
 } from "./declare.ts";
 import { evidenceOf, keepEvidence, type Started, startedSeen } from "./evidence.ts";
 import { heldAs, heldOf, heldOrNone, hold } from "./held.ts";
-import { bindInput, calculationRow, countedSeen, gradeSeen, inputsHeld, THRESHOLD_NAME } from "./inputs.ts";
+import { bindInput, calculationRow, countedSeen, gradeSeen, inputsHeld, refSeen, THRESHOLD_NAME } from "./inputs.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
-import { about, CODES_OF, part, passedOn, sized, textRefused } from "./refusals.ts";
+import { about, CODES_OF, inputNamed, part, passedOn, sized, textRefused } from "./refusals.ts";
 import { type EvaluationRead, keepRows } from "./settings.ts";
 import { idText, isObject, json, memberText, text, textOrNull, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
@@ -178,6 +183,10 @@ export async function judgeCalculation(state: AnalysisState, ctx: CallContext, g
     computed.bound === null
       ? computed.read
       : { ...computed.read, binding: await bindingRests(state, ctx, computed.bound) };
+  // While the passages and the evidence were asked for, the caller may have left the project, or lost sight of an input.
+  if (!focusAllowed(state, ctx, given.focus)) return refuse("focus_refused");
+  const lost = asked.inputs.find(({ ref }) => !refSeen(state, ctx, ref));
+  if (lost !== undefined) return refused({ ok: false, code: "input_unknown", facts: [inputNamed(lost.name)] });
   const now = state.now();
   return accept((tx: Transaction): CalculationId => {
     const made = must(allocateId(tx, CALCULATION_ID, state.year(), null), "a calculation's id");
@@ -394,6 +403,9 @@ type Place = {
   readonly cells: readonly (readonly (WriteValue | null)[])[];
 };
 
+/** A figure input as exported: the cell it is written in, and what that holds. */
+type FigurePlace = { readonly at: string; readonly held: WriteValue | null };
+
 /** A column's letters, from its index counted from zero. */
 function columnLetters(index: number): string {
   let n = index + 1;
@@ -459,23 +471,40 @@ const numberOf = (cell: WriteValue | null) => (cell !== null && "number" in cell
 /** Whether a value a step answered, or an input's figure, is a range, or a ratio whose value is one. */
 const isRange = (value: unknown): boolean => isObject(value) && ("low" in value || isRange(value.value));
 
-/** The spreadsheet function each rounding mode is written as. A spreadsheet's `ROUND` takes a tie away from zero, so
- *  half-even and half-up part only on an exact tie at the last place kept. */
+/** The spreadsheet function each rounding mode is written as. A spreadsheet's `ROUND` takes a tie away from zero, as
+ *  half-up does; half-even takes it so only where `roundsAlike`. */
 const ROUNDING = { half_even: "ROUND", half_up: "ROUND", down: "ROUNDDOWN", up: "ROUNDUP" } as const;
+
+/** Whether a quotient rounds in a mode as the function the mode is written as rounds it: always but for half-even, which
+ *  parts from `ROUND` on an exact tie whose even neighbour is the one nearer zero. */
+// canon:4994gh — A recipe calculation can be exported as a spreadsheet that opens anywhere and recomputes to the stored results
+function roundsAlike(of: WriteValue | null, by: WriteValue | null, { places, mode }: Rounding): boolean {
+  if (mode !== "half_even") return true;
+  const [a, b] = [numberOf(of), numberOf(by)];
+  if (a === null || b === null) return false;
+  const exact = (one: Decimal): Figure => {
+    const written = decimalText(one);
+    return { value: written.replace("-", ""), sign: written.startsWith("-") ? "-" : "+", precision: "exact" };
+  };
+  const rounded = (how: Rounding["mode"]) => JSON.stringify(divide(exact(a), exact(b), { places, mode: how }));
+  return rounded(mode) === rounded("half_up");
+}
 
 /** A recipe's steps as spreadsheet formulas over the exported sheets: a count, total, difference, ratio, share,
  *  comparison or rounding of whole inputs, of a selection of one input by tests a formula states, of figure
  *  inputs and of earlier steps. A step the evaluator set rows aside in, or left undetermined or a range, or one no
- *  formula states (a group, span, join, sort, or a selection whose tests none states, or that would take other rows of
- *  the sheet than the evaluator took) is written as its stored value, which is what it is. */
+ *  formula states (a group, span, join, sort, a selection whose tests none states, or that would take other rows of the
+ *  sheet than the evaluator took, or a rounding that `ROUND` would take the other way) is written as its stored value,
+ *  which is what it is. */
 function formulasOf(
   recipe: Recipe,
   trace: readonly TraceStep[],
   tables: ReadonlyMap<string, Place>,
-  figures: ReadonlyMap<string, string>,
+  figures: ReadonlyMap<string, FigurePlace>,
 ): ReadonlyMap<string, string> {
   const out = new Map<string, string>();
   const rowOf = new Map(trace.map((one, i) => [one.step, i + 1]));
+  const outputOf = (name: string) => trace.find((one) => one.step === name)?.output;
   const clean = (name: string) => {
     const one = trace.find((t) => t.step === name);
     return (
@@ -487,7 +516,7 @@ function formulasOf(
   };
   // A value's cell: a figure input on the inputs sheet, or an earlier step's on this sheet.
   const value = (name: string): string | null =>
-    figures.get(name) ?? (out.has(name) || (rowOf.has(name) && clean(name)) ? `B${rowOf.get(name)}` : null);
+    figures.get(name)?.at ?? (out.has(name) || (rowOf.has(name) && clean(name)) ? `B${rowOf.get(name)}` : null);
   const column = (place: Place, field: string) => {
     const at = place.fields.findIndex((one) => one.name === field);
     return at < 0 ? null : `'${place.sheet}'!${columnLetters(at)}2:${columnLetters(at)}${place.cells.length + 1}`;
@@ -533,14 +562,18 @@ function formulasOf(
         step.op === "ratio"
           ? [value(step.numerator), value(step.denominator)]
           : [over(step.part, step.field ?? null), over(step.whole, step.field ?? null)];
-      const rounding = ROUNDING[step.mode ?? ratioDefault.mode];
-      formula = n === null || d === null ? null : `${rounding}((${n})/(${d}),${step.places ?? ratioDefault.places})`;
+      const rounding = { places: step.places ?? ratioDefault.places, mode: step.mode ?? ratioDefault.mode };
+      const { numerator, denominator } = outputOf(step.as) as Ratio;
+      const isStated = n !== null && d !== null && roundsAlike(cellOf(numerator), cellOf(denominator), rounding);
+      formula = isStated ? `${ROUNDING[rounding.mode]}((${n})/(${d}),${rounding.places})` : null;
     } else if (step.op === "compare") {
       const [a, b] = [value(step.a), value(step.b)];
       formula = a === null || b === null ? null : `IF(${a}<${b},"lower",IF(${a}=${b},"equal","higher"))`;
     } else if (step.op === "round") {
       const of = value(step.of);
-      formula = of === null ? null : `${ROUNDING[step.mode]}(${of},${step.places})`;
+      const held = figures.get(step.of)?.held ?? cellOf(outputOf(step.of));
+      formula =
+        of !== null && roundsAlike(held, { number: "1" }, step) ? `${ROUNDING[step.mode]}(${of},${step.places})` : null;
     }
     if (formula !== null) out.set(step.as, formula);
   }
@@ -570,7 +603,7 @@ export async function exportRun(
   const tables: WriteTable[] = [];
   const places = new Map<string, Place>();
   const taken = new Set([STEPS_SHEET, INPUTS_SHEET]);
-  const figures = new Map<string, string>();
+  const figures = new Map<string, FigurePlace>();
   const figureRows: WriteCell[][] = [];
   let cells = 0;
   const bound = boundOf("table", "cells");
@@ -580,8 +613,9 @@ export async function exportRun(
     if (typeof one === "string" || one.fingerprint !== input.fingerprint)
       return about("export_refused", "reason", "stale");
     if (!("fields" in one.bound)) {
-      figureRows.push([{ text: input.name }, cellOf(one.bound)]);
-      if (!isRange(one.bound)) figures.set(input.name, `'${INPUTS_SHEET}'!B${figureRows.length}`);
+      const held = cellOf(one.bound);
+      figureRows.push([{ text: input.name }, held]);
+      if (!isRange(one.bound)) figures.set(input.name, { at: `'${INPUTS_SHEET}'!B${figureRows.length}`, held });
       continue;
     }
     const { fields } = one.bound;
@@ -600,8 +634,9 @@ export async function exportRun(
   }
   const threshold = row.threshold === null ? null : json<Threshold>(row.threshold);
   if (threshold !== null && "value" in threshold && recipe.inputs.some((one) => one.name === THRESHOLD_NAME)) {
-    figureRows.push([{ text: THRESHOLD_NAME }, cellOf(threshold.value)]);
-    if (!isRange(threshold.value)) figures.set(THRESHOLD_NAME, `'${INPUTS_SHEET}'!B${figureRows.length}`);
+    const held = cellOf(threshold.value);
+    figureRows.push([{ text: THRESHOLD_NAME }, held]);
+    if (!isRange(threshold.value)) figures.set(THRESHOLD_NAME, { at: `'${INPUTS_SHEET}'!B${figureRows.length}`, held });
   }
   if (figureRows.length > 0) tables.push({ name: INPUTS_SHEET, rows: figureRows });
   const trace = heldOf<Results>(state, heldAs.results(text(row.id))).trace as unknown as readonly TraceStep[];

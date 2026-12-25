@@ -142,6 +142,36 @@ export const Cases = casesObject({
     refusedWith(await act(w, readMoneyIngest, { ingest, after: null, limit: 0 }), "arguments_malformed");
   },
 
+  // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
+  // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
+  "no money fact is written from an amount or a day the table holds undetermined": async (s) => {
+    const w = await world(s);
+    const town = await entity(w, "body", "Town of Ellery");
+    await identifier(w, town, "vendor", "V-999");
+    await identifier(w, await entity(w, "fund", "Sewer Fund"), "fund", "231-00");
+    const line = (amount: string, paid: string) => `V-999,V-999,231-00,"${amount}",${paid}\r\n`;
+    const csv = `vendor,payer,fund,amount,paid\r\n${line("1.234", "2025-03-15")}${line("1.234,5", "2025-03-15")}${line("20", "2025")}`;
+    const outcomes = async (type: string, locale: string | null) => {
+      const columns = COLUMNS.map((one) => (one.name === "amount" ? { ...one, type, locale } : one));
+      const t = value(await table(w, csv, columns)).written;
+      const { key } = await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." });
+      const { ingest } = await wrote(w, writeMoneyFromTable, { binding: key, rows: [2, 3, 4], reason: null });
+      await fireOnce(w);
+      const { items } = (await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 })).outcomes;
+      const figures: unknown[] = [];
+      for (const one of items) {
+        const fact = "written" in one ? await looked(w, readFact, { fact: one.written }) : null;
+        const code = "refused" in one ? one.refused : null;
+        figures.push(fact !== null && "value" in fact.fact.figure ? fact.fact.figure.value : code);
+      }
+      return figures;
+    };
+    for (const type of ["number", "string"]) {
+      assert.deepEqual(await outcomes(type, null), ["figure_malformed", "figure_malformed", "period_malformed"]);
+      assert.deepEqual(await outcomes(type, "decimal_comma"), ["1234", "1234.5", "period_malformed"]);
+    }
+  },
+
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   "no money fact is written from a table whose document is no longer released for use, asked before or after": async (
     s,

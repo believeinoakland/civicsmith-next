@@ -31,7 +31,7 @@ Shipped patterns, each data and a recipe in `found/calc`'s grammar (`SHIPPED`, `
 
 Rules a change must keep:
 
-1. Both readers of results ask `shownTo`, and nothing else decides what a call is shown. A result rests on every id its answer came from, the power beside the use of it, or it is shown to one who may not see its rows.
+1. Both readers of results ask `shownTo`, and nothing else decides what a call is shown. A result rests on every id its answer came from, the power beside the use of it, and on how the run read each: it is shown only where the call reads the same (`readsAlike`), since the run sees every document. Uses are kept in the order of their ids, never of days.
 2. A run leaves a result that stands and takes away one that doesn't, so `made_at` says when it was found. A pattern whose data or recipe changes gets a new version, which needs its own gate.
 3. A position is a result's key, a digest of what it answers, never its number.
 4. `patterns_run` never leaves in a team's copy, and has no reading; the other three travel, the results for administrators alone. A table added is stated in `src/readings.ts`.

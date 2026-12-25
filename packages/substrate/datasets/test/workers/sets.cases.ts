@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { linkUse } from "@civicsmith/substrate-obligations";
-import { addParticipant, chooseGoverning, setStatus, splitEvent } from "@civicsmith/substrate-time";
+import { addParticipant, attest, chooseGoverning, eventOf, setStatus, splitEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   countedOf,
@@ -124,6 +124,10 @@ export const Cases = casesObject({
         "draw_refused",
       );
       refusedWith(
+        await act(w, recordDraw, { set: set.key, n: 2, seed: "s".repeat(401), question: null, focus: null }),
+        "text_malformed",
+      );
+      refusedWith(
         await act(w, recordDraw, { set: sha256("x"), n: 2, seed: "s", question: null, focus: null }),
         "set_unknown",
       );
@@ -180,6 +184,10 @@ export const Cases = casesObject({
     );
     const row = await entity(w);
     refusedWith(await act(w, recordVisit, { ...base, exhibits: [row], observedAt: null }), "document_unknown");
+    const photo = captured(w);
+    const many = Array.from({ length: 501 }, (_, i) => `DOC-${i}`);
+    for (const exhibits of [[photo, photo], many])
+      refusedWith(await act(w, recordVisit, { ...base, exhibits, observedAt: null }), "arguments_malformed");
   },
 
   // canon:tzemsc — An estimate over visits states its assumption in words, takes testimony's grade, and is refused with no item judged
@@ -244,6 +252,10 @@ export const Cases = casesObject({
     const narrow = (await looked(w, spotCheck, { draw: d.key, confidence: "0.5" })).estimate.interval;
     assert.equal(narrow.high - narrow.low <= est.interval.high - est.interval.low, true);
     refusedWith(await act(w, spotCheck, { draw: d.key, confidence: "1.5" }), "arguments_malformed");
+    // Of two judged no and one yes the share doesn't end, and the count is worked out before anything is rounded.
+    await visit(w, d.key, d.sample.find((one) => ![a, b, c, e].includes(one)) as string, "no");
+    const third = (await looked(w, spotCheck, { draw: d.key, confidence: null })).estimate;
+    assert.deepEqual([third.share, third.estimated], ["0.333333333333", "6.666666666667"]);
     await act(w, recordVisit, {
       draw: d.key,
       item: a,
@@ -404,6 +416,35 @@ export const Cases = casesObject({
         await act(w, freezeUses, { office: null, from: null, to: null, focus: null }, w.ctx.scheduler),
         "class_refused",
       );
+    },
+
+  // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+  // canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
+  "an act that is a use of two powers is one row, drawn from as any other, and frozen again as it is graded now":
+    async (s) => {
+      const w = await world(s);
+      const one = await heldUses(w, ["waiver"]);
+      const other = await heldUses(w, []);
+      const act1 = one.events[0]?.id as string;
+      await wrote(w, linkUse, { obligation: other.power, event: act1, linked: true, reason: "it cites § 12" });
+      const freeze = () => wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      const first = await freeze();
+      const read = await looked(w, readTable, { table: first.table.key, after: null, limit: 10 });
+      assert.deepEqual(
+        read.rows.items.map(({ cells }) => [cells[0], new Set(cells[2]?.split("; "))]),
+        [[act1, new Set([one.clerk, other.clerk])]],
+      );
+      const draw = { set: first.table.key, n: 1, seed: "s", question: null, focus: null };
+      assert.deepEqual((await wrote(w, recordDraw, draw)).sample, [act1]);
+      // Another member's testimony comes to govern: it names no document, so the grade alone is another.
+      const day = value(eventOf(w.time, w.ctx.ann, act1)).when;
+      const said = { testimony: { basis: "I was there.", date: day } };
+      const after = await wrote(w, attest, { event: act1, attestation: said }, w.ctx.bo);
+      const theirs = after.attestations.find((each) => JSON.stringify(each.grade).includes('"bo"'))?.id;
+      await wrote(w, chooseGoverning, { event: act1, attestation: theirs, reason: "Bo was nearer." });
+      const again = await freeze();
+      assert.deepEqual(again.rowGrades, [{ scale: "testimony", letter: "D", author: "bo" }]);
+      assert.equal(again.table.key, first.table.key);
     },
 
   // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced

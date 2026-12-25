@@ -59,7 +59,7 @@ export async function readCapture<Over extends string>(
 
 /** The refusal of the documents given that are held and not released for use, naming them; `null` where none is. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-function heldOutOfUse(state: AnalysisState, ctx: CallContext, documents: readonly string[]) {
+export function heldOutOfUse(state: AnalysisState, ctx: CallContext, documents: readonly string[]) {
   const waiting = [...new Set(documents)].filter((document) => {
     const held = heldAndVisible(state.record, ctx, document as Id<string>);
     return held.ok && held.value.held === "bundle" && !held.value.inUse;

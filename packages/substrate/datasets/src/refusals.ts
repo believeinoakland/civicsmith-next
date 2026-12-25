@@ -31,7 +31,7 @@ export const aboutColumn = <C extends string>(code: C, field: RefusedPart, index
 /** Refuses a text; of one past its limit it tells the size and the limit, in characters, and never the text. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export function textRefused(
-  field: "query" | "question" | "reason",
+  field: "query" | "question" | "reason" | "seed",
   given: string,
   max: number,
 ): Refused<"text_malformed", OffendingItems> {

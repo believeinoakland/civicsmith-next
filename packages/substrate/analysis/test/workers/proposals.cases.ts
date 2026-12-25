@@ -181,6 +181,14 @@ export const Cases = casesObject({
       "arguments_malformed",
     );
     const toEdit = await propose(9, recipe);
+    const gone = { recipe: { ...recipe.recipe, inputs: [{ name: "requests", ref: { table: "a".repeat(64) } }] } };
+    const lost = await act(w, acceptAnalysisProposal, {
+      proposal: toEdit,
+      taken: { uptake: "edited", content: gone },
+      reason: "It is so.",
+    });
+    refusedWith(lost, "input_unknown");
+    assert.deepEqual((lost as { facts?: unknown }).facts, [{ name: "input", value: "requests" }]);
     const own = await wrote(w, acceptAnalysisProposal, {
       proposal: toEdit,
       taken: { uptake: "edited", content: figured },

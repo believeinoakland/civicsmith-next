@@ -26,20 +26,23 @@ const terms = record("What is counted, pinned down first.", {
   definition: orNull(text("The measure's own definition, for a measure set beside a norm; null otherwise.")),
   measuresOn: orNull(dateTime("The date it measures, for evidence of an occurrence; null otherwise.")),
 });
-const input = record("An input.", {
-  name: text("The name the recipe calls it by."),
-  ref: either("What it refers to.", [
-    record("A table.", { table: text("The table's key.") }),
-    record("Money facts.", { moneyFacts: list("Their ids.", text("An id."), { least: 1 }) }),
-    record("A figure a passage states.", {
-      figure: json("The figure, exactly as a read answered it."),
-      cites: passage("The passage that states it."),
-    }),
-    record("Another calculation.", { calculation: text("Its id.") }),
-    record("A frozen set.", { set: text("Its key.") }),
-    record("A recorded draw.", { draw: text("Its key.") }),
-  ]),
+const held = [
+  record("A table.", { table: text("The table's key.") }),
+  record("Money facts.", { moneyFacts: list("Their ids.", text("An id."), { least: 1 }) }),
+  record("Another calculation.", { calculation: text("Its id.") }),
+  record("A frozen set.", { set: text("Its key.") }),
+  record("A recorded draw.", { draw: text("Its key.") }),
+];
+const figure = record("A figure a passage states.", {
+  figure: json("The figure, exactly as a read answered it."),
+  cites: passage("The passage that states it."),
 });
+const inputOf = (refs: Parameters<typeof either>[1]) =>
+  record("An input.", { name: text("The name the recipe calls it by."), ref: either("What it refers to.", refs) });
+const input = inputOf([...held, figure]);
+/** An input of a recipe proposed, which carries no figure. */
+// canon:mm1ddk — The assistant produces no figure from its own knowledge
+const inputProposed = inputOf(held);
 const recipe = json(
   "A recipe: `method`, its version; `inputs`, each a `name` and a `kind` (table or figure); `steps`, each named by `as` with an `op` of select, count, sum, difference, ratio, share, group, span, compare, round, join or sort and that op's fields; and `output`, the name of the step answered.",
 );
@@ -133,7 +136,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
             kind: word("What it computes.", lists.calculationKinds),
             terms,
             period: dateTime("The period it covers, an EDTF band for more than one day."),
-            inputs: list("Its inputs.", input),
+            inputs: list("Its inputs, none of them a figure.", inputProposed),
             recipe,
           }),
         }),

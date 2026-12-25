@@ -86,6 +86,13 @@ export const Cases = casesObject({
       assert.equal(second.key, first.key);
       assert.notEqual(second.capture, first.capture);
       assert.deepEqual(await wrote(w, declareTable, given), first);
+      // A vintage is the same whatever order its parts are sent in.
+      const dated = vintage("ledger", "2025-01-01", "2025-12-31");
+      const { from, to, precision, zone } = dated.valid.valid;
+      const held = await wrote(w, declareTable, { ...given, vintage: dated });
+      const turned = { valid: { valid: { zone, precision, to, from } }, key: "ledger" };
+      await wrote(w, declareTable, { ...given, vintage: turned }, w.ctx.bo);
+      assert.equal((await wrote(w, declareTable, { ...given, vintage: turned }, w.ctx.bo)).by, held.by);
       const typed = value(await table(w, CSV, [column("name"), column("amount"), column("paid")])).written;
       assert.notEqual(typed.key, first.key);
       // The same cells at other rows of a sheet are another table, each read by the numbers its own sheet gave.
@@ -431,6 +438,50 @@ export const Cases = casesObject({
       ],
     );
     refusedWith(await declared("decimal_dot"), "vocabulary_unknown");
+
+    // Each end of a range is read in the column's locale, and either may be what makes it undetermined.
+    const ranges = async (locale: string | null) => {
+      const read = value(
+        await table(w, "amount\r\n1.500-2.000\r\n500-1.200\r\n0.125\r\n", [column("amount", "number", { locale })]),
+      ).written;
+      const { items } = (await looked(w, readTable, { table: read.key, after: null, limit: 10 })).rows;
+      return [items.map((one) => one.cells[0]), read.undetermined.listed.map((one) => one.row)];
+    };
+    assert.deepEqual(await ranges("decimal_comma"), [["1,500-2,000", "500-1,200", "0,125"], [4]]);
+    assert.deepEqual(await ranges(null), [
+      ["1.500-2.000", "500-1.200", "0.125"],
+      [2, 3],
+    ]);
+  },
+
+  // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
+  "a number that a workbook stores as one is held as that number whatever locale its column states": async (s) => {
+    const w = await world(s);
+    const rows = [
+      [{ text: "amount" }],
+      [{ number: "12.345" }],
+      [{ number: "1234.5" }],
+      [{ text: "1.234,5" }],
+      [{ text: "1.234" }],
+    ];
+    const bytes = spreadsheet([{ name: "Ledger", rows }]);
+    const held = async (locale: string | null) => {
+      const read = await wrote(w, declareTable, {
+        capture: capture(w, bytes),
+        extent: { sheet: "Ledger", range: null },
+        columns: [column("amount", "number", { locale })],
+        header: ["amount"],
+        vintage: null,
+        focus: null,
+      });
+      const { items } = (await looked(w, readTable, { table: read.key, after: null, limit: 10 })).rows;
+      return [items.map((one) => one.cells[0]), read.undetermined.listed.map((one) => one.row)];
+    };
+    assert.deepEqual(await held("decimal_comma"), [["12.3450", "1234.5", "1,234.5", "1,234"], []]);
+    assert.deepEqual(await held(null), [
+      ["12.3450", "1234.5", "1.234,5", "1.234"],
+      [4, 5],
+    ]);
   },
 
   "the hypothesis test fills once, before a call is served its first call": async (s) => {

@@ -403,6 +403,48 @@ export const Cases = casesObject({
       lint.filter((one) => one.kind === "range_short").map((one) => one.cell),
       ["D1", "D2", "E2"],
     );
+    // A label that reads as a figure is no number, and a number kept as text is one.
+    const below = ["2019-2020", "5%", "about 5", "00123", "7"].map((label, i) => ({
+      name: `S${i}`,
+      rows: [[n("1"), read("SUM(A1:A2)")], [n("2")], [{ text: label }]],
+    }));
+    const labeled = await looked(w, readWorkbook, { calculation: await added(w, spreadsheet(below)) });
+    assert.deepEqual(
+      labeled.lint.filter((one) => one.kind === "range_short").map((one) => one.sheet),
+      ["S4"],
+    );
+  },
+
+  // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+  "a large workbook whose every row is summed is held and read in a moment": async (s) => {
+    const w = await world(s);
+    const five = ["1", "2", "3", "4", "5"].map((number) => ({ number }));
+    const rows = Array.from({ length: 20_000 }, (_, i) => [
+      ...five,
+      { formula: `SUM(A${i + 1}:E${i + 1})`, cached: { number: "15" } },
+    ]);
+    const id = await added(w, spreadsheet([{ name: "Model", rows }]));
+    const { lint, grade } = await looked(w, readWorkbook, { calculation: id });
+    assert.deepEqual([lint, grade.inputs.map((one) => one.name)], [[], ["unbound", "formulas"]]);
+  },
+
+  // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+  "a workbook is not held in a project its member left while the file was read": async (s) => {
+    const w = await world(s);
+    const address = capture(w, spreadsheet([{ name: "Model", rows: [[{ number: "1" }]] }]));
+    const held = w.fakes.captures.get(address);
+    if (held === undefined) assert.fail("the capture is held");
+    w.fakes.captures.set(address, {
+      ...held,
+      get bytes() {
+        w.fakes.positions.set(`ann ${PROJECT_A}`, "invited");
+        return held.bytes;
+      },
+    });
+    refusedWith(
+      await act(w, addWorkbook, { capture: address, question: "q", period: YEAR, focus: PROJECT_A }),
+      "focus_refused",
+    );
   },
 
   // canon:9gak8a — Without the spreadsheet worker, the instance answers that the workbook is not recomputed here, and why

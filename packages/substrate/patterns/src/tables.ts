@@ -33,7 +33,7 @@ export const PATTERN_SWITCH = table("pattern_switch", "exported", (t) => [
 
 /** The patterns' results, held apart from every fact: one row per result, keyed by its pattern, version, value and
  *  what it rests on, so a run over unchanged data writes nothing; the result as answered (as JSON) but for when it was
- *  found, the ids it rests on (as JSON), and when a run first raised it, which is when it was found. */
+ *  found, the uses it rests on, each with the kind of act the run read (as JSON), and when a run first raised it, which is when it was found. */
 // canon:m659tj — A pattern's result is labeled the machine's, in the hypothesis layer, shown as "Noticed"; a pattern runs in every project unless a member taking part switches it off
 export const PATTERN_RESULT = table("pattern_result", "administrators_only", (t) => [
   sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, result_key TEXT NOT NULL UNIQUE, pattern TEXT NOT NULL, version INTEGER NOT NULL, result TEXT NOT NULL, rests_on TEXT NOT NULL, made_at TEXT NOT NULL)`,

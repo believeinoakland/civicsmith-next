@@ -15,7 +15,7 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { Value } from "@civicsmith/substrate-analysis";
 import type { AsJson, Page } from "@civicsmith/substrate-entities";
-import { heldUses } from "@civicsmith/substrate-obligations";
+import { type HeldUse, heldUses } from "@civicsmith/substrate-obligations";
 import type { Pattern, PatternId, PatternResult, Patterns } from "../contract.ts";
 import { parsePatternResults, parseRecordGate, parseSwitchPattern } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -42,19 +42,37 @@ const UNITS_MAX = 2000;
 /** How long after a run the next is due, in milliseconds. */
 const EVERY = 60 * 60 * 1000;
 const PHASE = 50;
-/** The most characters a gold set's name holds. */
+/** The most characters a gold set's name, or a rate, holds. */
 const NAME_MAX = 200;
 /** The most results a page answers. */
 const PAGE_MAX = 500;
 
-/** A shipped pattern: its data, and what it gathers its units from as a table its recipe reads. */
+/** A use of a power as a run read it: the power, the act, and the kind of act it read there. */
+type Use = Pick<HeldUse, "power" | "event" | "kind">;
+
+/** What a pattern is worked out over: the uses, and whether more were held than it gathers. */
+type Gathered = { readonly uses: readonly Use[]; readonly more: boolean };
+
+/** A shipped pattern: its data, what it gathers its units from, and those as a table its recipe reads. */
 type Shipped = {
   readonly pattern: Omit<Pattern, "gate">;
-  readonly gather: (
-    state: PatternsState,
-    ctx: CallContext,
-  ) => { readonly table: TableInput; readonly restsOn: readonly string[]; readonly more: boolean };
+  readonly gather: (state: PatternsState, ctx: CallContext) => Gathered;
+  readonly table: (uses: readonly Use[]) => TableInput;
 };
+
+/** The uses of powers a call may see, each once, though two links name one act since a merge, and in the order of their
+ *  ids: an order of days would tell of a day that a document hidden from a reader states, and would move when a day is
+ *  corrected, though nothing of the answer did. */
+// canon:m3nb22 — A count is a disclosure
+function usesGathered(state: PatternsState, ctx: CallContext): Gathered {
+  // Asked for every office and every day, it has nothing to refuse.
+  const { uses, more } = must(
+    heldUses(state.obligations, ctx, { office: null, from: null, to: null, limit: UNITS_MAX }),
+    "the held uses of powers",
+  );
+  const once = new Map(uses.map(({ power, event, kind }) => [`${event} ${power}`, { power, event, kind }]));
+  return { uses: [...once].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, use]) => use), more };
+}
 
 /** The shipped patterns. Their label, population, denominator and derivation are codes the interface words. */
 // canon:tm2vfh — A pattern the machine runs on its own is data-defined, with a denominator and a cited derivation
@@ -79,25 +97,14 @@ const SHIPPED: readonly Shipped[] = [
         output: "share",
       } as AsJson<Recipe>,
     },
-    gather: (state, ctx) => {
-      // Asked for every office and every day, it has nothing to refuse.
-      const { uses, more } = must(
-        heldUses(state.obligations, ctx, { office: null, from: null, to: null, limit: UNITS_MAX }),
-        "the held uses of powers",
-      );
-      return {
-        table: {
-          fields: [
-            { name: "event", type: "string" },
-            { name: "kind", type: "string" },
-          ],
-          rows: uses.map((use) => ({ event: use.event, kind: use.kind })),
-        },
-        // The power says that the act is a use of it, so a result rests on both.
-        restsOn: [...new Set(uses.flatMap((use): readonly string[] => [use.event, use.power]))],
-        more,
-      };
-    },
+    gather: usesGathered,
+    table: (uses) => ({
+      fields: [
+        { name: "event", type: "string" },
+        { name: "kind", type: "string" },
+      ],
+      rows: uses.map(({ event, kind }) => ({ event, kind })),
+    }),
   },
 ];
 
@@ -135,7 +142,8 @@ export async function recordGateRun(
   if (shipped === undefined) return refuse("pattern_unknown");
   const goldSet = memberText(args.value.goldSet, NAME_MAX);
   const rate = args.value.falseAlarmRate.trim();
-  if (goldSet === null || !/^(0(\.\d+)?|1(\.0+)?)$/.test(rate)) return refuse("gate_malformed");
+  if (goldSet === null || rate.length > NAME_MAX || !/^(0(\.\d+)?|1(\.0+)?)$/.test(rate))
+    return refuse("gate_malformed");
   const { id, version } = shipped.pattern;
   state.write(ctx, (tx) =>
     runIn(
@@ -181,9 +189,23 @@ function switchedOn(state: PatternsState, pattern: string, project: string): boo
   return row === undefined || Number(row.switched_on) === 1;
 }
 
+/** Whether the call reads a result's uses as the run did: it sees each act and the power it used, and reads the act as of
+ *  the same kind, which a document hidden from it may state otherwise. Of a sample, whose choice tells of days and of
+ *  uses beyond it, it gathers the same itself. */
+// canon:n6sz2x — A pattern's result resting on a row the viewer may not see is withheld whole and not counted
+// canon:m3nb22 — A count is a disclosure
+function readsAlike(state: PatternsState, ctx: CallContext, shipped: Shipped, row: Row): boolean {
+  const uses = json<readonly Use[]>(row.rests_on);
+  if (![...new Set(uses.map(({ power }) => power))].every((power) => state.sees(ctx, power))) return false;
+  if (!uses.every(({ event, kind }) => state.kindOf(ctx, event) === kind)) return false;
+  if (!json<PatternResult>(row.result).denominator.sample) return true;
+  const own = shipped.gather(state, ctx);
+  return own.more && JSON.stringify(own.uses) === JSON.stringify(uses);
+}
+
 /** Tells, for a call and a project, whether a result kept is shown: only one from a version whose gate is open, of a
- *  pattern the project has on, resting on rows the call may see. Both readers of results ask it, so what one page
- *  answers, the other does. */
+ *  pattern the project has on, resting on rows the call may see and reads as the run did. Both readers of results ask
+ *  it, so what one page answers, the other does. */
 // canon:8bpbsz — A pattern's results are answered only once an administrator records its false-alarm rate, on a gold set, at no more than 20%
 // canon:n6sz2x — A pattern's result resting on a row the viewer may not see is withheld whole and not counted
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -199,9 +221,10 @@ function shownTo(
     const gate = gateOf(state, pattern.id, pattern.version);
     return gate !== null && opens(gate.falseAlarmRate) && (!seen || switchedOn(state, pattern.id, project));
   });
-  return (row) =>
-    open.some(({ pattern }) => pattern.id === text(row.pattern) && pattern.version === Number(row.version)) &&
-    json<readonly string[]>(row.rests_on).every((id) => state.sees(ctx, id));
+  return (row) => {
+    const shipped = open.find(({ pattern: { id, version } }) => id === row.pattern && version === Number(row.version));
+    return shipped !== undefined && readsAlike(state, ctx, shipped, row);
+  };
 }
 
 /** The result a position names, `null` for the first page. A position is the last result's own key, a digest of what it
@@ -283,16 +306,16 @@ export function patternNoticedBy(
 }
 
 /** Runs one shipped pattern over what it gathers, through the evaluator, into its own results, replacing what its
- *  version held; a run over unchanged data writes nothing new, so what stands keeps when it was found. A result
+ *  version held; a run that finds what stands keeps when it was found, and how it read each use now. A result
  *  attaches to the pattern, never to a person or an organisation. */
 // canon:0wghqb — A pattern's result attaches to a pattern or a transaction, never stored on a person or an organization
 // canon:30kbnz — A pattern is raised as a question with its derivation shown, never as a violation
 function runOne(state: PatternsState, ctx: CallContext, shipped: Shipped): void {
-  const gathered = shipped.gather(state, ctx);
+  const { uses, more } = shipped.gather(state, ctx);
   const results: { readonly key: string; readonly result: Omit<PatternResult, "found"> }[] = [];
-  const counted = Array.isArray(gathered.table.rows) ? gathered.table.rows.length : 0;
+  const counted = uses.length;
   if (counted > 0) {
-    const evaluated = evaluate(shipped.pattern.recipe as unknown as Recipe, { uses: gathered.table }, {});
+    const evaluated = evaluate(shipped.pattern.recipe as unknown as Recipe, { uses: shipped.table(uses) }, {});
     if (evaluated.ok) {
       const output = evaluated.result as { readonly value?: unknown };
       const value: Value =
@@ -306,9 +329,10 @@ function runOne(state: PatternsState, ctx: CallContext, shipped: Shipped): void 
         version: shipped.pattern.version,
         subject: null,
         value,
-        denominator: { counted, sample: gathered.more, whole: gathered.more ? null : counted },
+        denominator: { counted, sample: more, whole: more ? null : counted },
         derivation: shipped.pattern.derivation,
-        restsOn: gathered.restsOn as readonly Id<string>[],
+        // The power says that the act is a use of it, so a result rests on both.
+        restsOn: [...new Set(uses.flatMap(({ event, power }): readonly Id<string>[] => [event, power]))],
       };
       results.push({ key: sha256(canonicalJson(result as unknown as JsonValue)), result });
     }
@@ -325,7 +349,7 @@ function runOne(state: PatternsState, ctx: CallContext, shipped: Shipped): void 
     for (const one of results)
       runIn(
         tx,
-        sql`INSERT INTO ${PATTERN_RESULT} (result_key, pattern, version, result, rests_on, made_at) VALUES (${one.key}, ${id}, ${version}, ${JSON.stringify(one.result)}, ${JSON.stringify(one.result.restsOn)}, ${state.now()}) ON CONFLICT (result_key) DO NOTHING`,
+        sql`INSERT INTO ${PATTERN_RESULT} (result_key, pattern, version, result, rests_on, made_at) VALUES (${one.key}, ${id}, ${version}, ${JSON.stringify(one.result)}, ${JSON.stringify(uses)}, ${state.now()}) ON CONFLICT (result_key) DO UPDATE SET rests_on = excluded.rests_on`,
       );
   });
 }

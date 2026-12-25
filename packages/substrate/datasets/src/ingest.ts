@@ -29,6 +29,8 @@ import type {
 } from "../contract.ts";
 import { heldOutOfUse } from "./citations.ts";
 import {
+  canonicalCell,
+  cellWhy,
   crossed,
   declarationSeen,
   declarationsOf,
@@ -318,23 +320,36 @@ export async function readIngestRun(
 
 // ---- the consumer ----
 
-/** One row read into what money's act takes, under the binding's roles: each field as written in the row, or the one
+/** What a cell gives money: its text; or `null` for an empty one, and for one the table holds undetermined, which is
+ *  never guessed at. An amount is judged as a figure whatever type its column has, since money reads it as one. */
+// canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
+// canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
+function given({ type, locale }: Column, role: string, cell: string | null): string | null {
+  if (cell === null || cell.trim() === "") return null;
+  if (role !== "amount") return cellWhy(type, cell, locale) === null ? cell : null;
+  const isFigure = type === "number" || type === "integer";
+  const figure = isFigure ? cell : canonicalCell("number", locale, cell);
+  return cellWhy(isFigure ? type : "number", figure, locale) === null ? figure : null;
+}
+
+/** One row read into what money's act takes, under the binding's roles: each field as the table holds it, or the one
  *  value the binding gives every row; a party's and a fund's identifier space from the column's way of resolving, a
- *  crosswalk read through to its other end and that end's space. An empty cell gives no field. */
+ *  crosswalk read through to its other end and that end's space. An empty cell gives no field, nor does an undetermined
+ *  one, so that money refuses a row that lacks what it needs. */
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 function boundRow(state: DatasetsState, roles: Roles, cols: readonly Column[], row: TableRow, walks: Walks): BoundRow {
   const fields: Record<string, string> = {};
   const name: Record<string, string> = { payer_fund: "payerFund", payee_fund: "payeeFund" };
-  for (const [role, given] of Object.entries(roles)) {
+  for (const [role, bound] of Object.entries(roles)) {
     const field = name[role] ?? role;
-    if ("value" in given) {
-      fields[field] = given.value;
+    if ("value" in bound) {
+      fields[field] = bound.value;
       continue;
     }
-    const index = cols.findIndex((one) => one.name === given.column);
+    const index = cols.findIndex((one) => one.name === bound.column);
     const column = cols[index];
-    const cell = row.cells[index];
-    if (column === undefined || cell === null || cell === undefined || cell.trim() === "") continue;
+    const cell = column === undefined ? null : given(column, role, row.cells[index] ?? null);
+    if (column === undefined || cell === null) continue;
     const through = crossed(state, column, cell, walks);
     if (through === null) continue;
     fields[field] = through.value;
