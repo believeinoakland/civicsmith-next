@@ -54,7 +54,10 @@ Rules a change must keep:
 - `test/workers/world.ts` starts everything beneath by hand, since the shared starters of the family rest on this package.
 
 - `src/newer.ts` reads five feeds of the packages beneath, by a position of its own in each, and keeps what they say as pairings to be compared; it then compares what is due (`look_at`). A copy that can't be told yet, being still looked over or read, is told of only after a day, and then asked again after as long as it has waited. `openPairs` and `noticed` of `src/pairings.ts` say which notices stand open and whose each is, for the items and for `newerCopiesNoticed` alike.
-- A leg moved to other words has its open pairings compared anew under its new key (`comparedAnew`): only what a member answered goes along as it was.
+- A leg moved to other words has its open pairings compared anew under its new key (`narrowedTo`, `movedTo`): only what a member answered goes along as it was, and what the new key has already stays.
+- The machine's words keep their mark by comparison, whatever the act says: `markCarried` of `src/accounts.ts` for a version made of another, `draftOf` and `noteWas` of `src/suggestions.ts` for an account taken up. An account that a member proposed is theirs (`authorOf`).
+- A version that counted for nothing and counts again owes its passages to be interpreted (`owedOnReturn`), since a copy put back owes them for what counts alone.
+- A page's place is told from the thing itself, never from its row or its neighbors, which may go: `orderOf` of `src/versions.ts`, and a proposal's id.
 - `src/order.ts` is the one order of work of both consumers.
 - `src/expunging.ts` removes an account suggested by the store's own `expunge`, and everything else by `expungeHeld`, in one transaction under one asking of the hold; what goes of an account held to a hidden project has a call and a line of its own.
 - `src/openers.ts`: legs made ready serve in the call, for the hold and for the project they were judged for. An act of another package's joins its transaction: `slice/question-keeping` joins by itself, and this package's own rows are written by `joinTransaction`.

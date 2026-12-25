@@ -1,7 +1,8 @@
 // A member's own accounts of the support: a version written, moved, hidden, and accepted for a package above.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { Transaction } from "@civicsmith/kernel-store";
+import { joinTransaction, type Transaction } from "@civicsmith/kernel-store";
+import type { DraftMark } from "@civicsmith/kernel-work";
 import { compositionDigest } from "@civicsmith/slice-basis";
 import type { NotCitableNow } from "@civicsmith/slice-content";
 import {
@@ -13,6 +14,7 @@ import {
   hunchOwed,
   type LegKey,
   textJudged,
+  versionRole,
 } from "@civicsmith/slice-question-keeping";
 import { citableStill, judgeLeg, type LegJudged } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
@@ -21,7 +23,7 @@ import { type ArgsOf, VERSIONS_MAX } from "./declare.ts";
 import { composed, isNameMalformed, isRegrouped } from "./forms.ts";
 import { grouped } from "./grounds.ts";
 import { revived } from "./pairings.ts";
-import { actRefused, atOnce, course, named, refuseLeg, regrounded, State, seenIn, writeIn } from "./state.ts";
+import { actRefused, atOnce, course, named, owe, refuseLeg, regrounded, State, seenIn, writeIn } from "./state.ts";
 import { accept, refuse, refuseOver } from "./values.ts";
 import { listed, standingOf, unmarkedIn, versionNamed } from "./versions.ts";
 
@@ -47,6 +49,19 @@ export const versionMade = (made: Omit<HeldVersion, "digest" | "hidden">): HeldV
   hidden: false,
   digest: compositionDigest(composed(made, made)),
 });
+
+/** The mark of what an account takes word for word from the version it comes from, where the machine drafted that. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export function markCarried(
+  origin: Pick<HeldVersion, "description" | "claim" | "drafted">,
+  { description, claim }: Pick<HeldVersion, "description" | "claim">,
+): DraftMark | null {
+  const { drafted } = origin;
+  if (drafted === null) return null;
+  if (description === origin.description && claim === origin.claim) return drafted;
+  const isPartly = description === origin.description || (claim !== null && claim === origin.claim);
+  return isPartly ? { ...drafted, edited: true } : null;
+}
 
 // ---- legs cited before, written or counted anew ----
 
@@ -99,6 +114,15 @@ export function placeCarried(
   return accept(placed);
 }
 
+/** Owes the passages of a version that counted for nothing to be interpreted, now that it counts: in a copy put back,
+ *  nobody owed them. The transaction may be another package's. */
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+export function owedOnReturn(state: State, tx: Transaction, question: HeldQuestion, version: HeldVersion): void {
+  if (versionRole(version).counts) return;
+  const own = joinTransaction(tx, state.given.store);
+  for (const { target } of version.legs) owe(own, question.id, target, state.instant());
+}
+
 // ---- writing a version ----
 
 /** The version of a name, to derive another from. */
@@ -138,8 +162,10 @@ function planned(state: State, ctx: CallContext, before: HeldQuestion, args: Wri
   const isFirstWord = args.derivedFrom === null && before.structure === null;
   if (isOtherwise && why.value === null && !isFirstWord) return refuse("regrouping_unexplained");
   const left = origin.value.legs.filter((one) => !taken.includes(one));
+  const from = before.versions.find((one) => one.name === args.derivedFrom);
   return accept({
     ...said.value,
+    drafted: args.drafted ?? (from === undefined ? null : markCarried(from, said.value)),
     legs: sets.value.legs,
     // A set that lost a leg on the way here is the word of whoever left it out.
     grounds: regrounded(
@@ -156,7 +182,7 @@ function planned(state: State, ctx: CallContext, before: HeldQuestion, args: Wri
 }
 
 export async function writeVersionRun(state: State, ctx: CallContext, args: Writing) {
-  const { question, seen, derivedFrom, name, drafted, limited = false } = args;
+  const { question, seen, derivedFrom, name, limited = false } = args;
   const wrote = await course(
     state,
     ctx,
@@ -177,7 +203,6 @@ export async function writeVersionRun(state: State, ctx: CallContext, args: Writ
           ...account,
           name,
           derivedFrom,
-          drafted,
           by: { by: "member", member: ctx.caller },
           at,
           state: "considering",
@@ -264,6 +289,7 @@ export async function moveVersionRun(state: State, ctx: CallContext, args: ArgsO
           next: { versions: withVersion(before, version, { state: to, moved }) },
           did: "version_moved",
           said: { version: version.name, reason },
+          also: () => owedOnReturn(state, tx, before, version),
           more: version.name,
         });
       },
@@ -328,6 +354,7 @@ export const acceptOwnVersion: typeof C.acceptOwnVersion = (citing, tx, ctx, que
         next: { versions: withVersion(before, own, { state: "accepted", moved }) },
         did: "version_moved",
         said: { version },
+        also: () => owedOnReturn(state, open, before, own),
         more: null,
       });
     });

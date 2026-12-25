@@ -19,13 +19,21 @@ import {
   type TargetRefused,
 } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
-import { judgeCarried, placeCarried, saidJudged, versionMade, versionRefused, versionToDerive } from "./accounts.ts";
+import {
+  judgeCarried,
+  markCarried,
+  placeCarried,
+  saidJudged,
+  versionMade,
+  versionRefused,
+  versionToDerive,
+} from "./accounts.ts";
 import { carry } from "./carry.ts";
 import type { ArgsOf } from "./declare.ts";
 import { clashing } from "./legs.ts";
-import { answered, comparedAnew, movedTo } from "./pairings.ts";
+import { answered, movedTo, narrowedTo } from "./pairings.ts";
 import { isDocumentSeen, newerThan, type Passage, passageOf, pieceOf } from "./passages.ts";
-import { atOnce, course, named, owe, rekeyed, type State, withdrawnFrom } from "./state.ts";
+import { atOnce, course, named, owe, type State, withdrawnFrom } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
 /** A place a leg is to be moved to. */
@@ -141,14 +149,17 @@ async function moved(
                     legLeftBehind: beside.origin.legLeftBehind,
                     by: { by: "member", member: ctx.caller },
                     state: "considering",
-                    ...{ drafted: null, regrouped: null, moved: null, suggested: null },
+                    drafted: markCarried(beside.origin, { ...beside, claim: beside.origin.claim }),
+                    ...{ regrouped: null, moved: null, suggested: null },
                   }),
                 ],
               };
         return accept({
           next,
           did,
-          said: { on: to, version: name },
+          // In the live basis nothing else holds the leg as it was, so the history names that one; a version still does.
+          // canon:1kn3nb — A leg that is not yet in a basis version can be narrowed too
+          said: { on: name === null ? from : to, version: name },
           also: (after) => {
             alongWith(tx, after, from, to);
             owe(tx, before.id, to.target, at);
@@ -188,12 +199,11 @@ export async function narrowRun(state: State, ctx: CallContext, args: ArgsOf<typ
   const did = {
     did: "leg_narrowed",
     limited,
-    alongWith: (tx, after, from, to) => {
-      rekeyed(tx, after, from.leg, to.leg);
-      comparedAnew(state, tx, after.id, to.leg);
-    },
+    alongWith: (tx, after, from, to) => narrowedTo(state, tx, after, { from: from.leg, to: to.leg }),
   } as const satisfies Did;
   const wrote = await moved(state, ctx, args, did, (from) => {
+    // No place is the whole document, which is inside nothing.
+    if (place === null) return refuse("not_narrower");
     // A place that can't be read goes on, since who judges it as a place tells the member what is wrong with it.
     const read = readExtent(place);
     const piece = pieceOf(state, ctx, from);

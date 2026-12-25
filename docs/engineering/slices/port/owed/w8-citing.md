@@ -60,6 +60,7 @@
 - **Acts:** `accept_suggested_for_team` is new and has no words: "Accept and show the team", "Everybody who sees the question reads it from then on. This can never be undone." The rest are `narrow_leg`, `adopt_newer_copy`, `keep_cited`, `apply_statement`, `conclude_question` and `divide_question` (terminal, with no password). Reads: `versions_of`, `read_version`, `compare_versions_of`, `open_suggested_versions`, `narrower_parts`, `statements_bearing`. The kind of work is `question_versions`.
 - **Facts,** beside those above: `version` (a name as it was given), `place` (which leg of an account proposed, or which question of a division, from 0); of `parts_miscounted` `bound` is the least or the most, whichever was passed.
 - **Acts of the last part:** `expunge_from_question`, terminal, never undone, with the password; `newer_copies_noticed`, a read that a member's session alone is admitted to. Every code that either answers has its words. A place in a list is told by `place`; a thing not there by `version`, `wait`, `leg`, `ground` or `part`, as `slice/question-keeping` tells it.
+- **What a screen says of an account:** `by` is a member's where a member proposed it, at `suggested` too, and `drafted` is then `null`; only one with `by: machine` is labeled the machine's. Of `statementsBearing`, `bearing: null` is "It can't be told whether a statement bears on this.", and never the same as none.
 - **Codes nobody meets:** `own_words_required`, since the kind of work vouches for nothing; `opener_bound`; and `instance_unknown` of `openFor`, but by a package that raises a question from what the call may not see.
 - `workOf(CITING_PACKAGE, [VERSION_WORK])`: the kind is bound for this package, and no longer for `slice/inquiry`.
 
@@ -69,10 +70,9 @@
 
 - `slice/question-keeping`, the comment on `HeldVersion` in its contract: "its digest" *becomes* "its digest, which is `compositionDigest` of `slice/basis` over the version with each statement recorded with a leg named as `<set>/<statement>`". `writeHeld` throws on a digest made otherwise, and nothing says how one is made. It blocks nothing.
 - `slice/question-keeping`, `ActSaid`, and `slice/question-reading`, `questionHistory`: a line that a suggestion was set aside can't name the suggestion, for `version` takes a version the question holds alone. So `questionHistory` can't leave out one that names what the call may not see, as it promises; one held to a hidden project it can, by `over`. Meanwhile the line gives no reason: that stands with the suggestion, where `versionsOf` shows it to whoever sees all of it. *Recommendation:* `ActSaid` gets `suggestion`, the proposal's id, by which `questionHistory` asks the reader that `registerSuggestedVersions` was given; then the reason can stand there too.
-- `slice/question-reading`, `QuestionAct`: a line of the history names a leg by its key alone, so the citation that a leg had in the live basis before it was narrowed or moved is read in the document's own history and by no op. `x3v5c1` asks that the old one stays readable. A version that holds it still shows it. *Recommendation:* `QuestionAct` gets the leg's `target`, which `ActSaid.on` keeps already, and `slice/citing` gives the leg as it was for `leg_narrowed` and `newer_copy_adopted`.
-- `slice/citing`, its own contract, `statementsBearing`: nothing in it says of which legs no attribution is held: a law, a calculation, an occurrence and another team's finding are answered with no statement bearing on them, as if there were none. *Recommendation:* technical: `bearing` is `null` for such a leg (`rmtb4v`: silence is earned). Left, since the contract stands.
-- `slice/citing`, its own contract, `suggestVersion`: an account that a member sends by the member's route is listed, and taken up as proposed, as the machine's. `OpenProposal` says who sent it (`by`, `machine`), and `VersionListed.by` doesn't. *Recommendation:* technical and small: leave it until a screen offers a member to propose an account, for a member who has one writes it (`writeVersion`).
+- `slice/question-reading`, `QuestionAct`: a line of the history names a leg by its key alone, so the citation that a leg had in the live basis before it was narrowed or moved is kept in the history and shown by no op. `x3v5c1` asks that the old one stays readable. A version that holds it still shows it. `slice/citing` does its half: for `leg_narrowed` and `newer_copy_adopted` in the live basis the line names the leg as it was, with its target (`ActSaid.on`). *To do, by whoever lands the family, before it lands:* `QuestionAct` gets the leg's `target`, which `ActSaid.on` keeps.
 
+- `slice/question-keeping`, the comments on `VersionState` ("Only the machine's begins at `suggested`") and `HeldVersion` ("for one the assistant suggested"): a member may propose an account too, which then is theirs. *Becomes* "One that was suggested begins at `suggested`" and "for one that was suggested". It blocks nothing.
 - `intake/acquisition`, `readAgain` (flaw notice `n49q578sx`): a document whose stored file is shorter than what was captured is read again without end.
 - `slice/citing`, its own contract, `CITING_ITEMS`: a leg cited on an old copy while many newer ones are held is told of for each of them that no longer holds the passage, as "a Noticed item for each pairing" has it. For a page captured daily that may be hundreds at once. *Recommendation:* technical: a leg newly cited is paired with the newest copy alone, and with each that comes in later; `07z04q` speaks of a newer capture that is admitted, and asks nothing for those that were there before.
 
@@ -80,6 +80,18 @@
 
 - `slice/citing`: no case shows these, since bringing them about takes more than its world has: `read_again` of an item (only a reading under another chain makes a passage stale, and the world has no reader of PDF or scans, nor two builds); `in_published_case`, which `slice/question-keeping` judges and shows; `legs_over`, `versions_over`; `question_earlier`.
 
+## Changed in the contract
+
+Each after the blind check, and each a promise that the code or another sentence broke.
+
+- `statementsBearing`: `bearing` is `null` where the attribution of what a leg rests on isn't held or can't be read (`rmtb4v`).
+- `suggestVersion`, `acceptSuggestedVersion`, `setAsideSuggestedVersion`, `VersionListed` and the table of what a leg carries: an account that a member proposed is that member's, and no machine's draft (`vtsr1n`).
+- `acceptSuggestedVersion`: `opens_to_team` is of an account held to a hidden project, as `acceptSuggestedForTeam` had it. One on something limited is cited knowingly by whoever takes it up.
+- `writeVersion`: what a version takes word for word of what a machine drafted keeps that mark, said or not (`0xnnfv`).
+- `handBack`: a question concluded since keeps its conclusion, and is anybody's to conclude once it is reopened.
+- `EffectMalformed`: a letter is raised above what it is with no statement counted, so that two statements are recorded in either order (`cr56x4`).
+- The table of a pairing: one told of a new reading whose text is then cleared says so, in the same notice.
+
 ## Must act
 
-- `slice/citing` * -> none: its items are bound to their code, and none reads otherwise.
+- `slice/citing` * -> none. Of the packages that name this one already, none calls `statementsBearing` or `handBack`, and the shape of nothing else changed. `claude/w8-question-family` words `bearing: null` (above) where a screen comes to show it.

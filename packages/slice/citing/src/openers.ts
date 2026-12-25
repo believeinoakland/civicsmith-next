@@ -161,7 +161,8 @@ export const handBack: typeof C.handBack = (hold, tx, _ctx, id) => {
   if (!question.ok) return question;
   const { origin, state: stands, concludedBy } = question.value;
   if (origin.from !== "package" || origin.package !== owner) return refuse("question_unknown");
-  if (concludedBy === null || stands === "concluded" || stands === "divided") return accept(true);
+  // One concluded keeps its conclusion, and is anybody's to conclude once it is reopened; one divided is closed.
+  if (concludedBy === null || stands === "divided") return accept(true);
   const act = { did: "handed_back", said: {}, acknowledged: [] } as const;
   const written = writeHeld(state.given.writing, tx, whole, question.value, { concludedBy: null }, act);
   if (!written.ok) throw new TypeError(`citing: a question could not be handed back (${written.code})`);

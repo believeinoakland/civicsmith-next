@@ -24,6 +24,7 @@ export type Given = {
   readonly hunch?: boolean;
   readonly note?: string | null;
   readonly drafted?: DraftMark | null;
+  readonly author?: Author;
   readonly inForce?: (applied: AppliedHere) => boolean;
 };
 
@@ -81,7 +82,7 @@ export function carry(act: Carried, from: HeldLeg | null, given: Given): HeldLeg
   const whose = {
     member: () => mine,
     author: () => (was("by").by === "machine" ? mine : { by: was("by"), at: was("at") }),
-    machine: () => ({ by: { by: "machine" } as const, at: given.at }),
+    proposer: () => ({ by: asked(given.author, "proposer"), at: given.at }),
   }[row.whose]();
   const applied = {
     kept: () => was("applied"),

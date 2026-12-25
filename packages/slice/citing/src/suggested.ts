@@ -4,6 +4,7 @@ import type { Id, Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DraftMark, ProposalSetAside, WorkProposalId, WorkRequestId } from "@civicsmith/kernel-work";
+import type { Author } from "@civicsmith/slice-basis";
 import {
   type HeldLeg,
   type HeldQuestion,
@@ -17,14 +18,14 @@ import type * as C from "../contract.ts";
 import { runIn, type State, seesProject } from "./state.ts";
 import { SUGGESTED } from "./tables.ts";
 
-/** What was made of a proposal: its texts as a document holds them, the mark that the machine drafted them, and its legs
- *  as they were judged. */
+/** What was made of a proposal: its texts as a document holds them, the mark that the machine drafted them, `null` where
+ *  a member proposed it, and its legs as they were judged. */
 export type Account = {
   readonly name: string;
   readonly description: string;
   readonly claim: string | null;
   readonly derivedFrom: string | null;
-  readonly drafted: DraftMark;
+  readonly drafted: DraftMark | null;
   readonly legs: readonly HeldLeg[];
 };
 export type Suggested = Account & {
@@ -42,6 +43,12 @@ export type Suggested = Account & {
   readonly sent: C.VersionProposal;
   readonly aside: { readonly by: Actor; readonly at: Instant; readonly reason: string | null } | null;
 };
+
+/** Whose an account suggested is: the machine's, or the member's who proposed it. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
+export const authorOf = ({ machine, by }: Pick<Suggested, "machine" | "by">): Author =>
+  machine ? { by: "machine" } : { by: "member", member: by };
 
 function suggestedOf(row: Row): Suggested {
   const orNull = <T>(value: unknown) => (value === null ? null : String(value)) as T | null;
@@ -71,7 +78,8 @@ const suggestedSeen = (state: State, ctx: CallContext, one: Suggested): boolean 
   (!one.isHeldTo || (one.over !== null && seesProject(ctx, one.over))) &&
   targetsSeen(state.given.held, ctx, one.legs).every((answer) => answer === "seen");
 
-/** Whether fewer see an account than see its question, so that taking it up shows it to the others for good. */
+/** Whether an account is held to a hidden project that fewer see than see its question, so that taking it up shows it to
+ *  the others for good. One that names something limited is held to nobody: whoever takes it up cites that knowingly. */
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 export const isFewerSee = (one: Suggested, { limitedTo }: HeldQuestion): boolean =>
   one.isHeldTo && !(limitedTo !== null && limitedTo.every((project) => project === one.over));
@@ -96,21 +104,21 @@ export function suggestedBy(
   return question.ok && suggestedSeen(state, ctx, one) ? { one, question: question.value } : null;
 }
 
-/** Accounts no member has decided on that the call sees, in the order they came, from one on. */
+/** Accounts no member has decided on that the call sees, in the order of their proposals' ids, from one on: that one may
+ *  have been taken up or expunged since, and what follows it is the same. */
 export function* openAfter(
   state: State,
   ctx: CallContext,
   request: string | null,
   after: string | null,
 ): Generator<Suggested> {
-  const [start] = after === null ? [] : state.rows(sql`SELECT n FROM ${SUGGESTED} WHERE proposal = ${after}`);
-  let n = Number(start?.n ?? 0);
+  let from = after ?? "";
   for (;;) {
     const rows = state.rows(
-      sql`SELECT * FROM ${SUGGESTED} WHERE n > ${n} AND aside_by IS NULL AND (${request} IS NULL OR request = ${request}) ORDER BY n LIMIT 50`,
+      sql`SELECT * FROM ${SUGGESTED} WHERE proposal > ${from} AND aside_by IS NULL AND (${request} IS NULL OR request = ${request}) ORDER BY proposal LIMIT 50`,
     );
     for (const one of rows.map(suggestedOf)) {
-      n = one.n;
+      from = one.proposal;
       const isQuestionSeen = heldQuestion(state.given.held, ctx, one.question).ok;
       if (isQuestionSeen && suggestedSeen(state, ctx, one)) yield one;
     }

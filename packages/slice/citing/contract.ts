@@ -317,7 +317,8 @@ type ActRefused =
 //   `narrowLeg`,              kept                         off              kept, or by F   kept             this member's   kept
 //     `adoptNewerCopy`
 //   into a version            as asked                     kept             kept, or by F   kept             its author's    kept
-//   taken up as proposed      none                         none             by F            a draft's        the machine's   none
+//   taken up as proposed      none                         none             by F            a draft's, if    its proposer's  none
+//                                                                                           the machine's
 //   into a part of a          none                         kept             kept            kept             its author's    kept
 //     question divided
 //
@@ -559,7 +560,7 @@ export const VERSIONS_MAX: 200 = VERSIONS_MAXImpl;
  *  `null` where there is none or that one was expunged; who wrote it and when; its state, with who moved it there,
  *  when and why, `null` where nobody has, the reason being `null` where none was given or it was expunged since;
  *  whether it is hidden, which is a matter of display alone; that its legs were grouped otherwise than its origin's,
- *  by whom, when and why; the mark of a machine's draft; for one the assistant suggested, its proposal, the run that
+ *  by whom, when and why; the mark of a machine's draft; for one that was suggested, its proposal, the run that
  *  made it, `null` where there is none or the caller may not learn of its project, and how a member took it up,
  *  `null` while none has; whether a leg was left behind, here or in a version it comes from, because its author
  *  might not see it, which is said to everybody alike, since the account may read stronger for it; and the digest by
@@ -641,8 +642,9 @@ export type VersionLegless = "version_legless";
  *  `considering`. It is frozen from then on, and a member who would change it writes another. Each leg comes as it
  *  stands there, a hunch as a hunch, and is judged again as cited now. One on what the question holds as a hunch, or
  *  withdrew as one never cleared, is written as a hunch, a letter stated on it coming off. One taken from the
- *  machine's version becomes this member's, its role with it. A leg they may not see is not taken, and
- *  `legLeftBehind` says so. Rung: reversible, since it can be rejected and hidden. */
+ *  machine's version becomes this member's, its role with it. What it takes word for word of what a machine drafted
+ *  there keeps that mark, said or not. A leg they may not see is not taken, and `legLeftBehind` says so. Rung:
+ *  reversible, since it can be rejected and hidden. */
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
 // canon:crekvg — Clearing a hunch means the case still holds without it
 // canon:trfjmv — A hunch carries no grade and counts for nothing in any strength reading
@@ -753,10 +755,10 @@ export type VersionProposal = {
 };
 
 /** Takes a proposed version and holds it as a suggestion, listed among the question's versions at `suggested` and
- *  labeled the machine's, or refuses it whole. One made in a run over a hidden project is seen in that project alone
- *  until a member takes it up. It is apart from the question's document, and nothing rests on it, until a member acts.
- *  Every leg is judged as a member's is. Admitted to a member's session and to the assistant, as every op that receives
- *  work is. */
+ *  labeled the machine's, or as the member's who proposed it themselves, or refuses it whole. One made in a run over a
+ *  hidden project is seen in that project alone until a member takes it up. It is apart from the question's document,
+ *  and nothing rests on it, until a member acts. Every leg is judged as a member's is. Admitted to a member's session
+ *  and to the assistant, as every op that receives work is. */
 // canon:bce683 — A machine may only add a suggested version
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -808,14 +810,14 @@ export const openSuggestedVersions: Op<
 export type SuggestionUnknown = "suggestion_unknown";
 
 /** Takes a suggested version and how it is taken up, and writes it to the question at `accepted`: as proposed, the
- *  version stays the machine's, marked so, accepted by this member; edited or in their own words, it is a version of
- *  this member's. Every leg is judged again as it now stands, and one on what the question holds as a hunch, or
- *  withdrew as one never cleared, is written as a hunch. A document limited since it was suggested is cited
+ *  version stays its proposer's, the machine's marked so, accepted by this member; edited or in their own words, it is
+ *  a version of this member's. Every leg is judged again as it now stands, and one on what the question holds as a
+ *  hunch, or withdrew as one never cleared, is written as a hunch. A document limited since it was suggested is cited
  *  knowingly only where the content taken marks it so. What the machine wrote of it, its notes and its account, is
  *  marked as its draft, and stays marked wherever a member carries it on. The record keeps how it was taken up, and
- *  the version is from then on seen by whoever sees the question, without the project its run was over. One that
- *  fewer see than see the question is refused (`opens_to_team`), since taking it up would show it to the others for
- *  good. Rung: reversible. */
+ *  the version is from then on seen by whoever sees the question, without the project its run was over. One held to a
+ *  hidden project that fewer see than see the question is refused (`opens_to_team`), since taking it up would show it
+ *  to the others for good. Rung: reversible. */
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
@@ -869,7 +871,7 @@ export const acceptSuggestedForTeam: Op<
   "authored"
 > = acceptSuggestedForTeamImpl;
 
-/** Takes a suggested version and why, or `null`, and sets it aside: it is listed at `rejected`, still the machine's, and
+/** Takes a suggested version and why, or `null`, and sets it aside: it is listed at `rejected`, still its proposer's, and
  *  is never taken up. Rung: terminal. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setAsideSuggestedVersion: Op<
@@ -975,6 +977,8 @@ export const narrowLeg: Op<
 //                  it can't be told                                          told so, once, and compared again later
 //                  every version with the leg is hidden or rejected          to be compared, once one is back
 //   told           `adoptNewerCopy`, `keepCited`                             answered, for good, for later versions too
+//                  its own document's text is cleared                        told so in the same notice, and compared again
+//                                                                              once it is read anew
 //   any            the leg is withdrawn                                      as it was, with no notice; told once it is back
 
 /** The document is no newer copy of the leg's own that the call may see, nor that document itself read again. */
@@ -1035,7 +1039,8 @@ export const keepCited: Op<
 /** The statement is not in force in the lens the leg or the claim is read under, or that cannot be told. */
 // canon:6k525y — Whether one statement is in force can be asked, and asking writes nothing
 export type StatementNotInForce = "statement_not_in_force";
-/** The effect is not one that kind of statement has; or it would raise a letter. */
+/** The effect is not one that kind of statement has; or it would raise the letter had there with no statement counted.
+ *  One that asks less than another recorded there is no such, since the strictest applies. */
 // canon:cr56x4 — Strictest wins where statements conflict and no named override resolves them
 export type EffectMalformed = "effect_malformed";
 
@@ -1064,14 +1069,16 @@ export const applyStatement: Op<
 > = applyStatementImpl;
 
 /** Takes a question, a version or `null`, and a project or `null` for the team, and answers the statements in force
- *  there that bear on what each leg rests on, with the lens' fingerprint; `null` where no lens is in force. It applies
- *  none. */
+ *  there that bear on what each leg rests on, with the lens' fingerprint; `null` where no lens is in force. `bearing` is
+ *  `null` for a leg of which that can't be told: on a law, a calculation, an occurrence, a member's own account or
+ *  another team's finding, whose attribution is not held, and on a passage that can't be read. It applies none. */
 // canon:rjh0x2 — How the lens meets evaluation
+// canon:rmtb4v — Silence is earned, and only a member re-points a reference
 export const statementsBearing: Op<
   { readonly question: string; readonly version: string | null; readonly project: string | null },
   {
     readonly fingerprint: LensFingerprint;
-    readonly legs: readonly { readonly leg: LegKey; readonly bearing: readonly AsData<StatementBearing>[] }[];
+    readonly legs: readonly { readonly leg: LegKey; readonly bearing: readonly AsData<StatementBearing>[] | null }[];
   } | null,
   ArgumentsMalformed | QuestionUnknown | VersionUnknown | LensUntold,
   "look"
@@ -1499,8 +1506,9 @@ export const concludeFor: (
 /** Takes a package's hold, its open transaction, the context of its call, the scheduler's among them, and a question
  *  it opened to conclude itself, and hands the question back, once nobody is answered what the package kept of it:
  *  from then on `concludeQuestion` concludes it as any other. It says nothing of why, and is told nowhere. One handed
- *  back already, or concluded or divided since, stays as it is; one that package didn't open, or that isn't held, is
- *  unknown. No sight is asked, since the package opened it. */
+ *  back already, or divided since, stays as it is, and one concluded since keeps its conclusion, and is concluded as
+ *  any other once it is reopened; one that package didn't open, or that isn't held, is unknown. No sight is asked,
+ *  since the package opened it. */
 // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
 export const handBack: (
   opener: QuestionOpener,

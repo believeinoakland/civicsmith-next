@@ -85,11 +85,11 @@ export const producer = (state: State): ItemProducerSpec => ({
   name: "cited_passages",
   raises: CITING_ITEMS,
   async read(ctx, after, limit) {
-    const from = orderAfter(state, LIST, after, 0);
+    const from = orderAfter(state, LIST, after, 0n);
     if (!from.ok) return refuse(from.code as string as ForeignCode);
     const found: { readonly n: number; readonly item: Item<C.CitationMovedCode> }[] = [];
     // The page is filled past what the call may not see, so that its length tells nothing of that.
-    for (let n = from.value, isMore = true; isMore && found.length <= limit; ) {
+    for (let n = Number(from.value), isMore = true; isMore && found.length <= limit; ) {
       const rows = state
         .rows(
           sql`SELECT * FROM ${PAIRED} WHERE state IN ('told', 'undetermined') AND n > ${n} ORDER BY n LIMIT ${BATCH}`,
@@ -106,7 +106,7 @@ export const producer = (state: State): ItemProducerSpec => ({
     const last = page.at(-1);
     return accept({
       items: page.map(({ item }) => item),
-      next: found.length > limit && last !== undefined ? positionAt(state, LIST, last.n) : null,
+      next: found.length > limit && last !== undefined ? positionAt(state, LIST, BigInt(last.n)) : null,
     });
   },
 });

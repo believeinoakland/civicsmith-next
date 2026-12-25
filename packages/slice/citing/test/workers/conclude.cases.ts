@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { adoptBiasSet, createBiasSet, moveBiasSet, readBiasSet } from "@civicsmith/slice-bias";
+import { recordObservation } from "@civicsmith/slice-content";
 import { surfaceQuestion } from "@civicsmith/slice-inquiry";
 import { actsHeld } from "@civicsmith/slice-question-keeping";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -95,7 +96,7 @@ export const Cases = casesObject({
     assert.ok(scrutiny && blocks && licence && pattern);
     const found = await w.done("ai", statementsBearing, bearing(null));
     assert.deepEqual(
-      found?.legs.map((one) => [one.leg, one.bearing.length]),
+      found?.legs.map((one) => [one.leg, one.bearing?.length]),
       [
         [leg, 4],
         [other, 0],
@@ -116,7 +117,7 @@ export const Cases = casesObject({
     const [private_] = await inForce(w, document, MINE, firm, [["scrutiny", null]]);
     assert.ok(private_);
     const inMine = await w.done("ann", statementsBearing, bearing(MINE));
-    assert.equal(inMine?.legs[0]?.bearing.length, 5);
+    assert.equal(inMine?.legs[0]?.bearing?.length, 5);
     assert.deepEqual(
       await w.done("bo", statementsBearing, bearing(MINE)),
       found,
@@ -147,6 +148,48 @@ export const Cases = casesObject({
     const own = await cited(w, mine, { document, place: paragraph(1) });
     await w.done("ann", applyStatement, { question: mine, leg: own, statement: private_, effect: lowered("D") });
     assert.equal(legOf(await w.read(mine), own).applied[0]?.project, MINE);
+  },
+
+  // canon:cr56x4 — Strictest wins where statements conflict and no named override resolves them
+  "a statement that asks less than another is recorded beside it, whichever comes first": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.document(LETTER);
+    const firm = await w.entity("body", "Harbor Freight");
+    const [strict, mild] = await inForce(w, document, null, firm, [
+      ["scrutiny", null],
+      ["scrutiny", null],
+    ]);
+    assert.ok(strict && mild);
+    // A passage of the very document a question is about is connected to it at A.
+    const question = await asked(w, "Does the letter say so?", { about: [{ document }] });
+    const leg = await cited(w, question, { document, place: paragraph(1) });
+    const lowered = (to: "C" | "D") => ({ did: "lowered", axis: "connection", to }) as const;
+    await w.done("ann", applyStatement, { question, leg, statement: strict, effect: lowered("D") });
+    const { leg: shown } = await w.done("ann", applyStatement, {
+      ...{ question, leg, statement: mild },
+      effect: lowered("C"),
+    });
+    assert.equal(shown?.applied.length, 2);
+  },
+
+  // canon:rmtb4v — Silence is earned, and only a member re-points a reference
+  "a leg whose attribution is not held is never told as one that nothing bears on": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.document(LETTER);
+    const firm = await w.entity("body", "Harbor Freight");
+    await inForce(w, document, null, firm, [["scrutiny", null]]);
+    const { observation, address } = await w.done("ann", recordObservation, {
+      ...{ words: "I saw one invoice.", observedAt: "2026-01-01", where: null, basis: "I stood there." },
+      ...{ relays: null, project: null, draft: null },
+    });
+    const question = await asked(w, "Was the port billed once?");
+    await cited(w, question, { document, place: paragraph(1) });
+    await cited(w, question, { target: { kind: "content", document: observation, address } });
+    const found = await w.done("ann", statementsBearing, { question, version: null, project: null });
+    assert.deepEqual(
+      found?.legs.map(({ bearing }) => bearing),
+      [[], null],
+    );
   },
 
   // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs

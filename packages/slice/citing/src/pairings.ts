@@ -48,34 +48,46 @@ export function answered(
   return true;
 }
 
-/** Copies what is kept of a leg's pairings to a leg, of the same question or another, but for those not asked for. */
+/** Copies what is kept of a leg's pairings to a leg, of the same question or another, but for those not asked for. With
+ *  `anew`, all but what a member answered is to be compared anew there. What the leg copied to has already stays. */
 function copied(
   tx: Transaction,
   from: Omit<Pair, "document">,
   to: Omit<Pair, "document">,
   isKept: (document: string, state: PairingState) => boolean,
+  anew: State | null,
 ): void {
   const rows = runIn(
     tx,
     sql`SELECT document, state FROM ${PAIRED} WHERE question = ${from.question} AND leg = ${from.leg} ORDER BY n`,
   );
-  for (const { document, state } of rows) {
-    if (!isKept(String(document), state as PairingState)) continue;
-    runIn(
-      tx,
-      sql`INSERT INTO ${PAIRED} (question, leg, document, state, said, at, look_at, answered_by) SELECT ${to.question}, ${to.leg}, document, state, said, at, look_at, answered_by FROM ${PAIRED} WHERE question = ${from.question} AND leg = ${from.leg} AND document = ${String(document)} ON CONFLICT DO NOTHING`,
-    );
+  for (const row of rows) {
+    const [document, state] = [String(row.document), row.state as PairingState];
+    if (!isKept(document, state)) continue;
+    if (anew !== null && state !== "answered") begun(anew, tx, { ...to, document }, null);
+    else
+      runIn(
+        tx,
+        sql`INSERT INTO ${PAIRED} (question, leg, document, state, said, at, look_at, answered_by) SELECT ${to.question}, ${to.leg}, document, state, said, at, look_at, answered_by FROM ${PAIRED} WHERE question = ${from.question} AND leg = ${from.leg} AND document = ${document} ON CONFLICT DO NOTHING`,
+      );
   }
 }
 
-/** Has what is kept by the key of a leg that was moved to other words compared anew, but for what a member answered: a
- *  notice told of the words it had says nothing of those it has now. */
+/** Takes what is kept by the key of a leg that was narrowed along to its new key, to be compared anew there, but for
+ *  what a member answered: a notice told of the words it had says nothing of those it has now. What is kept already by
+ *  the new key, as where a version holds that leg, was told of those very words, and stays. */
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
-export const comparedAnew = (state: State, tx: Transaction, question: string, leg: string): void =>
-  void runIn(
-    tx,
-    sql`UPDATE ${PAIRED} SET state = ${PAIRING.nowhere.found}, said = NULL, at = ${state.instant()}, look_at = ${state.ms()} WHERE question = ${question} AND leg = ${leg} AND state <> 'answered'`,
-  );
+export function narrowedTo(
+  state: State,
+  tx: Transaction,
+  after: HeldQuestion,
+  leg: { readonly from: string; readonly to: string },
+): void {
+  const question = after.id;
+  copied(tx, { question, leg: leg.from }, { question, leg: leg.to }, () => true, state);
+  if (!isLegHeld(after, leg.from))
+    runIn(tx, sql`DELETE FROM ${PAIRED} WHERE question = ${question} AND leg = ${leg.from}`);
+}
 
 /** What is kept by the key of a leg that was moved to a newer copy. That pairing is answered under the key it had, so
  *  that the earlier citation, wherever it stands or is cited anew, is told of it no more. What is kept of copies newer
@@ -93,15 +105,14 @@ export function movedTo(
 ): void {
   const question = after.id;
   answered(tx, { question, leg: leg.from, document }, "adopted", by, at);
-  copied(tx, { question, leg: leg.from }, { question, leg: leg.to }, (one) => newerStill.includes(one));
-  comparedAnew(state, tx, question, leg.to);
+  copied(tx, { question, leg: leg.from }, { question, leg: leg.to }, (one) => newerStill.includes(one), state);
   if (!isLegHeld(after, leg.from))
     runIn(tx, sql`DELETE FROM ${PAIRED} WHERE question = ${question} AND leg = ${leg.from} AND state <> 'answered'`);
 }
 
 /** Takes what was answered for a leg along to a question that carries it on, where nobody is asked it twice. */
 export const answersCarried = (tx: Transaction, from: string, to: string, leg: string): void =>
-  copied(tx, { question: from, leg }, { question: to, leg }, (_, state) => state === "answered");
+  copied(tx, { question: from, leg }, { question: to, leg }, (_, state) => state === "answered", null);
 
 // ---- what is found of a pairing ----
 
@@ -133,7 +144,7 @@ export const begun = (state: State, tx: Transaction, { question, leg, document }
     sql`INSERT INTO ${PAIRED} (question, leg, document, state, said, at, look_at) VALUES (${question}, ${leg}, ${document}, ${PAIRING.nowhere.found}, ${said}, ${state.instant()}, ${state.ms()}) ON CONFLICT DO NOTHING`,
   );
 
-/** Writes what became of a pairing. A notice that comes to say more is the same one, and keeps its instant. */
+/** Writes what became of a pairing. A notice that comes to say something else is the same one, and keeps its instant. */
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 export function happened(
   state: State,
@@ -144,7 +155,8 @@ export function happened(
   looks: number | null,
 ): void {
   const next = pairingAfter(one.state, event) ?? one.state;
-  const isSame = next === one.state || (one.state === "undetermined" && next === "told");
+  const isTold = (stands: PairingState) => stands === "told" || stands === "undetermined";
+  const isSame = next === one.state || (isTold(one.state) && isTold(next));
   runIn(
     tx,
     sql`UPDATE ${PAIRED} SET state = ${next}, said = ${said}, at = ${isSame ? one.at : state.instant()}, look_at = ${looks} WHERE n = ${one.n}`,
@@ -152,9 +164,13 @@ export function happened(
 }
 
 /** Has a pairing compared again, since a text of the two is another: one told stays as it is told, until it is
- *  answered. `said` is given where the text was cleared. */
+ *  answered or its document's text is cleared. `said` is given where it was. */
 export function foundAgain(state: State, tx: Transaction, one: Paired, said: Said | null): void {
-  if (one.state === "told" || one.state === "answered") return;
+  if (one.state === "answered") return;
+  if (one.state === "told") {
+    if (said === "text_cleared") happened(state, tx, one, "cleared", said, state.ms());
+    return;
+  }
   const kept = one.state === "unaffected" ? null : one.said;
   happened(state, tx, one, "found", said ?? kept, state.ms());
 }

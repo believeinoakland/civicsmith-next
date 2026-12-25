@@ -30,7 +30,7 @@ import {
   type RestsAsked,
 } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
-import { saidJudged, versionMade, versionNow, versionRefused } from "./accounts.ts";
+import { markCarried, saidJudged, versionMade, versionNow, versionRefused } from "./accounts.ts";
 import { carry, type Placed } from "./carry.ts";
 import { type ArgsOf, LEGS_MAX, VERSION_WORK, VERSIONS_MAX } from "./declare.ts";
 import { isRegrouped } from "./forms.ts";
@@ -38,6 +38,7 @@ import { sameThing } from "./legs.ts";
 import { actRefused, course, isEarlier, owe, type State } from "./state.ts";
 import { SUGGESTION } from "./states.ts";
 import {
+  authorOf,
   dropSuggested,
   isFewerSee,
   keepSuggested,
@@ -153,7 +154,10 @@ export async function suggestRun(
     if (!placed.ok) return placed;
     const at = state.instant();
     const proposal = newProposalId(state.given.work);
-    const drafted: DraftMark = { draft: newDraftId(state.given.randomness), edited: false };
+    // What a member proposes themselves is no machine's draft.
+    const machine = ctx.class === "assistant";
+    const drafted: DraftMark | null = machine ? { draft: newDraftId(state.given.randomness), edited: false } : null;
+    const author = authorOf({ machine, by: ctx.caller });
     const over = ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
     keepSuggested(tx, {
       ...account,
@@ -161,10 +165,10 @@ export async function suggestRun(
       // As a question surfaced there would be, once and for good: what its project comes to be later changes nothing here.
       isHeldTo: over !== null && limitWhenMade(state.given.held, over, true) !== null,
       by: ctx.caller,
-      machine: ctx.class === "assistant",
+      machine,
       legs: placed.value.map((one, place) => {
         const note = account.legs[place]?.note ?? null;
-        const given = { by: ctx.caller, at, owed: hunchOwed(question, one.target), placed: one, drafted };
+        const given = { by: ctx.caller, at, owed: hunchOwed(question, one.target), placed: one, drafted, author };
         return carry("taken_up", carry("cited", null, { ...given, stated: NO_LETTERS, hunch: false, note }), given);
       }),
     });
@@ -201,11 +205,36 @@ function draftOf(
   texts: readonly (string | null)[],
   were: readonly (string | null)[],
 ): DraftMark | null {
+  if (one.drafted === null) return null;
   if (texts.every((text, i) => text === were[i])) return one.drafted;
   const isPartly = texts.some((text, i) => text !== null && text === were[i]);
   return isPartly || (uptake === "edited" && were.some((text) => text !== null))
     ? { ...one.drafted, edited: true }
     : null;
+}
+
+/** The note that the one of a leg taken up is to be compared with: the same words wherever the account has them; else
+ *  what it says of the same thing; else of a passage of the same document that no leg taken up names, since that one was
+ *  narrowed or moved. */
+function noteWas(
+  { legs }: Suggested,
+  { target }: Placed,
+  note: string | null,
+  taken: readonly Placed[],
+): string | null {
+  const same = legs.find((one) => one.note === note);
+  if (same !== undefined) return same.note;
+  const onSame = legs.find((one) => sameThing(one, target));
+  if (onSame !== undefined) return onSame.note;
+  const moved = legs.find(
+    (one) =>
+      one.note !== null &&
+      one.target.kind === "content" &&
+      target.kind === "content" &&
+      one.target.document === target.document &&
+      !taken.some((other) => sameThing(one, other.target)),
+  );
+  return moved?.note ?? null;
 }
 
 /** Takes an account up. `reason` is `null` for the act that opens it to nobody new, and else why it is opened. */
@@ -265,23 +294,24 @@ async function takeUp(
         const legs = placed.value.map((leg, place) => {
           const note = account.legs[place]?.note ?? null;
           const given = { by: ctx.caller, at, owed: hunchOwed(before, leg.target), placed: leg };
-          const was = one.legs.filter((other) => sameThing(other, leg.target)).map((other) => other.note);
-          const drafted = draftOf(one, uptake.uptake, [note], [was.find((text) => text === note) ?? was[0] ?? null]);
+          const drafted = draftOf(one, uptake.uptake, [note], [noteWas(one, leg, note, placed.value)]);
           const cited = { ...given, stated: NO_LETTERS, hunch: given.owed, note, drafted };
           const own = carry("cited", null, cited);
-          return isAsProposed ? carry("taken_up", own, { ...given, drafted }) : own;
+          return isAsProposed ? carry("taken_up", own, { ...given, drafted, author: authorOf(one) }) : own;
         });
         const { name, description, claim, derivedFrom } = account;
         const origin = before.versions.find((version) => version.name === derivedFrom);
-        // A member's account says why it groups its legs otherwise, and what it is says why it differs; the machine's
+        // A member's account says why it groups its legs otherwise, and what it is says why it differs; one proposed
         // groups nothing.
         // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
         const isOtherwise = !isAsProposed && origin !== undefined && isRegrouped(before.id, origin.legs, legs);
         const version = versionMade({
           ...{ name, description, claim, derivedFrom, at, legs, grounds: [], state: "accepted" as const },
-          by: isAsProposed ? { by: "machine" } : { by: "member", member: ctx.caller },
+          by: isAsProposed ? authorOf(one) : { by: "member", member: ctx.caller },
           regrouped: isOtherwise ? { by: ctx.caller, at, why: description } : null,
-          drafted: draftOf(one, uptake.uptake, [description, claim], [one.description, one.claim]),
+          drafted:
+            draftOf(one, uptake.uptake, [description, claim], [one.description, one.claim]) ??
+            (origin === undefined ? null : markCarried(origin, account)),
           moved: { by: ctx.caller, at, reason: null },
           legLeftBehind: isShortOf(before, derivedFrom),
           suggested: { proposal, run: one.run, over: one.over, uptake: uptake.uptake },

@@ -41,6 +41,7 @@ test("each act that writes a leg again leaves on it what the contract's table sa
     const asked = {
       ...{ by: "ann" as never, at: NOW, owed: false, ground: "Asked", hunch: false, note: "Given.", drafted: mark },
       stated: { capture: null, connection: "C" as const },
+      author: { by: "machine" as const },
       inForce: ({ statement }: { readonly statement: unknown }) => statement === "in force",
       ...(CARRY[act].stood === "now" ? { placed } : { role: "supports" as const }),
       ...given,
@@ -122,6 +123,7 @@ test("an account suggested and a pairing go only where the contract's tables lea
     "to_compare, adopted: answered",
     "unaffected, found: to_compare",
     "unaffected, adopted: answered",
+    "told, cleared: undetermined",
     "told, adopted: answered",
     "told, kept: answered",
     "undetermined, stands: unaffected",

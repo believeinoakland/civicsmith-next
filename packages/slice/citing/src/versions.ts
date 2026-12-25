@@ -1,5 +1,6 @@
 // Accounts of the support, as they are found, listed, read and compared. An account is a version the question holds, or
 // one the assistant suggested, which is named by its proposal's id until a member takes it up.
+import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { compareVersions, compositionDigest } from "@civicsmith/slice-basis";
 import {
@@ -14,7 +15,7 @@ import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
 import { composed } from "./forms.ts";
 import { orderAfter, positionAt, State, seenIn } from "./state.ts";
-import { accountOf, type Suggested, suggestedBy, suggestedFor } from "./suggested.ts";
+import { accountOf, authorOf, type Suggested, suggestedBy, suggestedFor } from "./suggested.ts";
 import { accept, refuse } from "./values.ts";
 
 /** What a name names in a question. */
@@ -33,17 +34,11 @@ export function versionNamed(state: State, ctx: CallContext, question: HeldQuest
 const readAs = (question: HeldQuestion, found: Found): HeldVersion | SuggestedAccount =>
   "held" in found ? found.held : accountOf(question, found.suggested);
 
-/** An account suggested, told as the version it would be as proposed. It is the machine's, whoever sent it. */
-// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export const suggestedAs = ({ name, description, claim, derivedFrom, at }: Suggested) => ({
-  name,
-  description,
-  claim,
-  derivedFrom,
-  at,
-  by: { by: "machine" } as const,
-  regrouped: null,
-});
+/** An account suggested, told as the version it would be as proposed. */
+export const suggestedAs = (one: Suggested) => {
+  const { name, description, claim, derivedFrom, at } = one;
+  return { name, description, claim, derivedFrom, at, by: authorOf(one), regrouped: null };
+};
 
 /** Whether a version comes from one that a leg was left out of. */
 export const isShortOf = (question: HeldQuestion, derivedFrom: string | null): boolean =>
@@ -83,17 +78,13 @@ export function listed(state: State, ctx: CallContext, question: HeldQuestion, f
   };
 }
 
-/** The order of an account in its question's list: its second, then whether it is one suggested, then its place among
- *  its like of that second. It is in the position of a page, so it stays the same whoever asks and whatever comes. */
-function placed<T extends { readonly at: string }>(all: readonly T[], isSuggested: boolean) {
-  const inSecond = new Map<number, number>();
-  return all.map((one) => {
-    const second = Math.floor(Date.parse(one.at) / 1000);
-    const place = inSecond.get(second) ?? 0;
-    inSecond.set(second, place + 1);
-    return { one, order: second * 4096 + (isSuggested ? 2048 : 0) + place };
-  });
-}
+/** The order of an account in its question's list: its second, and among those of the same second a digest of what names
+ *  it. It is in the position of a page, so it is told from the account alone, and stays the same whoever asks, whatever
+ *  comes and whatever goes. */
+const orderOf = ({ at }: { readonly at: string }, name: string): bigint =>
+  (BigInt(Math.floor(Date.parse(at) / 1000)) << 48n) | BigInt(`0x${sha256(name).slice(0, 12)}`);
+/** Past every order. */
+const NEWEST = 1n << 95n;
 
 /** A page's bound, as every read of a question's reads one. */
 const pageOf = (limit: number): number =>
@@ -103,17 +94,18 @@ export async function versionsRun(state: State, ctx: CallContext, args: ArgsOf<t
   const question = heldQuestion(state.given.held, ctx, args.question);
   if (!question.ok) return question;
   const list = `versions ${question.value.id}`;
-  const from = orderAfter(state, list, args.after, Number.MAX_SAFE_INTEGER);
+  const from = orderAfter(state, list, args.after, NEWEST);
   if (!from.ok) return from;
-  const found = [
-    ...placed(question.value.versions, false).map(({ one, order }) => ({ order, found: { held: one } as Found })),
-    ...placed(suggestedFor(state, ctx, question.value.id), true).map(({ one, order }) => ({
-      order,
-      found: { suggested: one } as Found,
+  const accounts: readonly { readonly order: bigint; readonly found: Found }[] = [
+    ...question.value.versions.map((held) => ({ order: orderOf(held, held.name), found: { held } })),
+    ...suggestedFor(state, ctx, question.value.id).map((one) => ({
+      order: orderOf(one, one.proposal),
+      found: { suggested: one },
     })),
-  ]
+  ];
+  const found = accounts
     .filter(({ order }) => order < from.value)
-    .sort((a, b) => b.order - a.order);
+    .sort((one, other) => (one.order < other.order ? 1 : -1));
   const page = found.slice(0, pageOf(args.limit));
   const last = page.at(-1);
   return accept({

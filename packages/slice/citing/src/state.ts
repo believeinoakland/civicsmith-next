@@ -130,21 +130,21 @@ export const seesProject = (ctx: CallContext, project: string): boolean =>
 // ---- positions of a page ----
 
 /** An opaque position: the order of the last thing answered, sealed, so that it tells no count of what was passed over. */
-const crossed = (secret: string, mark: string, n: number): number =>
-  Number(BigInt(n) ^ BigInt(`0x${sha256(`${secret}\n${mark}`).slice(0, 12)}`));
-export function positionAt(state: State, list: string, n: number): string {
+const crossed = (secret: string, mark: string, n: bigint): bigint =>
+  n ^ BigInt(`0x${sha256(`${secret}\n${mark}`).slice(0, 24)}`);
+export function positionAt(state: State, list: string, n: bigint): string {
   const mark = sha256(`${state.secret()}\n${list}\n${n}`).slice(0, 16);
-  return `${mark}${crossed(state.secret(), mark, n).toString(16).padStart(12, "0")}`;
+  return `${mark}${crossed(state.secret(), mark, n).toString(16).padStart(24, "0")}`;
 }
 export function orderAfter(
   state: State,
   list: string,
   position: string | null,
-  start: number,
-): Outcome<number, PositionMalformed> {
+  start: bigint,
+): Outcome<bigint, PositionMalformed> {
   if (position === null) return accept(start);
-  if (!/^[0-9a-f]{28}$/.test(position)) return refuse("position_malformed");
-  const n = crossed(state.secret(), position.slice(0, 16), Number.parseInt(position.slice(16), 16));
+  if (!/^[0-9a-f]{40}$/.test(position)) return refuse("position_malformed");
+  const n = crossed(state.secret(), position.slice(0, 16), BigInt(`0x${position.slice(16)}`));
   return positionAt(state, list, n) === position ? accept(n) : refuse("position_malformed");
 }
 

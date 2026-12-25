@@ -6,7 +6,8 @@
  *  - `letters`: `kept`; `none`; `given`. A hunch has none, whatever stands here.
  *  - `hunch`: `owed`, one where the question owes one there; `or_owed`, that or as it was; `kept`; `given`; `off`.
  *  - `note`, with its mark: `kept`; `given`; `drafted`, kept, under the mark given.
- *  - `whose`: `member`, whoever acts; `author`, whoever it was, but whoever acts in the machine's place; `machine`.
+ *  - `whose`: `member`, whoever acts; `author`, whoever it was, but whoever acts in the machine's place; `proposer`, the
+ *    machine or the member who proposed the account.
  *  - `applied`, the statements of bias: `kept`; `none`; `in_force`, those in force now.
  *  - `stood`, how what it names stood: `now`, as judged; `kept`, so that what became of it since is still told. */
 // canon:nemf46 — A hunch is declared, never tacit, and carries its author and date
@@ -71,7 +72,7 @@ export const CARRY = Object.freeze({
     letters: "none",
     hunch: "owed",
     note: "drafted",
-    whose: "machine",
+    whose: "proposer",
     applied: "none",
     stood: "now",
   },
@@ -100,10 +101,11 @@ export const SUGGESTION = Object.freeze({
 /** What a pairing of a leg and a newer copy goes through, the contract's table, "narrowing, and a newer copy": from
  *  each state, by what is found or done, where it stands then. What a row leaves out changes nothing. `found` is a newer
  *  copy held, or the leg's own document read again or its text cleared; `stands`, `moved` and `untellable` are what a
- *  comparison finds; `adopted` and `kept` are the two acts that answer.
+ *  comparison finds; `cleared` is the text of the leg's own document gone once its holder was told of a new reading of
+ *  it; `adopted` and `kept` are the two acts that answer.
  *
- *  A holder is told once, as a pairing first comes to `told` or `undetermined`; from the second to the first is the same
- *  notice, saying more. Nothing leaves `answered`. A leg withdrawn, or held only by versions that hear of no move,
+ *  A holder is told once, as a pairing first comes to `told` or `undetermined`; from either to the other is the same
+ *  notice, saying what is known now. Nothing leaves `answered`. A leg withdrawn, or held only by versions that hear of no move,
  *  changes no state: its pairing has no notice meanwhile. Where the passage or the copy is held no longer the row goes,
  *  since there is nothing left to compare or to tell. */
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
@@ -113,6 +115,6 @@ export const PAIRING = Object.freeze({
   to_compare: { stands: "unaffected", moved: "told", untellable: "undetermined", adopted: "answered" },
   unaffected: { found: "to_compare", adopted: "answered" },
   undetermined: { stands: "unaffected", moved: "told", adopted: "answered", kept: "answered" },
-  told: { adopted: "answered", kept: "answered" },
+  told: { cleared: "undetermined", adopted: "answered", kept: "answered" },
   answered: {},
 } as const);

@@ -17,6 +17,7 @@ import {
   type HeldLeg,
   type HeldQuestion,
   heldQuestion,
+  type LegKey,
 } from "@civicsmith/slice-question-keeping";
 import { basisRead, legRead } from "@civicsmith/slice-question-reading";
 import { ENTITY_ID, type EntityId, referencesIn } from "@civicsmith/substrate-entities";
@@ -39,14 +40,16 @@ const isEffectOf = ({ kind, effect: inference }: LensStatement, { did }: Effect)
 const isSame = (one: StatementRef, other: { readonly set: string; readonly statement: string }): boolean =>
   one.set === other.set && one.statement === other.statement;
 
-/** The letter that a leg, or with `null` the basis of a conclusion, has on an axis with one statement left out of
- *  account; `null` where it has none there or none can be told. */
-async function letterWithout(
+/** The letter that a leg, or with `null` the basis of a conclusion, has on an axis with no statement recorded with it
+ *  counted, which is what one more may not raise; `null` where it has none there or none can be told. Of several the
+ *  strictest applies, so that one which asks less than another raises nothing. */
+// canon:cr56x4 — Strictest wins where statements conflict and no named override resolves them
+async function letterUnweighed(
   state: State,
   ctx: CallContext,
   question: HeldQuestion,
   leg: HeldLeg | null,
-  { statement, effect }: Applying,
+  { effect }: Applying,
 ) {
   if (effect?.did !== "lowered") return null;
   if (leg === null) {
@@ -54,8 +57,7 @@ async function letterWithout(
     if (version === undefined) return null;
     return (await basisRead(state.given.reading, ctx, question, version)).strength.axes[effect.axis].letter;
   }
-  const without = (one: HeldLeg) =>
-    one === leg ? { ...one, applied: one.applied.filter((applied) => !isSame(applied.statement, statement)) } : one;
+  const without = (one: HeldLeg) => (one === leg ? { ...one, applied: [] } : one);
   const basis: HeldBasis = { ...question.live, legs: question.live.legs.map(without) };
   const { strength } = await basisRead(state.given.reading, ctx, question, basisOnly(basis));
   const reads = strength.axes[effect.axis].legs.find((one) => one.leg === leg.leg);
@@ -110,8 +112,7 @@ export async function applyRun(state: State, ctx: CallContext, args: Applying) {
         if (!found.ok) return found;
         const applied = recorded(before, found.value.leg);
         if (!applied.ok) return applied;
-        const letter = await letterWithout(state, ctx, before, found.value.leg, args);
-        // canon:cr56x4 — Strictest wins where statements conflict and no named override resolves them
+        const letter = await letterUnweighed(state, ctx, before, found.value.leg, args);
         const isRaised = effect?.did === "lowered" && letter !== null && effect.to < letter;
         return isRaised ? refuse("effect_malformed") : accept(null);
       },
@@ -153,14 +154,15 @@ export async function applyRun(state: State, ctx: CallContext, args: Applying) {
 const SUBJECTS_AT_ONCE = 500;
 
 /** The entities that what a leg rests on is attributed to: those a passage's own mentions name; those another question,
- *  or a finding of this team's published case, is about; and the ends of a connection. Of a law, a calculation, an
- *  occurrence and another team's finding no attribution is held that this package may ask. */
+ *  or a finding of this team's published case, is about; and the ends of a connection. `null` where none can be asked:
+ *  of a law, a calculation, an occurrence, a member's own account and another team's finding none is held, and a passage or a question may be
+ *  one that can't be read now. */
 // canon:rjh0x2 — How the lens meets evaluation
 // canon:1v4qxp — A citation of a portion refers only to that portion, and earns only from what is in it
-function attributed(state: State, ctx: CallContext, leg: HeldLeg): readonly EntityId[] {
+function attributed(state: State, ctx: CallContext, leg: HeldLeg): readonly EntityId[] | null {
   const aboutOf = (question: string) => {
     const held = heldQuestion(state.given.held, ctx, question);
-    if (!held.ok) return [];
+    if (!held.ok) return null;
     return held.value.about.flatMap(({ subject, seen }) => (seen && "entity" in subject ? [subject.entity] : []));
   };
   const { target } = leg;
@@ -173,7 +175,7 @@ function attributed(state: State, ctx: CallContext, leg: HeldLeg): readonly Enti
     });
   const passage = passageOf(leg);
   const piece = passage.ok ? pieceOf(state, ctx, passage.value) : null;
-  if (piece === null) return [];
+  if (piece === null) return null;
   return referencesIn(state.given.entities, ctx, piece.document).flatMap((one) => {
     if (!("entity" in one) || one.stale !== undefined) return [];
     const place = readExtent(one.reference.passage.extent);
@@ -181,16 +183,16 @@ function attributed(state: State, ctx: CallContext, leg: HeldLeg): readonly Enti
   });
 }
 
+/** A leg, and the statements that bear on it, `null` where that can't be told. */
+type Bearing = { readonly leg: LegKey; readonly bearing: readonly AsData<StatementBearing>[] | null };
+
 export async function bearingRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.statementsBearing>) {
   const question = heldQuestion(state.given.held, ctx, args.question);
   if (!question.ok) return question;
   const basis = basisNamed(state, ctx, question.value, args.version);
   if (!basis.ok) return basis;
-  const legs = seenIn(state, ctx, basis.value).map((leg) => ({
-    leg: leg.leg,
-    subjects: new Set(attributed(state, ctx, leg)),
-  }));
-  const subjects = [...new Set(legs.flatMap((one) => [...one.subjects]))];
+  const legs = seenIn(state, ctx, basis.value).map((leg) => ({ leg: leg.leg, subjects: attributed(state, ctx, leg) }));
+  const subjects = [...new Set(legs.flatMap((one) => one.subjects ?? []))];
   const found: StatementBearing[] = [];
   let from = 0;
   // It is asked once at least, since the lens has its fingerprint whether or not anything bears on a leg.
@@ -207,10 +209,14 @@ export async function bearingRun(state: State, ctx: CallContext, args: ArgsOf<ty
     if (from < subjects.length) continue;
     return accept({
       fingerprint: bearing.value.fingerprint,
-      legs: legs.map((one) => ({
-        leg: one.leg,
-        bearing: found.filter(({ subject }) => one.subjects.has(subject)) as unknown as AsData<StatementBearing>[],
-      })),
+      // canon:rmtb4v — Silence is earned, and only a member re-points a reference
+      legs: legs.map(
+        ({ leg, subjects: of }): Bearing => ({
+          leg,
+          bearing:
+            of === null ? null : (found.filter(({ subject }) => of.includes(subject)) as unknown as Bearing["bearing"]),
+        }),
+      ),
     });
   }
 }

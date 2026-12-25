@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { DAY } from "@civicsmith/clock";
 import { interpretedParts } from "@civicsmith/intake-interpretation";
+import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptSuggestedVersion,
@@ -10,6 +11,7 @@ import {
   hideVersion,
   keepCited,
   moveVersion,
+  narrowLeg,
   newerCopiesNoticed,
   restoreLeg,
   suggestVersion,
@@ -137,6 +139,27 @@ export const Cases = casesObject({
     assert.deepEqual(await told(w), [["changed", "newer_copy", "bo"]]);
   },
 
+  // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
+  "a leg narrowed to words that a version rests on already tells nobody of them again": async (state, env) => {
+    const w = await world(state, env);
+    const first = await w.captured(ADDRESS, LETTER);
+    const question = await asked(w, "Was the port billed once?");
+    const whole = await cited(w, question, { document: first, place: null });
+    const part = await cited(w, question, { document: first, place: paragraph(1) });
+    await w.done("ann", writeVersion, await writing(w, question, "One", [part]));
+    await w.done("ann", withdrawLeg, { question, leg: part, reason: REASON });
+    await w.captured(ADDRESS, CHANGED);
+    const ofPart = () => w.rows(PAIRED).filter(({ leg }) => leg === part);
+    const before = ofPart();
+    assert.deepEqual(
+      before.map((one) => one.state),
+      ["told"],
+    );
+    await w.done("ann", narrowLeg, { question, leg: whole, where: { in: "live" }, place: paragraph(1) });
+    await w.settle();
+    assert.deepEqual(ofPart(), before);
+  },
+
   // canon:rmtb4v — Silence is earned, and only a member re-points a reference
   "what can't be told is told so after a day, once, and asked again until it can": async (state, env) => {
     const w = await world(state, env);
@@ -178,11 +201,23 @@ export const Cases = casesObject({
     const document = await w.document(LETTER);
     const question = await asked(w, "Was the port billed once?");
     const leg = await cited(w, question, { document, place: paragraph(1) });
+    const other = await cited(w, question, { document, place: paragraph(2) });
     await w.settle();
+    // Of the other a new reading was told before, which this world has no second reader to bring about.
+    const at = "2026-01-01T00:00:00Z";
+    w.put(
+      sql`INSERT INTO ${PAIRED} (question, leg, document, state, said, at) VALUES (${question}, ${other}, ${document}, 'told', 'changed', ${at})`,
+    );
     await w.alter(document);
     await w.settle();
-    const [item, ...more] = await w.items("ann");
-    assert.deepEqual([item?.says, item?.doors, more], [["undetermined", "text_cleared"], ["keep_cited"], []]);
+    const items = await w.items("ann");
+    const cleared = [["undetermined", "text_cleared"], ["keep_cited"]];
+    assert.deepEqual(
+      items.map(({ says, doors }) => [says, doors]),
+      [cleared, cleared],
+    );
+    assert.equal(items.filter(({ raised }) => raised?.at === at).length, 1, "the same notice says so");
+    await w.done("ann", keepCited, { question, leg: other, document, reason: null });
     const noticed = await w.done("ann", newerCopiesNoticed, { question, version: null, leg });
     assert.deepEqual(noticed, [{ document, survives: null }]);
     await w.done("ann", keepCited, { question, leg, document, reason: REASON });
@@ -214,11 +249,15 @@ export const Cases = casesObject({
     const { items } = await w.done("ann", interpretedParts, { document, after: null, limit: 10 });
     assert.equal(items.length, 2);
 
+    await w.done("ann", writeVersion, await writing(w, question, "One", [gone]));
     await w.done("ann", withdrawLeg, { question, leg: gone, reason: REASON });
+    await w.done("ann", moveVersion, { question, version: "One", to: "rejected", reason: REASON });
     const { owner, tables, inPart, rebuild } = citingRebuild(w.citing);
     assert.deepEqual([owner, tables, inPart], [w.own.name, [], ["to_interpret"]]);
     assert.equal(rebuild(null), null);
     assert.equal(rebuild(null), null, "it may be asked again");
-    assert.equal(w.rows(TO_INTERPRET).length, 1, "what a leg cites, and nothing withdrawn");
+    assert.equal(w.rows(TO_INTERPRET).length, 1, "what a leg cites, and nothing withdrawn or rejected");
+    await w.done("ann", moveVersion, { question, version: "One", to: "considering", reason: null });
+    assert.equal(w.rows(TO_INTERPRET).length, 2, "what counts again is owed from then on");
   },
 });

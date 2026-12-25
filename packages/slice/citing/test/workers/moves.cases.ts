@@ -75,6 +75,7 @@ export const Cases = casesObject({
     const again = { ...narrowing, leg: leg.leg };
     assert.equal(await w.refused("ann", narrowLeg, again), "not_narrower", "the same place");
     assert.equal(await w.refused("ann", narrowLeg, { ...again, place: paragraph(2) }), "not_narrower");
+    assert.equal(await w.refused("bo", narrowLeg, { ...again, place: null }), "not_narrower", "the whole is wider");
     assert.equal(await w.refused("ann", narrowLeg, narrowing), "leg_unknown");
     const other = await asked(w, "Was the port billed once?");
     const rests = await cited(w, other, { target: { kind: "inquiry", inquiry: question } });
@@ -172,8 +173,10 @@ export const Cases = casesObject({
     );
     await w.settle();
     assert.deepEqual(pairs(w).at(-1), [leg.leg, third, "unaffected"], "which stand there");
-    const done = actsHeld(w.held, question as never, null, 10).map((one) => one.did);
-    assert.deepEqual(done.slice(0, 2), ["newer_copy_adopted", "cited_copy_kept"]);
+    const [adopted, before] = actsHeld(w.held, question as never, null, 10);
+    assert.deepEqual([adopted?.did, before?.did], ["newer_copy_adopted", "cited_copy_kept"]);
+    // canon:1kn3nb — A leg that is not yet in a basis version can be narrowed too
+    assert.equal(adopted?.on?.leg, moved, "the history says what the leg was");
   },
 
   // canon:2x4bv8 — Why the evidence is shared and the thinking is not

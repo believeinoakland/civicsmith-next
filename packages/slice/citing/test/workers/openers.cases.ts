@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { markCitable } from "@civicsmith/slice-content";
+import { reopenQuestion } from "@civicsmith/slice-inquiry";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   bindQuestionOpener,
@@ -15,7 +16,7 @@ import {
   writeVersion,
 } from "../../contract.ts";
 import { TO_INTERPRET } from "../../src/tables.ts";
-import { paragraph, type World, writing } from "./support.ts";
+import { paragraph, REASON, type World, writing } from "./support.ts";
 import { MINE, TIPS, value, world } from "./world.ts";
 
 const LETTER = "The port paid Harbor Freight twice.\n\nHarbor Freight sent one invoice.\n\nNobody asked why.";
@@ -166,7 +167,11 @@ export const Cases = casesObject({
     const after = await w.read(question);
     assert.deepEqual([after.state, after.seen, after.conclusion, made.by], ["concluded", seen, made, "ann"]);
     const back = (id: string) => w.above(ann, (tx) => handBack(w.opener, tx, ann, id as Id<string>));
-    assert.deepEqual([value(back(question)), (await w.read(question)).seen], [true, seen], "it stays as it is");
+    assert.equal(value(back(question)), true);
+    const kept = await w.read(question);
+    assert.deepEqual([kept.state, kept.conclusion], ["concluded", made], "it keeps its conclusion");
+    await w.done("ann", reopenQuestion, { question, seen: kept.seen, reason: REASON, acknowledged: [] });
+    await w.done("ann", concludeQuestion, await conclusion(question));
 
     const second = await open("conflict 2");
     assert.deepEqual([value(back(second)), value(back(second))], [true, true]);

@@ -14,6 +14,7 @@ import {
   groupLegs,
   hideVersion,
   moveVersion,
+  narrowLeg,
   openSuggestedVersions,
   readVersion,
   setAsideSuggestedVersion,
@@ -285,15 +286,16 @@ export const Cases = casesObject({
       return found.map(({ id, by, machine }) => [id, by, machine]);
     };
     assert.deepEqual(await open(request), [[proposal, "ai-1", true]]);
+    const [earlier, later] = [proposal, other].sort();
     assert.deepEqual(await open(null), [
-      [proposal, "ai-1", true],
-      [other, "ai-1", true],
+      [earlier, "ai-1", true],
+      [later, "ai-1", true],
     ]);
-    const next = await w.done("bo", openSuggestedVersions, { request: null, after: proposal, limit: 10 });
-    assert.deepEqual(
-      next.map(({ id }) => id),
-      [other],
-    );
+    const after = async () =>
+      (await w.done("bo", openSuggestedVersions, { request: null, after: earlier ?? null, limit: 10 })).map(
+        ({ id }) => id,
+      );
+    assert.deepEqual(await after(), [later]);
     const { basis, by } = await w.done("bo", readVersion, { question, version: proposal });
     assert.deepEqual([by, basis.legs.map((leg) => leg.hunch)], [{ by: "machine" }, [true, false]]);
     assert.equal(await w.refused("bo", moveVersion, move(question, proposal, "accepted")), "version_undecided");
@@ -360,6 +362,96 @@ export const Cases = casesObject({
       [{ by: "member", member: "cy" }, true, false],
       "a leg of the machine's is the member's who carries it, and its note still a draft",
     );
+  },
+
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  "what the machine drafted of an account stays marked, whichever way a member carries it on": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.document(LETTER);
+    const question = await asked(w, "Was the port billed once?");
+    const at = (place: ReturnType<typeof paragraph> | null, note: string) =>
+      ({ rests: { document, place }, role: "supports", note, limited: false }) as const;
+    const suggest = async (name: string) => {
+      const { proposal } = await w.done("ai", suggestVersion, proposed(question, [at(null, "It says so.")], { name }));
+      return proposal ?? assert.fail("no proposal");
+    };
+    const first = await suggest("Moved");
+    const marks = async (name: string) => {
+      const { drafted, legs } = await held(w, question, name);
+      return [drafted?.edited, ...legs.map((leg) => leg.drafted?.edited)];
+    };
+    const legs = [at(paragraph(1), "It says so."), at(paragraph(2), "It says so, I think.")];
+    const { proposal: content } = proposed(question, legs, { name: "Moved" });
+    await w.done("bo", acceptSuggestedVersion, { proposal: first, taken: { uptake: "edited", content } });
+    assert.deepEqual(await marks("Moved"), [false, false, true], "a note goes with the leg to a narrower place");
+
+    await w.done("bo", acceptSuggestedVersion, { proposal: await suggest("One"), taken: { uptake: "as_proposed" } });
+    const [leg] = (await held(w, question, "One")).legs;
+    assert.ok(leg);
+    const where = { in: "version", version: "One", name: "Two", description: "The words alone." } as const;
+    await w.done("ann", narrowLeg, { question, leg: leg.leg, where, place: paragraph(1) });
+    assert.deepEqual(await marks("Two"), [true, false], "its claim is still the machine's");
+    const { description, claim } = await held(w, question, "One");
+    const carrying = async (name: string, given: object) =>
+      w.done("ann", writeVersion, await writing(w, question, name, [leg.leg], { derivedFrom: "One", ...given }));
+    await carrying("Three", { description, claim });
+    assert.deepEqual(await marks("Three"), [false, false]);
+    await carrying("Four", { description: "In my words.", claim: "It was billed once, I say." });
+    assert.deepEqual(await marks("Four"), [undefined, false]);
+  },
+
+  // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  "an account a member proposes is theirs, and never told as machine work": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.document(LETTER);
+    const question = await asked(w, "Was the port billed once?");
+    const legs = [
+      { rests: { document, place: paragraph(1) }, role: "supports", note: "It says so.", limited: false } as const,
+    ];
+    const { proposal } = await w.done("ann", suggestVersion, proposed(question, legs));
+    assert.ok(proposal !== null);
+    const { items } = await w.done("bo", versionsOf, { question, after: null, limit: 10 });
+    const ann = { by: "member", member: "ann" };
+    assert.deepEqual(
+      items.map(({ state: stands, by, drafted }) => [stands, by, drafted]),
+      [["suggested", ann, null]],
+    );
+    const { version } = await w.done("bo", acceptSuggestedVersion, { proposal, taken: { uptake: "as_proposed" } });
+    assert.deepEqual([version.by, version.moved?.by, version.drafted], [ann, "bo", null]);
+    const [leg] = (await held(w, question, "One invoice")).legs;
+    assert.deepEqual([leg?.by, leg?.note, leg?.drafted], [ann, "It says so.", null]);
+  },
+
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  "a page of suggestions goes on from where it ended, whatever was decided on since": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.document(LETTER);
+    const question = await asked(w, "Was the port billed once?");
+    const legs = [{ rests: { document, place: null }, role: "supports", note: null, limited: false } as const];
+    for (const name of ["A", "B", "C"]) {
+      // All in one second, as an assistant may send them.
+      const sent = await w.ask("ai", suggestVersion, proposed(question, legs, { name }), 0);
+      assert.ok(sent.ok);
+    }
+    const open = (after: string | null, limit: number) =>
+      w.done("bo", openSuggestedVersions, { request: null, after, limit });
+    const all = (await open(null, 3)).map(({ id }) => id);
+    const listed = async (after: string | null, limit: number) => {
+      const { items, next } = await w.done("bo", versionsOf, { question, after, limit });
+      return { names: items.map(({ name }) => name), next };
+    };
+    const { names: before } = await listed(null, 3);
+    const { next } = await listed(null, 2);
+    // The one the first page of each ended with, or one before it, is decided on.
+    const [, second] = all;
+    assert.ok(second !== undefined);
+    await w.done("bo", acceptSuggestedVersion, { proposal: second, taken: { uptake: "as_proposed" } });
+    assert.deepEqual(
+      (await open(second, 3)).map(({ id }) => id),
+      all.slice(2),
+    );
+    assert.deepEqual((await listed(next, 3)).names, before.slice(2), "and none is given twice");
   },
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

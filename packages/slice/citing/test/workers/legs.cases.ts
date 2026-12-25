@@ -323,5 +323,14 @@ export const Cases = casesObject({
       (await held()).grounds.map(({ assertedBy }) => assertedBy),
       ["ann"],
     );
+
+    // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
+    const two = await cited(w, question, { document, place: paragraph(2) });
+    await w.done("bo", groupLegs, await group([set("a", [two]), set("b", [one])], REASON));
+    assert.deepEqual(
+      (await held()).legs.map(({ ground }) => ground),
+      ["b", null, null, "a"],
+      "nobody said that the leg bo was shown is enough without the other",
+    );
   },
 });
