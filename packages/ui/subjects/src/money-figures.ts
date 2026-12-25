@@ -14,6 +14,7 @@ import {
   moment,
   origin,
   type Phrase,
+  paragraph,
   press,
   said,
   state,
@@ -306,10 +307,12 @@ function authority({ readings }: MoneyView): View {
             strong(named(event)),
             // Each step names what was authorized, since several may have authorized one and the same.
             ...hops.map((hop) =>
-              inLine(
-                together(named(hop.to), gapless, said("screen.money.authorized-by"), gapless, named(hop.from)),
-                gradeOf(hop.grade),
-                ...cited(hop.cites),
+              paragraph(
+                inLine(
+                  together(named(hop.to), gapless, said("screen.money.authorized-by"), gapless, named(hop.from)),
+                  gradeOf(hop.grade),
+                  ...cited(hop.cites),
+                ),
               ),
             ),
             held ? null : note("screen.money.authority-none"),
@@ -392,7 +395,7 @@ function panel(view: MoneyView, set: string | null, row: Row): View {
     // canon:qqjv86 — A money fact's grade has two parts: the reading and the parties
     fact.grade.parties === null
       ? note("screen.money.parties-ungraded")
-      : together(said("screen.money.parties-grade"), gapless, gradeOf(fact.grade.parties.weaker)),
+      : paragraph(together(said("screen.money.parties-grade"), gapless, gradeOf(fact.grade.parties.weaker))),
     fact.attestations.length === 0
       ? null
       : said({

@@ -21,6 +21,7 @@ import {
   machineWork,
   moment,
   type Phrase,
+  paragraph,
   press,
   type Reading,
   row,
@@ -982,10 +983,7 @@ function proposedOn(view: StandardView): ViewPart {
               const norm = "norm" in proposal ? proposal.norm : null;
               const why = Object.values(proposal)[0]?.why ?? "";
               const what = together(
-                said("screen.standard.proposal"),
-                gapless,
-                proposalSaid(held, more),
-                gapless,
+                paragraph(together(said("screen.standard.proposal"), gapless, proposalSaid(held, more))),
                 written(why),
                 gapless,
                 said("screen.standard.not-yet"),
