@@ -32,7 +32,7 @@ import {
 import { add, type ContentState } from "./state.ts";
 import { ATTESTATION, ATTESTATION_WITHDRAWN } from "./tables.ts";
 import { typistOf } from "./typing.ts";
-import { KEPT_WORDS_MAX, said, written } from "./values.ts";
+import { isRecordReason, KEPT_WORDS_MAX, said, written } from "./values.ts";
 import { Viewer } from "./viewer.ts";
 
 type Refused =
@@ -106,7 +106,7 @@ export function withdrawAttestation(
   const piece = found === null ? null : pieceAt(state, found.document, found.address);
   if (found === null || piece === null) return refuse("attestation_unknown");
   if (found.withdrawn !== null) return refuse("attestation_withdrawn");
-  if (!said(reason)) return refuse("words_malformed");
+  if (!isRecordReason(reason)) return refuse("words_malformed");
   const withdrawn = { at: state.instant(), reason };
   state.write(ctx.caller, (tx) =>
     add(tx, ATTESTATION_WITHDRAWN, { id: found.id, document: found.document, ...withdrawn }),
