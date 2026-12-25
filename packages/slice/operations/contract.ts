@@ -444,12 +444,12 @@ export const REMOVAL_WINDOW_HOURS: 24 = REMOVAL_WINDOW_HOURSImpl;
  *  the one served just before, in the transaction that settles the look: `modified` for a flagged change, one nobody
  *  could judge included, there being no other word for it; `removed` for a confirmed removal; `unwatchable` where only
  *  an application's shell is served or held; and `unchanged` where a look finds again what one of those three had been
- *  written for, or another copy that says the same; an archive's copy writes it only in place of `modified`, on the
- *  version judged against, where it shows that the source went back to that since `modified` was written. What cites
- *  either is flagged at the first two. These are facts of the source, and everyone who sees the document is told them,
- *  with their instant and never by whose look. An ordinary confirmation is written as `unchanged` only by an act made
- *  for no project: a project's own is kept with its looks, since a fresh date beside a document would tell others that
- *  someone watches it. No other finding writes anything there. */
+ *  written for, or another copy that says the same; an archive's copy writes it only on the version judged against,
+ *  taken since the other was written and since the source last answered otherwise. What cites either is flagged at the
+ *  first two. These are facts of the source, and everyone who sees the document is told them, with their instant and
+ *  never by whose look. An ordinary confirmation is written as `unchanged` only by an act made for no project: a
+ *  project's own is kept with its looks, since a fresh date beside a document would tell others that someone watches
+ *  it. No other finding writes anything there. */
 // canon:5hsemp — Each monitored document is checked at its own cadence, and what was seen is recorded as a look
 // canon:sygewt — Every look is recorded, including one that found nothing
 // canon:agpbh2 — How change is detected, by kind of source
