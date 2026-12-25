@@ -147,20 +147,35 @@ import type {
   TargetRefused,
 } from "@civicsmith/slice-question-reading";
 import type { Entities } from "@civicsmith/substrate-entities";
+import { acceptOwnVersion as acceptOwnVersionImpl } from "./src/accounts.ts";
 import {
+  acceptSuggestedForTeam as acceptSuggestedForTeamImpl,
+  acceptSuggestedVersion as acceptSuggestedVersionImpl,
+  askForVersions as askForVersionsImpl,
   CITING_PACKAGE as CITING_PACKAGEImpl,
   changeLeg as changeLegImpl,
   citeLeg as citeLegImpl,
   clearHunch as clearHunchImpl,
+  compareVersionsOf as compareVersionsOfImpl,
   groupLegs as groupLegsImpl,
+  hideVersion as hideVersionImpl,
   LEGS_MAX as LEGS_MAXImpl,
+  moveVersion as moveVersionImpl,
+  openSuggestedVersions as openSuggestedVersionsImpl,
+  readVersion as readVersionImpl,
   restoreLeg as restoreLegImpl,
+  setAsideSuggestedVersion as setAsideSuggestedVersionImpl,
+  suggestVersion as suggestVersionImpl,
+  VERSION_WORK as VERSION_WORKImpl,
   VERSIONS_MAX as VERSIONS_MAXImpl,
+  versionsOf as versionsOfImpl,
   withdrawLeg as withdrawLegImpl,
+  writeVersion as writeVersionImpl,
 } from "./src/declare.ts";
 import { later } from "./src/later.ts";
 import { CITING_READINGS as CITING_READINGSImpl } from "./src/readings.ts";
 import { startCiting as startCitingImpl } from "./src/start.ts";
+import { versionStanding as versionStandingImpl } from "./src/versions.ts";
 
 // ---- passed on from `slice/question-keeping` ----
 
@@ -569,7 +584,7 @@ export const versionsOf: Op<
   InquiryPage<VersionListed>,
   ArgumentsMalformed | QuestionUnknown | PositionMalformed,
   "look"
-> = later("versionsOf");
+> = versionsOfImpl;
 
 /** Takes a question and the name of a version, and answers it with its basis. */
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
@@ -578,7 +593,7 @@ export const readVersion: Op<
   VersionListed & { readonly basis: BasisShown },
   ArgumentsMalformed | QuestionUnknown | VersionUnknown,
   "look"
-> = later("readVersion");
+> = readVersionImpl;
 
 /** Takes a question and two of its versions, either `null` for the live basis, and answers what differs from the first
  *  to the second, with the strength of each. `withheld` says that a leg the caller may not see is in one of them. */
@@ -595,7 +610,7 @@ export const compareVersionsOf: Op<
   },
   ArgumentsMalformed | QuestionUnknown | VersionUnknown,
   "look"
-> = later("compareVersionsOf");
+> = compareVersionsOfImpl;
 
 /** The version holds no leg, or would hold none: an account of a claim's support has at least one. */
 // canon:bs97ph — A conclusion requires a claim and at least one leg
@@ -646,7 +661,7 @@ export const writeVersion: Op<
   | RegroupingUnexplained
   | TextMalformed,
   "authored"
-> = later("writeVersion");
+> = writeVersionImpl;
 
 /** The version is in that state already. */
 export type VersionUnmoved = "version_unmoved";
@@ -685,7 +700,7 @@ export const moveVersion: Op<
   | HunchUncleared
   | TextMalformed,
   "authored"
-> = later("moveVersion");
+> = moveVersionImpl;
 
 /** Takes a question, a version and whether it is hidden, and hides it from the list or shows it again. It changes
  *  nothing it says, and nothing that stands on it. Rung: reversible. */
@@ -695,7 +710,7 @@ export const hideVersion: Op<
   QuestionWritten,
   ActRefused | QuestionDivided | VersionUnknown | VersionUnmoved,
   "authored"
-> = later("hideVersion");
+> = hideVersionImpl;
 
 // ---- versions the assistant suggests ----
 
@@ -743,13 +758,13 @@ export const suggestVersion: Op<
   | LegsOver
   | TextMalformed,
   "propose"
-> = later("suggestVersion");
+> = suggestVersionImpl;
 
 /** The kind of work by which a member has alternative accounts of a question looked for: what is asked is the question.
  *  Taking one up vouches for nothing: a member vouches when they conclude. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export const VERSION_WORK: WorkKind<{ readonly question: string }, VersionProposal> = later("VERSION_WORK");
+export const VERSION_WORK: WorkKind<{ readonly question: string }, VersionProposal> = VERSION_WORKImpl;
 
 /** Takes a question, and asks for accounts of its support: the request goes to the member, who may do it or hand it to
  *  the assistant by starting a run. Rung: reversible. */
@@ -759,7 +774,7 @@ export const askForVersions: Op<
   { readonly request: string },
   ActRefused | QuestionDivided | ForeignCode,
   "authored"
-> = later("askForVersions");
+> = askForVersionsImpl;
 
 /** Answers the suggested versions no member has decided on that name nothing the call may not see. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
@@ -768,7 +783,7 @@ export const openSuggestedVersions: Op<
   readonly OpenProposal<VersionProposal>[],
   ArgumentsMalformed,
   "look"
-> = later("openSuggestedVersions");
+> = openSuggestedVersionsImpl;
 
 /** The suggestion is not held, was decided on already, was made in a run over a project whose thinking the call may
  *  not read, or names something the call may not see; all alike. */
@@ -806,7 +821,7 @@ export const acceptSuggestedVersion: Op<
   | LegsOver
   | TextMalformed,
   "authored"
-> = later("acceptSuggestedVersion");
+> = acceptSuggestedVersionImpl;
 /** Takes a suggested version seen only in the hidden project its run was over, how it is taken up, and why; and
  *  takes it up as `acceptSuggestedVersion` does, and by that opens it to everybody who sees the question: its claim,
  *  its legs, its notes and what the assistant wrote of it are read by them from then on, and nothing undoes it. It
@@ -834,7 +849,7 @@ export const acceptSuggestedForTeam: Op<
   | LegsOver
   | TextMalformed,
   "authored"
-> = later("acceptSuggestedForTeam");
+> = acceptSuggestedForTeamImpl;
 
 /** Takes a suggested version and why, or `null`, and sets it aside: it is listed at `rejected`, still the machine's, and
  *  is never taken up. Rung: terminal. */
@@ -844,7 +859,7 @@ export const setAsideSuggestedVersion: Op<
   ProposalSetAside,
   ArgumentsMalformed | NotASession | CapabilityMissing | SuggestionUnknown | QuestionEarlier,
   "authored"
-> = later("setAsideSuggestedVersion");
+> = setAsideSuggestedVersionImpl;
 
 // ---- narrowing, and a newer copy ----
 
@@ -1301,7 +1316,7 @@ export const versionStanding: (
   ctx: CallContext,
   question: Id<string>,
   version: string,
-) => Outcome<VersionStanding, QuestionUnknown | VersionUnknown> = later("versionStanding");
+) => Outcome<VersionStanding, QuestionUnknown | VersionUnknown> = versionStandingImpl;
 
 /** Takes the handle, the open transaction of the package that acts, in the meaning scope, or `null` where the act is
  *  in another, the context of a member's own act, a question, one of its versions the member wrote, and whether
@@ -1329,7 +1344,7 @@ export const acceptOwnVersion: (
   | NotASession
   | CapabilityMissing,
   OffendingItems
-> = later("acceptOwnVersion");
+> = acceptOwnVersionImpl;
 
 // ---- questions another package opens ----
 

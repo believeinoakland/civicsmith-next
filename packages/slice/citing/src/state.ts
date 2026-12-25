@@ -21,8 +21,10 @@
 //   may the question be written so, and what follows       `writeHeld`
 //   which legs were withdrawn and are not back             `withdrawnFrom` here
 //   who asserts a set of reasons that lost a leg           `regrounded` here
+//   what a name names: a version, or an account suggested  `versionNamed` of `versions.ts`
+//   may the call see an account suggested; who sees it     `suggestedSeen`, `isFewerSee` of `suggested.ts`
 import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
-import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
+import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import {
@@ -52,9 +54,10 @@ import {
   type WriteRefused,
   writeHeld,
 } from "@civicsmith/slice-question-keeping";
+import type { PositionMalformed } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
-import { PAIRED, TO_INTERPRET } from "./tables.ts";
+import { KEPT, PAIRED, TO_INTERPRET } from "./tables.ts";
 import { accept, must, refuse, refuseOver } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
@@ -78,6 +81,20 @@ export class State {
   rows(statement: Statement): readonly Row[] {
     return must(read(this.given.store, statement), "a statement");
   }
+  kept(name: string): string | null {
+    const [row] = this.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${name}`);
+    return row === undefined ? null : String(row.value);
+  }
+  /** The secret positions are sealed under, drawn where none is held: at the first page, and in a copy put back. */
+  secret(): string {
+    const held = this.kept("secret");
+    if (held !== null) return held;
+    const bytes = new Uint8Array(32);
+    this.given.randomness.fill(bytes);
+    const made = sha256(bytes);
+    this.transact(null, (tx) => accept(keep(tx, "secret", made)));
+    return made;
+  }
   /** Runs the work as one transaction, attributed to the caller; a refusal it returns undoes it. */
   transact<R extends Outcome<unknown, string, object>>(ctx: CallContext | null, work: (tx: Transaction) => R): R {
     return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ctx?.caller ?? ITSELF }, work) as R;
@@ -86,11 +103,42 @@ export class State {
 
 /** Runs a statement in a transaction. */
 export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => must(run(tx, statement), "a statement");
+export const keep = (tx: Transaction, name: string, value: string | number): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${String(value)}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
+  );
 
 /** Why a call may not make a member's act: ops admit the class, and the package judges the session and the capability. */
 export function actRefused(state: State, ctx: CallContext): NotASession | CapabilityMissing | null {
   if (ctx.class !== "interface" || ctx.session === null || ctx.away) return "not_a_session";
   return state.given.contribute(ctx) ? null : "capability_missing";
+}
+
+/** Whether the call may read a project's own thinking, which is its sight and never its standing. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export const seesProject = (ctx: CallContext, project: string): boolean =>
+  ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
+
+// ---- positions of a page ----
+
+/** An opaque position: the order of the last thing answered, sealed, so that it tells no count of what was passed over. */
+const crossed = (secret: string, mark: string, n: number): number =>
+  Number(BigInt(n) ^ BigInt(`0x${sha256(`${secret}\n${mark}`).slice(0, 12)}`));
+export function positionAt(state: State, list: string, n: number): string {
+  const mark = sha256(`${state.secret()}\n${list}\n${n}`).slice(0, 16);
+  return `${mark}${crossed(state.secret(), mark, n).toString(16).padStart(12, "0")}`;
+}
+export function orderAfter(
+  state: State,
+  list: string,
+  position: string | null,
+  start: number,
+): Outcome<number, PositionMalformed> {
+  if (position === null) return accept(start);
+  if (!/^[0-9a-f]{28}$/.test(position)) return refuse("position_malformed");
+  const n = crossed(state.secret(), position.slice(0, 16), Number.parseInt(position.slice(16), 16));
+  return positionAt(state, list, n) === position ? accept(n) : refuse("position_malformed");
 }
 
 // ---- legs of a basis ----
@@ -239,12 +287,13 @@ export function writeIn<O extends On, M, K extends string, P extends string = ne
   return accept({ before: before.value, after: written.value, more });
 }
 
-/** Whether a question is in an earlier form, which no act writes. `writeHeld` alone tells it, so it is asked by a writing
- *  that changes nothing and is undone, once an act was refused for something else: the member could mend that and would
- *  still be refused. */
+/** Whether a question that a call sees is in an earlier form, which no act writes. `writeHeld` alone tells it, so it is
+ *  asked by a writing that changes nothing and is undone, once an act was refused for something else: the member could
+ *  mend that and would still be refused. It asks in nobody's name, since the assistant writes no question. */
 // canon:5w4jtp — A legacy `focus` document's states
-function isEarlier(state: State, ctx: CallContext, question: string): boolean {
-  const probed = state.transact(ctx, (tx): Refusal<string> => {
+export function isEarlier(state: State, question: string): boolean {
+  const ctx = state.given.whole();
+  const probed = state.transact(null, (tx): Refusal<string> => {
     const held = heldQuestion(state.given.held, ctx, question);
     if (!held.ok) return held;
     const act = { did: "handed_back", said: {}, acknowledged: [] } as const;
@@ -279,7 +328,7 @@ export async function course<O extends On, J, M, K1 extends string, K2 extends s
         writeIn(state, tx, ctx, on, (now) => act.write(tx, now, judged.value), act.passes ?? {}),
       )
     : judged;
-  if (!wrote.ok) return isEarlier(state, ctx, on.question) ? refuse("question_earlier") : wrote;
+  if (!wrote.ok) return isEarlier(state, on.question) ? refuse("question_earlier") : wrote;
   if (act.cites === true) await arm(state.given.scheduler);
   return wrote;
 }

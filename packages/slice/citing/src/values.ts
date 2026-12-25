@@ -24,6 +24,7 @@ export function must<T>(
 export type Check = (value: unknown) => boolean;
 /** Text that can be held and read back as sent: half of a surrogate pair has no UTF-8 form. */
 export const text: Check = (value) => typeof value === "string" && !/\p{Cs}/u.test(value);
+export const number: Check = (value) => typeof value === "number";
 export const flag: Check = (value) => typeof value === "boolean";
 export const oneOf =
   (...words: readonly string[]): Check =>
@@ -43,13 +44,15 @@ export const either =
     checks.some((check) => check(value));
 const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-/** An object that holds exactly the fields named. */
+type Fields = Readonly<Record<string, Check>>;
+/** An object that holds exactly the fields named, less any of those that may be left out. */
 export const fields =
-  (named: Readonly<Record<string, Check>>): Check =>
+  (named: Fields, mayBeLeftOut: Fields = {}): Check =>
   (value) =>
     isObject(value) &&
-    Object.keys(value).every((key) => Object.hasOwn(named, key)) &&
-    Object.entries(named).every(([key, check]) => Object.hasOwn(value, key) && check(value[key]));
+    Object.keys(value).every((key) => Object.hasOwn(named, key) || Object.hasOwn(mayBeLeftOut, key)) &&
+    Object.entries(named).every(([key, check]) => Object.hasOwn(value, key) && check(value[key])) &&
+    Object.entries(mayBeLeftOut).every(([key, check]) => !Object.hasOwn(value, key) || check(value[key]));
 /** Any value that JSON has, its texts such as can be held: whoever reads it judges its form. */
 export const json: Check = (value) =>
   value === null ||
@@ -63,6 +66,6 @@ export const draftMark: Check = (value) => parseDraftMark(value).ok;
 
 /** A parser of arguments that hold exactly the fields named. It checks what each is; the act judges what it holds. */
 export const parser =
-  <A>(named: Readonly<Record<string, Check>>) =>
+  <A>(named: Fields, mayBeLeftOut: Fields = {}) =>
   (input: unknown): Outcome<A, "arguments_malformed"> =>
-    fields(named)(input) ? accept(input as A) : refuse("arguments_malformed");
+    fields(named, mayBeLeftOut)(input) ? accept(input as A) : refuse("arguments_malformed");

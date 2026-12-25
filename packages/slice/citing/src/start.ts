@@ -1,13 +1,18 @@
 // Starting: what is registered with other packages, every op provided, and the handle made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
+import { registerSuggestedVersions } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
+import { hideVersionRun, moveVersionRun, writeVersionRun } from "./accounts.ts";
 import * as D from "./declare.ts";
 import { groupRun } from "./grounds.ts";
 import { clearRun } from "./hunches.ts";
 import { changeRun, citeRun, restoreRun, withdrawRun } from "./legs.ts";
 import { State } from "./state.ts";
+import { suggestedReader } from "./suggested.ts";
+import { acceptForTeamRun, acceptRun, askRun, openRun, setAsideRun, suggestRun } from "./suggestions.ts";
 import { accept, refuse } from "./values.ts";
+import { compareRun, versionRun, versionsRun } from "./versions.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
@@ -15,7 +20,9 @@ export const startCiting: typeof C.startCiting = (start) => {
   const state = new State(start);
   const held: object = state;
   /** What is registered with others, each under the name of the package it is registered with. */
-  const registrations: readonly (readonly [string, () => Registered])[] = [];
+  const registrations: readonly (readonly [string, () => Registered])[] = [
+    ["slice/question-reading", () => registerSuggestedVersions(start.reading, suggestedReader(state))],
+  ];
   for (const [name, register] of registrations) {
     const done = register();
     if (!done.ok) return refuse("registration_refused", { package: name, packageCode: done.code });
@@ -44,6 +51,18 @@ export const startCiting: typeof C.startCiting = (start) => {
     provide(D.changeLeg, PARSE.changeLeg, changeRun),
     provide(D.clearHunch, PARSE.clearHunch, clearRun),
     provide(D.groupLegs, PARSE.groupLegs, groupRun),
+    provide(D.versionsOf, PARSE.versionsOf, versionsRun),
+    provide(D.readVersion, PARSE.readVersion, versionRun),
+    provide(D.compareVersionsOf, PARSE.compareVersionsOf, compareRun),
+    provide(D.writeVersion, PARSE.writeVersion, writeVersionRun),
+    provide(D.moveVersion, PARSE.moveVersion, moveVersionRun),
+    provide(D.hideVersion, PARSE.hideVersion, hideVersionRun),
+    provide(D.suggestVersion, PARSE.suggestVersion, suggestRun),
+    provide(D.askForVersions, PARSE.askForVersions, askRun),
+    provide(D.openSuggestedVersions, PARSE.openSuggestedVersions, openRun),
+    provide(D.acceptSuggestedVersion, PARSE.acceptSuggestedVersion, acceptRun),
+    provide(D.acceptSuggestedForTeam, PARSE.acceptSuggestedForTeam, acceptForTeamRun),
+    provide(D.setAsideSuggestedVersion, PARSE.setAsideSuggestedVersion, setAsideRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.Citing);

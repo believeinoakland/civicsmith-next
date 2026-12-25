@@ -23,14 +23,15 @@ const table = (
     `the table ${name}`,
   );
 
-/** The accounts the assistant suggested, until a member takes one up, and those set aside: the run, the project it was
- *  over, and the account whole as JSON, its legs in the form `slice/question-keeping` holds one in. A row goes as the
- *  account is taken up, since the question then holds it. */
+/** The accounts the assistant suggested, until a member takes one up, and those set aside: the request it answers; the
+ *  run, and the project that was over; `held_to` is 1 where that project alone sees it; who sent it, and whether that was
+ *  the assistant; `sent`, what was proposed; and `account`, as JSON, what was made of it, its legs in the form
+ *  `slice/question-keeping` holds one in. A row goes as the account is taken up, since the question then holds it. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const SUGGESTED = table(
   "suggested",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, question TEXT NOT NULL, run TEXT, over_project TEXT, at TEXT NOT NULL, account TEXT NOT NULL, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, question TEXT NOT NULL, request TEXT, run TEXT, over_project TEXT, held_to INTEGER NOT NULL, by_actor TEXT NOT NULL, machine INTEGER NOT NULL, at TEXT NOT NULL, sent TEXT NOT NULL, account TEXT NOT NULL, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_question ON ${t} (question, n)`,
   ],
   { key: ["proposal"] },

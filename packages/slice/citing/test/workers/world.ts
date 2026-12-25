@@ -31,6 +31,8 @@ import {
   type OffendingItems,
   type Op,
   type ResolvedCaller,
+  type RunId,
+  type RunSubject,
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
@@ -83,7 +85,7 @@ import {
 import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
 import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
 import { CONTENT_PACKAGE, OBSERVATION, passageReader, startContent } from "@civicsmith/slice-content";
-import { INQUIRY_PACKAGE, startInquiry } from "@civicsmith/slice-inquiry";
+import { INQUIRY_ITEMS, INQUIRY_PACKAGE, startInquiry } from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import { PUBLICATION_PACKAGE } from "@civicsmith/slice-publication";
 import {
@@ -136,7 +138,7 @@ import { startCaptureFamily } from "@civicsmith/world-capture";
 import { startNormsFamily } from "@civicsmith/world-norms";
 import { startPublishedFamily } from "@civicsmith/world-published";
 import { startSourcesFamily } from "@civicsmith/world-sources";
-import { CITING_PACKAGE, startCiting } from "../../contract.ts";
+import { CITING_PACKAGE, startCiting, VERSION_WORK } from "../../contract.ts";
 
 const actor = (name: string) => value(parseActor(name));
 const at = (ms: number) => new Date(ms).toISOString() as Instant;
@@ -166,15 +168,27 @@ const session = (name: string): ResolvedCaller => ({
   actsFor: actor(name),
   session: `s-${name}` as SessionId,
 });
+const assistant = (context: RunSubject): ResolvedCaller => ({
+  caller: actor("ai-1"),
+  class: "assistant",
+  actsFor: actor("ann"),
+  session: null,
+  run: { id: "RUN-1" as RunId, context },
+});
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: session("ann"),
   bo: session("bo"),
   cy: session("cy"),
   /** Ann by something other than a session she signed in to. */
   unsigned: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null },
+  "ai in mine": assistant({ kind: "project", item: MINE }),
+  "ai in tips": assistant({ kind: "project", item: TIPS }),
+  ai: assistant({ kind: "record" }),
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
-export type Who = "ann" | "bo" | "cy" | "unsigned";
+/** Who calls; the last three are the assistant acting for ann: in a run over her own project, in one over the other, and
+ *  in one over the record alone. */
+export type Who = "ann" | "bo" | "cy" | "unsigned" | "ai in mine" | "ai in tips" | "ai";
 
 const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
   kind: k,
@@ -806,7 +820,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       ...holds(INQUIRY_PACKAGE),
       held,
       writing,
-      items: value(bindItemPackage(catalog, INQUIRY_PACKAGE.name, [])),
+      items: value(bindItemPackage(catalog, INQUIRY_PACKAGE.name, [...INQUIRY_ITEMS])),
       norms,
       contribute,
       position,
@@ -849,7 +863,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const citing = value(
     startCiting({
       ...own,
-      work: workOf(CITING_PACKAGE, []),
+      work: workOf(CITING_PACKAGE, [VERSION_WORK]),
       items: value(bindItemPackage(catalog, CITING_PACKAGE.name, [])),
       held,
       writing,
@@ -980,6 +994,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
 
   return {
     here,
+    requests,
+    own: { name: CITING_PACKAGE.name, store: own.store },
     clock,
     held,
     reading,

@@ -1,7 +1,5 @@
 // Sets of reasons: which legs a member says are enough by themselves.
-import { frontMatterCarries, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Ground, readQuestionBasis, writeQuestionBasis } from "@civicsmith/slice-basis";
 import {
   type HeldBasis,
   type HeldLeg,
@@ -12,24 +10,11 @@ import {
 import { basisRead, type GroundAsked } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
+import { labelRefused } from "./forms.ts";
 import { course, named, type State, seenIn } from "./state.ts";
 import { accept, refuse, refuseOver } from "./values.ts";
 
 type Set = HeldBasis["grounds"][number];
-
-/** The label that `slice/basis` refuses among those asked, or `null`: it is the one judge of a basis' form. */
-function labelRefused(question: QuestionId, labels: readonly string[], at: Instant): string | null {
-  const broken = labels.find((label) => !frontMatterCarries(label));
-  if (broken !== undefined) return broken;
-  const grounds = labels.map((label): Ground => ({ label, assertedBy: "citing", at, statement: null }));
-  const read = readQuestionBasis(
-    question,
-    writeQuestionBasis({ live: { legs: [], grounds }, versions: [] }) as Parameters<typeof readQuestionBasis>[1],
-    "being_written",
-  );
-  const fault = read.ok ? undefined : read.faults.find(({ code }) => code === "ground_label_refused");
-  return fault === undefined ? null : (fault.at.ground ?? "");
-}
 
 /** Takes legs, the sets they stand in now and those a member asks for, and answers the legs in the sets asked for, and
  *  the sets, or why such a grouping can't stand. A set that is as it was, its legs and its words, keeps who asserted it
@@ -45,7 +30,7 @@ export function grouped(
 ) {
   const at = state.instant();
   const labels = asked.map((one) => one.label);
-  const label = labelRefused(question, labels, at);
+  const label = labelRefused(question, labels);
   if (label !== null) return refuseOver("ground_label_refused", "ground", label);
   const seen = seenIn(state, ctx, stood.legs);
   const setOf = new Map<string, string>();

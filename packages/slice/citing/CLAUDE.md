@@ -44,6 +44,8 @@ Rules a change must keep:
 
 - `src/states.ts` has each thing that goes through states once, as data; the head of `src/state.ts` says where each fact is answered.
 - `course` of `src/state.ts` is the one course of every act: it reads and judges, and may wait; then in the transaction it reads again, judges again and writes once. `writeIn` is its part within the transaction, for an act that joins another package's. An act gives its judging, its writing, and the codes by which `writeHeld`'s refusals reach its member; a refusal it gives no code to is a defect and throws.
+- `src/forms.ts` asks `slice/basis` whether a label, a name or a grouping would stand, and puts a version in the form its digest is made of. `versionMade` of `src/accounts.ts` alone makes a version, and `judgeCarried` with `placeCarried` judge legs cited before, before the transaction and in it.
+- An account the assistant suggested is a row of `SUGGESTED` until a member takes it up; `src/suggested.ts` says who sees one, and `versionNamed` of `src/versions.ts` what a name names: a version, or a suggestion by its proposal's id.
 - `carry` of `src/carry.ts` alone makes a leg that an act writes. Grouping changes a leg's set and nothing else of it, so it doesn't pass there.
 - The passages to be interpreted and the pairings of newer copies are written in the commit that writes the question (`owe`, `rekeyed`).
 - `test/workers/world.ts` starts everything beneath by hand, since the shared starters of the family rest on this package.
