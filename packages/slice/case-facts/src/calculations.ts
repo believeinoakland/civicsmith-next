@@ -7,6 +7,7 @@ import {
   type Evaluation,
   type Figure,
   type Hashing,
+  type LeftOut,
   type MethodVersion,
   type Recipe,
   resultKey,
@@ -15,7 +16,7 @@ import {
   type TableInput,
   type Undetermined,
 } from "@civicsmith/found-calc";
-import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import type { Jurisdiction, Weekday } from "@civicsmith/found-civil-time";
 import {
   canonicalJson,
   type JsonValue,
@@ -30,6 +31,7 @@ import type {
   CalculationOutput,
   CalculationResults,
   CalculationStep,
+  FiscalYearRead,
   RecipeCalculation,
   WorkingCalendar,
 } from "../contract.ts";
@@ -47,7 +49,7 @@ const FIGURE = [
   ...["value", "low", "high", "sign", "precision", "lowPrecision", "highPrecision", "approximate"],
   ...["unit", "currency", "asRead"],
 ];
-const FIELD = ["name", "type", "composed", "unit", "currency", "locale", "zone"];
+const FIELD = ["name", "type", "composed", "unit", "currency", "locale", "zone", "role"];
 const only = <T extends object>(value: T, names: readonly string[]): T =>
   Object.fromEntries(
     names.flatMap((name) => {
@@ -135,17 +137,25 @@ function apartOf(setAside: readonly SetAside[]): CalculationStep["apart"] {
   return [...counts.values()];
 }
 
+/** The rows a grouping left out of the periods asked for, counted by why, in the order each is first met. */
+function leftOutOf(leftOut: readonly LeftOut[]): NonNullable<CalculationStep["leftOut"]> {
+  const counts = new Map<LeftOut["why"], number>();
+  for (const { why } of leftOut) counts.set(why, (counts.get(why) ?? 0) + 1);
+  return [...counts].map(([why, rows]) => ({ why, rows }));
+}
+
 // canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
 export function calculationResults({ result, undeterminedRows, trace }: Evaluation): CalculationResults {
   return {
     output: typeof result === "object" && "fields" in result ? { is: "table", ...stated(result) } : outputOf(result),
     undeterminedRows,
-    steps: trace.map(({ step, op, inputRows, output, setAside }) => ({
+    steps: trace.map(({ step, op, inputRows, output, setAside, leftOut }) => ({
       step,
       op,
       inputRows,
       output: typeof output === "object" && "rows" in output ? { is: "rows", rows: output.rows } : outputOf(output),
       apart: apartOf(setAside),
+      ...(leftOut === undefined ? {} : { leftOut: leftOutOf(leftOut) }),
     })),
   };
 }
@@ -164,9 +174,15 @@ export const calculationKey = (
     method,
   ) as Sha256Hex;
 
-/** A jurisdiction that knows nothing but which days are closed. A year it does not list is one the engine finds
- *  uncovered, once it is asked of a day that is not closed every week. */
-const counting = ({ weekend, years }: WorkingCalendar): Jurisdiction =>
+/** A jurisdiction that knows nothing but which days are closed, on which day a week begins and on which day each body's
+ *  fiscal year does. A year whose closed days it does not list is one the engine finds uncovered, once it is asked of a
+ *  day that is not closed every week. A body whose year could not be told is withheld by name, as profiles
+ *  that differ on it withhold it. */
+const knowing = (
+  calendar: WorkingCalendar | null,
+  weekBegins: Weekday | null,
+  fiscalYears: readonly FiscalYearRead[],
+): Jurisdiction =>
   ({
     view: {
       id: "case",
@@ -174,10 +190,21 @@ const counting = ({ weekend, years }: WorkingCalendar): Jurisdiction =>
       covers: [],
       test: false,
       profiles: [],
-      weekend: { days: weekend },
-      holidays: years.map(({ year, closed }) => ({ year, days: closed.map((date) => ({ date })) })),
+      ...(calendar === null
+        ? {}
+        : {
+            weekend: { days: calendar.weekend },
+            holidays: calendar.years.map(({ year, closed }) => ({ year, days: closed.map((date) => ({ date })) })),
+          }),
+      ...(weekBegins === null ? {} : { week_start: { day: weekBegins } }),
+      // By which of its two calendar years it is named is in no result, so a case doesn't state it.
+      fiscal_year: fiscalYears.flatMap(({ body, start }) =>
+        start === null ? [] : [{ body, start, named_by: "start" }],
+      ),
     },
-    conflicts: [],
+    conflicts: fiscalYears.flatMap(({ body, start }) =>
+      start === null ? [{ code: "fiscal_year", at: `fiscal_year[${body}]`, values: [] }] : [],
+    ),
   }) as unknown as Jurisdiction;
 
 /** The one form each identifier of a readings table stands for, or none for a table of another form. */
@@ -196,7 +223,7 @@ function normalsOf(readings: TableInput | Figure | null): ReadonlyMap<string, st
 
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 export function evaluationOptions(
-  { inputs, settings: { calendar, identifiers } }: RecipeCalculation,
+  { inputs, settings: { calendar, identifiers, weekBegins, fiscalYears } }: RecipeCalculation,
   readings: (sha256: Sha256Hex) => TableInput | Figure | null,
 ): EvaluateOptions {
   // Several spaces may be read from one table, which is read once.
@@ -209,7 +236,9 @@ export function evaluationOptions(
   const spaces = new Map(identifiers.map(({ space, sha256 }) => [space, read.get(sha256)]));
   return {
     peopleInputs: inputs.filter(({ people }) => people).map(({ name }) => name),
-    ...(calendar === null ? {} : { jurisdiction: counting(calendar) }),
+    ...(calendar === null && weekBegins === undefined && fiscalYears === undefined
+      ? {}
+      : { jurisdiction: knowing(calendar, weekBegins ?? null, fiscalYears ?? []) }),
     ...(calendar === null || calendar.office === null ? {} : { office: calendar.office }),
     ...(identifiers.length === 0
       ? {}

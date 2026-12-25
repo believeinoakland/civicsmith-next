@@ -651,11 +651,13 @@ export type CalculationCheck = {
  *  It cannot say that this is the latest edition, or that the case has not been withdrawn, or the edition deleted for
  *  cause from the team's own copy: the team's docket says. An edition since deleted is checked as it was before, by
  *  whoever holds its case file, and its key stays on the team's public page, so its deletion never makes it look
- *  forged. */
+ *  forged. A document may also have been destroyed alone, with the edition kept: a case file got from the team after
+ *  that lacks its file, which is then missing (`file_missing`), and the docket says so. */
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
 // canon:5ph26k — A case has no strength of its own
 // canon:renb8p — Recreating is not endorsing
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export type CaseCheck = {
   readonly checker: CheckerVersions;
   readonly team: TeamSlug;

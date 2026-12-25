@@ -218,8 +218,8 @@ test("a version of a method that is not held is refused as that, by where it is 
     ["method.checks", "civicsmith-checks/9", ({ method }) => Object.assign(method, { checks: "civicsmith-checks/9" })],
     [
       "calculations[2].method",
-      "bio-calc/2",
-      ({ calculations }) => Object.assign(calculations[2] as Facts, { method: "bio-calc/2" }),
+      "bio-calc/9",
+      ({ calculations }) => Object.assign(calculations[2] as Facts, { method: "bio-calc/9" }),
     ],
   ] as [string, string, (facts: Doc) => void][]) {
     const refused = { ok: false, code: "case_method_unknown", at, version };
@@ -437,7 +437,7 @@ test("what a first edition states of a change is on its page, and one that state
   }
 });
 
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 test("an edition whose predecessor was deleted says that it was published and deleted, and where that is said, and is read back", () => {
   const before = { edition: 1, document: digest("edition one"), deletedBy: DELETED };
   const doc = caseOf({ edition: 2, previous: before });
@@ -459,8 +459,8 @@ test("an edition whose predecessor was deleted says that it was published and de
       malformedAt((facts: Facts) => Object.assign(facts["previous"] as Facts, over), doc),
       `previous.${Object.keys(over)[0]}`,
     );
-  // It is an entry of this case's own docket, on one of the two grounds there are.
-  for (const over of [{ case: "CASE-2025-0007-pier" }, { ground: "regret" }, { on: "2026-09" }])
+  // It is an entry of this case's own docket, on the one ground there is.
+  for (const over of [{ case: "CASE-2025-0007-pier" }, { ground: "unlawful_to_hold" }, { on: "2026-09" }])
     assert.equal(
       malformedAt((facts: { previous: { deletedBy: Facts } }) => Object.assign(facts.previous.deletedBy, over), doc),
       `previous.deletedBy.${Object.keys(over)[0]}`,

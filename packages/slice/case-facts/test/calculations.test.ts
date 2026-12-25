@@ -240,6 +240,71 @@ test("a span that ends on the weekend of a year whose closed days could not be t
   );
 });
 
+// canon:fp4kz9 — What the case file holds
+// canon:jfn9af — A result is keyed by recipe, inputs and method version together
+test("rows combined over weeks and fiscal years by the later method are made again from the days the case states, with those left out counted", () => {
+  const paid: TableInput = {
+    fields: [
+      { name: "day", type: "date", role: "period" },
+      { name: "amount", type: "number" },
+    ],
+    rows: [
+      { day: "2024-06-30", amount: "1" },
+      { day: "2024-07-01", amount: "2" },
+      { day: "2024-06/2024-08", amount: "4" },
+    ],
+  };
+  const over = { op: "group", from: "paid", by: [], measure: { op: "sum", field: "amount" } } as const;
+  const combined: Recipe = {
+    method: "bio-calc/2",
+    inputs: [{ name: "paid", kind: "table" }],
+    steps: [
+      { as: "weeks", ...over, over: { unit: "week" } },
+      { as: "years", ...over, over: { unit: "fiscal_year", body: "*" } },
+    ],
+    output: "years",
+  };
+  const jurisdiction = {
+    view: {
+      ...PROFILE.view,
+      week_start: { day: "sun", basis: "x" },
+      fiscal_year: [{ body: "*", start: "07-01", named_by: "end", basis: "x" }],
+    },
+    conflicts: [],
+  } as unknown as Jurisdiction;
+  const file = writeCalculationInput(paid);
+  const one = calculation({
+    recipe: combined,
+    method: "bio-calc/2",
+    inputs: [input({ name: "paid", sha256: digest(file) })],
+    settings: {
+      calendar: null,
+      identifiers: [],
+      weekBegins: "sun",
+      fiscalYears: [{ body: "*", start: "07-01" }],
+    },
+    results: resultsOf(combined, { paid }, { jurisdiction }),
+  });
+  const { stated, made } = again(one, [file]);
+  assert.deepEqual(made, stated);
+  assert.ok(stated.output.is === "table");
+  assert.deepEqual(
+    stated.output.rows.map(([years, sum]) => [years, (sum as { value: string }).value]),
+    [
+      ["2023-07-01/2024-06-30", "1"],
+      ["2024-07-01/2025-06-30", "2"],
+    ],
+  );
+  assert.deepEqual(
+    stated.steps.map(({ output, apart, leftOut }) => [output, apart, leftOut]),
+    [
+      [{ is: "rows", rows: 1 }, [], [{ why: "period_coarser", rows: 1 }]],
+      [{ is: "rows", rows: 2 }, [], [{ why: "period_crosses_edge", rows: 1 }]],
+    ],
+  );
+  assert.notEqual(calculationKey(combined, one.inputs, "bio-calc/1"), one.resultKey);
+});
+
 const PARCELS = recipe({
   inputs: [
     { name: "leases", kind: "table" },

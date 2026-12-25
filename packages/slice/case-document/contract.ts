@@ -8,7 +8,7 @@
 // What a finding rests on is stated in the types of `slice/case-facts`. The checks named here are
 // `slice/case-judging`'s, with `checkSentences`.
 
-import type { Recipe, TableField, UndeterminedCode } from "@civicsmith/found-calc";
+import type { LeftOutCode, Recipe, TableField, UndeterminedCode } from "@civicsmith/found-calc";
 import type { DateTime, Weekday } from "@civicsmith/found-civil-time";
 import type { EnvelopeItem, Extent } from "@civicsmith/found-passages";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
@@ -548,14 +548,14 @@ export type OpenedThinking =
 
 /** The edition before this one, as it was published: its number, the digest of its signed text, when it was
  *  prepared, its title, and each of its findings, by question, with its claim, its role and its strength. What a
- *  court order now withholds of these is said to be withheld by it, and not stated again. One since deleted for cause is
+ *  court order now withholds of these is said to be withheld by it, and not stated again. One since deleted whole is
  *  told by its number, its digest and `deletedBy`: the entry of this case's own docket that deleted it, by its number and
- *  the day it is dated, and on which of the two grounds; and by nothing it said. The words of the entry's reason are the
+ *  the day it is dated, and on what ground, the one there is; and by nothing it said. The words of the entry's reason are the
  *  docket's alone, where a court order can still withhold them. It is what a statement of what changed is checked
  *  against. */
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export type PreviousEdition = { readonly edition: number; readonly document: Sha256Hex } & (
   | {
       readonly preparedAt: CaseMoment;
@@ -571,7 +571,7 @@ export type PreviousEdition = { readonly edition: number; readonly document: Sha
       readonly deletedBy: {
         readonly entry: number;
         readonly on: string;
-        readonly ground: "court_order" | "unlawful_to_hold";
+        readonly ground: "court_order";
       };
     }
 );
@@ -963,6 +963,7 @@ export type FixedLabel =
   | "due"
   | "edition_before"
   | "edition_deleted"
+  | "every_body"
   | "excluded"
   | "exclusions"
   | "facts"
@@ -975,6 +976,8 @@ export type FixedLabel =
   | "fingerprint"
   | "fingerprint_sealed"
   | "fingerprint_sealed_alone"
+  | "fiscal_year"
+  | "fiscal_year_untold"
   | "further_findings"
   | "grade"
   | "grade_against_bar"
@@ -1088,6 +1091,7 @@ export type FixedLabel =
   | "step"
   | "step_apart"
   | "step_apart_side"
+  | "step_left_out"
   | "step_over"
   | "step_rows"
   | "table_row"
@@ -1098,6 +1102,8 @@ export type FixedLabel =
   | "unrecorded"
   | "version_name"
   | "versions"
+  | "week_begins"
+  | "week_untold"
   | "when"
   | "when_in_zone"
   | "undetermined_rows"
@@ -1139,6 +1145,7 @@ export type FixedWordKey =
   | "second_check.none"
   | `comparison.${Extract<CalculationOutput, { is: "comparison" }>["stands"]}`
   | `uncounted.${UndeterminedCode}`
+  | `left_out_of_period.${LeftOutCode}`
   | `weekday.${Weekday}`
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
   | "register.row"
@@ -1292,7 +1299,7 @@ export type FixedWordKey =
   | "timestamp.none_shown"
   // canon:bas156 — Published case
   | "day.by_utc"
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   | `deleted.${Extract<PreviousEdition, { readonly deletedBy: unknown }>["deletedBy"]["ground"]}`
   // canon:gwrwm8 — "No falsifier stated" is a first-class value that names who accepted the absence and when
   | "falsifier.none_stated"

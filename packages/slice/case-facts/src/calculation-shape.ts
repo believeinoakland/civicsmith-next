@@ -6,8 +6,9 @@ import {
   type Figure,
   fieldTypes,
   figureReading,
+  type LeftOutCode,
   type MethodVersion,
-  methodVersion,
+  methodVersions,
   type Recipe,
   type Step,
   type TableField,
@@ -25,6 +26,7 @@ import type {
   CalculationStep,
   CalculationTerms,
   CaseCalculation,
+  FiscalYearRead,
   IdentifierReadings,
   MoneyFactsGiven,
   RecipeCalculation,
@@ -50,6 +52,7 @@ import {
   none,
   object,
   oneOf,
+  orAbsent,
   orNull,
   type Shape,
   tagged,
@@ -90,6 +93,7 @@ export const figure: Shape<Figure> = (value, at) =>
     : at;
 
 const COMPOSED: readonly unknown[] = [undefined, "combined_measure", "other"];
+const ROLES: readonly unknown[] = [undefined, "period"];
 const FIELD = {
   name: "string",
   type: "string",
@@ -98,6 +102,7 @@ const FIELD = {
   currency: "string",
   locale: "string",
   zone: "string",
+  role: "string",
 } as const;
 const field: Shape<TableField> = (value, at) =>
   isRow(value) &&
@@ -105,20 +110,26 @@ const field: Shape<TableField> = (value, at) =>
   typeof value["name"] === "string" &&
   fieldTypes.includes(value["type"] as FieldType) &&
   COMPOSED.includes(value["composed"]) &&
+  ROLES.includes(value["role"]) &&
   !Object.values(value).includes("")
     ? null
     : at;
 
 type Table = { readonly fields: readonly TableField[]; readonly rows: readonly (readonly JsonValue[])[] };
 const tableForm = { fields: list(field), rows: list(list(anyJson)) };
-/** A table whose fields are each named once and whose every row has a cell for each. */
+/** A table whose fields are each named once, one of them at most holding the rows' periods, and whose every row has a
+ *  cell for each. */
 const even =
   <T extends Table>(shape: Shape<T>): Shape<T> =>
   (value, at) => {
     const bad = shape(value, at);
     if (bad !== null) return bad;
     const { fields, rows } = value as T;
-    if (new Set(fields.map(({ name }) => name)).size !== fields.length) return `${at === "" ? "" : `${at}.`}fields`;
+    if (
+      new Set(fields.map(({ name }) => name)).size !== fields.length ||
+      fields.filter(({ role }) => role === "period").length > 1
+    )
+      return `${at === "" ? "" : `${at}.`}fields`;
     const uneven = rows.findIndex((row) => row.length !== fields.length);
     return uneven === -1 ? null : `${at === "" ? "" : `${at}.`}rows[${uneven}]`;
   };
@@ -159,6 +170,7 @@ const output: Shape<CalculationOutput> = tagged<CalculationOutput, "is">("is", {
   ...outputs,
   table: even(object<Extract<CalculationOutput, { is: "table" }>>({ is: word("table"), ...tableForm })),
 });
+const leftOut = oneOf<LeftOutCode>({ period_crosses_edge: true, period_coarser: true });
 const step: Shape<CalculationStep> = object<CalculationStep>({
   step: text,
   op: oneOf<Step["op"]>({
@@ -187,6 +199,7 @@ const step: Shape<CalculationStep> = object<CalculationStep>({
       rows: count,
     }),
   ),
+  leftOut: orAbsent(list(object<NonNullable<CalculationStep["leftOut"]>[number]>({ why: leftOut, rows: count }))),
 });
 const results: Shape<CalculationResults> = object({ output, undeterminedRows: count, steps: list(step) });
 
@@ -233,9 +246,13 @@ const year: Shape<WorkingCalendar["years"][number]> = (value, at) => {
   const other = closed.findIndex((day) => Number(day.slice(0, 4)) !== of);
   return other === -1 ? null : `${at}.closed[${other}]`;
 };
+/** Any year does, but one without a February 29, on which no year begins. */
+const yearDay = matching<string>((written) => /^\d\d-\d\d$/.test(written) && isCalendarDate(`2001-${written}`));
 const settings: Shape<CalculationSettings> = object<CalculationSettings>({
   calendar: orNull(object<WorkingCalendar>({ office: orNull(office), weekend: list(weekday), years: list(year) })),
   identifiers: list(object<IdentifierReadings>({ space: text, version: text, sha256: orNull(digest) })),
+  weekBegins: orAbsent(orNull(weekday)),
+  fiscalYears: orAbsent(list(object<FiscalYearRead>({ body: text, start: orNull(yearDay) }))),
 });
 
 const kind = oneOf<CalculationKind>({
@@ -259,6 +276,7 @@ const kind = oneOf<CalculationKind>({
   waiver_share: true,
 });
 
+const method: Shape<MethodVersion> = (value, at) => (methodVersions.includes(value as MethodVersion) ? null : at);
 const recipe: Shape<Recipe> = (value, at) => (checkRecipe(value).ok ? null : at);
 const calculationFields = {
   calculation: id("CALC"),
@@ -272,7 +290,7 @@ const calculationFields = {
   period: dateTime,
   kind: orNull(kind),
   inputs: list(input),
-  method: oneOf<MethodVersion>({ [methodVersion]: true } as Record<MethodVersion, true>),
+  method,
   recomputed: oneOf<CaseCalculation["recomputed"]>({ agrees: true, differs: true, unbound: true }),
   disclosed: orNull(text),
 };
