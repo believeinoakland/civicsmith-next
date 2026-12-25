@@ -114,11 +114,15 @@ export interface ReadPicture {
 }
 
 /** Where a range of pages stands: its first page, how many are asked for, and the end of a range that failed, inside
- *  which the asking goes by halves. */
+ *  which the asking goes by halves; whether the PDF worker was needed for that range and ended on it, so that it is asked
+ *  for each page of it with characters nobody decoded; and whether the range's notes were given with the document's
+ *  facts. */
 export interface RangeAt {
   readonly from: number;
   readonly count: number;
   readonly failing: number | null;
+  readonly needed: boolean;
+  readonly noted: boolean;
 }
 
 /** Where the reading stands: the step it is at, once nothing waits to be stored. */

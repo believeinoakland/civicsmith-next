@@ -176,10 +176,10 @@ export type AcquisitionStart = {
  *  set on an engine's confidence: what it read above the legibility limit is kept, shown and labeled. A step whose
  *  failure may pass is tried at most `STEP_TRIES` times within an hour, each wait longer than the last, and is then
  *  stated; a program the platform ended counts as a try. A model asked for a transcription is not asked again after
- *  such an end (`transcribePages`). A worker that does not answer is waited for once, not page by page. A PDF worker
- *  that the platform ended on a range of pages, and that still says its version, does answer: the ladder asks for the
- *  range by halves (`answerStep` of `found/reading`), so that a page which ends it alone is settled as that and costs no
- *  other its text. What a finished reading still owes is read only when a member asks.
+ *  such an end (`transcribePages`). A worker that does not answer is waited for once, not page by page. One that
+ *  the platform ended on what it was asked, and that still says its version, does answer, and only of such a one is the
+ *  ladder told `ended` (`StepFailed` of `found/reading`), never by an HTTP status alone: it asks the PDF worker for the
+ *  range by halves, so that a page which ends a worker alone is settled as that and costs no other its text. What a finished reading still owes is read only when a member asks.
  *
  *  A worker's answer that the file is not the bytes captured is put, with its instant, to `judgeBytes` of
  *  `intake/file-safety`, which alone judges and keeps it. Where they are the captured ones, the worker erred, and the

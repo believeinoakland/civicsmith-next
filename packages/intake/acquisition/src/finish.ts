@@ -168,24 +168,25 @@ export function writeContent(
   lookAtContent(state, tx, ctx, reading.document, content.held, cutAt);
 }
 
-/** Why a whole reading made again has less of the document than the one held, the file not given for all of it or the
- *  PDF worker having failed: a page with less text than it had, or the rest of a document that was read to its end.
- *  `null` where it has no less. */
+/** Why a whole reading made again has less of the document than the one held: a page with less text than it had, whose
+ *  reader or worker failed, was ended, refused it or was not given the file; or the rest of a document that was read to
+ *  its end. `null` where it has no less. */
 function gaveLess(
   state: AcquisitionState,
   held: ReadingRow,
   now: ReadingRow,
   { cut }: FinishedReading,
-): "file-unavailable" | "pdf-worker-failed" | null {
+): "file-unavailable" | "pdf-worker-failed" | "reader-ended" | null {
   if (cut?.why === "reader-failed" && cut.code === "source-unreadable" && held.left?.rest !== true)
     return "file-unavailable";
   const pages = state.rows(
     sql`SELECT n.record AS now, h.record AS held FROM ${PAGE} n JOIN ${PAGE} h ON h.page = n.page AND h.reading = ${held.reading} WHERE n.reading = ${now.reading}`,
   );
   for (const row of pages) {
-    const { unread, glyphs } = json<PageRecord>(row.now);
-    if ((unread === "file-unavailable" || unread === "pdf-worker-failed") && json<PageRecord>(row.held).glyphs > glyphs)
-      return unread;
+    const { unread, refusal, glyphs } = json<PageRecord>(row.now);
+    if (refusal === null || json<PageRecord>(row.held).glyphs <= glyphs) continue;
+    // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+    return unread === "file-unavailable" || unread === "reader-ended" ? unread : "pdf-worker-failed";
   }
   return null;
 }
