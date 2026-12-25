@@ -20,7 +20,7 @@ import type * as C from "../contract.ts";
 import { type ArrivalRow, arrivalRows, arrivalsAt, insertArrival, isOwnCopy } from "./arrivals.ts";
 import { comingAgain, putAbove } from "./below.ts";
 import { ARRIVAL_ID, WORDS_MAX } from "./declare.ts";
-import { gradeHeld, isReceivedLetter, letterKept, noteOf } from "./grade.ts";
+import { gradeHeld, isReceiptSeen, isReceivedLetter, letterKept, noteOf } from "./grade.ts";
 import { isPublic } from "./holding.ts";
 import { cameBy, fetchOf, howItCame, judgeObserved, namesCapturer, saidOf, servedOf, sourceOf } from "./observed.ts";
 import { followsOf, Ready } from "./ready.ts";
@@ -81,18 +81,13 @@ export function limitRefused(
 const behindOf = (ctx: CallContext, filing: C.DocumentFiling): Actor | null =>
   filing.member ?? (ctx.class === "interface" ? ctx.caller : null);
 
-/** How deep a document lies within archives, by the way it lies least deep: one that also came by itself lies in none,
- *  as `kernel/provenance` builds its chain. */
-function depthOf(state: State, document: string, within: ReadonlySet<string> = new Set()): number {
-  // An archive may hold itself, at any depth: that way lies deeper than any other.
-  if (within.has(document)) return Number.POSITIVE_INFINITY;
-  const inside = new Set([...within, document]);
-  const ways = arrivalRows(state, document).map(({ came, from }) =>
-    came !== "unpacked"
-      ? 0
-      : 1 + (from === null || documentRow(state, from) === null ? 0 : depthOf(state, from, inside)),
+/** How deep a document lies within archives, by the receipt whose chain is least deep of those the call may see, as
+ *  `kernel/provenance` chooses the one on which it builds; `null` where the call may see none. */
+function depthOf(state: State, ctx: CallContext, document: string): number | null {
+  const depths = arrivalRows(state, document).flatMap((one) =>
+    one.depth !== null && isReceiptSeen(state, ctx, one) ? [one.depth] : [],
   );
-  return Math.min(...ways);
+  return depths.length === 0 ? null : Math.min(...depths);
 }
 
 /** Whether what is said of the document it was cut or made from can be what happened: the bytes are that one's; and a
@@ -142,8 +137,12 @@ function filingRefused(state: State, ctx: CallContext, filing: C.DocumentFiling)
   const from = sourceOf(observed);
   if (from === null ? limitedTo === "as_source" : !seesDocument(state, ctx, from)) return "document_unknown";
   if (!isSourceTold(state, observed)) return "observation_malformed";
-  if (observed.route === "unpacked" && 1 + depthOf(state, observed.containerDocument) > CAPTURE_LIMITS.archiveDepth)
-    return "container_too_deep";
+  if (from !== null && (came === "unpacked" || came === "redacted")) {
+    // Its receipt rests on one of that document's own, and may tell nobody of one that is kept from them.
+    const depth = depthOf(state, ctx, from);
+    if (depth === null) return "document_unknown";
+    if (came === "unpacked" && depth + 1 > CAPTURE_LIMITS.archiveDepth) return "container_too_deep";
+  }
   if (!isPurposeKnown(state, ctx, filing.purpose)) return "purpose_unknown";
 
   if (limitedTo === "as_source") return null;
@@ -310,10 +309,11 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
     signed_in: flag(signedIn),
     from_document: from,
     from_copy: came === "unpacked" && from !== null ? Number(isOwnCopy(state, from)) : null,
+    depth: receipt === null ? null : came === "unpacked" && from !== null ? 1 + (depthOf(state, ctx, from) ?? 0) : 0,
     page_at: page?.at ?? null,
     letter: letter.letter,
     letter_by: letter.letterBy,
-    lowered: Number(letter.lowered),
+    kept: json(letter.kept),
     unprotected: Number(letter.unprotected),
     fetched: Number(fetched),
     public: Number(isPublicFiling(state, filing)),

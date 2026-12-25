@@ -132,6 +132,7 @@ export async function ownRun(
       transport: served.transport,
       weighing: { ...weighing, by: ctx.caller },
       limitedTo: "as_source",
+      place: served.place,
       heldOpenly: "answer",
     },
     (tx) =>

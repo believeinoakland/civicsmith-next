@@ -210,6 +210,19 @@ export const Cases = casesObject({
     const filed = value(pull(ann));
     assert.equal(filed.outcome, "captured");
     assert.equal(page(filed)?.outstanding, 1);
+    // It is read at the next firing. Nothing says where it was, so its picture is at no address.
+    await w.pass(1000);
+    const [whole] = w.whole(filed.document);
+    assert.deepEqual([whole?.outstanding, whole?.partsNotHeld], [0, [{ why: "unresolvable", count: 1 }]]);
+    const many = bytesOf(`<!doctype html><html><body>${'<img src="a.png">'.repeat(60_000)}</body></html>`);
+    value(await w.waiting.put(sha256(many), many));
+    const more = { ...pulled, capture: sha256(many), bytes: many.length, receipt: "KNOCK-2" };
+    const other = value(
+      w.inOne((tx) => admitPulled(w.gathering, tx, ann, more) as never) as ReturnType<typeof admitPulled>,
+    );
+    assert.deepEqual(w.whole(other.document)[0]?.outstanding, 1);
+    await w.pass(1000);
+    assert.deepEqual(w.whole(other.document)[0]?.partsNotHeld, [{ why: "too_many_references", count: 60_000 }]);
   },
 
   // canon:t036mr — An imported case is read-only, and its findings are confirmed on import

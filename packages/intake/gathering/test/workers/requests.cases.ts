@@ -280,10 +280,27 @@ export const Cases = casesObject({
     const other = { ...login, secret: "others" as never };
     assert.equal(await w.refused("ann", retryCaptureRequest, { request, signIn: other }), "not_remembered");
     assert.equal((await now(w, { request })).state, "needs_login");
+    w.pages.set(PICTURE, { type: "image/png", body: bytesOf("a seal"), stands: "browser-full" });
     const filed = await w.done("ann", retryCaptureRequest, { request, signIn: login });
-    // Its document is in, and its picture must be asked for signed in too.
-    assert.deepEqual([filed.state, filed.outstanding], ["needs_login", 1]);
+    // Its document is in, and its picture must be asked for signed in too, which nothing does by itself.
+    assert.deepEqual([filed.state, filed.outstanding, filed.browser], ["needs_login", 1, "browser_full"]);
     assert.ok(filed.document !== null);
+    w.pages.set(PICTURE, { type: "image/png", body: bytesOf("a seal") });
+    const asked = () => w.sent.filter(({ address }) => address === PICTURE).length;
+    const before = asked();
+    await w.pass(HOUR);
+    assert.equal(asked(), before);
+    const whole = await w.done("ann", retryCaptureRequest, { request, signIn: login });
+    assert.deepEqual([whole.state, whole.outstanding, whole.document], ["captured", 0, filed.document]);
+    assert.equal(w.whole(filed.document)[0]?.partsHeld, 1);
+    // A page that is captured signed in is answered whole, as its call brought its parts in too.
+    w.pages.set(PAGE, {
+      ...page,
+      body: bytesOf(`<!doctype html><p>${"They met again. ".repeat(40)}</p><img src="${PICTURE}">`),
+    });
+    const again = await w.done("ann", captureAddress, asking(PAGE, { signIn: login }));
+    assert.ok(again.outcome === "captured");
+    assert.deepEqual([again.page?.partsHeld, again.page?.outstanding], [1, 0]);
   },
 
   // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action

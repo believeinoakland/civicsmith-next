@@ -13,6 +13,7 @@ import {
 } from "@civicsmith/intake-capture";
 import {
   CAPTURED_FILES_PACKAGE,
+  capturedFilesRebuild,
   fileHold,
   namingOf,
   registerFileUse,
@@ -54,6 +55,7 @@ import {
   registerEveryProjectReader,
   registerProjectReader,
   registerTeamReader,
+  registerUseReader,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -205,7 +207,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
   const files = holds(CAPTURED_FILES_PACKAGE);
   const captured = value(openFiles(env.FILES, name, "captured"));
   const keeping = value(startCapturedFiles({ ...files, files: captured }));
+  /** Whether every file is released for use. */
+  const uses = { released: true };
   value(registerFileUse(keeping, () => ({ use: "released" })));
+  value(
+    registerUseReader(record, () =>
+      uses.released ? { use: "released" } : { use: "held", code: "awaiting_scan" as never },
+    ),
+  );
   const own = holds(PROVENANCE_PACKAGE);
   const provenance = value(startProvenance(own.store, own.record, own.ops, clock));
   /** What each address serves. */
@@ -239,6 +248,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
     const status = isSame ? 304 : isRest ? 206 : (page.status ?? 200);
     return { ok: true, status, headers: all.map(([name, value]) => ({ name, value })), body, at: when() };
   };
+  let openings = 0;
   /** The sites ann is remembered at, and those she was forgotten at. */
   const sites: string[] = [];
   const forgotten: string[] = [];
@@ -293,7 +303,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
         stands.browser !== null
           ? refusal(stands.browser)
           : secret === "theirs"
-            ? { ok: true, opening: "an-opening", until: new Date(now + 15 * 60_000).toISOString() }
+            ? { ok: true, opening: `opening-${(openings += 1)}`, until: new Date(now + 15 * 60_000).toISOString() }
             : { ok: false, code: "not-remembered" },
       close: async () => ({ ok: true }),
       forgetPlace: async ({ site }: { readonly site: string }) => {
@@ -444,6 +454,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
       return value(await openSourceSignIn(signIns, value(await admitCaller(ops, "ann")), asked)).opening;
     },
     active,
+    uses,
+    filesRebuild: capturedFilesRebuild(keeping),
     /** What a member is told: the code of each item's summary and detail, with what it is about. */
     items: async (who: Who) => {
       const { producers } = value(await readItems(itemReader(catalog), await as(who), 50, new Promise(() => {})));

@@ -37,21 +37,24 @@ A change keeps these:
 
 ## How it is built
 
-Its code is being written from its contract. Until an item is, the contract binds it to `later("<item>")` of `src/later.ts`, which throws when it is called.
-
 **The states of a request, a page, a part, an upload, an archive and an entry, and the one place that answers each fact, are the tables in the head of `src/state.ts`.** Change them first, then the code.
 
 - `tables.ts` has the tables of every part; `state.ts` the handle, transactions, numbers never given twice, work counted as begun, and who may act; `declare.ts` the declaration and the ops with their parsers.
-- `slot.ts` is what follows a filing: whoever files a file tells it of the file by `Told`. `pages.ts` reads a page for its parts, writes them, and alone says how whole a page is (`wholeness`); `archives.ts` says whether a file is an archive that is opened, hears whether its bytes are sound, and removes it.
+- `slot.ts` is what follows a filing: whoever files a file tells it of the file by `Told`. `pages.ts` reads a page for its parts, writes them, and alone says how whole a page is (`wholeness`); `reading.ts` reads the pages that were filed unread, and every page of a copy put back; `bringing.ts` brings in what is to come of a page, one call at a time; `parts.ts` tells of its parts and makes one a document; `archives.ts` says whether a file is an archive that is opened, hears whether its bytes are sound, and removes it.
 - `unpack.ts` opens the archives and cuts their files; `listing.ts` lists one, here or by the archive worker, and says what stopped it; `entries.ts` answers how one stands.
 - `requests.ts` has a request as a value, and `come`, which alone changes its state. `asking.ts` is its asker's acts; `working.ts` a call's claim on it, what an attempt's end is written as, and what the consumer does of requests; `attempt.ts` one attempt: the fetch, what a page proves to be, its rendering; `body.ts` a file taken in as it comes; `nothing.ts` why nothing came; `filed.ts` the filing; `looked.ts` the log of looks; `told.ts` who is told what of requests, and what an own request authorizes as an act.
 - `filing.ts` files one kept file in the transaction of what brought it (`fileKept`); every route here goes through it but a pull, whose transaction is the inbox's.
 - `arrivals.ts` turns what a member states into a filing; `uploads.ts` has an upload from its first part to its end; `brought.ts` what other packages bring.
+- `forgetting.ts` is what goes with a document removed and with an address cut back; `items.ts` what members are told; `readings.ts` what an export says of the rows, and the rebuild.
 - `readers.ts` answers fetch, provenance and the log of looks for an act of the kind `request`; `consumers.ts` has the two consumers, each a list of kinds of work that say themselves when they are due; `start.ts` registers it all.
 
 ## Rules for a change
 
 - A page's parts are settled once for every request that met it: nothing overwrites a row of `part` that has a `capture` or a `why`.
+- What came of a part is its row's alone. The plan says only what to ask for next, and is told what the row has settled already, so a plan older than the rows does no harm.
+- Whoever settles a part does it by `settleToCome` or in one call's `Round`, and `pageCame` follows, by which the requests that waited for it come to `captured`.
+- A part made of another page's copy, or served signed in, keeps the place and the arrival it came with (`ServedWith`): provenance and the forgetting of sign-ins rest on them.
+- An address that was cut back stands in no row: a part is then found by `cutNorm`, which states nothing.
 - A count of work begun is written in a transaction of its own before the work, and taken back as it ends.
 - After every wait an act judges again, inside its transaction, by the rows as they are.
 - An archive is opened only once `intake/captured-files` gave its file as sound: nothing in a TAR would show that a byte of it changed.

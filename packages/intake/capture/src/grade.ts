@@ -1,11 +1,11 @@
 // What a copy is worth: the letter of each arrival, and the strongest among them.
 import { attestationsOf } from "@civicsmith/intake-attestations";
-import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type ArrivalRow, arrivalRows } from "./arrivals.ts";
+import { type ArrivalRow, type Asked, arrivalRows, type Way } from "./arrivals.ts";
 import { FETCHED_CEILING, RECEIVED_CEILING } from "./declare.ts";
 import { documentRow, State, seesDocument } from "./state.ts";
 import { ARRIVAL } from "./tables.ts";
@@ -34,16 +34,26 @@ export const restsOf = (one: Pick<ArrivalRow, "came" | "route">): C.GradeBasis =
   one.came === "fetched" && one.route === "archive" ? "archived" : RESTS[one.came];
 
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-/** Whether an arrival is lowered as a paid result: a public fetch is never asked about, being public by what it is; and
- *  until somebody keeps such marks, whatever came signed in is. Nobody sent a file cut from an archive, or a page's part, so
- *  what it has of the other is asked of that one alone. */
-export function isPaid(state: State, one: ArrivalRow): boolean {
+/** What is to be asked of an arrival as a paid result: a public fetch is never asked about, being public by what it is.
+ *  Nobody sent a file cut from an archive, or a page's part, so what it has of the other is asked of that one alone. */
+function askedOf(one: ArrivalRow): Asked | null {
   const isHandedOver = one.came === "own_browser" || one.came === "given" || one.came === "pulled";
   const isAsked =
     isHandedOver || (one.signedIn === true && one.fetched && one.came !== "with_page" && one.came !== "unpacked");
-  if (!isAsked || one.by === null) return false;
-  if (state.paid === null) return one.signedIn === true;
-  return state.paid(one.document, { by: one.by, at: one.at }) !== false;
+  const { document, by, at, signedIn } = one;
+  return isAsked && by !== null ? { document, by, at, signedIn } : null;
+}
+/** Whether what is asked of an arrival lowers it: until somebody keeps such marks, whatever came signed in is lowered. A
+ *  purge takes the arrival and not its mark. Where none can be told of one so gone, it goes by whether it came signed
+ *  in, since how it came can be asked nowhere else. */
+function isMarked(state: State, { document, by, at, signedIn }: Asked): boolean {
+  if (state.paid === null) return signedIn === true;
+  return state.paid(document, { by, at }) ?? (signedIn !== false || documentRow(state, document) !== null);
+}
+/** Whether an arrival is lowered as a paid result. */
+export function isPaid(state: State, one: ArrivalRow): boolean {
+  const asked = askedOf(one);
+  return asked !== null && isMarked(state, asked);
 }
 
 const NONE: ReadonlySet<string> = new Set();
@@ -72,33 +82,88 @@ export function gradeOfArrival(
     const archive = bestOf(state, callAbove(state, ctx, source), source, within);
     return archive === null ? null : { ...archive, rests, archives: [source, ...archive.archives] };
   }
-  let own: Omit<Graded, "rests"> = {
-    letter: one.letter ?? (rests === "archived" ? "C" : FETCHED_CEILING),
-    by: one.letterBy,
-    lowered: one.lowered,
-    unprotected: one.unprotected,
-    archives: [],
-  };
   if (one.came === "with_page" && source !== null) {
-    const page = arrivalRows(state, source).find(({ at }) => at === one.pageAt);
-    if (page !== undefined) {
-      const whole = gradeOfArrival(state, callAbove(state, ctx, source), page, within);
-      if (whole === null) return null;
-      own = { ...whole, unprotected: whole.unprotected || one.unprotected, archives: [] };
-    }
+    const page = pageOf(state, source, one.pageAt);
+    const whole = gradeOfArrival(state, callAbove(state, ctx, source), page, within);
+    if (whole === null) return null;
+    const over =
+      whole.unprotected || one.unprotected ? ({ letter: "C", lowered: false, unprotected: true } as const) : {};
+    return { ...whole, ...over, rests, archives: [] };
   }
-  if (own.unprotected) return { ...own, rests, letter: "C", lowered: false };
-  if (own.letter !== "C" && isPaid(state, one)) return { ...own, rests, letter: "C", lowered: true };
-  return { ...own, rests };
+  const best = strongestOf(waysOfArrival(state, one).map((way) => settled(state, way)));
+  if (best === null) return null;
+  const { asked: _, ...own } = best;
+  return { ...own, rests, archives: [] };
+}
+function pageOf(state: State, document: string, at: string | null): ArrivalRow {
+  const page = arrivalRows(state, document).find((one) => one.at === at);
+  if (page === undefined) throw new TypeError("capture: a page's part names no arrival of its page");
+  return page;
+}
+
+// ---- the ways in on which a letter rests ----
+
+/** Which of two goes first: the stronger letter, then the one that was not lowered, then the one that the system
+ *  measured. */
+type Weighed = Pick<Graded, "letter" | "lowered" | "by">;
+const isFirst = (a: Weighed, b: Weighed): boolean => {
+  if (a.letter !== b.letter) return a.letter < b.letter;
+  if (a.lowered !== b.lowered) return b.lowered;
+  return a.by === null && b.by !== null;
+};
+const strongestOf = <T extends Weighed>(all: readonly T[]): T | null =>
+  all.reduce<T | null>((held, one) => (held === null || isFirst(one, held) ? one : held), null);
+
+const overOpen = (way: Way): Way => ({ ...way, letter: "C", lowered: false, unprotected: true, asked: null });
+// canon:eamk94 — A paid-service result is capped one rank below a public capture of the same page
+/** A way as the marks of now leave it, with nothing more to ask. */
+export function settled(state: State, way: Way): Way {
+  if (way.asked === null || !isMarked(state, way.asked)) return { ...way, asked: null };
+  return { ...way, letter: "C", lowered: true, asked: null };
+}
+/** Every way in on which an arrival's letter may rest, by whatever mark is made of one later. A way that leads back to
+ *  one of the documents of `within` is none. */
+export function waysOfArrival(state: State, one: ArrivalRow, within: ReadonlySet<string> = NONE): readonly Way[] {
+  if (one.came === "unpacked" || one.came === "with_page") {
+    if (one.from === null || documentRow(state, one.from) === null) return one.kept ?? [];
+    if (one.came === "unpacked") return waysOf(state, one.from, within);
+    const ways = waysOfArrival(state, pageOf(state, one.from, one.pageAt), within);
+    return one.unprotected ? ways.map(overOpen) : ways;
+  }
+  const letter = one.letter ?? (one.came === "cited" || restsOf(one) === "archived" ? "C" : FETCHED_CEILING);
+  const way: Way = { letter, by: one.letterBy, lowered: false, unprotected: false, asked: null };
+  if (one.unprotected) return [overOpen(way)];
+  return [letter === "C" ? way : { ...way, asked: askedOf(one) }];
+}
+/** The same of a document, by all its arrivals, but for those that no mark could bring to govern. */
+// canon:h8jsex — A capture with receipts by more than one route takes the strongest grade among them
+export function waysOf(state: State, document: string, within: ReadonlySet<string> = NONE): readonly Way[] {
+  if (within.has(document)) return [];
+  const inside = new Set([...within, document]);
+  const isOpen = Number(documentRow(state, document)?.part_unprotected) === 1;
+  const each = arrivalRows(state, document)
+    .filter(({ ownReceipt, came }) => ownReceipt || came === "cited")
+    .flatMap((one) => waysOfArrival(state, one, inside))
+    .map((way): Way => (isOpen ? { ...way, letter: "C", unprotected: true } : way));
+  // An archive that holds another at many places gives its files one way in, and not one for each place.
+  const all = [...new Map(each.map((way) => [canonicalJson(way as unknown as JsonValue), way])).values()];
+  const sure = strongestOf(all.filter(({ asked }) => asked === null));
+  if (sure === null) return all;
+  const at = all.indexOf(sure);
+  // Of two alike the first governs, so one that came before it is passed over only where it is weaker.
+  return all.filter(
+    (one, i) => i === at || (one.asked !== null && (i < at ? !isFirst(sure, one) : isFirst(one, sure))),
+  );
 }
 
 /** Whether a call may see the receipt of one arrival of a document it sees. It is `kernel/provenance`'s to say, which
  *  withholds only that of a file cut from an archive, or served with a page, whose material is kept from the caller; and
- *  it is asked of no other, nor once the archive is held no more. */
+ *  it is asked of no other. Once that one is gone it answers nobody from whom any project's material is kept, since what
+ *  that was limited to can't be told then. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export function isReceiptSeen(state: State, ctx: CallContext, one: ArrivalRow): boolean {
   if (one.from === null || (one.came !== "unpacked" && one.came !== "with_page")) return true;
-  if ((ctx.sight.keptAway ?? []).length === 0 || documentRow(state, one.from) === null) return true;
+  if ((ctx.sight.keptAway ?? []).length === 0) return true;
   const capture = String(documentRow(state, one.document)?.capture) as Sha256Hex;
   return receiptsOf(state.given.provenance, ctx, capture).some(
     ({ document, at }) => document === one.document && at === one.receiptAt,
@@ -148,20 +213,11 @@ function bestOf(state: State, ctx: CallContext | null, document: string, within:
   const all = arrivalRows(state, document).filter(({ ownReceipt, came }) => ownReceipt || came === "cited");
   const seen = ctx === null ? all : all.filter((one) => isReceiptSeen(state, ctx, one));
   const graded = (seen.length === 0 ? all : seen).flatMap((one) => gradeOfArrival(state, ctx, one, inside) ?? []);
-  const isFirst = (a: Graded, b: Graded): boolean => {
-    if (a.letter !== b.letter) return a.letter < b.letter;
-    if (a.lowered !== b.lowered) return b.lowered;
-    return a.by === null && b.by !== null;
-  };
-  const strongest = graded.reduce<Graded | null>(
-    (held, one) => (held === null || isFirst(one, held) ? one : held),
-    null,
-  );
-  if (strongest === null) return null;
-  const best: Graded =
-    seen.length > 0 ? strongest : { ...strongest, letter: "C", by: null, lowered: false, archives: [] };
-  if (Number(documentRow(state, document)?.part_unprotected) !== 1) return best;
-  return { ...best, letter: "C", lowered: best.letter === "C" && best.lowered, unprotected: true };
+  // Where a part of its page came unprotected every way in earns C, and of these the first governs, as `waysOf` has it.
+  const isOpen = Number(documentRow(state, document)?.part_unprotected) === 1;
+  const strongest = strongestOf(isOpen ? graded.map((one) => ({ ...one, letter: "C", unprotected: true })) : graded);
+  if (strongest === null || seen.length > 0) return strongest;
+  return { ...strongest, letter: "C", by: null, lowered: false, archives: [] };
 }
 
 type Shown = Pick<C.GradeNote, "coAttested" | "owed">;
@@ -200,12 +256,12 @@ export const gradeOf: typeof C.gradeOf = (capturing, ctx, document) => {
 export const isReceivedLetter = (letter: string | null): letter is C.ReceivedLetter =>
   letter === RECEIVED_CEILING || letter === "C";
 
-/** What an arrival's row is to keep of its letter: what was put on it, or, where another document gives it, how that
- *  one stands now. */
+/** What an arrival's row is to keep of its letter: what was put on it, or, where another document gives it, the ways in
+ *  on which that rests now. */
 export type LetterKept = {
   readonly letter: C.ReceivedLetter | null;
   readonly letterBy: Actor | null;
-  readonly lowered: boolean;
+  readonly kept: readonly Way[] | null;
   readonly unprotected: boolean;
 };
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
@@ -220,7 +276,7 @@ export function letterKept(
   pageAt: string | null,
   unprotected: boolean,
 ): LetterKept {
-  const none = { letter: null, letterBy: null, lowered: false, unprotected };
+  const none = { letter: null, letterBy: null, kept: null, unprotected };
   switch (came) {
     case "own_browser":
     case "given":
@@ -233,18 +289,14 @@ export function letterKept(
     case "register_part":
       // What is said of the one it was made from is told by the letter alone.
       return from === null ? none : { ...none, letter: gradeHeld(state, null, from).letter };
-    case "unpacked": {
-      if (from === null) return none;
-      const { letter, by: letterBy, lowered, unprotected: over } = gradeHeld(state, null, from);
-      return { letter, letterBy, lowered, unprotected: over };
-    }
+    case "unpacked":
+      return from === null ? none : { ...none, kept: waysOf(state, from) };
     case "with_page": {
-      const page = from === null ? undefined : arrivalRows(state, from).find(({ at }) => at === pageAt);
-      if (page === undefined) return none;
-      const graded = gradeOfArrival(state, null, page);
-      if (graded === null) return none;
-      const { letter, by: letterBy, lowered, unprotected: over } = graded;
-      return { letter, letterBy, lowered, unprotected: over || unprotected };
+      if (from === null) return none;
+      const page = pageOf(state, from, pageAt);
+      const over = unprotected || page.unprotected;
+      const ways = waysOfArrival(state, page);
+      return { ...none, kept: over ? ways.map(overOpen) : ways, unprotected: over };
     }
     default:
       return none;

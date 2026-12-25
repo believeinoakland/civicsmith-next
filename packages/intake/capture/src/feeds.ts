@@ -3,6 +3,7 @@ import { filesTaken } from "@civicsmith/intake-captured-files";
 import type { TableDeclaration, Transaction } from "@civicsmith/kernel-store";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { changing } from "./below.ts";
 import { CAPTURE_PAGE_MAX } from "./declare.ts";
 import { gradeHeld } from "./grade.ts";
 import { Hold, heldRow, nextOf, putChanged, putDue, runIn, State } from "./state.ts";
@@ -49,6 +50,7 @@ export const markChanged: typeof C.markChanged = (hold, open, document) => {
 export const markUnprotected: typeof C.markUnprotected = (hold, open, document) => {
   const [state, tx] = over(hold, open, document);
   const before = gradeHeld(state, null, document).letter;
+  const tell = changing(state, document);
   runIn(tx, sql`UPDATE ${DOCUMENT} SET part_unprotected = 1 WHERE document = ${document}`);
   const { letter } = gradeHeld(state, null, document);
   if (letter !== before)
@@ -56,6 +58,7 @@ export const markUnprotected: typeof C.markUnprotected = (hold, open, document) 
       tx,
       sql`INSERT INTO ${COURSE} (n, document, did, at, letter, because) VALUES (${nextOf(tx, COURSE)}, ${document}, 'graded', ${state.instant()}, ${letter}, 'part_unprotected')`,
     );
+  tell(tx);
 };
 
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own

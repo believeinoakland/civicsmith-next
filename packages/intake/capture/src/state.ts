@@ -15,8 +15,8 @@
 // | its holder            | whoever brought it in    | another by `passDocuments`, or as it is limited                | a row of `holding`            |
 // | its source            | not looked at            | one of four by `recordSourceStatus`, and from each to any      | over the one before           |
 // | a letter              | the first                | another, by a second sighting, its own or of an archive it was cut from (`below.ts`), or by `markUnprotected`; and by a mark of a paid result or its taking back | a row of `course` for the first two alone |
-// | what an arrival has   | read from that document  | kept as it last was, by `forgetCaptured` of that document (`below.ts`) | `letter`, `letter_by`, `lowered`, `unprotected`, `from_copy`, `public` of the arrival |
-// |  of `from_document`   |                          | the same by a purge of it, and is then as that document's last arrival left it, a mark of a paid result apart | the same, written at the filing and as an arrival of that document changes it |
+// | what an arrival has   | read from that document  | kept as it last was, by `forgetCaptured` of that document (`below.ts`) | `kept`, with the marks of then, `from_copy`, `public` of the arrival |
+// |  of `from_document`   |                          | the same by a purge of it, and is then as that document last stood, and lowered by a mark of a paid result whenever that was made | the same, written at the filing and as an arrival of that document, or `markUnprotected`, changes it (`changing` of `below.ts`) |
 // | an arrival's address  | none                     | nothing                                                        |                               |
 // |                       | whole                    | cut back by `cutArrivals`                                      | the row anew, `address_cut` 1, `said` empty |
 // |                       | cut back                 | cut back further by `cutArrivals`                              | the same                      |
@@ -43,6 +43,8 @@
 // - whether a file of its own is in use, where no call asks: the reader that `intake/captured-files` holds.
 // - which arrivals a call is told of: `kernel/provenance`, by whether it shows their receipt (`isReceiptSeen` of `grade.ts`);
 //   and which bettered letters: `isSightingTold`, by those.
+// - in how many archives a file lies: `depth` of its arrivals, as the chain of each receipt was built (`depthOf` of
+//   `filing.ts`), and never what holds the file now.
 // - what order a position shown to a member stands for: `placeRead`, one numbering for every list here.
 // - its weighing: the last row of `course` that has one. What it was captured for: `purpose`.
 // - how whole a page is: `intake/gathering`, through the slot after a filing.

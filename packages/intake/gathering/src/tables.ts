@@ -86,7 +86,7 @@ export const BEGUN = table(
   { ...NEVER, ...OF_DOCUMENT, key: ["document", "work"] },
 );
 
-/** The secret that positions are sealed under, and how far a feed was read. */
+/** The secret that positions are sealed under, and how far each feed was read. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], NEVER);
 
 // ---- what an export carries ----

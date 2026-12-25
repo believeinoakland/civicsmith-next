@@ -163,7 +163,10 @@ import { filesInArchive as filesInArchiveImpl } from "./src/entries.ts";
 import { cutGathered as cutGatheredImpl, forgetGathered as forgetGatheredImpl } from "./src/forgetting.ts";
 import { GATHERING_ITEMS as GATHERING_ITEMSImpl } from "./src/items.ts";
 import { pageParts as pagePartsImpl, wholenessOf as wholenessOfImpl } from "./src/parts.ts";
-import { GATHERING_READINGS as GATHERING_READINGSImpl, gatheringRebuild as gatheringRebuildImpl } from "./src/readings.ts";
+import {
+  GATHERING_READINGS as GATHERING_READINGSImpl,
+  gatheringRebuild as gatheringRebuildImpl,
+} from "./src/readings.ts";
 import {
   registerNamedRequests as registerNamedRequestsImpl,
   registerRunReader as registerRunReaderImpl,
@@ -1374,5 +1377,4 @@ export type RequestPausedCode = "asker_left";
  *  by itself once the request is paused no longer. */
 // canon:j59hcx — A capture's grade note is shown whole, once, when the capture completes
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export const GATHERING_ITEMS: readonly [ItemKind<CaptureEndedCode>, ItemKind<RequestPausedCode>] =
-  GATHERING_ITEMSImpl;
+export const GATHERING_ITEMS: readonly [ItemKind<CaptureEndedCode>, ItemKind<RequestPausedCode>] = GATHERING_ITEMSImpl;

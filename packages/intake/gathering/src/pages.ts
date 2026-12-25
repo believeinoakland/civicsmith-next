@@ -14,7 +14,7 @@ import {
 import { stackRegistry } from "@civicsmith/found-recognisers";
 import type { Completeness, PartNotHeld, Transport } from "@civicsmith/intake-capture";
 import { type FileKept, keptFiles, nameFile } from "@civicsmith/intake-captured-files";
-import { fenceOf, type RenderLoad } from "@civicsmith/intake-fetch";
+import { fenceOf, type RenderLoad, type SourcePlace } from "@civicsmith/intake-fetch";
 import { type Id, type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -25,13 +25,13 @@ import { accept, refuse } from "./values.ts";
 /** A part's file, kept. */
 export type PartFile = { readonly capture: Sha256Hex; readonly bytes: number; readonly mediaType: string | null };
 /** How a part was served: from which address, by which host or archive, and when; when the archive took it, `null` where
- *  none served it; whether signed in; and what was observed of its fetch, `null` for what the browser loaded. */
+ *  none served it; the place it was signed in at, `null` for not; and what was observed of its fetch, `null` for what the browser loaded. */
 export type ServedAs = {
   readonly retrievedFrom: string;
   readonly servedBy: string;
   readonly servedAt: Instant;
   readonly archivedAt: Instant | null;
-  readonly signedIn: boolean;
+  readonly place: SourcePlace | null;
   /** Whether anyone on the way could have changed it, its connection being unprotected. */
   readonly unprotected: boolean;
   readonly transport: Transport | null;
@@ -119,7 +119,9 @@ export async function readPage(
   const html = markup.value;
   const scan = scanPage(html);
   if (!scan.ok) return { page: "unreadable", why: scan.code, named: scan.code === "page_too_large" ? null : scan.size };
-  const begun = [base ?? NOWHERE, NOWHERE].map((at) => beginCapture({ html, base: at }, NO_REQUEST)).find((one) => one.ok);
+  const begun = [base ?? NOWHERE, NOWHERE]
+    .map((at) => beginCapture({ html, base: at }, NO_REQUEST))
+    .find((one) => one.ok);
   if (begun?.ok !== true) throw new TypeError("gathering: a page that was scanned could not be planned");
   const plan = JSON.stringify(planJson(begun.plan));
   const records = namedBy(state, begun.plan, html, file.capture);
@@ -341,7 +343,10 @@ export function giveUpParts(tx: Transaction, document: string): void {
 }
 /** Settles all that is still to come of a page as not held, for the reason given of each by its address. */
 export function settleToCome(tx: Transaction, document: string, why: (norm: string) => PartNotHeld): void {
-  const coming = runIn(tx, sql`SELECT n, norm FROM ${PART} WHERE document = ${document} AND capture IS NULL AND why IS NULL`);
+  const coming = runIn(
+    tx,
+    sql`SELECT n, norm FROM ${PART} WHERE document = ${document} AND capture IS NULL AND why IS NULL`,
+  );
   for (const { n, norm } of coming)
     runIn(tx, sql`UPDATE ${PART} SET why = ${why(String(norm))} WHERE document = ${document} AND n = ${Number(n)}`);
   if (coming.length > 0) keepPlan(tx, document, "");
