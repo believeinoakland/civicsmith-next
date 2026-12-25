@@ -724,11 +724,11 @@ export const contactFinder: (view: View) => ContactFinder = contactFinderImpl;
 
 // ---- public registers ----
 
-/** A limit that a law sets on what the rows of a public register are used for: its key in the profiles; the law, cited;
- *  the words that tell it to a reader; and what a register under it is known by, whatever it is called: the hosts it is
- *  published at, in small letters, each standing for itself and for every host under it, as `fec.gov` does for
- *  `www.fec.gov`; or the headings that its columns have together. One of the two lists may be empty, which tells of no
- *  register. */
+/** A limit that a law sets on what the rows of a public register are used for: its key, by which a profile states it;
+ *  the law, cited; the words that tell it to a reader; and what a register under it is known by, whatever it is called:
+ *  the hosts it is published at, in small letters, each standing for itself and for every host under it, as `fec.gov`
+ *  does for `www.fec.gov`; or the headings that its columns have together. One of the two lists may be empty, which
+ *  tells of no register. */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type RegisterUseLimit = {
   readonly limit: string;
@@ -753,7 +753,10 @@ export type RegisterFileWord = {
 
 /**
  * What a view says of public registers: the limits on their use, and the words their files are named with, each in the
- * view's order and empty where its profiles say none, so a team whose profiles don't state a limit is told none.
+ * view's order. One limit is told of every view, before the others, whatever its profiles say and where they say nothing
+ * or a malformed thing: the federal law's on the use of campaign finance reports, `federal_campaign_finance`. A profile
+ * that states it by that key adds to it, as below, and never takes its place. Any other limit, and every word, is told
+ * only where a profile states it.
  *
  * A profile says it in `public_registers`, as `limits`, each `{limit, law, words, hosts, headings, basis}`, and
  * `words`, each `{word, is, basis}`; each entry of the view carries its bases. A limit names a host or a heading, or is

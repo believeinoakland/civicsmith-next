@@ -19,6 +19,8 @@ const town = (id: string, public_registers?: unknown): any => ({
   test: true,
   ...(public_registers === undefined ? {} : { public_registers }),
 });
+/** The limits of a view that its profiles state. */
+const stated = (view: any) => publicRegisters(view).limits.filter((one) => one.limit !== "federal_campaign_finance");
 const viewOf = (...profiles: any[]) => {
   const r = combine(profiles);
   assert.equal(r.ok, true, JSON.stringify(r.errors));
@@ -26,9 +28,8 @@ const viewOf = (...profiles: any[]) => {
 };
 
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
-test("the first profile states the federal limit on campaign finance reports by the Commission's host and headings, as read at its sources", () => {
-  const { view } = viewOf("oakland-alameda");
-  const { limits } = publicRegisters(view);
+test("the federal limit on campaign finance reports is known by the Commission's host and headings, and told once with a profile that states it too", () => {
+  const { limits } = publicRegisters(viewOf("oakland-alameda").view);
   assert.deepEqual(
     limits.map(({ words: _, ...told }) => told),
     [
@@ -40,19 +41,34 @@ test("the first profile states the federal limit on campaign finance reports by 
       },
     ],
   );
-  const { basis } = view.public_registers.limits[0];
-  for (const source of ["uscode.house.gov/us/usc/t52/s30111", "title11-vol1-sec104-15.xml", "fecgov/openFEC/"])
-    assert.ok(basis.includes(source), source);
-  // It holds beside a place that states none.
-  assert.deepEqual(publicRegisters(viewOf("test-port-ellery", "oakland-alameda").view).limits, limits);
+  const [federal] = limits;
+  assert.ok(federal);
+  const alike = { ...federal, basis: "TEST" };
+  const other = { ...alike, law: `Another; ${federal.law}`, words: "Nor for asking.", hosts: ["copies.example"] };
+  const { view } = viewOf(town("one", { limits: [limit, other] }), town("two", { limits: [alike] }));
+  const { basis: _, ...told } = limit;
+  assert.deepEqual(publicRegisters(view).limits, [
+    {
+      ...federal,
+      law: `${federal.law}; Another`,
+      words: `${federal.words} Nor for asking.`,
+      hosts: ["fec.gov", "copies.example"],
+    },
+    told,
+  ]);
 });
 
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
-test("a place under another law, and profiles that say nothing of registers, state no limit", () => {
-  assert.deepEqual(publicRegisters(viewOf("test-port-ellery").view).limits, []);
-  assert.deepEqual(publicRegisters(viewOf(town("silent")).view), { limits: [], words: [] });
+test("a place under another law, and profiles that say nothing of registers, are told the federal limit and no other", () => {
+  const { limits } = publicRegisters(viewOf("oakland-alameda").view);
+  assert.deepEqual(
+    limits.map((one) => one.limit),
+    ["federal_campaign_finance"],
+  );
+  assert.deepEqual(publicRegisters(viewOf("test-port-ellery").view).limits, limits);
+  assert.deepEqual(publicRegisters(viewOf(town("silent")).view), { limits, words: [] });
   for (const v of [null, {}, { public_registers: "x" }, { public_registers: { limits: [null, {}], words: "x" } }])
-    assert.deepEqual(publicRegisters(v as any), { limits: [], words: [] });
+    assert.deepEqual(publicRegisters(v as any), { limits, words: [] });
 });
 
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
@@ -74,7 +90,8 @@ test("a limit and a word that profiles give alike stand once with every basis, a
   const { view, conflicts } = viewOf(one, same);
   assert.deepEqual(conflicts, []);
   const { basis: _, ...told } = limit;
-  assert.deepEqual(publicRegisters(view), { limits: [told], words: [{ word: "interim", is: "preliminary" }] });
+  assert.deepEqual(stated(view), [told]);
+  assert.deepEqual(publicRegisters(view).words, [{ word: "interim", is: "preliminary" }]);
   assert.deepEqual(view.public_registers.limits[0].bases, [
     { profile: "one", basis: "TEST" },
     { profile: "two", basis: "2026-12-01 a source" },
@@ -82,7 +99,8 @@ test("a limit and a word that profiles give alike stand once with every basis, a
 
   const other = town("two", { words: [{ ...word, is: "plain" }] });
   const apart = viewOf(one, other);
-  assert.deepEqual(publicRegisters(apart.view), { limits: [told], words: [] });
+  assert.deepEqual(stated(apart.view), [told]);
+  assert.deepEqual(publicRegisters(apart.view).words, []);
   assert.deepEqual(
     apart.conflicts.map((c: any) => [c.code, c.at, c.values.map((v: any) => v.profile)]),
     [["public_registers", "public_registers.words[interim]", ["one", "two"]]],
@@ -96,7 +114,7 @@ test("a limit that profiles state differently is told as each states it, and nev
   const beside = (other: object) => {
     const r = viewOf(town("one", { limits: [limit] }), town("two", { limits: [{ ...limit, ...other }] }));
     assert.deepEqual(r.conflicts, []);
-    return publicRegisters(r.view).limits;
+    return stated(r.view);
   };
   assert.deepEqual(beside({ headings: ["filing", "Donor"] }).length, 1);
   assert.deepEqual(beside({ hosts: ["copies.example", "filings.example"], headings: [] }), [
