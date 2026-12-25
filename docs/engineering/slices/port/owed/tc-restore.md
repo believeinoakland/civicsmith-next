@@ -6,7 +6,7 @@ Harvest map §6 items 525, 528, 529, 532 and 556 (`j3d8gp`, `v0y95w`, `m99y27`),
 
 - `slice/restore`, of [`tc-contracts.md`](tc-contracts.md), "Owes", claude/tc-restore: a complete copy is read, checked whole and written, its parts kept closed.
 - `slice/restore`, of [`tc-export.md`](tc-export.md): the refusal of a complete copy as `kind_unread` and the interim finding are gone, and `signature_unjudged` is said where `isSignedFor` answers `null`.
-- `slice/restore`, of [`tc-told.md`](tc-told.md) and [`w5-source-parts.md`](w5-source-parts.md): `keepPartPage` for each page checked, before `copyPutBack`.
+- `slice/restore`, of `tc-told.md` (in git) and [`w5-source-parts.md`](w5-source-parts.md): `keepPartPage` for each page checked, before `copyPutBack`.
 - `slice/restore`, of `OWED.md`: "Both kinds of copy"; of [`p16-copy-kinds.md`](p16-copy-kinds.md): that a complete copy's tables are in its closed parts, by a code of its own (`kept_closed`).
 - `edge/words`, of [`tc-contracts.md`](tc-contracts.md): the words of `kept_closed`, for `slice/restore` and for the program; the acts `check_source_page` and `write_source_page`; and `source_page_altered` as a refusal.
 - `app/plane`: its door answers `check_source_page` and `write_source_page` while a copy is written, as every other call of this package.

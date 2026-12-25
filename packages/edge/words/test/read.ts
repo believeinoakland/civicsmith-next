@@ -275,6 +275,7 @@ export const READ_AS: Readonly<
     "case-drafts": ["Composed"],
   },
   "substrate/contracts": {
+    "money-sums": ["MoneyLeftOut", "MoneyWaitsOn"],
     refusal: ["PositionMalformed"],
   },
   "substrate/datasets": {

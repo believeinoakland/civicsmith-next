@@ -22,25 +22,26 @@ export type StateRead = { readonly fact: MoneyFact; readonly state: FigureState 
 
 /** One figure as the call sees it: its standing states, in id order; none where its only fact is withdrawn. What is read
  *  off them is worked out once, since a detector asks it of every figure held, again and again. What one state leaves
- *  open, another may state, one that is answered apart (`silent`) too, and no two of them differ in it. */
+ *  open, another may state, one that is answered apart (`apart`) too, and no two of them differ in it. */
 export class Stated {
   readonly states: readonly StateRead[];
   readonly ids: readonly MoneyFactId[];
-  readonly #silent: readonly StateRead[];
+  /** The figure's other states, where some are answered apart: not this one's to add, but a choice is among them too. */
+  readonly apart: readonly StateRead[];
   readonly #isSettled: (period: Placed) => boolean;
   #period: AccountingPeriod | null | undefined;
   #periodKey: string | null | undefined;
 
-  constructor(states: readonly StateRead[], isSettled: (period: Placed) => boolean, silent: readonly StateRead[] = []) {
+  constructor(states: readonly StateRead[], isSettled: (period: Placed) => boolean, apart: readonly StateRead[] = []) {
     this.states = states;
-    this.#silent = silent;
+    this.apart = apart;
     this.ids = states.map(({ fact }) => fact.id);
     this.#isSettled = isSettled;
   }
 
   /** The first of what the states say of something, where any says it. */
   #firstSaid<T>(said: (fact: MoneyFact) => T | null): T | null {
-    for (const { fact } of [...this.states, ...this.#silent]) {
+    for (const { fact } of [...this.states, ...this.apart]) {
       const value = said(fact);
       if (value !== null) return value;
     }
@@ -109,7 +110,7 @@ export class Stated {
   }
 }
 
-const byId = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+export const byId = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 export class Reading {
   readonly #state: SumsState;

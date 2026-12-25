@@ -4,10 +4,19 @@
 // below both this package and the norms, so a clause is never a norm), and its period. Every other fact about a
 // contract stays with its owner: parties are lines, the award and signing are events, amounts are money facts. Its
 // value and a debt instrument's debt-service schedule are reads over money facts, answered through the slot
-// `substrate/money` fills, and whether any party is recorded is read through the slot `substrate/organisations`
+// `substrate/money-sums` fills, and whether any party is recorded is read through the slot `substrate/organisations`
 // fills. Its records are team-wide, in the meaning scope.
 
-import type { Figure } from "@civicsmith/found-calc";
+import type {
+  Figure,
+  FigureResolution,
+  FigureStanding,
+  LeftOutCode,
+  PeriodOver,
+  StateChosen,
+  StateLeftOutCode,
+  StatesWaitCode,
+} from "@civicsmith/found-calc";
 import type { DateTime, Validity } from "@civicsmith/found-civil-time";
 import type { InstrumentKey, PortionPath } from "@civicsmith/found-passages";
 import type { DimensionHold, FindField, Grade, RelationshipKindName } from "@civicsmith/kernel-dimension";
@@ -16,6 +25,7 @@ import type {
   CallContext,
   DryRunMismatch,
   ForeignCode,
+  OffendingItems,
   Op,
   OpNameTaken,
   OpNotOwned,
@@ -92,7 +102,7 @@ export const CONTRACTS_READINGS: OwnerReadings = CONTRACTS_READINGSImpl;
 export const CONTRACT_BUNDLE: BundleType = CONTRACT_BUNDLEImpl;
 
 /** Contracts' handle: given by the composition root to the packages that cite clauses (`substrate/obligations`) and
- *  through which `substrate/money` and `substrate/organisations` fill the slots below. */
+ *  through which `substrate/money-sums` and `substrate/organisations` fill the slots below. */
 export type Contracts = Branded<object, "Contracts">;
 
 /** A registration with a kernel package was refused; the detail names the package (`kernel`) and carries its code
@@ -536,22 +546,96 @@ export const registerPartyReader: (contracts: Contracts, reader: PartyReader) =>
 
 // ---- money read over a contract ----
 
-/** One side of what a contract's money facts sum to: the sum under the summation rule with the facts it was summed
- *  from, or the rule's refusal, answered as the refusal and never as a figure. Never stored. */
+/** What a member chose for the sums of one answer: which state counts wherever a figure is held in several, the latest
+ *  or that of a standing, or `null` where nothing was chosen; states chosen by themselves (`facts`), each for its own
+ *  figure, before that; and the resolution, `natural` until a member asks for a period or accepts one that was
+ *  suggested. It is answered with the result, kept nowhere, and no project or team sets one. */
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+// canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
+export type MoneyChosen = {
+  readonly states: Exclude<StateChosen, { readonly by: "state" }> | null;
+  readonly facts: readonly Id<string>[];
+  readonly resolution: FigureResolution;
+};
+
+/** What is chosen as an op is given it, unchecked: `MoneyChosen`, where `resolution` as `null` is the natural one, and
+ *  `body`, or `start` with `end` (`YYYY-MM-DD`), goes with a fiscal year or a period named by its two days. The money
+ *  reader judges it. An op takes `null` for nothing chosen. */
+// canon:nszpfm — A member says over which period and in which way figures are combined, and the system may only suggest one
+export type MoneyChosenAsked = {
+  readonly states: { readonly by: string; readonly standing?: string } | null;
+  readonly facts: readonly string[];
+  readonly resolution: {
+    readonly by: string;
+    readonly over?: {
+      readonly unit: string;
+      readonly body?: string;
+      readonly start?: string;
+      readonly end?: string;
+    };
+  } | null;
+};
+
+/** A money fact that a side doesn't add, and why, which is never that it is wrong: another state of its figure was
+ *  chosen (`earlier_state`, `other_standing`, `other_state`); another state of the same amount is counted
+ *  (`counted_once`); the amount that it adjusts doesn't count (`adjusted_left_out`); or its period goes past an edge of
+ *  the one asked for (`period_crosses_edge`), holds the whole of it and more (`period_coarser`), or lies outside it
+ *  (`period_outside`). */
+// canon:rwz6hm — A coarser figure is never turned into finer ones
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+export type MoneyLeftOut = {
+  readonly fact: Id<string>;
+  readonly why: StateLeftOutCode | LeftOutCode | "counted_once" | "adjusted_left_out" | "period_outside";
+};
+
+/** What a side waits for; more than one may stand in its way: that a member says whether the facts named are one payment
+ *  or two (`one_or_two_unsaid`); a choice among the states of one figure, or another choice, all of them shown with
+ *  what each says, in id order and none leading (`found/calc`'s `StatesWaitCode`); or that the period asked for can be
+ *  placed, since the jurisdiction doesn't say where it begins (`period_asked_unread`). */
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+// canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type MoneyWaitsOn =
+  | { readonly why: "one_or_two_unsaid"; readonly facts: readonly Id<string>[] }
+  | {
+      readonly why: StatesWaitCode;
+      readonly states: readonly {
+        readonly fact: Id<string>;
+        readonly figure: AsJson<Figure>;
+        readonly standing: FigureStanding;
+      }[];
+    }
+  | { readonly why: "period_asked_unread"; readonly over: PeriodOver };
+
+/** One side of what a contract's money facts sum to, for what was chosen: the sum under the summation rule with the facts
+ *  that count in it; or the rule's refusal, answered as the refusal and never as a figure, with every fact it was read
+ *  from and what it waits for, nothing where no choice or word of a member's would settle it. Either says which facts
+ *  are left out, and why. Never stored. */
 // canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
-export type MoneySide =
-  | { readonly sum: AsJson<Figure>; readonly facts: readonly Id<string>[] }
-  | { readonly refused: ForeignCode; readonly facts: readonly Id<string>[] };
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+export type MoneySide = { readonly facts: readonly Id<string>[]; readonly leftOut: readonly MoneyLeftOut[] } & (
+  | { readonly sum: AsJson<Figure> }
+  | { readonly refused: ForeignCode; readonly waitsOn: readonly MoneyWaitsOn[] }
+);
 
 /** What was committed on a contract (the encumbered actual facts concerning its award and its change orders) and
- *  what was paid on it (the paid actual facts concerning it and those a member counted toward it). */
+ *  what was paid on it (the paid actual facts concerning it and those a member counted toward it), with what was
+ *  chosen for both. */
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 // canon:ff7mcn — What was paid on a contract is the paid actual money facts concerning it, and those a member counted toward it
-export type ContractMoney = { readonly committed: MoneySide; readonly paid: MoneySide };
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+export type ContractMoney = {
+  readonly chosen: MoneyChosen;
+  readonly committed: MoneySide;
+  readonly paid: MoneySide;
+};
 
 /** One row of a debt instrument's debt-service schedule: the date due, the principal and the interest due then (each
  *  a side summed under the summation rule, answered as the rule's refusal where it refuses, or `null` where no fact
- *  states it), and the money facts of kind debt it is read from. */
+ *  states it), and the money facts of kind debt it is read from. Where the states of one figure are due on different
+ *  dates, each of those rows waits until a choice tells the date; the figure is then due on that one alone. Where the
+ *  state chosen is among the undated since its event is put off or canceled, no other counts in its place, and a row of
+ *  another names that one as left out. */
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 // canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
 export type DebtServiceRow = {
@@ -561,13 +645,16 @@ export type DebtServiceRow = {
   readonly facts: readonly Id<string>[];
 };
 
-/** A debt instrument's debt-service schedule: its rows in date order, and, apart from them, each money fact of kind debt
- *  the call may see that no known date places in one, with why: it concerns no dated event the call may see
- *  (`no_dated_event`), or the event that dates it is put off and its new day not known (`event_put_off`), or
- *  canceled (`event_canceled`; `substrate/time`'s `dateGiven`). Its amount is still owed, and is in no row's sum. */
+/** A debt instrument's debt-service schedule, with what was chosen for its sums: its rows in date order, and, apart from
+ *  them, each money fact of kind debt the call may see that no known date places in one, with why: it concerns no dated
+ *  event the call may see (`no_dated_event`), or the event that dates it is put off and its new day not known
+ *  (`event_put_off`), or canceled (`event_canceled`; `substrate/time`'s `dateGiven`). Its amount is still owed, and is
+ *  in no row's sum. */
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export type DebtService = {
+  readonly chosen: MoneyChosen;
   readonly rows: readonly DebtServiceRow[];
   readonly undated: readonly {
     readonly fact: Id<string>;
@@ -575,19 +662,29 @@ export type DebtService = {
   }[];
 };
 
-/** The read of money facts over a contract, which `substrate/money` offers: committed and paid; and, for a debt
- *  instrument, its debt-service schedule. Each reads with the call's sight, and refuses with money's
- *  own codes. */
+/** The read of money facts over a contract, which `substrate/money-sums` offers: committed and paid; and, for a debt
+ *  instrument, its debt-service schedule. Each takes what was chosen for the answer, unchecked, or `null` for nothing;
+ *  reads with the call's sight; and refuses with its owner's own codes, a choice it can't read among them, and with
+ *  what these tell, each code told naming whose it is. */
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export type ContractMoneyReader = {
-  readonly money: (ctx: CallContext, contract: EntityId) => Outcome<ContractMoney, ForeignCode>;
-  readonly debtService: (ctx: CallContext, contract: EntityId) => Outcome<DebtService, ForeignCode>;
+  readonly money: (
+    ctx: CallContext,
+    contract: EntityId,
+    chosen: MoneyChosenAsked | null,
+  ) => Outcome<ContractMoney, ForeignCode, OffendingItems>;
+  readonly debtService: (
+    ctx: CallContext,
+    contract: EntityId,
+    chosen: MoneyChosenAsked | null,
+  ) => Outcome<DebtService, ForeignCode, OffendingItems>;
 };
 
 /** A money reader is already registered, or contracts has served its first call. */
 export type MoneyReaderClosed = "money_reader_closed";
 
-/** Takes the handle and the reader `substrate/money` offers, and registers it; there is one. Filled once at startup
- *  by the composition root, with money's reader; closed at the first call contracts serves. */
+/** Takes the handle and the reader `substrate/money-sums` offers, and registers it; there is one. Filled once at startup
+ *  by the composition root (`contractMoneyReader`); closed at the first call contracts serves. */
 export const registerMoneyReader: (
   contracts: Contracts,
   reader: ContractMoneyReader,
@@ -598,22 +695,26 @@ export type MoneyUnread = "money_unread";
 /** The contract is not a debt instrument. */
 export type NotADebtInstrument = "not_a_debt_instrument";
 
-/** Takes a contract, and answers its value: what was committed and what was paid, read over money facts through the
- *  registered reader at the moment asked, never stored on the record. */
+/** Takes a contract and what was chosen for the sums (`null` for nothing), and answers its value: what was committed and
+ *  what was paid, read over money facts through the registered reader at the moment asked, never stored on the record.
+ *  A choice that can't be read is refused with the reader's code. */
 // canon:1wwb06 — Each fact about a contract lives in its owner's home
 // canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export const contractValue: Op<
-  { readonly contract: string },
+  { readonly contract: string; readonly chosen: MoneyChosenAsked | null },
   ContractMoney,
   ArgumentsMalformed | NotAContract | RecordAbsent | MoneyUnread | ForeignCode,
   "look"
 > = contractValueImpl;
 
-/** Takes a debt instrument, and answers its debt-service schedule, read over money facts of kind debt through the
- *  registered reader; it is not held as a record of its own. */
+/** Takes a debt instrument and what was chosen for the sums (`null` for nothing), and answers its debt-service schedule,
+ *  read over money facts of kind debt through the registered reader; it is not held as a record of its own. A choice
+ *  that can't be read is refused with the reader's code. */
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export const debtService: Op<
-  { readonly contract: string },
+  { readonly contract: string; readonly chosen: MoneyChosenAsked | null },
   DebtService,
   ArgumentsMalformed | NotAContract | RecordAbsent | NotADebtInstrument | MoneyUnread | ForeignCode,
   "look"
