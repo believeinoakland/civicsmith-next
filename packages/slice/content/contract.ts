@@ -731,9 +731,10 @@ export type AttestationUnknown = "attestation_unknown";
 export type AttestationWithdrawn = "attestation_withdrawn";
 
 /** Takes an attestation of the caller's own and a reason, and withdraws it. It stays readable, marked, and raises
- *  nothing from then on; what rested on it reads lower at once. Admitted to a member's session, at the reasoned
- *  rung. */
+ *  nothing from then on; what rested on it reads lower at once. The reason can't be cut later, so one that begins with
+ *  a web address is refused (`words_malformed`). Admitted to a member's session, at the reasoned rung. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const withdrawAttestation: Op<
   { readonly attestation: string; readonly reason: string },
   AttestationShown,
@@ -1004,9 +1005,10 @@ export type OpenAlready = "open_already";
 export type WithdrawnAlready = "withdrawn_already";
 
 /** Takes an observation kept to a project and a reason, and opens it to the team, which nothing undoes. Its author
- *  alone may; once they have left the team, an owner of the project. Admitted to a member's session, at the reasoned
- *  rung. */
+ *  alone may; once they have left the team, an owner of the project. The reason can't be cut later, so one that begins
+ *  with a web address is refused (`words_malformed`). Admitted to a member's session, at the reasoned rung. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const openObservation: Op<
   { readonly observation: string; readonly reason: string },
   ObservationShown,
@@ -1018,10 +1020,12 @@ export const openObservation: Op<
  *  every answer that gives them or the piece says that it was withdrawn; it earns no letter from then on; and nothing
  *  cites it anew (`cite`). The same transaction sets off the record's `cascade` with the cause `source_status`, which
  *  flags what cites it already to be looked at again, in this scope and, through `cascadesSetOff`, in every other. One
- *  that was wrong is told again in a new one. Admitted to a member's session, at the reasoned rung. */
+ *  that was wrong is told again in a new one. The reason can't be cut later, so one that begins with a web address is
+ *  refused (`words_malformed`). Admitted to a member's session, at the reasoned rung. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:aef3q8 — What sets off a cascade
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const withdrawObservation: Op<
   { readonly observation: string; readonly reason: string },
   ObservationShown,
@@ -1045,16 +1049,17 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  its history in the record, and every piece made of it, leaving that it was done, on what ground, by whom and when.
  *  What cites it is flagged first, as a gated deletion flags it. The packages that `ContentStart.forgetters` names
  *  forget it in the same transaction, and a throw by any undoes it whole; the others are told by
- *  `observationsChangedAfter`. The reason is kept for good, so it never holds what was removed; past published editions
- *  stay. The litigation hold is asked as for a document (`intake/withholding`'s `expungeDocument`): under one, or where
- *  it cannot be asked, the confidential ground is refused and the other three proceed, recording it. Admitted to a
- *  session of a member who holds contribute and may see the observation, its author or not. Rung: terminal; it can
- *  never be undone. */
+ *  `observationsChangedAfter`. The reason is kept for good, so it never holds what was removed, nor begins with a web
+ *  address (`words_malformed`); past published editions stay. The litigation hold is asked as for a document
+ *  (`intake/withholding`'s `expungeDocument`): under one, or where it cannot be asked, the confidential ground is
+ *  refused and the other three proceed, recording it. Admitted to a session of a member who holds contribute and may
+ *  see the observation, its author or not. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:tnxf4b — The removal of cited material is never silent
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const expungeObservation: Op<
   { readonly observation: string; readonly ground: ExpungeGround; readonly reason: string },
   ObservationExpunged,

@@ -3083,6 +3083,10 @@ export const OWNERS_REFUSALS = {
       "The member who wrote this has left, so only an owner of its project can do this now.",
       "Ask one of the project's owners.",
     ],
+    words_malformed: [
+      "The text is empty, longer than fits here, or is a reason that begins with a web address.",
+      "Write something, shorten it, or say why before you give the address.",
+    ],
   },
   contradiction: {
     hunch_uncleared: [
@@ -3185,6 +3189,12 @@ export const OWNERS_REFUSALS = {
   people: {
     fact_unknown: ["There is no such fact about this person that you can see.", "Open the person's page."],
   },
+  policies: {
+    text_malformed: [
+      "The text is empty, longer than fits, has more lines than it may, or is a reason for opening a policy to the team that begins with a web address.",
+      "Write something, shorten it, or say why before you give the address. Nothing is ever cut off for you.",
+    ],
+  },
   "public-docket": {
     entry_unknown: [
       "The case's docket has no such entry, or it is of another kind.",
@@ -3270,6 +3280,7 @@ export const OWNERS_REFUSALS = {
   obligations: OwnRefusals<typeof Obligations>;
   organisations: OwnRefusals<typeof Organisations>;
   people: OwnRefusals<typeof People>;
+  policies: OwnRefusals<typeof Policies>;
   "public-docket": OwnRefusals<typeof PublicDocket>;
   registers: OwnRefusals<typeof Registers>;
   review: OwnRefusals<typeof Review>;
