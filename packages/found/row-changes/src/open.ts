@@ -7,7 +7,7 @@ import { Markup, type MarkupMeets } from "./markup.ts";
 import { PlainProbe } from "./plain.ts";
 import { TableProbe } from "./table.ts";
 import { headOf, isUtf8, newTally, OTHERWISE, slicesOf, type Tally } from "./text.ts";
-import type { Plan, Reading, Stand, Way } from "./walk.ts";
+import type { OfTables, Plan, Reading, Stand, TableTold, Way } from "./walk.ts";
 import { XmlProbe } from "./xml.ts";
 
 /** What a first reading came to: how the text is read; that it is of this form and holds no rows; or that it is not of
@@ -95,9 +95,9 @@ function tries(head: string, { first, type, element }: Beginning, key: string | 
         probe,
         came: () => {
           if (probe.isOver) return "no_rows";
-          const walk = probe.chosen();
-          if (walk === null) return isPage ? "no_rows" : "another_form";
-          return { form: "table", walk, stand: null };
+          const reading = probe.chosen();
+          if (reading === null) return isPage ? "no_rows" : "another_form";
+          return { form: "table", ...reading };
         },
       };
     };
@@ -116,15 +116,36 @@ function tries(head: string, { first, type, element }: Beginning, key: string | 
 const planned = (form: Plan["form"], reading: Reading | null): Tried =>
   reading === null ? "no_rows" : { form, ...reading };
 
-const stands = new WeakMap<RowsGiven["rows"], Stand>();
+const stands = new WeakMap<RowsGiven["rows"], Stand | OfTables>();
 
 /** Whether the rows of one version stand nowhere in the other: within what that one gives as its only row, which is then
  *  no row of theirs but what was around them; or in a list that it has too, but passed by for another, since it is empty
- *  there or the other has more. A key that both have is then no key in common. */
+ *  there or the other has more; or in a table of a page that can't be shown to be the one read of the other. A key that
+ *  both have is then no key in common. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function areApart(one: RowsGiven, other: RowsGiven): boolean {
   const [a, b] = [stands.get(one.rows), stands.get(other.rows)];
-  return a !== undefined && b !== undefined && (lacks(a, b.way) || lacks(b, a.way));
+  if (a === undefined || b === undefined) return false;
+  if ("tables" in a) return "tables" in b && !isOneTable(a, b);
+  return !("tables" in b) && (lacks(a, b.way) || lacks(b, a.way));
+}
+
+/** Whether the table read of one page is shown to be the one read of the other. Its headings show it where no other
+ *  table has them; among several that have them, the words before it, and then its place among as many. Where its
+ *  headings changed, its place among as many tables shows it, unless another table has the headings of either. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function isOneTable(a: OfTables, b: OfTables): boolean {
+  let [ofA, ofB] = [a.tables, b.tables];
+  for (const by of ["headings", "title"] as const) {
+    const [inA, inB] = [a.read[by], b.read[by]];
+    const have = (tables: readonly TableTold[], told: string) => tables.filter((one) => one[by] === told);
+    // Two tables with no words before them are told by neither.
+    if (inA === "" && inB === "") continue;
+    if (inA === inB) [ofA, ofB] = [have(ofA, inA), have(ofB, inB)];
+    else if ((inB !== "" && have(ofA, inB).length > 0) || (inA !== "" && have(ofB, inA).length > 0)) return false;
+    else if (by === "headings") break;
+  }
+  return ofA.length === ofB.length && ofA.indexOf(a.read) === ofB.indexOf(b.read);
 }
 
 function lacks({ way, isAlone, passesBy }: Stand, rows: Way): boolean {

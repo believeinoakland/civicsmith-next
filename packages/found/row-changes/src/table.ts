@@ -4,8 +4,9 @@
 import type { RowOver, SourceRow } from "../contract.ts";
 import { HEADER_WITHIN, ROW_CHARS_MAX } from "./limits.ts";
 import { attributesOf, Markup, type MarkupMeets } from "./markup.ts";
+import { numberOf } from "./numbers.ts";
 import { held, rowUnder } from "./values.ts";
-import { rowOver, type Walk } from "./walk.ts";
+import { type Reading, rowOver, type TableTold, type Walk } from "./walk.ts";
 
 type Cell = { readonly text: string | null; readonly isHeader: boolean };
 
@@ -187,13 +188,29 @@ abstract class Tables implements MarkupMeets {
   }
 }
 
-/** What the first reading finds of a table: its rows, and which of them names its columns. */
-type Found = { rows: number; keyed: number | null; headed: number | null };
+/** How many characters of the words before a table are looked at. */
+const TITLE_KEPT = 1000;
+/** Words in little room, the same for the same words in any reading. */
+const digestOf = (words: string): string => {
+  const { high, low } = numberOf(words, { high: 0, low: 0 });
+  return `${high}.${low}`;
+};
+
+/** What the first reading finds of a table: its rows; which of them names its columns, and what those names come to; and
+ *  the words before it. */
+type Found = { rows: number; keyed: number | null; headed: number | null; headings: string; title: string };
+
+/** Which row names a table's columns: the first that has the key, or else that is all of headings, or else the first. */
+const headerOf = ({ keyed, headed }: Found): number => keyed ?? headed ?? 0;
 
 /** The first reading. */
 export class TableProbe extends Tables {
   readonly #key: string | null;
   readonly #tables: Found[] = [];
+  /** The words being read, since something set them apart from those before; and the last such words since a table
+   *  began or ended. */
+  #words = "";
+  #title = "";
 
   constructor(key: string | null) {
     super();
@@ -201,8 +218,36 @@ export class TableProbe extends Tables {
   }
 
   #found(table: number): Found {
-    this.#tables[table] ??= { rows: 0, keyed: null, headed: null };
+    this.#tables[table] ??= { rows: 0, keyed: null, headed: null, headings: "", title: "" };
     return this.#tables[table];
+  }
+
+  override opened(name: string, written: string, at: number): void {
+    if (APART.has(name) || name === "caption") this.#endWords();
+    if (name === "table") {
+      this.#found(this.met).title = this.#title;
+      this.#title = "";
+    }
+    super.opened(name, written, at);
+  }
+
+  override closed(name: string, at: number): void {
+    if (APART.has(name) || name === "caption") this.#endWords();
+    if (name === "caption" && this.met > 0 && this.#title !== "") this.#found(this.met - 1).title = this.#title;
+    if (name === "table") this.#title = "";
+    super.closed(name, at);
+  }
+
+  override text(text: string): void {
+    super.text(text);
+    // However the text is cut, the words come to the same.
+    if (this.#words.length < TITLE_KEPT) this.#words += text.slice(0, TITLE_KEPT - this.#words.length);
+  }
+
+  #endWords(): void {
+    const words = this.#words.replace(/\s+/g, " ").trim();
+    this.#words = "";
+    if (words !== "") this.#title = digestOf(words);
   }
 
   protected wants(table: number): boolean {
@@ -213,15 +258,18 @@ export class TableProbe extends Tables {
   protected row(table: number, cells: readonly Cell[] | null): void {
     const found = this.#found(table);
     if (found.rows < HEADER_WITHIN && cells !== null) {
+      const before = headerOf(found);
       if (this.#key !== null && cells.some(({ text }) => text === this.#key)) found.keyed ??= found.rows;
       if (cells.length > 1 && cells.every(({ isHeader }) => isHeader)) found.headed ??= found.rows;
+      if (found.rows === 0 || headerOf(found) !== before)
+        found.headings = digestOf(JSON.stringify(cells.map(({ text }) => text ?? "").sort()));
     }
     found.rows++;
   }
 
-  /** The walk over the rows of the longest table, among those whose header has the key where any has; `null` where the
-   *  page has no table. */
-  chosen(): (() => Walk) | null {
+  /** The rows of the longest table, among those whose header has the key where any has, and which table that is; `null`
+   *  where the page has no table. */
+  chosen(): Reading | null {
     for (let table = 0; table < this.met; table++) this.#found(table);
     let best: {
       readonly table: number;
@@ -229,14 +277,19 @@ export class TableProbe extends Tables {
       readonly rows: number;
       readonly keyed: boolean;
     } | null = null;
-    for (const [table, { rows, keyed, headed }] of this.#tables.entries()) {
-      const header = keyed ?? headed ?? 0;
+    for (const [table, found] of this.#tables.entries()) {
+      const { rows, keyed } = found;
+      const header = headerOf(found);
       const one = { table, header, rows: Math.max(0, rows - header - 1), keyed: keyed !== null };
       if (best === null || (one.keyed === best.keyed ? one.rows > best.rows : one.keyed)) best = one;
     }
     if (best === null) return null;
     const { table, header } = best;
-    return () => new TableRows(table, header, this.#key);
+    const tables: readonly TableTold[] = this.#tables.map(({ headings, title }) => ({ headings, title }));
+    return {
+      walk: () => new TableRows(table, header, this.#key),
+      stand: { tables, read: tables[table] as TableTold },
+    };
   }
 }
 

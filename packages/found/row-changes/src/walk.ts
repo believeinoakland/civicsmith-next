@@ -16,9 +16,16 @@ export interface Walk {
 export type Way = readonly (string | null)[];
 export type Stand = { readonly way: Way; readonly isAlone: boolean; readonly passesBy: (way: Way) => boolean };
 
+/** What tells one table of a page from another: the names of its columns in any order, and the words that stand right
+ *  before it or as its caption, `""` where there are none. */
+export type TableTold = { readonly headings: string; readonly title: string };
+
+/** Which table of a page the rows are of: all of its tables in their order, and that one of them. */
+export type OfTables = { readonly tables: readonly TableTold[]; readonly read: TableTold };
+
 /** How a text is read, once its form is known: a walk that begins anew each time; and where its rows stand, `null` for
- *  a text that doesn't nest and for one that has none. */
-export type Reading = { readonly walk: () => Walk; readonly stand: Stand | null };
+ *  a text of one list alone and for one that has none. */
+export type Reading = { readonly walk: () => Walk; readonly stand: Stand | OfTables | null };
 export type Plan = Reading & { readonly form: RowForm };
 
 /** A row of this size, over the bound. */

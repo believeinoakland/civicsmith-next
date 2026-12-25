@@ -77,8 +77,8 @@ export type RowCounts = {
  *  otherwise, with what it read and reads. An added row has every field with `was` as `null`, a removed one with `now`
  *  as `null`, and an undetermined one has every field, `null` on the side of the version it isn't in. A field that
  *  holds nothing reads as one that isn't there, and a number as the text of its digits. `undetermined` says why the row
- *  was matched to no other: the key is missing, or stands on several rows of one version. A row is never matched by its
- *  place. */
+ *  was matched to no other: the key is missing, on the row itself or because the two versions can't be shown to have a key
+ *  in common (`compareRows`); or it stands on several rows of one version. A row is never matched by its place. */
 // canon:v4vvtc — What is followed, and how each is read
 export type RowChanged = {
   readonly key: string | null;
@@ -117,8 +117,12 @@ export type RowsCompared = {
  *  version lists nothing and the other did, or no key stands in both, no row is told as gone or added: all of them are
  *  `undetermined`, since an outage looks the same. Two versions that list nothing differ in nothing. Nor does a key
  *  stand in both where the rows of one stand within the only row of the other, or in a list or element that the other
- *  has too, while its rows were read from another place: the list was emptied, or another has more now. So what
- *  `openRows` answered is given here as it is, with its own `rows`.
+ *  has too, while its rows were read from another place: the list was emptied, or another has more now. Nor, of two web
+ *  pages, where the table read of one can't be shown to be the one read of the other. It is shown by headings that no
+ *  other table of either page has; where several have them, by the words right before it or in its caption, or, where
+ *  those don't tell, by its place among as many; and where its headings changed, by its place among as many tables,
+ *  while neither page has a table with the headings of the one read of the other. So what `openRows` answered is given
+ *  here as it is, with its own `rows`.
  *
  *  Each is read in one pass, whatever its length, and once more, as far as its last row, for a page. It is compared by
  *  three numbers that stand for each row, so what it costs grows with the rows and never with their square. Two rows

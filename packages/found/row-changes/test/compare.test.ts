@@ -16,6 +16,7 @@ const ofRows = (rows: readonly (readonly [string | null, string])[]): RowsGiven 
   },
 });
 
+const PERMITS = "<table><tr><th>id<th>name<tr><td>1<td>Oak<tr><td>2<td>Elm</table>";
 const CSV = "id,name,fee\n1,Oak,5\n2,Elm,6\n3,Fir,7\n";
 
 /** Two versions, and how many of their rows are told as what. */
@@ -57,6 +58,18 @@ const PAIRS: readonly (readonly [string, string, string, Partial<RowCounts>])[] 
     '<l><permit id="1"/><permit id="2"/><staff id="1"/></l>',
     '<l><permit id="1"/><permit id="2"/><staff id="1"/><staff id="2"/><staff id="3"/></l>',
     { undetermined: 5 },
+  ],
+  [
+    "a web page's table that another outgrew",
+    `${PERMITS}<table><tr><th>id<th>staff<tr><td>1<td>Ann</table>`,
+    `${PERMITS}<table><tr><th>id<th>staff<tr><td>1<td>Ann<tr><td>2<td>Bo<tr><td>3<td>Cy</table>`,
+    { undetermined: 5 },
+  ],
+  [
+    "a table whose headings changed where it stands, beside another",
+    `${PERMITS}<table><tr><th>id<th>staff<tr><td>1<td>Ann</table>`,
+    `${PERMITS.replace("name", "street")}<table><tr><th>id<th>staff<tr><td>1<td>Bo</table>`,
+    { changed: 2 },
   ],
   ["a list under another name", '{"permits":[{"id":1},{"id":2}]}', '{"licenses":[{"id":1}]}', { removed: 1 }],
   [
