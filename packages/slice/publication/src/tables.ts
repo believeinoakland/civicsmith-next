@@ -185,9 +185,13 @@ export const DELETIONS = must(
  *  `unknown`; and when the first of it went so. Of a document there is a row for each edition it went from and what it
  *  went by there; of anything else one, with 0 and `''` in their place. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export const REMOVED_UNDER_HOLD = published("removed_under_hold", ["by_case", "by_entry", "from_edition", "material"], (t) => [
-  sql`CREATE TABLE ${t} (by_case TEXT NOT NULL, by_entry INTEGER NOT NULL, from_edition INTEGER NOT NULL, material TEXT NOT NULL, hold TEXT NOT NULL, at TEXT NOT NULL)`,
-]);
+export const REMOVED_UNDER_HOLD = published(
+  "removed_under_hold",
+  ["by_case", "by_entry", "from_edition", "material"],
+  (t) => [
+    sql`CREATE TABLE ${t} (by_case TEXT NOT NULL, by_entry INTEGER NOT NULL, from_edition INTEGER NOT NULL, material TEXT NOT NULL, hold TEXT NOT NULL, at TEXT NOT NULL)`,
+  ],
+);
 
 /** What each edition's text names, by id or by a capture's digest, and as what; `fingerprint` marks a document that
  *  does not travel at all, only its fingerprint, the passages relied on or a register's rows. */

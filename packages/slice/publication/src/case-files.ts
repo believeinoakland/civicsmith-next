@@ -130,11 +130,7 @@ async function bytesOf(kernel: Kernel, work: Work, file: ManifestFile, offset: n
 }
 
 /** The archive of a part, once the checksum of each of its files is known: the manifest first, then the files. */
-function layoutOf(
-  { text: written }: Work,
-  files: readonly ManifestFile[],
-  crcs: readonly number[],
-): ZipLayout {
+function layoutOf({ text: written }: Work, files: readonly ManifestFile[], crcs: readonly number[]): ZipLayout {
   return layOut([
     { path: MANIFEST_PATH, bytes: written.length, crc: crc32(0, written) },
     ...files.map(({ path, bytes }, i) => ({ path, bytes, crc: crcs[i] ?? 0 })),
@@ -199,9 +195,7 @@ async function advance(kernel: Kernel, work: Work, step: Step): Promise<Step | n
   if (step.upload === null) {
     const begun = await beginFile(store, step.sha256);
     if (!begun.ok) throw new Failed(begun.code);
-    return begun.value === "held"
-      ? written(kernel, work, step, layout.bytes)
-      : { ...step, upload: begun.value };
+    return begun.value === "held" ? written(kernel, work, step, layout.bytes) : { ...step, upload: begun.value };
   }
   const put =
     step.upload.size < layout.bytes
@@ -214,9 +208,7 @@ async function advance(kernel: Kernel, work: Work, step: Step): Promise<Step | n
       put.code === "upload_lost" ? { ...step, upload: null } : put.code === "digest_mismatch" ? partBegun(part) : null,
     );
   }
-  return typeof put.value === "object"
-    ? { ...step, upload: put.value }
-    : written(kernel, work, step, layout.bytes);
+  return typeof put.value === "object" ? { ...step, upload: put.value } : written(kernel, work, step, layout.bytes);
 }
 
 /** Marks a part's archive written, now that its bytes are held, and goes to the next part. Where a document was taken from

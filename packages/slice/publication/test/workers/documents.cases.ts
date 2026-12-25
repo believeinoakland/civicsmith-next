@@ -27,8 +27,9 @@ import {
   clearing,
   clearingEntry,
   contentLeg,
-  deletion,
+  deleteEdition,
   document,
+  documentDeletion,
   entryOf,
   file,
   finding,
@@ -176,7 +177,7 @@ async function neverAgain(
 export const Cases = casesObject({
   // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
   // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
   "by whichever part an order names a document, both its forms are withheld and refused, in editions and on dockets, before a deletion and after":
     async (state, env) => {
       const w = await world(state, env);
@@ -228,7 +229,8 @@ export const Cases = casesObject({
           await neverAgain(w, docket, [plain, sealed], "material_under_order", { order: by }, name);
 
           const ground = { is: "court_order", order: by } as const;
-          for (const of of [one, two]) await place(w, of, deletion(ground, "A judge ordered it."));
+          await place(w, one, documentDeletion(named.material, ground));
+          await place(w, two, documentDeletion(other.material, ground));
           for (const { case: of, entry } of [mine, theirs]) await place(w, of, copyDeletion(entry, by));
           assert.deepEqual(orderOver(w.docket, named.document), by, name);
           await neverAgain(w, docket, [plain, sealed], "material_under_order", { order: by }, `${name}-deleted`);
@@ -353,9 +355,11 @@ export const Cases = casesObject({
       for (const form of [plain, sealed])
         value(await clearing(w, caseOn(newCase(w), form, `told-${form.material.slice(0, 6)}`)));
 
-      await place(w, one, deletion());
+      await place(w, one, documentDeletion(plain.material));
       await place(w, two, copyDeletion(sent.entry, null));
-      assert.deepEqual(all(), [second, third, { ...fourth, file: null }]);
+      assert.deepEqual(all(), [{ ...first, file: null }, second, third, { ...fourth, file: null }]);
+      await deleteEdition(w, one);
+      assert.deepEqual(all(), [second, third, { ...fourth, file: null }], "an edition deleted states nothing");
     },
 
   // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
@@ -373,47 +377,46 @@ export const Cases = casesObject({
     refused(await readPublishedFile(w.publication, file(zipped), whole), "file_withheld", { order: by });
   },
 
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
-  "each document of an edition deleted as unlawful to hold is refused in either form until an owner lets them in":
-    async (state, env) => {
-      const w = await world(state, env);
-      const { plain, sealed } = formsOf(w, "edition");
-      const { plain: letter, sealed: letterCovered } = formsOf(w, "letter");
-      const docket = await published(w, formsOf(w, "else").plain, "docket");
-      const one = await published(w, plain, "both");
-      const by = { case: one, entry: await place(w, one, deletion()) };
-      const sent = await place(w, docket, bringing(letter), {}, facts(letter));
-      const gone = { case: docket, entry: await place(w, docket, copyDeletion(sent, null)) };
-      await runCaseFiles(w);
+  "a document deleted as unlawful to hold is refused in either form until an owner lets it in": async (state, env) => {
+    const w = await world(state, env);
+    const { plain, sealed } = formsOf(w, "edition");
+    const { plain: letter, sealed: letterCovered } = formsOf(w, "letter");
+    const docket = await published(w, formsOf(w, "else").plain, "docket");
+    const one = await published(w, plain, "both");
+    const by = { case: one, entry: await place(w, one, documentDeletion(plain.material)) };
+    const sent = await place(w, docket, bringing(letter), {}, facts(letter));
+    const gone = { case: docket, entry: await place(w, docket, copyDeletion(sent, null)) };
+    await runCaseFiles(w);
 
-      for (const [forms, order] of [
-        [[plain, sealed], by],
-        [[letter, letterCovered], gone],
-      ] as const) {
-        const document = forms[0].document;
-        assert.deepEqual(unlawfulOver(w.docket, document), order);
-        await neverAgain(w, docket, forms, "material_unlawful", { order }, document.slice(15));
-        const complied = ordersBy(stating(forms[1]));
-        assert.ok((await clearingEntry(w, entryOf(w, docket, complied), ANA_M, facts(forms[1]))).ok);
-      }
-      // The same bytes held as another document are the same file.
-      refused(await clearingEntry(w, entryOf(w, docket, bringing(letter))), "material_unlawful", {
-        file: letter.file,
-        order: gone,
-      });
-      assert.equal(unlawfulOver(w.docket, id(LEASE_ID)), null);
-      value(await clearing(w, caseOf(newCase(w))));
+    for (const [forms, order] of [
+      [[plain, sealed], by],
+      [[letter, letterCovered], gone],
+    ] as const) {
+      const document = forms[0].document;
+      assert.deepEqual(unlawfulOver(w.docket, document), order);
+      await neverAgain(w, docket, forms, "material_unlawful", { order }, document.slice(15));
+      const complied = ordersBy(stating(forms[1]));
+      assert.ok((await clearingEntry(w, entryOf(w, docket, complied), ANA_M, facts(forms[1]))).ok);
+    }
+    // The same bytes held as another document are the same file.
+    refused(await clearingEntry(w, entryOf(w, docket, bringing(letter))), "material_unlawful", {
+      file: letter.file,
+      order: gone,
+    });
+    assert.equal(unlawfulOver(w.docket, id(LEASE_ID)), null);
+    value(await clearing(w, caseOf(newCase(w))));
 
-      refused(letInAgain(w.docket, by, CY_M), "signer_not_owner");
-      for (let i = 0; i < 2; i++) value(letInAgain(w.docket, by, ANA_M));
-      assert.equal(unlawfulOver(w.docket, plain.document), null);
-      for (const form of [plain, sealed]) {
-        value(await clearing(w, caseOn(newCase(w), form, `in-${form.material.slice(0, 6)}`)));
-        value(await clearingEntry(w, entryOf(w, docket, bringing(form)), ANA_M, facts(form)));
-      }
-      assert.deepEqual(unlawfulOver(w.docket, letter.document), gone, "the other stays refused");
-    },
+    refused(letInAgain(w.docket, by, CY_M), "signer_not_owner");
+    for (let i = 0; i < 2; i++) value(letInAgain(w.docket, by, ANA_M));
+    assert.equal(unlawfulOver(w.docket, plain.document), null);
+    for (const form of [plain, sealed]) {
+      value(await clearing(w, caseOn(newCase(w), form, `in-${form.material.slice(0, 6)}`)));
+      value(await clearingEntry(w, entryOf(w, docket, bringing(form)), ANA_M, facts(form)));
+    }
+    assert.deepEqual(unlawfulOver(w.docket, letter.document), gone, "the other stays refused");
+  },
 
   "what is said of an entry fits its text, or is a defect": async (state, env) => {
     const w = await world(state, env);

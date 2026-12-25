@@ -3,6 +3,7 @@
 // throwaway keys, whose signatures are made as `ssh-keygen` makes them; and the five steps by which an act crosses.
 import assert from "node:assert/strict";
 import { keepTime, type TestClock, timeless } from "@civicsmith/clock";
+import { readContainer, readPart } from "@civicsmith/found-formats-container";
 import { contentAddress, readExtent } from "@civicsmith/found-passages";
 import {
   armorDeviceAnswer,
@@ -73,6 +74,7 @@ import {
   writeFinding,
 } from "@civicsmith/slice-case-document";
 import { type CaseLeg, type ChainFinding, type CitedPassage, type Material } from "@civicsmith/slice-case-facts";
+import { MANIFEST_PATH, writeManifest } from "@civicsmith/slice-case-judging";
 import {
   appendDocketEntry,
   type CapturedAsSent,
@@ -86,6 +88,7 @@ import {
   type EntryBody,
   type EntryCapture,
   type EntryFacts,
+  type EntryRef,
   nextDocketEntry,
   type OrderEffect,
   type OrderedPart,
@@ -99,8 +102,10 @@ import {
 } from "@civicsmith/slice-public-docket";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import {
+  type CaseArchives,
   type ClearedEdition,
   carryFile,
+  caseFileOf,
   clearEdition,
   drawCaseId,
   filesOwed,
@@ -110,6 +115,8 @@ import {
   type PublicationStart,
   type PublishedReceipt,
   publishEdition,
+  publishedFileSize,
+  readPublishedFile,
   readyEdition,
   type SignedEdition,
   startPublication,
@@ -709,6 +716,90 @@ export function revised(
   );
 }
 
+// ---- the archives ----
+
+export const archives = (w: World, of: Id<"CASE">, edition = 1): CaseArchives =>
+  value(caseFileOf(w.publication, at(of, edition))).archives;
+
+export const written = (w: World, of: Id<"CASE">, edition = 1) => {
+  const its = archives(w, of, edition);
+  assert.ok(its.state === "written", its.state);
+  return its.parts;
+};
+
+/** Every byte of a published file, a range at a time. */
+export async function bytesAt(w: World, digest: Sha256Hex): Promise<Uint8Array> {
+  const size = value(publishedFileSize(w.publication, digest));
+  const bytes = new Uint8Array(size);
+  for (let offset = 0; offset < size; offset += 4_000_000)
+    bytes.set(value(await readPublishedFile(w.publication, digest, { offset, length: 4_000_000 })).bytes, offset);
+  assert.equal(sha256(bytes), digest);
+  return bytes;
+}
+
+/** Asserts that the archives hold the manifest and every file it lists but those deleted, each in its part, and nothing
+ *  else. */
+export async function sound(w: World, of: Id<"CASE">, edition = 1): Promise<void> {
+  const { manifest, deleted } = value(caseFileOf(w.publication, at(of, edition)));
+  const gone = new Set(deleted.map(({ path }) => path));
+  const parts = written(w, of, edition);
+  assert.equal(parts.length, manifest.parts.length);
+  for (const [i, { sha256: digest, bytes }] of parts.entries()) {
+    const archive = await bytesAt(w, digest);
+    assert.equal(archive.length, bytes);
+    const container = readContainer(archive);
+    assert.ok("entries" in container, JSON.stringify(container));
+    const files = manifest.files.filter(({ part, path }) => part === i + 1 && !gone.has(path));
+    const names = container.entries.map((entry) => String(entry.name));
+    assert.deepEqual(names, [MANIFEST_PATH, ...files.map(({ path }) => path)]);
+    for (const name of names) {
+      const read = await readPart(archive, container, name);
+      assert.ok("bytes" in read, name);
+      const listed = files.find(({ path }) => path === name);
+      if (listed === undefined) assert.equal(new TextDecoder().decode(read.bytes), writeManifest(manifest));
+      else assert.equal(sha256(read.bytes), listed.sha256, name);
+    }
+    // Stored whole and dated the first day the format has, so nothing of when it was made is in it.
+    assert.deepEqual([...archive.slice(8, 14)], [0, 0, 0, 0, 0x21, 0]);
+  }
+}
+
+/** A bucket that fails at the calls a case says, counted from one. */
+export function failing(env: { readonly FILES: R2Bucket }, fails: (call: number) => boolean): R2Bucket {
+  let calls = 0;
+  const wrap = <T extends object>(target: T): T =>
+    new Proxy(target, {
+      get(its, name) {
+        const found = Reflect.get(its, name) as unknown;
+        if (typeof found !== "function") return found;
+        return async (...given: unknown[]) => {
+          if (fails(++calls)) throw new Error("the bucket is down");
+          const answer = (await Reflect.apply(found, its, given)) as unknown;
+          return name === "createMultipartUpload" ? wrap(answer as object) : answer;
+        };
+      },
+    });
+  const bucket = wrap(env.FILES);
+  return new Proxy(bucket, {
+    get: (its, name) =>
+      // Taking up an upload is no call to the bucket.
+      name === "resumeMultipartUpload"
+        ? (key: string, id: string) => wrap(env.FILES.resumeMultipartUpload(key, id))
+        : Reflect.get(its, name),
+  });
+}
+
+/** Every file the bucket holds for the world's team, by its digest. */
+export async function held(w: World): Promise<ReadonlySet<string>> {
+  const { objects } = await w.env.FILES.list();
+  return new Set(
+    objects
+      .map(({ key }) => key)
+      .filter((key) => key.includes(w.name))
+      .map((key) => key.slice(-64)),
+  );
+}
+
 // ---- the docket ----
 
 export const today = (w: World): string => now(w).slice(0, 10);
@@ -751,10 +842,22 @@ export const unseal = (earlier: number, parts: readonly [OrderedPart, ...Ordered
   says: "The judge ended the earlier order.",
 });
 
-export const deletion = (
+export const deletion = (order: EntryRef, reason = "A judge ordered it."): EntryBody => ({
+  kind: "deletion",
+  shelf: "listed",
+  ground: { is: "court_order", order },
+  reason,
+});
+/** Has one edition of a case ordered deleted, whole, and deletes it; returns the entry that did. */
+export async function deleteEdition(w: World, of: Id<"CASE">, edition = 1): Promise<EntryRef> {
+  const ordered = await place(w, of, order("delete", [{ part: "edition" }]), { edition });
+  return { case: of, entry: await place(w, of, deletion({ case: of, entry: ordered }), { edition }) };
+}
+export const documentDeletion = (
+  material: Sha256Hex,
   ground: DeletionGround = { is: "unlawful_to_hold" },
   reason = "It showed something nobody may hold.",
-): EntryBody => ({ kind: "deletion", shelf: "listed", ground, reason });
+): EntryBody => ({ kind: "document_deletion", shelf: "listed", material, ground, reason });
 
 /** The next entry of a case's docket. */
 export function entryOf(

@@ -273,8 +273,7 @@ async function destroy(kernel: Kernel, owed: Owed, spent: () => boolean): Promis
         must(expunge(tx, TEXTS, { sha256 }, ground, actor, hold), "a text of a deleted edition");
     });
   }
-  for (const one of editionsIn(owed))
-    if (!(await dropUpload(kernel, one))) return { done: false, failed: true, after };
+  for (const one of editionsIn(owed)) if (!(await dropUpload(kernel, one))) return { done: false, failed: true, after };
   const files = filesLeft(kernel, owed);
   const came = await removeFiles(kernel, owed, files, spent);
   return { done: came.isAll && files.length < FILES_A_RUN, failed: came.failed, after: came.after };

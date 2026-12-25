@@ -39,7 +39,7 @@ import {
   caseOf,
   contentLeg,
   DREDGING_Q,
-  deletion,
+  deleteEdition,
   document,
   file,
   finding,
@@ -361,7 +361,7 @@ export const Cases = casesObject({
       const ground = { is: "unlawful_to_hold" } as const;
       await place(w, two, { kind: "copy_deletion", shelf: "listed", entry, ground, reason });
       assert.deepEqual(resting(reply), []);
-      await place(w, one, deletion());
+      await deleteEdition(w, one);
       assert.deepEqual(resting(id(MINUTES_ID), other), [two]);
     },
 
