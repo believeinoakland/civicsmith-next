@@ -1,6 +1,7 @@
 // A member's own API account lent to a project: whose work it pays for, by what limit, and how it ends.
 import assert from "node:assert/strict";
 import { removeParticipant } from "@civicsmith/kernel-authority";
+import { type OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AiAccountId,
@@ -16,7 +17,6 @@ import {
   lendAccount,
   markAttentionSeen,
   myAi,
-  type OwnerGiven,
   openingStatement,
   orderAccounts,
   ownersAi,

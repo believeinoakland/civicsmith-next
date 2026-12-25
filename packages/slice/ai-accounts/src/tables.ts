@@ -34,54 +34,10 @@ const SETTING_SHAPE: Migration["statements"] = (t) => [
   sql`CREATE TABLE ${t} (owner TEXT NOT NULL, name TEXT NOT NULL, value TEXT NOT NULL, set_by TEXT NOT NULL, set_at TEXT NOT NULL, PRIMARY KEY (owner, name))`,
 ];
 
-/** The checks Civicsmith suggested when what is kept of one last changed its form. */
-const SUGGESTED = [
-  "no_training",
-  "no_human_reading",
-  "retention_stated",
-  "place_and_law_stated",
-  "no_onward_passing",
-  "limits_and_notice_hold",
-  "developer_origin",
-] as const;
-
-/** A suggested check was kept as required or not, and one with nothing kept was required. Now a row is a level's
- *  requiring it, with whether stated exceptions are enough, which none was asked before. */
-// canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
-const REQUIRED_AS_CHOSEN: Migration["statements"] = (t) => [
-  ...SUGGESTED.map((check) => sql`DELETE FROM ${t} WHERE value = 'false' AND name = ${check}`),
-  ...SUGGESTED.map((check) => sql`UPDATE ${t} SET value = '{"acceptsExceptions":false}' WHERE name = ${check}`),
-];
-
-/** The team's own settings, its keeping away from AI among them, each by name with its JSON value, who set it, when. */
-export const TEAM_SETTING = table(
-  "team_setting",
-  { exportClass: "administrators_only" },
-  SETTING_SHAPE,
-  REQUIRED_AS_CHOSEN,
-);
-/** A project's settings, by its id: its keeping away from AI, the checks it requires and the AIs it allows. They travel
- *  as the team's do, since a project with no row of its own is one that limits nothing. */
-// canon:hjk254 — The assistant never reads material under a keep-away limit
-export const PROJECT_SETTING = table(
-  "project_setting",
-  { exportClass: "administrators_only", project: "owner" },
-  SETTING_SHAPE,
-  REQUIRED_AS_CHOSEN,
-);
+/** The team's own settings, each by name with its JSON value, who set it, when. */
+export const TEAM_SETTING = table("team_setting", { exportClass: "administrators_only" }, SETTING_SHAPE);
 /** A member's settings, by their handle. */
-export const MEMBER_SETTING = table("member_setting", {}, SETTING_SHAPE, REQUIRED_AS_CHOSEN);
-
-/** The privacy checks the team wrote. */
-// canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
-export const TEAM_CHECK = table("team_check", { exportClass: "administrators_only" }, (t) => [
-  sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, words TEXT NOT NULL, made_by TEXT NOT NULL, made_at TEXT NOT NULL)`,
-]);
-/** What an administrator recorded of each AI against each of them. */
-// canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
-export const TEAM_CHECK_ANSWER = table("team_check_answer", { exportClass: "administrators_only" }, (t) => [
-  sql`CREATE TABLE ${t} (id TEXT NOT NULL, ai TEXT NOT NULL, answer TEXT NOT NULL, basis TEXT NOT NULL, answered_by TEXT NOT NULL, answered_at TEXT NOT NULL, PRIMARY KEY (id, ai))`,
-]);
+export const MEMBER_SETTING = table("member_setting", {}, SETTING_SHAPE);
 
 /** Every account, the removed ones among them. `owner` is the owner's key; `generation` counts its connectings, so that
  *  what a provider said of an earlier one is not taken of the present; `first_on_at` is when it was first turned on;
@@ -255,85 +211,28 @@ export const EXPLORE_ASK = table("explore_ask", {}, (t) => [
   sql`CREATE TABLE ${t} (account TEXT NOT NULL, day TEXT NOT NULL, question TEXT NOT NULL, project TEXT, estimate TEXT NOT NULL, answer INTEGER, act TEXT, PRIMARY KEY (account, day))`,
 ]);
 
-const CHANGE_SHAPE: Migration["statements"] = (t) => [
-  sql`CREATE TABLE ${t} (change TEXT NOT NULL, owner TEXT NOT NULL, made_by TEXT NOT NULL, at TEXT NOT NULL, what TEXT NOT NULL, account TEXT, set_to TEXT NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_owner ON ${t} (owner)`,
+const CHANGE_SHAPE: readonly Migration["statements"][] = [
+  (t) => [
+    sql`CREATE TABLE ${t} (change TEXT NOT NULL, owner TEXT NOT NULL, made_by TEXT NOT NULL, at TEXT NOT NULL, what TEXT NOT NULL, account TEXT, set_to TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_owner ON ${t} (owner)`,
+  ],
+  // A page of changes goes by their instants.
+  (t) => [sql`CREATE INDEX ${t}_by_time ON ${t} (owner, at)`],
 ];
 
-/** Every change to the team's and members' AI, by the team's or the member's key. */
+/** Every change to the team's and members' accounts and to the settings here, by the team's or the member's key. */
 // canon:6h78md — Any one owner of a project sets the project’s AI settings, and every owner sees each change
-export const CHANGE = table("change", { key: ["change"] }, CHANGE_SHAPE);
-/** Every change to a project's AI, by the project's id. */
+export const CHANGE = table("change", { key: ["change"] }, ...CHANGE_SHAPE);
+/** Every change to a project's accounts, by the project's id. */
 // canon:6h78md — Any one owner of a project sets the project’s AI settings, and every owner sees each change
-export const PROJECT_CHANGE = table("project_change", { key: ["change"], project: "owner" }, CHANGE_SHAPE);
-
-/** The one list held: its text; when it was taken; when it was last fetched, `NULL` for the shipped one; whether a
- *  newer one is out that this release cannot read; and, by plan, each warning's version and since when it has stood. */
-// canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
-export const LIST_HELD = table("list_held", {}, (t) => [
-  sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), number INTEGER NOT NULL, text TEXT NOT NULL, taken_at TEXT NOT NULL, fetched_at TEXT, newer_unread INTEGER NOT NULL, warned TEXT NOT NULL)`,
-]);
-
-/** The AIs a provider said it no longer serves on a plan, until a newer list is taken or, for the team's own, it is
- *  saved again. */
-export const GONE_MODEL = table("gone_model", {}, (t) => [
-  sql`CREATE TABLE ${t} (plan TEXT NOT NULL, ai TEXT NOT NULL, PRIMARY KEY (plan, ai))`,
-]);
-
-/** The team's own AIs: what an administrator stated, the recipient members are told of, and what its tests measured, each
- *  part by the newest test that rated it. */
-// canon:jg6v82 — Test an AI that isn't listed
-export const OWN_AI = table(
-  "own_ai",
-  { exportClass: "administrators_only" },
-  (t) => [
-    sql`CREATE TABLE ${t} (ai TEXT PRIMARY KEY, plan TEXT NOT NULL UNIQUE, own TEXT NOT NULL, recipient TEXT NOT NULL, result TEXT, saved_at TEXT NOT NULL, removed_at TEXT)`,
-  ],
-  // A result kept no measure to judge it by, so its AI is tested again; and what was stated of a check was yes or no.
-  (t) => [
-    sql`UPDATE ${t} SET result = NULL`,
-    ...SUGGESTED.map(
-      (check) =>
-        sql`UPDATE ${t} SET own = json_set(own, ${`$.checks.${check}.value`}, json(CASE WHEN json_extract(own, ${`$.checks.${check}.value`}) THEN '{"met":"yes","exceptions":[]}' ELSE '{"met":"no","exceptions":[]}' END)) WHERE json_extract(own, ${`$.checks.${check}.known`})`,
-    ),
-  ],
-);
-
-/** The team's tests. `rests_on` is what the test was of, so a result is not taken for an AI changed since; `parts` what
- *  it found, by the marks then. What its sealed results hold is longer than a row may be, and stands in `TEST_TEXT`. */
-// canon:jg6v82 — Test an AI that isn't listed
-export const OWN_AI_TEST = table(
-  "own_ai_test",
-  { exportClass: "administrators_only" },
-  (t) => [
-    sql`CREATE TABLE ${t} (test TEXT PRIMARY KEY, ai TEXT NOT NULL, rests_on TEXT NOT NULL, made_by TEXT NOT NULL, at TEXT NOT NULL, made_ms INTEGER NOT NULL, ceiling TEXT NOT NULL, state TEXT NOT NULL, parts_done TEXT NOT NULL, spent TEXT NOT NULL, parts TEXT, holds TEXT NOT NULL, sealed TEXT, sent INTEGER)`,
-  ],
-  // No release before this could reach a tester, so no row of theirs has a result to bring over.
-  (t) => [
-    sql`UPDATE ${t} SET state = 'failed', parts = NULL WHERE state <> 'stopped'`,
-    sql`ALTER TABLE ${t} DROP COLUMN holds`,
-    sql`ALTER TABLE ${t} DROP COLUMN sealed`,
-    sql`ALTER TABLE ${t} ADD COLUMN named TEXT`,
-    sql`ALTER TABLE ${t} ADD COLUMN because TEXT`,
-    sql`ALTER TABLE ${t} ADD COLUMN disclosure TEXT`,
-    sql`ALTER TABLE ${t} ADD COLUMN unsealed TEXT`,
-  ],
-);
-/** What each test's sealed results hold, and those results as the tester sealed them, in pieces a row can hold. */
-// canon:jg6v82 — Test an AI that isn't listed
-export const TEST_TEXT = table("own_ai_test_text", { exportClass: "administrators_only" }, (t) => [
-  sql`CREATE TABLE ${t} (test TEXT NOT NULL, what TEXT NOT NULL, piece INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY (test, what, piece))`,
-]);
+export const PROJECT_CHANGE = table("project_change", { key: ["change"], project: "owner" }, ...CHANGE_SHAPE);
 
 /** What each consumer last did, and what was done once and is not done again. */
 export const MARK = table("mark", {}, (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`]);
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   TEAM_SETTING,
-  PROJECT_SETTING,
   MEMBER_SETTING,
-  TEAM_CHECK,
-  TEAM_CHECK_ANSWER,
   ACCOUNT,
   LISTED,
   LOAN,
@@ -351,10 +250,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   EXPLORE_ASK,
   CHANGE,
   PROJECT_CHANGE,
-  LIST_HELD,
-  GONE_MODEL,
-  OWN_AI,
-  OWN_AI_TEST,
-  TEST_TEXT,
   MARK,
 ]);

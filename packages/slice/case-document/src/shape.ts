@@ -4,16 +4,8 @@
 // reader would otherwise vouch for something it did not read.
 
 import { type DateTime, isCalendarDate, parseEdtf } from "@civicsmith/found-civil-time";
-import {
-  declareIdKind,
-  type Id,
-  type JsonValue,
-  parseId,
-  parseInstant,
-  parseSha256,
-  type Sha256Hex,
-} from "@civicsmith/kernel-grammar";
-import type { CaseDay, CaseMoment } from "../contract.ts";
+import { declareIdKind, type Id, parseId, parseInstant, parseSha256, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CaseDay, CaseMoment } from "@civicsmith/slice-case-facts";
 
 export interface Shape<T> {
   (value: unknown, at: string): string | null;
@@ -34,7 +26,6 @@ export const text: Shape<string> = when((value) => typeof value === "string");
 export const flag: Shape<boolean> = when((value) => typeof value === "boolean");
 export const none: Shape<null> = when((value) => value === null);
 export const yes: Shape<true> = when((value) => value === true);
-export const anyJson: Shape<JsonValue> = when((value) => value !== undefined);
 /** A count, or a place from zero. */
 export const count: Shape<number> = when((value) => Number.isSafeInteger(value) && (value as number) >= 0);
 /** A number counted from one. */

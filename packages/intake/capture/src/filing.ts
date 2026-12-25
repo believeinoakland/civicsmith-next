@@ -195,7 +195,7 @@ export function fileArrival(
     at,
   });
   if (taken.archive !== null) openLater(state, tx, document, parent, taken.archive, at);
-  oweAttestations(state.given.fetching, tx, ctx, capture, document, filing.archiveSave, statedOf(tx, filing));
+  oweAttestations(state.given.attesting, tx, ctx, capture, document, filing.archiveSave, statedOf(tx, filing));
   keepParents(state, tx, document, filing);
   return { ok: true, value: { document, held: null, at } };
 }
@@ -204,7 +204,7 @@ export function fileArrival(
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 function keepParents(state: CaptureState, tx: Transaction, document: Id<string>, { parent, signedIn }: Filing): void {
   if (parent !== null && signedIn === true)
-    keepDocumentPlace(state.given.fetching, tx, document, { document: parent.document });
+    keepDocumentPlace(state.given.signIns, tx, document, { document: parent.document });
 }
 
 /** What fetch is told of an arrival that no receipt says. */
@@ -289,7 +289,7 @@ function sighted(
     if (!receipt.ok) return refusedReceipt(receipt.code);
     at = receipt.value.at;
     const { archiveSave } = filing;
-    oweAttestations(state.given.fetching, tx, ctx, filing.taken.capture, document, archiveSave, statedOf(tx, filing));
+    oweAttestations(state.given.attesting, tx, ctx, filing.taken.capture, document, archiveSave, statedOf(tx, filing));
   }
   arrive(tx, document, filing, at, "same_bytes", isNew);
   keepParents(state, tx, document, filing);

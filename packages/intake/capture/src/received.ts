@@ -283,7 +283,7 @@ async function landed(
     if (filed.code === "observation_malformed") return refuse(filed.code);
     throw new TypeError(`capture: a file given by a package was refused (${filed.code})`);
   }
-  await armAttestations(state.given.fetching);
+  await armAttestations(state.given.attesting);
   await state.arm();
   return accept(filedOutcome(state, ctx, filed.value.document, filed.value.held));
 }
@@ -435,7 +435,7 @@ export async function giveWayToCopy(
     state.write(null, (tx) => unname(tx, holder));
     return done;
   }
-  await armAttestations(state.given.fetching);
+  await armAttestations(state.given.attesting);
   await state.arm();
   return accept({ copy: done.value.copy, underHold: stood });
 }

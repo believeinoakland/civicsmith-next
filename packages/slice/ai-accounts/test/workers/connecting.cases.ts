@@ -1,6 +1,7 @@
 // Connecting an account in each way but a sign-in, connecting it again, and removing it: what goes where, and what an act
 // cut short leaves.
 import assert from "node:assert/strict";
+import { type ConnectWay, type OwnerGiven, wayLimits } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AiAccountId,
@@ -8,17 +9,14 @@ import {
   aiChanges,
   aiUse,
   type ConnectionGiven,
-  type ConnectWay,
   confirmKeyEntered,
   connectAccount,
   type FederatedAccount,
   myAi,
-  type OwnerGiven,
   ownersAi,
   reconnectAccount,
   removeAccount,
   switchAccount,
-  wayLimits,
 } from "../../contract.ts";
 import { ALLOWS, BUILT_IN, CLOUD, FREE, from, KEYS, NORTH, PASS, SOUTHERN, withPlan } from "./lists.ts";
 import { at, DAY, HOUR, LIMITS, MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";

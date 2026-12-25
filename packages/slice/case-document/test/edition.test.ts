@@ -3,18 +3,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Axis, GRADING_VERSIONS, gradeFinding, type LegFacts } from "@civicsmith/slice-basis";
+import type { CalculationInput, CaseLeg, Material } from "@civicsmith/slice-case-facts";
 import {
   CASE_FORMAT,
-  type CalculationInput,
   type CaseDocument,
-  type CaseLeg,
   chainFacts,
-  checkCaseDocument,
   type DisclosedContradiction,
   EDITION_SECTIONS,
   fixedWords,
   gradingMethodText,
-  type Material,
   orderedWords,
   writeCaseDocument,
   writeCompleteEdition,
@@ -31,6 +28,7 @@ import {
   extent,
   facts,
   finding,
+  harmAddressed,
   input,
   instant,
   KEY,
@@ -615,6 +613,7 @@ test("a withheld source is shown as withheld with its reason and no address, and
   const unnamed = words["source.unnamed"].replace("{reason}", withheld.reason);
   assert.ok(materials.includes(words["label.source"].replace("{source}", unnamed)), "named by no receipt too");
   assert.ok(!materials.includes(opening("label.origin")));
+  assert.ok(materials.includes(words["source.address_untold"]));
   // canon:bas156 — Published case
   const by = (day: string) => words["label.day"].replace("{day}", day);
   const receipt = words["label.receipt"]
@@ -1055,20 +1054,22 @@ test("a finding's own grade says that it rests on a source withheld, where its l
   const letter = unnamed(MINUTES, { source: { ...source, genuine } });
   assert.ok(grades(letter).includes(against(`B (${words["source.marked"]})`)));
   assert.ok(page(document(MINUTES, MINUTES_ID)).includes(against("B")));
-  // Its stated strength says so too, and one that does not is not what its facts give.
-  const doc = legsOn(letter);
-  const [stated] = doc.findings;
+  // Its stated strength says so too.
+  const [stated] = legsOn(letter).findings;
   assert.ok(stated?.strength.capture.state === "graded" && stated.strength.capture.sourceWithheld);
-  const silent = { ...stated.strength, capture: { ...stated.strength.capture, sourceWithheld: false } };
-  assert.deepEqual(
-    checkCaseDocument({ ...doc, findings: [{ ...stated, strength: silent }] }).flatMap(({ check, axis }) =>
-      check === "strength_differs" ? [axis] : [],
-    ),
-    ["capture"],
-  );
 });
 
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+test("each document and observation says its origin and archived copy, that it has none, or that they are not told", () => {
+  const every = everyForm();
+  const each = section(editionOf(every), "materials").split(opening("label.custody")).slice(0, -1);
+  assert.equal(each.length, every.materials.length);
+  for (const told of each) {
+    const isStated = told.includes(opening("label.origin")) && told.includes(opening("label.archived_copy"));
+    assert.ok(isStated !== told.includes(words["source.address_untold"]), told);
+  }
+});
+
 test("evidence for a claim that a withheld source's words cut against is not said to support the source", () => {
   const letter = unnamed(digest("a letter"));
   const page = (role: "supports" | "cuts_against", beside: "supports" | "cuts_against") => {
@@ -1121,6 +1122,17 @@ test("a determination and an outcome say what is not established, not shown or n
   const came = page(every, "outcomes");
   for (const said of ["The Port Board", "It approved the harbor lease", first.title])
     assert.ok(came.includes(said), said);
+  // One norm may be judged by two of its portions, and the page says which of the breaches is meant.
+  const parts = [
+    { ...first, portion: "section 1" },
+    { ...first, portion: "section 9" },
+  ];
+  const ofPart = (norm: number): string => {
+    const outcome = harmAddressed({ breach: { determination: 0, norm } });
+    return page(caseOf({ determinations: [{ ...breach, norms: parts }], outcomes: [outcome] }), "outcomes");
+  };
+  assert.ok(ofPart(0).includes("section 1") && !ofPart(0).includes("section 9"));
+  assert.ok(ofPart(1).includes("section 9") && !ofPart(1).includes("section 1"));
   // Nothing in the dates given shows that the cure came after the breach, and the page doesn't leave that unsaid.
   const unshown = words["outcome.order_not_shown"];
   assert.ok(came.includes(unshown));
@@ -1136,10 +1148,9 @@ test("a determination and an outcome say what is not established, not shown or n
 });
 
 // canon:vdjs5z — Bias debt marks the work and never blocks it
-test("a finding concluded under another declared bias, or where that cannot be told, says so, and blocks nothing", () => {
+test("a finding concluded under another declared bias, or where that cannot be told, says so", () => {
   const on = (concludedUnder: "in_force" | "another" | "undetermined") => {
     const doc = caseOf({ chain: [finding({ concludedUnder })] });
-    assert.deepEqual(checkCaseDocument(doc), []);
     const page = section(editionOf(doc), "findings");
     return (["concluded.another", "concluded.undetermined"] as const).filter((key) => page.includes(words[key]));
   };

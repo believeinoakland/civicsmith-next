@@ -13,10 +13,11 @@ import type { PasswordWrong, SignInPaused } from "@civicsmith/kernel-credentials
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, acquireClaim, type Row, releaseClaim, sql } from "@civicsmith/kernel-store";
+import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { accountToSet, answered, change, wake } from "./access.ts";
 import { type Account, federatedAs, type Presents, putAccount, putPresents } from "./account.ts";
-import { ACCOUNT_NAME_MAX, Catalog, catalogNow, hasEnded } from "./catalog.ts";
+import { catalogNow, hasEnded } from "./catalog.ts";
 import { instantOf } from "./days.ts";
 import { dropLoansOf, endUnlendable, isLent } from "./loans.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -41,7 +42,7 @@ import { putChange } from "./settings.ts";
 import { said } from "./shapes.ts";
 import { type AiState, json, type Put } from "./state.ts";
 import { ACCOUNT, LISTED, SIGN_IN, TOLD } from "./tables.ts";
-import { isTold } from "./words.ts";
+import { ACCOUNT_NAME_MAX, isTold } from "./words.ts";
 
 /** How long one caller has to finish a sign-in before another may try. */
 const FINISH_TERM = 2 * 60_000;
@@ -49,22 +50,27 @@ const FINISH_TERM = 2 * 60_000;
  *  itself judges. */
 const CONFIRM_TERM = 15 * 60_000;
 
-export const nameFrom = (given: string): string | null => said(ACCOUNT_NAME_MAX)(given.trim()) ?? null;
+const nameFrom = (given: string): string | null => said(ACCOUNT_NAME_MAX)(given.trim()) ?? null;
 
 /** Records that a member was told of recipients. */
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
-export function putTold(state: AiState, put: Put, member: Actor, told: readonly C.Recipient[]): void {
+export function putTold(state: AiState, put: Put, member: Actor, told: readonly Catalog.Recipient[]): void {
   for (const { provider, host } of told)
     put(
       sql`INSERT INTO ${TOLD} (member, provider, host, told_at) VALUES (${member}, ${provider}, ${host}, ${state.now()}) ON CONFLICT (member, provider, host) DO NOTHING`,
     );
 }
 
-type PlanCode = C.PlanUnknown | C.PlanNotOffered | C.WayNotOffered;
+type PlanCode = Catalog.PlanUnknown | C.PlanNotOffered | C.WayNotOffered;
 
 /** The plan, if an account may be connected to it that way; one that ended takes no new account, and connects again one
  *  it has. */
-function planFor(catalog: Catalog, id: string, way: C.ConnectWay, isNew: boolean): Outcome<C.ListedPlan, PlanCode> {
+function planFor(
+  catalog: Catalog.CatalogNow,
+  id: Catalog.AiPlanId,
+  way: Catalog.ConnectWay,
+  isNew: boolean,
+): Outcome<Catalog.ListedPlan, PlanCode> {
   const plan = catalog.plan(id);
   if (plan === null) return refuse("plan_unknown");
   // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
@@ -73,7 +79,7 @@ function planFor(catalog: Catalog, id: string, way: C.ConnectWay, isNew: boolean
 }
 
 type GivenCode = C.KeyStoreUnavailable | C.FederationAbsent | C.FederationTaken | C.ReferenceUnreachable;
-type Placed = { readonly presents: Presents; readonly give: C.SecretForm | null };
+type Placed = { readonly presents: Presents; readonly give: Catalog.SecretForm | null };
 
 /** Readies what was given, and answers what the account will present and the form its key is entered in. */
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
@@ -82,7 +88,7 @@ async function placed(
   state: AiState,
   by: Actor,
   owner: C.AccountOwner,
-  plan: C.ListedPlan,
+  plan: Catalog.ListedPlan,
   given: C.ConnectionGiven,
 ): Promise<Outcome<Placed, GivenCode>> {
   switch (given.way) {
@@ -129,12 +135,12 @@ export async function connectAccount(
   state: AiState,
   ctx: CallContext,
   args: {
-    readonly owner: C.OwnerGiven;
-    readonly plan: C.AiPlanId;
+    readonly owner: Catalog.OwnerGiven;
+    readonly plan: Catalog.AiPlanId;
     readonly name: string;
     readonly password: string;
     readonly given: C.ConnectionGiven;
-    readonly told: readonly C.Recipient[];
+    readonly told: readonly Catalog.Recipient[];
     readonly limitsTold: readonly KeyholderLimit[];
   },
 ): Promise<Outcome<C.Connecting, C.ConnectCode>> {
@@ -154,6 +160,9 @@ export async function connectAccount(
   const { presents, give } = readied.value;
   const stillMay = await maySet(state, ctx, args.owner);
   if (!stillMay.ok) return stillMay;
+  // A team's own AI may have been removed while the rest was waited for, and its plan with it.
+  const still = planFor(state.catalog.now(), args.plan, args.given.way, true);
+  if (!still.ok) return still;
   const no = overtaken(state, presents, null);
   if (no !== null) return refuse(no);
   const account = connectNew(state, ctx, { owner: stillMay.value, name, plan: args.plan, presents, told: args.told });
@@ -167,9 +176,9 @@ function connectNew(
   one: {
     readonly owner: C.AccountOwner;
     readonly name: string;
-    readonly plan: C.AiPlanId;
+    readonly plan: Catalog.AiPlanId;
     readonly presents: Presents;
-    readonly told: readonly C.Recipient[];
+    readonly told: readonly Catalog.Recipient[];
   },
   also: (put: Put) => void = () => undefined,
 ): C.AiAccountId {
@@ -192,11 +201,11 @@ async function replaced(
   ctx: CallContext,
   held: Account,
   presents: Presents,
-  told: readonly C.Recipient[],
+  told: readonly Catalog.Recipient[],
   also: (put: Put) => void = () => undefined,
   what: "reconnected" | "key_entered" = "reconnected",
 ): Promise<{ readonly account: C.AiAccount; readonly before: C.AtProvider }> {
-  const kind = new Catalog(state).plan(held.plan)?.kind;
+  const kind = state.catalog.now().plan(held.plan)?.kind;
   change(state, ctx, held, what, { way: presents.way }, (put) => {
     putPresents(state, put, held.account, presents, ctx.caller);
     // A key still to be entered changes nothing yet.
@@ -278,7 +287,7 @@ export async function confirmKeyEntered(
 // ---- beginning a sign-in ----
 
 /** What a sign-in begun is for, as its row keeps it: whose, and what the account is to be, or which it is. */
-type For = { readonly owner: C.OwnerGiven; readonly name: string } | { readonly account: C.AiAccountId };
+type For = { readonly owner: Catalog.OwnerGiven; readonly name: string } | { readonly account: C.AiAccountId };
 
 /** The ways that go by a provider's own program. */
 type ProgramWay = Extract<C.SignInWay, "program" | "program_key">;
@@ -329,7 +338,7 @@ async function openInProgram(
   state: AiState,
   ctx: CallContext,
   owner: C.AccountOwner,
-  plan: C.AiPlanId,
+  plan: Catalog.AiPlanId,
   program: ProgramId,
   way: ProgramWay,
 ): Promise<Outcome<Opened, BeginCode>> {
@@ -414,25 +423,25 @@ export async function beginSignIn(
     readonly for: C.SignInFor;
     readonly way: C.SignInWay;
     readonly password: string;
-    readonly told: readonly C.Recipient[];
+    readonly told: readonly Catalog.Recipient[];
     readonly limitsTold: readonly KeyholderLimit[];
   },
 ): Promise<
   Outcome<
     C.SignInShown,
     | C.AccountCode
-    | C.OwnerCode
+    | Catalog.OwnerCode
     | PasswordWrong
     | SignInPaused
-    | C.NameMalformed
+    | Catalog.NameMalformed
     | PlanCode
-    | C.LimitsNotTold
+    | Catalog.LimitsNotTold
     | BeginCode
   >
 > {
   const wanted = args.for;
   let made: For;
-  let planId: C.AiPlanId;
+  let planId: Catalog.AiPlanId;
   let owner: C.AccountOwner;
   let held: Account | null = null;
   if ("account" in wanted) {
@@ -584,7 +593,7 @@ export async function finishSignIn(
 ): Promise<
   Outcome<
     { readonly account: C.AiAccount; readonly before: C.AtProvider },
-    C.AccountCode | C.OwnerCode | C.PlanNotOffered | FinishCode
+    C.AccountCode | Catalog.OwnerCode | C.PlanNotOffered | FinishCode
   >
 > {
   const row =
@@ -597,7 +606,7 @@ export async function finishSignIn(
           );
   if (row === null) return refuse("sign_in_absent");
   if (Date.parse(String(row.lapses)) <= state.nowMs()) return refuse("sign_in_lapsed");
-  const plan = (await catalogNow(state)).plan(String(row.plan));
+  const plan = (await catalogNow(state)).plan(row.plan as Catalog.AiPlanId);
   if (plan === null) return refuse("sign_in_absent");
   const made = json<For>(row.made_for);
   // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
@@ -615,7 +624,7 @@ export async function finishSignIn(
     if (!ended.ok) return ended;
     return await connected(state, ctx, made, plan.plan, ended.value, {
       signIn: row.sign_in as C.SignInId,
-      told: json<readonly C.Recipient[]>(row.told),
+      told: json<readonly Catalog.Recipient[]>(row.told),
     });
   } finally {
     releaseClaim(state.store, claim.value);
@@ -627,7 +636,7 @@ async function target(
   state: AiState,
   ctx: CallContext,
   made: For,
-): Promise<Outcome<C.AccountOwner | Account, C.AccountCode | C.OwnerCode>> {
+): Promise<Outcome<C.AccountOwner | Account, C.AccountCode | Catalog.OwnerCode>> {
   return "account" in made ? accountToSet(state, ctx, made.account) : maySet(state, ctx, made.owner);
 }
 const isAccount = (one: C.AccountOwner | Account): one is Account => "account" in one;
@@ -637,13 +646,13 @@ async function connected(
   state: AiState,
   ctx: CallContext,
   made: For,
-  plan: C.AiPlanId,
+  plan: Catalog.AiPlanId,
   finished: Finished,
-  from: { readonly signIn: C.SignInId; readonly told: readonly C.Recipient[] },
+  from: { readonly signIn: C.SignInId; readonly told: readonly Catalog.Recipient[] },
 ): Promise<
   Outcome<
     { readonly account: C.AiAccount; readonly before: C.AtProvider },
-    C.AccountCode | C.OwnerCode | "seal_key_missing"
+    C.AccountCode | Catalog.OwnerCode | "seal_key_missing"
   >
 > {
   const { before, ref } = finished;

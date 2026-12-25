@@ -161,9 +161,9 @@ test("what strangers read says nothing of a claim", () => {
 // canon:qczjb6 — What members read of a norm
 test("a norm, a standard and a case that cites one are read in the same words", () => {
   for (const code of ["free", "reading_room", "paywalled"] as const)
-    assert.equal(english(codeWord("case-document", code)), english(codeWord("standards", code)));
+    assert.equal(english(codeWord("case-facts", code)), english(codeWord("standards", code)));
   for (const code of ["binds", "benchmark"] as const)
-    assert.equal(english(codeWord("case-document", code)), english(codeWord("norms", code)));
+    assert.equal(english(codeWord("case-facts", code)), english(codeWord("norms", code)));
   // Whose discretion it is, and whom a benchmark doesn't bind, are always said.
   assert.deepEqual(placeholdersOf(english(codeWord("norms", "discretionary"))), ["holder"]);
   assert.deepEqual(placeholdersOf(english(codeWord("norms", "benchmark"))), ["body"]);

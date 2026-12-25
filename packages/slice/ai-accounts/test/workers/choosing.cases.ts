@@ -1,6 +1,7 @@
 // Whose account pays for a step, by which AI, and what refuses it.
 import assert from "node:assert/strict";
 import { inviteToProject, setProjectSight } from "@civicsmith/kernel-authority";
+import { aiCatalog, allowAis, keepFromAi, type OwnerGiven, requireCheck } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AccountOwner,
@@ -9,15 +10,10 @@ import {
   addTeamAccount,
   agreeToRecipient,
   aiAttention,
-  aiCatalog,
-  allowAis,
-  keepFromAi,
-  type OwnerGiven,
   openAccount,
   orderAccounts,
   preferAi,
   removeAccount,
-  requireCheck,
   setAccountAis,
   setAccountUses,
   setLimits,

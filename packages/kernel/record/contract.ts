@@ -348,8 +348,8 @@ export const RECORD_PACKAGE: EveryScopeDeclaration = RECORD_PACKAGEImpl;
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const RECORD_READINGS: OwnerReadings = RECORD_READINGSImpl;
 
-/** Takes the handles that binding `RECORD_PACKAGE` returned and the reader of every project's id, those ended or hidden
- *  included, and returns what the record does over its own tables once a team's copy is put back: in every scope, and in
+/** Takes the handles that binding `RECORD_PACKAGE` returned, the reader of every project's id, those ended or hidden
+ *  included, and the randomness a feed's new key is drawn from, and returns what the record does over its own tables once a team's copy is put back: in every scope, and in
  *  each project's, the edges are read again from the document of every live bundle, and the bundles a gated deletion
  *  removed are noted again from the deletion record; and where the copy did not carry the key of a feed it holds, the
  *  feed is given a new one, so that it is read and written on, though no place kept in it before reads any longer. The
@@ -357,8 +357,12 @@ export const RECORD_READINGS: OwnerReadings = RECORD_READINGSImpl;
  *  puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:qa6me6 — An edge is written on the object that depends on its target
-export const recordRebuild: (stores: EveryScopeStores, projects: () => readonly Id<string>[]) => OwnerRebuild =
-  recordRebuildImpl;
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export const recordRebuild: (
+  stores: EveryScopeStores,
+  projects: () => readonly Id<string>[],
+  randomness: Randomness,
+) => OwnerRebuild = recordRebuildImpl;
 
 /** Takes the record kernel, the record's own handle in the owner's scope (from `bindEveryScope`, the one set of bundle
  *  tables, history and change feed kept in that scope), the package's declaration (the same value the store binds,

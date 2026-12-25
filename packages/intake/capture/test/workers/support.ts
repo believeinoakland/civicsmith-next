@@ -3,6 +3,7 @@
 // questions, files' verdicts and other acts; and capture started over them.
 import assert from "node:assert/strict";
 import { browserNotices, type MemberSecret } from "@civicsmith/fleet-browser";
+import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import {
   FETCH_PACKAGE,
   type Mandate,
@@ -14,7 +15,9 @@ import {
   beginSourceSignIn,
   browserOwner,
   type HandOverMeans,
+  MEMBER_SIGN_INS_PACKAGE,
   openSourceSignIn,
+  startMemberSignIns,
 } from "@civicsmith/intake-member-sign-ins";
 import {
   AUTHORITY_PACKAGE,
@@ -313,6 +316,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     credentials: value(bindPackage(store, CREDENTIALS_PACKAGE)),
     provenance: value(bindPackage(store, PROVENANCE_PACKAGE)),
     fetch: value(bindPackage(store, FETCH_PACKAGE)),
+    signIns: value(bindPackage(store, MEMBER_SIGN_INS_PACKAGE)),
+    attesting: value(bindPackage(store, ATTESTATIONS_PACKAGE)),
     looks: value(bindPackage(store, LOOKS_PACKAGE)),
     capture: value(bindPackage(store, CAPTURE_PACKAGE)),
     questions: value(bindPackage(store, QUESTIONS)),
@@ -326,6 +331,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     credentials: value(bindOpsPackage(ops, CREDENTIALS_PACKAGE)),
     provenance: value(bindOpsPackage(ops, PROVENANCE_PACKAGE)),
     fetch: value(bindOpsPackage(ops, FETCH_PACKAGE)),
+    signIns: value(bindOpsPackage(ops, MEMBER_SIGN_INS_PACKAGE)),
+    attesting: value(bindOpsPackage(ops, ATTESTATIONS_PACKAGE)),
     looks: value(bindOpsPackage(ops, LOOKS_PACKAGE)),
     capture: value(bindOpsPackage(ops, CAPTURE_PACKAGE)),
     above: value(bindOpsPackage(ops, ABOVE)),
@@ -495,6 +502,34 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     value(registerActReader(provenance, kind, () => here.seesActs));
   }
   value(registerUnattendedGate(fetching, () => here.gate));
+  const signIns = value(
+    startMemberSignIns({
+      store: stores.signIns,
+      ops: holds.signIns,
+      scheduler: value(bindSchedulerPackage(scheduler, MEMBER_SIGN_INS_PACKAGE)),
+      fetching,
+      contribute,
+      activeMember,
+      lastDeparture: () => null,
+      browser: team.browser,
+      clock,
+      randomness,
+    }),
+  );
+  const attesting = value(
+    startAttestations({
+      store: stores.attesting,
+      ops: holds.attesting,
+      scheduler: value(bindSchedulerPackage(scheduler, ATTESTATIONS_PACKAGE)),
+      provenance,
+      fetching,
+      signIns,
+      activeMember,
+      signingKey: undefined,
+      clock,
+      randomness,
+    }),
+  );
   const catalog = createItemCatalog();
   const items = value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS]));
 
@@ -510,6 +545,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     items,
     provenance,
     fetching,
+    attesting,
+    signIns,
     looks,
     linksTo,
     contribute,
@@ -754,6 +791,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     start,
     capturing,
     fetching,
+    signIns,
     looks,
     provenance,
     scheduler,
@@ -902,7 +940,7 @@ const SITE = "records.example.gov";
 
 /** Has the member calling sign in at the cases' source, and answers how a call of theirs is signed in there. */
 export async function signedInAt(w: World, ctx: CallContext, whose: "own" | "team" = "own") {
-  const secret = `secret-first-${value(browserOwner(w.fetching, ctx))}` as MemberSecret;
+  const secret = `secret-first-${value(browserOwner(w.signIns, ctx))}` as MemberSecret;
   const place = { site: SITE, whose } as const;
   const { ticket } = await w.done(ctx, beginSourceSignIn, {
     ...place,
@@ -928,6 +966,6 @@ export async function openedFor(
   signIn: Awaited<ReturnType<typeof signedInAt>>,
 ) {
   const { place, secret } = signIn;
-  const { opening } = value(await openSourceSignIn(w.fetching, ctx, { place, run: id(run), secret }));
+  const { opening } = value(await openSourceSignIn(w.signIns, ctx, { place, run: id(run), secret }));
   return { place, opening };
 }
