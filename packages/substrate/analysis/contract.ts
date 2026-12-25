@@ -943,10 +943,10 @@ export type NotRecomputedWhy = "no_worker" | "worker_refused" | "over_bound" | "
 /** One recompute of a workbook: its outcome; its counts (formula cells that agree, differ, cannot be computed, are
  *  volatile and so listed and never compared, stale caches, an error cached where the engine gives a value, and those
  *  uncached, for which the file holds no value to compare with); the first 20 cells that differ, each with the value
- *  cached and the engine's; the cells it could not compute, each with the engine's code; the volatile cells; why, when
- *  not recomputed here, with the worker's or the reader's code when it refused; the engine that answered and its
- *  measured agreement (`null` when none did); who asked and when. Every statement of it carries the disclosure the
- *  interface words from these fields. */
+ *  cached and the engine's; the cells it could not compute, each with the engine's code, or `not_computed` where the
+ *  engine gave nothing for the cell; the volatile cells; why, when not recomputed here, with the worker's or the
+ *  reader's code when it refused; the engine that answered and its measured agreement (`null` when none did); who asked
+ *  and when. Every statement of it carries the disclosure the interface words from these fields. */
 // canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
 // canon:pm595q — A cell whose cached value is an error while the engine gives a value is a stale cache, not a disagreement
 // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
@@ -968,7 +968,11 @@ export type Recompute = {
     readonly cached: string;
     readonly computed: string;
   }[];
-  readonly cannotCompute: readonly { readonly sheet: string; readonly cell: string; readonly cause: ForeignCode }[];
+  readonly cannotCompute: readonly {
+    readonly sheet: string;
+    readonly cell: string;
+    readonly cause: ForeignCode | "not_computed";
+  }[];
   readonly volatile: readonly { readonly sheet: string; readonly cell: string }[];
   readonly why: { readonly why: NotRecomputedWhy; readonly code: ForeignCode | null } | null;
   readonly engine: EngineIdentity | null;
@@ -1024,9 +1028,10 @@ export type SecondCheck = {
 };
 
 /** A workbook as read: its calculation; its captured file; its bindings and their comparisons; its recomputes, latest
- *  last; its lint findings; its method notes; its second checks; and its grade facts (each bound input its capture
- *  grade capped by derivation, each unbound input testimony, each formula result undetermined as a third-party engine's
- *  value, whatever the recompute found; and, where a formula could not be read, the inputs it may read, undetermined as
+ *  last; the place among them, counted from 0, of the one kept with its acceptance (`null` until it is accepted); its
+ *  lint findings; its method notes; its second checks; and its grade facts (each bound input its capture grade capped
+ *  by derivation, each unbound input testimony, each formula result undetermined as a third-party engine's value,
+ *  whatever the recompute found; and, where a formula could not be read, the inputs it may read, undetermined as
  *  `formula_unread`). Nothing held of it is a gate: what a recompute, lint or a second check found refuses, delays and
  *  warns of nothing, its acceptance (`acceptCalculation`) included. */
 // canon:wsb20m — Workbook
@@ -1039,6 +1044,7 @@ export type Workbook = {
   readonly bindings: readonly WorkbookBinding[];
   readonly comparisons: readonly BindingComparison[];
   readonly recomputes: readonly Recompute[];
+  readonly atAcceptance: number | null;
   readonly lint: readonly LintFinding[];
   readonly methodNotes: readonly MethodNote[];
   readonly checks: readonly SecondCheck[];

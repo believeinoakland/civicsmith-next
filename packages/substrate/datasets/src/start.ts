@@ -15,7 +15,15 @@ import { declareTableRun, readTableRun, tablesHeldRun, tableValidOnRun } from ".
 import * as D from "./declare.ts";
 import { adoptBindingRun, ingestConsumer, readIngestRun, writeMoneyRun } from "./ingest.ts";
 import { accept, refuse } from "./outcome.ts";
-import { drawsFromRun, freezeSetRun, readDrawRun, recordDrawRun, recordVisitRun, spotCheckRun } from "./sets.ts";
+import {
+  drawsFromRun,
+  drawsHeldRun,
+  freezeSetRun,
+  readDrawRun,
+  recordDrawRun,
+  recordVisitRun,
+  spotCheckRun,
+} from "./sets.ts";
 import { DatasetsState } from "./state.ts";
 import { freezeUsesRun } from "./uses.ts";
 
@@ -63,6 +71,7 @@ export function startDatasets(
     provide(D.recordVisit, recordVisitRun),
     provide(D.readDraw, readDrawRun),
     provide(D.drawsFrom, drawsFromRun),
+    provide(D.drawsHeld, drawsHeldRun),
     provide(D.spotCheck, spotCheckRun),
     provide(D.freezeUses, freezeUsesRun),
   ];

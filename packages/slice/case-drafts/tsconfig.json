@@ -19,9 +19,6 @@
       "path": "../../intake/inbox"
     },
     {
-      "path": "../../intake/sources"
-    },
-    {
       "path": "../../intake/withholding"
     },
     {
@@ -29,9 +26,6 @@
     },
     {
       "path": "../../kernel/grammar"
-    },
-    {
-      "path": "../../kernel/notice"
     },
     {
       "path": "../../kernel/ops"
@@ -55,16 +49,10 @@
       "path": "../../slice/inquiry"
     },
     {
-      "path": "../../slice/public-read"
-    },
-    {
       "path": "../../slice/publication"
     },
     {
       "path": "../case-facts"
-    },
-    {
-      "path": "../case-judging"
     },
     {
       "path": "../public-docket"

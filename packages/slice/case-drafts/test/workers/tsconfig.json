@@ -20,25 +20,13 @@
       "path": "../../../../found/jurisdictions"
     },
     {
-      "path": "../../../../found/query"
-    },
-    {
-      "path": "../../../../found/text-chain"
-    },
-    {
       "path": "../../../../intake/attestations"
-    },
-    {
-      "path": "../../../../intake/capture"
     },
     {
       "path": "../../../../intake/fetch"
     },
     {
       "path": "../../../../intake/file-safety"
-    },
-    {
-      "path": "../../../../intake/gathering"
     },
     {
       "path": "../../../../intake/interpretation"
@@ -104,12 +92,6 @@
       "path": "../../../../slice/looks"
     },
     {
-      "path": "../../../../slice/network"
-    },
-    {
-      "path": "../../../../slice/public-read"
-    },
-    {
       "path": "../../../../slice/publication"
     },
     {
@@ -167,13 +149,13 @@
       "path": "../../../../../tools/world-sources"
     },
     {
-      "path": "../../../question-reading"
-    },
-    {
       "path": "../../../../../tools/world-questions"
     },
     {
       "path": "../../../../../tools/clock"
+    },
+    {
+      "path": "../../../public-docket"
     }
   ]
 }

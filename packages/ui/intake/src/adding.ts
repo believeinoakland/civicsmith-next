@@ -7,6 +7,7 @@ import type { AlreadyHeld, Captured, CapturePage, Purpose } from "@civicsmith/in
 import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
 import type { CaptureOutcome, CaptureRequest, FileStated, PageAs, UploadOpen } from "@civicsmith/intake-gathering";
 import type { SourceLogin } from "@civicsmith/intake-member-sign-ins";
+import type { SourcePartStanding } from "@civicsmith/intake-source-parts";
 import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { Looked } from "@civicsmith/slice-operations";
 import type { InquiryPage, QuestionListed, QuestionShown } from "@civicsmith/slice-question-reading";
@@ -36,6 +37,7 @@ export type Reads = {
   readonly requests: CapturePage<CaptureRequest>;
   readonly logins: readonly SourceLogin[];
   readonly uploads: readonly UploadOpen[];
+  readonly parts: SourcePartStanding;
 };
 
 export type Way = "address" | "file" | "saw";

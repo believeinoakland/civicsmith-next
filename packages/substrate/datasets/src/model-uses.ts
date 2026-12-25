@@ -37,6 +37,10 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
     purpose: "List the draws recorded from a frozen set or a table.",
     args: record("What was drawn from.", { set: text("The set's or the table's key."), after, limit: limit(500) }),
   },
+  draws_held: {
+    purpose: "List the draws recorded, whatever each was drawn from, the last made first.",
+    args: record("Which page.", { after, limit: limit(100) }),
+  },
   spot_check: {
     purpose: "Read the estimate a spot check gives from the items members visited.",
     args: record("The draw.", {

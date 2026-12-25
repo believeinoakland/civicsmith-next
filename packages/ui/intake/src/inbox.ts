@@ -4,6 +4,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { AlreadyHeld, Captured, CapturePage } from "@civicsmith/intake-capture";
 import type { WaitingView } from "@civicsmith/intake-file-safety";
 import type { Gatekeeper, InboxItem, SourceExpunged, TurnedAway } from "@civicsmith/intake-inbox";
+import type { SourcePartStanding } from "@civicsmith/intake-source-parts";
 import type { givenBy, Source } from "@civicsmith/intake-sources";
 import type { InquiryPage, QuestionListed } from "@civicsmith/slice-question-reading";
 import {
@@ -57,6 +58,7 @@ import { OPS } from "./ops.ts";
 import {
   AT,
   documentAt,
+  earlierMissing,
   pageAt,
   projectNamed,
   type Standings,
@@ -78,6 +80,7 @@ type Reads = {
   readonly questions: InquiryPage<QuestionListed>;
   readonly source: Source;
   readonly others: Given;
+  readonly parts: SourcePartStanding;
 };
 type Order = "received" | "status" | "secret" | "project";
 type Memory = {
@@ -161,6 +164,11 @@ function handled(
   ];
 }
 
+/** That what an item held stayed behind, where a copy of the team's record was put back. */
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+const stayed = ({ fileStayed, status }: InboxItem): View | null =>
+  fileStayed && status !== "expunged" ? paragraph(said("screen.inbox.file-stayed")) : null;
+
 const answered = ({ answer }: InboxItem): View | null =>
   answer === null ? null : said(answer.answer === "consent" ? "screen.inbox.agreed" : "screen.inbox.took-back");
 
@@ -183,6 +191,7 @@ function itemRow(item: InboxItem, standings: Standings): RowParts & { readonly k
       ...handled(item, standings),
     ],
     says: [
+      stayed(item),
       answered(item) === null ? null : paragraph(answered(item)),
       item.holdsPublication ? turnedAway(said("screen.inbox.holds-publication")) : null,
     ],
@@ -334,6 +343,7 @@ function moving(view: Inbox, { item }: InboxItem): View {
       "panel",
       form(
         paragraph(said("screen.inbox.move-says")),
+        earlierMissing(readings.parts),
         field({
           name: "letter",
           label: "screen.add.letter",
@@ -499,6 +509,7 @@ function what({ readings }: Inbox): View {
               ] as const,
             ]),
       ]),
+      stayed(item),
       item.words === null ? null : layout("small", said("screen.inbox.note-says")),
       ...handled(item, item.standings).map((one) => (one === null ? null : paragraph(one))),
       item.holdsPublication ? turnedAway(said("screen.inbox.holds-publication")) : null,
@@ -507,13 +518,14 @@ function what({ readings }: Inbox): View {
 }
 
 function done(view: Inbox, item: InboxItem): View | null {
-  const { memory, remember } = view;
+  const { memory, remember, readings } = view;
   const on = item.item;
   if (item.status === "expunged") return null;
   const discards = item.status === "new" && !isWithdrawal(item);
   return section(
     "screen.inbox.else",
     together(
+      item.status === "new" && item.answer?.answer === "consent" ? earlierMissing(readings.parts) : null,
       layout(
         "acts",
         item.kind === "answer" && item.status === "new"
@@ -592,8 +604,10 @@ function one(view: Inbox): View {
     ...(item === null
       ? []
       : [
-          item.file !== null && (item.status === "new" || item.status === "discarded") ? looking(view, item) : null,
-          item.kind === "knock" && item.status === "new" ? moving(view, item) : null,
+          item.file !== null && !item.fileStayed && (item.status === "new" || item.status === "discarded")
+            ? looking(view, item)
+            : null,
+          item.kind === "knock" && !item.fileStayed && item.status === "new" ? moving(view, item) : null,
           done(view, item),
           fromSame(view, item),
         ]),
@@ -644,6 +658,7 @@ export const inbox: Screen<Reads, Memory> = {
             item: withProjects(look(OPS.inboxItem, { item: subject }), ({ project }) => [project]),
             view: look(OPS.waitingView, { item: subject, from: memory.from }),
             questions: look(OPS.questions, { states: null, about: null, project: null, after: null, limit: NAMED }),
+            parts: look(OPS.sourcePartStanding, {}),
             ...(memory.source !== null && {
               source: look(OPS.source, { source: memory.source }),
               others: look(OPS.givenBy, {

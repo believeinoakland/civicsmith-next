@@ -19,6 +19,7 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { originSaid } from "./office-origins.ts";
 import { OPS } from "./ops.ts";
 import {
   basisOf,
@@ -30,6 +31,7 @@ import {
   type Named,
   type Names,
   note,
+  only,
   pager,
   period,
 } from "./parts.ts";
@@ -38,6 +40,8 @@ import { type Part, turning, unasked } from "./person-page.ts";
 import { addKeeper } from "./person-stating.ts";
 
 const officeOf = (line: Line): string | null => ("entity" in line.from ? line.from.entity : null);
+/** Under which key is asked where all of them came from. */
+export const ORIGINS = "origins";
 export const whoKey = (office: string): string => `who ${office}`;
 export const keepsKey = (office: string): string => `keeps ${office}`;
 /** The offices whose post is in the organization, each once, as its lines have them. */
@@ -84,6 +88,7 @@ export function officesOn(part: Part): ViewPart {
   const names = more.officeNames?.is === "read" ? more.officeNames.value.names : noNames(more.officeNames);
   return state(more.offices, ({ given: { items, next }, more: asked }) => {
     const offices = officesIn(items);
+    const origins = only(asked[ORIGINS], (one) => ("origins" in one ? one.origins : null));
     const kept = offices.flatMap((office) => {
       const reading = asked[keepsKey(office)];
       if (reading?.is !== "read" || !("keeps" in reading.value)) return [];
@@ -113,12 +118,14 @@ export function officesOn(part: Part): ViewPart {
                     key: office,
                     mark: withIcon("group"),
                     words: strong(entityNamed(names, office)),
-                    beneath:
+                    beneath: [
                       who.is === "read" && "who" in who.value
                         ? whoSaid(who.value.who)
                         : who.is === "waiting"
                           ? null
                           : said("screen.subject.who-unread"),
+                      originSaid(origins, office, more.places),
+                    ],
                   });
                 }),
               ),

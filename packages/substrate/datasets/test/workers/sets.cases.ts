@@ -18,6 +18,7 @@ import {
   countedOf,
   type DrawKey,
   drawsFrom,
+  drawsHeld,
   drawWhole,
   freezeSet,
   freezeUses,
@@ -230,7 +231,7 @@ export const Cases = casesObject({
   // canon:1ptkjv — Where visits to one item disagree, both are kept and shown in tension, and neither is picked
   // canon:5wzt0c — Items that could not be judged are counted apart by reason, never as no and never as zero
   // canon:tzemsc — An estimate over visits states its assumption in words, takes testimony's grade, and is refused with no item judged
-  // canon:t6hk4d — The interval is exact for sampling without replacement, at 0.95 unless the terms state another, and the count is never rounded
+  // canon:t6hk4d — The interval is exact for sampling without replacement, at 0.95 unless the terms state another, and the count is never rounded to a whole one
   // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
   "the estimate over visits gives the judged share, its exact interval and what was counted apart": async (s) => {
     const w = await world(s);
@@ -335,6 +336,10 @@ export const Cases = casesObject({
       const page = await looked(w, drawsFrom, { set: set.key, after, limit }, ctx);
       return [page.items.map((one) => one.key), page.next];
     };
+    const held = async (ctx = bo, after: DrawKey | null = null, limit = 10) => {
+      const page = await looked(w, drawsHeld, { after, limit }, ctx);
+      return [page.items.map((one) => one.key), page.next];
+    };
     const reached = async () => [
       await act(w, readDraw, { draw: theirs.key, after: null, limit: 1 }, bo),
       await act(w, spotCheck, { draw: theirs.key, confidence: null }, bo),
@@ -348,6 +353,12 @@ export const Cases = casesObject({
     assert.deepEqual(await list(ann, theirs.key, 1), [[other.key], null]);
     refusedWith(await act(w, drawsFrom, { set: set.key, after: theirs.key, limit: 1 }, bo), "position_malformed");
     refusedWith(await act(w, drawsFrom, { set: sha256("x"), after: null, limit: 1 }), "set_unknown");
+    // All that are held are listed too, whatever each was drawn from, the last first, by the same sight.
+    const apart = await wrote(w, recordDraw, { ...asked, set: (await frozen(w, [captured(w)])).key });
+    assert.deepEqual(await held(), [[apart.key, other.key], null]);
+    assert.deepEqual(await held(ann, null, 2), [[apart.key, other.key], other.key]);
+    assert.deepEqual(await held(ann, other.key, 2), [[theirs.key], null]);
+    refusedWith(await act(w, drawsHeld, { after: theirs.key, limit: 1 }, bo), "position_malformed");
     const own = await wrote(w, recordDraw, asked, bo);
     assert.notEqual(own.key, theirs.key);
     assert.deepEqual([own.sample, own.by], [theirs.sample, "bo"]);
@@ -396,6 +407,7 @@ export const Cases = casesObject({
         "relationship",
       ]);
       assert.equal(uses.table.rows, 2);
+      assert.deepEqual([uses.table.capture, uses.table.extent], [null, null], "it was read from no document");
       const cells = await looked(w, readTable, { table: uses.table.key, after: null, limit: 10 });
       assert.deepEqual(
         cells.rows.items.map((one) => one.cells[8]),

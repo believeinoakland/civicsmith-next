@@ -42,7 +42,8 @@ export type Namespace =
   | typeof NS_DOCKET
   | typeof NS_RELEASE_NOTICE
   | typeof NS_TEAM
-  | typeof NS_AI_LIST;
+  | typeof NS_AI_LIST
+  | typeof NS_COPY;
 
 // ---- refusals ----
 
@@ -96,6 +97,9 @@ export interface MalformedField<Field extends string> {
 
 /** A field of a notice or docket statement: the id, the revision or entry number, or the digest. */
 export type StatementField = "id" | "number" | "digest";
+
+/** A field of the permission for a complete copy. */
+export type CopyField = "team" | "asking" | "signer" | "day" | "reason";
 
 /** A field of a release notice, `running` and `signature` among them when a notice is verified. */
 export type NoticeField =
@@ -235,6 +239,16 @@ export interface StatementText {
   readonly text: string;
 }
 
+/** What an administrator permits: the team by its slug; the number of the asking; their own handle; the day by which
+ * passphrases are chosen, as `YYYY-MM-DD`; and their reason. */
+export type CopyPermission = {
+  readonly team: string;
+  readonly asking: number;
+  readonly signer: string;
+  readonly day: string;
+  readonly reason: string;
+};
+
 /** A release notice's fields. */
 export interface ReleaseNotice {
   readonly version: string;
@@ -335,6 +349,8 @@ export const NS_TEAM: "civicsmith-team" = statements.NS_TEAM;
 // canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
 /** The namespace of the list of AIs Civicsmith publishes, signed over the UTF-8 of the list's text exactly as sent. */
 export const NS_AI_LIST: "civicsmith-ai-list" = statements.NS_AI_LIST;
+/** The namespace of an administrator's permission for one complete copy of their team's record. */
+export const NS_COPY: "civicsmith-copy" = statements.NS_COPY;
 
 // ---- signatures ----
 
@@ -440,6 +456,16 @@ export const docketStatement: (
   entry: number,
   sha: Sha256Hex,
 ) => StatementBytes | MalformedField<StatementField> = statements.docketStatement;
+
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+// canon:6va04r — Namespaces keep the meanings of signatures apart: a member's signature ratifying a case can never install software
+/** The text an administrator signs, in `NS_COPY`, to permit one complete copy: `civicsmith-copy/1`; `kind complete`;
+ * `team <slug>`; `asking <number>`; `signer <handle>`; `passphrases by <day>`; an empty line; and the reason exactly as
+ * given, with nothing after it. Each line but the last ends in a newline. The slug and the handle must each be one
+ * token of printable ASCII without a space, the number a whole number from 1, the day a real day of the calendar, and
+ * the reason not blank and without half a character (a lone surrogate); so no two permissions make one text. */
+export const copyStatement: (permission: CopyPermission) => StatementText | MalformedField<CopyField> =
+  statements.copyStatement;
 
 // canon:cezt8m — Fleet statement
 // canon:q4ey8r — A release names its version, the main program's hash and size, and one entry per fleet member copied from the member's own manifest

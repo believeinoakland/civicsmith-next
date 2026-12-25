@@ -2,17 +2,20 @@
 // time let pass, with what falls due run on the way.
 import assert from "node:assert/strict";
 import { SECOND } from "@civicsmith/clock";
-import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
-import { discardItems, inbox, inboxItem } from "@civicsmith/intake-inbox";
-import { expungeDocument as expungeDocumentOp } from "@civicsmith/intake-withholding";
-import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
-import { itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
-import { type Answer, type CallContext, call, type Nature, type Op, serve } from "@civicsmith/kernel-ops";
+import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import {
+  type Answer,
+  type CallContext,
+  call,
+  type Nature,
+  type Op,
+  type RefusalFact,
+  serve,
+} from "@civicsmith/kernel-ops";
 import { fire } from "@civicsmith/kernel-scheduler";
-import { projectStore, type Transaction, transact } from "@civicsmith/kernel-store";
+import { askHold, type ExpungeGround, projectStore, type Transaction, transact } from "@civicsmith/kernel-store";
 import { adoptBiasSet, createBiasSet, moveBiasSet } from "@civicsmith/slice-bias";
 import { openQuestion } from "@civicsmith/slice-inquiry";
-import { readQuestion as readQuestionOp } from "@civicsmith/slice-question-reading";
 import { createEntity } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
@@ -23,15 +26,13 @@ export { actor, type CallerName, DUES, id, MINE, TIPS, value } from "./world.ts"
 export type { CasesEnv };
 
 export type World = Awaited<ReturnType<typeof world>>;
-type Refusal = { readonly ok: false; readonly code: string; readonly items?: readonly string[] };
+type Refusal = { readonly ok: false; readonly code: string; readonly facts?: readonly RefusalFact[] };
 export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
 export type AnswerOf<O> = O extends Op<infer _A, infer T, infer _C, infer _N> ? T : never;
 type Put = ArgsOf<typeof C.writeDraft>["parts"][number];
 type Sentence = C.DraftSentenceAsked;
 /** Parts by name, each in the form an op is given it, which its own parser reads. */
 type Words = Readonly<Partial<Record<C.DraftPart, unknown>>>;
-
-export const LEAVES = "what_leaves_cannot_be_revoked" as const;
 
 /** A sentence as a member gives one. */
 export const says = (
@@ -44,6 +45,12 @@ export const leftOut = (text: string, ...exclusions: readonly string[]) => ({
   sentences: [says(text)],
   exclusions: exclusions.map((what) => ({ key: null, what, why: "We could not check it." })),
 });
+
+/** What a refusal tells beside its code, by name; nothing where it tells no more. */
+export const factsOf = (refusal: object): Readonly<Record<string, unknown>> =>
+  Object.fromEntries(
+    ((refusal as Refusal).facts ?? []).map((fact) => [fact.name, fact.code === undefined ? fact.value : fact.code]),
+  );
 
 export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {
   const w = await wire(state, env, options);
@@ -90,7 +97,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     });
 
   /** Runs what is due, firing after firing, until nothing is due any more or the clock would have to move, and answers
-   *  whether the consumer of the copies was among what ran. */
+   *  whether the consumer was among what ran. */
   async function settle(firings = 80): Promise<boolean> {
     let ran = false;
     for (let i = 0; i < firings; i += 1) {
@@ -99,7 +106,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       if (i > 0 && (alarm === null || alarm > clock.now())) return ran;
       const report = await fire(w.scheduler);
       assert.deepEqual(report.threw, []);
-      ran ||= report.ran.some((name) => String(name) === "review-copies");
+      ran ||= report.ran.some((name) => String(name) === "kept-versions");
     }
     return ran;
   }
@@ -134,22 +141,21 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   }
   const refusedWrite = async (draft: string, words: Words, who: CallerName = "bo") =>
     refused(who, C.writeDraft, { project: TIPS, draft, parts: await puts(draft, words, who) });
-  const copy = (draft: string, who: CallerName = "bo") => done(who, C.readReviewCopy, { project: TIPS, draft });
-
-  /** Grants a reader a link, and answers it as it is presented. */
-  async function link(draft: string, recipient = "Rosa Lind", lastDay: string | null = null) {
-    const made = await done("ann", C.grantReview, { project: TIPS, draft, recipient, lastDay });
-    return { project: TIPS as string, grant: made.grant.grant as string, secret: made.secret as string };
+  /** What a write is refused with beside its code, each fact as its name and what it tells. */
+  async function toldOf(draft: string, words: Words, who: CallerName = "bo") {
+    const answer = await ask(who, C.writeDraft, { project: TIPS, draft, parts: await puts(draft, words, who) });
+    return answer.ok ? assert.fail("accepted") : { code: answer.code, ...factsOf(answer) };
   }
-  /** Has a reader send something, a second later, and answers its receipt. */
-  const send = async (through: C.LinkPresented, sent: C.ReadingSent, who: CallerName = "stranger") => {
-    clock.advance(SECOND);
-    return (await done(who, C.sendReading, { ...through, sent })).receipt;
-  };
-  const record = (item: string, who: CallerName = "bo") => done(who, C.recordReading, { project: TIPS, item });
 
-  /** Runs work in a transaction of the package above, in the first project's scope. */
-  const above_ = <T, K extends string>(work: (tx: Transaction) => Outcome<T, K>): Outcome<T, K> =>
+  /** Gives a draft a reader's live link, and answers what the keeper of copies knows it by. */
+  function link(draft: string, name = "Rosa Lind"): string {
+    const id = `link-${w.copies.links.length}`;
+    w.copies.links.push({ id, draft, name, ended: null });
+    return id;
+  }
+
+  /** Runs work in a transaction of the package beside, in the first project's scope. */
+  const beside = <T, K extends string>(work: (tx: Transaction) => Outcome<T, K>): Outcome<T, K> =>
     transact(
       projectStore(w.preparing, TIPS),
       { producedBy: { component: PREPARING.name, version: "1.0.0" }, actor: "ann" as never },
@@ -158,8 +164,32 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   /** Has ann name a draft for an edition, as it now stands. */
   async function name(draft: string, as_: Parameters<typeof C.nameDraft>[6], who: CallerName = "ann") {
     const ctx = await as(who);
-    const { seen } = value(C.draftFor(w.caseDrafts, ctx, TIPS, draft));
-    return above_((tx) => C.nameDraft(w.caseDrafts, tx, ctx, TIPS, draft as C.CaseDraftId, seen, as_));
+    const { seen } = value(C.draftReached(w.caseDrafts, ctx, TIPS, draft));
+    return beside((tx) => C.nameDraft(w.caseDrafts, tx, ctx, TIPS, draft as C.CaseDraftId, seen, as_));
+  }
+
+  /** A draft whole, as the package that gives its copy is given it. */
+  const held = (draft: string): C.DraftHeld =>
+    C.draftHeld(w.caseDrafts, TIPS, draft) ?? assert.fail(`${draft} is not held`);
+  const joined = (draft: string, what: C.JoinedCopy) =>
+    beside((tx) => ({ ok: true, value: C.copyJoined(w.caseDrafts, tx, TIPS, draft as C.CaseDraftId, what) }));
+  /** Takes words out of a draft in one transaction, the hold asked first, as an expunging does; answers "gone", or the
+   *  code and the facts it is refused with. */
+  async function takeOut(
+    draft: string,
+    places: readonly C.WordsPlace[],
+    ground: ExpungeGround["ground"] = "unlawful_to_hold",
+    who: CallerName = "bo",
+  ) {
+    const ctx = await as(who);
+    const over = { form: "bundle", bundle: TIPS } as const;
+    const removed = await askHold(projectStore(w.preparing, TIPS), over, (hold) =>
+      beside((tx) => {
+        const removal = { ground: { ground } as ExpungeGround, hold };
+        return C.takeOutWords(w.caseDrafts, tx, ctx, TIPS, draft as C.CaseDraftId, places, removal);
+      }),
+    );
+    return removed.ok ? "gone" : { code: removed.code, ...factsOf(removed) };
   }
 
   /** A statement that has what somebody says read with scrutiny, in force in a project's lens. */
@@ -192,49 +222,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     return { set, statement: "s0001" };
   }
 
-  /** Has a member bring a text in, and then expunge it, which the feed of what is gone tells of. */
-  async function expungeDocument(text: string): Promise<void> {
-    const bytes = new TextEncoder().encode(text);
-    const { upload } = await done("ann", beginUpload, {
-      sha256: sha256(bytes),
-      bytes: bytes.length,
-      name: "letter.txt",
-      mediaType: null,
-      arrival: { came: "given", from: "a clerk at the counter", where: null },
-      evidence: "document",
-      letter: "B",
-      weighing: { classification: "fact", criticality: "supporting" },
-      purpose: { question: null, project: null },
-      limitedTo: null,
-    });
-    await done("ann", putUploadPart, { upload, index: 0, bytes });
-    const { document } = await done("ann", finishUpload, { upload });
-    const ground = { ground: "unlawful_to_hold" } as const;
-    await done("ann", expungeDocumentOp, { document, ground, reason: "Nobody may hold it." } as never);
-  }
-  const readQuestion = (question: string) => done("ann", readQuestionOp, { question });
-
-  /** What case-drafts puts before a member now. */
-  async function items(who: CallerName = "ann", limit = 100): Promise<readonly ReadItem[]> {
-    const { producers } = value(await readItems(itemReader(w.catalog), await as(who), limit, new Promise(() => {})));
-    const read = producers.find((one) => one.producer.owner === C.CASE_DRAFTS_PACKAGE.name);
-    if (read?.answered !== true) assert.fail(`not answered: ${JSON.stringify(read)}`);
-    return read.items;
-  }
-  const waiting = async (who: CallerName = "ann") =>
-    (
-      await done(who, inbox, {
-        kind: "review_reading",
-        status: "new",
-        order: "received",
-        descending: false,
-        after: null,
-        limit: 100,
-      })
-    ).items;
-  const discard = (item: string) => done("ann", discardItems, { items: [item], reason: "It is spam." });
-  const held = (item: string) => done("ann", inboxItem, { item });
-
   return {
     ...w,
     ask,
@@ -248,18 +235,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     puts,
     write,
     refusedWrite,
-    copy,
+    toldOf,
     link,
-    send,
-    record,
-    inAbove: above_,
+    beside,
     name,
-    scrutiny,
-    expungeDocument,
-    readQuestion,
-    items,
-    waiting,
-    discard,
     held,
+    joined,
+    takeOut,
+    scrutiny,
   };
 }

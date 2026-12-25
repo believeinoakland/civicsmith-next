@@ -11,7 +11,6 @@ import type * as Credentials from "@civicsmith/kernel-credentials";
 import type * as Instance from "@civicsmith/kernel-instance";
 import type * as Members from "@civicsmith/kernel-members";
 import type * as Ops from "@civicsmith/kernel-ops";
-import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as Docket from "@civicsmith/slice-docket";
 import type * as PublicRead from "@civicsmith/slice-public-read";
 import type * as Publication from "@civicsmith/slice-publication";
@@ -21,7 +20,7 @@ import type { Codes, OwnRefusals, RefusalPair, RefusedBy } from "../../bind.ts";
 /** The ops that a page for somebody outside the team asks or presses, by the owner each names. Joining is among them, and
  *  so is claiming a new installation. */
 type Asked = {
-  readonly "case-drafts": Pick<typeof ReviewCopies, "openReviewCopy" | "sendReading">;
+  readonly "review-copies": Pick<typeof ReviewCopies, "openReviewCopy" | "sendReading">;
   readonly credentials: Pick<typeof Credentials, "recover" | "resetPassword" | "signIn" | "signOut">;
   readonly docket: Pick<typeof Docket, "docketDoor" | "sendToDocket">;
   readonly instance: Pick<typeof Instance, "courtNotice" | "teamLanguages" | "teamZone" | "toldOfCourt">;
@@ -169,6 +168,10 @@ export const OUTSIDE_REFUSALS = {
     "Nobody has written what the draft leaves out, so nobody can have read it yet.",
     "Write it first.",
   ],
+  statement_covered: [
+    "Part of what the draft leaves out is covered from you, so you can't say that you read it.",
+    "Send a comment instead, or ask whoever sent you the link.",
+  ],
   text_malformed: [
     "The text is empty, longer than fits, or has more lines than it may.",
     "Write something, or shorten it. Nothing is ever cut off for you.",
@@ -246,12 +249,11 @@ export const OUTSIDE_REFUSALS = {
 /** The codes by which an owner of these ops means something else than the others do: each owner is named, so that a code
  *  not listed here is known to mean what it does elsewhere. */
 export const OUTSIDE_OWNERS_REFUSALS = {
-  "case-drafts": {
+  "review-copies": {
     link_unknown: [
       "This link does not open anything. It may have ended, or have been copied incompletely.",
       "Check that you have the whole link, or ask whoever sent it to you for a new one.",
     ],
-    entry_unknown: ["That list has no such entry.", "Read the draft again and choose an entry it has."],
   },
   credentials: {
     period_malformed: [
@@ -287,7 +289,7 @@ export const OUTSIDE_OWNERS_REFUSALS = {
   "public-read": {},
   sources: {},
 } as const satisfies {
-  readonly "case-drafts": OwnRefusals<typeof CaseDrafts>;
+  readonly "review-copies": OwnRefusals<typeof ReviewCopies>;
   readonly credentials: OwnRefusals<typeof Credentials>;
   readonly docket: OwnRefusals<typeof Docket>;
   readonly instance: OwnRefusals<typeof Instance>;
@@ -316,6 +318,11 @@ export const REFUSED_WORDS = {
   "refusal.fact.value": "Given",
   "refusal.fact.forbidden_word": "Word that can't be used here",
   "refusal.fact.position": "Which one in the list",
+  "refusal.fact.place": "Which one, in order",
+  "refusal.fact.cite": "Which of what it cites, in order",
+  "refusal.fact.links": "Invitations that still work",
+  "refusal.fact.why": "Why",
+  "refusal.fact.undrawn": "Could not be put together",
   "refusal.fact.step": "Step",
   "refusal.fact.step_part": "Part of the step",
   "refusal.fact.input": "What it is worked out from",
@@ -335,5 +342,5 @@ export const REFUSED_WORDS = {
   "refusal.fact.sheet": "Sheet",
   "refusal.fact.cell": "Cell",
   "refusal.fact.range": "Cells",
-  "refusal.fact.part": "Part of the file",
+  "refusal.fact.part": "Part",
 } as const;

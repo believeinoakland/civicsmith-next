@@ -5,13 +5,7 @@ import { authority } from "../codes/kernel-authority.ts";
 import { members } from "../codes/kernel-members.ts";
 import { basis, basisLoweredBy, basisOriginKind, basisWithheldAs } from "../codes/slice-basis.ts";
 import { caseDocument } from "../codes/slice-case-document.ts";
-import {
-  caseDrafts,
-  caseDraftsEvidencePart,
-  caseDraftsExpungedPlaceAt,
-  caseDraftsMissingShownJudged,
-  caseDraftsReadingSentIs,
-} from "../codes/slice-case-drafts.ts";
+import { caseDrafts } from "../codes/slice-case-drafts.ts";
 import {
   caseFacts,
   caseFactsCalculationOutputIs,
@@ -23,6 +17,13 @@ import { docket, docketHomeDetails, docketPressureKind } from "../codes/slice-do
 import { publicDocket, publicDocketEntryBodyKind, publicDocketStampEffect } from "../codes/slice-public-docket.ts";
 import { publicRead } from "../codes/slice-public-read.ts";
 import { publication } from "../codes/slice-publication.ts";
+import {
+  reviewCopies,
+  reviewCopiesEvidencePart,
+  reviewCopiesExpungedPlaceAt,
+  reviewCopiesMissingShownJudged,
+  reviewCopiesReadingSentIs,
+} from "../codes/slice-review-copies.ts";
 import { browserCapture } from "../codes/tool-browser-capture.ts";
 
 export const OUTSIDE_VOCABULARIES = {
@@ -35,10 +36,11 @@ export const OUTSIDE_VOCABULARIES = {
   "basis.withheld-as": basisWithheldAs,
   "case-document": caseDocument,
   "case-drafts": caseDrafts,
-  "case-drafts.reading-sent.is": caseDraftsReadingSentIs,
-  "case-drafts.expunged-place.at": caseDraftsExpungedPlaceAt,
-  "case-drafts.evidence-part": caseDraftsEvidencePart,
-  "case-drafts.missing-shown.judged": caseDraftsMissingShownJudged,
+  "review-copies": reviewCopies,
+  "review-copies.reading-sent.is": reviewCopiesReadingSentIs,
+  "review-copies.expunged-place.at": reviewCopiesExpungedPlaceAt,
+  "review-copies.evidence-part": reviewCopiesEvidencePart,
+  "review-copies.missing-shown.judged": reviewCopiesMissingShownJudged,
   "case-facts": caseFacts,
   "case-facts.calculation-output.is": caseFactsCalculationOutputIs,
   "case-facts.search-outcome": caseFactsSearchOutcome,

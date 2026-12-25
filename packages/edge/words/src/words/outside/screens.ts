@@ -402,6 +402,10 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "Each piece of evidence has a letter that says how easily you could check it yourself, from A, the easiest, to D, a person's word alone. A finding is no stronger than its weakest piece. Where something isn't known, the case says so.",
   },
   "screen.tour.title": { en: "How this team works, step by step" },
+  "screen.doorbell.team-moved": {
+    en: "A team that moved to a new Civicsmith may not recognize a secret phrase from before. If you want to take your agreement back and your answer isn't accepted, tell a member of the team.",
+    protected: true,
+  },
   "screen.doorbell.title": { en: "Hand material to the team" },
   "screen.doorbell.title-named": { en: "Hand material to {team}" },
   // Of setup, what somebody with no account is shown as they claim the installation. The rest is an administrator's.
@@ -1251,6 +1255,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "Your comments go to the team. It may publish without them, and if it does, you can still send a response to the case's public docket, as anyone may.",
   },
   "screen.review-outside.comments-yours": { en: "What you sent that the team has recorded:" },
+  "screen.review-outside.covered": { en: "Something is covered from you wherever ▮▮▮ stands, in:" },
   "screen.review-outside.draft": { en: "The draft" },
   "screen.review-outside.evidence-none": { en: "The evidence is not shown now." },
   "screen.review-outside.is-draft": { en: "a draft, not published and not signed" },
@@ -1259,6 +1264,9 @@ export const OUTSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.review-outside.left-out": { en: "What the case says it does not cover" },
+  "screen.review-outside.left-out-covered": {
+    en: "Part of this is covered from you, so you can't say that you read it. You can still comment.",
+  },
   "screen.review-outside.left-out-means": {
     en: "The team says what its case leaves out, so that nobody takes the gap for something the case covers.",
   },
@@ -1268,6 +1276,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.review-outside.missing-more": { en: "Something else is missing that can't be told here." },
   "screen.review-outside.missing-none": { en: "Nothing that would keep it from being published." },
   "screen.review-outside.missing-untold": { en: "because not all of it could be checked, so more may be missing" },
+  "screen.review-outside.moved": {
+    en: "Findings have changed since the evidence below was put together, so what you read of them may be out of date.",
+  },
   "screen.review-outside.no-link": {
     en: "This page opens only by the link you were given. Open that link again, or ask whoever sent it for a new one.",
   },

@@ -6,7 +6,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { runIn, type State } from "./state.ts";
-import { CHOICE, COPY, OPENED, PAGE, PART_PAGE, PUT_BACK, STAYED_OUT } from "./tables.ts";
+import { CHOICE, COPY, OPENED, PAGE, PART_PAGE, PUT_BACK, STAYED_OUT, UNDER_WAY } from "./tables.ts";
 
 // ---- a copy's parts: asked for, made, done with ----
 
@@ -27,9 +27,11 @@ export type Copy = {
   /** Whether it is made anew, or `null` until that is settled. */
   readonly anew: boolean | null;
 };
+
+/** A copy as it stands. Here alone its state is worked out: what a purge ended is done with, whatever its row says. */
 const copyOf = (row: Row): Copy => ({
   copy: String(row.copy),
-  state: String(row.state) as CopyState,
+  state: row.mark !== null ? (String(row.state) as CopyState) : "done",
   askedAt: String(row.asked_at) as Instant,
   until: String(row.until) as Instant,
   making: Number(row.making),
@@ -41,12 +43,16 @@ const copyOf = (row: Row): Copy => ({
 });
 
 export const copyHeld = (state: State, copy: string): Copy | null => {
-  const row = state.row(sql`SELECT * FROM ${COPY} WHERE copy = ${copy}`);
+  const row = state.row(
+    sql`SELECT c.*, u.copy AS mark FROM ${COPY} c LEFT JOIN ${UNDER_WAY} u ON u.copy = c.copy WHERE c.copy = ${copy}`,
+  );
   return row === null ? null : copyOf(row);
 };
 /** Every copy that isn't done with, the first asked first. */
 export const copiesTaken = (state: State): readonly Copy[] =>
-  state.rows(sql`SELECT * FROM ${COPY} WHERE state <> 'done' ORDER BY seq`).map(copyOf);
+  state
+    .rows(sql`SELECT c.*, u.copy AS mark FROM ${COPY} c JOIN ${UNDER_WAY} u ON u.copy = c.copy ORDER BY c.seq`)
+    .map(copyOf);
 
 /** Whether the making stands, as far as that is settled. */
 export const stands = (copy: Copy): boolean => copy.state === "made" && copy.anew !== true;
@@ -55,11 +61,10 @@ export const isToSettle = (copy: Copy): boolean =>
   copy.state === "made" && copy.anew === null && copy.given.every((given) => given === 1);
 
 /** Nobody asked before -> asked for. */
-export const askedFor = (tx: Transaction, copy: string, until: Instant, at: Instant): void =>
-  void runIn(
-    tx,
-    sql`INSERT INTO ${COPY} (copy, state, asked_at, until) VALUES (${copy}, 'asked', ${at}, ${until}) ON CONFLICT (copy) DO NOTHING`,
-  );
+export function askedFor(tx: Transaction, copy: string, until: Instant, at: Instant): void {
+  runIn(tx, sql`INSERT INTO ${COPY} (copy, state, asked_at, until) VALUES (${copy}, 'asked', ${at}, ${until})`);
+  runIn(tx, sql`INSERT INTO ${UNDER_WAY} (copy) VALUES (${copy})`);
+}
 
 /** Asked for -> asked for, with one member's lock in the place of the one they gave before. */
 export const chosen = (tx: Transaction, copy: string, member: string, lock: PartLock, at: Instant): void =>
@@ -73,12 +78,28 @@ export const chosen = (tx: Transaction, copy: string, member: string, lock: Part
 export const makingBegun = (tx: Transaction, { copy }: Copy): void =>
   void runIn(tx, sql`DELETE FROM ${PAGE} WHERE copy = ${copy}`);
 
+/** Whether the making that follows the one given is still going on: a making waits, and the copy may be let go of, or a
+ *  purge may end it, meanwhile. */
+function isStillMade(state: State, { copy, making }: Copy): boolean {
+  const held = copyHeld(state, copy);
+  return held !== null && held.state !== "done" && held.making === making;
+}
+
 /** Keeps one page of the making going on; answers whether the copy is still taken. */
-export const pageMade = (tx: Transaction, of: Copy, part: number, page: number, sealed: Uint8Array): boolean =>
+export function pageMade(
+  state: State,
+  tx: Transaction,
+  of: Copy,
+  { part, page }: { readonly part: number; readonly page: number },
+  sealed: Uint8Array,
+): boolean {
+  if (!isStillMade(state, of)) return false;
   runIn(
     tx,
-    sql`INSERT INTO ${PAGE} (copy, making, part, page, sealed) SELECT copy, making + 1, ${part}, ${page}, ${sealed} FROM ${COPY} WHERE copy = ${of.copy} AND state <> 'done' AND making = ${of.making} RETURNING 1 AS kept`,
-  ).length > 0;
+    sql`INSERT INTO ${PAGE} (copy, making, part, page, sealed) VALUES (${of.copy}, ${of.making + 1}, ${part}, ${page}, ${sealed})`,
+  );
+  return true;
+}
 
 export type Made = {
   readonly pages: number;
@@ -88,13 +109,19 @@ export type Made = {
   readonly stayedOut: readonly string[];
 };
 /** Asked for, or made -> made: the pages kept take the place of those before, all at once. */
-export function made(tx: Transaction, of: Copy, { pages, locks, expunged, stayedOut }: Made, at: Instant): void {
+export function made(
+  state: State,
+  tx: Transaction,
+  of: Copy,
+  { pages, locks, expunged, stayedOut }: Made,
+  at: Instant,
+): void {
+  if (!isStillMade(state, of)) return;
   const { copy, making } = of;
-  const changed = runIn(
+  runIn(
     tx,
-    sql`UPDATE ${COPY} SET state = 'made', making = ${making + 1}, pages = ${pages}, locks = ${JSON.stringify(locks)}, expunged = ${expunged}, given = ${new Uint8Array(pages * locks.length)}, anew = NULL WHERE copy = ${copy} AND state <> 'done' AND making = ${making} RETURNING 1 AS made`,
+    sql`UPDATE ${COPY} SET state = 'made', making = ${making + 1}, pages = ${pages}, locks = ${JSON.stringify(locks)}, expunged = ${expunged}, given = ${new Uint8Array(pages * locks.length)}, anew = NULL WHERE copy = ${copy}`,
   );
-  if (changed.length === 0) return;
   const told = JSON.stringify(stayedOut);
   runIn(
     tx,
@@ -125,8 +152,14 @@ export const settled = (tx: Transaction, { copy, making }: Copy, anew: boolean):
     sql`UPDATE ${COPY} SET anew = ${anew ? 1 : 0} WHERE copy = ${copy} AND making = ${making} AND state = 'made' AND anew IS NULL`,
   );
 
-/** Asked for, or made -> done with: the locks and the pages go. */
+/** Asked for, or made -> done with: the locks and the pages go. Who had something that stayed out is still told so, but
+ *  where a purge ended the copy before it was let go of: its row says something else than "done", and its mark is gone. */
 export function doneWith(tx: Transaction, copy: string): void {
+  runIn(
+    tx,
+    sql`DELETE FROM ${STAYED_OUT} WHERE copy IN (SELECT copy FROM ${COPY} WHERE copy = ${copy} AND state <> 'done') AND copy NOT IN (SELECT copy FROM ${UNDER_WAY})`,
+  );
+  runIn(tx, sql`DELETE FROM ${UNDER_WAY} WHERE copy = ${copy}`);
   runIn(
     tx,
     sql`UPDATE ${COPY} SET state = 'done', pages = NULL, locks = NULL, expunged = NULL, given = NULL, anew = NULL WHERE copy = ${copy}`,
@@ -134,6 +167,15 @@ export function doneWith(tx: Transaction, copy: string): void {
   runIn(tx, sql`DELETE FROM ${PAGE} WHERE copy = ${copy}`);
   runIn(tx, sql`DELETE FROM ${CHOICE} WHERE copy = ${copy}`);
 }
+
+/** The copies of which something of a member's stayed out, and since when that is known, the first asked first: every one
+ *  but those that a purge ended. */
+export const stayedOutOf = (state: State, member: string): readonly { readonly copy: string; readonly at: string }[] =>
+  state
+    .rows(
+      sql`SELECT s.copy, s.at FROM ${STAYED_OUT} s JOIN ${COPY} c ON c.copy = s.copy WHERE s.member = ${member} AND (c.state = 'done' OR s.copy IN (SELECT copy FROM ${UNDER_WAY})) ORDER BY c.seq`,
+    )
+    .map(({ copy, at }) => ({ copy: String(copy), at: String(at) }));
 
 // ---- one part, where a copy was put back: closed, open ----
 

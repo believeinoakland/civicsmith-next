@@ -82,6 +82,7 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     ),
     parts: look(OPS.partsOf, listed("parts")),
     arrivals: look(OPS.sourcesOf, { document }),
+    genuine: look(OPS.shownGenuineStated, { document, after: null, limit: 1 }),
     seen: look(OPS.observationsOf, listed("seen")),
     accounts: look(OPS.captureAccounts, { document }),
     ...(memory.judged !== null && { verdicts: look(OPS.linkVerdicts, { document, index: memory.judged }) }),
@@ -145,6 +146,7 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     ...(passage !== null && {
       questions: look(OPS.questions, { states: ["open"], about: null, project: null, after: null, limit: PAGE }),
     }),
+    ...(open?.is === "arrival" && { sourceParts: look(OPS.sourcePartStanding, {}) }),
     ...(open?.is === "piece" && { piece: look(OPS.readContent, { document, address: open.address }) }),
     ...(open?.is === "newer" && { newer: look(OPS.newerCopiesOf, { document, address: open.address }) }),
     ...(open?.is === "name" && {
