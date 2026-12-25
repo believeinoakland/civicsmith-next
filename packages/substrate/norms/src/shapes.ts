@@ -5,6 +5,7 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import { bounds, isCalendarDate, parseEdtf } from "@civicsmith/found-civil-time";
 import { type Passage, passageWithin, readExtent } from "@civicsmith/found-passages";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import type { AsJson, CitedPassage, DocumentId } from "@civicsmith/substrate-entities";
 
 type Loose = { readonly [key: string]: unknown };
@@ -31,6 +32,14 @@ export function memberText(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
   const size = charactersOf(value);
   return size === 0 || size > max ? null : value.trim();
+}
+
+/** A member's own reason, as `memberText` reads it, or `null` too where it begins with a web address: whatever keeps a
+ *  reason here keeps it where nothing can cut it later. Every reason a member gives is read by this. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function memberReason(value: unknown, max: number = REASON_MAX): string | null {
+  const reason = memberText(value, max);
+  return reason === null || beginsWithAddress(reason) ? null : reason;
 }
 
 /** How many characters a member's text holds, trimmed; none where it is not text. */

@@ -32,6 +32,7 @@ import {
   dayBand,
   isObject,
   keysAre,
+  memberReason,
   memberText,
   NAME_MAX,
   passage,
@@ -397,7 +398,7 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
   const a = args.value;
   if (!isMember(ctx)) return refuse("not_a_member");
   const citation = memberText(a.citation, CITATION_MAX);
-  const reason = memberText(a.reason, REASON_MAX);
+  const reason = memberReason(a.reason);
   // The citation is the title of the norm's document, which holds one line.
   if (citation === null || LINE_BREAK.test(citation)) return textRefused("citation", a.citation, CITATION_MAX);
   if (reason === null) return textRefused("reason", a.reason, REASON_MAX);
