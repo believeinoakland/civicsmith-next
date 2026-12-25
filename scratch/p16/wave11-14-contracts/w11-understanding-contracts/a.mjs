@@ -16,8 +16,8 @@ export const head=`// The contract of \`slice/aspirations\`: what the team is tr
 // and no count. Whether the caller has joined a project, may read its thinking or may learn of it are three questions,
 // each asked anew at every reading, and none answered by another.
 //
-// Rule: two acts that meet. An act judges all it rests on, and judges it again in the transaction that writes, which
-// waits for nothing. So the second of two acts that meet is refused by what the first left: words revised, an
+// Rule: two acts that meet. An act judges all it rests on, and in the transaction that writes, which waits for
+// nothing, judges again what is held here and the caller's place in a project. So the second of two acts that meet is refused by what the first left: words revised, an
 // aspiration retired, a goal closed, a link made or a project left meanwhile.
 //
 // Rule: what a refusal tells. What has an id is in the refusal's items, and anything else, such as an act or a

@@ -1,0 +1,896 @@
+[
+ {
+  "paper": "slice-project-stances",
+  "item": "PROJECT_STANCES_PACKAGE",
+  "kind": "from PROJECTS_PACKAGE",
+  "why": "each piece declares its own"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "PROJECT_STANCES_READINGS",
+  "kind": "from PROJECTS_READINGS",
+  "why": "item 556 (nn956x4st): which tables travel"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "PROJECT_BAR_ID",
+  "kind": "new",
+  "why": "the bar left the work's bundle, so it is a bundle of its own"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "STANCE_ID",
+  "kind": "changed",
+  "why": "the same"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "PROJECT_STANCES_TYPES",
+  "kind": "from PROJECTS_TYPES",
+  "why": "divided; the bar has a type of its own"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "ProjectStances",
+  "kind": "from Projects",
+  "why": "each piece has a handle"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "StancesForProjects",
+  "kind": "new",
+  "why": "one act or page made of three packages needs a hold that no other gets"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "ProjectStancesStart",
+  "kind": "from ProjectsStart",
+  "why": "what this piece reads"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "ProjectStancesConsumer",
+  "kind": "from ProjectsConsumer",
+  "why": "divided; the forgetting goes (C1, np0pkbn1t)"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "startProjectStances",
+  "kind": "from startProjects",
+  "why": "divided; answers the hold beside the handle"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "projectStancesRebuild",
+  "kind": "new",
+  "why": "C11: a rebuild, by which every drawing is told anew"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "PROJECTS_PAGE_MAX",
+  "kind": "changed",
+  "why": "the three packages share it"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "ProjectsPage",
+  "kind": "changed",
+  "why": "by whom `sourceWithheld` is met, in the gate's word"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "ProjectGate",
+  "kind": "new",
+  "why": "ORDER.md, contract first; F1"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "gate",
+  "kind": "new",
+  "why": "ORDER.md, contract first; F1"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "registerOpened",
+  "kind": "changed",
+  "why": "its handle is this package's; what it opens in each of the three pieces, and that it opens no act"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "tellsOfSource",
+  "kind": "new",
+  "why": "projects-build §6, \"Across the line\""
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "ThingSeen",
+  "kind": "new",
+  "why": "F2: may this call see this thing, and is it there"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "thingsSeen",
+  "kind": "new",
+  "why": "F2; what `wholeRestriction` answers since settles it without a limit kept beside each reference"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "openToAll",
+  "kind": "new",
+  "why": "ORDER.md, contract first; F2"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "ActId",
+  "kind": "changed",
+  "why": "how one expunging finds the package that keeps an act's words (§3)"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "TooMany",
+  "kind": "changed",
+  "why": "what the refusal tells"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "ConclusionEntry",
+  "kind": "changed",
+  "why": "C1: the claim is read where it is held"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "LookStamp",
+  "kind": "new",
+  "why": "C2: an act that settles causes says which it was shown"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "LookAgain",
+  "kind": "changed",
+  "why": "C2 (ntmdza55t): the stamp of what was shown; a flag set by a replay after an expunging; the package that finds causes"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "standOn",
+  "kind": "changed",
+  "why": "a version with a hunch as evidence is nothing to stand on (w8, `VersionStanding.unmarkedHunch`)"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "conclude",
+  "kind": "changed",
+  "why": "C4: `limited`; C2: `seen`; the codes acceptOwnVersion adds"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "lookedAgain",
+  "kind": "changed",
+  "why": "C2 (ntmdza55t)"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "applyInProject",
+  "kind": "changed",
+  "why": "until when a statement counts"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "ProjectReading",
+  "kind": "changed",
+  "why": "C10 (nw6w06rjn): a statement that counts for nothing is said; letters are the same for every reader"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "PROJECT_STANCES_ITEMS",
+  "kind": "from PROJECTS_ITEMS",
+  "why": "divided"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "LifeReader",
+  "kind": "new",
+  "why": "ORDER.md, contract first: the slot"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "registerLife",
+  "kind": "new",
+  "why": "ORDER.md, contract first: the slot"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "lifeOf",
+  "kind": "new",
+  "why": "the journal reads the slot here"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "StanceNow",
+  "kind": "new",
+  "why": "F4: where the project stands on a question"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "stancesNow",
+  "kind": "new",
+  "why": "F4; the drawing's `stanceNow`, for one, some or all"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "readingOf",
+  "kind": "new",
+  "why": "F6: how the project reads a question"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "NothingThere",
+  "kind": "changed",
+  "why": "C14: a repeat passes over what is gone"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "FlagStands",
+  "kind": "new",
+  "why": "one shape for a flag in three packages"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "CauseWithheld",
+  "kind": "changed",
+  "why": "names the package of `flagsOn`"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "stanceFlags",
+  "kind": "new",
+  "why": "this package's own flags, for flagsOn"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "lookAtStanceFlag",
+  "kind": "new",
+  "why": "this package's own flags, for lookedAtFlag"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "KeptWords",
+  "kind": "new",
+  "why": "one shape for a text kept in three packages"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "stanceWords",
+  "kind": "from wordsKept",
+  "why": "this package's own part of wordsKept"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "WordsNamed",
+  "kind": "new",
+  "why": "`arfayn`: words that a purge withholds from everybody can still be expunged"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "WordsAsked",
+  "kind": "new",
+  "why": "C14: every hold is asked before anything goes"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "askStanceWords",
+  "kind": "new",
+  "why": "C14: the first half of expunging"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "expungeStanceWords",
+  "kind": "from expungeFromProject",
+  "why": "C14: the second half, and the package's own part"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "stancesEmpty",
+  "kind": "new",
+  "why": "for startFrom"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "stancesChangedSince",
+  "kind": "new",
+  "why": "for changedSinceClosed"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "NotBrought",
+  "kind": "new",
+  "why": "what startFrom's answer says"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "bringStances",
+  "kind": "new",
+  "why": "this package's part of startFrom"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "importReader",
+  "kind": "changed",
+  "why": "its handle is this package's; names the package and what waits for it"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "findingsUnderLens",
+  "kind": "changed",
+  "why": "its handle is this package's; who sees one"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "stanceOf",
+  "kind": "changed",
+  "why": "its handle is this package's"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "stancesTaken",
+  "kind": "changed",
+  "why": "its handle is this package's; C10 (nw6w06rjn); it may name questions its caller can't see"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "barOf",
+  "kind": "changed",
+  "why": "its handle is this package's"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "thinkingOf",
+  "kind": "changed",
+  "why": "its handle is this package's; what it holds of the three packages"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "ProjectPosition",
+  "kind": "changed",
+  "why": "each of the three has its own feed"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "ProjectChanged",
+  "kind": "changed",
+  "why": "divided: what the other two do is in their own feeds"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "projectChangedAfter",
+  "kind": "changed",
+  "why": "its handle is this package's; where the rest is"
+ },
+ {
+  "paper": "slice-project-stances",
+  "item": "projectsExpungedUnderHold",
+  "kind": "changed",
+  "why": "its handle is this package's; `over`, as standing-acts has it; each piece has its own"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "PROJECT_JOURNAL_PACKAGE",
+  "kind": "from PROJECTS_PACKAGE",
+  "why": "each piece declares its own"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "PROJECT_JOURNAL_READINGS",
+  "kind": "from PROJECTS_READINGS",
+  "why": "item 556 (nn956x4st): which tables travel"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "PROJECT_MILESTONES_ID",
+  "kind": "new",
+  "why": "milestones left the work's bundle, so they are one of their own"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "PROJECT_SELECTION_ID",
+  "kind": "changed",
+  "why": "names the item that says it now"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "ACCOUNT_ID",
+  "kind": "changed",
+  "why": "names the item that says it now"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "PROJECT_JOURNAL_TYPES",
+  "kind": "from PROJECTS_TYPES",
+  "why": "divided; milestones have a type of their own"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "ProjectJournal",
+  "kind": "from Projects",
+  "why": "each piece has a handle"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "JournalForProjects",
+  "kind": "new",
+  "why": "as StancesForProjects"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "ProjectJournalStart",
+  "kind": "from ProjectsStart",
+  "why": "what this piece reads"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "startProjectJournal",
+  "kind": "from startProjects",
+  "why": "divided; no consumer"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "projectJournalRebuild",
+  "kind": "new",
+  "why": "C11: a rebuild"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "WaitsForShown",
+  "kind": "changed",
+  "why": "a step deleted"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "setMilestone",
+  "kind": "changed",
+  "why": "what an overdue item is keyed by"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "StatusReport",
+  "kind": "changed",
+  "why": "a flag stands on it; a machine removes nothing from it (C1, np0pkbn1t)"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "withdrawAccount",
+  "kind": "changed",
+  "why": "names the package; one commit"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "NotOwnHidden",
+  "kind": "changed",
+  "why": "C12: one judge, `ownMatterReader`"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "OwnWords",
+  "kind": "changed",
+  "why": "C15: what the writer may no longer see is left out"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "keepOwnWords",
+  "kind": "changed",
+  "why": "C12, C15: why no resting reader tells of them"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "ownWords",
+  "kind": "changed",
+  "why": "what everybody else is answered"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "registerOwnWordsChecker",
+  "kind": "changed",
+  "why": "its handle is this package's"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "registerConfidential",
+  "kind": "changed",
+  "why": "its handle is this package's"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "IfTheyLeave",
+  "kind": "changed",
+  "why": "names the package; own words are not told of"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "ifTheyLeave",
+  "kind": "changed",
+  "why": "the closing is in another package now"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "PROJECT_JOURNAL_ITEMS",
+  "kind": "from PROJECTS_ITEMS",
+  "why": "divided"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "selectedNow",
+  "kind": "new",
+  "why": "F14: the selection, for the readers of slice/projects; `selectionHeld` is slice/find's"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "milestonesNow",
+  "kind": "new",
+  "why": "for the draft of a report"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "lastReport",
+  "kind": "new",
+  "why": "for the draft of a report"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "journalFlags",
+  "kind": "new",
+  "why": "this package's own flags, for flagsOn"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "lookAtJournalFlag",
+  "kind": "new",
+  "why": "this package's own flags, for lookedAtFlag"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "journalWords",
+  "kind": "from wordsKept",
+  "why": "this package's own part of wordsKept"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "askJournalWords",
+  "kind": "new",
+  "why": "C14: the first half of expunging"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "expungeJournalWords",
+  "kind": "from expungeFromProject",
+  "why": "C14: the second half, and the package's own part"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "journalEmpty",
+  "kind": "new",
+  "why": "for startFrom"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "journalChangedSince",
+  "kind": "new",
+  "why": "for changedSinceClosed"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "bringJournal",
+  "kind": "new",
+  "why": "this package's part of startFrom (C16, nyj7mze7j); the drawing's `bringMilestones`, with the selection"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "PROJECT_JOURNAL_TEAM_TEXTS",
+  "kind": "from PROJECTS_TEAM_TEXTS",
+  "why": "divided by which package keeps the text"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "projectsTimeline",
+  "kind": "changed",
+  "why": "its handle is this package's; whom it answers, by the gate; conclusions are read of slice/project-stances"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "remindersLeft",
+  "kind": "changed",
+  "why": "its handle is this package's; T6: from what it is told"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "JournalPosition",
+  "kind": "from ProjectPosition",
+  "why": "each of the three has its own feed"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "JournalChanged",
+  "kind": "from ProjectChanged",
+  "why": "divided"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "journalChangedAfter",
+  "kind": "from projectChangedAfter",
+  "why": "divided"
+ },
+ {
+  "paper": "slice-project-journal",
+  "item": "journalExpungedUnderHold",
+  "kind": "from projectsExpungedUnderHold",
+  "why": "divided; `over`"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "PROJECTS_PACKAGE",
+  "kind": "changed",
+  "why": "what of the tables stays"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "PROJECTS_READINGS",
+  "kind": "changed",
+  "why": "item 556 (nn956x4st): which tables travel"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "PROJECT_WORK_ID",
+  "kind": "changed",
+  "why": "one bundle type is left here"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "PROJECTS_TYPES",
+  "kind": "changed",
+  "why": "divided: the others are the other two pieces'"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "ProjectsStart",
+  "kind": "changed",
+  "why": "C11 (`stake`, `fence`, `lifecycle`), and the handles this piece reads by, each of the package that has the item now"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "ProjectsConsumer",
+  "kind": "changed",
+  "why": "divided; the forgetting goes (C1, np0pkbn1t)"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "startProjects",
+  "kind": "changed",
+  "why": "divided; fills the slot of the open project"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "projectsRebuild",
+  "kind": "new",
+  "why": "C11: a rebuild"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "Life",
+  "kind": "changed",
+  "why": "C3, made since by `lifecycleReader`"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "closeProject",
+  "kind": "changed",
+  "why": "what the closing ends in the other two packages, by the slot"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "NeedKey",
+  "kind": "changed",
+  "why": "§3: when a need is the same"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "AmountWanted",
+  "kind": "changed",
+  "why": "C9: which money an instance comes to"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "Need",
+  "kind": "changed",
+  "why": "C5, item 521 (1) (c): which stages count as held"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "setCondition",
+  "kind": "changed",
+  "why": "C8 (nbp0kcj25); watching asks contribute; two acts that meet"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "NeedProgress",
+  "kind": "changed",
+  "why": "the case-by-case rule stands in the table; `slice/inquiry` is divided"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "InstanceRead",
+  "kind": "changed",
+  "why": "C5: the instance says how a stage is held; C6, made since: `Instance.weakest`"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "GapKey",
+  "kind": "changed",
+  "why": "§3: what the key is made of"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "gapsOf",
+  "kind": "changed",
+  "why": "`adoptedInto` is for this package to show beside the gaps, and nothing showed it"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "draftReport",
+  "kind": "changed",
+  "why": "what it is worked out from"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "watchWork",
+  "kind": "changed",
+  "why": "C8; which package's `takeOverAct`"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "WorkGoesOn",
+  "kind": "changed",
+  "why": "C7, made since: from which instants it is told"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "ProjectShown",
+  "kind": "changed",
+  "why": "aspirations are in a package of their own"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "FlagShown",
+  "kind": "changed",
+  "why": "divided: milestones are flagged by themselves, and the shape is shared"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "flagsOn",
+  "kind": "changed",
+  "why": "a page of three packages"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "lookedAtFlag",
+  "kind": "changed",
+  "why": "one flag is on one thing, so one package clears it"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "startFrom",
+  "kind": "changed",
+  "why": "C16 (nyj7mze7j) and what follows from its reason; who tells the origin"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "WordsKept",
+  "kind": "changed",
+  "why": "the shape is shared; what each package keeps is its own"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "wordsKept",
+  "kind": "changed",
+  "why": "a page of three packages"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "expungeFromProject",
+  "kind": "changed",
+  "why": "C14, C1: a member's act alone; item 463: the password; 7jqj2r as item 606 has it (n54cfz117); 21ce86"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "PROJECTS_ITEMS",
+  "kind": "changed",
+  "why": "divided"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "focusReader",
+  "kind": "changed",
+  "why": "whose answer it is made of"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "PROJECTS_TEAM_TEXTS",
+  "kind": "changed",
+  "why": "divided"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "standingReader",
+  "kind": "changed",
+  "why": "the package that asks"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "restingReader",
+  "kind": "changed",
+  "why": "C13: it answers at once, so from what was last kept"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "concernsReader",
+  "kind": "changed",
+  "why": "C13: it answers at once"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "factsReader",
+  "kind": "changed",
+  "why": "the package that asks"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "openGapReader",
+  "kind": "changed",
+  "why": "the package that asks"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "measurements",
+  "kind": "changed",
+  "why": "the package that asks, and what it is asked now (w11, `PursuitSource`)"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "projectPurposeWords",
+  "kind": "changed",
+  "why": "the package that asks"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "stakeWatcher",
+  "kind": "new",
+  "why": "the slot `registerStakeWatcher`, open until now"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "StakeUnread",
+  "kind": "changed",
+  "why": "when that is"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "ProjectWorkPosition",
+  "kind": "from ProjectPosition",
+  "why": "each of the three has its own feed"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "ProjectWorkChanged",
+  "kind": "from ProjectChanged",
+  "why": "divided"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "workChangedAfter",
+  "kind": "from projectChangedAfter",
+  "why": "divided"
+ },
+ {
+  "paper": "slice-projects",
+  "item": "projectWorkExpungedUnderHold",
+  "kind": "from projectsExpungedUnderHold",
+  "why": "divided; `over`"
+ }
+]

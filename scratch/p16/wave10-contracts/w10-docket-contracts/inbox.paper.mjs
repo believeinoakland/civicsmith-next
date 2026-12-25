@@ -171,3 +171,5 @@ export declare const docketInboxExpungedUnderHold: (
   readonly next: DocketInboxPosition | null;
 };`,
 };
+
+export const cites={ SenderTold:{add:["qvby4n"]}, docketDoor:{add:["qvby4n"]}, expungeFromDocketInbox:{add:["21ce86"]}, ClaimSetAsideFor:{add:["39yen6"]} };

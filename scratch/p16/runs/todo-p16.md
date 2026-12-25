@@ -118,3 +118,20 @@
 - 615 merged. Wave 9 folded (609, 612, 613, 614). p16-import-606: worker judging ExpungedPlace of slice/import against ruling 606; tell Arch the verdict.
 - 616 (w6-starts), 618 (import 606), 619 (fetch-folder) merging. After 616: land-w6-users-content.js.
 - 09:57 the container restarted; files kept, 13 workflows resumed by themselves (their workers begin the step anew over what stands uncommitted in the worktrees). 616, 618, 619 merged.
+- 620 merged; 621 (w6-users-content) merging.
+- 621 merged; 623 (fb-closing) merging.
+- wave11-14-contracts-2-projects started 10:12; -3 and -4 when its builder has committed.
+- 622 (row-changes) merging; row-tables.js (flaw on compareRows) started.
+- 622 merged; 624 (sf-reading) merging.
+- 624 merged; 625 (w11 contracts) merging: tell Arch with wave 10. 623 failed ci (calendar scan, bias debts), being mended.
+- 623 merging; then land-p16-copies-declared.js.
+- 626 (w10 docket contracts) merging: tell Arch of w10 and w11 (625).
+- 623 merged; 627 (instant-unknown) merging; copies-declared landing. Next records job: 627 closed the two flaws without a job.
+- 626 merged; w10, w11 told to Arch.
+- wave5-pieces-4-publication started 10:27 (writes past capture).
+- 628 (copies-declared) merging. nv22nhc78 (intake/capture) for the family.
+- 628 merged; 629 (sf-subjects), 630 (row-tables) merging.
+- 627, 629, 630 merged. wave11-14-contracts-3, -4 started 10:32.
+- 631 merged. w11 folded (632). Docket: two finished folds wait in docs/canon-index/population/rulings/ (fold-529-w10-docket-1-inbox-WAITS.json before the PR making slice/docket-inbox; ...-2-pieces-WAITS.json before the three pieces land): TELL ARCH right before each. 7j5xwa is retired: docket-signing gets a new key; don't cite 7j5xwa in its paper or code. Items to 673.
+- 635 (w6-worlds) merging; then wave8-pieces-3-question-users.js.
+- 635 merged; wave8-pieces-3-question-users started.

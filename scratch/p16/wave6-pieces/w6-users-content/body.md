@@ -6,7 +6,7 @@
 
 What is owed: `docs/engineering/slices/port/owed/w6-users-content.md`.
 
-**How it was checked.** `pnpm check` of slice/content, contradiction, inquiry and edge/words passed, and of app/plane before the last mends. New cases: the listener told of a changed chain and of a cleared text; the first reading after a clearing; each refusal's facts. Those of clearing tell inner functions directly, since nothing clears a text before wave 6's landing. After main was merged in, with a conflict in two worlds: `pnpm typecheck` of the whole, and `pnpm check` of app/plane, edge/words, slice/case-drafts and slice/steps, which both sides changed. The tests of the other worlds changed by a line (registers, standing, docket, find, import) weren't run: they type-check, and `ci` runs them.
+**How it was checked.** `pnpm check` of slice/content, contradiction, inquiry and edge/words passed on the finished branch. New cases: the listener told of a changed chain and of a cleared text; the first reading after a clearing; each refusal's facts. Those of clearing tell inner functions directly, since nothing clears a text before wave 6's landing. After main was merged in, with a conflict in two worlds: `pnpm typecheck` of the whole, and `pnpm check` of app/plane, edge/words, slice/case-drafts and slice/steps, which both sides changed, all passed. The tests of the other worlds changed by a line (registers, standing, docket, find, import) weren't run: they type-check, and `ci` runs them.
 
 **Contract changes, and who must act.** Nobody must act; every user is in step here.
 - `slice/content`: `ContentStart`, `startContent`, `PlaceFinding`; new `CopiesGivenInPart`; the comments of `PlaceMalformed`, `PlaceOutside`, `ContentShown`, `AttestationShown`.

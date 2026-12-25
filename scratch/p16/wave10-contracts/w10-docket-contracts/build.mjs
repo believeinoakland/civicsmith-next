@@ -15,7 +15,7 @@ const canonFix=t=>t.replace(/^( *)\/\/ canon:(\w+) — .*$/gm,(_,sp,k)=>{keys.ad
 for(const p of papers){
   const by=new Map(src[p.source].map(b=>[b.name,b])); let body="";
   const names=p.sections.flatMap(s=>s[1]);
-  for(const [sec,items] of p.sections){ body+=`\n// ---- ${sec} ----\n`;
+  for(const [sec,items] of p.sections){ body+=`\n// ---- ${sec} ----\n\n`;
     for(const n of items){ if(seen.has(n)&&n!=="RegistrationRefused")problems.push("twice "+n);seen.set(n,p.pkg);
       let text;
       if(p.news[n]){text=p.news[n];const {pre,rest}=unwrap(text);text=wrap(pre,rest);report.push([p.pkg,n,by.has(n)?"rewritten":"new"]);}
@@ -26,6 +26,9 @@ for(const p of papers){
           text=pre===null?rest:wrap(pre.replace(/ {2,}/g," "),rest);report.push([p.pkg,n,"changed"]);}
         else report.push([p.pkg,n,"same"]);}
       if(text.split("\n").some(l=>ren(l).length>120&&/^(\/\*\*| \*)/.test(l)&&!/^ \*  \|/.test(l))){const {pre,rest}=unwrap(ren(text));text=wrap(pre,rest);}
+      const ci=p.cites?.[n]; if(ci){let ls=text.split("\n");for(const k of ci.drop??[]){const l=ls.length;ls=ls.filter(x=>!x.startsWith("// canon:"+k));if(ls.length===l)problems.push("no cite "+k+" on "+n)}
+        for(const k of ci.add??[]){if(ls.some(x=>x.startsWith("// canon:"+k))){problems.push("cite there "+k+" on "+n);continue} let at=ls.findLastIndex((x,i)=>x.startsWith("// canon:")&&!ls.slice(0,i).some(y=>/^(export|type) /.test(y)));if(at<0)at=ls.findIndex(x=>/^(export|type) /.test(x))-1;ls.splice(at+1,0,`// canon:${k} — x`)}
+        text=ls.join("\n"); const r0=report.at(-1); if(r0[1]===n&&r0[2]==="same")r0[2]="changed";}
       if(/Impl;/.test(text))problems.push("Impl left in "+n);
       body+=canonFix(text)+"\n\n";}}
   // imports
@@ -46,6 +49,13 @@ for(const p of papers){
   // bound estimate
   const consts=[...f.matchAll(/^export declare const (\w+)/gm)].map(m=>m[1]);
   const add=consts.reduce((s,n)=>s+ (n.length*2+4+8+2) + (3+n.length+4) - 8,0)+ 12*40;
+  // BIND: the contract as it will be once each constant has its code, taken from nine files of src/
+  const files=9; const grp=[...Array(files)].map(()=>[]); consts.forEach((n,i)=>grp[Math.floor(i*files/consts.length)].push(n));
+  const imps=grp.filter(g=>g.length).map((g,i)=>`import { ${g.map(n=>`${n} as ${n}Impl`).join(", ")} } from "./src/filenam${i}.ts";`).join("\n");
+  const heads=f.lastIndexOf("import type"); const cut=f.indexOf("\n\n",f.indexOf(" from ",heads));
+  const secs=f.slice(cut); const stm=secs.split(/(?=^export declare const )/m).map(x=>{const m=x.match(/^export declare const (\w+)/);if(!m)return x;const e=x.search(/;\n(?=\n|$)|;$/);return "export const "+x.slice("export declare const ".length,e)+` = ${m[1]}Impl`+x.slice(e)}).join("");
+  const bound=execFileSync("pnpm",["exec","biome","format","--stdin-file-path=packages/x/contract.ts"],{cwd:R,input:f.slice(0,cut)+"\n"+imps+stm,encoding:"utf8",maxBuffer:1e8});
+  console.log("  bound",Buffer.byteLength(bound)); writeFileSync(S+p.file+".bound",bound);
   const long=f.split("\n").filter(l=>l.length>120&&!/^\/\/ (canon:|\|)/.test(l.trim())&&!/^ \* {1,2}\|/.test(l)&&!/^\s*\/\/ canon/.test(l));
   console.log(p.file,"formatted",Buffer.byteLength(f),"bound~",Buffer.byteLength(f)+add,"items",names.length,"long",long.length);
 }

@@ -15,8 +15,8 @@ export const head=`// The contract of \`slice/reevaluation\`: what moved under a
 // a cause reached only through what the call may not see is not there, standing or closed, and nothing says so. What a
 // project concluded is told only to a call that may read that project's thinking, whether it is hidden or not.
 //
-// Rule: two acts that meet. An act judges all it rests on, and judges it again in the transaction that writes, which
-// waits for nothing. So of two members who close one cause the second is refused, and where a thing moves again as its
+// Rule: two acts that meet. An act judges the causes it is given, and in the transaction that writes, which waits
+// for nothing, sees again that none was closed and how the record's flag stands. So of two members who close one cause the second is refused, and where a thing moves again as its
 // cause is closed, the closing stands for the move that was looked at, and the new move is a cause of its own.
 //
 // Rule: what a refusal tells. What has an id is in the refusal's items; a cause or an act is told as a fact
@@ -25,39 +25,40 @@ export const head=`// The contract of \`slice/reevaluation\`: what moved under a
 //
 // The bounds of a page and of a text are \`UNDERSTANDING_PAGE_MAX\` and \`TEXT_MAX\` of \`slice/understanding\`.`;
 
-export const comments={"what a finding rests on has moved":`// Every cause: where it is read; what one move of it is, so that a later move is another cause; and which feed has the
-// consumer look, "in turn" where none tells. Each ends by itself, unclosed, once what is read no longer says so, but
+export const comments={"what a finding rests on has moved":`// Every cause: where it is read; what one move of it is, a later one being another cause; and which feed has the
+// consumer look, "in turn" where none tells. Each ends by itself, unclosed, once what is read says so no longer;
 // \`rests_on_weaker\` and \`weakened\` once the letter is again what it was, or stronger.
 //
-//   cause                                  read from                               one move is           told by
-//   set_aside, reopened, concluded_anew    the leg's conditions (\`chainOf\`)         \`LegMove\`             \`questionsChangedAfter\`
-//   out_of_use                             the same                                \`LegMove\`             the same, \`flagged\`
-//   gone                                   the same                                \`LegMove\`             the same; \`documentsGone\`;
-//                                                                                                        purged: in turn
-//   account_withdrawn                      the same                                \`LegMove\`             \`observationsChangedAfter\`
-//   norm_superseded                        the same                                \`LegMove\`             \`normsChangedAfter\`
-//   obligation_revised, _withdrawn,        the same                                \`LegMove\`             in turn
-//     occurrence_moved, underived
-//   calculation_stale                      the same, \`stale\`                       \`LegMove\`             \`staleSince\`
-//   later_edition, edition_withdrawn,      the same, \`superseded\` for the first    \`LegMove\`             \`movesAfter\`,
-//     _withheld, _deleted                                                                                \`importChangesAfter\`
-//   acceptance_ended                       the same                                \`LegMove\`             \`importChangesAfter\`
-//   document_destroyed                     the edition's stamps, or its            the entry             \`movesAfter\`,
-//                                            publisher's moves (\`movesOf\`)                                \`importChangesAfter\`
-//   flagged                                the flags on the edition                the flag              \`importChangesAfter\`
-//   source_moved, annotated, date_moved,   the events under the record's flag      the event             \`questionsChangedAfter\`,
-//     participant_corrected, record_flagged                                                                \`flagged\`
-//   rests_on_weaker, weakened              the letters now, against those kept     each fall, counted    whatever moved beneath
-//                                            as it was cited, or frozen
-//   found_wrong, _unseen                   the marks on the side (\`tensionsOn\`)    candidate, instant    \`contradictionsChangedAfter\`
-//   conflict_found, _unseen                \`undisclosedOf\`                         candidate, instant    the same, \`movesAfter\`
-//   contested                              the filing (\`readFiling\`)               the filing, each      \`docketMovedAfter\`
-//                                                                                    time it contests
+//   a condition of a leg (\`chainOf\`), one move being its \`LegMove\`      told by
+//     set_aside, reopened, concluded_anew                               \`questionsChangedAfter\`
+//     out_of_use, gone                                                  \`flagged\`; \`documentsGone\`; a purge in turn
+//     account_withdrawn                                                 \`observationsChangedAfter\`
+//     norm_superseded                                                   \`normsChangedAfter\`
+//     calculation_stale (\`stale\`)                                       \`staleSince\`
+//     later_edition (\`superseded\`), edition_withdrawn, _withheld,
+//       _deleted                                                        \`movesAfter\`, \`importChangesAfter\`
+//     acceptance_ended                                                  \`importChangesAfter\`
+//     obligation_revised, _withdrawn, occurrence_moved, underived       in turn
+//   what else is read, and what one move is
+//     document_destroyed: the edition's stamps, or its publisher's
+//       moves (\`movesOf\`); the entry                                   \`movesAfter\`, \`importChangesAfter\`
+//     flagged: the open flags on the edition; the flag                  \`importChangesAfter\`
+//     source_moved, annotated, date_moved, participant_corrected,
+//       record_flagged: the events under the record's flag; the event   \`questionsChangedAfter\`, \`flagged\`
+//     rests_on_weaker, weakened: the letters now, against those kept
+//       as the leg was cited or frozen; each fall, counted              whatever moved beneath
+//     found_wrong, _unseen: the marks on the side (\`tensionsOn\`),
+//       the leg being unread where there are more than it gives;
+//       the candidate, each time it is found wrong                      \`contradictionsChangedAfter\`
+//     conflict_found, _unseen: \`undisclosedOf\`; the candidate, each
+//       time it begins                                                  the same, and \`movesAfter\`
+//     contested: the filing, where the call may see it
+//       (\`readFiling\`); the filing, each time it begins to contest     \`docketMovedAfter\`
 //
-// The leg's condition \`read_again\` is no cause. All of them are read one step down, over the live basis and every
-// accepted version. Of the record's flag, each event is the cause above that tells of the same thing moving in the same
-// way, and \`record_flagged\` only where there is none; once every event is a cause that was closed and the flag still
-// stands, the newest is \`record_flagged\` again, for else nothing could ever clear it.`};
+// A leg's \`read_again\` is no cause. All are read one step down, over the live basis and every accepted version. An
+// event under the record's flag is the cause above that tells of the same thing moving in the same way, and
+// \`record_flagged\` only where there is none. Once every event is a cause that was closed and the flag still stands, the
+// newest is \`record_flagged\` again, since nothing could clear the flag else.`};
 export const N={}; export const E={};
 N.REEVALUATION_PACKAGE={from:"UNDERSTANDING_PACKAGE",why:"each piece declares its own",text:`/** What this package declares to the store and to ops: its name, the meaning scope, its tables and its dependencies.
  *  Everything here is rows and no bundle. The re-evaluations are only ever added to; what the consumer keeps, to find
@@ -183,12 +184,14 @@ E.Cause={why:"C2, C8, item 606 (`mtb4xp`, `nczwdz661`), what `slice/import` leav
 `],
  [`  /** The finding is published, and its strength on an axis now reads weaker than the edition froze it. Both are
    *  named, and neither is altered. */`,`  /** The finding is published, and its strength on an axis now reads weaker than the edition froze it. Both are
-   *  named, and neither is altered. This and the conflicts below are told of the newest edition of each case that has the
-   *  finding, unless it was withdrawn or deleted, or an order withholds it or what it says of the finding. */`],
+   *  named, and neither is altered. This and the conflicts below are told of the newest edition of each case that has
+   *  the finding, unless it was withdrawn or deleted, or an order withholds it or what it says of the finding. */`],
  [`  /** The finding is published, and a conflict it does not disclose was found since: which, where the call may see both
-   *  sides;`,`  /** The finding is published, and a conflict was found since that neither the edition nor an entry of its case's docket
-   *  discloses (\`undisclosedOf\` of \`slice/docket-signing\`): which, where the call may see both sides;`]]};
-E.CauseClosed={why:"F9: a closed cause passes the filter a standing one does",doc:[["It stays closed until what it is about moves again.","It stays closed until what it is about moves again. It is told only to a call that would be told of it standing, and words of a member's in it, as why a side was found wrong, are read where they are kept at each reading, so that once expunged they are here no more."]]};
+   *  sides; or, where it may not see the other, only that there is one, with the project of theirs that rests on this
+   *  side. */`,`  /** The finding is published, and a conflict was found since that neither the edition nor an entry of its case's
+   *  docket discloses (\`undisclosedOf\` of \`slice/docket-signing\`): which, where the call may see both sides; or, where
+   *  it may not see the other, only that there is one, with the project of theirs that rests on this side. */`]]};
+E.CauseClosed={why:"F9: a closed cause passes the filter a standing one does",doc:[["It stays closed until what it is about moves again.","It stays closed until what it is about moves again. It is told only to a call that would be told of every cause which that re-evaluation closed, had they stood, since the note may speak of them all; and words of a member's in it, as why a side was found wrong, are read where they are kept at each reading, so that once expunged they are here no more."]]};
 E.Unread={why:"what can't be read of a published finding is no leg's (C9's `whole`)",docAll:"Something that could not be read, so that whether it moved is undetermined: what a leg names, with the leg; or, of a published finding, what was found or answered since its edition, with the edition.",
  codeAll:`export type Unread =
   | { readonly leg: LegKey; readonly target: AsData<LegTarget> }
@@ -235,7 +238,7 @@ export declare const REEVALUATION_ITEMS: readonly [
 N.ReevaluationWordsKept={from:"WordsKept",why:"divided: the texts of this package",text:`/** What a member wrote as they recorded a re-evaluation: the words, with the act that wrote them; by whom and when. */
 export type ReevaluationWordsKept = { readonly written: Written; readonly by: Actor; readonly at: Instant };`};
 N.reevaluationWords={from:"wordsKept",why:"divided, by the design's name",text:`/** Takes a question, a position (or \`null\`) and a limit, and answers the note of every re-evaluation recorded on it,
- *  newest first, that of a cause the call may not be told of left out, unsaid. By it whoever finds words that may not be
+ *  newest first, one that closed a cause which the call may not be told of left out, unsaid. By it whoever finds words that may not be
  *  held names the act to expunge. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -274,11 +277,9 @@ export type ReevaluationChanged = {
   readonly at: Instant;
 };`};
 N.reevaluationChangedAfter={from:"understandingChangedAfter",why:"divided",text:`/** Takes the handle, a position to read after (\`null\` for the start) and a limit, and returns what happened since, in
- *  order: for \`slice/projects\`, whose stance may rest on what moved; for a check held over a finding; and for whoever
- *  counts the weeks in which a member worked on a question. Internal: it applies no sight, and says of no change what
+ *  order: for \`slice/projects\`, whose stance may rest on what moved, and for a check held over a finding. Internal: it applies no sight, and says of no change what
  *  moved, so whoever tells of one asks \`causesOn\` in the reader's own call. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
-// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export declare const reevaluationChangedAfter: (
   reevaluating: Reevaluating,

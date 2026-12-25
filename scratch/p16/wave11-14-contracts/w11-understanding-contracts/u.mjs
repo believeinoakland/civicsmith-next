@@ -17,16 +17,17 @@ export const head=`// The contract of \`slice/understanding\`: what a member sup
 // the caller has joined it, whether they may read its thinking and whether they may learn of it are four questions, each
 // asked anew at every reading, and none answered by another.
 //
-// Rule: what a thing names. Whoever sees a hypothesis sees everything that any form of it named, and whoever sees a
-// proposal everything it names or was worked out from. Each thing named is kept with how it was limited then. What was
+// Rule: what a thing names. A hypothesis is seen only by whoever sees everything that any form of it named, and a
+// proposal by whoever sees everything it names or was worked out from. Each thing named is kept with how it was limited then. What was
 // removed since counts as seen by whoever could see it as it went, so that a hypothesis on it can still be revised or
 // withdrawn: of a bundle, a document among them, \`wholeRestriction\` of \`kernel/record\` says who that is, in a copy put
 // back too; of a row, which its owner then answers to nobody, what was kept beside it does. What was purged is withheld
 // from every member. \`purgedBundle\` says so, and since that answer doesn't leave with a copy, the word is written beside
 // the thing named within a day; until it is, a bundle named here of which the record has no history at all was purged.
 //
-// Rule: two acts that meet. An act judges all it rests on, and judges it again in the transaction that writes, which
-// waits for nothing. So the second of two acts that meet is refused by what the first left, or stands under it: a
+// Rule: two acts that meet. An act judges all it rests on, and in the transaction that writes, which waits for
+// nothing, judges again what is held here, the question, the caller's place in a project and who sees each thing named.
+// So the second of two acts that meet is refused by what the first left, or stands under it: a
 // question divided, a proposal decided on or a project left meanwhile refuses it, a document limited meanwhile limits
 // what names it, and words expunged meanwhile are written back by nobody.
 //
@@ -35,27 +36,27 @@ export const head=`// The contract of \`slice/understanding\`: what a member sup
 // beneath told of its refusal is passed on whole. Nothing in either tells of a thing hidden from the caller.`;
 
 export const comments={
- "the system's own hypotheses":`// What becomes of a proposal. It has a list of decisions, each with the side it was made on, and is open to a call that
-// sees none of them. Which project is hidden is read at each reading: made discoverable, P's proposals are the team's
-// and the decisions made for P everybody's, and hidden again both turn back. Nothing leads out of "set aside".
+ "the system's own hypotheses":`// What becomes of a proposal. It has a list of decisions, each made for a side, and is open to a call that sees none of
+// them. Which project is hidden is read at each reading: P made discoverable, its proposals are the team's and the
+// decisions made for it everybody's, and hidden again both turn back. Nothing leads out of "set aside".
 //
-//   proposal              act                                                  decision seen by           then open to
-//   the team's            taken up, for no project or one not hidden           everybody                  nobody
-//   the team's            taken up for hidden P                                who sees P's thinking      everybody else
-//   the team's            set aside, by whoever finds it open                  everybody                  nobody
-//   kept to hidden P      taken up for P, or set aside                         who sees P's thinking      nobody
-//   kept to hidden P      taken up for another project or none                 refused, \`proposal_kept\`
-//   kept to hidden P      \`takeUpHypothesisForTeam\`                            who sees the question      nobody
-//   any                   its words expunged, or a document it names           everybody                  nobody`,
- "what the system noticed and nobody asked for":`// How a noticed finding stands, for one project or outside any: by that side's last decision, and whether it is noticed
-// now. No other side's decision is part of either, or told.
+//   proposal           act                                             decision seen by        then open to
+//   the team's         taken up, for no project or one not hidden      everybody               nobody
+//   the team's         taken up for hidden P                           readers of P's thinking  everybody else
+//   the team's         set aside, by whoever finds it open             everybody               nobody
+//   kept to hidden P   taken up for P, or set aside                    readers of P's thinking  nobody
+//   kept to hidden P   taken up for another project, or for none       refused as \`proposal_kept\`
+//   kept to hidden P   \`takeUpHypothesisForTeam\`                       who sees the question   nobody
+//   any                its words, or a document it names, expunged     everybody               nobody`,
+ "what the system noticed and nobody asked for":`// How a noticed finding stands, for one project or outside any: by that side's last decision, and by whether it is
+// noticed now. No other side's decision is part of either, or told.
 //
-//   from             what happens                                                  to
-//   open             \`decideNoticed\`, \`askOfNoticed\`                               adopted, asked, deferred or set aside; its item ends
-//   any of these     another decision                                              that one, the earlier kept
-//   any of these     an instance that the member who decided was not shown         open too, the decision beside it; the item is back
-//   any              its check finds nothing, is switched off or was replaced      \`no_longer\`: no item, and the decisions stay
-//   any              its source doesn't answer                                     \`unread\`: nothing is concluded
+//   from           what happens                                            to
+//   open           \`decideNoticed\`, \`askOfNoticed\`                         that decision; its item ends
+//   decided        another decision                                        that one; the earlier is kept
+//   decided        an instance it didn't have for who decided              open too, with the decision; its item is back
+//   any            its check finds nothing, is off or was replaced         \`no_longer\`: no item; the decisions stay
+//   any            its source doesn't answer                               \`unread\`: nothing is concluded
 //
 // Of a finding of no project, a project's decision ends the item for its own members, and one made outside any project
 // for everybody else. \`surfaceNoticed\` decides nothing.`,
@@ -116,12 +117,12 @@ E.UNDERSTANDING_PAGE_MAX={why:"the two packages beside it take the page from her
 E.TextMalformed={why:"what a refusal tells",doc:[["It is never cut.","It is never cut. A fact names the `field`, and of one too long its `size` and the `bound`."]]};
 E.TEXT_MAX={why:"the bounds hold in all three packages",doc:[["The longest texts, in characters: what a hypothesis, an aspiration or a goal says;","The longest texts, in characters, here and in `slice/reevaluation` and `slice/aspirations`: what is stated, as by a hypothesis;"]]};
 E.ActId={why:"the id is each of the three packages'",doc:[["Every text a member wrote here, but for a private note,","Every text a member wrote here, but for a private note, or in `slice/reevaluation` or `slice/aspirations`,"]]};
-E.MatterUnknown={why:"told by the form of an id, so that this package knows no aspiration; what a refusal tells",doc:[["or it is itself a hypothesis, a conflict, an aspiration or a goal, none of which another is about. The items name each.","or it is itself a hypothesis, a conflict or what the team is after, which the form of its id says and none of which another is about. A fact gives the `place` of each among those given, the two joined before the rest."]]};
+E.MatterUnknown={why:"told by the form of an id, so that this package knows no aspiration; what a refusal tells",doc:[["or it is itself a hypothesis, a conflict, an aspiration or a goal, none of which another is about. The items name each.","or it is itself a hypothesis, a conflict or what the team is after, which the form of its id says and none of which another is about. A fact gives the `place` of each among those given: the two joined, then what else it is about, then what it was worked out from."]]};
 // ---- hypotheses
 E.HypothesisState={why:"the states and what leads between them",doc:[["or it was withdrawn, and stays readable as that.","or it was withdrawn, and stays readable as that, which nothing leads back from. That its words were expunged is no state of it: it is held as before, and says something again once it is revised."]]};
 E.Hypothesis={why:"what is said of its likelihood is unchanged; the opener's package is named",doc:[]};
 E.AboutOver={why:"what a refusal tells",doc:[["More things are named than `ABOUT_MAX`.","More things are named than `ABOUT_MAX`; facts give the `size` and the `bound`."]]};
-E.HypothesisUnknown={why:"C5, `ntz2fwgdq`",doc:[["No hypothesis has the id, or the call may not see it; the two answer alike.","No hypothesis has the id, or the call may not see it (rule: what a thing names); the two answer alike, and are answered before anything else about it is."]],canonAdd:["arfayn"]};
+E.HypothesisUnknown={why:"C5, `ntz2fwgdq`",doc:[["No hypothesis has the id, or the call may not see it; the two answer alike.","No hypothesis has the id, or the call may not see it (rule: what a thing names); the two answer alike, before anything else of it is judged."]],canonAdd:["arfayn"]};
 E.holdHypothesis={why:"C5; a source that can't be read refuses as that (`rmtb4v`), never as nothing noticed",doc:[["Only those who see everything it names, or named in any earlier form, see it.","Only those who see everything it names, or named in any earlier form, see it (rule: what a thing names)."]],codeRep:[["  | NoticedUnknown\n","  | NoticedUnknown\n  | NoticedUnread\n"]]};
 E.LegUnknown={why:"a leg's key is no id",doc:[["the items name it.","a fact names the `leg`."]]};
 E.Weighed={why:"one spelling (the design, section 3)",doc:[["or something the record holds that is no leg.","or something the record holds that is no leg. A passage that is a leg of the question is always the leg."]]};
@@ -136,7 +137,7 @@ E.deleteNote={why:"`0ww3af`: what removes for ever asks for the password; a term
 E.SourceTaken={why:"no source may have a built-in one's name (the design, section 3)",doc:[["A source of that name is already registered.","A source of that name is already registered, or the name is one the package keeps for its own."]]};
 E.NoticedKey={why:"C11: money tells its version now; the same key in a copy put back",doc:[["A noticed finding's key, opaque: what one check, at one version, found for one project or for none. It stays the same as instances join or leave.","A noticed finding's key, opaque: what one check of one source, at one version, found for one project or for none. It is a digest of these four, so it stays the same as instances join or leave, and in a copy put back; a decision on one version's finding is none on another's."]]};
 E.NoticedInstance={why:"all four sources tell when now",doc:[["and when it was found, `null` where its owner does not say.","and when it was found as it stands, which the four sources of the substrate say, `null` where a registered source does not."]]};
-E.NoticedDecision={why:"C7: what \"found since\" is measured by",doc:[["and whether more was found since, which puts it before members again with this beside it.","and whether more was found since, which puts it before members again with this beside it: whether the check has now, for this call, an instance that the member who decided was not shown. For that every instance they were shown is kept by its key, however many."]]};
+E.NoticedDecision={why:"C7: what \"found since\" is measured by",doc:[["and whether more was found since, which puts it before members again with this beside it.","and whether more was found since, which puts it before members again with this beside it: whether the check has now, for this call, an instance that it didn't have for the member who decided. For that every one it had is kept by its key, however many."]]};
 E.noticedFindings={why:"F6: a rate not measured, and one not read, are two things",doc:[["Only what may be shown at its measured false-alarm rate is here.","Only what may be shown at its measured false-alarm rate is here, and what is a plain derivation; one not measured is left out, and one whose rate could not be read makes its source unread."]]};
 E.NoticedUnread={why:"the acts refuse by it too",doc:[["so that whether anything noticed has the key is not known.","so that whether anything noticed has the key is not known, and nothing is decided on it."]]};
 E.NoticedDecided={why:"C7, `nsht4gy8k`",doc:[["and while its check may not be shown at its measured false-alarm rate;","while its check may not be shown at its measured false-alarm rate, and where the call may not see everything that rested under it, since what is kept is what the member who decided saw;"]],canonAdd:["m3nb22"]};
@@ -252,7 +253,7 @@ E.UnderstandingChanged={why:"divided: each package has a feed of its own",docAll
     | "contact_judged"
     | "goal_changed"
     | "noticed_decided";`,` "hypothesis_changed" | "bearing_said" | "noticed_decided";`.trimEnd()],["  readonly did:\n","  readonly did:"],["HypothesisId | AspirationId | GoalId | null","HypothesisId | null"]]};
-E.understandingChangedAfter={why:"divided; its readers are now those who count work",docAll:"Takes the handle, a position to read after (`null` for the start) and a limit, and returns what happened since, in order: for whoever counts the weeks in which a project's members worked, who reads the feeds of `slice/reevaluation` and `slice/aspirations` beside it. Internal: it applies no sight, and names hidden projects.",canonDel:["z5zsfd"]};
+E.understandingChangedAfter={why:"divided; its reader is now whoever counts work",docAll:"Takes the handle, a position to read after (`null` for the start) and a limit, and returns what happened since, in order: for whoever counts the weeks in which a project's members worked, who reads that of `slice/aspirations` beside it. Internal: it applies no sight, and names hidden projects.",canonDel:["z5zsfd"]};
 E.understandingExpungedUnderHold={why:"`over`: whose hold it was (item 521 (1) (g), action C3)",docAll:"Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings here that went on while a litigation hold stood, or could not be asked, in order, for the package that keeps the holds, which tells the hold's placer and the administrators: what an expunged document left among them. `over` is what the hold was asked of, by which its placers are found: the project for which all that went was made, or `null` for any hold in the team. Internal: it applies no sight.",codeRep:[["    readonly ground: ExpungeGround[\"ground\"];","    readonly over: Id<string> | null;\n    readonly ground: ExpungeGround[\"ground\"];"]]};
 
 const sec=(name,...items)=>({name,items});

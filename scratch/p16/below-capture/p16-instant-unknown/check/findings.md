@@ -1,0 +1,7 @@
+# Findings
+
+V1 gap, packages/kernel/provenance/contract.ts:394 (and Hop at :132-154; src/chain.ts:219-220). `ServedWithPage` says that the part's hop to its publisher "then says [`not_told`] in place of an instant", but the hop's `asserts.at` is `null`; `not_told` stands only in its `evidence` JSON as `archived_at`. `Hop`, the item a reader of a receipt reads, says nothing of either: `at` is described as "the time served", with no meaning for `null`, and neither `archive_claim` nor `archived_at` is named. A reader working from the contract can't tell this null from any other hop's, or find where the chain says the instant isn't known. Breaks xh1y8s (each item's comment stands on its own); weakens hq1y65 (the chain says so).
+
+V2 standard, packages/fleet/browser/contract.ts:192-207. `Load.mementoDatetime` exists to serve hq1y65 (its test cites it, test/visit.test.ts:417) but the item carries no citation, nor does the code that reads it (container/page.mts:175), so `canon cites` misses both. Breaks jjnbmj, xh1y8s.
+
+Tried and sound: header that is no date (httpDate: null); header on a redirect and none on the last answer (the hop has it, the load null); two loads in flight (keyed by request id); a part of a direct arrival stating `not_told` (refused); a receipt from before the change (no `archived_at` in evidence, read as it is); copy put back (hop held as JSON, `at` was nullable already).
