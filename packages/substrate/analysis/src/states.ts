@@ -60,7 +60,8 @@ function settle<Id extends string>(states: readonly StateGiven<Id>[], chosen: St
 // ---- money facts ----
 
 /** The money facts of one input that count, in the order given, and what became of the others: the ids withdrawn; those
- *  left out, with why; the states of its figures it doesn't name that count or are left out (`beside`); every state that
+ *  left out, with why; the facts it doesn't name that count or are left out as states of its figures, or by which an
+ *  adjustment among these counts (`beside`); every state that
  *  may be chosen of its figures (`states`); those chosen of one figure that it would count twice; and what is waited
  *  for. */
 export type MoneyCounted = {
@@ -140,16 +141,60 @@ export function moneyCounted(
   );
   const asked = new Set(standing.map(({ id }) => id));
   const figures = new Map<string, readonly FigureState[]>();
+  const figureOf = new Map<string, readonly FigureState[]>();
   for (const one of held)
     if (one !== null) figures.set(JSON.stringify(one.states.map(({ fact }) => fact).toSorted()), one.states);
+  for (const states of figures.values()) for (const { fact } of states) figureOf.set(fact, states);
   const waits: Wait[] = unsaid.map((facts) => ({ why: "one_or_two_unsaid", figures: facts.map(named) }));
   const twice: MoneyFactId[] = [];
   const leftOut = new Map<MoneyFactId, FigureLeftOutWhy>();
-  /** By each state of a figure settled: which counts, and those that state its amount. */
-  const settled = new Map<string, { readonly counts: MoneyFactId; readonly same: ReadonlySet<string> }>();
-  /** The figure that counts by the first fact of it that the input names. */
-  const instead = new Map<MoneyFactId, MoneyFactId>();
-  for (const states of figures.values()) {
+  /** By the states of a figure asked, the fact that counts; `null` where none does, `waits` until it is settled. */
+  const settled = new Map<readonly FigureState[], MoneyFactId | null | "waits">();
+  /** The facts by which an adjustment counts, which the input may not name. */
+  const restedOn = new Set<MoneyFactId>();
+
+  const isOneAmount = (one: MoneyFactId, other: MoneyFactId): boolean => {
+    const given = (id: MoneyFactId): StateGiven<MoneyFactId> => ({
+      id,
+      figure: seen(id).figure as unknown as Figure,
+      standing: "undetermined",
+      place: null,
+    });
+    return one === other || statesCounted([given(one), given(other)], null).ok;
+  };
+  /** Whether the amount that a fact adjusts counts. One of a figure that isn't asked for does, as far as what it adjusts
+   *  itself does; one withdrawn or out of sight doesn't; and one of a figure that waits is taken to, since nothing is
+   *  computed then. Several states may give one amount, each adjusting its own source's state of another, so an amount
+   *  counts where any state that gives it does. */
+  const standsOn = ({ adjusts }: MoneyFact): boolean => {
+    if (adjusts === null) return true;
+    const adjusted = read(adjusts);
+    if (adjusted === null || adjusted.withdrawn !== null) return false;
+    const states = figureOf.get(adjusts);
+    let by: MoneyFactId | null | "waits";
+    if (states !== undefined) {
+      by = counting(states);
+      if (by !== null && by !== "waits" && !isOneAmount(by, adjusts)) by = null;
+    } else {
+      const others = statesOf(state.money, ctx, [adjusts]).held[0]?.states ?? [];
+      const alike = [adjusts, ...others.map(({ fact }) => fact)].filter((fact) => read(fact) !== null);
+      by = alike.find((fact) => isOneAmount(fact, adjusts) && standsOn(seen(fact))) ?? null;
+    }
+    if (by === null) return false;
+    restedOn.add(adjusts);
+    if (by !== "waits") restedOn.add(by);
+    return true;
+  };
+  /** Which state of a figure counts, of those that adjust nothing or an amount that counts. What a fact adjusts is
+   *  never of its own figure, nor above it, so this ends. */
+  const counting = (states: readonly FigureState[]): MoneyFactId | null | "waits" => {
+    const known = settled.get(states);
+    if (known !== undefined) return known;
+    const found = judgeStates(states);
+    settled.set(states, found);
+    return found;
+  };
+  const judgeStates = (states: readonly FigureState[]): MoneyFactId | null | "waits" => {
     // Those the input names stand first, so that one of them counts where several state one amount.
     const inOrder = [...states.filter(({ fact }) => asked.has(fact)), ...states.filter(({ fact }) => !asked.has(fact))];
     const picks = inOrder.filter(({ fact }) => chosen.named.includes(fact)).map(({ fact }) => fact);
@@ -157,10 +202,17 @@ export function moneyCounted(
     const [pick, ...more] = own.length > 0 ? own : picks;
     if (pick !== undefined && more.length > 0) {
       twice.push(pick, ...more);
-      continue;
+      return "waits";
     }
+    const kept = inOrder.filter(({ fact }) => standsOn(seen(fact)));
+    for (const one of inOrder) if (!kept.includes(one)) leftOut.set(one.fact, "adjusted_left_out");
+    if (pick !== undefined && !kept.some(({ fact }) => fact === pick)) {
+      for (const { fact } of kept) leftOut.set(fact, "other_state");
+      return null;
+    }
+    if (kept.length === 0) return null;
     const judged = settle<MoneyFactId>(
-      inOrder.map(({ fact, figure, standing: said, place }) => ({
+      kept.map(({ fact, figure, standing: said, place }) => ({
         id: fact,
         figure: figure as unknown as Figure,
         standing: said.standing,
@@ -170,40 +222,26 @@ export function moneyCounted(
     );
     if ("why" in judged) {
       waits.push({ why: judged.why, figures: judged.among.toSorted().map(named) });
-      continue;
+      return "waits";
     }
+    for (const [fact, why] of judged.out) leftOut.set(fact, why);
     const same = [judged.counts, ...judged.alike];
     const counts = same.find((fact) => asked.has(fact)) ?? judged.counts;
-    for (const { fact } of states) settled.set(fact, { counts, same: new Set(same) });
-    for (const [fact, why] of judged.out) leftOut.set(fact, why);
     for (const fact of same) if (fact !== counts && asked.has(fact)) leftOut.set(fact, "counted_once");
-    const first = inOrder.find(({ fact }) => asked.has(fact));
-    if (first !== undefined) instead.set(first.fact, counts);
-  }
-  /** Whether the amount that a fact adjusts counts: one that stands outside what is asked does, as far as what it adjusts
-   *  itself does, and one withdrawn or out of sight doesn't. */
-  const standsOn = ({ adjusts }: MoneyFact): boolean => {
-    if (adjusts === null) return true;
-    const adjusted = read(adjusts);
-    if (adjusted === null || adjusted.withdrawn !== null) return false;
-    const figure = settled.get(adjusts);
-    if (figure === undefined) return standsOn(adjusted);
-    return figure.same.has(adjusts) && standsOn(seen(figure.counts));
+    return counts;
   };
-  const facts: MoneyFact[] = [];
-  for (const { id } of standing) {
-    const counts = instead.get(id);
-    if (counts === undefined) continue;
-    const fact = seen(counts);
-    if (standsOn(fact)) facts.push(fact);
-    else leftOut.set(counts, "adjusted_left_out");
-  }
+  const facts = [...figures.values()].flatMap((states) => {
+    const counts = counting(states);
+    return counts === null || counts === "waits" ? [] : [seen(counts)];
+  });
   return {
     facts,
     withdrawn,
     leftOut: [...leftOut].map(([id, why]) => ({ fact: seen(id), why })),
-    beside: [...new Set([...facts.map(({ id }) => id), ...leftOut.keys()])].filter((id) => !asked.has(id)),
-    states: [...settled.keys()] as MoneyFactId[],
+    beside: [...new Set([...facts.map(({ id }) => id), ...leftOut.keys(), ...restedOn])].filter((id) => !asked.has(id)),
+    states: [...figures.values()].flatMap((states) =>
+      settled.get(states) === "waits" ? [] : states.map(({ fact }) => fact),
+    ),
     twice,
     waits,
   };

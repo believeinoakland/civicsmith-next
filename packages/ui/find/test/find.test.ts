@@ -212,7 +212,7 @@ test("what is found says how settled its figures are, which later state is held 
   const unseen = shown({ why: "given", reasons, later: [] });
   assert.ok(unseen.says("screen.find.brought-by") && !unseen.says("screen.document.brought-later"));
   // canon:8ghvb1 — Undetermined is a first-class answer
-  // That nobody has read the figures, that a later state can't be told and that none was looked for are each said.
+  // That nobody has read the figures and that a later state can't be told are each said.
   const brought = { why: "cannot_be_told", reasons: [], later: null };
   const told = (data: object) => {
     const documents = [{ ...document("INFO-1", settled, {}), data }];
@@ -220,7 +220,6 @@ test("what is found says how settled its figures are, which later state is held 
   };
   assert.ok(told({ standing: "not_read", brought }).says("interpretation.not_read"));
   assert.ok(told({ standing: "several", brought }).says("screen.find.later-untold"));
-  assert.ok(told({ standing: settled, brought: null }).says("screen.find.later-unlooked"));
 });
 
 // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits

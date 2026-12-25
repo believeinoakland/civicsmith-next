@@ -1,16 +1,16 @@
 // The kind-blind reads of norms: a norm, its portions, its provisions' forces and the days it was recorded as known in
 // force, whether it is a measure, and a page of norms, for the layers and the packages above; a page of norms by
 // filters, in force on a date where asked; an instrument's versions; and what a norm's short name is made of. Each
-// answers only the norms the call may see, and counts no other.
+// answers only the norms the call may see, and counts no other, but `normHeld`, which no call asks.
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { PositionMalformed } from "@civicsmith/substrate-entities";
+import type { CitedPassage, DocumentId, PositionMalformed } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { NAMES_MAX, parseNamesOfNorms, parseNormsIn, parseVersionsOf } from "./declare.ts";
 import { forceFrom, knownFrom } from "./facts.ts";
-import { inForceOf, versionRows } from "./inforce.ts";
+import { endedBy, inForceOf, versionRows } from "./inforce.ts";
 import {
   forceSeen,
   heldText,
@@ -26,7 +26,7 @@ import {
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { calendarDate, json, text } from "./shapes.ts";
-import { NormsState } from "./state.ts";
+import { type Asker, NO_SIGHT, NormsState } from "./state.ts";
 import { FORCE, KNOWN, PORTION } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -45,6 +45,42 @@ function ofNorm<T>(
 
 export const normOf = (norms: C.Norms, ctx: CallContext, norm: C.NormId): Outcome<C.Norm, C.NormUnknown> =>
   ofNorm(norms, ctx, norm, (state, row) => normFrom(state, ctx, row));
+
+/** The documents of the passages given that the call may see, each once and in the order of the passages. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+const documentsOf = (state: NormsState, ctx: Asker, text: readonly CitedPassage[]): readonly DocumentId[] => [
+  ...new Set(text.map((one) => one.document).filter((one) => state.sees(ctx, one))),
+];
+
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const normDocuments = (
+  norms: C.Norms,
+  ctx: CallContext,
+  norm: C.NormId,
+): Outcome<readonly DocumentId[], C.NormUnknown> =>
+  ofNorm(norms, ctx, norm, (state, row) => {
+    const held = json<C.Held>(row.held);
+    if (held.state === "not_found") return [];
+    if (held.state === "cited")
+      return held.citedBy !== null && state.sees(ctx, held.citedBy.document) ? [held.citedBy.document] : [];
+    const told = ctx.class === "scheduler" || textReadable(state, ctx, text(row.kind), json(row.detail));
+    return told ? [...documentsOf(state, ctx, held.text)].sort() : [];
+  });
+
+export function normHeld(norms: C.Norms, norm: unknown, date: string): C.NormHeld | null {
+  const state = NormsState.of(norms).serve();
+  if (!calendarDate(date)) throw new TypeError("norms: how a norm stands was asked on what is no calendar date");
+  const row = state.normRow(NO_SIGHT, norm);
+  if (row === null) return null;
+  return {
+    kind: kindOf(row),
+    declaredBy: text(row.declared_by) as C.Norm["declaredBy"],
+    documents: documentsOf(state, NO_SIGHT, heldText(row) ?? []),
+    supersededBy: successorOf(state, NO_SIGHT, text(row.id)),
+    ended: endedBy(state, row, date),
+  };
+}
 
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export async function withNewerCaptures(

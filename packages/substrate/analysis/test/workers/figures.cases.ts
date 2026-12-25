@@ -134,6 +134,28 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  "an adjustment that two sources give alike counts with whichever of their amounts does, named or not": async (s) => {
+    const w = await world(s);
+    const [town, vendor] = [await entity(w, "body", "Town of Ellery"), await entity(w, "institution", "Acme Paving")];
+    const paid = (amount: string, adjusts: string | null = null) =>
+      payment(w, town, vendor, amount, false, { adjusts });
+    const [early, late] = [await paid("$1,000.00"), await paid("$1,200.00")];
+    await wrote(w, sayWhetherSame, { facts: [early, late], same: true, reason: "One invoice." });
+    const [ofEarly, ofLate] = [await paid("$50.00", early), await paid("$50.00", late)];
+    await wrote(w, sayWhetherSame, { facts: [ofEarly, ofLate], same: true, reason: "One credit." });
+    const further = await paid("$5.00", ofEarly);
+    const sumOf = async (moneyFacts: readonly string[]) =>
+      digits(await wrote(w, createCalculation, args({ moneyFacts }, { named: [late] })));
+    assert.equal(await sumOf([late, ofEarly]), "1250.00");
+    assert.equal(await sumOf([late, further]), "1205.00");
+    assert.equal(await sumOf([early, late, ofEarly, ofLate, further]), "1255.00");
+    // Of two amounts of one adjustment, the one that goes with what was chosen counts, with nothing more to choose.
+    const [more, less] = [await paid("$70.00", early), await paid("$80.00", late)];
+    await wrote(w, sayWhetherSame, { facts: [more, less], same: true, reason: "One fee." });
+    assert.equal(await sumOf([late, more, less]), "1280.00");
+  },
+
   // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
   "a period chosen that the answer doesn't rest on is refused, though an unused step combines over it": async (s) => {
     const w = await world(s);

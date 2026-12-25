@@ -907,9 +907,6 @@ export const SCREEN_WORDS = {
   "screen.find.last-found": { en: "last found" },
   "screen.find.later-more": { en: "More documents that hold these figures so: {count}." },
   "screen.find.later-open": { en: "Open that document" },
-  "screen.find.later-unlooked": {
-    en: "Too many documents hold these figures to look here for a later state of them. This document's own page looks.",
-  },
   "screen.find.later-untold": {
     en: "Whether your team holds its figures in a later state can't be told: nobody has said yet what they count and when, or the document is out of use.",
   },

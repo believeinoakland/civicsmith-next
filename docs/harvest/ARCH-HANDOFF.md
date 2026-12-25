@@ -1,8 +1,8 @@
 # The discussion session: handoff
 
-As of 25 December 2026, 22:50 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
+As of 25 December 2026, 23:00 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
 
-**The porting session is Port #19, `session_01RAN5emo7ZpmN9Vde1ZVC14`, depth 13,** started by Bob on 25 December, 20:49 UTC, and it has taken over. Of what it began with, all is on `main`: rw-1 to rw-3, obligation-forms-1-cut, `rs-listed` (783), `rs-shown` (789), `fg-money-shown` (790) and `fg-money-worlds` (787). Open as pull requests: `claude/w8-question-family` (788) and `claude/cs-1` (791). Port #18 (`session_01RAN5eoGYMVF2A8QHhPiWjN`) starts nothing new.
+**The porting session is Port #19, `session_01RAN5emo7ZpmN9Vde1ZVC14`, depth 13,** started by Bob on 25 December, 20:49 UTC, and it has taken over. Of what it began with, all is on `main`: rw-1 to rw-3, obligation-forms-1-cut, `rs-listed` (783), `rs-shown` (789), `fg-money-shown` (790) and `fg-money-worlds` (787). Open as a pull request: `claude/cs-1` (791). Port #18 (`session_01RAN5eoGYMVF2A8QHhPiWjN`) has stopped: the last it had, `claude/w8-question-family` (788), is on `main`, and Port #19 has everything now.
 
 **The order of work, as Arch #13 told it to Port #19 at about 22:00 UTC on 25 December.** It is the session's technical order (rule 10 of Bob's saved rules), not his words: the waves first; flaws that block no wave come behind them, unless one can lose or expose something.
 
@@ -12,19 +12,19 @@ Bob has written again since about 14:45 UTC that day; his last answer in the vie
 
 1. Tell Port #19 that you have taken over from Arch #13, and nothing more.
 2. Look for new answers: `canon questions answered --json`, by `answered_at`. Every answer of his up to 21:03:26 UTC on 25 December is recorded (items 753 to 774, and 799), folded and marked applied, but for one that is applied with a later fold ("Folds"): `qr37stc50` (item [772](rulings/772.md)). `q8bgcn5hw` and `q0vwmc08p`, of 23 and 24 December, are recorded (436, 491) and only not marked. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
-3. **Next free item: 812.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739, 740, 742, 748, 749, 751 to 753, 755 to 759, 761, 762, 764 to 769, 771, 772, 775, 777 to 785, 787, 789 and 790, are numbered, and none is left out (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721 and 724 hold none of their own).
-4. **One thing to settle:** a member who asks for a fiscal year for a sum of money gives its two days, while the rule put to Bob names the fiscal year beside the day, week, month, quarter and year (item [810](rulings/810.md), "Not settled here").
+3. **Next free item: 813.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739, 740, 742, 748, 749, 751 to 753, 755 to 759, 761, 762, 764 to 769, 771, 772, 775, 777 to 785, 787 to 790, are numbered, and none is left out (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721, 724 and 793 hold none of their own).
+4. **With Port #19, behind the waves:** a fiscal year becomes a choice of its own where a member asks for sums of money. Item [714](rulings/714.md) and `nszpfm` settle it; the flaw notice is `n8xx7bwvs` (item [810](rulings/810.md)).
 5. Fold for the port when it asks ("Folds").
 
 ## Where the port stands
 
-**Every contract is on `main`, on paper or in code, and folded,** but two of the docket's three. What is left of the 14 waves (528, 529; [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md)) and of the six packages beside them is code. The registers' contracts are written anew (715, item [730](rulings/730.md)), and Bob has agreed to their cut. Read on `main` at 1c9e29bfb; "on a branch" is what GitHub shows, not that it is sound.
+**Every contract is on `main`, on paper or in code, and folded,** but two of the docket's three. What is left of the 14 waves (528, 529; [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md)) and of the six packages beside them is code. The registers' contracts are written anew (715, item [730](rulings/730.md)), and Bob has agreed to their cut. Read on `main` at e96d41c7a; "on a branch" is what GitHub shows, not that it is sound.
 
 | Wave | Code on `main` | Code not there yet |
 |---|---|---|
 | 1 to 7 | all; wave 7 ended with `slice/content` and `renditions` (737), `slice/operations` (741), and what followed them (746, 747) | |
-| 8 | `found/row-changes`; starts and users; `slice/question-keeping` (710), started only with its family | the rest of `slice/inquiry`'s family (788, open); `slice/following`'s three, written or being written on branches |
-| 9 | `found/register-files`; `slice/case-drafts` and `review-copies` (707) | `slice/register-list` and `registers` (code on branches), `register-imports` (on paper; its code can be written, item [770](rulings/770.md) (d)); `slice/import`'s family, with `import-keeping` (`353q5p`, no folder); `slice/contradiction`'s two (papers changed for item 714, item [746](rulings/746.md); `found/calc` is there (728, 731), and its code no longer waits for money, 778) |
+| 8 | `found/row-changes`; starts and users; `slice/inquiry`'s family, whole: `question-keeping` (710), `inquiry`, `question-reading` and `citing` (788, item [812](rulings/812.md)) | `slice/following`'s three: `follow-readings` and `following` written on branches, `watches` being written |
+| 9 | `found/register-files`; `slice/case-drafts` and `review-copies` (707) | `slice/register-list` and `registers` (code on branches), `register-imports` (on paper; its code can be written, item [770](rulings/770.md) (d)); `slice/import`'s family, with `import-keeping` (`353q5p`, no folder); `slice/contradiction`'s two (papers changed for item 714, item [746](rulings/746.md); `found/calc` is there (728, 731), and its code no longer waits for money, 778, nor for `slice/inquiry`'s family, 788) |
 | 10 | the start of `slice/docket-inbox` (`txae3x`), the users | the docket's three |
 | 11 | what it needs beneath (660) | `slice/understanding`, `reevaluation`, `aspirations` |
 | 12 | none | `slice/projects`, `project-stances`, `project-journal` |
@@ -60,7 +60,7 @@ All that wait are in `docs/canon-index/population/rulings/`:
 
 ## With Bob
 
-**No question is open in the viewer (0),** as `canon questions` said at 22:46 UTC on 25 December. A new one is raised there first, and gets its place here by subject, those that hold work back first.
+**No question is open in the viewer (0),** as `canon questions` said at 22:59 UTC on 25 December. A new one is raised there first, and gets its place here by subject, those that hold work back first.
 
 He answered the last three between 21:00 and 21:03 UTC that day, each "As recommended." (item [799](rulings/799.md)): how the code of `slice/register-imports` treats the removing of an import waits for nothing any more.
 
