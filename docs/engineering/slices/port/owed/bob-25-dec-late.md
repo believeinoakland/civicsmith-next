@@ -44,6 +44,13 @@ Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rul
 - `n0bhe129h` can be closed: it says that an address typed with a space gets past the refusal, and since pull request 688 `beginsWithAddress` of `kernel/provenance` refuses that too, in `intake/capture`, `intake/review`, `intake/withholding` and `slice/registers`. *Read in the code and not run.* An act yet to come that hands `kernel/record` a member's note for a document or a register (`recordReevaluation`, `annotate`, `addressAnnotation`, which nothing calls yet) refuses the same.
 - The canon has it already (`chww5bwtb`): `kernel/record-forms` is `2aj85f`. The unit is `claude/cut-record`; its key list comes from `canon package-keys`. The sources of the entry name the drawing, not a contract.
 
+### Two reasons that nothing refuses or cuts (769 (e))
+
+`pv4be6`: a reason for an act on a document that nothing could cut later is refused where it begins with a web address. Two acts keep a reason and do neither, seen in the code and not run; their notices stay open:
+
+- `intake/file-safety`, `releaseHold` and `takeBackRelease` (`n15ayfpy1`): with `claude/fs-safe-views`, which takes that notice.
+- `intake/interpretation`, `withdrawStated` (`n1mf0zwtj`): when the package is next opened. `beginsWithAddress` of `kernel/provenance` answers it.
+
 ### A match withdrawn (754)
 
 - `intake/review`: one op, `withdrawMatch`, beside `corroborateCopy`: takes the document in hand, the posted copy and a reason; withdraws the edge as the caller's own act with their words (`setDocumentEdge` of `intake/capture` with `stands` as `false`), and answers both. Any member who holds contribute, whoever recorded the match; rung reasoned.
