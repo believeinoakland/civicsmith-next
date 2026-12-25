@@ -600,6 +600,9 @@ importers:
       '@civicsmith/found-images':
         specifier: workspace:*
         version: link:../../found/images
+      '@civicsmith/found-part-locks':
+        specifier: workspace:*
+        version: link:../../found/part-locks
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages

@@ -24,17 +24,16 @@
 // cost of the 600,000 rounds: they make the lock of a guessed passphrase for a copy and a handle, and compare. Nothing
 // but the passphrase's own strength stands against that, nor against the same done with a sealed page. Work spent on
 // one copy and one handle serves for no other. But for a guess that is right, a lock says neither whose it is, nor
-// whether anybody chose it. That a
-// page opens says that it was sealed under the lock and bound to that text, and never by whom, since anybody who holds
-// a lock can seal under it: who made a page is for whoever carries it to prove.
+// whether anybody chose it. That a page opens says that it was sealed under the lock and bound to that text, and never
+// by whom, since anybody who holds a lock can seal under it: who made a page is for whoever carries it to prove.
 
 // Rule: what an opener is. It opens all that was sealed under its lock, as the passphrase does, and is to be guarded
 // alike. It doesn't give the passphrase, though it too can be compared with guesses. Only the passphrase makes it again,
 // so nothing opens the pages of whoever loses theirs.
 
-// Rule: no error says more. No answer and no error names a passphrase, an opener, or what was given. A value from
-// outside is never met with a throw. What throws is a defect: a runtime of the program that lacks an algorithm, or a
-// lock that `lockOf` didn't read.
+// Rule: no refusal says more. No code, no `null` and no error names a passphrase, an opener, a lock or anything else
+// that was given. A value from outside is never met with a throw. What throws is a defect: a runtime of the program
+// that lacks an algorithm, or a lock that `lockOf` didn't read.
 
 import { partLocks as partLocksImpl } from "./src/pages.ts";
 import {
