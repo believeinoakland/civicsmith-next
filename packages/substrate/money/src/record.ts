@@ -14,6 +14,7 @@ import { nextPosition } from "./feed.ts";
 import {
   holdFact,
   hypothesisFence,
+  refused as isRefused,
   type JudgeCode,
   type Judged,
   judgeFact,
@@ -26,6 +27,7 @@ import { spanOf } from "./period.ts";
 import { idText, isObject, keysAre, LIST_MAX, memberText, text } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { ATTESTATION, FACT, WITHDRAWAL } from "./tables.ts";
+import { textTold } from "./told.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -85,7 +87,7 @@ export async function withdrawFactRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = memberText(args.value.reason);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const row = seenRow(state, ctx, args.value.fact);
   if (row === null) return refuse("fact_unknown");
   const fact = text(row.id) as MoneyFactId;
@@ -141,13 +143,14 @@ const ROW_CODES: ReadonlySet<string> = new Set([
   "hypothesis_cited",
 ]);
 
-/** A row not written, by the code its fact was refused with. A document gone from the caller's sight as the rows were
+/** A row not written, by the code its fact was refused with, and the item it names or else the code of the first thing it
+ *  tells: the field, or what is wrong with the period. A document gone from the caller's sight as the rows were
  *  written leaves the binding none it may use, as at the start. */
 function rowRefused(row: string, refused: Refused<JudgeCode, OffendingItems>): RowWritten {
   const code = refused.code === "passage_unknown" ? "binding_refused" : refused.code;
   // A row's fields fill only what its column roles give, so no other code of `judgeFact` can be met here.
   if (!ROW_CODES.has(code)) throw new TypeError(`money: a bound row was refused ${code}`);
-  return { row, refused: code as RowRefusal, detail: refused.items?.[0] ?? null };
+  return { row, refused: code as RowRefusal, detail: refused.items?.[0] ?? refused.facts?.[0]?.code ?? null };
 }
 
 /** A row from outside: its key, the decimal form of its sheet's row number, and its fields as written. */
@@ -203,7 +206,7 @@ async function rowFact(
   const f = bound.fields;
   const currency = f.currency === undefined ? null : f.currency.trim().toUpperCase();
   const figure = readFigure(f.amount, currency);
-  if (figure === null || f.amount === undefined) return { refused: "figure_malformed", detail: "amount" };
+  if (isRefused(figure) || f.amount === undefined) return { refused: "figure_malformed", detail: "amount" };
   const zone = state.zone();
   if (zone === null) return { refused: "period_malformed", detail: "zone" };
   const value = (f.period ?? "").trim();

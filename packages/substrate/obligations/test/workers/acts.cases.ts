@@ -233,6 +233,70 @@ export const Cases = casesObject({
       value(await declare({ obligor: board, actingFor: council, enforcer: clerk }, issued));
     },
 
+  // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+  "a refusal says which text or list it is about, how long and how long it may be, why the one named can't owe it, and what holds an amount":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const n = await norm(w);
+      const doc = captured(w);
+      const field = (code: string) => ({ name: "field", code });
+      const reason = (code: string, owner?: string) => ({
+        name: "reason",
+        code,
+        ...(owner !== undefined && { owner }),
+      });
+      const declare = (over: Record<string, unknown>, clause = CLAUSE, source = n) =>
+        act(w, declareObligation, { fields: fields(clerk, source, over), clause });
+      const refusal = async (code: string, outcome: ReturnType<typeof declare>, ...facts: readonly object[]) =>
+        assert.deepEqual(await outcome, { ok: false, code, facts });
+
+      const past = [
+        { name: "size", value: 2001 },
+        { name: "bound", value: 2000 },
+      ];
+      await refusal("text_malformed", declare({}, "x".repeat(2001)), field("clause_named"), ...past);
+      const exceptions = ["an exempt record", " "].map((words) => ({ words, cites: page(doc) }));
+      const second = { name: "position", value: 2 };
+      await refusal("text_malformed", declare({ exceptions }), second, field("exception_words"));
+      const event = { kind: "event", eventKind: "party", entity: clerk };
+      await refusal("vocabulary_unknown", declare({ trigger: event }), field("event_kind"));
+      await refusal("vocabulary_unknown", declare({ due: { basis: "stated", date: null } }), field("basis_kind"));
+      const performance = { act: "pay", moneyFacts: [], reaches: [], amount: "$5" };
+      await refusal("amount_held", declare({ performance }), field("amount"));
+      const trigger = { kind: "recurrence", rrule: "FREQ=HOURLY", start: day("2026-01-01"), zone: "America/Halifax" };
+      const unsupported = reason("rrule_unsupported", "@civicsmith/found-civil-time");
+      const given = { name: "value", value: "FREQ=HOURLY" };
+      await refusal("recurrence_malformed", declare({ trigger }), unsupported, given);
+
+      const refused = async (why: string, over: Record<string, unknown>, source = n) =>
+        refusal("obligor_refused", declare(over, CLAUSE, source), reason(why));
+      const hauler = await entity(w, "institution", "Harbour Waste Co.");
+      await sector(w, hauler, "company");
+      const filer = await entity(w, "person", "A Filer");
+      const policy = await norm(w, { kind: "policy", citation: "Policy 3", issuer: { entity: hauler } });
+      await refused("person_without_law", { obligor: filer }, policy);
+      const bylaw = await inForceNorm(w);
+      await wrote(w, declareBenchmark, {
+        norm: bylaw.id,
+        body: filer,
+        reason: "Compared with, never binding on them.",
+      });
+      await refused("person_not_bound", { obligor: filer }, bylaw);
+      await refused("not_office_or_body", { obligor: await entity(w, "parcel", "Lot 9") });
+      await refused("own_policy", { obligor: hauler }, policy);
+      await refused("acting_for_unnamed", { obligor: hauler });
+      await refused("acting_for_not_public", { obligor: hauler, actingFor: filer });
+      await refused("no_tie_seen", { obligor: hauler, actingFor: clerk, enforcer: clerk });
+
+      w.fakes.hypotheses.add("HYP-2026-0001");
+      assert.deepEqual(await declare({}, "under HYP-2026-0001"), {
+        ok: false,
+        code: "hypothesis_cited",
+        items: ["HYP-2026-0001"],
+      });
+    },
+
   // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
