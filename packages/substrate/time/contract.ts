@@ -326,7 +326,9 @@ export type TimePart =
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
 
-/** A reason, basis, statement or how a fact was checked is blank or past its limit. */
+/** A reason, basis, statement or how a fact was checked is blank or past its limit, or, since nothing can cut it later,
+ *  a member's reason begins with a web address, the statement of a definition's basis being one. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 
 /** A date is not a real date, or its zone is unknown, or its band is not one the engine reads. */
@@ -1495,6 +1497,6 @@ export const acceptTimeProposal: Op<
 export const setAsideTimeProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 > = setAsideTimeProposalImpl;
