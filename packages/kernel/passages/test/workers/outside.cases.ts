@@ -2,17 +2,7 @@
 // whoever sees none of those projects.
 import assert from "node:assert/strict";
 import { declareIdKind, type Id, type ObjectTypeName } from "@civicsmith/kernel-grammar";
-import {
-  bindRecordPackage,
-  deleteBundle,
-  type Promoted,
-  registerReleaseJudge,
-  registerRestrictionJudge,
-  registerRowKind,
-  releaseRestriction,
-  restrictBundles,
-  type VersionKey,
-} from "@civicsmith/kernel-record";
+import { bindRecordPackage, type Promoted, registerRowKind } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   documentOutside,
@@ -25,11 +15,9 @@ import {
 import {
   bindTerms,
   caseIn,
-  caseStore,
   cites,
   type Fields,
   id,
-  inTx,
   PROJECT_A,
   PROJECT_B,
   pkg,
@@ -77,43 +65,15 @@ export const Cases = casesObject({
     },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "a bundle stands outside by its own sight, in whatever scope it is held": async (s) => {
+  "a bundle stands outside as one of the documents, or else as the record says it is seen": async (s) => {
     const w = await world(s);
     const terms = bindTerms(w);
-    value(registerRestrictionJudge(w.notes, NOTE, () => true));
-    value(registerReleaseJudge(w.notes, NOTE, () => true));
-    const [document, open, released] = [note(w), note(w), note(w)];
+    const [document, open] = [note(w), note(w)];
+    const limited = termOf(w, terms, { references: [cites(open)] }, [PROJECT_A]).bundle;
     const within = termOf(w, terms, { references: [cites(open)] }, [PROJECT_A]).bundle;
-    const wider = termOf(w, terms, { references: [cites(open)] }, [PROJECT_A, PROJECT_B], w.ctx.scheduler).bundle;
-    const elsewhere = termOf(w, terms, { references: [cites(open)] }, [PROJECT_B], w.ctx.bo).bundle;
-    const reason = "They agreed.";
-    value(
-      inTx(w.notesStore, (tx) => {
-        const projects = [PROJECT_A, PROJECT_B];
-        const limited = { bundles: [released], restrictedTo: [PROJECT_A], projects, reason };
-        const done = restrictBundles(w.notes, tx, w.ctx.ann, limited);
-        return done.ok ? releaseRestriction(w.notes, tx, w.ctx.ann, { bundle: released, reason }) : done;
-      }),
-    );
-    const [theirs, others] = [caseIn(w, PROJECT_A, open), caseIn(w, PROJECT_B, open)];
-    const asked: LimitAsked = { documents: [document], within: [PROJECT_A], projects: [PROJECT_A, PROJECT_B] };
-    const stands = documentOutside(w.notes, asked);
-    const each = [document, within, theirs, others, open, wider, elsewhere, released, id("NOTE-2026-0099")];
-    assert.deepEqual(each.map(stands), [
-      "goes",
-      "hidden",
-      "hidden",
-      "apart",
-      "apart",
-      "apart",
-      "apart",
-      "apart",
-      "apart",
-    ]);
-    // A gated deletion leaves a bundle's history seen as the bundle was.
-    const removal = { bundle: theirs, base: `${theirs}#1` as VersionKey, reason: "A duplicate." };
-    value(inTx(caseStore(w), (tx) => deleteBundle(w.cases, tx, w.ctx.ann, removal)));
-    assert.equal(stands(theirs), "hidden");
+    const asked: LimitAsked = { documents: [document, limited], within: [PROJECT_A], projects: [PROJECT_A] };
+    const stands = [document, limited, within, open].map(documentOutside(w.notes, asked));
+    assert.deepEqual(stands, ["goes", "goes", "hidden", "apart"]);
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

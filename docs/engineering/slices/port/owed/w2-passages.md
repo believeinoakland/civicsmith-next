@@ -17,5 +17,9 @@
 - `kernel/record` `readPassage` -> `substrate/entities`: two comments of its contract and its `CLAUDE.md` call it `kernel/record`'s; it is `kernel/passages`'. No code changes.
 - `kernel/record` `standsOutside` -> `substrate/ties`, `substrate/analysis`: comments of their contracts, and the `CLAUDE.md` of `substrate/ties`, call it `kernel/record`'s; it is `kernel/passages`'. No code changes.
 - `kernel/record` `restingOutside` -> `intake/capture`: a comment of its contract calls it `kernel/record`'s; it is `kernel/passages`'. No code changes.
+- `kernel/record` `registerPassageReader` -> `slice/content`, `found/passages`: comments of their contracts (`slice/content`'s start and `passageReader`; `found/passages`' check of an extent) say that `kernel/record` is given the passage reader and asks it; it is `kernel/passages`. No code changes.
+- `kernel/record` `NotCitable` -> `kernel/ops`: the comment of `RefusedWhy` says that `kernel/record` answers why a document cannot be cited now; `kernel/passages` does, and `kernel/record` still answers why one is held out of use. No code changes.
+- `kernel/record` `NewerDocument` -> `substrate/norms`: the comment of `PassageStanding` calls it `kernel/record`'s; it is `kernel/passages`'. No code changes.
+- `kernel/record` `readPassage` -> `substrate/time`, `substrate/ties`: the `CLAUDE.md` of each says that every act that cites asks `kernel/record` first; of a passage it asks `kernel/passages`. No code changes.
 - `kernel/record` * -> none: the 25 items stand in `kernel/passages`, from which every user takes them already, and the others are as they were.
 - `kernel/passages` * -> none: each item has the name, the signature and the promise it had when it was passed on.
