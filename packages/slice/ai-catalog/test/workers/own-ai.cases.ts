@@ -156,8 +156,11 @@ export const Cases = casesObject({
     // A second test of another part leaves what the first found.
     const second = value(await start(w, own.ai, { parts: ["draft"], withKey: false, limitsTold: [] })).written;
     assert.equal((second as { readonly give: unknown }).give, null);
-    w.tests.reads = found(measured({ draft: 9 }));
+    // It is of the day it ended, though it is read a day later.
+    w.tests.reads = found(measured({ draft: 9 }), { day: "2026-12-21" });
     await w.fire(MINUTE);
+    const { result } = w.held.now().ai(own.ai) as OwnAi;
+    assert.deepEqual([result?.day, result?.parts.draft.tested?.day], ["2026-12-21", "2026-12-21"]);
     assert.deepEqual([offered("ask"), offered("draft")], [[], []]);
   },
 
@@ -166,7 +169,7 @@ export const Cases = casesObject({
     const w = await world(state);
     const own = await saved(w, { gateway: null });
     const plan = w.held.now().plan(own.plan);
-    assert.deepEqual([plan?.ways, plan !== null && "keyDoor" in plan], [["reference", "built_in"], false]);
+    assert.deepEqual([plan?.ways, plan !== null && "keyDoor" in plan], [["federated", "reference", "built_in"], false]);
     const work = { part: "ask", project: null, member: null } as const;
     const why = w.held.now().offered(own.ai, { plan: own.plan, way: "key" }, work);
     assert.deepEqual(why, [{ why: "way_ended" }]);
@@ -556,6 +559,27 @@ export const Cases = casesObject({
     await w.fire(MINUTE);
     assert.equal((await w.look(w.fay, aiTests, {}))[0]?.state, "stopped");
     assert.deepEqual(w.tests.stopped, [test]);
+  },
+
+  "a test stopped while its start is being refused is absent": async (state) => {
+    const w = await world(state);
+    const { ai } = await saved(w);
+    let refused = () => {};
+    w.tests.starting = () => new Promise((done) => (refused = done));
+    w.tests.refuses = "key_route_unavailable";
+    w.tests.reads = { state: "unreachable" };
+    const starting = start(w, ai);
+    let test: AiTest | undefined;
+    for (let turn = 0; test === undefined && turn < 1000; turn++) [test] = await w.look(w.fay, aiTests, {});
+    assert.ok(test !== undefined);
+    // Its start is refused after the test is marked to be stopped, while the tester is asked of it once more.
+    w.tests.meanwhile = async () => {
+      w.tests.meanwhile = async () => {
+        refused();
+        refusedWith(await starting, "key_route_unavailable");
+      };
+    };
+    refusedWith(await w.act(w.fay, stopTest, { test: test.test }), "test_absent");
   },
 
   "results sent twice at once go once": async (state) => {

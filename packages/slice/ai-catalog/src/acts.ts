@@ -4,7 +4,7 @@ import type { NotAnAdministrator, NotASession } from "@civicsmith/kernel-authori
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
-import { catalogNow } from "./catalog.ts";
+import { Catalog, judgeShipped } from "./catalog.ts";
 import { allowedAt } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { maySet, notAdministrator, TEAM } from "./owners.ts";
@@ -26,9 +26,11 @@ export async function allowAis(
   ctx: CallContext,
   args: { readonly for: TeamOrProject; readonly ais: readonly C.AiId[] | null },
 ): Answer<{ readonly ais: readonly C.AiId[] | null }, C.OwnerCode | C.AiUnknown | C.NotAllowedAbove> {
+  // Waited for first, so that nothing is between judging the caller and writing.
+  await judgeShipped(state);
   const may = await maySet(state, ctx, args.for);
   if (!may.ok) return may;
-  const catalog = await catalogNow(state);
+  const catalog = new Catalog(state);
   const ais = args.ais === null ? null : [...new Set(args.ais)];
   const already = new Set(setting(state, may.value, "allowed")?.value ?? []);
   if (ais?.some((ai) => catalog.ai(ai) === null && !already.has(ai))) return refuse("ai_unknown");

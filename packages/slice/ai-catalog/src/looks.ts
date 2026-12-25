@@ -3,7 +3,7 @@ import type { NotASession, PositionCode, ProjectId } from "@civicsmith/kernel-au
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
-import { catalogNow } from "./catalog.ts";
+import { Catalog, catalogNow, judgeShipped } from "./catalog.ts";
 import { teamChecks } from "./checks.ts";
 import { reasonsAnywhere, termsFor } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -37,9 +37,11 @@ export async function keptFromAi(
 // canon:a77h97 — AI providers
 // canon:89h4n5 — Civicsmith keeps the list of AIs, and adding an AI to it or bringing one back is Bob's decision
 export async function aiCatalog(state: AiState, ctx: CallContext, { project }: { readonly project: ProjectId | null }) {
+  // Waited for first, so that the caller's place is judged as the catalog is read.
+  await judgeShipped(state);
   const no = await notPlaced(state, ctx, project);
   if (no !== null) return refuse(no);
-  const catalog = await catalogNow(state);
+  const catalog = new Catalog(state);
   const terms = termsFor(state, project, ctx.caller);
   return accept({
     list: catalog.listState,

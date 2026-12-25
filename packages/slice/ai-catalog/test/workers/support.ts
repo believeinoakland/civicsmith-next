@@ -190,6 +190,8 @@ export async function world(
   const tests = {
     started: [] as Parameters<AiTester["start"]>[0][],
     stopped: [] as string[],
+    /** Done while the tester is being asked to begin one. */
+    starting: async () => {},
     /** What starting answers in place of beginning the test. */
     refuses: null as Extract<Started, { readonly ok: false }>["code"] | null,
     /** Whether the tester is reached when a test is to be stopped. */
@@ -202,6 +204,7 @@ export async function world(
     fetchList: async () => published.list,
     tester: {
       start: async (test) => {
+        await tests.starting();
         if (tests.refuses !== null) return { ok: false, code: tests.refuses };
         tests.started.push(test);
         return {
@@ -265,7 +268,12 @@ export async function world(
     }),
   );
   /** What the accounts were told of this package's acts, in the order told, and whether they fail at it. */
-  const accounts = { told: [] as string[], fails: false };
+  const accounts = {
+    told: [] as string[],
+    fails: false,
+    /** Done while what a list did to accounts is being settled. */
+    settling: async () => {},
+  };
   const tell = (what: string) => {
     if (accounts.fails) throw new TypeError("the accounts could not do their part");
     accounts.told.push(what);
@@ -273,7 +281,10 @@ export async function world(
   const onPlans: AccountsOnPlans = {
     listTaken: (_, plans) => tell(`list taken with ${plans.length} plans`),
     planGone: (_, { plan, aiName, by }) => tell(`${plan} of ${aiName} gone by ${by}`),
-    settled: async (ctx) => tell(`settled by ${ctx?.caller ?? "none"}`),
+    settled: async (ctx) => {
+      tell(`settled by ${ctx?.caller ?? "none"}`);
+      await accounts.settling();
+    },
   };
   if (options.alone !== true) value(registerAccountsOnPlans(root, onPlans));
 
@@ -363,14 +374,22 @@ export async function world(
     return value(runBearers(credentials.root).issue(run.id)).bearer;
   }
 
-  /** Writes over the team's keep-away what does not read, as no call through a contract does. */
-  function spoil(): void {
-    const table = AI_CATALOG_PACKAGE.tables.find((one) => String(one.name) === "team_setting");
+  /** Writes over the team's keep-away, or the list held, what does not read, as no call through a contract does. */
+  function spoil(what: "kept_away" | "list" = "kept_away"): void {
+    const named = what === "list" ? "list_held" : "team_setting";
+    const table = AI_CATALOG_PACKAGE.tables.find((one) => String(one.name) === named);
     assert.ok(table !== undefined);
     const producedBy = { component: AI_CATALOG_PACKAGE.name, version: "0" };
     value(
       transact(own, { producedBy, actor: actor("intruder") }, (tx) => {
-        value(run(tx, sql`UPDATE ${table} SET value = ${"{"} WHERE name = ${"kept_away"}`));
+        value(
+          run(
+            tx,
+            what === "list"
+              ? sql`UPDATE ${table} SET text = ${"{"}`
+              : sql`UPDATE ${table} SET value = ${"{"} WHERE name = ${"kept_away"}`,
+          ),
+        );
         return { ok: true, value: true } as const;
       }),
     );

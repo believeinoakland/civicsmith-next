@@ -17,7 +17,7 @@ import { CHECKS, PARTS } from "./words.ts";
 /** How long a list may go unfetched before it is said to be old. */
 // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
 const OLD_AFTER = 14 * DAY_MS;
-/** The longest list taken, within what one row may hold. */
+/** The longest list taken, which leaves room in its one row for the names in it and its warnings. */
 const TEXT_MAX = 1_900_000;
 
 // ---- one AI, listed or the team's own ----
@@ -142,7 +142,9 @@ export const partsOf = (tried: OwnMeasured["tried"], marks: PassMarks): NonNulla
 /** The ways of a team's own AI's plan: the gateway adds a key only for a provider it was told of. */
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
 const ownWays = ({ gateway }: C.OwnAi): readonly C.ConnectWay[] =>
-  gateway === null ? ["reference", "built_in"] : ["key", "key_at_gateway", "reference", "built_in"];
+  gateway === null
+    ? ["federated", "reference", "built_in"]
+    : ["key", "key_at_gateway", "federated", "reference", "built_in"];
 
 /** What is said of unattended work where nobody has read a provider's terms on it. */
 const UNREAD_TERMS: C.Unattended = Object.freeze({ answer: "not_clear", because: "not_read", words: [] });
@@ -302,7 +304,9 @@ export async function takeList(
   // Nothing is awaited from here on, so what is judged of the list held is judged of the one replaced.
   const list = readAiList(text);
   const before = new Catalog(state);
-  const held = before.list;
+  // Judged by the row, since the one held may be one that this release cannot read.
+  const row = state.row(sql`SELECT number, names FROM ${LIST_HELD}`);
+  const held = row === null ? null : { number: Number(row.number), names: json<Named>(row.names) };
   const now = state.now();
   if (!list.ok) {
     // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
@@ -317,13 +321,13 @@ export async function takeList(
       state.write(MACHINE, (put) => put(sql`UPDATE ${LIST_HELD} SET fetched_at = ${now}, newer_unread = 0`));
     return;
   }
-  if (held !== null && !namesAll(next, held)) return;
+  if (held !== null && !namesAll(namedBy(next), held.names)) return;
   const fetched = source === "fetched" ? now : null;
   const warned = JSON.stringify(before.warnedIn(next, now));
   state.write(MACHINE, (put) => {
     put(
-      sql`INSERT INTO ${LIST_HELD} (one, number, text, taken_at, fetched_at, newer_unread, warned) VALUES (1, ${next.number}, ${text}, ${now}, ${fetched}, 0, ${warned})
-        ON CONFLICT (one) DO UPDATE SET number = excluded.number, text = excluded.text, taken_at = excluded.taken_at, fetched_at = excluded.fetched_at, newer_unread = 0, warned = excluded.warned`,
+      sql`INSERT INTO ${LIST_HELD} (one, number, text, taken_at, fetched_at, newer_unread, warned, names) VALUES (1, ${next.number}, ${text}, ${now}, ${fetched}, 0, ${warned}, ${JSON.stringify(namedBy(next))})
+        ON CONFLICT (one) DO UPDATE SET number = excluded.number, text = excluded.text, taken_at = excluded.taken_at, fetched_at = excluded.fetched_at, newer_unread = 0, warned = excluded.warned, names = excluded.names`,
     );
     put(sql`DELETE FROM ${GONE_MODEL}`);
     accounts.listTaken(put.tx, next.plans);
@@ -331,17 +335,23 @@ export async function takeList(
   await accounts.settled(ctx);
 }
 
-/** Whether a list still names, read or unread, every AI and plan another names. */
-function namesAll(next: C.AiList, held: C.AiList): boolean {
-  const names = (list: C.AiList, of: "plan" | "ai"): readonly string[] => [
-    ...(of === "plan" ? list.plans.map((plan) => plan.plan) : list.ais.map((ai) => ai.ai)),
-    ...list.unread.filter((entry) => entry.of === of).map((entry) => entry.id),
-  ];
-  return (["plan", "ai"] as const).every((of) => {
-    const has = new Set(names(next, of));
-    return names(held, of).every((name) => has.has(name));
-  });
+/** The AIs and plans a list names, read or unread. */
+type Named = { readonly plan: readonly string[]; readonly ai: readonly string[] };
+
+function namedBy({ plans, ais, unread }: C.AiList): Named {
+  const unreadOf = (of: "plan" | "ai") => unread.filter((entry) => entry.of === of).map(({ id }) => id);
+  return {
+    plan: [...plans.map(({ plan }) => plan), ...unreadOf("plan")],
+    ai: [...ais.map(({ ai }) => ai), ...unreadOf("ai")],
+  };
 }
+
+/** Whether all that one list names is still named by the next. */
+const namesAll = (next: Named, held: Named): boolean =>
+  (["plan", "ai"] as const).every((of) => {
+    const has = new Set(next[of]);
+    return held[of].every((name) => has.has(name));
+  });
 
 /** Judges the list the release ships with, once: at the first call after a start that rests on the list, and never
  *  again until a release ships another or accepts another key. */

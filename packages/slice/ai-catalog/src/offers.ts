@@ -135,14 +135,19 @@ export function reasonsAnywhere(catalog: Catalog, view: AiView, part: AiPart, te
         ...unmet(view, plan, terms),
         ...(way === null ? [{ why: "needs_newer_release" } as const] : planReasons(catalog, view, { plan, way })),
       ],
+      isReached: way !== null && planReasons(catalog, view, { plan, way }).length === 0,
       form: way === null ? null : view.formOn(plan, way),
     })),
   );
+  // A provider that serves the AI no more on one plan is no reason while another plan reaches it, whatever a check says.
+  const isReached = every.some((one) => one.isReached);
   const open = every.filter(({ kept }) => kept.length === 0);
   const lacks = (open.length > 0 ? open : every).map(({ form }) => (form === null ? [] : unfit(form, part)));
   return once([
     ...notAllowed(view, terms),
-    ...(open.length > 0 ? [] : every.flatMap(({ kept }) => kept)),
+    ...(open.length > 0
+      ? []
+      : every.flatMap(({ kept }) => kept).filter(({ why }) => !isReached || why !== "model_gone")),
     ...ended(view),
     ...(lacks.some((why) => why.length === 0) ? [] : lacks.flat()),
   ]);

@@ -1,5 +1,6 @@
 // Which AIs the team and a project allow, what is kept away and why, re-tests, and the record of each change.
 import assert from "node:assert/strict";
+import { agreeOwner, leaveAsOwner, type Remark } from "@civicsmith/kernel-authority";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   aiCatalog,
@@ -35,6 +36,20 @@ export const Cases = casesObject({
     assert.deepEqual(entries.find((entry) => entry.ai.ai === LARGE)?.notOffered.ask, [
       { why: "not_allowed", by: "project" },
     ]);
+  },
+
+  // canon:6h78md — Any one owner of a project sets the project’s AI settings, and every owner sees each change
+  "an owner who left while the first list was waited for allows nothing": async (state) => {
+    const w = await world(state);
+    const [ann, bob] = [await w.member("ann"), await w.member("bob")];
+    const project = await w.project(ann, "The Harbor");
+    await w.join(project, ann, "bob", bob);
+    await w.done(ann, agreeOwner, { project, member: actor("bob"), reason: "We share it" as Remark });
+    w.accounts.settling = async () => {
+      await w.done(ann, leaveAsOwner, { project });
+    };
+    refusedWith(await w.act(ann, allowAis, { for: { kind: "project", project }, ais: [LARGE] }), "not_a_participant");
+    assert.equal(w.held.now().allowed(project), null);
   },
 
   // canon:1z1391 — Every member sees who kept the team's material away from AI, when, and why

@@ -20,7 +20,6 @@ import { acquireClaim, type Row, releaseClaim, sql } from "@civicsmith/kernel-st
 import type * as C from "../contract.ts";
 import { Catalog, type OwnMeasured, type OwnStated, partsOf } from "./catalog.ts";
 import { dropAnswersOf } from "./checks.ts";
-import { utcDay } from "./days.ts";
 import { AI_TEST_ID } from "./declare.ts";
 import { boundBy, decimal, isAbove, ZERO } from "./money.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -425,7 +424,8 @@ function putFound(state: AiState, put: Put, row: Row, found: Extract<TestState, 
   const measured = readMeasure(found.measure);
   if (!measured.ok) return;
   const before = jsonOrNull<OwnMeasured>(own.result)?.tried ?? {};
-  const day = utcDay(state.nowMs());
+  // The day it ended, however much later the tester was read.
+  const day = found.day as C.Day;
   const tried: { [P in AiPart]?: NonNullable<OwnMeasured["tried"][P]> } = { ...before };
   for (const part of PARTS) {
     const mine = measured.measure.parts[part];
@@ -457,7 +457,9 @@ export async function stopTest(
     await followTest(state, test);
   } else if (!goesOn() && testRow(state, test)?.state !== "stopped") return refuse("test_absent");
   await arm(state.given.scheduler);
-  return accept(testOf(testRow(state, test) as Row));
+  // One whose start was refused meanwhile never was, and has no row.
+  const row = testRow(state, test);
+  return row === null ? refuse("test_absent") : accept(testOf(row));
 }
 
 // canon:jg6v82 — Test an AI that isn't listed

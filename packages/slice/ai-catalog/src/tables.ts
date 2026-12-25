@@ -73,10 +73,11 @@ export const CHANGE = table("change", { key: ["change"] }, CHANGE_SHAPE);
 export const PROJECT_CHANGE = table("project_change", { key: ["change"], project: "owner" }, CHANGE_SHAPE);
 
 /** The one list held: its text; when it was taken; when it was last fetched, `NULL` for the shipped one; whether a
- *  newer one is out that this release cannot read; and, by plan, each warning's version and since when it has stood. */
+ *  newer one is out that this release cannot read; by plan, each warning's version and since when it has stood; and the
+ *  plans and AIs it names, by which a newer list is judged though this release cannot read the one held. */
 // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
 export const LIST_HELD = table("list_held", {}, (t) => [
-  sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), number INTEGER NOT NULL, text TEXT NOT NULL, taken_at TEXT NOT NULL, fetched_at TEXT, newer_unread INTEGER NOT NULL, warned TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), number INTEGER NOT NULL, text TEXT NOT NULL, taken_at TEXT NOT NULL, fetched_at TEXT, newer_unread INTEGER NOT NULL, warned TEXT NOT NULL, names TEXT NOT NULL)`,
 ]);
 
 /** The AIs a provider said it no longer serves on a plan, until a newer list is taken or, for the team's own, it is

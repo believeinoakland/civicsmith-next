@@ -1,7 +1,16 @@
 // Taking the list, with what it does to accounts, and the catalog as members read it.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type AiList, aiCatalog, aiResults, allowAis, keepFromAi, registerAccountsOnPlans } from "../../contract.ts";
+import {
+  type AiList,
+  aiCatalog,
+  aiResults,
+  allowAis,
+  keepFromAi,
+  registerAccountsOnPlans,
+  requireCheck,
+  writeCheck,
+} from "../../contract.ts";
 import { result } from "./gate.ts";
 import { adapter, each, FREE, from, KEYS, LARGE, listOf, PARTS, SMALL, withAi, withPlan } from "./lists.ts";
 import { listKey } from "./signing.ts";
@@ -47,6 +56,16 @@ export const Cases = casesObject({
     await w.later(DAY);
     await w.fire();
     assert.equal((await held(w))?.number, 2);
+  },
+
+  "a list held that this release cannot read is replaced only as any other is": async (state) => {
+    const w = await world(state);
+    const fifth = { ...listOf(), number: 5 };
+    assert.equal((await published(w, fifth))?.number, 5);
+    w.spoil("list");
+    assert.equal(await published(w, { ...fifth, number: 4 }), null);
+    assert.equal(await published(w, { ...fifth, number: 6, ais: fifth.ais.slice(1) }), null);
+    assert.equal((await published(w, { ...fifth, number: 6 }))?.number, 6);
   },
 
   // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
@@ -141,6 +160,13 @@ export const Cases = casesObject({
       report([asked.model]);
       assert.deepEqual(offered(), [{ why: "model_gone", plan: KEYS }]);
       assert.deepEqual(await why(LARGE), []);
+      // A plan that a check keeps it from reaches it all the same.
+      const { check } = await w.done(w.fay, writeCheck, { words: "We have asked them." });
+      const need = (required: boolean) =>
+        w.done(w.fay, requireCheck, { for: TEAM, check, required, acceptsExceptions: false });
+      await need(true);
+      assert.deepEqual(await why(LARGE), [{ why: "check_unanswered", check }]);
+      await need(false);
       const project = await w.project(w.fay, "The Harbor");
       refusedWith(await w.act(ann, aiCatalog, { project }), "not_a_participant");
       await published(w, { ...list, number: 2 });
