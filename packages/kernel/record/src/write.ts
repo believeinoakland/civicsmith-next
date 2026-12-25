@@ -83,11 +83,11 @@ import type {
   Writer,
 } from "../contract.ts";
 import { flagUnseenCiters } from "./cascade.ts";
-import { anyError, runGate, type ScopedReader } from "./checks.ts";
+import { anyError, findingOf, runGate, type ScopedReader } from "./checks.ts";
 import { citersSeen, TEAM_WIDE } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { COMPUTED_FIELDS, type OwnContext, undeclaredChanges } from "./own-checks.ts";
+import { COMPUTED_FIELDS, OWN_WRITE, type OwnContext, undeclaredChanges } from "./own-checks.ts";
 import { keepFeedKey, nextPosition } from "./positions.ts";
 import { rowSeen } from "./row-kinds.ts";
 import {
@@ -112,6 +112,9 @@ import { utf8Length } from "./words.ts";
 /** The most bytes of UTF-8 one file may carry inline. The platform refuses one stored value past 2,098,176 bytes; half
  *  of that leaves room for the rest of the row. */
 export const INLINE_MAX = 1_048_576;
+
+/** The digits a sequential id allocated may have past the four of the placeholder a creation is judged under. */
+const ID_GROWTH = String(Number.MAX_SAFE_INTEGER).length - 4;
 
 /** Core fields the record writes at every write that is not a replay, so a writer may leave them out. */
 const RECORD_WRITTEN: readonly string[] = [
@@ -332,7 +335,7 @@ export function feed(
   at: Instant,
 ): void {
   const writer = change.writer === null ? { writer: null, operation: null } : storedWriter(change.writer);
-  add(reach, FEED, {
+  const told = add(reach, FEED, {
     position: nextPosition(reach),
     bundle: change.bundle,
     project: reach.project,
@@ -346,6 +349,7 @@ export function feed(
     class: ctx.class,
     at,
   });
+  if (!told) throw new Error("record: each change has a row of its own in the feed");
 }
 
 // ---- files ----
@@ -865,15 +869,17 @@ function prepare(
   }
   const diverged = live !== null && base !== null && base.version !== live.version.version;
 
+  // Held to the stamp of the version it starts from, so that work begun before a migration is kept as a branch.
   // canon:ws7h4n — Migrating a bundle to a new schema is an explicit, history-preserving rewrite
+  // canon:343836 — A write over a stale base is never silently applied
   let stamp: SchemaStamp;
-  if (live !== null && "migrateTo" in target) {
+  if (base !== null && "migrateTo" in target) {
     const to = target.migrateTo;
     stamp = { type: type.name, version: to };
-    const newer = Number.isSafeInteger(to) && to > live.row.stamp && declared.schema(stamp) !== null;
+    const newer = Number.isSafeInteger(to) && to > base.stamp && declared.schema(stamp) !== null;
     if (!newer || fields.schema !== writeSchemaStamp(stamp)) return refuse("stamp_changed");
-  } else if (live !== null) {
-    stamp = { type: type.name, version: live.row.stamp };
+  } else if (base !== null) {
+    stamp = { type: type.name, version: base.stamp };
     if (fields.schema !== writeSchemaStamp(stamp)) return refuse("stamp_changed");
   } else {
     const stated = parseSchemaStamp(fields.schema);
@@ -946,8 +952,7 @@ function prepare(
   if (kind !== "replay") {
     const baseText = base === null ? null : textReader(reach, id, base.files, new Map())(DOCUMENT);
     const baseFields = baseText === null ? null : readDocument(baseText).fields;
-    const stated = base === null ? fields : attributeEntries(fields, baseFields, at, ctx.caller);
-    finalText = writeComputed(stated, read.body, {
+    finalText = writeComputed(attributeEntries(fields, baseFields, at, ctx.caller), read.body, {
       id,
       created: baseFields?.created === undefined ? second(at) : String(baseFields.created),
       at,
@@ -964,6 +969,9 @@ function prepare(
     sha256: sha256(finalText),
     bytes: utf8Length(finalText),
   });
+  // A creation is refused before it spends an id, so under its placeholder it leaves room for the longest.
+  const growth = "create" in target && assigned === null && type.kind.form !== "opaque" ? ID_GROWTH : 0;
+  if (finalDocument.bytes + growth > INLINE_MAX && !judging) return refuse("file_oversize", { paths: [DOCUMENT] });
   const givenHeld = files.value.held.map((file) => (file.path === DOCUMENT ? finalDocument : file));
   const newFiles = mergeFiles(baseFiles, givenHeld);
   const capture = given.capture ?? base?.capture ?? null;
@@ -1287,9 +1295,9 @@ export function classifyDivergence(
   return accept(divergenceOf(reach, bundle, base ?? { ...kept, files: [] }, kept, live.version));
 }
 
-/** The view the subject replaces, and what the gate is given, for a write made by the record itself on a live
- *  bundle: a state change or a re-evaluation. The fields it writes are made from the held ones and the write's one
- *  instant. */
+/** A write made by the record itself on a live bundle, a state change or a re-evaluation, ready to land with what the
+ *  gate found; or refused with an error the gate found, or because the document would be too large. The fields it
+ *  writes are made from the held ones and the write's one instant. */
 // canon:q7cwva — A promotion's instant is the real time of the write
 export function prepareOwnWrite(
   hold: Hold,
@@ -1299,7 +1307,11 @@ export function prepareOwnWrite(
   fieldsOf: (fields: FrontMatterFields, at: Instant) => FrontMatterFields,
   kind: "state_changed" | "reevaluated",
   note: string | null,
-): { readonly landing: Landing; readonly findings: readonly Finding[] } {
+): Outcome<
+  { readonly landing: Landing; readonly findings: readonly Finding[] },
+  ChecksFailed,
+  { readonly findings: readonly Finding[] }
+> {
   const kernel = hold.kernel;
   const type = hold.typeOf(live.row.type);
   if (type === null) throw new Error("record: the bundle's type is its owner's");
@@ -1320,6 +1332,10 @@ export function prepareOwnWrite(
     sha256: sha256(text),
     bytes: utf8Length(text),
   });
+  if (documentFile.bytes > INLINE_MAX) {
+    const oversize = findingOf(OWN_WRITE, { code: "document_oversize", severity: "error", path: DOCUMENT });
+    return refuse("checks_failed", { findings: [oversize] });
+  }
   const files = mergeFiles(live.version.files, [documentFile]);
   const texts = new Map([[DOCUMENT, text]]);
   const stamp: SchemaStamp = { type: type.name, version: live.row.stamp };
@@ -1338,7 +1354,8 @@ export function prepareOwnWrite(
   );
   const own = ownContext(kernel, reach, live.row.id, at, false, false, false, ctx);
   const findings = runGate(kernel, reach.scope, subject, readerFor(kernel, reach, ctx.sight), own);
-  return {
+  if (anyError(findings)) return refuse("checks_failed", { findings });
+  return accept({
     landing: {
       id: live.row.id,
       type,
@@ -1358,5 +1375,5 @@ export function prepareOwnWrite(
       restrictedTo: null,
     },
     findings,
-  };
+  });
 }

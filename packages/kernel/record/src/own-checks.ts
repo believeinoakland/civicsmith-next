@@ -16,8 +16,10 @@ import type {
   CheckId,
   CheckReader,
   CheckSubject,
+  Edge,
   ErrorSeverity,
   Invariant,
+  StateMachine,
   WarningSeverity,
 } from "../contract.ts";
 import type { Kernel } from "./kernel.ts";
@@ -85,6 +87,9 @@ const schemaOf = (context: OwnContext, { type, stamp }: Pick<CheckSubject, "type
 
 const machineOf = (context: OwnContext, bundle: Pick<CheckSubject, "type" | "stamp">) =>
   schemaOf(context, bundle)?.machine;
+
+/** Whether the write creates a bundle whose id it cannot know, which a replayed creation states itself. */
+const bornNow = (context: OwnContext): boolean => context.creating && !context.legacyReadable;
 
 const stateOf = (subject: CheckSubject): string | null =>
   typeof subject.fields.current_state === "string" ? subject.fields.current_state : null;
@@ -226,18 +231,41 @@ const stateHistoryKept = (): OwnCheck =>
     return kept ? [] : [error("state_history_rewritten")];
   });
 
+/** The states a machine's transitions lead to from its lowest, that one included. */
+function reachedFrom(lowest: string, transitions: StateMachine["transitions"]): ReadonlySet<string> {
+  const reached = new Set([lowest]);
+  // A set's walk takes in what is added to it on the way.
+  for (const state of reached) for (const edge of transitions) if (edge.from === state) reached.add(edge.to);
+  return reached;
+}
+
+// A write makes a binding transition by the state it leaves, by an entry it adds to the state history, or, as a
+// creation, by being born in a state no path from the lowest reaches but through one. A replayed creation's are the
+// past's, and the audit reads no write.
 // canon:97q32s — A member authors every transition that binds
 // canon:p8n46s — Verifying a captured item is a named member's act
 const bindingAuthored = (): OwnCheck =>
   own("binding_transition_authored", 18, ["transition_unauthored"], (subject, _read, context) => {
-    const before = subject.replaces?.state ?? null;
+    const { replaces } = subject;
     const state = stateOf(subject);
-    if (before === null || state === null || before === state) return [];
-    const binds = machineOf(context, subject)?.transitions.some(
-      (edge) => edge.from === before && edge.to === state && edge.binds,
-    );
-    const member = subject.writer.writer === "authored" && subject.class === "interface";
-    return binds === true && !member ? [error("transition_unauthored")] : [];
+    const machine = machineOf(context, subject);
+    if (subject.writer.writer === "authored" && subject.class === "interface") return [];
+    if (state === null || machine === undefined || (replaces === null && !bornNow(context))) return [];
+    const binding = machine.transitions.filter((edge) => edge.binds);
+    const binds = (from: unknown, to: unknown) => binding.some((edge) => edge.from === from && edge.to === to);
+    const unbound = machine.transitions.filter((edge) => !edge.binds);
+    const made =
+      replaces === null
+        ? reachedFrom(machine.lowest, machine.transitions).has(state) &&
+          !reachedFrom(machine.lowest, unbound).has(state)
+        : binds(replaces.state, state);
+    const added = listOf(subject.fields.state_history).slice(listOf(replaces?.fields.state_history).length);
+    const entered = added.some((entry) => {
+      if (typeof entry !== "object" || entry === null) return false;
+      const { from, to } = entry as Readonly<Record<string, unknown>>;
+      return binds(from, to);
+    });
+    return made || entered ? [error("transition_unauthored")] : [];
   });
 
 // canon:8cyw13 — The vocabulary of edge kinds is closed
@@ -256,7 +284,9 @@ const edgeKindsRegistered = (): OwnCheck =>
 // newly cited, being neither live nor a preserved retired one. A row its owner answers held resolves, and is never
 // retired or deleted by the record. An edge the version replaced already held is carried and not judged again where its
 // target does not resolve: it did when it was first written, and a writer who may not see what another cited may still
-// write to the bundle that cites it.
+// write to the bundle that cites it. An edge is one of its kind to its target: another kind is a new edge. The bytes of
+// a replay, and of a bundle audited, may hold an edge severed since from what was then deleted. A bundle cites itself
+// only once it has its id: at its creation nobody knows it, and an edge naming it names nothing held.
 // canon:aj9ta0 — Every edge's target resolves
 // canon:1zq178 — A retired object is not citable by any path
 const edgeTargetsResolve = (): OwnCheck =>
@@ -267,14 +297,15 @@ const edgeTargetsResolve = (): OwnCheck =>
     (subject, read, context) => {
       const found: Judged[] = [];
       const before = subject.replaces?.edges ?? [];
-      const heldBefore = new Set(before.map((edge) => `${edge.kind} ${edge.target}`));
-      const citedBefore = new Set(before.filter((edge) => edge.status !== "severed").map((edge) => edge.target));
+      const named = (edge: Pick<Edge, "kind" | "target">) => `${edge.kind} ${edge.target}`;
+      const heldBefore = new Set(before.map(named));
+      const citedBefore = new Set(before.filter((edge) => edge.status !== "severed").map(named));
       // Each distinct target is judged once per write: many edges may cite one target, and each judgment reads storage.
       // A target is a held row (always resolving, never retired or deleted by the record), a bundle, or unresolved.
       const kindOf = new Map<string, "row" | "bundle" | "unresolved">();
       const standingOf = new Map<string, Judged | null>();
       for (const edge of subject.edges) {
-        if (edge.target === subject.id) continue;
+        if (edge.target === subject.id && !bornNow(context)) continue;
         let kind = kindOf.get(edge.target);
         if (kind === undefined) {
           kind = context.row(edge.target) ? "row" : context.resolves(edge.target) ? "bundle" : "unresolved";
@@ -282,10 +313,11 @@ const edgeTargetsResolve = (): OwnCheck =>
         }
         if (kind === "row") continue;
         if (kind === "unresolved") {
-          if (!heldBefore.has(`${edge.kind} ${edge.target}`)) found.push(error("edge_target_unresolved"));
+          if (!heldBefore.has(named(edge))) found.push(error("edge_target_unresolved"));
           continue;
         }
-        if (edge.status === "severed" || citedBefore.has(edge.target)) continue;
+        const severed = edge.status === "severed";
+        if (severed ? context.legacyReadable || heldBefore.has(named(edge)) : citedBefore.has(named(edge))) continue;
         let standing = standingOf.get(edge.target);
         if (standing === undefined) {
           const target = read(edge.target);
@@ -296,7 +328,8 @@ const edgeTargetsResolve = (): OwnCheck =>
           }
           standingOf.set(edge.target, standing);
         }
-        if (standing !== null) found.push(standing);
+        // A severed edge cites nothing, so it may be written to a retired target; to a deleted one none is new.
+        if (standing !== null && (!severed || standing.code === "edge_target_deleted")) found.push(standing);
       }
       return found;
     },
@@ -385,6 +418,14 @@ const largeFilesHeld = (): OwnCheck =>
       return found;
     },
   });
+
+/** What stops a write the record makes itself on a held bundle, a state change or a re-evaluation: its document, as the
+ *  record would write it, passes the most one file holds inline. No gate or audit runs it: `prepareOwnWrite` asks. */
+export const OWN_WRITE = Object.freeze({
+  id: ownId("own_write_kept"),
+  invariant: 2,
+  codes: Object.freeze(["document_oversize"] as const),
+});
 
 /** The record's own checks, in the order they run. */
 export const OWN_CHECKS: readonly OwnCheck[] = Object.freeze([

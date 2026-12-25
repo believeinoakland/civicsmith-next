@@ -5,7 +5,7 @@
     "rootDir": ".",
     "types": ["@cloudflare/workers-types", "node"]
   },
-  "include": ["*.ts"],
+  "include": ["**/*.ts"],
   "references": [
     {
       "path": "../.."

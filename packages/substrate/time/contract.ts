@@ -38,6 +38,7 @@ import type {
   CallContext,
   DryRunMismatch,
   ForeignCode,
+  OffendingItems,
   Op,
   OpNameTaken,
   OpNotOwned,
@@ -81,39 +82,44 @@ import type {
 } from "@civicsmith/substrate-entities";
 import type { Traverse } from "@civicsmith/substrate-traverse";
 import {
-  acceptTimeProposal as acceptTimeProposalImpl,
   actOnLocalFact as actOnLocalFactImpl,
+  decideQuestion as decideQuestionImpl,
+  declareProgression as declareProgressionImpl,
+  dischargeStage as dischargeStageImpl,
+  expectedMeetings as expectedMeetingsImpl,
+  factsDue as factsDueImpl,
+  holdRecurrence as holdRecurrenceImpl,
+  instancesFor as instancesForImpl,
+  localFact as localFactImpl,
+  placeInStage as placeInStageImpl,
+  proposeDeadline as proposeDeadlineImpl,
+  readInstance as readInstanceImpl,
+  readProgression as readProgressionImpl,
+  rulesDue as rulesDueImpl,
+  withdrawRecurrence as withdrawRecurrenceImpl,
+} from "./src/calendar/declare.ts";
+import { TIME_ITEMS as TIME_ITEMSImpl } from "./src/calendar/items.ts";
+import { LATE_STAGE as LATE_STAGEImpl } from "./src/calendar/lateness.ts";
+import {
+  acceptTimeProposal as acceptTimeProposalImpl,
   addParticipant as addParticipantImpl,
   aliasAct as aliasActImpl,
   attest as attestImpl,
   chooseGoverning as chooseGoverningImpl,
   correctParticipant as correctParticipantImpl,
   datedFactsFor as datedFactsForImpl,
-  decideQuestion as decideQuestionImpl,
-  declareProgression as declareProgressionImpl,
-  dischargeStage as dischargeStageImpl,
   EVENT_ID as EVENT_IDImpl,
   eventForAct as eventForActImpl,
   eventsFor as eventsForImpl,
-  expectedMeetings as expectedMeetingsImpl,
-  factsDue as factsDueImpl,
   holdEvent as holdEventImpl,
-  holdRecurrence as holdRecurrenceImpl,
   importSourceRows as importSourceRowsImpl,
-  instancesFor as instancesForImpl,
-  localFact as localFactImpl,
   markDatedFactsStale as markDatedFactsStaleImpl,
   mergeEvents as mergeEventsImpl,
   openTimeProposals as openTimeProposalsImpl,
-  placeInStage as placeInStageImpl,
-  proposeDeadline as proposeDeadlineImpl,
   proposeToTime as proposeToTimeImpl,
   readEvent as readEventImpl,
-  readInstance as readInstanceImpl,
-  readProgression as readProgressionImpl,
   recordDatedFacts as recordDatedFactsImpl,
   relateEvents as relateEventsImpl,
-  rulesDue as rulesDueImpl,
   sequence as sequenceImpl,
   setAsideTimeProposal as setAsideTimeProposalImpl,
   setStatus as setStatusImpl,
@@ -125,34 +131,40 @@ import {
   timeline as timelineImpl,
   whoWasSent as whoWasSentImpl,
   withdrawEventRelation as withdrawEventRelationImpl,
-  withdrawRecurrence as withdrawRecurrenceImpl,
 } from "./src/declare.ts";
 import { dateGiven as dateGivenImpl } from "./src/events.ts";
 import {
+  attestationSeen as attestationSeenImpl,
   datedFactOf as datedFactOfImpl,
-  dueDate as dueDateImpl,
   EVENTS_CONCERNING_MAX as EVENTS_CONCERNING_MAXImpl,
   eventDocuments as eventDocumentsImpl,
+  eventGrade as eventGradeImpl,
   eventIdsConcerning as eventIdsConcerningImpl,
-  eventKinds as eventKindsImpl,
+  eventListed as eventListedImpl,
   eventOf as eventOfImpl,
   eventsConcerning as eventsConcerningImpl,
   eventsListed as eventsListedImpl,
-  lateStage as lateStageImpl,
-  overdueRaised as overdueRaisedImpl,
+  noHypothesisCited as noHypothesisCitedImpl,
   registerFollowReader as registerFollowReaderImpl,
-  registerGoverningLines as registerGoverningLinesImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
-  registerInForceResolver as registerInForceResolverImpl,
-  registerLiveDeadlines as registerLiveDeadlinesImpl,
   registerTimelineSource as registerTimelineSourceImpl,
+  teamTime as teamTimeImpl,
 } from "./src/handle.ts";
-import { registerTimeItems as registerTimeItemsImpl, TIME_ITEMS as TIME_ITEMSImpl } from "./src/items.ts";
-import { LATE_STAGE as LATE_STAGEImpl } from "./src/lateness.ts";
 import { timeRebuild as timeRebuildImpl } from "./src/put-back.ts";
 import { TIME_READINGS as TIME_READINGSImpl } from "./src/readings.ts";
-import { eventsOutside as eventsOutsideImpl, eventsResting as eventsRestingImpl } from "./src/resting.ts";
+import { eventsOutside as eventsOutsideImpl } from "./src/resting.ts";
 import { startTime as startTimeImpl } from "./src/start.ts";
+import {
+  dueDate as dueDateImpl,
+  eventKinds as eventKindsImpl,
+  eventsResting as eventsRestingImpl,
+  lateStage as lateStageImpl,
+  overdueRaised as overdueRaisedImpl,
+  registerGoverningLines as registerGoverningLinesImpl,
+  registerInForceResolver as registerInForceResolverImpl,
+  registerLiveDeadlines as registerLiveDeadlinesImpl,
+  registerTimeItems as registerTimeItemsImpl,
+} from "./src/with-calendar.ts";
 
 // ---- binding ----
 
@@ -1087,6 +1099,51 @@ export const timeline: Op<
   "look"
 > = timelineImpl;
 
+// ---- time as the whole team sees it ----
+
+/** An event as the whole team sees it, read as though time held nothing of it but the attestations open to every
+ *  member: a testimony and a source's row always are, and one resting on documents only where none of them is limited
+ *  to projects. Its id as it stands; its status, the latest that such an attestation states, `null` where none does;
+ *  its when, given by the one that governs among them, as the band it is where it is imprecise, `null` where none
+ *  states a date; whether it is put off (`Event.putOff`), judged by that status and by the days they alone give; what
+ *  they say it concerns; and the events it answers, by a standing relation resting on such an attestation. An event
+ *  among `concerns` and `answers` is named, as it stands, only where the whole team sees it too; `namesUnseen` says
+ *  that by such an attestation it also concerns or answers an event the whole team does not see, which any member may
+ *  read there, so that it is never taken for one that names none. `dateGiven` takes it. */
+// canon:m3nb22 — A count is a disclosure
+export type TeamEvent = Pick<Event, "id" | "status" | "putOff" | "when" | "concerns"> & {
+  readonly answers: readonly EventId[];
+  readonly namesUnseen: boolean;
+};
+
+/** A document open to the whole team: the dates it states that it was published on (its dated facts of that kind, one a
+ *  later reading no longer gives among them), each as the band it is; and the standing events it attests, by an
+ *  attestation open to every member that rests on a dated fact of it or cites a passage of it. */
+// canon:m3nb22 — A count is a disclosure
+export type TeamDocument = {
+  readonly published: readonly AsJson<DateTime>[];
+  readonly attests: readonly EventId[];
+};
+
+/** Time as the whole team sees it, for one reading:
+ *  - `event` answers the standing event an id names, `null` where there is none or the whole team does not see it.
+ *  - `events` answers every standing event of the kind that an attestation open to every member links to the entity, as
+ *    taking part or as concerned, in id order, none cut; none for an id that names no entity.
+ *  - `document` answers a document, `null` where none is held or it is limited to projects.
+ *
+ *  Nothing in an answer, and nothing left out of one, tells of an event, a document or an attestation that some member
+ *  may not see, though the caller sees it, but for `TeamEvent.namesUnseen`. */
+export type TeamTime = {
+  readonly event: (id: Id<string>) => TeamEvent | null;
+  readonly events: (entity: EntityId, kind: EventKind) => readonly TeamEvent[];
+  readonly document: (id: Id<string>) => TeamDocument | null;
+};
+
+/** Takes the handle and the call's context, and answers time as the whole team sees it, whoever calls and whatever they
+ *  see besides. Made for one reading and never kept, since it reads each document's limits once. */
+// canon:m3nb22 — A count is a disclosure
+export const teamTime: (time: Time, ctx: CallContext) => TeamTime = teamTimeImpl;
+
 // ---- reads for the packages above ----
 
 /** Takes the handle, the call's context and an event's id from outside, and answers the event, or refuses. */
@@ -1133,6 +1190,29 @@ export const eventsListed: (
   after: string | null,
   limit: number,
 ) => Outcome<Page<Event>, ArgumentsMalformed | PositionMalformed> = eventsListedImpl;
+
+/** Takes the handle, the call's context and an event's id, and answers the event as `eventOf` does, but with its when
+ *  derived afresh rather than refused as stale, as in a list; or `null` where no event has that id or the call may not
+ *  see it, which are not told apart. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const eventListed: (time: Time, ctx: CallContext, id: Id<string>) => Event | null = eventListedImpl;
+
+/** Takes the handle, the call's context and an attestation's id, and answers whether the call may see it, whichever
+ *  event holds it now; one not held is not seen. */
+export const attestationSeen: (time: Time, ctx: CallContext, id: AttestationId) => boolean = attestationSeenImpl;
+
+/** Takes an event as a read gave it, and answers the grade by which it is connected to what it is placed with, on the
+ *  connection scale: its governing attestation's letter; a testimony's grade as it is; and undetermined where that read
+ *  shows no attestation that governs. */
+export const eventGrade: (event: Pick<Event, "attestations">) => Grade = eventGradeImpl;
+
+/** Takes the handle and the ids an act names, and answers `true` where none is a hypothesis by the registered test
+ *  (`registerHypothesisTest`); or refuses. For the packages above whose acts write a world fact. */
+// canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
+export const noHypothesisCited: (
+  time: Time,
+  ids: readonly Id<string>[],
+) => Outcome<true, HypothesisCited | HypothesesUnreadable, OffendingItems> = noHypothesisCitedImpl;
 
 /** The events concerning an entity, the limit's first in the order of their whens (one whose start is open or unknown
  *  first, an undated one last), and whether more were held than the limit let through. */

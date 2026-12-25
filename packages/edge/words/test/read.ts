@@ -71,6 +71,9 @@ export const READ_AS: Readonly<
   "intake/acquisition": {
     acquisition: ["KindUntold", "UnitIndexed"],
   },
+  "intake/addresses": {
+    refusal: ["AddressMalformed", "AddressNotHttps", "AddressNotPublic", "HostMalformed"],
+  },
   "intake/capture": {
     capture: ["reviewForRelease"],
     refusal: ["AddressNotCut", "FileNotWaiting"],

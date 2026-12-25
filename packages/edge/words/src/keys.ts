@@ -1,13 +1,13 @@
 import type { ItemKindDescription } from "@civicsmith/kernel-notice";
 import type { OpDescription } from "@civicsmith/kernel-ops";
 import type { ActWords, CodeIn, ItemKindKeys, RefusalWords, Refused, VocabularyName, WordKey } from "../contract.ts";
-import type { Elsewhere, Vocabulary } from "./bind.ts";
-import { keyOfCode, shortOf, WORDS } from "./list.ts";
-import { VOCABULARIES } from "./words/codes/index.ts";
+import { held, keyOfCode, type ListedWord, lacks, lacksRefusal, shortOf, wordAt } from "./list.ts";
 
-const keyOf = (key: string): WordKey | null => (WORDS.has(key) ? (key as WordKey) : null);
+const keyOf = (key: string): WordKey | null => (wordAt(key) === null ? null : (key as WordKey));
+/** The same of a key that may be among the words that have not come. */
+const keyOrLacking = (key: string): WordKey | null => keyOf(key) ?? lacks();
 
-function held(key: string): WordKey {
+function mustHave(key: string): WordKey {
   const found = keyOf(key);
   if (found === null) throw new Error(`no word has the key ${key}`);
   return found;
@@ -15,47 +15,76 @@ function held(key: string): WordKey {
 
 /** The key of a code's words in a vocabulary: its own, or those where the vocabulary says the code's words are. */
 function keyIn(vocabulary: string, code: string): WordKey | null {
-  if (!Object.hasOwn(VOCABULARIES, vocabulary)) return null;
-  const { words, elsewhere } = VOCABULARIES[vocabulary as VocabularyName] as Vocabulary<string, Elsewhere<string>>;
+  const { vocabularies } = held();
+  const found = Object.hasOwn(vocabularies, vocabulary) ? vocabularies[vocabulary] : undefined;
+  if (found === undefined) return lacks();
+  const { words, elsewhere } = found;
   if (Object.hasOwn(words, code)) return keyOf(keyOfCode(vocabulary, code, words[code] as string));
   const there = Object.keys(elsewhere).find((name) => elsewhere[name]?.includes(code));
   if (there === undefined) return null;
-  return there === "refusal" ? keyOf(`refusal.${code}.says`) : keyIn(there, code);
+  return there === "refusal" ? keyOrLacking(`refusal.${code}.says`) : keyIn(there, code);
 }
+
+/** The codes whose words had not come when their keys were asked for, by the name each was given meanwhile. A screen may
+ *  hold such a key from then on, so it goes on leading to its word. */
+const PROMISED = new Map<string, readonly [vocabulary: string, code: string]>();
 
 export function codeWord<V extends VocabularyName>(vocabulary: V, code: CodeIn<V>): WordKey {
   const found = keyIn(vocabulary, code);
-  if (found === null) throw new Error(`${vocabulary} has no words for ${code}`);
-  return found;
+  if (found !== null) return found;
+  if (held().isWhole) throw new Error(`${vocabulary} has no words for ${code}`);
+  const key = `${vocabulary}.${code}`;
+  PROMISED.set(key, [vocabulary, code]);
+  return key as WordKey;
+}
+
+/** The word a key leads to, one given before its word had come among them. */
+export function wordOf(key: string): ListedWord | null {
+  const found = wordAt(key);
+  if (found !== null) return found;
+  const promised = PROMISED.get(key);
+  const lead = promised === undefined ? null : keyIn(...promised);
+  return lead === null ? lacks() : wordAt(lead);
+}
+
+/** The words by which an owner means something else by a code than the others do. */
+function ownersOwn(short: string, code: string): WordKey | null {
+  if (!Object.hasOwn(held().ownersRefusals, short)) return lacks();
+  return keyOf(`refusal.${short}.${code}.says`);
 }
 
 export function foreignCodeWord(owner: OpDescription["owner"], code: string): WordKey | null {
   const short = shortOf(owner);
-  return keyIn(short, code) ?? keyOf(`refusal.${short}.${code}.says`) ?? keyOf(`refusal.${code}.says`);
+  return keyIn(short, code) ?? ownersOwn(short, code) ?? keyOrLacking(`refusal.${code}.says`);
 }
 
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export function refusalWords({ code, op = null }: Refused): RefusalWords {
-  const own = op === null ? null : `refusal.${shortOf(op.owner)}.${code}`;
-  const base = own !== null && keyOf(`${own}.says`) !== null ? own : `refusal.${code}`;
-  const nothingWritten = held("refusal.nothing-written");
-  if (keyOf(`${base}.says`) === null)
+  const short = op === null ? null : shortOf(op.owner);
+  // Until it is known whether the owner means something else by the code, the sentence of others may be a wrong one.
+  const isOwnerHere = short === null || Object.hasOwn(held().ownersRefusals, short) || held().isWhole;
+  const own = short === null ? null : keyOf(`refusal.${short}.${code}.says`);
+  const base = own === null ? `refusal.${code}` : `refusal.${short}.${code}`;
+  const nothingWritten = mustHave("refusal.nothing-written");
+  if (!isOwnerHere || keyOf(`${base}.says`) === null) {
+    lacksRefusal();
     return {
-      says: { key: held("refusal.unworded.says"), values: { code } },
-      next: { key: held("refusal.unworded.next") },
+      says: { key: mustHave("refusal.unworded.says"), values: { code } },
+      next: { key: mustHave("refusal.unworded.next") },
       nothingWritten,
     };
+  }
   const remedy = op === null ? null : keyOf(`act.${op.name}.refused.${code}`);
-  return { says: { key: held(`${base}.says`) }, next: { key: remedy ?? held(`${base}.next`) }, nothingWritten };
+  return { says: { key: mustHave(`${base}.says`) }, next: { key: remedy ?? mustHave(`${base}.next`) }, nothingWritten };
 }
 
 export function actWords(op: Pick<OpDescription, "name">): ActWords | null {
-  const label = keyOf(`act.${op.name}.label`);
-  return label === null ? null : { label, does: held(`act.${op.name}.does`) };
+  const label = keyOrLacking(`act.${op.name}.label`);
+  return label === null ? null : { label, does: mustHave(`act.${op.name}.does`) };
 }
 
 export function itemKindWords(kind: Pick<ItemKindDescription, "name" | "says">): ItemKindKeys | null {
-  const name = keyOf(`item.${kind.name}.name`);
+  const name = keyOrLacking(`item.${kind.name}.name`);
   if (name === null) return null;
   return { name, says: (code) => keyOf(`item.${kind.name}.says.${code}`) };
 }
