@@ -75,9 +75,6 @@ const start = (w: World, ai: AiId, change: object = {}) =>
     ...change,
   });
 
-const started = async (w: World, ai: AiId): Promise<AiTest> =>
-  (value(await start(w, ai)).written as { readonly test: AiTest }).test;
-
 export const Cases = casesObject({
   // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
   // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host

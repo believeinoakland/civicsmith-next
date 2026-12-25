@@ -18,9 +18,9 @@ import {
   removeAccount,
   shareCounts,
   switchAccount,
-} from "../../contract.ts";
-import { adapter, BUILT_IN, CLOUD, dollars, from, KEYS, LARGE, NORTH, SMALL, withAi, withPlan } from "./lists.ts";
-import { at, DAY, HOUR, LIMITS, refusedWith, value, type World, world } from "./support.ts";
+} from "../../../contract.ts";
+import { adapter, BUILT_IN, CLOUD, dollars, from, KEYS, LARGE, NORTH, SMALL, withAi, withPlan } from "../lists.ts";
+import { at, DAY, HOUR, LIMITS, refusedWith, value, type World, world } from "../support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };
@@ -158,6 +158,8 @@ export const Cases = casesObject({
       w.service.receives = false;
       await w.fire(DAY);
       assert.deepEqual(w.sent, []);
+      // Switched on again while it is on, it sends what was still to be sent.
+      await w.done(await w.signedIn("fay"), shareCounts, { on: true });
       w.service.receives = true;
       await w.fire(DAY);
       const counts = [{ ai: LARGE, day: "2026-12-22", calls: 5, errors: 1, refusals: 1, otherModel: 1 }];

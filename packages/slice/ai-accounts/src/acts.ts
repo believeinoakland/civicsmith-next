@@ -1,24 +1,32 @@
 // The acts that set an account and an owner's AI. Each judges the caller first, then what it was given, and writes the
 // setting and the record of the change together.
 import type { NotAnAdministrator, NotASession, PositionCode, ProjectId } from "@civicsmith/kernel-authority";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { accountToSet, answered, change, wake } from "./access.ts";
-import { type Account, heldAccount, liveAccount, openedTo, openFor, orderOf, ownersList, putLast } from "./account.ts";
+import {
+  heldAccount,
+  isWarningAccepted,
+  liveAccount,
+  openedTo,
+  openFor,
+  orderOf,
+  ownersList,
+  putLast,
+} from "./account.ts";
+import { limitKey, unitOf } from "./amounts.ts";
 import { catalogNow, giveBuiltIn } from "./catalog.ts";
-import { isWarningAccepted } from "./choose.ts";
 import { putTold } from "./connect.ts";
-import { daysFor } from "./days.ts";
-import { isMeasurable, isOneCurrency, isWellFormed, isWhole, limitKey, standingsOf, unitOf } from "./limits.ts";
+import { isMeasurable, isOneCurrency, isWellFormed, isWhole, standingsOf } from "./limits.ts";
 import { loanAmounts } from "./loans.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isHidden, isSession, keyOf, maySet, notAdministrator, placeIn, sameOwner, TEAM } from "./owners.ts";
 import { putChange, putSetting, setting } from "./settings.ts";
-import { type AiState, json } from "./state.ts";
-import { ACCOUNT, EXPLORE_ASK, LISTED, ORDER_RULE } from "./tables.ts";
+import type { AiState } from "./state.ts";
+import { ACCOUNT, LISTED, ORDER_RULE } from "./tables.ts";
 
 type Answer<T, Code extends string> = Promise<Outcome<T, Code>>;
 type Admin = NotASession | NotAnAdministrator;
@@ -126,62 +134,6 @@ export async function setExploring(
   return accept(await answered(state, ctx, account));
 }
 
-// canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
-export async function answerExploring(
-  state: AiState,
-  ctx: CallContext,
-  args: {
-    readonly account: C.AiAccountId;
-    readonly question: Id<string>;
-    readonly day: Catalog.Day;
-    readonly explore: boolean;
-  },
-): Answer<
-  { readonly account: C.AiAccountId; readonly question: Id<string>; readonly explore: boolean },
-  C.AccountCode | C.NothingAsked
-> {
-  const { account, question, day, explore } = args;
-  const days = await daysFor(state, ctx);
-  const held = await accountToSet(state, ctx, account);
-  if (!held.ok) return held;
-  const asked = askedToday(state, held.value, days.of(state.nowMs()));
-  if (asked === null || asked.day !== day || asked.question !== question || asked.answer !== null || !asked.isTold)
-    return refuse("nothing_asked");
-  state.write(ctx.caller, (put) =>
-    put(sql`UPDATE ${EXPLORE_ASK} SET answer = ${explore ? 1 : 0} WHERE account = ${account} AND day = ${day}`),
-  );
-  return accept({ account, question, explore });
-}
-
-type AskedToday = {
-  readonly day: Catalog.Day;
-  readonly question: Id<string>;
-  readonly project: ProjectId | null;
-  readonly estimate: Catalog.Estimate;
-  readonly answer: boolean | null;
-  readonly act: string | null;
-  /** Whether it is put before the account's owners: a question in a project hidden since is not told to
-   *  administrators, who may not see it. */
-  readonly isTold: boolean;
-};
-
-/** The question put before an account's owners on a day, or `null` where none was. */
-// canon:m8v6tg — A refusal never names a project the caller cannot see
-export function askedToday(state: AiState, held: Account, day: Catalog.Day): AskedToday | null {
-  const row = state.row(sql`SELECT * FROM ${EXPLORE_ASK} WHERE account = ${held.account} AND day = ${day}`);
-  if (row === null) return null;
-  const project = row.project === null ? null : (String(row.project) as ProjectId);
-  return {
-    day,
-    question: String(row.question) as Id<string>,
-    project,
-    estimate: json(row.estimate),
-    answer: row.answer === null ? null : Number(row.answer) === 1,
-    act: row.act === null ? null : String(row.act),
-    isTold: held.owner.kind !== "team" || project === null || !isHidden(state, project),
-  };
-}
-
 // canon:s8y8kv — AI for this project
 export async function setAccountAis(
   state: AiState,
@@ -250,7 +202,7 @@ export async function setLimits(
   { account, limits }: { readonly account: C.AiAccountId; readonly limits: readonly C.AccountLimit[] },
 ): Answer<readonly C.LimitStanding[], C.AccountCode | C.LimitMalformed | C.LimitsAlike | C.MoneyNotMeasurable> {
   await state.catalog.ready();
-  const days = await daysFor(state, ctx);
+  const used = await state.use.used(ctx);
   const held = await accountToSet(state, ctx, account);
   if (!held.ok) return held;
   const catalog = state.catalog.now();
@@ -263,7 +215,7 @@ export async function setLimits(
   change(state, ctx, held.value, "limits_set", { limits }, (put) =>
     put(sql`UPDATE ${ACCOUNT} SET limits = ${JSON.stringify(limits)} WHERE account = ${account}`),
   );
-  return accept(standingsOf(state, catalog, { ...held.value, limits }, days));
+  return accept(standingsOf(catalog, used, { ...held.value, limits }));
 }
 
 // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
@@ -398,23 +350,5 @@ export async function switchSuggestions(
   state.write(ctx.caller, (put) =>
     putSetting(state, put, { kind: "member", member: ctx.caller }, "suggestions", on, ctx.caller),
   );
-  return accept({ on });
-}
-
-// ---- counts for Civicsmith ----
-
-// canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
-export async function shareCounts(
-  state: AiState,
-  ctx: CallContext,
-  { on }: { readonly on: boolean },
-): Answer<{ readonly on: boolean }, Admin> {
-  const no = notAdministrator(ctx);
-  if (no !== null) return refuse(no);
-  state.write(ctx.caller, (put) => {
-    putSetting(state, put, TEAM, "counts", on, ctx.caller);
-    putChange(state, put, TEAM, ctx.caller, "counts_shared", null, { on });
-  });
-  await wake(state);
   return accept({ on });
 }

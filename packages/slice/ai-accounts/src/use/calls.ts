@@ -1,34 +1,25 @@
-// What an account presents for one call, and what a call made, a provider's trouble and a step's end leave behind.
-import type { ProviderId } from "@civicsmith/fleet-keyholder";
-import type { ProgramId } from "@civicsmith/fleet-provider-programs";
+// What a call goes out with, judged again right before it, and what a call made, a provider's trouble and a step's end
+// leave behind. What they did to the account is written in the same transaction.
 import type { ProjectId } from "@civicsmith/kernel-authority";
-import { compareInstants, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
+import { type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
-import type * as C from "../contract.ts";
-import { type Account, type HealthHeld, heldAccount } from "./account.ts";
-import { ruledOutOn } from "./catalog.ts";
+import type * as C from "../../contract.ts";
+import type { AccountToPay, WorkToPay } from "../between.ts";
+import { instantOf } from "../instants.ts";
+import { costBy, METERED, type MeteredUse, money, tokensOf } from "../money.ts";
+import { accept, refuse } from "../outcome.ts";
+import { ownerOf } from "../owners.ts";
+import { json, jsonOrNull, MACHINE, textOrNull } from "../running.ts";
+import { either, flag, oneOf, orNull, type Read, record, said, text, whole } from "../shapes.ts";
+import { ID_MAX, id } from "../words.ts";
 import { askedAs, isAttended } from "./choose.ts";
-import { instantOf } from "./days.ts";
-import { isLentFor, loanTo, settleLoans } from "./loans.ts";
-import { costBy, METERED, type MeteredUse, money, tokensOf } from "./money.ts";
-import { openingDue, putOpening } from "./openings.ts";
-import { accept, refuse } from "./outcome.ts";
-import { openSignIn, secretId } from "./outside.ts";
-import { actsFor, namedTo, ownerOf } from "./owners.ts";
-import { putChange } from "./settings.ts";
-import { either, flag, oneOf, orNull, type Read, record, said, text, whole } from "./shapes.ts";
-import { type AiState, json, jsonOrNull, MACHINE, type Put, textOrNull } from "./state.ts";
-import { ACCOUNT, AI_CALL, USE_HOLD } from "./tables.ts";
+import { onPlan } from "./serving.ts";
+import { actsFor, namedTo } from "./standing.ts";
+import type { UseState } from "./state.ts";
+import { AI_CALL, USE_HOLD } from "./tables.ts";
 import { totalsOf } from "./totals.ts";
-import { ID_MAX, id } from "./words.ts";
-
-/** How long a provider's limit that states no end is taken to last, and a provider that is down is left alone. */
-const LIMIT_TERM = 60 * 60_000;
-const DOWN_TERM = 60_000;
-/** The end of what lasts until a call is answered. */
-const UNTIL_ANSWERED = Number.MAX_SAFE_INTEGER;
 
 /** A step's hold, as its row keeps it. */
 type Hold = {
@@ -36,6 +27,7 @@ type Hold = {
   readonly account: C.AiAccountId;
   readonly member: Actor | null;
   readonly madeBy: Actor;
+  readonly part: WorkToPay["part"];
   readonly use: C.AiUse;
   readonly project: ProjectId | null;
   readonly ai: Catalog.AiId;
@@ -46,7 +38,7 @@ type Hold = {
   readonly row: Row;
 };
 
-function holdOf(state: AiState, id: unknown): Hold | null {
+function holdOf(state: UseState, id: unknown): Hold | null {
   if (typeof id !== "string") return null;
   const row = state.row(sql`SELECT * FROM ${USE_HOLD} WHERE hold = ${id}`);
   return row === null
@@ -56,6 +48,7 @@ function holdOf(state: AiState, id: unknown): Hold | null {
         account: row.account as C.AiAccountId,
         member: textOrNull<Actor>(row.member),
         madeBy: row.made_by as Actor,
+        part: row.part as WorkToPay["part"],
         use: row.use as C.AiUse,
         project: textOrNull<ProjectId>(row.project),
         ai: row.ai as Catalog.AiId,
@@ -66,7 +59,7 @@ function holdOf(state: AiState, id: unknown): Hold | null {
       };
 }
 
-const openHold = (state: AiState, id: unknown): Hold | null => {
+const openHold = (state: UseState, id: unknown): Hold | null => {
   const held = holdOf(state, id);
   return held === null || held.row.ended_at !== null || Number(held.row.lapses_ms) <= state.nowMs() ? null : held;
 };
@@ -90,13 +83,16 @@ type CredentialDetail = Pick<C.ChooseDetail, "ruledOut">;
 /** Who presents a hold: whom they act for, and whether a person is there behind the call. */
 type Presenting = { readonly by: Actor | "scheduler" | null; readonly isAttended: boolean };
 
+/** A step as it stands now: the work it is, and the account that serves it. */
+type Serving = { readonly work: WorkToPay; readonly pay: AccountToPay };
+
 /** Judges again what may have changed since a hold was given. */
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
 // canon:50n2r8 — Keep-away binds every account
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 // canon:g9d4dd — A member's own subscription serves only that member
 function stillServes(
-  state: AiState,
+  state: UseState,
   { by, isAttended }: Presenting,
   id: C.UseHoldId,
 ): Outcome<Serving, CredentialCode, CredentialDetail> {
@@ -104,101 +100,59 @@ function stillServes(
   const held = openHold(state, id);
   // A session and a run are given nothing for the step of a member they do not act for; the scheduler acts for no one.
   if (held === null || (by !== "scheduler" && held.member !== null && held.member !== by)) return refuse("hold_absent");
-  const account = heldAccount(state, held.account);
-  if (account === null || account.removed !== null) return refuse("account_absent");
-  if (account.stop !== null) return refuse("account_stopped");
-  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
-  const isByLoan = isLentFor(account, held);
-  // The upkeep takes a purged project's name out of the step, and the loan went with the project.
-  if (isByLoan && (held.project === null || loanTo(state, account, held.project) === null))
-    return refuse("account_absent");
-  if (catalog.plan(account.plan) === null || catalog.ai(held.ai) === null) return refuse("no_ai_offered");
+  const { member, project, part, use } = held;
+  const work = { member, project, part, use, unattended: held.isUnattended || !isAttended };
+  // The upkeep takes a purged project's name out of the step, and the loan by which it paid went with the project.
+  const pay = state.accounts.forWork(held.account, work);
+  if (pay === null) return refuse("account_absent");
+  // Its owner's switching it or a use off, or a warning that changed, ends no step under way.
+  const kept = (what: AccountToPay["keptBy"][number]["by"]) => pay.keptBy.find(({ by }) => by === what);
+  if (kept("stopped") !== undefined) return refuse("account_stopped");
+  if (catalog.plan(pay.line.plan) === null || catalog.ai(held.ai) === null) return refuse("no_ai_offered");
   // Connected again in another way, or asked by a newer list through another adapter, the account presents what does not
   // fit the request this step would make.
   // canon:251ejq — One adapter per provider, with plans, prices and models held as data
-  const form = catalog.asked(account).find((one) => one.ai === held.ai)?.form ?? null;
-  if (held.askedBy !== null && askedAs(catalog, account, form) !== held.askedBy) return refuse("no_ai_offered");
+  const form = catalog.asked(onPlan(pay)).find((one) => one.ai === held.ai)?.form ?? null;
+  if (held.askedBy !== null && askedAs(catalog, pay, form) !== held.askedBy) return refuse("no_ai_offered");
   // The same adapter may be asked for in a later version than this release has.
   if (form !== null && !form.servable) return refuse("no_ai_offered");
   // A connection's test sends none of the material that is kept away.
-  if (held.use !== "connection_test") {
-    const kept = state.keptNow();
-    if (kept === null) return refuse("keep_away_unreadable");
-    if (kept.team) return refuse("team_kept_away");
-    if (held.project !== null && kept.projects.includes(held.project)) return refuse("project_kept_away");
+  if (use !== "connection_test") {
+    const away = state.keptNow();
+    if (away === null) return refuse("keep_away_unreadable");
+    if (away.team) return refuse("team_kept_away");
+    if (project !== null && away.projects.includes(project)) return refuse("project_kept_away");
   }
-  if (held.isUnattended || !isAttended) {
-    const words = ruledOutOn(catalog, account);
-    if (words !== null) return refuse("unattended_ruled_out", { ruledOut: [{ account: account.account, words }] });
-  }
-  return account.connection === "held" || account.connection === "not_needed"
-    ? accept({ account, secret: isByLoan ? account.loanSecret : account.secret })
-    : refuse("not_connected");
+  const ruledOut = kept("unattended_ruled_out");
+  if (ruledOut?.by === "unattended_ruled_out")
+    return refuse("unattended_ruled_out", { ruledOut: [{ account: held.account, words: ruledOut.words }] });
+  return kept("not_connected") === undefined ? accept({ work, pay }) : refuse("not_connected");
 }
-/** The account a step is served by, and the secret that opens its sign-in in a provider's program for that step, `null`
- *  where none does. */
-type Serving = { readonly account: Account; readonly secret: string | null };
 
-// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
+// canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export async function credential(
-  state: AiState,
+  state: UseState,
   ctx: CallContext,
   id: C.UseHoldId,
   present: boolean,
 ): Promise<Outcome<C.CallAllowed, CredentialCode, CredentialDetail>> {
   const by = ctx.class === "scheduler" ? "scheduler" : await actsFor(state, ctx);
   const presenting: Presenting = { by, isAttended: isAttended(ctx, present) };
-  await settleLoans(state);
+  await state.accounts.ready();
   await state.catalog.ready();
   const first = stillServes(state, presenting, id);
   if (!first.ok) return first;
-  const { account, secret } = first.value;
-  if (secret === null) return allowed(state, account, null);
-  const opened = await openSignIn(state, ctx, secretId(secret));
+  const { work, pay } = first.value;
+  const presented = await state.accounts.presents(ctx, pay.line.account, work);
   // What was waited for may have taken long enough for the account to be stopped, kept from, removed or connected again.
   const now = stillServes(state, presenting, id);
   if (!now.ok) return now;
-  if (now.value.account.generation !== account.generation || now.value.secret !== secret)
-    return credential(state, ctx, id, present);
-  if (!opened.ok)
-    switch (opened.code) {
-      case "seal_key_missing":
-      case "secret_unreadable":
-        return refuse(opened.code);
-      // The call is not one the step was given for.
-      case "not_the_calls":
-        return refuse("hold_absent");
-      case "gone":
-        return refuse("not_connected");
-    }
-  const { value: ref } = opened;
-  return allowed(state, now.value.account, { reveal: () => ref });
-}
-
-/** What a call goes out with, and which connecting of the account that is, so that what comes of it is taken of what the
- *  provider was shown: the account may be connected again while the call is out. */
-// canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
-function allowed(
-  state: AiState,
-  account: Account,
-  signIn: C.OpenedSignIn | null,
-): Outcome<C.CallAllowed, C.NotConnected> {
-  const presents = presentedBy(account, signIn);
-  if (presents === null) return refuse("not_connected");
-  return accept({ presents, connecting: account.generation, opening: openingDue(state, account) });
-}
-
-// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
-function presentedBy(account: Account, signIn: C.OpenedSignIn | null): C.CallCredential | null {
-  const { place, route, connectionName, federated, reference } = account;
-  if (signIn !== null) return route === null ? null : { by: "program", program: route as ProgramId, signIn };
-  if (place !== null) return { by: "gateway", place };
-  if (connectionName !== null && route !== null)
-    return { by: "keyholder", provider: route as ProviderId, connection: connectionName };
-  if (federated !== null) return { by: "federated", name: federated };
-  if (reference !== null) return { by: "reference", reference };
-  return account.connection === "not_needed" ? { by: "built_in" } : null;
+  const { connecting } = presented.ok ? presented.value : pay;
+  if (now.value.pay.connecting !== connecting) return credential(state, ctx, id, present);
+  if (presented.ok) return presented;
+  // The account serves the step still, so the call is not one the step was given for.
+  return refuse(presented.code === "account_absent" ? "hold_absent" : presented.code);
 }
 
 // ---- a call made ----
@@ -239,15 +193,15 @@ const filled = (before: MeteredUse, after: MeteredUse): MeteredUse =>
 
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
 export function count(
-  state: AiState,
+  state: UseState,
   given: C.CallMade,
 ): Outcome<{ readonly stopped: boolean; readonly otherModel: boolean }, Catalog.ArgumentsMalformed | C.HoldAbsent> {
   const made = callMade(given);
   if (made === undefined) return refuse("arguments_malformed");
   const held = holdOf(state, made.hold);
   if (held === null) return refuse("hold_absent");
-  const paid = heldAccount(state, held.account);
-  if (paid !== null && made.connecting > paid.generation) return refuse("arguments_malformed");
+  const latest = state.accounts.latestConnecting(held.account);
+  if (latest !== null && made.connecting > latest) return refuse("arguments_malformed");
   const before = state.row(sql`SELECT * FROM ${AI_CALL} WHERE hold = ${made.hold} AND call = ${made.call}`);
   const use = before === null ? made.metered : filled(json(before.metered), made.metered);
   const wasStated = before !== null && before.cost_by === "stated";
@@ -272,47 +226,25 @@ export function count(
         ON CONFLICT (hold, call) DO UPDATE SET metered = excluded.metered, tokens = excluded.tokens, cost = excluded.cost, currency = excluded.currency,
           cost_by = excluded.cost_by, answered_by = excluded.answered_by, other_model = excluded.other_model, charged = excluded.charged`,
     );
-    const account = heldAccount(state, held.account);
-    if (account === null) return;
-    if (made.opening !== null) putOpening(state, put, account, made, made.opening);
-    if (account.removed !== null) return;
-    if (stopped) stop(state, put, account, held, cost);
-    // What came of a call on an earlier connecting says nothing of the present one.
-    if (before !== null || made.connecting !== account.generation) return;
-    if (held.use === "connection_test")
-      put(
-        sql`UPDATE ${ACCOUNT} SET tested = ${JSON.stringify({ at, worked: made.ended === "answered" || made.ended === "cut_short" })} WHERE account = ${account.account}`,
-      );
-    // A provider that answered since is neither down nor at its limit, whether or not its AI refused the work.
-    if (made.ended !== "failed" && account.health !== null && compareInstants(at, account.health.since) >= 0)
-      put(sql`UPDATE ${ACCOUNT} SET health = NULL WHERE account = ${account.account}`);
+    const { account, use: kind } = held;
+    const { connecting, ended, opening } = made;
+    if (opening !== null)
+      state.accounts.noteOpening(put.tx, {
+        ...opening,
+        account,
+        connecting,
+        hold: made.hold,
+        call: made.call,
+        at: made.at,
+      });
+    if (stopped) state.accounts.stopAccount(put.tx, { account, charged: cost, by: held.member ?? MACHINE });
+    if (before === null)
+      state.accounts.noteCall(put.tx, { account, connecting, at, ended, test: kind === "connection_test" });
   });
   return accept({ stopped, otherModel });
 }
 
-// canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
-function stop(state: AiState, put: Put, account: Account, held: Hold, charged: Catalog.Money | null): void {
-  if (account.stop !== null) return;
-  const stopped: C.AccountStop = { since: state.now(), charged };
-  put(sql`UPDATE ${ACCOUNT} SET stop = ${JSON.stringify(stopped)} WHERE account = ${account.account}`);
-  putChange(state, put, account.owner, held.member ?? MACHINE, "stopped", account.account, { charged });
-}
-
 // ---- a provider's trouble ----
-
-/** Marks an account whose provider refused what it presents, or that it presents nothing, unless it was connected again
- *  since. */
-export function refusedBy(state: AiState, account: Pick<Account, "account" | "generation" | "owner">, by: Actor): void {
-  const now = heldAccount(state, account.account);
-  if (now === null || now.removed !== null || now.generation !== account.generation) return;
-  if (now.connection !== "held" && now.connection !== "not_needed") return;
-  state.write(by, (put) => {
-    put(
-      sql`UPDATE ${ACCOUNT} SET connection = ${"refused"}, refused_at = ${state.now()} WHERE account = ${account.account}`,
-    );
-    putChange(state, put, account.owner, MACHINE, "connection_refused", account.account, null);
-  });
-}
 
 const troubled: Read<C.ProviderTrouble> = either<C.ProviderTrouble>(
   record<Exclude<C.ProviderTrouble, { readonly what: "limit" }>>({
@@ -324,7 +256,7 @@ const troubled: Read<C.ProviderTrouble> = either<C.ProviderTrouble>(
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 export function trouble(
-  state: AiState,
+  state: UseState,
   hold: C.UseHoldId,
   connecting: number,
   given: C.ProviderTrouble,
@@ -335,33 +267,16 @@ export function trouble(
   if (told === undefined) throw new TypeError("ai-accounts: a provider's trouble is not one the contract names");
   if (whole(0)(connecting) === undefined)
     throw new TypeError("ai-accounts: a provider's trouble is of no connecting of an account's");
-  const by = held.member ?? held.madeBy;
-  if (told.what === "model_gone")
-    state.write(by, ({ tx }) =>
-      state.catalog.modelGone(tx, { ai: held.ai, plan: held.plan, names: json(held.row.names) }),
-    );
-  else if (told.what === "credential_refused")
-    refusedBy(state, { account: held.account, generation: connecting, owner: ownerOf(String(held.row.owner)) }, by);
-  else {
-    const account = heldAccount(state, held.account);
-    const now = state.nowMs();
-    const kind = told.what === "limit" ? "at_provider_limit" : told.what;
-    // A fall that follows another before the provider answered is the same one.
-    const since = account?.health?.state === kind ? account.health.since : state.now();
+  const { account, ai, plan } = held;
+  state.write(held.member ?? held.madeBy, ({ tx }) => {
+    if (told.what === "model_gone") return state.catalog.modelGone(tx, { ai, plan, names: json(held.row.names) });
     const until = told.what === "limit" ? told.until : null;
-    const ends = until === null ? now + LIMIT_TERM : Date.parse(until);
-    const over = { down: now + DOWN_TERM, no_credit: UNTIL_ANSWERED, limit: ends }[told.what];
-    const health: HealthHeld = { state: kind, since, until, over };
-    state.write(by, (put) =>
-      put(
-        sql`UPDATE ${ACCOUNT} SET health = ${JSON.stringify(health)} WHERE account = ${held.account} AND generation = ${connecting}`,
-      ),
-    );
-  }
+    state.accounts.noteTrouble(tx, { account, connecting, what: told.what, until, by: MACHINE });
+  });
   return accept(true);
 }
 
-export function end(state: AiState, hold: C.UseHoldId): void {
+export function end(state: UseState, hold: C.UseHoldId): void {
   const held = openHold(state, hold);
   if (held !== null)
     state.write(held.member ?? held.madeBy, (put) =>
@@ -372,7 +287,7 @@ export function end(state: AiState, hold: C.UseHoldId): void {
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
 // canon:m8v6tg — A refusal never names a project the caller cannot see
-export function costOf(state: AiState, act: string): ReturnType<C.AccountsForWork["costOf"]> {
+export function costOf(state: UseState, act: string): ReturnType<C.AccountsForWork["costOf"]> {
   const rows = state.rows(
     sql`SELECT c.account AS account, c.ai AS ai, h.owner AS owner, h.member AS member, COUNT(*) AS calls, SUM(c.tokens) AS tokens, SUM(c.tokens IS NULL) AS untold, c.cost AS cost, c.currency AS currency, MIN(c.ms) AS first
       FROM ${AI_CALL} c JOIN ${USE_HOLD} h ON h.hold = c.hold WHERE c.act = ${String(act)} GROUP BY c.account, c.ai, h.owner, h.member, c.cost, c.currency ORDER BY first, c.account, c.ai`,

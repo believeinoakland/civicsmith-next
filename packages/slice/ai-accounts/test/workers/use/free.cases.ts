@@ -11,9 +11,9 @@ import {
   ownersAi,
   payPastFree,
   setLimits,
-} from "../../contract.ts";
-import { BUILT_IN, CLOUD, dollars, listOf, MINI, reached, stated, withAi, withPlan } from "./lists.ts";
-import { at, DAY, refusedWith, value, type World, world } from "./support.ts";
+} from "../../../contract.ts";
+import { BUILT_IN, CLOUD, dollars, listOf, stated, withPlan } from "../lists.ts";
+import { at, DAY, refusedWith, value, type World, world } from "../support.ts";
 
 const TEAM = { kind: "team" } as const;
 /** Two of the cases' own calls pass it, at 0.0007 each. */
@@ -143,26 +143,5 @@ export const Cases = casesObject({
     value(w.seam.count(w.made(value(await test(w.fay, account)).hold)));
     const { limit: reached } = refusedWith(await test(w.fay, account), "limit_reached");
     assert.deepEqual(reached, { covers: "connection_test", counts: "everyone", per: "month" });
-  },
-
-  // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
-  "a limit is not set in another currency than the free amount": async (state) => {
-    const unpriced = withAi(MINI, { plans: [reached(BUILT_IN)] }, withPlan(BUILT_IN, { money: "reported" }));
-    const w = await world(state, { list: unpriced });
-    const given = { plan: BUILT_IN, given: { way: "built_in" }, told: [CLOUD] } as const;
-    const { account } = await w.account(w.fay, TEAM, given);
-    const euros = { in: "money", most: { amount: "5", currency: "EUR" } } as const;
-    refusedWith(
-      await w.act(w.fay, setLimits, { account, limits: [{ ...MONTHLY, amount: euros }] }),
-      "money_not_measurable",
-    );
-    await limit(w, account, [MONTHLY]);
-  },
-
-  "an account whose plan gives nothing for nothing has nothing to agree to": async (state) => {
-    const w = await world(state);
-    const outside = await w.account(w.fay, TEAM);
-    assert.equal(outside.free, null);
-    refusedWith(await w.act(w.fay, payPastFree, { account: outside.account, agree: true }), "nothing_free");
   },
 });

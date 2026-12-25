@@ -19,9 +19,9 @@ import {
   setExploring,
   setLimits,
   type UseAsked,
-} from "../../contract.ts";
-import { ai, allowedBy, BARS, barredBy, from, KEYS, LARGE, listOf, plan, reached, withPlan } from "./lists.ts";
-import { actor, DAY, QUESTION, refusedWith, value, type World, world } from "./support.ts";
+} from "../../../contract.ts";
+import { ai, allowedBy, BARS, barredBy, from, KEYS, LARGE, listOf, plan, reached, withPlan } from "../lists.ts";
+import { actor, DAY, QUESTION, refusedWith, value, type World, world } from "../support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };

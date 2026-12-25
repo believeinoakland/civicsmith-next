@@ -20,8 +20,8 @@ import {
   switchAccount,
   switchSuggestions,
   type UseAsked,
-} from "../../contract.ts";
-import { result, UNTESTED } from "./gate.ts";
+} from "../../../contract.ts";
+import { result, UNTESTED } from "../gate.ts";
 import {
   each,
   FREE,
@@ -41,8 +41,8 @@ import {
   UNMET,
   withAi,
   withPlan,
-} from "./lists.ts";
-import { actor, at, DAY, HOUR, MINUTE, refusedWith, value, type World, world } from "./support.ts";
+} from "../lists.ts";
+import { actor, at, DAY, HOUR, MINUTE, refusedWith, value, type World, world } from "../support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };
