@@ -544,5 +544,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/organisations",
     "substrate/time",
   ],
+  words_malformed: ["intake/file-safety"],
   words_missing: ["slice/ai-catalog"],
 };
