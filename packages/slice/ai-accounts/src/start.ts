@@ -1,6 +1,5 @@
 // Starting the package: its ops provided, its consumers registered, and its hold made; and what the hold gives the
 // composition root to hand on.
-import type { KeepAwayReader } from "@civicsmith/kernel-authority";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type CallContext,
@@ -11,12 +10,13 @@ import {
   provideOp,
 } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { registerAccountsOnPlans } from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { noteUnnamed } from "./account.ts";
 import * as acts from "./acts.ts";
 import { aiAttention, markAttentionSeen } from "./attention.ts";
 import { costOf, count, credential, end, trouble } from "./calls.ts";
-import { answerCheck, removeCheck, requireCheck, writeCheck } from "./checks.ts";
+import { onPlans } from "./catalog.ts";
 import { choose, estimate, others, wantsSuggestions } from "./choose.ts";
 import * as connecting from "./connect.ts";
 import { type Declared, OPS } from "./declare.ts";
@@ -24,11 +24,9 @@ import { chooseToExplore, chooseToTest } from "./explore.ts";
 import { endLoan, lendAccount } from "./loans.ts";
 import * as looks from "./looks.ts";
 import { accept, must } from "./outcome.ts";
-import * as own from "./own-ai.ts";
 import { rankAccounts } from "./ranking.ts";
-import { keptNow } from "./settings.ts";
 import { AiState } from "./state.ts";
-import { listConsumer, upkeepConsumer } from "./upkeep.ts";
+import { countsConsumer, upkeepConsumer } from "./upkeep.ts";
 
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export function startAiAccounts(
@@ -73,35 +71,17 @@ export function startAiAccounts(
     provide(OPS.orderAccounts, acts.orderAccounts),
     provide(OPS.rankAccounts, rankAccounts),
     provide(OPS.addTeamAccount, acts.addTeamAccount),
-    provide(OPS.allowAis, acts.allowAis),
     provide(OPS.preferAi, acts.preferAi),
-    provide(OPS.requireCheck, requireCheck),
-    provide(OPS.writeCheck, writeCheck),
-    provide(OPS.removeCheck, removeCheck),
-    provide(OPS.answerCheck, answerCheck),
     provide(OPS.setLimits, acts.setLimits),
     provide(OPS.payPastFree, acts.payPastFree),
-    provide(OPS.keepFromAi, acts.keepFromAi),
     provide(OPS.agreeToRecipient, acts.agreeToRecipient),
     provide(OPS.markAttentionSeen, markAttentionSeen),
-    provide(OPS.saveOwnAi, own.saveOwnAi),
-    provide(OPS.removeOwnAi, own.removeOwnAi),
-    provide(OPS.startTest, own.startTest),
-    provide(OPS.stopTest, own.stopTest),
-    provide(OPS.sendTestResults, own.sendTestResults),
     provide(OPS.shareCounts, acts.shareCounts),
-    provide(OPS.switchRetests, acts.switchRetests),
-    provide(OPS.keptFromAi, looks.keptFromAi),
-    provide(OPS.aiCatalog, looks.aiCatalog),
-    provide(OPS.aiResults, looks.aiResults),
     provide(OPS.myAi, looks.myAi),
     provide(OPS.ownersAi, looks.ownersAi),
     provide(OPS.aiChanges, looks.aiChanges),
     provide(OPS.aiUse, looks.aiUse),
     provide(OPS.aiAttention, aiAttention),
-    provide(OPS.estimateTest, own.estimateTest),
-    provide(OPS.aiTests, own.aiTests),
-    provide(OPS.aiTestHolds, own.aiTestHolds),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;
@@ -110,18 +90,12 @@ export function startAiAccounts(
       throw new TypeError("ai-accounts: an op's provision does not match its declaration (standing_check_mismatch)");
     return { ok: false, code: provided.code };
   }
-  for (const consumer of [listConsumer(state), upkeepConsumer(state)])
+  for (const consumer of [countsConsumer(state), upkeepConsumer(state)])
     must(registerConsumer(start.scheduler, consumer), `the consumer ${consumer.name}`);
+  must(registerAccountsOnPlans(start.catalog, onPlans(state)), "what accounts do in the catalog's acts");
   noteUnnamed(state);
   const held: object = state;
   return accept(held as C.AiAccountsRoot);
-}
-
-// canon:hjk254 — The assistant never reads material under a keep-away limit
-// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
-export function keepAwayReader(root: C.AiAccountsRoot): KeepAwayReader {
-  const state = AiState.of(root);
-  return () => keptNow(state);
 }
 
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account

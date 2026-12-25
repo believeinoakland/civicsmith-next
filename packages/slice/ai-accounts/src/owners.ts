@@ -16,7 +16,8 @@ import { type ForTeam, runOf } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
-import type { AccountOwner, OwnerGiven } from "../contract.ts";
+import type { OwnerGiven } from "@civicsmith/slice-ai-catalog";
+import type { AccountOwner } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import type { AiState } from "./state.ts";
 
@@ -32,7 +33,7 @@ export function ownerOf(key: string): AccountOwner {
   return { kind: "member", member: key.slice(7) as Actor };
 }
 
-export const TEAM: AccountOwner = Object.freeze({ kind: "team" });
+export const TEAM: Extract<AccountOwner, { readonly kind: "team" }> = Object.freeze({ kind: "team" });
 export const sameOwner = (a: AccountOwner, b: AccountOwner): boolean => keyOf(a) === keyOf(b);
 
 export const isSession = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;

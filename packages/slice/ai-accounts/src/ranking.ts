@@ -3,9 +3,9 @@ import type { NotASession, ProjectId } from "@civicsmith/kernel-authority";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
+import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { type Account, liveAccount, ownersList } from "./account.ts";
-import type { Catalog } from "./catalog.ts";
 import type { Days } from "./days.ts";
 import { budgetsOf } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -97,7 +97,7 @@ export async function rankAccounts(
 ): Promise<
   Outcome<
     { readonly accounts: readonly C.AiAccountId[] | null },
-    C.ArgumentsMalformed | NotASession | C.AccountAbsent | C.TeamBeforeProject
+    Catalog.ArgumentsMalformed | NotASession | C.AccountAbsent | C.TeamBeforeProject
   >
 > {
   if (!isSession(ctx)) return refuse("not_a_session");
@@ -118,7 +118,7 @@ export async function rankAccounts(
 // canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
 export const myBudgets = (
   state: AiState,
-  catalog: Catalog,
+  catalog: Catalog.CatalogNow,
   days: Days,
   member: Actor,
   accounts: readonly Account[],

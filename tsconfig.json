@@ -215,7 +215,7 @@
       "path": "packages/slice/ai-accounts/test"
     },
     {
-      "path": "packages/slice/ai-catalog"
+      "path": "packages/slice/ai-catalog/test"
     },
     {
       "path": "packages/slice/ai-use"

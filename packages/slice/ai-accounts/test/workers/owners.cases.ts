@@ -2,26 +2,22 @@
 // away and why, and each one's own page.
 import assert from "node:assert/strict";
 import { setProjectSight } from "@civicsmith/kernel-authority";
+import { allowAis, keepFromAi, type OwnerGiven, requireCheck, switchRetests } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AiAccountId,
   addTeamAccount,
   agreeToRecipient,
   aiAttention,
-  aiCatalog,
   aiChanges,
-  allowAis,
-  keepFromAi,
-  keptFromAi,
+  type ChangesAfter,
   markAttentionSeen,
   myAi,
-  type OwnerGiven,
   openAccount,
   orderAccounts,
   ownersAi,
   preferAi,
-  requireCheck,
-  switchRetests,
+  shareCounts,
   switchSuggestions,
 } from "../../contract.ts";
 import { from, LARGE, NORTH, SMALL } from "./lists.ts";
@@ -135,57 +131,6 @@ export const Cases = casesObject({
       }
     },
 
-  // canon:qqzcdd — The team's administrator sets which listed AIs members may use; a project only narrows; a member adds accounts, not entries
-  "a project allows only what the team does, and what the team takes away is gone from it": async (state) => {
-    const w = await world(state);
-    const ann = await w.member("ann");
-    const project = await w.project(ann, "The Harbor");
-    const it = { kind: "project", project } as const;
-    refusedWith(await w.act(ann, allowAis, { for: TEAM, ais: [LARGE] }), "not_an_administrator");
-    refusedWith(await w.act(w.fay, allowAis, { for: it, ais: null }), "not_a_participant");
-    refusedWith(await w.act(w.fay, allowAis, { for: TEAM, ais: [from<typeof LARGE>("nobody's")] }), "ai_unknown");
-    await w.done(w.fay, allowAis, { for: TEAM, ais: [LARGE] });
-    refusedWith(await w.act(ann, allowAis, { for: it, ais: [SMALL] }), "not_allowed_above");
-    await w.done(w.fay, allowAis, { for: TEAM, ais: [LARGE, SMALL] });
-    assert.deepEqual(await w.done(ann, allowAis, { for: it, ais: [SMALL, SMALL] }), { ais: [SMALL] });
-    await w.done(w.fay, allowAis, { for: TEAM, ais: [LARGE] });
-    assert.deepEqual((await w.look(ann, ownersAi, { of: it })).allowed, []);
-    assert.deepEqual((await w.look(ann, ownersAi, { of: TEAM })).allowed, [LARGE]);
-    const { entries } = await w.look(ann, aiCatalog, { project });
-    assert.deepEqual(entries.find((entry) => entry.ai.ai === LARGE)?.notOffered.ask, [
-      { why: "not_allowed", by: "project" },
-    ]);
-  },
-
-  // canon:1z1391 — Every member sees who kept the team's material away from AI, when, and why
-  "keeping away needs a reason, and every member sees who did it, when and why": async (state) => {
-    const w = await world(state);
-    const [ann, bob] = [await w.member("ann"), await w.member("bob")];
-    const keep = (session: string, change: object = {}) =>
-      w.act(session, keepFromAi, { what: TEAM, on: true, reason: "Sources asked", ...change } as never);
-    assert.deepEqual(w.kept(), { team: false, projects: [] });
-    refusedWith(await keep(ann), "not_an_administrator");
-    for (const reason of [null, " ", "r".repeat(2001)]) refusedWith(await keep(w.fay, { reason }), "reason_missing");
-    value(await keep(w.fay));
-    const kept = { on: true, by: "fay", at: at(w.now()), reason: "Sources asked" };
-    assert.deepEqual(await w.look(bob, keptFromAi, { project: null }), kept);
-    assert.deepEqual((await w.look(bob, myAi, { project: null })).keptAway, kept);
-    value(await keep(w.fay, { on: false, reason: null }));
-    assert.equal((await w.look(bob, keptFromAi, { project: null })).on, false);
-
-    const project = await w.project(ann, "The Harbor");
-    value(await keep(ann, { what: { kind: "project", project } }));
-    assert.equal((await w.look(ann, keptFromAi, { project })).by, "ann");
-    refusedWith(await w.act(bob, keptFromAi, { project }), "not_a_participant");
-    refusedWith(await w.act(bob, keptFromAi, { project: from<typeof project>("PROJ-2026-none") }), "project_absent");
-    await w.join(project, ann, "bob", bob);
-    refusedWith(await keep(bob, { what: { kind: "project", project } }), "not_an_owner");
-    // Every assistant's call is refused by what is registered with authority.
-    const bearer = await w.assistant(ann);
-    value(await keep(w.fay));
-    await assert.rejects(w.admit(bearer), /team_kept_away/);
-  },
-
   // canon:62q7rj — Your AI
   "a member's page says what serves them for each part, or the code of why nothing does": async (state) => {
     const w = await world(state);
@@ -229,28 +174,81 @@ export const Cases = casesObject({
     assert.equal(seen.limits, null);
   },
 
-  // canon:6h78md — Any one owner of a project sets the project’s AI settings, and every owner sees each change
-  "each change to an owner's AI is kept with who made it, and none holds a secret": async (state) => {
+  // canon:qqzcdd — The team's administrator sets which listed AIs members may use; a project only narrows; a member adds accounts, not entries
+  // canon:1z1391 — Every member sees who kept the team's material away from AI, when, and why
+  "an owner's AI and a member's page hold what the catalog says is allowed, required and kept away": async (state) => {
     const w = await world(state);
     const ann = await w.member("ann");
-    await w.account(w.fay, TEAM);
+    const project = await w.project(ann, "The Harbor");
+    const it = { kind: "project", project } as const;
+    await w.done(w.fay, allowAis, { for: TEAM, ais: [LARGE] });
+    await w.done(ann, requireCheck, { for: it, check: "no_training", required: true, acceptsExceptions: true });
+    const kept = await w.done(w.fay, keepFromAi, { what: TEAM, on: true, reason: "Sources asked" });
     await w.done(w.fay, switchRetests, { on: false });
-    await w.done(w.fay, requireCheck, {
-      for: TEAM,
-      check: "no_training",
-      required: true,
-      acceptsExceptions: true,
-    });
-    await w.account(ann, OWN);
-    const { changes } = await w.look(w.fay, aiChanges, { of: TEAM, after: null, limit: 50 });
-    assert.deepEqual(changes.map(({ by, what, set }) => [by, what, set]).slice(0, 3), [
-      ["fay", "check_required", { check: "no_training", required: true, acceptsExceptions: true }],
-      ["fay", "retests_switched", { on: false }],
-      ["fay", "switched", { on: true }],
-    ]);
-    // Connected, then its key entered, then switched on.
-    assert.equal(changes.length, 5);
-    refusedWith(await w.act(ann, aiChanges, { of: TEAM, after: null, limit: 5 }), "not_an_administrator");
-    refusedWith(await w.act(ann, aiChanges, { of: OWN, after: null, limit: 0 }), "arguments_malformed");
+    const [team, theirs] = [await w.look(ann, ownersAi, { of: TEAM }), await w.look(ann, ownersAi, { of: it })];
+    assert.deepEqual([team.allowed, theirs.allowed], [[LARGE], null]);
+    assert.deepEqual([team.checks[0]?.by, theirs.checks[0]?.by], [[], ["project"]]);
+    assert.deepEqual([team.keptAway, theirs.keptAway.on, team.retests, theirs.retests], [kept, false, false, null]);
+    const [page, there] = [await w.look(ann, myAi, { project: null }), await w.look(ann, myAi, { project })];
+    assert.deepEqual([page.checks[0]?.required, there.checks[0]?.by, page.keptAway], [false, ["project"], kept]);
+    refusedWith(await w.act(ann, preferAi, { ai: SMALL }), "not_allowed_above");
   },
+
+  // canon:6h78md — Any one owner of a project sets the project’s AI settings, and every owner sees each change
+  "each change to an owner's AI is kept with who made it, those of the accounts and of the catalog in one order":
+    async (state) => {
+      const w = await world(state);
+      const ann = await w.member("ann");
+      await w.account(w.fay, TEAM);
+      await w.account(ann, OWN);
+      // Of one instant the accounts' stand before the catalog's, and of each the later written first.
+      await w.done(w.fay, switchRetests, { on: false });
+      await w.done(w.fay, requireCheck, { for: TEAM, check: "no_training", required: true, acceptsExceptions: true });
+      w.pass(MINUTE);
+      await w.done(w.fay, allowAis, { for: TEAM, ais: [LARGE] });
+      w.pass(MINUTE);
+      await w.done(w.fay, shareCounts, { on: true });
+      const page = async (after: ChangesAfter | null, limit: number) =>
+        w.look(w.fay, aiChanges, { of: TEAM, after, limit });
+      const { changes, next } = await page(null, 50);
+      assert.equal(next, null);
+      assert.deepEqual(
+        changes.map(({ by, what }) => [by, what]),
+        [
+          ["fay", "counts_shared"],
+          ["fay", "allowed"],
+          ["fay", "switched"],
+          ["fay", "key_entered"],
+          ["fay", "connected"],
+          ["fay", "check_required"],
+          ["fay", "retests_switched"],
+        ],
+      );
+      assert.deepEqual([changes[1]?.account, changes[1]?.set], [null, { ais: [LARGE] }]);
+      // Each page goes on right after the one before, wherever it ended, and what is new since is in none of them.
+      for (const limit of [1, 2, 3, 6]) {
+        const told: (typeof changes)[number][] = [];
+        let after: ChangesAfter | null = null;
+        do {
+          const one = await page(after, limit);
+          told.push(...one.changes);
+          after = one.next;
+          w.pass(MINUTE);
+          await w.done(w.fay, switchRetests, { on: false });
+          await w.done(w.fay, shareCounts, { on: true });
+        } while (after !== null);
+        const stood = told.slice(-changes.length);
+        assert.deepEqual(stood, changes, String(limit));
+      }
+      const { next: mark } = await page(null, 1);
+      refusedWith(await w.act(w.fay, aiChanges, { of: OWN, after: mark, limit: 5 }), "arguments_malformed");
+      for (const after of ["", "accounts", `accounts ${at(w.now())} nothing`, `catalog ${at(w.now())} nothing`])
+        refusedWith(
+          await w.act(w.fay, aiChanges, { of: TEAM, after: from<ChangesAfter>(after), limit: 5 }),
+          "arguments_malformed",
+          after,
+        );
+      refusedWith(await w.act(ann, aiChanges, { of: TEAM, after: null, limit: 5 }), "not_an_administrator");
+      refusedWith(await w.act(ann, aiChanges, { of: OWN, after: null, limit: 0 }), "arguments_malformed");
+    },
 });

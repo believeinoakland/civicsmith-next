@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, takeCopy } from "@civicsmith/workers-test/copies";
-import { AI_ACCOUNTS_PACKAGE, allowAis, keepFromAi, requireCheck } from "../../contract.ts";
+import { AI_CATALOG_PACKAGE, allowAis, keepFromAi, requireCheck } from "../../contract.ts";
 import { LARGE } from "./lists.ts";
 import { world } from "./support.ts";
 
-const BY = AI_ACCOUNTS_PACKAGE.name;
+const BY = AI_CATALOG_PACKAGE.name;
 
 export const Cases = casesObject({
   // canon:hjk254 — The assistant never reads material under a keep-away limit
@@ -28,12 +28,12 @@ export const Cases = casesObject({
       const kept = { team: false, projects: [project] };
       assert.deepEqual(old.kept(), kept);
       const copy = takeCopy(kernelStore, state, old.store, BY);
-      assert.equal(copy.held["head/slice-ai-accounts/project_setting"]?.length, 3);
+      assert.equal(copy.held["head/slice-ai-catalog/project_setting"]?.length, 3);
 
       await state.storage.deleteAll();
       const w = await world(state, { session: "nobody can sign in yet" });
       putBack(kernelStore, w.store, BY, copy);
       assert.deepEqual(w.kept(), kept);
-      assert.ok(!differing(state, copy).includes("head/slice-ai-accounts/project_setting"));
+      assert.ok(!differing(state, copy).includes("head/slice-ai-catalog/project_setting"));
     },
 });

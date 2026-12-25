@@ -137,6 +137,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork } from "@civicsmith/kernel-work";
 import { AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS } from "@civicsmith/slice-ai-accounts";
+import { AI_CATALOG_PACKAGE, AI_CATALOG_READINGS } from "@civicsmith/slice-ai-catalog";
 import {
   adoptBiasSet,
   BIAS_BUNDLE,
@@ -226,6 +227,7 @@ const actor = (name: string): Actor => value(parseActor(name));
 /** The packages whose tables are bound here and that are not started: they keep nothing rebuilt from another table. */
 const KEPT: readonly (readonly [PackageDeclaration, OwnerReadings])[] = [
   [INSTANCE_PACKAGE, INSTANCE_READINGS],
+  [AI_CATALOG_PACKAGE, AI_CATALOG_READINGS],
   [AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS],
   [FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS],
   [ANALYSIS_PACKAGE, ANALYSIS_READINGS],

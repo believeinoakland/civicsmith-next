@@ -1061,14 +1061,15 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "CallCredential",
       "CallMade",
       "HoldAbsent",
-      "ListFormatUnknown",
-      "ListMalformed",
       "NotAnswered",
       "NotThisAccounts",
       "ProviderTrouble",
       "QuestionHidden",
-      "SendToService",
     ],
+  },
+  "slice/ai-catalog": {
+    between_packages: ["ChangesFrom", "ListFormatUnknown", "ListMalformed", "SendToService"],
+    starting: ["AccountsRegistered"],
   },
   "slice/basis": {
     between_packages: [

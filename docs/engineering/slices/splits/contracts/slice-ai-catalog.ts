@@ -1183,7 +1183,9 @@ export type GatewayByHand =
 export type CatalogNow = {
   /** The list held, `null` where the copy holds none it can use. */
   readonly list: ListState | null;
-  /** A plan of the list's or of a team's own AI, `null` for one that is neither or that this release cannot read. */
+  /** Every plan, the list's and then those of the team's own AIs. */
+  readonly plans: readonly ListedPlan[];
+  /** One of them by its id, `null` for one that is neither or that this release cannot read. */
   readonly plan: (plan: AiPlanId) => ListedPlan | null;
   /** Since when a plan's warning has stood as it does, by the lists this copy took, `null` where it has none. */
   readonly warnedSince: (plan: AiPlanId) => Instant | null;

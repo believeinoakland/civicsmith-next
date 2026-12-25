@@ -147,7 +147,7 @@ import {
   startAiAccounts,
   suggestionsReader,
 } from "@civicsmith/slice-ai-accounts";
-import { keepAwayReader } from "@civicsmith/slice-ai-catalog";
+import { AI_CATALOG_PACKAGE, keepAwayReader, startAiCatalog } from "@civicsmith/slice-ai-catalog";
 import {
   BIAS_BUNDLE,
   BIAS_PACKAGE,
@@ -543,10 +543,27 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     env.SERVICE_ADDRESS === undefined
       ? null
       : { address: env.SERVICE_ADDRESS, fetch: (address: string, init: RequestInit) => fetch(address, init) };
+  const aiCatalog = kept(
+    startAiCatalog({
+      ...holds(AI_CATALOG_PACKAGE),
+      confirmPassword: credentials.confirmPassword,
+      reach: {
+        fetchList: service === null ? null : listSource(service),
+        tester: fleet.tester,
+        send: service === null ? null : sendToService(service),
+      },
+      // With no adapter no AI is offered for any work.
+      adapters: [],
+      marks: PASS_MARKS,
+      listKeys: release.listKeys,
+      shippedList: release.list,
+    }),
+  );
   const aiAccounts = kept(
     startAiAccounts({
       ...holds(AI_ACCOUNTS_PACKAGE),
       ...common,
+      catalog: aiCatalog,
       projects: owners,
       secrets: kept(
         bindSecretsPackage(credentials.sealed, AI_ACCOUNTS_PACKAGE.name, [
@@ -561,18 +578,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         keyholder: fleet.keyholder,
         federated: jsonOf<readonly FederatedAccount[]>(env.FEDERATED_ACCOUNTS, []),
         references: null,
-        fetchList: service === null ? null : listSource(service),
-        tester: fleet.tester,
         send: service === null ? null : sendToService(service),
       },
-      // With no adapter no AI is offered for any work.
-      adapters: [],
-      marks: PASS_MARKS,
-      listKeys: release.listKeys,
-      shippedList: release.list,
     }),
   );
-  kept(registerKeepAway(projects, keepAwayReader(aiAccounts)));
+  kept(registerKeepAway(projects, keepAwayReader(aiCatalog)));
   const hosting =
     env.AI === undefined || env.SEARCH_GATEWAY === undefined ? null : { search: env.AI, gateway: env.SEARCH_GATEWAY };
   kept(startWebSearch({ ...holds(WEB_SEARCH_PACKAGE), reach: { hosting, keyholder: fleet.keyholder } }));

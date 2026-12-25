@@ -3,9 +3,9 @@
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { type Account, servedBy } from "./account.ts";
-import type { Catalog } from "./catalog.ts";
 import type { Days, Stretch } from "./days.ts";
 import { DAY_MS, instantOf } from "./days.ts";
 import { type Lent, loansOf } from "./loans.ts";
@@ -40,10 +40,9 @@ const amountOf = (value: Decimal, unit: Unit): C.Amount =>
 export const covers = (limit: C.AccountLimit, use: C.AiUse): boolean => limit.covers === "all" || limit.covers === use;
 
 /** The currencies an account's use can be priced in. */
-function currencies(catalog: Catalog, held: Account): ReadonlySet<string> {
+function currencies(catalog: Catalog.CatalogNow, held: Account): ReadonlySet<string> {
   const found = new Set<string>();
-  for (const view of servedBy(catalog, held))
-    for (const line of view.prices(held.plan) ?? []) found.add(line.price.currency);
+  for (const view of servedBy(catalog, held)) for (const line of view.prices ?? []) found.add(line.price.currency);
   return found;
 }
 
@@ -55,7 +54,7 @@ export const isOneCurrency = (amounts: readonly C.Amount[]): boolean =>
  *  plan reports what each call cost; and what the plan gives for nothing is in no other. One AI priced in another would
  *  have its amounts held and shown as this one's. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
-export function isMeasurable(catalog: Catalog, held: Account, unit: Unit): boolean {
+export function isMeasurable(catalog: Catalog.CatalogNow, held: Account, unit: Unit): boolean {
   if (typeof unit === "string") return true;
   const plan = catalog.plan(held.plan);
   if (plan === null || plan.money === "none") return false;
@@ -108,7 +107,7 @@ export const isWellFormed = (amount: C.Amount): boolean =>
  *  than its lender used of it in the project's work. */
 type Whose = {
   readonly account?: C.AiAccountId | null;
-  readonly plan?: C.AiPlanId | null;
+  readonly plan?: Catalog.AiPlanId | null;
   readonly lent?: { readonly project: ProjectId; readonly lender: Actor } | null;
 };
 
@@ -232,7 +231,7 @@ function usedAs(
 // canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
 function standingOf(
   state: AiState,
-  catalog: Catalog,
+  catalog: Catalog.CatalogNow,
   held: Account,
   limit: C.AccountLimit,
   days: Days,
@@ -263,8 +262,12 @@ function standingOf(
   return { ...common, ...top.used, byMember: each.map(({ member, used }) => ({ member, ...used })) };
 }
 
-export const standingsOf = (state: AiState, catalog: Catalog, held: Account, days: Days): readonly C.LimitStanding[] =>
-  held.limits.map((limit) => standingOf(state, catalog, held, limit, days));
+export const standingsOf = (
+  state: AiState,
+  catalog: Catalog.CatalogNow,
+  held: Account,
+  days: Days,
+): readonly C.LimitStanding[] => held.limits.map((limit) => standingOf(state, catalog, held, limit, days));
 
 // ---- a provider's free amount ----
 
@@ -280,7 +283,7 @@ export const isWhole = (limit: C.AccountLimit): boolean =>
 
 /** What the plan of an account gives for nothing each day, with what is used of it, or `null` where it gives none. */
 // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
-function freeUsed(state: AiState, catalog: Catalog, held: Account) {
+function freeUsed(state: AiState, catalog: Catalog.CatalogNow, held: Account) {
   const fact = catalog.plan(held.plan)?.freeEachDay ?? null;
   if (fact === null || !fact.known) return null;
   const most = fact.value;
@@ -296,7 +299,7 @@ const goesPast = (held: Account): boolean => held.paysPastFree !== null && held.
 // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
 export function freeLeft(
   state: AiState,
-  catalog: Catalog,
+  catalog: Catalog.CatalogNow,
   held: Account,
 ): (Against & { readonly currency: string; readonly until: Instant }) | null {
   const free = goesPast(held) ? null : freeUsed(state, catalog, held);
@@ -306,7 +309,7 @@ export function freeLeft(
 }
 
 /** The free amount of an account as it is answered. */
-export function freeOf(state: AiState, catalog: Catalog, held: Account): C.FreeAmount | null {
+export function freeOf(state: AiState, catalog: Catalog.CatalogNow, held: Account): C.FreeAmount | null {
   const free = freeUsed(state, catalog, held);
   if (free === null) return null;
   const { most, day, used } = free;
@@ -334,7 +337,12 @@ export const againstLoan = (state: AiState, held: Account, loan: Lent, days: Day
   standsAt(loan.limit.amount, lentUsed(state, held, loan, days).used);
 
 /** An account's loans as its owner sees them. */
-export const loanStandingsOf = (state: AiState, catalog: Catalog, held: Account, days: Days): readonly C.Loan[] =>
+export const loanStandingsOf = (
+  state: AiState,
+  catalog: Catalog.CatalogNow,
+  held: Account,
+  days: Days,
+): readonly C.Loan[] =>
   loansOf(state, held).map((loan) => {
     const { project, since, limit } = loan;
     const { period, used } = lentUsed(state, held, loan, days);
@@ -351,7 +359,7 @@ export const loanStandingsOf = (state: AiState, catalog: Catalog, held: Account,
 // canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
 export const budgetsOf = (
   state: AiState,
-  catalog: Catalog,
+  catalog: Catalog.CatalogNow,
   held: Account,
   days: Days,
   member: Actor,
