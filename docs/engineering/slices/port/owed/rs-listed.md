@@ -30,5 +30,5 @@
 - `intake/gathering` * -> none: what is new is in step here, and the rest are comments.
 - `intake/interpretation` `statesOfData`, `declineReading` -> none: a third form of the question, and one more refusal, whose words are here.
 - `intake/interpretation` * -> none: comments that name the additions.
-- `slice/sweeps` `LinkSkipped`, `LinkPassed`, `SweepRun`, `sweepRuns`, `sweepPassedOver` -> `ui/intake`: the list of what a run passed over shows the document held, as said above; the count by why shows the new reason already.
+- `slice/sweeps` `LinkSkipped`, `LinkPassed` -> `ui/intake`: the list of what a run passed over shows the document held, as said above; the count by why shows the new reason already.
 - `slice/sweeps` * -> none: `SWEEPS_PACKAGE` says which words of a document its tables keep, and is given and bound as before.
