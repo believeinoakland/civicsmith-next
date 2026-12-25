@@ -49,15 +49,25 @@ function bytesOf(kernel: Kernel, documents: readonly DocumentId[]): ReadonlyMap<
   return found;
 }
 
-/** Every archive that holds one of some bytes, by its digest. */
+/** The archives that the record says some bytes were cut from, each with its own, which are as they were kept where the
+ *  record holds it no more. One whose bytes nobody knows was never published, and is left out. */
+const cutFrom = (kernel: Kernel, digests: readonly Sha256Hex[]): ReadonlyMap<DocumentId, Sha256Hex> =>
+  bytesOf(kernel, digests.length === 0 ? [] : [...new Set(kernel.start.containers(digests).flat())]);
+
+/** Every archive that holds one of some bytes, at any depth, by its digest. */
 function archivesOf(kernel: Kernel, digests: Iterable<Sha256Hex>): ReadonlySet<Sha256Hex> {
-  const all = [...digests];
-  const found = new Set(all.length === 0 ? [] : kernel.start.containers(all).flat());
-  for (const json of inJson(all))
-    for (const row of kernel.rows(
-      sql`SELECT DISTINCT archive FROM ${BYTES} WHERE archive <> '' AND sha256 IN (SELECT value FROM json_each(${json}))`,
-    ))
-      found.add(text(row, "archive") as Sha256Hex);
+  const given = new Set(digests);
+  const found = new Set<Sha256Hex>();
+  for (let asked = [...given]; asked.length > 0; ) {
+    const above = new Set(cutFrom(kernel, asked).values());
+    for (const json of inJson(asked))
+      for (const row of kernel.rows(
+        sql`SELECT DISTINCT archive FROM ${BYTES} WHERE archive <> '' AND sha256 IN (SELECT value FROM json_each(${json}))`,
+      ))
+        above.add(text(row, "archive") as Sha256Hex);
+    asked = [...above].filter((one) => !given.has(one) && !found.has(one));
+    for (const one of asked) found.add(one);
+  }
   return found;
 }
 
@@ -80,9 +90,16 @@ export function bytesStated(kernel: Kernel, documents: ActBrings["documents"]): 
 export const keepBytes: typeof Contract.keepBytes = (docket, tx, documents) => {
   const kernel = Kernel.of(docket);
   const its = kernel.joined(tx);
-  for (const { document, bytes } of bytesStated(kernel, documents))
-    if (bytes !== null)
-      for (const archive of ["", ...archivesOf(kernel, [bytes])]) add(its, BYTES, { document, sha256: bytes, archive });
+  const kept = new Set<DocumentId>();
+  // Each archive is kept as a document is: it may be carried with this one alone, and be removed before another file
+  // that was cut from it is published.
+  const keep = (document: DocumentId, bytes: Sha256Hex): void => {
+    if (kept.has(document)) return;
+    kept.add(document);
+    for (const archive of ["", ...archivesOf(kernel, [bytes])]) add(its, BYTES, { document, sha256: bytes, archive });
+    for (const [archive, its] of cutFrom(kernel, [bytes])) keep(archive, its);
+  };
+  for (const { document, bytes } of bytesStated(kernel, documents)) if (bytes !== null) keep(document, bytes);
 };
 
 // ---- what a part names ----

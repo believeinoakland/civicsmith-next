@@ -106,8 +106,8 @@ export const LET_IN = published("let_in", ["case_id", "entry"], (t) => [
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, at TEXT NOT NULL)`,
 ]);
 
-/** Of which bytes each document published is, by the digest: one row with no archive (`''`), and one for each archive the
- *  record knew to hold those bytes. */
+/** Of which bytes each document published is, and each archive that one was cut from, by the digest: one row with no
+ *  archive (`''`), and one for each archive the record knew to hold those bytes. */
 // canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
 export const BYTES = published("bytes", ["document", "sha256", "archive"], (t) => [
   sql`CREATE TABLE ${t} (document TEXT NOT NULL, sha256 TEXT NOT NULL, archive TEXT NOT NULL)`,

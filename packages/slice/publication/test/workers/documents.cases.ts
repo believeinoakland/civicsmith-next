@@ -368,7 +368,9 @@ export const Cases = casesObject({
     const by = { case: one, entry: await place(w, one, order("seal", [{ part: "material", material: LEASE }])) };
     await runCaseFiles(w);
     value(await readPublishedFile(w.publication, file(zipped), whole));
-    w.now.archives.set(LEASE, [file(zipped)]);
+    const archive = id<string>("INFO-2026-0042-zipped");
+    w.now.bytes.set(archive, file(zipped));
+    w.now.archives.set(LEASE, [archive]);
     await runCaseFiles(w);
     refused(await readPublishedFile(w.publication, file(zipped), whole), "file_withheld", { order: by });
   },

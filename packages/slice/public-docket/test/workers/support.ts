@@ -266,13 +266,13 @@ export type World = {
   /** Runs what the published editions do with the docket in a commit of their own. */
   readonly publishing: (work: (tx: Transaction) => void) => void;
   /** What is true now, which a case may change: `bytes` is what the record says each document is of, and `archives`
-   *  which archives it knows to hold some bytes. */
+   *  the documents it says some bytes were cut from. */
   readonly now: {
     team: TeamSlug | null;
     owners: Map<string, readonly Actor[]>;
     refusedKeys: Map<string, KeyUnaccepted>;
     bytes: Map<Id<string>, Sha256Hex>;
-    archives: Map<Sha256Hex, readonly Sha256Hex[]>;
+    archives: Map<Sha256Hex, readonly Id<string>[]>;
   };
 };
 

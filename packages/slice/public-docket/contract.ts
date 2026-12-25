@@ -14,7 +14,8 @@
 // whose bytes are the same are one document here. Which bytes a document is of, no text says where it states a sealed
 // one, so that is asked of the record as an edition or an entry is cleared (`CaptureReader`), kept as it is committed,
 // and stays though the team removes the document. An archive that a document was cut from holds its bytes too,
-// whichever document an act carries the archive with: which these are is asked and kept likewise (`ContainersReader`).
+// whichever document an act carries the archive with: which these are is asked and kept likewise (`ContainersReader`),
+// each with what it lies in itself.
 // By that alone it is judged here, for entries and editions alike, whether an order names a document and whether one
 // was deleted as unlawful to hold.
 //
@@ -127,15 +128,19 @@ export const PUBLIC_DOCKET_READINGS: OwnerReadings = PUBLIC_DOCKET_READINGSImpl;
  *  none or not held. */
 export type CaptureReader = (documents: readonly Id<string>[]) => readonly (Sha256Hex | null)[];
 
-/** Answers, for each file given by its digest and in the order given, the digest of every archive that the record
- *  knows those bytes to have been cut from, at any depth; none where it knows of none. */
-export type ContainersReader = (files: readonly Sha256Hex[]) => readonly (readonly Sha256Hex[])[];
+/** Answers, for each file given by its digest and in the order given, the document of every archive that the record
+ *  says those bytes were cut from, held still or removed since; none where it says so of none. It need name only the
+ *  nearest: of each the docket finds the bytes, by `CaptureReader` or as they were kept, and asks again of those. What
+ *  a removed archive had itself been cut from the record says no more, so that is known only where a file of it, or it
+ *  itself, was published while it was held. A removed document of which the record no longer says whether it was an
+ *  archive is named too. */
+export type ContainersReader = (files: readonly Sha256Hex[]) => readonly (readonly Id<string>[])[];
 
 /** What the public docket is given at startup: its own handles; the clock; the reader of the producing team
  *  recorded; the reader of a project's owners, the one `kernel/record` is given; the reader of documents' bytes, by
  *  which two documents of the same bytes are known for one; and the reader of the archives that hold some bytes. The
- *  composition root fills the last two from `intake/capture`. They answer at once, and what they say is kept and is
- *  shown to no reader. */
+ *  composition root makes the last two of what the packages of captured documents answer. They answer at once, and what
+ *  they say is kept and is shown to no reader. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
 export type PublicDocketStart = {
@@ -1235,7 +1240,7 @@ export const barsOver: (
 
 /** Takes the handle, the transaction that publishes an edition and the documents it states, and keeps of which bytes
  *  each is, and which archives hold them: by its fingerprint where that is the plain one, and else as the record
- *  says it then, or as was kept before. */
+ *  says it then, or as was kept before. The same is kept of each of those archives. */
 // canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
 export const keepBytes: (docket: PublicDocket, tx: Transaction, documents: ActBrings["documents"]) => void =
   keepBytesImpl;

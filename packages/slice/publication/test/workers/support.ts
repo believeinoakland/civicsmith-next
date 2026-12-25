@@ -461,9 +461,9 @@ export type World = {
     displayName: string | null;
     owners: Map<string, readonly Actor[]>;
     refusedKeys: Map<string, KeyUnaccepted>;
-    /** What the record says the bytes of each document are, and which archives it knows to hold some bytes. */
+    /** What the record says the bytes of each document are, and the documents it says some bytes were cut from. */
     bytes: Map<string, Sha256Hex>;
-    archives: Map<Sha256Hex, readonly Sha256Hex[]>;
+    archives: Map<Sha256Hex, readonly Id<string>[]>;
     /** When each question was first written in this team's record. */
     begun: Map<string, Instant>;
     /** Whether the randomness gives the same bytes each time. */
