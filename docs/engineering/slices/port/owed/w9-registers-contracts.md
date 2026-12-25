@@ -1,5 +1,7 @@
 # `w9-registers-contracts`: the contracts of `found/register-files`, `slice/registers` and `slice/register-imports`, on paper
 
+**Overruled in one point** (item [713](../../../../harvest/rulings/713.md), 25 December 2026): no older file is refused or stopped. The two papers of `slice/registers` and `slice/register-imports` are changed by [`rulings-figures.md`](rulings-figures.md) before any code.
+
 The papers are `found-register-files.ts` (the contract of [`found/register-files`](../../../../../packages/found/register-files/contract.ts) now), [`slice-registers.ts`](../../splits/contracts/slice-registers.ts) and [`slice-register-imports.ts`](../../splits/contracts/slice-register-imports.ts), made by script from the contract of `slice/registers` as `main` had it at `e0ffd3c28`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound | Checkers |
