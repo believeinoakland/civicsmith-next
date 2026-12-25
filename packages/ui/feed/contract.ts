@@ -8,18 +8,25 @@
 
 import type {
   ActiveMemberReader,
-  AuthorityRoot,
+  AdministratorBallotsReader,
   Capability,
   CapabilityMissing,
   ContributeReader,
   CustodyReader,
+  HiddenReader,
+  JoinedReader,
   NotAnOwner,
   NotASession,
   NotJoined,
+  OwnerAdditionBallotsReader,
+  OwnerlessProjectsReader,
+  OwnerRemovalBallotsReader,
   PositionReader,
   ProjectReader,
+  RequestsWaitingReader,
+  UnconfirmedExpertiseReader,
 } from "@civicsmith/kernel-authority";
-import type { ArgumentsMalformed } from "@civicsmith/kernel-credentials";
+import type { ArgumentsMalformed, PendingKeysReader } from "@civicsmith/kernel-credentials";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type {
   Addressed,
@@ -65,6 +72,34 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
+import { TEXT_MAX as FEED_TEXT_MAXImpl } from "./src/aside.ts";
+import {
+  askForCheck as askForCheckImpl,
+  checksOf as checksOfImpl,
+  endMute as endMuteImpl,
+  endSnooze as endSnoozeImpl,
+  FEED_PACKAGE as FEED_PACKAGEImpl,
+  forwardTask as forwardTaskImpl,
+  lookedAtCase as lookedAtCaseImpl,
+  muteItem as muteItemImpl,
+  muteKinds as muteKindsImpl,
+  openItems as openItemsImpl,
+  putTaskAside as putTaskAsideImpl,
+  readFeed as readFeedImpl,
+  readTask as readTaskImpl,
+  recentlyResolved as recentlyResolvedImpl,
+  recordCheck as recordCheckImpl,
+  setItemsAside as setItemsAsideImpl,
+  snoozeCase as snoozeCaseImpl,
+  takeBackSettingAside as takeBackSettingAsideImpl,
+  takeCheck as takeCheckImpl,
+  whatIAnswered as whatIAnsweredImpl,
+  whatIQuieted as whatIQuietedImpl,
+} from "./src/declare.ts";
+import { FEED_ITEMS as FEED_ITEMSImpl } from "./src/items.ts";
+import { FEED_READINGS as FEED_READINGSImpl } from "./src/readings.ts";
+import { PAGE_MAX as FEED_PAGE_MAXImpl, RESOLVED as RESOLVED_WITHINImpl } from "./src/reads.ts";
+import { startFeed as startFeedImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -73,9 +108,9 @@ import type {
  *  them. A project's settings aside, tasks and checks are exported, a project's own marked with it. A purge of a
  *  project, a question or a document clears what names it. No table here is read from the published record. */
 // canon:yzrmck — The task inbox is held in the working record only, and never crosses into publication
-export declare const FEED_PACKAGE: PackageDeclaration<MeaningScope>;
+export const FEED_PACKAGE: PackageDeclaration<MeaningScope> = FEED_PACKAGEImpl;
 /** What the rows of the feed name, for an export. */
-export declare const FEED_READINGS: OwnerReadings;
+export const FEED_READINGS: OwnerReadings = FEED_READINGSImpl;
 
 /** The feed's handle. */
 export type Feed = Branded<object, "Feed">;
@@ -93,9 +128,38 @@ export type AboveReader = (
   of: ItemRef,
 ) => Promise<{ readonly above: readonly CaseShown[]; readonly leftOut: boolean }>;
 
+/** What a question, a project or a document is called, and of a question or a project where it stands (`CaseShown`). A
+ *  document's title is `null` where it has none. */
+export type Named =
+  | {
+      readonly kind: "question" | "project";
+      readonly title: string;
+      readonly state: string;
+      readonly final: boolean | null;
+    }
+  | { readonly kind: "document"; readonly title: string | null };
+/** Answers what the question, the project or the document of an id is called, or `null` for any other id, and for one
+ *  the call may not see. Of a project that a caller may know by its name alone, `final` is `null`. The composition root
+ *  makes it, since the packages that keep questions and documents stand above the kernel. */
+export type NameReader = (ctx: Parameters<ContributeReader>[0], id: string) => Promise<Named | null>;
+
+/** What waits for a member in packages below `kernel/notice`, which can raise no item: `kernel/authority`'s readers of
+ *  the requests to join, the ballots, the expertise nobody confirmed and the projects with no active owner, and
+ *  `kernel/credentials`' of the keys pending. Each answers for the caller of a call. */
+export type FeedWaiting = {
+  readonly requests: RequestsWaitingReader;
+  readonly administrators: AdministratorBallotsReader;
+  readonly ownerAdditions: OwnerAdditionBallotsReader;
+  readonly ownerRemovals: OwnerRemovalBallotsReader;
+  readonly expertise: UnconfirmedExpertiseReader;
+  readonly ownerless: OwnerlessProjectsReader;
+  readonly keys: PendingKeysReader;
+};
+
 /** What the feed is given at startup: its store handle; its holds on ops, the record, the scheduler and items, bound
- *  with `FEED_ITEMS`; the catalog's reader; provenance's handle; authority's root and readers; what stands above a
- *  thing; how long to wait for a producer; the team's zone, in which a day begins; the clock and the randomness. */
+ *  with `FEED_ITEMS`; the catalog's reader; provenance's handle; authority's readers; what waits in the packages below;
+ *  what a thing is called, and what stands above it; how long to wait for a producer; the team's zone, in which a day
+ *  begins; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FeedStart = {
   readonly store: PackageStore;
@@ -105,12 +169,15 @@ export type FeedStart = {
   readonly items: ItemHold;
   readonly reader: ItemReader;
   readonly provenance: Provenance;
-  readonly authority: AuthorityRoot;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
   readonly owners: ProjectReader;
+  readonly joined: JoinedReader;
+  readonly hidden: HiddenReader;
   readonly custody: CustodyReader;
   readonly activeMember: ActiveMemberReader;
+  readonly waiting: FeedWaiting;
+  readonly named: NameReader;
   readonly above: AboveReader;
   readonly patience: Patience;
   readonly zone: () => string;
@@ -141,13 +208,13 @@ export type RegistrationRefused = "registration_refused";
  *  items. Every op admits a member's session alone: an assistant neither reads a member's feed nor handles an item. */
 // canon:7azdpz — A machine never forwards, resolves or decides a task
 // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
-export declare const startFeed: (
+export const startFeed: (
   start: FeedStart,
 ) => Outcome<
   Feed,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startFeedImpl;
 
 // ---- an item as a member meets it ----
 
@@ -238,7 +305,7 @@ export type FeedItem = {
 export type FeedOrder = "usual" | "raised" | "due" | "case" | "kind";
 
 /** The most items a page holds. */
-export declare const FEED_PAGE_MAX: 200;
+export const FEED_PAGE_MAX: 200 = FEED_PAGE_MAXImpl;
 /** The position is not one the feed gave, or what it was read from has changed: the feed is read again from its
  *  start. */
 export type PositionMalformed = "position_malformed";
@@ -270,7 +337,7 @@ export type FeedPage = {
  *  project it is under set aside. A snoozed case's items are in it, and say so: the screen holds them back. */
 // canon:h6zan6 — Anything can reach a member through the one queue; a member does not learn three inboxes
 // canon:41geq4 — The feed is judged at the server's own time
-export declare const readFeed: Op<
+export const readFeed: Op<
   {
     readonly order: FeedOrder;
     readonly class: ItemClass | null;
@@ -280,17 +347,17 @@ export declare const readFeed: Op<
   FeedPage,
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
->;
+> = readFeedImpl;
 
 /** `open_items`. Takes nothing, and answers how many items `read_feed` holds for the caller, those of a snoozed case
  *  left out, and whether every source answered. What the masthead shows. */
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
-export declare const openItems: Op<
+export const openItems: Op<
   Record<never, never>,
   { readonly count: number; readonly whole: boolean },
   NotASession,
   "look"
->;
+> = openItemsImpl;
 
 /** A to-do that was resolved: what it was, who resolved it and when; `undecided` for one put aside with nobody having
  *  decided it. */
@@ -303,17 +370,17 @@ export type ResolvedShown = {
   readonly undecided: boolean;
 };
 /** How many days back `recentlyResolved` looks, and the most it answers. */
-export declare const RESOLVED_WITHIN: { readonly days: 14; readonly most: 50 };
+export const RESOLVED_WITHIN: { readonly days: 14; readonly most: 50 } = RESOLVED_WITHINImpl;
 /** `recently_resolved`. Takes nothing, and answers the tasks resolved lately on subjects the caller may see, the newest
  *  first, and whether there were more. Of a to-do another package raised, what was done with it is that package's to
  *  tell. */
 // canon:jgjdb8 — The feed carries a bounded list of to-dos recently resolved, each naming who and when
-export declare const recentlyResolved: Op<
+export const recentlyResolved: Op<
   Record<never, never>,
   { readonly resolved: readonly ResolvedShown[]; readonly more: boolean },
   NotASession,
   "look"
->;
+> = recentlyResolvedImpl;
 
 /** Something the caller did with an item: resolved or forwarded a task, put a case off, or set something noticed aside
  *  for a project. Whom a task was forwarded to is told where it is known, and is else `null`. */
@@ -333,12 +400,12 @@ export type AnsweredShown =
 /** `what_i_answered`. Takes a position or `null`, and a limit, and answers what the caller did, the newest first, every
  *  setting aside included. It is answered to them alone. */
 // canon:802szw — A member can ask what they answered; their own forwards, snoozes and set-asides are listed to them alone
-export declare const whatIAnswered: Op<
+export const whatIAnswered: Op<
   { readonly after: string | null; readonly limit: number },
   { readonly answered: readonly AnsweredShown[]; readonly next: string | null },
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
->;
+> = whatIAnsweredImpl;
 
 // ---- a member's own quiet ----
 
@@ -356,28 +423,28 @@ export type ToDoNotMuted = "to_do_not_muted";
 /** `mute_item`. Takes an item, and leaves it out of the caller's feed from now on, for them alone. */
 // canon:x3vv2s — A mute is personal, per item or per kind within a case, and a To-do cannot be muted
 // canon:67vq6c — A Status item with no case is muted per item, never by kind
-export declare const muteItem: Op<
+export const muteItem: Op<
   { readonly item: string },
   { readonly item: ItemId },
   ArgumentsMalformed | NotASession | ItemUnknown | ToDoNotMuted,
   "authored"
->;
+> = muteItemImpl;
 /** `mute_kinds`. Takes a case and one or more kinds, and leaves items of those kinds under that case out of the caller's
  *  feed. A kind not named still reaches them. */
-export declare const muteKinds: Op<
+export const muteKinds: Op<
   { readonly case: string; readonly kinds: readonly string[] },
   { readonly case: Id<string>; readonly kinds: readonly ItemKindName[] },
   ArgumentsMalformed | NotASession | CaseUnknown | KindUnknown | ToDoNotMuted,
   "authored"
->;
+> = muteKindsImpl;
 /** `end_mute`. Takes an item, or a case and one of its muted kinds, and ends that mute. One the caller does not have
  *  changes nothing. */
-export declare const endMute: Op<
+export const endMute: Op<
   { readonly item: string } | { readonly case: string; readonly kind: string },
   { readonly ended: boolean },
   ArgumentsMalformed | NotASession,
   "authored"
->;
+> = endMuteImpl;
 
 /** The time to put the case off until is neither a local day nor an instant. */
 export type UntilMalformed = "until_malformed";
@@ -386,28 +453,28 @@ export type UntilPassed = "until_passed";
 /** `snooze_case`. Takes a case and until when: a local day, meaning its beginning in the team's zone, or an instant. It
  *  changes no item: they say that they are put off, and the screen holds them back until then. */
 // canon:xmg6pv — A member may snooze a case until a local date or an instant; a snooze changes no item
-export declare const snoozeCase: Op<
+export const snoozeCase: Op<
   { readonly case: string; readonly until: string },
   { readonly case: Id<string>; readonly until: Instant },
   ArgumentsMalformed | NotASession | CaseUnknown | UntilMalformed | UntilPassed,
   "authored"
->;
+> = snoozeCaseImpl;
 /** `end_snooze`. Takes a case, and ends the caller's snooze of it. */
-export declare const endSnooze: Op<
+export const endSnooze: Op<
   { readonly case: string },
   { readonly ended: boolean },
   ArgumentsMalformed | NotASession,
   "authored"
->;
+> = endSnoozeImpl;
 /** `looked_at_case`. Takes a case, or `null` for what has none, and keeps that the caller looked at it now, by which its
  *  items are new or not. */
 // canon:34498y — The entry is standing and accumulating; it notifies again only on a snooze increment or something new
-export declare const lookedAtCase: Op<
+export const lookedAtCase: Op<
   { readonly case: string | null },
   { readonly at: Instant },
   ArgumentsMalformed | NotASession | CaseUnknown,
   "authored"
->;
+> = lookedAtCaseImpl;
 
 /** What the caller quieted: an item, with its kind and what it was about while they may still see that; some kinds under
  *  a case; or a case put off. */
@@ -429,12 +496,12 @@ export type QuietShown =
     }
   | { readonly quiet: "case"; readonly case: Omit<CaseShown, "depth">; readonly until: Instant };
 /** `what_i_quieted`. Takes nothing, and answers each mute with how many items it keeps out now, and each snooze. */
-export declare const whatIQuieted: Op<
+export const whatIQuieted: Op<
   Record<never, never>,
   { readonly quiet: readonly QuietShown[] },
   NotASession,
   "look"
->;
+> = whatIQuietedImpl;
 
 // ---- setting aside, for a project ----
 
@@ -443,7 +510,7 @@ export type SetAsideAs = "deferred" | "dismissed";
 /** A text is blank, or longer than its bound. */
 export type TextMalformed = "text_malformed";
 /** The most characters of a reason, a note or a concern. */
-export declare const FEED_TEXT_MAX: 2000;
+export const FEED_TEXT_MAX: 2000 = FEED_TEXT_MAXImpl;
 /** The item is under that project no more, or never was. */
 export type NotUnderProject = "not_under_project";
 
@@ -454,7 +521,7 @@ export type NotUnderProject = "not_under_project";
 // canon:v9v6gc — Nothing is taken up automatically, and setting a Noticed item aside is one project's decision
 // canon:cdr31y — When one act is applied to a selection, each item succeeds or stays in the list with its reason
 // canon:nqwfa8 — A Noticed item marking a stage of a declared flow is decided instance by instance, keeping the flow's version
-export declare const setItemsAside: Op<
+export const setItemsAside: Op<
   { readonly project: string; readonly items: readonly string[]; readonly as: string; readonly reason: string },
   readonly ItemOutcome<
     { readonly project: Id<string>; readonly as: SetAsideAs },
@@ -462,15 +529,15 @@ export declare const setItemsAside: Op<
   >[],
   ArgumentsMalformed | NotASession | CapabilityMissing | CaseUnknown | NotJoined | TextMalformed,
   "authored"
->;
+> = setItemsAsideImpl;
 /** `take_back_setting_aside`. Takes a project, an item set aside for it and why, and brings the item back to that
  *  project's list, the earlier decision staying in its history. */
-export declare const takeBackSettingAside: Op<
+export const takeBackSettingAside: Op<
   { readonly project: string; readonly item: string; readonly reason: string },
   { readonly item: ItemId },
   ArgumentsMalformed | NotASession | CapabilityMissing | CaseUnknown | NotJoined | ItemUnknown | TextMalformed,
   "authored"
->;
+> = takeBackSettingAsideImpl;
 
 // ---- tasks ----
 
@@ -485,7 +552,8 @@ export type TaskKind = "authority_undetermined" | "check_asked";
 // canon:6jk15z — A task goes to an active owner of a project the document bears on, else to an administrator, else it is unassigned
 // canon:2jcqrs — The founder is never a routing target; the administrator fallback picks only an administrator who may see the subject
 export type RoutedBy = "project_itself" | "project_filed" | "project_citing" | "administrator" | "nobody" | "member";
-/** One line of a task's history: what happened, who did it, and whom it was taken from and given to. */
+/** One line of a task's history: what happened, who did it, whom it was taken from and given to, and what they wrote with
+ *  it: a note as it was forwarded, or why it was put aside. */
 // canon:hrs5c3 — A task's history is append-only, and keeps who a task was taken from
 export type TaskLine = {
   readonly at: Instant;
@@ -494,8 +562,10 @@ export type TaskLine = {
   readonly from: Actor | null;
   readonly to: Actor | null;
   readonly how: RoutedBy | null;
+  readonly note: string | null;
 };
-/** A task: what it asks, of what, for which project; who has it; and its history. An authority task is open for as long
+/** A task: what it asks, of what, for which project; who has it; and its history. One given to a member who has left, or may no
+ *  longer see its subject, is nobody's, whoever may see it handling it. An authority task is open for as long
  *  as provenance says the authority awaits a member, unless it was put aside: no second record says so, and so deciding
  *  it and resolving it cannot come apart. */
 // canon:k1g0x1 — Deciding an authority task records the decision and resolves the task in one transaction
@@ -521,31 +591,31 @@ export type TaskResolved = "task_resolved";
 /** Whom it is to go to is no active member, or may not see its subject; the two answer alike. */
 export type RecipientUnfit = "recipient_unfit";
 
-/** `read_task`. Takes a task, and answers it with its history. */
-export declare const readTask: Op<
+/** `read_task`. Takes a task, and answers it with its history, and for a check the expertise it was asked by. */
+export const readTask: Op<
   { readonly task: string },
   TaskShown & { readonly expertise: readonly string[] },
   ArgumentsMalformed | NotASession | TaskUnknown,
   "look"
->;
+> = readTaskImpl;
 /** `forward_task`. Takes a task, a member and a note or `null`, and gives them the task. Declared expertise is shown
  *  where a member is chosen, and moves no task by itself. */
 // canon:tktqav — A task can be forwarded to a member better placed to attest, and declared expertise is only a hint
-export declare const forwardTask: Op<
+export const forwardTask: Op<
   { readonly task: string; readonly to: string; readonly note: string | null },
   { readonly task: TaskId; readonly to: Actor },
   ArgumentsMalformed | NotASession | TaskUnknown | TaskAnothers | TaskResolved | RecipientUnfit | TextMalformed,
   "authored"
->;
+> = forwardTaskImpl;
 /** `put_task_aside`. Takes a task and why, and closes it with nothing decided: the document's authority stays
  *  undetermined, and the history says so. */
 // canon:03rh50 — A task is never silently dropped
-export declare const putTaskAside: Op<
+export const putTaskAside: Op<
   { readonly task: string; readonly reason: string },
   { readonly task: TaskId },
   ArgumentsMalformed | NotASession | TaskUnknown | TaskAnothers | TaskResolved | TextMalformed,
   "authored"
->;
+> = putTaskAsideImpl;
 
 // ---- a check asked for ----
 
@@ -557,7 +627,7 @@ export type NobodyToAsk = "nobody_to_ask";
  *  to take it has it, and for the others it closes, saying who. It gates nothing. Answers how many it reached. */
 // canon:v1cqjq — A project owner may ask for a check by naming an expertise
 // canon:9thqks — A task addressed by expertise closes for the others, saying who took it
-export declare const askForCheck: Op<
+export const askForCheck: Op<
   {
     readonly project: string;
     readonly of: { readonly kind: string; readonly id: string };
@@ -567,28 +637,29 @@ export declare const askForCheck: Op<
   { readonly task: TaskId; readonly reached: number },
   ArgumentsMalformed | NotASession | CaseUnknown | NotAnOwner | ItemUnknown | NobodyToAsk | TextMalformed,
   "authored"
->;
+> = askForCheckImpl;
 /** Somebody has taken the check already; the detail names them. */
 export type CheckTaken = "check_taken";
 /** `take_check`. Takes a check the caller was asked for, and takes it. */
-export declare const takeCheck: Op<
+export const takeCheck: Op<
   { readonly task: string },
   { readonly task: TaskId },
   ArgumentsMalformed | NotASession | TaskUnknown | CheckTaken,
   "authored"
->;
+> = takeCheckImpl;
 /** What a member who checked says: that they checked it and it holds; or a concern. */
 export type CheckSays = "holds" | "concern";
 /** `record_check`. Takes a check the caller has, what they say and in their own words what they looked at or what
  *  concerns them, and records it. It changes nothing it is about. */
-export declare const recordCheck: Op<
+export const recordCheck: Op<
   { readonly task: string; readonly says: string; readonly words: string },
   { readonly task: TaskId; readonly says: CheckSays },
   ArgumentsMalformed | NotASession | TaskUnknown | TaskAnothers | TaskResolved | TextMalformed,
   "authored"
->;
-/** A check as it stands: who asked, for which expertise and when; who took it; and what they said, with the expertise
- *  they had declared then and whether an administrator had confirmed it. Untaken, it says so. */
+> = recordCheckImpl;
+/** A check as it stands: who asked, for which expertise and when; who took it; and what they said, with that
+ *  expertise as they had declared it then, `null` where they had not, as one it was forwarded to may not have, and
+ *  whether an administrator's confirmation of it stood. Untaken, it says so. */
 export type CheckShown = {
   readonly task: TaskId;
   readonly by: Actor;
@@ -601,23 +672,23 @@ export type CheckShown = {
     readonly says: CheckSays;
     readonly words: string;
     readonly at: Instant;
-    readonly expertise: string;
+    readonly expertise: string | null;
     readonly confirmed: boolean;
   } | null;
 };
 /** `checks_of`. Takes a question or a document, and answers the checks asked of it, the newest first. */
-export declare const checksOf: Op<
+export const checksOf: Op<
   { readonly of: { readonly kind: string; readonly id: string } },
   { readonly checks: readonly CheckShown[] },
   ArgumentsMalformed | NotASession | ItemUnknown,
   "look"
->;
+> = checksOfImpl;
 
 // ---- the feed's own items ----
 
 /** The kinds the feed raises itself: a task, and what packages below `kernel/notice` hold and cannot raise, each read
  *  from its owner as the feed is read, and none kept here. */
-export declare const FEED_ITEMS: {
+export const FEED_ITEMS: {
   /** A document whose issuer nobody has determined. To whoever has the task; its door is `determine_authority`, then
    *  `forward_task` and `put_task_aside`. */
   // canon:y0cd3w — An undetermined authority raises a task
@@ -628,19 +699,22 @@ export declare const FEED_ITEMS: {
   readonly checkUntaken: ItemKind<"untaken" | "from_owner">;
   /** Somebody asks to join a project: to its owners. Its door is `answer_request`. */
   readonly joinAsked: ItemKind<"asks_to_join" | "from_request">;
-  /** Somebody is proposed as administrator, or an administrator's or owner's removal is proposed: to each who may
-   *  endorse or vote and has not. It says how many of how many. */
+  /** Somebody is proposed as administrator or as a project's owner, or an administrator's or owner's removal is proposed:
+   *  to each who must still act, whom its tally names. It says how many of how many. */
   // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
-  readonly ballotOpen: ItemKind<"administrator_proposed" | "administrator_removal" | "owner_removal" | "standing">;
+  readonly ballotOpen: ItemKind<
+    "administrator_proposed" | "administrator_removal" | "owner_proposed" | "owner_removal" | "standing"
+  >;
   /** An expertise a member declared and nobody confirmed: to the administrators. A Status item, since it gates
    *  nothing. */
   readonly expertiseDeclared: ItemKind<"declared" | "from_member">;
-  /** A project none of whose owners is active: to its joined members and the administrators. */
+  /** A project none of whose owners is active: to its joined members and the administrators. A Status item, since only an
+   *  administrator can act on it, by its door `rescue_project`, and its members are to know. */
   readonly projectOwnerless: ItemKind<"no_active_owner" | "from_project">;
   /** A signing key waiting for approval: to every administrator. Its door is `set_key_status`. */
   // canon:t9ncqh — A signing key is registered only to an enrolled, active member
   readonly keyPending: ItemKind<"pending" | "from_member">;
-};
+} = FEED_ITEMSImpl;
 
 /** The capability that setting an item aside takes. */
 export type SettingAsideTakes = Extract<Capability, "contribute">;
