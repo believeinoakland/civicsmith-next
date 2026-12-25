@@ -77,6 +77,7 @@ import type * as Standards from "@civicsmith/substrate-standards";
 import type * as Ties from "@civicsmith/substrate-ties";
 import type * as Time from "@civicsmith/substrate-time";
 import type * as Traverse from "@civicsmith/substrate-traverse";
+import type * as Feed from "@civicsmith/ui-feed";
 import type { Codes, OwnRefusals, RefusalPair, RefusedBy } from "../bind.ts";
 import { OUTSIDE_OWNERS_REFUSALS, OUTSIDE_REFUSALS } from "./outside/refusals.ts";
 
@@ -152,7 +153,8 @@ type OfOps =
   | RefusedBy<typeof Standards>
   | RefusedBy<typeof Ties>
   | RefusedBy<typeof Time>
-  | RefusedBy<typeof Traverse>;
+  | RefusedBy<typeof Traverse>
+  | RefusedBy<typeof Feed>;
 
 /** What is refused before an op runs: by the door, by admission, and by whoever resolves a caller and their sight. */
 type OfTheDoor = Codes<
@@ -538,6 +540,10 @@ export const REFUSALS = {
   ],
   file_unknown: ["The document has no such file.", "Open the document to see its files."],
   hold_released: ["This hold has already been released, or has ended.", "There is nothing more to do."],
+  source_unanswered: [
+    "This was not found, but part of the list could not be read just now, so it may still be there.",
+    "Wait a moment, then try again.",
+  ],
   item_unknown: ["There is no such item that you can see.", "Go back to the list to see what is open."],
   no_tool_on: [
     "No outside checking tool that takes this file is switched on.",
@@ -2875,6 +2881,25 @@ export const REFUSALS = {
     "Ask an administrator to look at how your team is named, then prepare it again.",
   ],
   words_under_order: ["This repeats words that a court order withholds.", "Say it without them."],
+  check_untaken: ["Nobody has taken this check yet.", "If you were asked for it, take it first."],
+  check_taken: ["Another member has taken this check already.", "There is nothing more to do here."],
+  nobody_to_ask: [
+    "No other member who may see this has given that as their field.",
+    "Choose another field, or ask a member yourself.",
+  ],
+  recipient_unfit: [
+    "That member can't be given this: they are not active, or may not see what it is about.",
+    "Choose another member.",
+  ],
+  task_anothers: ["This is not yours to do. It is with the member named here.", "Ask them, or an administrator."],
+  task_resolved: ["This was done already.", "Open it to see who did it and when."],
+  task_unknown: ["There is no such thing to do that you can see.", "Go back to your list."],
+  to_do_not_muted: [
+    "Something to do can't be muted, since somebody is waiting for it.",
+    "Do it, pass it on, or put off its question or project.",
+  ],
+  until_malformed: ["That is not a day, or not a time.", "Choose a day from the calendar."],
+  until_passed: ["That day has begun already, or that time has passed.", "Choose a later day."],
   ...OUTSIDE_REFUSALS,
 } satisfies Readonly<Record<OfOps | OfTheDoor | OfOthers, RefusalPair>>;
 
@@ -2920,6 +2945,9 @@ export const OWNERS_REFUSALS = {
   },
   export: {
     part_unknown: ["This export has no part of that number.", "Go back to the export to see its parts."],
+  },
+  feed: {
+    case_unknown: ["There is no such question or project that you can see.", "Go back to your list."],
   },
   "file-safety": {
     hold_unknown: ["There is no such held file that you can see.", "Go back to the list of held files."],
@@ -3024,6 +3052,7 @@ export const OWNERS_REFUSALS = {
   content: OwnRefusals<typeof Content>;
   contradiction: OwnRefusals<typeof Contradiction>;
   export: OwnRefusals<typeof Export>;
+  feed: OwnRefusals<typeof Feed>;
   "file-safety": OwnRefusals<typeof FileSafety>;
   find: OwnRefusals<typeof Find>;
   following: OwnRefusals<typeof Following>;

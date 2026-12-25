@@ -22,6 +22,7 @@ import {
   type Remark,
   reactivateMember,
   removeParticipant,
+  requestsAnsweredReader,
   requestsWaitingReader,
   requestToJoin,
   rescueProject,
@@ -647,6 +648,36 @@ export const Cases = casesObject({
     await w.done("session:ann", answerRequest, { project, member: actor("cy"), answer: "decline", comment: null });
     await w.done("session:ann", setProjectSight, { project: other, sight: "hidden", reason: null });
     assert.deepEqual(await told("ann"), []);
+  },
+
+  // canon:q00jv7 — Requests and their answers are recorded and never edited
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "who answered requests to join is told of them, and when, also once an owner no more": async (state) => {
+    const { w, project } = await team(state, ["bea", "cy", "dee"], "discoverable");
+    const read = requestsAnsweredReader(w.root);
+    const told = async (by: string) => read(await w.admit(`session:${by}`));
+    const now = () => new Date(w.clock.now()).toISOString();
+    await w.joined(project, "ann", "dee");
+    await w.done("session:ann", agreeOwner, { project, member: actor("dee"), reason: remark("She knows it") });
+    const answers: object[] = [];
+    for (const [member, answer] of [
+      ["bea", "decline"],
+      ["cy", "grant"],
+    ] as const) {
+      const asked = now();
+      await w.done(`session:${member}`, requestToJoin, { project, comment: null });
+      w.clock.advance(1000);
+      await w.done("session:dee", answerRequest, { project, member: actor(member), answer, comment: null });
+      answers.unshift({ project, member, asked, answer, at: now() });
+    }
+    await w.done("session:bea", requestToJoin, { project, comment: null });
+    assert.deepEqual(await told("dee"), answers);
+    assert.deepEqual([await told("ann"), await told("bea")], [[], []], "nobody else is told");
+    for (const caller of OTHERS) assert.deepEqual(read(await w.admit(caller)), [], caller);
+    await w.done("session:dee", leaveAsOwner, { project });
+    assert.deepEqual(await told("dee"), answers);
+    await w.done("session:ann", setProjectSight, { project, sight: "hidden", reason: null });
+    assert.deepEqual(await told("dee"), [], "of a project they can't see any more");
   },
 
   // canon:d4my3b — What an act needs is published as the refusals its own checks find on the object as it stands

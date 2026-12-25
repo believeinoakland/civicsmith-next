@@ -59,11 +59,16 @@ import {
   everyProjectReader,
   hiddenReader,
   joinedReader,
+  ownerAdditionBallotsReader,
+  ownerlessProjectsReader,
+  ownerRemovalBallotsReader,
   ownMatterReader,
   positionReader,
   projectFence,
   projectReader,
   registerKeepAway,
+  requestsAnsweredReader,
+  requestsWaitingReader,
   startAuthority,
 } from "@civicsmith/kernel-authority";
 import {
@@ -76,6 +81,7 @@ import {
   firstEntry,
   liveToken,
   ownerKeyReader,
+  pendingKeysReader,
   registerQuestionCheck,
   registerSecurityItems,
   SECURITY_ITEMS,
@@ -98,6 +104,7 @@ import {
 import {
   ACCESS_ITEMS,
   activeMemberReader,
+  administratorBallotsReader,
   contributeReader,
   coverReader,
   custodyReader,
@@ -112,6 +119,7 @@ import {
   registerMemberSecrets,
   registerPauseReader,
   startMembers,
+  unconfirmedExpertiseReader,
 } from "@civicsmith/kernel-members";
 import { itemReader } from "@civicsmith/kernel-notice";
 import {
@@ -398,11 +406,22 @@ import {
   TIME_WORK_KIND,
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
+import { FEED_ITEMS, FEED_PACKAGE, startFeed } from "@civicsmith/ui-feed";
 
 import type { Installed, Release } from "../contract.ts";
+import { aboveReader, nameReader } from "./above.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
-import { isHypothesis, PACKAGES, PLANE_ACTOR, PLANE_PACKAGE, READINGS, RESTING, rebuildsOf } from "./own.ts";
+import {
+  isHypothesis,
+  PACKAGES,
+  PLANE_ACTOR,
+  PLANE_PACKAGE,
+  PLANE_PROJECTS,
+  READINGS,
+  RESTING,
+  rebuildsOf,
+} from "./own.ts";
 import { jurisdictionOf } from "./profiles.ts";
 import { Strangers } from "./strangers.ts";
 
@@ -1313,11 +1332,46 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
 
+  // ---- the feed, last, since it reads the items of every package above ----
+
+  const items = itemsOf(FEED_PACKAGE, Object.values(FEED_ITEMS));
+  const reads = { record: own, ops: opsOf(PLANE_PACKAGE), capturing };
+  const named = nameReader(reads);
+  kept(
+    startFeed({
+      ...holds(FEED_PACKAGE),
+      ...common,
+      record: recordOf(FEED_PACKAGE),
+      items,
+      reader: itemReader(bound.catalog),
+      provenance,
+      waiting: {
+        requests: requestsWaitingReader(projects),
+        administrators: administratorBallotsReader(members),
+        ownerAdditions: ownerAdditionBallotsReader(projects),
+        ownerRemovals: ownerRemovalBallotsReader(projects),
+        expertise: unconfirmedExpertiseReader(members),
+        ownerless: ownerlessProjectsReader(projects),
+        keys: pendingKeysReader(credentials.root),
+      },
+      answered: requestsAnsweredReader(projects),
+      named,
+      above: aboveReader({ ...reads, projects: recordOf(PLANE_PROJECTS), everyProject, whole: wholeNow, named }),
+      patience: (milliseconds) => {
+        let waited: ReturnType<typeof setTimeout>;
+        const over = new Promise((resolve) => {
+          waited = setTimeout(resolve, milliseconds);
+        });
+        return { over, stop: () => clearTimeout(waited) };
+      },
+      zone: () => profiles.zone() ?? "UTC",
+    }),
+  );
+
   works = () => !restorationUnderway(restoring) && common.custody().administrators.length > 0;
   return {
     ops,
     scheduler: bound.schedulerNow(),
-    items: itemReader(bound.catalog),
     exporting,
     restoring,
     publicRead,

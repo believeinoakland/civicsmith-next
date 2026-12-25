@@ -812,6 +812,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "CheckUnregistered",
       "ContainerUnregistered",
       "ParentUnregistered",
+      "TaskJudgeRegistered",
       "Unregistered",
     ],
     between_packages: [
@@ -1431,5 +1432,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "tool/team-copy": {
     programs_own_words: ["TeamCopyWordKey", "ToldRefusal", "Unreachable"],
+  },
+  "ui/feed": {
+    names: ["FeedConsumer"],
+    starting: ["RegistrationRefused"],
+    shape: ["CaseShown", "Named", "QuietShown"],
   },
 };

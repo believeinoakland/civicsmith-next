@@ -91,6 +91,7 @@ import {
   ownerAdditionBallotsReader as ownerAdditionBallotsReaderImpl,
   ownerlessProjectsReader as ownerlessProjectsReaderImpl,
   ownerRemovalBallotsReader as ownerRemovalBallotsReaderImpl,
+  requestsAnsweredReader as requestsAnsweredReaderImpl,
   requestsWaitingReader as requestsWaitingReaderImpl,
 } from "./src/participation.ts";
 import {
@@ -1046,6 +1047,26 @@ export type RequestsWaitingReader = (ctx: CallContext) => readonly RequestWaitin
 
 /** Takes authority's hold, and returns the reader of the open requests that wait for the caller's answer. */
 export const requestsWaitingReader: (root: AuthorityRoot) => RequestsWaitingReader = requestsWaitingReaderImpl;
+
+/** A request to join that a member answered: the project, who asked and when, what the member answered, and when. */
+export type RequestAnswered = {
+  readonly project: ProjectId;
+  readonly member: Actor;
+  readonly asked: Instant;
+  readonly answer: Grant | Decline;
+  readonly at: Instant;
+};
+
+/** Answers the requests to join that the caller answered themself, the newest answer first, whatever part they have in
+ *  the project since; one of a project they can't see any more is left out. Only a member's own signed-in session is
+ *  answered: any other caller is given an empty list. It is read from the record at every call, synchronously. */
+// canon:q00jv7 — Requests and their answers are recorded and never edited
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export type RequestsAnsweredReader = (ctx: CallContext) => readonly RequestAnswered[];
+
+/** Takes authority's hold, and returns the reader of the requests to join that the caller answered, for the package that
+ *  tells a member what they answered. */
+export const requestsAnsweredReader: (root: AuthorityRoot) => RequestsAnsweredReader = requestsAnsweredReaderImpl;
 
 // ---- projects: reads ----
 

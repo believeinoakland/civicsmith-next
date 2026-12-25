@@ -192,6 +192,7 @@ import { ties } from "./substrate-ties.ts";
 import { time, timeRole, timeSequenceBy, timeStageReadingState } from "./substrate-time.ts";
 import { traverse } from "./substrate-traverse.ts";
 import { caseChecker, caseCheckerUnmet } from "./tool-case-checker.ts";
+import { feed, feedAnswered, feedOrder } from "./ui-feed.ts";
 
 export const VOCABULARIES = {
   agent,
@@ -381,6 +382,9 @@ export const VOCABULARIES = {
   "time.sequence.by": timeSequenceBy,
   traverse,
   "case-checker": caseChecker,
+  feed,
+  "feed.order": feedOrder,
+  "feed.answered": feedAnswered,
   ...OUTSIDE_VOCABULARIES,
 } as const;
 

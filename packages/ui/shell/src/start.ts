@@ -12,6 +12,7 @@ import type {
   Interface,
   InterfaceParts,
   Liking,
+  OpenItems,
   Reading,
   RefusalCame,
   SignsIn,
@@ -70,6 +71,8 @@ const DAY = 24 * HOUR;
 // canon:cagrsg — Your team's page
 const AWAY = { own: 30 * MINUTE, shared: 15 * MINUTE } as const;
 const GONE = 12 * HOUR;
+/** What stands for the number of open items where it couldn't be had. */
+const UNCOUNTED: OpenItems = { count: 0, whole: false };
 /** How often it is looked at whether the member is away; and the least time between two notes that they are not. */
 const LOOKED = 10 * SECOND;
 /** How often what is kept fresh is asked again. */
@@ -429,7 +432,7 @@ class Running {
     if (test !== null) void this.#learn("test", test);
     if (this.#me === null) return;
     void this.#learn("zone", zone);
-    if (openItems !== null) void this.#learn("open", openItems);
+    if (openItems !== null) void this.#learn("open", openItems, UNCOUNTED);
     if (assistant !== null) void this.#learn("assistant", assistant.serves);
     const nowhere: Address = { subject: null, within: null, secret: null };
     if (assistant !== null)
@@ -448,12 +451,13 @@ class Running {
     }
   }
 
-  async #learn(name: string, ask: Ask<unknown>): Promise<void> {
+  /** Asks for something the frame shows. Where it can't be had, what was known stays, or `failing` stands in its place. */
+  async #learn(name: string, ask: Ask<unknown>, failing?: unknown): Promise<void> {
     const asked = held(ask);
     onlyReads(asked, this.#offers);
     const reading = readingOf(asked, await this.#program.ask(asked.request), this.#offers ?? new Map());
-    if (this.#ended || reading.is !== "read") return;
-    this.#known.set(name, reading.value);
+    if (this.#ended || (reading.is !== "read" && failing === undefined)) return;
+    this.#known.set(name, reading.is === "read" ? reading.value : failing);
     this.#redraw();
   }
 
@@ -1162,7 +1166,7 @@ class Running {
       title,
       band: view === null ? null : (screen?.band?.(view) ?? null),
       foot: view === null || !screen?.foot ? null : several(...parts(screen.foot(view))),
-      openItems: (this.#known.get("open") as number | undefined) ?? null,
+      openItems: (this.#known.get("open") as OpenItems | undefined) ?? null,
       test: this.#known.get("test") === true,
       placeAddress: (place) => {
         const leading = this.#map.leading(place);
