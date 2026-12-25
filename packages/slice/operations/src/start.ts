@@ -73,13 +73,13 @@ export function startOperations(
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
 function register(state: OperationsState): Detail | null {
-  const { capturing, fetching, items, looks, provenance, record, scheduler } = state.given;
+  const { fetching, gathering, items, looks, provenance, record, scheduler, withholding } = state.given;
   const each: readonly (readonly [string, () => Registered])[] = [
     // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
     ["intake-fetch", () => registerUnattendedGate(fetching, () => unattendedGate(state))],
     ["intake-fetch", () => registerMandateReader(fetching, "sweep", sweepMandate(state))],
-    ["intake-capture", () => registerNamedRequests(capturing, requestReaders(state))],
-    ["intake-capture", () => registerDocumentForgetter(capturing, PACKAGE_NAME, forgetterOf(state))],
+    ["intake-gathering", () => registerNamedRequests(gathering, requestReaders(state))],
+    ["intake-withholding", () => registerDocumentForgetter(withholding, PACKAGE_NAME, forgetterOf(state))],
     // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
     ["kernel-provenance", () => registerActReader(provenance, "sweep", sweepSeen(state))],
     ["slice-looks", () => registerAuthority(looks, "sweep", sweepSeen(state))],

@@ -147,6 +147,7 @@ const main = (service: Service): Stated => ({
     FETCH_APPETITE: optional(value("fetch_appetite")),
     BROWSER: optional(program("browser")),
     FILE_SCANNER: optional(program("file-scanner")),
+    ARCHIVE_WORKER: optional(program("archive-worker")),
     PDF_WORKER: optional(program("pdf-worker")),
     OCR_WORKER: optional(program("ocr-worker")),
     SHEET_WORKER: optional(program("sheet-worker")),
