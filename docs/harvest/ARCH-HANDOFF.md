@@ -12,9 +12,9 @@ As of 25 December 2026, 01:00 UTC, written by Arch #11 for Arch #12. One page, r
 
 ## To do first
 
-1. **Fold what Bob answered and nobody has folded:** items [558](rulings/558.md) (five answers) and [559](rulings/559.md) (a document removed from a published case), and mark their six questions applied. 559 needs care: see its last lines.
+1. **Done:** items [558](rulings/558.md) and [559](rulings/559.md) are folded, and their six questions are marked applied (pull request 502).
 2. Look for newer answers: `canon questions answered`, by the time of the answer, against the items. Some 20 older ones there were judged on 24 December to need nothing.
-3. Next free item: 560. This session gives the numbers out.
+3. Next free item: 569. This session gives the numbers out.
 
 ## With Bob
 

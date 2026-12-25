@@ -1424,6 +1424,15 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **557** [The code of the AI accounts is moved into its three pieces, on conditions, and not written anew](rulings/557.md). 25 December, a session, on Bob's word
 - **558** [Five answers in the viewer, each as recommended: which arrival a response came by, an archive's copy of the same day, what stays in the log of looks, and a response whose sender nobody recorded](rulings/558.md). 25 December, Bob
 - **559** [When a document must go from a published case, it is removed there with a note; the edition's conclusions aren't changed, and copies elsewhere aren't Civicsmith's to reclaim](rulings/559.md). 25 December, Bob
+- **560** [How names are put in order with accented letters among the plain ones](rulings/560.md). 25 December, a session, under Bob's delegation
+- **561** [How the published case is drawn for a stranger](rulings/561.md). 25 December, a session, under Bob's delegation
+- **562** [`intake/addresses` holds what a public address is, and `intake/fetch` passes it on](rulings/562.md). 25 December, a session, under Bob's delegation
+- **563** [What `kernel/passages` needs of the record is three items, and the record holds its writes to what its contract promises](rulings/563.md). 25 December, a session, under Bob's delegation
+- **564** [How People and Person read the record](rulings/564.md). 25 December, a session, under Bob's delegation
+- **565** [A page is sent the screens and words its address needs, and the rest later](rulings/565.md). 25 December, a session, under Bob's delegation
+- **566** [`substrate/time` answers what the whole team sees, and keeps what gave an event's day when it was put off](rulings/566.md). 25 December, a session, under Bob's delegation
+- **567** [The keyholder tells the gateway of a team's own AI by making and deleting, never by changing](rulings/567.md). 25 December, a session, under Bob's delegation
+- **568** [`kernel/passages` stands on two packages of the record's family, and has test support of its own](rulings/568.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
