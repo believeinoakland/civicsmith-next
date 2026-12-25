@@ -44,6 +44,8 @@ export interface RosterWords {
   readonly nameAll: RegExp;
   /** The opening of a line that may be a name printed surname first: the words before its comma, then those after. */
   readonly surnameFirstAt: RegExp;
+  /** What may follow a name-shaped surname to the end of a string: a comma and one given name, with its initials. */
+  readonly oneGivenAfter: RegExp;
   readonly contacts: ContactFinder;
   readonly street: RegExp;
   readonly phone: RegExp;
@@ -97,6 +99,7 @@ export function rosterWords(j: Jurisdiction): RosterWords {
     nameWhole: new RegExp(`^(?:${NAME_SRC})$`, "u"),
     nameAll: new RegExp(`(?<![\\p{L}\\p{N}])${NAME_SRC}(?![\\p{L}\\p{N}])`, "gu"),
     surnameFirstAt: new RegExp(`^(?:${SURNAME_FIRST_SRC})(?![\\p{L}\\p{N}])`, "u"),
+    oneGivenAfter: new RegExp(`^\\s*,\\s*(${GIVEN})(?:\\s+${L}\\.?)*${SUFFIX}?[\\s,;]*$`, "u"),
     contacts: contactFinder(j.view),
     street: new RegExp(STREET_SRC, "g"),
     phone: new RegExp(PHONE_SRC, "gi"),
@@ -241,6 +244,14 @@ export function surnameFirst(
   if (stop === 0) return null;
   const isWhole = stop < 0 && /^[\s,;]*$/.test(s.slice(m[0].length));
   return { end: m[0].length, whole: isWhole ? m[0] : null };
+}
+
+/** Whether a string opening with a name-shaped span may be a surname of several words and one given name, "Van Dyke,
+ *  Dick", as well as a name and a word about its bearer. A word in capitals, "Randy Mach, PE", is no given name here. */
+export function mayBeLongSurname(rw: RosterWords, s: string): boolean {
+  const surname = leadingName(rw, s);
+  const given = surname ? rw.oneGivenAfter.exec(s.slice(surname.length))?.[1] : undefined;
+  return !!given && /\p{Ll}/u.test(given) && !phraseWord(rw, given);
 }
 
 /** The name printed surname first that a comma or semicolon sets off from the staff titles ending a string, as it is

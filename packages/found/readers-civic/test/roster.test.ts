@@ -299,12 +299,17 @@ test("every line of a mixed roster is told in its place: divided, whole, or unre
     ["List of Officers", "Cedar, Cy Deputy Clerk", "Deputy Clerk: Elm, Di", "FLO FIR", "Gil"],
   );
   const d = directoryPersonRefs(
-    ["Birch, Bo, Harbour Master", "Cedar, Cy A."].map((line, i) => ({ key: `k${i}`, line })),
+    ["Birch, Bo, Harbour Master", "Cedar, Cy A.", "Van Dyke, Dick", "Bo Birch, PE"].map((line, i) => ({
+      key: `k${i}`,
+      line,
+    })),
     j,
   );
   assert.deepEqual(d, [
     { contactKey: "k0", name: "Birch, Bo", matchGrade: "C" },
     { contactKey: "k1", matchGrade: null, why: "may_be_surname_first" },
+    { contactKey: "k2", matchGrade: null, why: "may_be_surname_first" },
+    { contactKey: "k3", name: "Bo Birch", matchGrade: "C" },
   ]);
 });
 

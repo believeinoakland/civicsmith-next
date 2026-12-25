@@ -19,6 +19,7 @@ import type {
 import { compile, hasLanguage, hits, isObj, overLimit, vocabulary, wordsLacking } from "../shared.ts";
 import {
   besideTitles,
+  mayBeLongSurname,
   nameSpans,
   rosterWords,
   surnameFirst,
@@ -202,6 +203,10 @@ export function directoryPersonRefs(
       const printed = surnameFirstBeforeTitle(rw, part, ts);
       if (printed) return [printed];
       const rest = besideTitles(part, ts);
+      if (mayBeLongSurname(rw, rest)) {
+        maybe++;
+        return [];
+      }
       const opening = surnameFirst(rw, rest);
       if (opening) maybe++;
       return nameSpans(rw, rest.slice(opening?.end ?? 0)).map((x) => x.text);
