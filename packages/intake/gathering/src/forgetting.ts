@@ -3,7 +3,7 @@ import { addressServings, type Transport } from "@civicsmith/intake-capture";
 import { letFilesGo } from "@civicsmith/intake-captured-files";
 import { namesAddress, type PublicAddress } from "@civicsmith/intake-fetch";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { expunge, type Row, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
+import { expunge, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { forgetArchive } from "./archives.ts";
 import { pageCame } from "./filed.ts";
@@ -28,7 +28,7 @@ export const forgetGathered: typeof C.forgetGathered = (handle, open, document, 
     Object.assign(r, { document: null, arrival: null, visit: null });
     rest(state, tx, r);
   }
-  for (const table of [PART, PAGE] satisfies TableDeclaration[]) {
+  for (const table of [PART, PAGE]) {
     const left = expunge(tx, table, { document }, ground, by, hold);
     if (!left.ok && left.code !== "nothing_to_expunge")
       throw new TypeError(`gathering: the expunging of a page was refused (${left.code})`);
@@ -54,7 +54,9 @@ export const cutGathered: typeof C.cutGathered = (handle, open, ctx, { address: 
   );
   const isTheirs = (r: Request): boolean =>
     r.wasSigned || (r.by === "member" && (r.member === ctx.caller || r.firstMember === ctx.caller));
-  const found = requestsOf(runIn(tx, sql`SELECT * FROM ${REQUEST} WHERE instr(lower(address), ${host}) > 0 ORDER BY n`));
+  const found = requestsOf(
+    runIn(tx, sql`SELECT * FROM ${REQUEST} WHERE instr(lower(address), ${host}) > 0 ORDER BY n`),
+  );
   const pages = new Set<string>();
   for (const { address: at, request, ...one } of found) {
     if (!isIt(at) || !isTheirs({ ...one, address: at, request }) || whole.has(one.document ?? "")) continue;

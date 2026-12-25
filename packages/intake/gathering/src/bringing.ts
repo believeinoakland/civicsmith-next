@@ -14,7 +14,7 @@ import {
   reuseDecision,
   settleFetch,
 } from "@civicsmith/found-html-capture";
-import { CAPTURE_LIMITS, markDue, markUnprotected, type PartNotHeld } from "@civicsmith/intake-capture";
+import { arrivalsOf, CAPTURE_LIMITS, markDue, markUnprotected, type PartNotHeld } from "@civicsmith/intake-capture";
 import { type FileKept, keptFiles } from "@civicsmith/intake-captured-files";
 import {
   type BrowserDown,
@@ -279,7 +279,12 @@ class Round {
     });
     if (!keep.keep) return this.#lack(row, "too_large", true);
     const file = { ...fileOf(kept.value), mediaType };
-    return this.#hold(step, row, { file, served: servedAs(part), isReused: false, member: part.made.onBehalfOf });
+    return this.#hold(step, row, {
+      file,
+      served: servedAs(part, this.#call.signIn?.place ?? null),
+      isReused: false,
+      member: part.made.onBehalfOf,
+    });
   }
 
   /** Tells the plan what a part's row has settled already, so that nothing is asked for it. */
@@ -333,8 +338,7 @@ class Round {
     const { captureHold, signIns } = state.given;
     const found = this.#namedIn(step);
     const isWritten = this.#write((tx) => {
-      const { arrival } = requestOf(rowsIn(tx), this.#r.request) ?? this.#r;
-      const as: ServedWith = { ...served, arrival: arrival ?? "" };
+      const as: ServedWith = { ...served, arrival: this.#arrivalFor(served) };
       runIn(
         tx,
         sql`UPDATE ${PART} SET capture = ${file.capture}, bytes = ${file.bytes}, media_type = ${file.mediaType}, reused = ${isReused ? 1 : 0},
@@ -345,12 +349,21 @@ class Round {
       if (served.unprotected) markUnprotected(captureHold, tx, document);
       const { signIn } = this.#call;
       // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-      if (signIn !== null && member !== null)
-        keepDocumentPlace(signIns, tx, document, { member, place: signIn.place });
+      if (signIn !== null && member !== null) keepDocumentPlace(signIns, tx, document, { member, place: signIn.place });
       markDue(captureHold, tx, document);
       this.#settled(tx, row);
     });
     return isWritten ? null : MORE;
+  }
+  /** The arrival of the page that a part was served with: its request's own; but where that one was signed in and the
+   *  part was not, or the other way round, the page's last that came as the part did. */
+  #arrivalFor({ place }: ServedAs): string {
+    const all = arrivalsOf(this.#state.given.capturing, this.#document).filter(({ came }) => came === "fetched");
+    const alike = all.filter(({ signedIn }) => signedIn === (place !== null));
+    const own = (one: { readonly arrival: string }) => one.arrival === this.#r.arrival;
+    const found = alike.find(own) ?? alike.at(-1) ?? all.find(own);
+    if (found === undefined) throw new TypeError("gathering: a page whose parts are fetched was never fetched itself");
+    return found.arrival;
   }
   /** What goes with each part settled: its count is over, the plan is kept as it stands, and who waited is told. */
   #settled(tx: Transaction, row: Row): void {
@@ -373,7 +386,9 @@ class Round {
     if (!copy.ok) throw new TypeError("gathering: a plan can't be read back");
     must(resumeCapture(copy.plan, NO_REQUEST) as never, "a copy of a plan");
     const held = new Set(
-      this.#state.rows(sql`SELECT norm FROM ${PART} WHERE document = ${this.#document}`).map(({ norm }) => String(norm)),
+      this.#state
+        .rows(sql`SELECT norm FROM ${PART} WHERE document = ${this.#document}`)
+        .map(({ norm }) => String(norm)),
     );
     const records = namedBy(this.#state, copy.plan, this.#html, String(this.#page.capture)).filter(
       ({ addressNorm }) => !held.has(addressNorm) && !held.has(cutNorm(addressNorm)),
@@ -442,8 +457,9 @@ class Round {
   async #fetchAnew(): Promise<Answer | null> {
     const state = this.#state;
     const document = this.#document;
+    const isArchived = this.#r.served?.route === "archive";
     const got = await fetchAddress(state.given.fetching, this.#call.ctx, this.#order, {
-      routes: this.#r.served?.route === "archive" ? "any" : "publisher",
+      routes: isArchived ? "any" : "publisher",
       mostBytes: CAPTURE_LIMITS[LARGEST],
       answerWithinMs: BEGINS.long,
       unlessChanged: null,
@@ -453,6 +469,10 @@ class Round {
     if (got.ok) {
       if (got.value.answer !== "served") throw new TypeError("gathering: a source wasn't asked what changed");
       await got.value.body.stop();
+      // A page that an archive kept has that archive's parts: those its publisher serves today are another page's.
+      // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
+      if (isArchived !== (got.value.through.route === "archive"))
+        return this.#write((tx) => giveUp(state, tx, document, "fetch_failed")) ? NOTHING : MORE;
       this.#write((tx) => ended(tx, document, "visit"));
       return this.#keepLeave(got.value.visit);
     }
@@ -528,7 +548,7 @@ class Round {
     const found = this.#state
       .rows(
         sql`SELECT document, capture, bytes, media_type, served FROM ${PART} WHERE norm = ${normalizeAddress(step.url)} AND capture IS NOT NULL
-          AND reused = 0 AND json_extract(served, '$.signedIn') = 0 AND json_extract(served, '$.transport') IS NOT NULL
+          AND reused = 0 AND json_extract(served, '$.place') IS NULL AND json_extract(served, '$.transport') IS NOT NULL
           AND json_extract(served, '$.archivedAt') IS NULL ORDER BY json_extract(served, '$.servedAt') DESC LIMIT 100`,
       )
       .map((row) => ({ row, served: JSON.parse(String(row.served)) as ServedAs }));
@@ -598,9 +618,8 @@ function next(rows: Rows): { readonly document: string; readonly at: number } | 
         SELECT r.document AS document, min(r.since) AS since,
           (SELECT until FROM ${BEGUN} b WHERE b.document = r.document AND b.work = 'parts') AS claimed,
           (SELECT until FROM ${BEGUN} b WHERE b.document = r.document AND b.work = 'wait') AS waits
-        FROM ${REQUEST} r WHERE r.state = 'captured' AND r.place_site IS NULL AND r.address_cut = 0
-          AND EXISTS (SELECT 1 FROM ${PART} p WHERE p.document = r.document AND p.capture IS NULL AND p.why IS NULL)
-          AND EXISTS (SELECT 1 FROM ${PLAN} l WHERE l.document = r.document) GROUP BY r.document
+        FROM (SELECT DISTINCT document FROM ${PART} WHERE capture IS NULL AND why IS NULL) p JOIN ${REQUEST} r ON r.document = p.document
+        WHERE r.state = 'captured' AND r.place_site IS NULL AND r.address_cut = 0 AND EXISTS (SELECT 1 FROM ${PLAN} l WHERE l.document = r.document) GROUP BY r.document
       ) ORDER BY at, document LIMIT 1`,
   );
   return first === undefined ? null : { document: String(first.document), at: Date.parse(String(first.at)) };
@@ -630,10 +649,13 @@ async function bringPage(state: State, call: Call, document: string): Promise<vo
   const over: string[] = [];
   for (const r of bringing(state.rows, document)) {
     const judged = judgeOrder(state.given.fetching, ctx, orderOf(r, call));
-    const left: Left = judged.ok ? await bringParts(state, call, r) : { left: "order", code: judged.code, isUnasked: true };
+    const left: Left = judged.ok
+      ? await bringParts(state, call, r)
+      : { left: "order", code: judged.code, isUnasked: true };
     if (left.left === "waits") return void state.transact(ctx, (tx) => accept(waitUntil(tx, document, left)));
-    if (left.left !== "order") return;
-    if (left.code === "unattended_paused") wait = WAITS[0];
+    if (left.left === "nothing" || left.left === "more") return;
+    if (left.left === "login") over.push(r.request);
+    else if (left.code === "unattended_paused") wait = WAITS[0];
     else if (left.code !== "member_gone") over.push(r.request);
     else if (r.by === "act")
       state.transact(ctx, (tx) => {

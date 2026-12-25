@@ -261,7 +261,10 @@ async function rendered(
   if (file === null)
     return { came: { came: "nothing", said: nothing("application_shell", { reason: "render_empty" }) }, source };
   return {
-    came: { came: "ready", held: { ...page, held: "ready", shown: shownAs(value, page, file, loads, state.instant()) } },
+    came: {
+      came: "ready",
+      held: { ...page, held: "ready", shown: shownAs(value, page, file, loads, state.instant(), r.place) },
+    },
     source,
   };
 }
@@ -272,11 +275,12 @@ function shownAs(
   file: FileKept,
   loads: readonly Omit<LoadKept, "as">[],
   at: Instant,
+  place: Request["place"],
 ): Shown {
   const page = {
     ...partOf(served, source.observed.mediaType),
     address: normalizeAddress(baseOf(source)),
-    as: servedAs(source),
+    as: servedAs(source, place),
   };
   // What the browser loaded is told of by its address alone. An archive's page is built of that archive's copies, each
   // the nearest to the page's own instant, which is all that is known of when it took them.
@@ -288,7 +292,7 @@ function shownAs(
   return { servedFrom, hostAlone, otherOrigins, unprotected, made, file, kept: { ended, served: page, loads: loaded } };
 }
 /** How a file that a source, or an archive, served was served, as a page's part says it. */
-export function servedAs({ through, observed, made }: Source): ServedAs {
+export function servedAs({ through, observed, made }: Source, place: Request["place"]): ServedAs {
   const { sent, presented, redirects, servedFrom, status, headers, at } = observed;
   const isArchived = through.route === "archive";
   return {
@@ -296,7 +300,7 @@ export function servedAs({ through, observed, made }: Source): ServedAs {
     servedBy: isArchived ? through.archive : observed.servedBy,
     servedAt: at,
     archivedAt: isArchived ? through.archivedAt : null,
-    signedIn: made.signedInAs !== null,
+    place,
     unprotected: observed.unprotected,
     transport: { through, sent, presented, redirects, servedFrom, status, headers, at },
   };

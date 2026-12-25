@@ -232,7 +232,8 @@ export const archiveEntries: typeof C.archiveEntries = look("archive_entries", P
 });
 
 export const partsOf: typeof C.partsOf = look("parts_of", PARSE.partsOf, {
-  purpose: "Lists the parts of a captured page, such as its pictures, and says which are held and why the others are not.",
+  purpose:
+    "Lists the parts of a captured page, such as its pictures, and says which are held and why the others are not.",
   args: shapes.record("Which page.", {
     document: shapes.text("The page's document id."),
     after: AFTER,
