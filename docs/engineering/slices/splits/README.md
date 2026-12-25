@@ -24,13 +24,13 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is b
 |---|---|---|
 | [case-document](case-document.md) | 201 | `case-facts` 73, `case-document` 74, `case-judging` 61 |
 | [ai-accounts](ai-accounts.md) | 168 | `ai-catalog` 66, `ai-accounts` 74, `ai-use` 54 |
-| [record](record.md) | 150 | `record-declared` 52, `record` 90, `passages` 19 |
+| [record](record.md) | 150 | `record-declared` 62, `record` 86, `passages` 18 (written) |
 | [operations](operations.md) | 130 | `standing-acts` 54, `operations` 69, `sweeps` 35 |
 | [fetch](fetch.md) | 129 | `fetch` 89 (93), `member-sign-ins` 27, `attestations` 31 |
 | [import](import.md) | 127 | `import` 81, `import-arrivals` 48, `import-lens` 26 |
 | [publication](publication.md) | 126, with 401 (114 without) | `public-docket` 65 (72), `publication` 76 |
 | [contradiction](contradiction.md) | 118 | `contradiction` 78, `contradiction-acts` 54 |
-| [authority](authority.md) | 118 | `members` 65, `authority` 65 |
+| [authority](authority.md) | 118 | `members` 80, `authority` 75 (measured on the contracts) |
 | [content](content.md) | 113 | `content` 80, `renditions` 43 |
 | [case-drafts](case-drafts.md) | 113 | `case-drafts` 65, `review-copies` 62 |
 | [time](time.md) | 111 | `time` 66, `calendar` 54 |

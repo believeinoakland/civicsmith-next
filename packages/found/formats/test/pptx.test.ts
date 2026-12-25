@@ -20,6 +20,7 @@ import {
   shape,
   tree,
 } from "./support/pptx.ts";
+import { statedOf as unread } from "./support/unread.ts";
 import { enc, type Member, rels } from "./support/zip.ts";
 
 const sha = (s: string): string => createHash("sha256").update(s).digest("hex");
@@ -47,15 +48,6 @@ async function structureOf(deck: DeckSpec | Uint8Array): Promise<C.DocumentStruc
   assert.ok(structure.ok, JSON.stringify(structure));
   return structure;
 }
-const unread = (code: C.UnreadCode, more: Partial<C.Unread> = {}): C.Unread => ({
-  code,
-  textLost: true,
-  part: null,
-  at: null,
-  detail: null,
-  count: null,
-  ...more,
-});
 /** Each unit as its kind, its place's element or slide, and its text. */
 const brief = (piece: C.UnitsPiece): string[] =>
   piece.units.map((u) => {
@@ -259,11 +251,12 @@ test("a slot of the order whose slide cannot be found still counts, is stated, a
   ]);
   const main = "ppt/presentation.xml";
   assert.deepEqual(piece.unread, [
-    unread("part-malformed", { part: main, at: slide(2) }),
+    unread("part-malformed", { part: main, at: slide(2), apart: true }),
     unread("part-unreadable", { part: "ppt/slides/lost.xml", at: slide(3), detail: "part-absent" }),
-    unread("part-malformed", { part: main, at: slide(4) }),
-    unread("part-malformed", { textLost: false, part: main, at: slide(5) }),
-    unread("part-malformed", { part: main, at: slide(7) }),
+    unread("part-malformed", { part: main, at: slide(4), apart: true }),
+    // One listed twice was given the first time, so nothing is missing for it.
+    unread("part-malformed", { textLost: false, part: main, at: slide(5), misses: [] }),
+    unread("part-malformed", { part: main, at: slide(7), apart: true }),
   ]);
   // What the deck's whole order leaves out, the deck does not show.
   assert.deepEqual(
@@ -353,9 +346,9 @@ test("where the deck's order cannot be read, its slides are read with no number,
     assert.deepEqual(
       piece.unread.slice(0, -1),
       what === "an entry over the tag limit"
-        ? [unread("tag-over-limit", { textLost: false, part: main, count: 1 })]
+        ? [unread("tag-over-limit", { textLost: false, part: main, count: 1, misses: ["envelope"] })]
         : what === "a list never closed"
-          ? [unread("markup-unterminated", { textLost: false, part: main })]
+          ? [unread("markup-unterminated", { textLost: false, part: main, misses: ["envelope"] })]
           : [],
       what,
     );
@@ -492,10 +485,22 @@ test("comments are read in both forms PowerPoint writes, a reply after what it a
       },
     ],
   };
+  const broken = (deck.extra ?? []).map((one) => (one.name === "ppt/authors.xml" ? { ...one, data: "&#0;" } : one));
+  assert.deepEqual(
+    (await structureOf({ ...deck, extra: broken })).unread.map(({ part, textLost, misses }) => [
+      part,
+      textLost,
+      misses,
+    ]),
+    [["ppt/authors.xml", false, []]],
+  );
   const { envelope, unread: lacks } = await structureOf(deck);
   // The second author is in no list, so who that is cannot be told.
   assert.deepEqual(lacks, [
-    unread("part-malformed", { textLost: false, part: "ppt/comments/modernComment_1.xml", at: slide(2), count: 1 }),
+    unread("part-malformed", {
+      ...{ textLost: false, misses: [] },
+      ...{ part: "ppt/comments/modernComment_1.xml", at: slide(2), count: 1 },
+    }),
   ]);
   const place = (p: string, n: number, ref: string, at: number): unknown => ({
     kind: "envelope",
@@ -563,12 +568,12 @@ test("a slide, notes, comments or a master that cannot be read is stated at its 
   assert.deepEqual(brief(piece), ["body | slide 1 | fine", "body | slide 4 | read\nto here"]);
   const [b, c, d, n, m] = piece.unread;
   assert.equal(piece.unread.length, 5);
-  assert.deepEqual(b, unread("part-malformed", { part: "ppt/slides/b.xml", at: slide(2) }));
+  assert.deepEqual(b, unread("part-malformed", { part: "ppt/slides/b.xml", at: slide(2), apart: true }));
   assert.deepEqual([c?.code, c?.part, c?.at], ["part-unreadable", "ppt/slides/c.xml", slide(3)]);
   assert.notEqual(c?.detail, null);
   assert.deepEqual(d, unread("markup-unterminated", { part: "ppt/slides/d.xml", at: slide(4) }));
-  assert.deepEqual(n, unread("part-malformed", { part: "ppt/notesSlides/of-c.xml", at: slide(3) }));
-  assert.deepEqual(m, unread("part-malformed", { part: "ppt/slideMasters/m.xml" }));
+  assert.deepEqual(n, unread("part-malformed", { part: "ppt/notesSlides/of-c.xml", at: slide(3), apart: true }));
+  assert.deepEqual(m, unread("part-malformed", { part: "ppt/slideMasters/m.xml", apart: true }));
 
   const s = await structureOf(deck);
   assert.equal(s.facts.slides, 4);
@@ -1159,6 +1164,7 @@ test("a slide, notes, comments, authors, a master or a chart that is not there i
     ]),
   );
   assert.ok(lacks.every((u) => u.code === "part-unreadable" && u.detail === "part-absent"));
+  assert.deepEqual(lacks.find((u) => u.part === "ppt/commentAuthors.xml")?.misses, []);
   assert.deepEqual((await whole(deck)).unread, lacks);
 });
 

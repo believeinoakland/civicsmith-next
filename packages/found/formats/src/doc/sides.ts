@@ -1,7 +1,7 @@
 // What a Word file keeps beside its body, piece by piece: where each note, comment, header, footer and text box stands
 // in the text, what it is named by, and where in the body it hangs.
 
-import type { UnitKind } from "../../contract.ts";
+import type { ListKind, UnitKind } from "../../contract.ts";
 import { type Art, artOf } from "../ole/art.ts";
 import { codePageDecoder } from "../ole/text.ts";
 import type { Fib, Range, TableName } from "./fib.ts";
@@ -72,13 +72,21 @@ async function notesOf(
 }
 
 /** The first `count` ranges of a table of places within a story. Where one leaves it, where they end before it does, or
- * where there is no table for a story that has text, that is stated, and the rest of the story is one range, so that its words are read all the same. */
-function ranges(streams: Streams, fib: Fib, count: number, cp: (n: number) => number, story: Range): readonly Range[] {
+ * where there is no table for a story that has text, that is stated, and the rest of the story is one range, so that its words are read all the same.
+ * `misses` is the list that then lacks what the ranges are. */
+function ranges(
+  streams: Streams,
+  fib: Fib,
+  count: number,
+  cp: (n: number) => number,
+  story: Range,
+  misses: readonly ListKind[] = [],
+): readonly Range[] {
   const all: Range[] = [];
   let last = story.from;
   if (story.from === story.to) return all;
   const rest = (): readonly Range[] => {
-    streams.broken(fib.tables, false);
+    streams.broken(fib.tables, false, misses);
     return [...all, { from: last, to: story.to }];
   };
   if (count < 1) return rest();
@@ -99,7 +107,7 @@ async function commentsOf(streams: Streams, fib: Fib): Promise<readonly Side[]> 
   const owners = ownersOf(await streams.table(fib, "commentAuthors"), fib);
   const dates = await streams.table(fib, "commentDates");
   const decoder = codePageDecoder(old ? tablesPage : 1200);
-  return ranges(streams, fib, text.count - 1, text.cp, fib.stories.comments).map((range, n): Side => {
+  return ranges(streams, fib, text.count - 1, text.cp, fib.stories.comments, ["envelope"]).map((range, n): Side => {
     const mark = n < marks.count ? marks.record(n) : null;
     const bytes = mark === null ? new Uint8Array(0) : new Uint8Array(mark.buffer, mark.byteOffset, mark.byteLength);
     const [first, unit, most] = old ? [1, 1, 9] : [2, 2, 9];

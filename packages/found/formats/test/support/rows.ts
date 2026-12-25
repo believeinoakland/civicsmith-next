@@ -89,15 +89,7 @@ export const linesOf = (read: Whole): [number, string][] =>
 export const told = (read: Whole): [C.UnitKind, string, string][] =>
   read.units.map((u) => [u.kind, u.place.ref, u.text]);
 
-export const unreadOf = (code: C.UnreadCode, more: Partial<C.Unread> = {}): C.Unread => ({
-  code,
-  textLost: true,
-  part: null,
-  at: null,
-  detail: null,
-  count: null,
-  ...more,
-});
+export { statedOf as unreadOf } from "./unread.ts";
 export const cellAt = (sheet: string, cell: string) =>
   ({ kind: "sheet-cell", ref: `${sheet}!${cell}`, sheet, cell }) as const;
 export const rangeAt = (sheet: string, range: string) =>

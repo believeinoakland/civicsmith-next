@@ -20,6 +20,7 @@ import {
   declareRelation,
   entitiesByAlias,
   entityByIdentifier,
+  entityDirectory,
   labelsOf,
   markReferencesStale,
   namingDocuments,
@@ -42,7 +43,7 @@ import {
 import { addIdentifierRun, entityByIdentifierRun, withdrawIdentifierRun } from "./identifiers.ts";
 import { HUB_BOUND, neighboursOf } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
-import { concernsRun, namingDocumentsRun, subjectsNamedRun } from "./reads.ts";
+import { concernsRun, entityDirectoryRun, namingDocumentsRun, subjectsNamedRun } from "./reads.ts";
 import {
   addAliasRun,
   createEntityRun,
@@ -145,6 +146,7 @@ export function startEntities(
     provideOp(ops, concerns, (ctx, args) => concernsRun(state, ctx, args), null, null),
     provideOp(ops, namingDocuments, (ctx, args) => namingDocumentsRun(state, ctx, args), null, null),
     provideOp(ops, subjectsNamed, (ctx, args) => subjectsNamedRun(state, ctx, args), null, null),
+    provideOp(ops, entityDirectory, (ctx, args) => entityDirectoryRun(state, ctx, args), null, null),
     provideOp(
       ops,
       relationsOf,

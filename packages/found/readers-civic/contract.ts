@@ -680,8 +680,13 @@ export const directoryPersonRefs: (
  *  `systems` entries under this name. */
 export type RegisterKind = "courtlistener_docket" | "cpuc_proceeding" | "ecourt_roa";
 
-/** A register's page as captured: its address, its markup, the capture's time, whether a member made it in their own
- *  browser, and the locator of its offsets. */
+/** A register's page as captured: its address, its markup, the capture's time, whether it came by a member's own act
+ *  (`memberCapture`), and the locator of its offsets.
+ *
+ *  `memberCapture` is what the caller knows and answers for: that the page came by a member's own act, never
+ *  unattended: made in their own browser, fetched for them signed in with their account or the team's, or, where the
+ *  caller takes such a copy, given by them as a file. Of a document that arrived more than once, one such arrival is
+ *  enough. Absent is no. */
 export interface RegisterPage {
   readonly locator?: string | null;
   readonly text: string;
@@ -708,7 +713,7 @@ export type RegisterNoMatchCode =
   | "no_register_words"
   /** The jurisdiction names no language, or one with no shared list, and the system's reader reads its words. */
   | "no_language"
-  /** An account-gated register in a capture a member did not make in their own browser. */
+  /** An account-gated register in a capture that did not come by a member's own act (`RegisterPage.memberCapture`). */
   | "not_member_capture";
 
 /** Why a register's structure is matched only as likely: its address is no system the jurisdiction names under the
@@ -816,7 +821,7 @@ export type RegisterFailureCode =
   | "no_header"
   /** The page holds neither a proceeding card nor a register report. */
   | "no_card_or_report"
-  /** An account-gated register in a capture a member did not make in their own browser. */
+  /** An account-gated register in a capture that did not come by a member's own act (`RegisterPage.memberCapture`). */
   | "not_member_capture"
   /** The page holds no register table. */
   | "no_register_table"

@@ -148,16 +148,20 @@ async function readOrder(
   const scan = await scanSidePart(file, file.mainPart, reader, found, gathered);
   if (typeof scan !== "boolean") return scan;
   if (!scan)
-    return { ok: true, slots: null, unread: ofNoText(found).map((u) => ({ ...u, code: "slide-order-unread" })) };
+    return {
+      ok: true,
+      slots: null,
+      unread: ofNoText(found, ["envelope"]).map((u) => ({ ...u, code: "slide-order-unread" })),
+    };
   // A tag read as no markup may have been an entry, or what tells the list from a section's.
   const lost = words || found.some((u) => u.code === "tag-over-limit");
   const cut = found.some((u) => u.code === "markup-unterminated");
   if (!lost && (list.is === "read" || (list.is === "none" && !cut)))
-    return { ok: true, slots, unread: ofNoText(found) };
+    return { ok: true, slots, unread: ofNoText(found, ["envelope"]) };
   return {
     ok: true,
     slots: null,
-    unread: [...ofNoText(found), unread("slide-order-unread", false, { part: file.mainPart })],
+    unread: [...ofNoText(found, ["envelope"]), unread("slide-order-unread", false, { part: file.mainPart })],
   };
 }
 
@@ -238,8 +242,10 @@ export async function readDeck(file: OfficeFile): Promise<({ readonly ok: true }
     const at = slidePlace(number);
     stated.push(
       r === undefined || r.external || part !== null
-        ? // A slide the deck lists twice was given the first time.
-          unread("part-malformed", part === null, { part: file.mainPart, at })
+        ? // A slide the deck lists twice was given the first time, with all that it holds.
+          part === null
+          ? unread("part-malformed", true, { part: file.mainPart, at, apart: true })
+          : unread("part-malformed", false, { part: file.mainPart, at, misses: [] })
         : unread("part-unreadable", true, { part: resolveTarget(file.mainPart, r.target), at, detail: "part-absent" }),
     );
   });
@@ -315,7 +321,13 @@ export async function readDeck(file: OfficeFile): Promise<({ readonly ok: true }
       if (absent.has(part)) continue;
       absent.add(part);
       stated.push(
-        unread("part-unreadable", !isAuthors, { part, at: placeOf.get(from) ?? null, detail: "part-absent" }),
+        unread("part-unreadable", !isAuthors, {
+          part,
+          at: placeOf.get(from) ?? null,
+          detail: "part-absent",
+          // The comments are listed all the same, their authors alone being unknown.
+          ...(isAuthors ? { misses: [] } : {}),
+        }),
       );
     }
 

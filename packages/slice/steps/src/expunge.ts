@@ -1,6 +1,6 @@
 // Removing for good the words a step or a proposal may not hold, wherever they show, and leaving what was done, by whom
 // and when.
-import type { Instant } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
@@ -261,6 +261,7 @@ export function stepsExpungedUnderHold(steps: C.Steps, after: C.StepPosition | n
   const expunged = rows.map((row) => ({
     position: Number(row.position) as C.StepPosition,
     step: textOrNull<C.StepId>(row.step),
+    over: textOrNull<Id<string>>(row.bundle),
     ground: String(row.ground) as ExpungeGround["ground"],
     by: String(row.by_actor) as Actor,
     at: String(row.at) as Instant,

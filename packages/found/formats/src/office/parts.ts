@@ -457,8 +457,10 @@ export function linksFrom(file: OfficeFile, statedIn: string, from: number) {
 
 /** The relationships parts that could not be read, as links that may be missing. What one names besides links can't be
  * told, notes and charts among it, so text may be missing with them; but the package's own names no text beyond the main
- * part, which was found. */
+ * part, which was found, and what it names outside the file is listed as what a document reaches too. */
 export const linksUnread = (relationships: Relationships): Unread[] =>
-  relationships.unread.map((u) =>
-    unread("links-unread", sourceOfRels(u.part) !== "", { part: u.part, detail: u.code }),
+  relationships.unread.map(({ part, code: detail }) =>
+    sourceOfRels(part) === ""
+      ? unread("links-unread", false, { part, detail, misses: ["links", "active"] })
+      : unread("links-unread", true, { part, detail }),
   );
