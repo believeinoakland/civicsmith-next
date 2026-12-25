@@ -319,6 +319,9 @@
       "path": "../../substrate/obligations"
     },
     {
+      "path": "../../substrate/interest-checks"
+    },
+    {
       "path": "../../substrate/organisations"
     },
     {

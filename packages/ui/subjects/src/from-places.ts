@@ -54,13 +54,17 @@ function currency(basis: string, language: string): Phrase {
 }
 
 /** The mark that says how current a thing is, one for each place that gives it, by the place's name where there are
- *  several. */
+ *  several (`isNamed`): here, or in what stands beside it. */
 // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
-export const howCurrent = ({ readings, liking }: FromPlaces, bases: readonly PlaceBasis[]): View =>
+export const howCurrent = (
+  { readings, liking }: FromPlaces,
+  bases: readonly PlaceBasis[],
+  isNamed = bases.length > 1,
+): View =>
   together(
     ...bases.flatMap(({ profile, basis }, nth) => [
       nth === 0 ? null : dot,
-      bases.length === 1 ? null : together(placeNamed(atTimes(readings.places), profile), gapless),
+      isNamed ? together(placeNamed(atTimes(readings.places), profile), gapless) : null,
       tag("screen.subject.current", { means: currency(basis, liking.language) }),
     ]),
   );
@@ -76,6 +80,9 @@ export const saidBy = (view: FromPlaces, basis: PlaceBasis, says: View): View =>
 
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 export const placesDiffer = (): View => undetermined(said("screen.subject.places-differ"));
+/** What the places call a thing by one key, each name once, and that they differ on it. */
+export const calledApart = (labels: readonly string[]): View =>
+  together(called([...new Set(labels)].join(" / ")), called(", "), placesDiffer());
 
 /** That no place was chosen, which is not that the places give nothing; and where one is chosen. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"

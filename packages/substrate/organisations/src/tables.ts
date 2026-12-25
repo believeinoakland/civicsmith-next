@@ -162,6 +162,18 @@ export const TIE_NOTICED = table(
   ),
 );
 
+/** How many times a line was recorded, corrected, withdrawn or expunged, or a sector set, in one row: told to the
+ *  scheduled runs above as a mark. No declared tie moves it. It never leaves: a copy holding none begins again, and so do
+ *  the runs that read it. */
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export const LINES_MARK = table(
+  "lines_mark",
+  "never",
+  "mutable",
+  [],
+  created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), moves INTEGER NOT NULL)`]),
+);
+
 /** When each of the machine's periodic runs last finished a pass, whether one is due at once (a change since), the
  *  pass under way (its number, and the last unit it finished, `null` between passes). It never leaves: the row of the
  *  ties' matching is written as a member declares a tie and so tells of one, and a copy holding no row runs at once. */
@@ -256,100 +268,6 @@ export const SOURCE_LINK_REPLACED = table(
   ]),
 );
 
-/** Every interest check's version, never changed: its name, condition (as JSON), denominator, whether the machine
- *  ships it, who defined it and when. */
-// canon:k5rxdp — Interest check
-export const CHECK_VERSION = table(
-  "check_version",
-  "administrators_only",
-  "append-only",
-  ["check_id", "version"],
-  created(
-    (t) => [
-      sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, name TEXT NOT NULL, condition TEXT NOT NULL, denominator TEXT NOT NULL, shipped INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-    ],
-    (t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`],
-  ),
-);
-
-/** Every switch of a check for a project, in the order made; the latest for a project governs. */
-// canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
-export const CHECK_SWITCH = table(
-  "check_switch",
-  "administrators_only",
-  "mutable",
-  [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, check_id TEXT NOT NULL, project TEXT NOT NULL, switched_on INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_check ON ${t} (check_id, project, seq)`,
-  ]),
-);
-
-/** Every gate recorded for a check's version, in the order made; the latest governs, the earlier kept. */
-// canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
-export const CHECK_GATE = table(
-  "check_gate",
-  "administrators_only",
-  "mutable",
-  [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, check_id TEXT NOT NULL, version INTEGER NOT NULL, gold_set TEXT NOT NULL, rate REAL NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_version ON ${t} (check_id, version, seq)`,
-  ]),
-);
-
-/** What the checks noticed, held apart: one row per check version and derivation (keyed by both, so a run over
- *  unchanged inputs adds nothing; pages read in the key's order), the derivation with each input's owner and the
- *  documents the sector read rests on (as JSON), when it was first noticed and the pass that last raised it. A result
- *  no pass raises again is removed when that pass ends. */
-// canon:h98657 — A check's results go to their own table, never stored on the person
-export const CHECK_RESULT = table(
-  "check_result",
-  "administrators_only",
-  "mutable",
-  [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, result_key TEXT NOT NULL UNIQUE, check_id TEXT NOT NULL, version INTEGER NOT NULL, derivation TEXT NOT NULL, made_at TEXT NOT NULL, pass INTEGER NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_check ON ${t} (check_id, version)`,
-  ]),
-);
-
-/** Each person a check version's denominator counts, with the facts that put them in it (as JSON): `facts` as the last
- *  completed pass held them (`null` for one no completed pass counted) and `found` as the pass under way did (`null`
- *  for one it has not reached). A reader's count is of the people it may see so counted, so no number is held. A
- *  number held before that is let go, and the next pass counts. */
-// canon:m3nb22 — A count is a disclosure
-export const CHECK_COUNT = table(
-  "check_count",
-  "administrators_only",
-  "mutable",
-  [],
-  created(
-    (t) => [
-      sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, counted INTEGER, counting INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (check_id, version))`,
-    ],
-    (t) => [
-      sql`DROP TABLE ${t}`,
-      sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, person TEXT NOT NULL, facts TEXT, found TEXT, PRIMARY KEY (check_id, version, person))`,
-    ],
-  ),
-);
-
-/** Each read of an entity's facts that a check version's pass cut at the most it reads, as JSON (whose, and which
- *  facts), with the person whose unit of the pass made it: what led there is walked again in a reader's own sight.
- *  `held` says that the last completed pass found it so, and `found` that the one under way has, apart until it
- *  ends. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-export const CHECK_CUT = table(
-  "check_cut",
-  "administrators_only",
-  "mutable",
-  [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, cut TEXT NOT NULL, person TEXT NOT NULL, held INTEGER NOT NULL, found INTEGER NOT NULL, PRIMARY KEY (check_id, version, cut, person))`,
-  ]),
-);
-
 /** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
  *  aside: the request it answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work,
  *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why. */
@@ -374,17 +292,12 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   TIE_ATTESTATION,
   TIE_DISCLOSURE,
   TIE_NOTICED,
+  LINES_MARK,
   RUN,
   IDENTITY_CLAIM,
   PERSON_FACT,
   CONTACT,
   SOURCE_LINK,
   SOURCE_LINK_REPLACED,
-  CHECK_VERSION,
-  CHECK_SWITCH,
-  CHECK_GATE,
-  CHECK_RESULT,
-  CHECK_COUNT,
-  CHECK_CUT,
   PROPOSAL,
 ]);

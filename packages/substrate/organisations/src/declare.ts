@@ -60,8 +60,6 @@ export const PERSON_FACT_ID: IdKind<"PFA"> = must(
   declareIdKind("PFA", "opaque", null, false),
   "the person fact id kind",
 );
-// Every check is answered to every caller (`interestChecks`), so a counter tells nothing hidden.
-export const CHECK_ID: IdKind<"CHK"> = must(declareIdKind("CHK", "sequential", null, false), "the check id kind");
 
 /** The record types organisations answers to a search as. */
 export const LINE_TYPE = must(parseObjectTypeName("line"), "the line's record type");
@@ -73,7 +71,7 @@ export const ORGANISATIONS_PACKAGE: PackageDeclaration<MeaningScope> = Object.fr
   name: PACKAGE_NAME,
   scope: "meaning",
   tables: TABLES,
-  idKinds: Object.freeze([LINE_ID, IDENTITY_CLAIM_ID, PERSON_FACT_ID, CHECK_ID]),
+  idKinds: Object.freeze([LINE_ID, IDENTITY_CLAIM_ID, PERSON_FACT_ID]),
   dependsOn: Object.freeze([
     named("@civicsmith/kernel-grammar"),
     named("@civicsmith/kernel-store"),
@@ -241,8 +239,6 @@ export const EXPORT_CLASSES: typeof C.EXPORT_CLASSES = Object.freeze({
   tie_disclosure: "never",
   tie_noticed: "never",
   source_link: "never",
-  interest_check: "administrators_only",
-  check_result: "administrators_only",
 });
 
 /** Whether a value is one of a closed list. */
@@ -557,37 +553,6 @@ export const expunge: typeof C.expunge = authoredOp(
   ["interface"],
   true,
 );
-
-// ---- interest checks ----
-
-export const parseDefineCheck = parser<Args<typeof C.defineCheck>>({
-  check: "text?",
-  name: "text",
-  condition: "any",
-  denominator: "text",
-  reason: "text",
-});
-export const defineCheck: typeof C.defineCheck = authoredOp("define_check", parseDefineCheck);
-
-export const parseSwitchCheck = parser<Args<typeof C.switchCheck>>({ check: "text", project: "text", on: "boolean" });
-export const switchCheck: typeof C.switchCheck = authoredOp("switch_check", parseSwitchCheck, REVERSIBLE);
-
-export const parseCheckGate = parser<Args<typeof C.recordCheckGate>>({
-  check: "text",
-  version: "number",
-  goldSet: "text",
-  falseAlarmRate: "number",
-});
-export const recordCheckGate: typeof C.recordCheckGate = authoredOp("record_check_gate", parseCheckGate, OBSERVATION);
-
-export const interestChecks: typeof C.interestChecks = lookOp("interest_checks", parseNothing);
-
-export const parseCheckResults = parser<Args<typeof C.checkResults>>({
-  project: "text",
-  after: "text?",
-  limit: "number",
-});
-export const checkResults: typeof C.checkResults = lookOp("check_results", parseCheckResults);
 
 // ---- what the assistant proposes ----
 

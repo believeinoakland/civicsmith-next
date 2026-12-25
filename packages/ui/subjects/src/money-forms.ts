@@ -132,6 +132,9 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
     field({ name: at(name), label, takes: "line", ...(help !== undefined && { help }), ...(ownWords && { ownWords }) });
   const family = kind in KINDS ? KINDS[kind as MoneyKind] : null;
   const stages: readonly Stage[] = family === null ? [...STAGES.outlay, ...STAGES.receipt] : STAGES[family];
+  // An event is asked for only of money that was committed or moved, among those of whom it is of.
+  const isTied = phase === "actual" && stage !== "";
+  const eventIn = `event-${eventsOf(memory) ?? ""}`;
   const taken = (given: Given): Parameters<typeof act<never, never, never, never>>[1] | object => {
     const typed = (name: string): string => given.typed(at(name)).trim();
     const chosen = (name: string): string | null => given.chosen(at(name)) || null;
@@ -149,7 +152,7 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
     if (isDated && span === null) return { missing: "screen.subject.date-form" };
     if (memory.source.chosen === null) return { missing: "screen.subject.source-needed" };
     const what = typed("buys");
-    const event = chosen("event");
+    const event = isTied ? chosen(eventIn) : null;
     const { payer, payee, body, concern } = memory.whom;
     return {
       figure: typed("figure"),
@@ -225,7 +228,7 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
     whomIn(view, "payee", "screen.money.payee", "screen.money.party-help"),
     line("payee", "screen.money.payee-written", "screen.money.written-help", true),
     line("payee-account", "screen.money.payee-account"),
-    phase === "actual" && stage !== "" ? itsEvent(view, at("event"), hasMoved(stage)) : null,
+    isTied ? itsEvent(view, at(eventIn), hasMoved(stage)) : null,
     line("buys", "screen.money.buys", "screen.money.buys-help", true),
     line("quantity", "screen.money.quantity"),
     whomIn(view, "concern", "screen.money.concerns", "screen.money.concerns-help"),

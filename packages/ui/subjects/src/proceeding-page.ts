@@ -19,13 +19,18 @@ import { type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
 import type { PlacesRead } from "./from-places.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
 import type { KindsRead } from "./proceeding-kinds.ts";
+import { NONE_QUOTED, type Quoting, type StatusesRead } from "./response-statuses.ts";
 import type { EventsRead } from "./timeline-page.ts";
 
 /** The forms of the page. One stands open at a time. */
-export type FormName = "" | "party" | "register" | "copy" | "link" | "correct";
-export type WhomKey = "forum" | "party";
+export type FormName = "" | "party" | "register" | "copy" | "order" | "link" | "correct";
+/** `maker` made the report that recommends a duty; `actingFor` and `enforcer` are asked where whoever owes one may be
+ *  outside government. */
+export type WhomKey = "forum" | "party" | "obligor" | "maker" | "actingFor" | "enforcer";
+export type DutyFrom = "court" | "recommendation";
 export type Law = Pick<Norm, "id" | "citation">;
-export type Memory = {
+/** What an office reported of a duty stands among it, as `Quoting` has it. */
+export type Memory = Quoting & {
   readonly form: FormName;
   /** How many times a form was sent, so that its fields begin blank for the next. */
   readonly made: number;
@@ -33,6 +38,8 @@ export type Memory = {
   readonly whom: Readonly<Record<WhomKey, Looking<Whom>>>;
   /** The kind of proceeding chosen, by its key. */
   readonly kind: string | null;
+  /** Whether a duty comes of a decision held here, or of a report that recommends it. */
+  readonly from: DutyFrom | "";
   /** The law or rule a decision is linked to: what it was looked for by, and the one chosen. */
   readonly law: Looking<Law>;
   /** The pages turned to: of the list, and of a proceeding's registers and its decisions. */
@@ -65,10 +72,15 @@ export type Reads = {
   readonly entity?: Entity;
   readonly read?: Named<ProceedingRead>;
   readonly line?: Timeline;
+  /** The time zone of the team's place, asked for once a duty is to be held by a day. */
+  readonly zone?: string | null;
   readonly follows?: { readonly items: readonly Follow[]; readonly next: string | null };
   readonly judged?: Bundle<Page<Judged>, Readonly<Record<string, JudgedAsked>>>;
   readonly orders?: Bundle<{ readonly obligations: readonly Arising[] }, Readonly<Record<string, OrdersAsked>>>;
   readonly source?: SearchAnswer;
+  /** The statuses the team's places list, asked for once a duty is to be held. */
+  readonly statuses?: StatusesRead;
+  readonly reported?: SearchAnswer;
   readonly laws?: Page<Law>;
   readonly law?: NormRead;
 } & PlacesRead & { readonly [K in WhomKey as `whom-${K}`]?: Page<Entity> } & {
@@ -81,8 +93,17 @@ export const BEGUN: Memory = {
   form: "",
   made: 0,
   source: NOWHERE,
-  whom: { forum: NOWHERE, party: NOWHERE },
+  whom: {
+    forum: NOWHERE,
+    party: NOWHERE,
+    obligor: NOWHERE,
+    maker: NOWHERE,
+    actingFor: NOWHERE,
+    enforcer: NOWHERE,
+  },
   kind: null,
+  from: "",
+  ...NONE_QUOTED,
   law: NOWHERE,
   turned: [],
   turnedFollows: [],
