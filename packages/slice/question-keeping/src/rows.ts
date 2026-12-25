@@ -47,6 +47,8 @@ function planVersions(state: State, statements: Statement[], question: Standing)
   };
 }
 
+/** The number that stands for a version expunged since it was cited. No version has it: they are counted from one. */
+const GONE = 0;
 type Place = "live" | "withdrawn" | "cleared" | "version";
 /** Where a leg stands. A place holds one leg of each key, but the past ones, which their instant tells apart. */
 const placeKey = (place: Place, v: number | null, leg: string, at: string | null) => `${place}/${v}/${leg}/${at}`;
@@ -80,13 +82,13 @@ function planLegs(state: State, statements: Statement[], question: Standing, was
     const { target, stood } = leg;
     const cited = stood?.cited ?? null;
     const old = numbers.get(placeKey(place, v, leg.leg, at)) ?? null;
-    // A version the thing's question expunged since has its number in the row still, and no name to find it by.
-    const [before] =
-      cited?.versionExpunged && old !== null ? state.rows(sql`SELECT cited_v FROM ${LEG} WHERE n = ${old}`) : [];
+    // One expunged since has no name to find its number by, and none is ever wanted of it again.
     const citedAt =
       cited?.version != null && target.kind === "inquiry"
         ? versionNumber(state, target.inquiry, cited.version)
-        : ((before?.cited_v as number | null | undefined) ?? null);
+        : cited?.versionExpunged
+          ? GONE
+          : null;
     if (old === null) last += 1;
     const n = old ?? last;
     statements.push(

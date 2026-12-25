@@ -16,11 +16,12 @@ import {
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, textJudged } from "./declare.ts";
 import { filesOf, land, line, tell } from "./effects.ts";
+import { tellOwed } from "./flag.ts";
 import { never } from "./judge.ts";
 import { surfacedAs } from "./open.ts";
 import { planned, type Standing } from "./rows.ts";
-import { heldOf, runIn, type State, shaped, versionNumber, viewOf, Writing } from "./state.ts";
-import { STATES } from "./states.ts";
+import { heldOf, isEarlier, runIn, type State, shaped, versionNumber, viewOf, Writing } from "./state.ts";
+import { EXPUNGING, STATES, toldBy } from "./states.ts";
 import { ACT, ACT_WORDS, LEG, LEG_NAMES, SURFACED, VERSION, WAIT } from "./tables.ts";
 import { targetSeen } from "./targets.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -199,6 +200,7 @@ export const expungeHeld: typeof C.expungeHeld = (writing, tx, ctx, before, aske
   if (view === null) return refuse("question_moved");
   const was = shaped(state, ctx, view);
   if (was.seen !== before.seen) return refuse("question_moved");
+  if (isEarlier(state, ctx, view)) return refuse("question_earlier");
   const { id } = was;
   never(over !== null && places.length > 0, "the removal of a project's suggestion names nothing else");
 
@@ -223,6 +225,7 @@ export const expungeHeld: typeof C.expungeHeld = (writing, tx, ctx, before, aske
     return accept(shaped(state, ctx, view));
   }
 
+  tellOwed(state, tx, id);
   const document = heldOf(state, ctx, view);
   const standing = without({ ...was, origin: document.origin, reopened: document.reopened }, places);
   if (standing.words !== was.words) must(textJudged(standing.words, "question"), "the words to stand there");
@@ -254,11 +257,16 @@ export const expungeHeld: typeof C.expungeHeld = (writing, tx, ctx, before, aske
   );
   emptyHistory(state, tx, ctx, id, asked);
 
-  for (const v of gone) tell(tx, id, "version_expunged", v, now);
   const at = new Set(places.map((place) => place.at));
-  if (at.has("words")) tell(tx, id, "words", null, now);
-  if (at.has("note") || at.has("ground")) tell(tx, id, "basis", null, now);
-  if (at.has("wait")) tell(tx, id, "waits", null, now);
+  const took = {
+    version_expunged: at.has("version"),
+    words: at.has("words"),
+    basis: at.has("note") || at.has("ground"),
+    waits: at.has("wait"),
+  };
+  for (const what of toldBy(EXPUNGING, took))
+    if (what !== "version_expunged") tell(tx, id, what, null, now);
+    else for (const v of gone) tell(tx, id, what, v, now);
   line(state, tx, id, "expunged", { reason }, { ...by, v: gone.length === 1 ? (gone[0] ?? null) : null });
   return accept(shaped(state, ctx, viewOf(state, ctx, id) ?? view));
 };

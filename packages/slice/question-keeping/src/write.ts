@@ -5,15 +5,36 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { releaseRestriction } from "@civicsmith/kernel-record";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { INQUIRY, SUBJECTS_MAX, textJudged } from "./declare.ts";
+import { SUBJECTS_MAX, textJudged } from "./declare.ts";
 import { type EdgeOwed, edgesOf } from "./document.ts";
 import { doneBy, filesOf, flagOthers, land, line, restingOn, tell, tooLong } from "./effects.ts";
-import { basisSound, limitedBeneath, never, same, shown, unacknowledged, versionSound } from "./judge.ts";
+import { tellOwed } from "./flag.ts";
+import {
+  basisSound,
+  conclusionSound,
+  limitedBeneath,
+  never,
+  same,
+  shown,
+  unacknowledged,
+  versionSound,
+} from "./judge.ts";
 import { planned, type Standing } from "./rows.ts";
 import { mayOpen } from "./start.ts";
-import { askerOf, editionsHaving, heldOf, runIn, type State, shaped, versionNumber, viewOf, Writing } from "./state.ts";
-import { ACTS, refusedAs, STATES, versionGoes, versionRole } from "./states.ts";
-import { QUESTION, SURFACED } from "./tables.ts";
+import {
+  askerOf,
+  editionsHaving,
+  heldOf,
+  isEarlier,
+  runIn,
+  type State,
+  shaped,
+  versionNumber,
+  viewOf,
+  Writing,
+} from "./state.ts";
+import { ACTS, refusedAs, STATES, toldBy, versionGoes, versionRole } from "./states.ts";
+import { LEG, QUESTION, SURFACED } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
 
 type Told = C.QuestionChanged["what"];
@@ -83,7 +104,8 @@ function versionsAfter(
   return { versions, changed };
 }
 
-/** The waits after an act. None is taken away, and one that ended is as it was. */
+/** The waits after an act. None is taken away, and one that ended is as it was. Of one that stands, the day, the look and
+ *  the end alone change; who set it follows from the act that did. */
 // canon:fa7ast — Dated waits on an inquiry, each saying what, from whom and by when
 function waitsAfter(
   was: C.HeldQuestion["waits"],
@@ -101,11 +123,42 @@ function waitsAfter(
       never(!same(before, next), "a wait that ended is changed");
       return before;
     }
+    never(
+      before !== undefined && !same([before.what, before.from, before.setIn], [next.what, next.from, next.setIn]),
+      "a wait is written otherwise than it was set",
+    );
     const looked =
       next.looked === null || same(next.looked, before?.looked ?? null) ? next.looked : { ...next.looked, by, at };
     const ended = ends || next.ended !== null ? at : null;
     return before === undefined ? { ...next, setBy: by, looked, ended } : { ...before, by: next.by, looked, ended };
   });
+}
+
+/** What a division leaves: at least two questions made as its parts, each resting on the legs it is said to take and on one
+ *  at least, and no leg of the divided question that none of them takes. */
+// canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
+function divisionSound(state: State, was: C.HeldQuestion, into: C.HeldQuestion["dividedInto"]): void {
+  const made = new Set(
+    state.rows(sql`SELECT question FROM ${QUESTION} WHERE parent = ${was.id}`).map((one) => String(one.question)),
+  );
+  const parts = into.map(({ question }) => question);
+  never(
+    parts.length < 2 || new Set(parts).size !== parts.length || !parts.every((part) => made.has(part)),
+    "a question is divided into less than two made as its parts",
+  );
+  for (const { question, legs } of into) {
+    const rests = state.rows(sql`SELECT leg FROM ${LEG} WHERE question = ${question} AND place = 'live'`);
+    never(legs.length === 0, "a part of a division takes no leg");
+    never(
+      !same([...legs].sort(), rests.map(({ leg }) => String(leg)).sort()),
+      "a part rests on other legs than it takes",
+    );
+  }
+  const placed = new Set(into.flatMap(({ legs }) => legs));
+  never(
+    !same([...placed].sort(), was.live.legs.map(({ leg }) => leg).sort()),
+    "a division places every leg, and no other",
+  );
 }
 
 /** Names the parent on each part of a division, once the division has flagged what rests on the parent: a part made
@@ -137,11 +190,11 @@ export const writeHeld: typeof C.writeHeld = (writing, tx, ctx, before, next, ac
 
   const view = viewOf(state, ctx, before.id);
   if (view === null) return refuse("question_moved");
-  never(view.type !== INQUIRY, "a document of an earlier type is only read");
   const was = shaped(state, ctx, view);
   // What the stamp leaves out is compared where the act writes it: two members may set a wait at once.
   if (was.seen !== before.seen || !fields.every((field) => same(was[field], before[field])))
     return refuse("question_moved");
+  if (isEarlier(state, ctx, view)) return refuse("question_earlier");
   const { id } = was;
   const now = state.instant();
   const by = ctx.caller;
@@ -160,7 +213,7 @@ export const writeHeld: typeof C.writeHeld = (writing, tx, ctx, before, next, ac
     const parted =
       (next.live !== undefined && regroups(was.live, next.live)) ||
       written.some((version) => regroups(cameFrom(version) ?? was.live, version));
-    if (parted) return refuse("in_published_case");
+    if (parted || (next.words !== undefined && next.words !== was.words)) return refuse("in_published_case");
   }
 
   const asks = row.asks && was.askedBy === null;
@@ -228,6 +281,7 @@ export const writeHeld: typeof C.writeHeld = (writing, tx, ctx, before, next, ac
     never(was.conclusion === null || !same(stays, is), "a conclusion is written otherwise than it was made");
     conclusion = was.conclusion === null ? null : { ...was.conclusion, applied };
   }
+  if (next.conclusion != null) conclusionSound(next.conclusion);
   const stoodOn = was.conclusion?.version;
   if (did === "version_moved" && stoodOn !== undefined && changed.includes(stoodOn))
     return refuse("version_concluded_on", { facts: [{ name: "version", value: stoodOn }] });
@@ -262,17 +316,10 @@ export const writeHeld: typeof C.writeHeld = (writing, tx, ctx, before, next, ac
     about.length > SUBJECTS_MAX || new Set(about.map(({ subject }) => subjectKey(subject))).size !== about.length,
     "a question has too many subjects, or one twice",
   );
-  if (next.live !== undefined) basisSound(live, { live, withdrawn }, limited);
+  // A mark put on a leg withdrawn is owed by the live ones on the same thing.
+  if (next.live !== undefined || next.withdrawn !== undefined) basisSound(live, { live, withdrawn }, limited);
   for (const version of versions.slice(was.versions.length)) basisSound(version, { live, withdrawn }, limited);
-  const parts = did === "divided" ? (next.dividedInto ?? []).map(({ question }) => question) : [];
-  if (did === "divided") {
-    const made = state.rows(sql`SELECT question FROM ${QUESTION} WHERE parent = ${id}`).map((one) => one.question);
-    // canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
-    never(
-      parts.length < 2 || new Set(parts).size !== parts.length || !parts.every((part) => made.includes(part)),
-      "a question is divided into less than two made as its parts",
-    );
-  }
+  if (did === "divided") divisionSound(state, was, next.dividedInto ?? []);
 
   // ---- written ----
   const document = heldOf(state, ctx, view);
@@ -300,6 +347,7 @@ export const writeHeld: typeof C.writeHeld = (writing, tx, ctx, before, next, ac
   const plan = planned(state, standing, document);
   const files = filesOf(state, view, standing, plan, { did, ctx, now });
   if (tooLong(files)) return refuse("question_over");
+  tellOwed(state, tx, id);
   for (const statement of plan.statements) runIn(tx, statement);
   if (asks)
     runIn(
@@ -323,9 +371,7 @@ export const writeHeld: typeof C.writeHeld = (writing, tx, ctx, before, next, ac
     flagged: false,
     version_expunged: false,
   };
-  const told = (Object.keys(differs) as Told[]).filter(
-    (what) => row.tells[what] === "always" || (row.tells[what] === "if_changed" && differs[what]),
-  );
+  const told = toldBy(row, differs);
   const ownConclusion = conclusion !== null;
   if (
     row.flags.some(
@@ -333,7 +379,13 @@ export const writeHeld: typeof C.writeHeld = (writing, tx, ctx, before, next, ac
     )
   )
     flagOthers(state, tx, ctx, id, { retired, at: now });
-  joinParts(state, tx, ctx, parts, now);
+  joinParts(
+    state,
+    tx,
+    ctx,
+    (next.dividedInto ?? []).map(({ question }) => question),
+    now,
+  );
   for (const what of told)
     if (what !== "version") tell(tx, id, what, null, now);
     else for (const name of changed) tell(tx, id, what, versionNumber(state, id, name), now);

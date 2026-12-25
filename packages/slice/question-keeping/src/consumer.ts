@@ -2,27 +2,20 @@
 // feed by a position of its own and does a piece in the commit that marks it done, so it may be stopped at any instant.
 import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import {
-  type CascadePosition,
-  type CascadeSetOff,
-  cascadesSetOff,
-  purgedBundle,
-  replayCascade,
-} from "@civicsmith/kernel-record";
+import { type CascadeSetOff, purgedBundle, replayCascade } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
-import { CASE_KIND, type Move, movesAfter, publishedEdition } from "@civicsmith/slice-publication";
+import { caseFileOf, type Move, movesAfter, publishedEdition } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { INQUIRY_ID, ITSELF, PRODUCED_BY } from "./declare.ts";
 import { tell } from "./effects.ts";
-import { eventsOn, setOffMove } from "./flag.ts";
+import { CASCADES, cascadesOf, type Feed, isOwn, placeOf, setOffMove, tellSetOff } from "./flag.ts";
 import { keep, runIn, type State } from "./state.ts";
-import { ACT, CHANGE, LEG, LEG_NAMES } from "./tables.ts";
+import { ACT, LEG, LEG_NAMES } from "./tables.ts";
 import { namedBy } from "./targets.ts";
 import { accept, must } from "./values.ts";
 
-/** How many cascades, moves and rows one firing takes. */
-const CASCADES = 50;
+/** How many moves and rows one firing takes, beside the cascades of one page of each feed. */
 const MOVES = 50;
 const ROWS = 1000;
 const DAY = 86_400_000;
@@ -36,30 +29,14 @@ const inOwn = (state: State, work: (tx: Transaction) => void): void => {
     "a piece of the consumer's work",
   );
 };
-const tellFlagged = (
-  state: State,
-  tx: Transaction,
-  bundles: readonly Id<string>[],
-  setOff: string | null = null,
-): void => {
+const tellFlagged = (state: State, tx: Transaction, bundles: readonly Id<string>[]): void => {
   for (const bundle of bundles) {
     const question = parseId(INQUIRY_ID, bundle);
-    if (question.ok) tell(tx, question.value, "flagged", null, state.instant(), setOff);
+    if (question.ok) tell(tx, question.value, "flagged", null, state.instant());
   }
 };
 
 // ---- cascades ----
-
-type Feed = "corpus" | "meaning";
-const placeOf = (feed: Feed) => `cascades of ${feed}`;
-const cascadesOf = (state: State, ctx: CallContext, feed: Feed): readonly CascadeSetOff[] => {
-  const kept = state.kept(placeOf(feed));
-  const after = kept === null ? null : (Number(kept) as CascadePosition);
-  return must(cascadesSetOff(state.given.record, ctx, feed, after, CASCADES), "the feed of cascades").cascades;
-};
-/** Whether this package set a cascade off itself, and told then of what it flagged. */
-const isOwn = ({ event: { cause, source } }: CascadeSetOff): boolean =>
-  (cause === "source_status" && parseId(INQUIRY_ID, source).ok) || parseId(CASE_KIND, source).ok;
 
 /** Flags what a cascade of the corpus reaches here. The record passes over what it flagged for that one before. */
 // canon:cqpe2q — A cascade flags every direct dependent
@@ -71,26 +48,14 @@ function replay(state: State, tx: Transaction, ctx: CallContext, one: CascadeSet
   tellFlagged(state, tx, must(replayed, "a cascade replayed").flagged);
 }
 /** Tells of the questions that another package's cascade flagged in this scope, which it does without saying so to
- *  anybody but the record. One whose flag was settled since is told of no more, nor one that was told of for it before,
- *  as the feed says in a copy put back too. */
-function tellOf(state: State, tx: Transaction, ctx: CallContext, one: CascadeSetOff): void {
-  if (isOwn(one)) return;
-  const { cause, source } = one.event;
-  const setOff = JSON.stringify([one.at, cause, source]);
-  const naming = state
-    .rows(sql`SELECT DISTINCT question FROM ${LEG_NAMES} WHERE name = ${source}`)
-    .map(({ question }) => String(question) as C.QuestionId);
-  tellFlagged(
+ *  anybody but the record. */
+function tellOf(state: State, tx: Transaction, _ctx: CallContext, one: CascadeSetOff): void {
+  const naming = state.rows(sql`SELECT DISTINCT question FROM ${LEG_NAMES} WHERE name = ${one.event.source}`);
+  tellSetOff(
     state,
     tx,
-    naming.filter(
-      (question) =>
-        state.rows(sql`SELECT 1 FROM ${CHANGE} WHERE question = ${question} AND set_off = ${setOff}`).length === 0 &&
-        eventsOn(state, ctx, question).some(
-          (event) => event.cause === cause && event.source === source && event.at === one.at,
-        ),
-    ),
-    setOff,
+    one,
+    naming.map(({ question }) => String(question) as C.QuestionId),
   );
 }
 const FEEDS = { corpus: replay, meaning: tellOf } as const;
@@ -112,8 +77,6 @@ function cascades(state: State, ctx: CallContext, feed: Feed): boolean {
 // ---- published editions ----
 
 const MOVED = "published moves";
-/** The file of a case file that is the edition's whole text, by the name the open format of a case file gives it. */
-const SIGNED_TEXT = "case.md";
 type Position = Parameters<typeof movesAfter>[1];
 const movesOwed = (state: State, limit: number): readonly Move[] =>
   movesAfter(state.given.publication, state.kept(MOVED) as Position, limit).items;
@@ -135,12 +98,14 @@ function editionMoved(state: State, move: Move): Omit<Parameters<typeof setOffMo
   if (!shown.ok || shown.value.document.shown !== "withheld") return null;
   // It is withheld whole, and this order did it by naming the edition or the file of its text.
   const { withheld } = shown.value.standing;
+  const file = caseFileOf(publication, at);
+  const texts = file.ok ? file.value.manifest.files.filter(({ sha256 }) => sha256 === shown.value.sha256) : [];
   const whole = withheld.some(
     ({ by, at: field, part }) =>
       field === null &&
       by.case === move.by.case &&
       by.entry === move.by.entry &&
-      (part.part === "edition" || (part.part === "file" && part.path === SIGNED_TEXT)),
+      (part.part === "edition" || (part.part === "file" && texts.some(({ path }) => path === part.path))),
   );
   return whole ? { at, became: "withheld" } : null;
 }

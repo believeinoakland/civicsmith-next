@@ -33,7 +33,7 @@ import { compositionDigest, type Leg } from "@civicsmith/slice-basis";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { INQUIRY_ID, INQUIRY_TYPES, stateAs } from "./declare.ts";
+import { INQUIRY, INQUIRY_ID, INQUIRY_TYPES, stateAs } from "./declare.ts";
 import { basisOf, HELD_PATH, type Held, type Marks, readHeld } from "./document.ts";
 import { STATES } from "./states.ts";
 import {
@@ -373,6 +373,16 @@ export function heldOf(state: State, ctx: CallContext, view: BundleView): Held {
   const file = readOwnFile(state.given.record, ctx, view.id, HELD_PATH);
   return file.ok ? readHeld(file.value.text) : older(view);
 }
+
+/** Whether a question is held in a form that is read and never written: a document of an earlier type; one in the state
+ *  no question enters any more, out of which the record moves none; or one whose accounts stand under their names, which
+ *  could not be numbered without being changed. */
+// canon:5w4jtp — A legacy `focus` document's states
+export const isEarlier = (state: State, ctx: CallContext, view: BundleView): boolean =>
+  view.type !== INQUIRY ||
+  stateAs(view.state) !== view.state ||
+  (!readOwnFile(state.given.record, ctx, view.id, HELD_PATH).ok &&
+    basisOf(view.id as C.QuestionId, view.fields).versions.length > 0);
 
 /** The question as the call sees it, from its document and the rows beside it. */
 export function shaped(state: State, ctx: CallContext, view: BundleView): C.HeldQuestion {

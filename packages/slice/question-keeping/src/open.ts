@@ -10,7 +10,7 @@ import { doneBy, filesOf, land, line, tell, tooLong } from "./effects.ts";
 import { basisSound, limitedBeneath, never, same, unacknowledged } from "./judge.ts";
 import { planned, type Standing } from "./rows.ts";
 import { askerOf, limitedTo, runIn, State, shaped, viewOf, Writing } from "./state.ts";
-import { STATES } from "./states.ts";
+import { BIRTHS, STATES, toldBy } from "./states.ts";
 import { ASKED_IN, INSTANCE, QUESTION, SURFACED } from "./tables.ts";
 import { readByAll } from "./targets.ts";
 import { accept, refuse } from "./values.ts";
@@ -37,7 +37,8 @@ export const limitWhenMade: typeof C.limitWhenMade = (held, project, surfaced) =
 export const surfacedAs = (words: string): string => sha256(words.normalize("NFC").trim().replace(/\s+/gu, " "));
 
 /** The question that this one would only repeat, or `null`: the one the same package opened for the same thing; or, of
- *  what no package opens, the one the machine raised in the same words, held as this one would be. */
+ *  what no package opens, the one the machine raised in the same words and for no package either, held as this one would
+ *  be: one that a package opened is that package's to conclude, and stands for its own thing. */
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
 function alreadyMade(
   state: State,
@@ -51,7 +52,9 @@ function alreadyMade(
           sql`SELECT question FROM ${QUESTION} WHERE opened_by = ${opened.by} AND opened_of = ${opened.of} ORDER BY n`,
         )
       : surfaced !== null
-        ? state.rows(sql`SELECT question FROM ${SURFACED} WHERE same_as = ${surfacedAs(words)}`)
+        ? state.rows(
+            sql`SELECT s.question FROM ${SURFACED} AS s JOIN ${QUESTION} AS q ON q.question = s.question WHERE s.same_as = ${surfacedAs(words)} AND q.opened_by IS NULL ORDER BY q.n`,
+          )
         : [];
   for (const { question } of rows) {
     const view = viewOf(state, ctx, question);
@@ -137,6 +140,8 @@ export const openHeld: typeof C.openHeld = (writing, tx, ctx, opening) => {
   }
 
   const now = state.instant();
+  const did = surfaced === null ? "asked" : "surfaced";
+  const born = BIRTHS[did];
   const live: C.HeldBasis = { legs, grounds: [] };
   basisSound(live, { live, withdrawn: [] }, limited);
   never(
@@ -147,7 +152,7 @@ export const openHeld: typeof C.openHeld = (writing, tx, ctx, opening) => {
     id: UNBORN,
     words,
     drafted,
-    state: surfaced === null ? "open" : "surfaced",
+    state: born.to,
     at: now,
     origin:
       opened !== null
@@ -159,12 +164,11 @@ export const openHeld: typeof C.openHeld = (writing, tx, ctx, opening) => {
     requirement,
     limitedTo: limited,
     ownMatter: dividedFrom?.ownMatter ?? (project !== null && state.given.ownMatter(project)),
-    askedBy:
-      surfaced !== null
-        ? null
-        : dividedFrom === null
-          ? ctx.caller
-          : (dividedFrom.askedBy ?? askerOf(state, dividedFrom.id, ctx.caller)),
+    askedBy: !born.asks
+      ? null
+      : dividedFrom === null
+        ? ctx.caller
+        : (dividedFrom.askedBy ?? askerOf(state, dividedFrom.id, ctx.caller)),
     live,
     structure: null,
     withdrawn: [],
@@ -207,8 +211,7 @@ export const openHeld: typeof C.openHeld = (writing, tx, ctx, opening) => {
     );
     addInstances(tx, id, surfaced.instances);
   }
-  const did = surfaced === null ? "asked" : "surfaced";
-  tell(tx, id, "state", null, now);
+  for (const what of toldBy(born, {})) tell(tx, id, what, null, now);
   line(state, tx, id, did, {}, { by: doneBy(ctx), at: now });
   const view = viewOf(state, ctx, id);
   if (view === null) throw new Error("question-keeping: a question is made that its maker can't see");

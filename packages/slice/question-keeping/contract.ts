@@ -149,7 +149,8 @@ export type QuestionId = Id<"INQ">;
 /** Where a question stands. `surfaced`: the machine raised it and no member has taken it up. `open`. `deferred` and
  *  `dismissed`: set aside by the team, and by no project. `concluded`: concluded outside any project; a project's
  *  conclusion moves nothing here. `divided`: closed for good, its legs carried on by other questions. An earlier
- *  document held as `published` is answered as `concluded`, and one held as `elevated` as `open`. */
+ *  document held as `published` is answered as `concluded`, and one held as `elevated` as `open`; no act writes either
+ *  (`QuestionEarlier`). */
 // canon:8tt2jx — An inquiry's states
 // canon:sda1e6 — A project's conclusion is written on the project; a question outside any project carries its own
 // canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
@@ -271,6 +272,11 @@ export type QuestionUnknown = "question_unknown";
 /** The question was divided: it is closed for good, and the questions made from it carry its legs on. */
 // canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
 export type QuestionDivided = "question_divided";
+/** The question is held as an earlier Civicsmith left it: as a `focus` or a `problem`, as `published`, or with accounts
+ *  written before each had its number here. It is read, and cited, as any other, and no act writes it. */
+// canon:5w4jtp — A legacy `focus` document's states
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export type QuestionEarlier = "question_earlier";
 /** The question has changed since the member read it (`Seen`). Nothing is written: they read it again and judge
  *  afresh. */
 // canon:343836 — A write over a stale base is never silently applied
@@ -963,8 +969,10 @@ export type HeldAct = {
  *
  *  Whether the caller may act at all, and whether a leg may rest on what it names, is judged before by whoever
  *  calls: `judgeLeg` and `citableStill` of `slice/question-reading`. What no act comes to is a defect and throws: a
- *  field that isn't the act's; a version that is otherwise in more than its state and `hidden`; two legs of one key
- *  in a basis, or one under another's key; a leg of the live basis, or of a version that the act writes, without its
+ *  field that isn't the act's; a version that is otherwise in more than its state and `hidden`; a wait that is
+ *  otherwise in what is awaited, from whom or in which project; a claim under a project's lens or statement; a
+ *  division into fewer than two questions made as its parts, one of them with no leg or with others than it is said
+ *  to take, or with a leg that none takes; two legs of one key in a basis, or one under another's key; a leg of the live basis, or of a version that the act writes, without its
  *  mark on what is owed as a hunch once the act is done (`hunchOwed`); a circle; a machine's version that no member
  *  took up. A version written before is never judged for a hunch here: whoever accepts it or concludes on it judges
  *  that. */
@@ -984,6 +992,7 @@ export const writeHeld: (
 /** Why a question is not written. */
 export type WriteRefused =
   | QuestionMoved
+  | QuestionEarlier
   | QuestionDivided
   | QuestionAside
   | ConclusionStands
@@ -1031,8 +1040,8 @@ export type HeldOpening = {
  *
  *  Whom it is limited to, and whether that was a private matter, is settled here, as `openQuestion` and
  *  `surfaceQuestion` of `slice/inquiry` say. Of one the same package opened for the same `of` that the call may see,
- *  it answers that one, whomever it is limited to; and of one the machine raised in the same words that the call may
- *  see, that one, where it is held as this one would be. The instances are added to it and nothing else changes; one
+ *  it answers that one, whomever it is limited to; and of one the machine raised in the same words, neither of them
+ *  opened by a package, that the call may see, that one, where it is held as this one would be. The instances are added to it and nothing else changes; one
  *  that was divided is given none. A part of a division has the sight of the question divided and its asker, or,
  *  where nobody had asked that one, whom the division makes its asker (`HeldQuestion.askedBy`); the parts are made
  *  first, and `writeHeld` then divides the question in the same transaction, naming them all, by which each names
@@ -1100,7 +1109,14 @@ export const expungeHeld: (
   },
 ) => Outcome<
   HeldQuestion,
-  QuestionMoved | NothingThere | ChangedFirst | VersionConcludedOn | GroundIncomplete | HoldInPlace | HoldUnknown,
+  | QuestionMoved
+  | QuestionEarlier
+  | NothingThere
+  | ChangedFirst
+  | VersionConcludedOn
+  | GroundIncomplete
+  | HoldInPlace
+  | HoldUnknown,
   OffendingItems
 > = expungeHeldImpl;
 
@@ -1123,7 +1139,8 @@ export type HeldFlagEvent = CascadeEvent & {
 export const heldFlag: (held: HeldQuestions, question: QuestionId) => readonly HeldFlagEvent[] = heldFlagImpl;
 /** Takes the reading handle, the open transaction of the package that settles, which it joins, the context of a
  *  member's own act, a question, and that package's id of their re-evaluation, and clears the flag by recording it,
- *  since the record lets only the owner of a type do so. Whether the flag is still the one the member answered, and
+ *  since the record lets only the owner of a type do so. Of an event under it that wasn't told of yet,
+ *  the feed tells first. Whether the flag is still the one the member answered, and
  *  whether they may, is judged by `settleFlag` of `slice/question-reading` in the same transaction; a question with
  *  no flag, or not held, is a defect and throws. It changes nothing else of the question. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation

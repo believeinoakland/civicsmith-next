@@ -2,13 +2,23 @@
 // clearing.
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type CascadeEvent, cascade, flagOn, recordReevaluation } from "@civicsmith/kernel-record";
+import {
+  type CascadeEvent,
+  type CascadePosition,
+  type CascadeSetOff,
+  cascade,
+  cascadesSetOff,
+  flagOn,
+  recordReevaluation,
+} from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
+import { CASE_KIND } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { INQUIRY_ID } from "./declare.ts";
+import { tell } from "./effects.ts";
 import { runIn, State, viewOf } from "./state.ts";
-import { EDITION_MOVED } from "./tables.ts";
+import { CHANGE, EDITION_MOVED } from "./tables.ts";
 import { must } from "./values.ts";
 
 type Event = Pick<C.HeldFlagEvent, "cause" | "source" | "at">;
@@ -20,6 +30,57 @@ export function eventsOn(state: State, ctx: CallContext, bundle: Id<string>): re
   if (flag === null) return [];
   return [{ ...flag.event, at: flag.setAt }, ...flag.later.map(({ event, at }) => ({ ...event, at }))];
 }
+
+// ---- what is told of cascades that other packages set off ----
+
+/** How many cascades are read at once. */
+export const CASCADES = 50;
+export type Feed = "corpus" | "meaning";
+/** By which name the place in a feed is kept, up to which the consumer has come. */
+export const placeOf = (feed: Feed) => `cascades of ${feed}`;
+const keptPlace = (state: State, feed: Feed): CascadePosition | null => {
+  const kept = state.kept(placeOf(feed));
+  return kept === null ? null : (Number(kept) as CascadePosition);
+};
+export const cascadesOf = (state: State, ctx: CallContext, feed: Feed, after = keptPlace(state, feed)) =>
+  must(cascadesSetOff(state.given.record, ctx, feed, after, CASCADES), "the feed of cascades").cascades;
+/** Whether this package set a cascade off itself, and told then of what it flagged. */
+export const isOwn = ({ event: { cause, source } }: CascadeSetOff): boolean =>
+  (cause === "source_status" && parseId(INQUIRY_ID, source).ok) || parseId(CASE_KIND, source).ok;
+
+/** Tells of each of these questions that has a cascade of this scope under its flag, but of none twice for one, as the
+ *  feed says in a copy put back too. */
+export function tellSetOff(
+  state: State,
+  tx: Transaction,
+  one: CascadeSetOff,
+  questions: readonly C.QuestionId[],
+): void {
+  if (isOwn(one)) return;
+  const { cause, source } = one.event;
+  const setOff = JSON.stringify([one.at, cause, source]);
+  for (const question of questions) {
+    const told =
+      state.rows(sql`SELECT 1 FROM ${CHANGE} WHERE question = ${question} AND set_off = ${setOff}`).length > 0;
+    const under = eventsOn(state, state.given.whole(), question).some(
+      (event) => event.cause === cause && event.source === source && event.at === one.at,
+    );
+    if (under && !told) tell(tx, question, "flagged", null, state.instant(), setOff);
+  }
+}
+/** Tells of what the consumer has yet to come to, before an act after which it would no longer find it: the flag is
+ *  cleared, or the question names the thing no more. */
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+export function tellOwed(state: State, tx: Transaction, question: C.QuestionId): void {
+  const ctx = state.given.whole();
+  if (eventsOn(state, ctx, question).length === 0) return;
+  for (let page = cascadesOf(state, ctx, "meaning"); page.length > 0; ) {
+    for (const one of page) tellSetOff(state, tx, one, [question]);
+    page = page.length < CASCADES ? [] : cascadesOf(state, ctx, "meaning", page.at(-1)?.position ?? null);
+  }
+}
+
+// ---- moves of editions ----
 
 /** What a move of an edition is to what rests on its case. An order says something of the edition, which stands. */
 const CAUSE: Readonly<Record<Became, CascadeEvent["cause"]>> = {
@@ -90,5 +151,6 @@ export const settleHeldFlag: typeof C.settleHeldFlag = (held, tx, ctx, question,
   const state = State.of(held);
   const view = viewOf(state, ctx, question);
   if (view === null) throw new Error("question-keeping: the flag of a question not held is settled");
+  tellOwed(state, tx, question);
   must(recordReevaluation(state.given.record, tx, ctx, view.id, view.version, reevaluation), "a re-evaluation");
 };

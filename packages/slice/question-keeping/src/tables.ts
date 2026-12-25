@@ -93,7 +93,7 @@ export const VERSION = table(
 /** A leg's row, for every place it is held in: `live`, `withdrawn`, `cleared`, or the `version` numbered `v`. The
  *  document holds the leg itself and names its row; here is what it rests on, whether it counts as resting there, and
  *  how that thing stood (`LegStood`): `stood` is 0 for a leg older than that is kept, and `cited_v` the number of the
- *  version the question it rests on stood on. */
+ *  version the question it rests on stood on, or 0 where the leg was written anew once that version was expunged. */
 export const LEG = table(
   "leg",
   (t) => [

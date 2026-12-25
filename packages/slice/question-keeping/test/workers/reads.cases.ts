@@ -3,6 +3,7 @@ import { focusOf } from "@civicsmith/kernel-record";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { transact } from "@civicsmith/kernel-store";
 import type { LegTarget } from "@civicsmith/slice-basis";
+import { caseFileOf, publishedEdition } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
 import { sealing } from "@civicsmith/world-published/publishers";
@@ -103,6 +104,23 @@ export const Cases = casesObject({
       assert.equal(w.read(ann, cites.id).seen, cites.seen);
       await w.fire();
       assert.deepEqual([told(w, after), heldFlag(w.held, cites.id)], [[], []]);
+
+      // Set off, and before the consumer comes to it the flag is settled, or the leg moves to another thing.
+      settle(w, ann, through);
+      const past = latest(w);
+      w.clock.advance(1);
+      await w.moved(EVENT);
+      settle(w, ann, through);
+      assert.deepEqual(told(w, past), [[through.id, "flagged"]]);
+      w.clock.advance(1);
+      await w.moved(EVENT);
+      wrote(w, ann, through, "leg_narrowed", { live: { legs: [on(content(await w.document(null)))], grounds: [] } });
+      await w.fire();
+      assert.deepEqual(told(w, past), [
+        [through.id, "flagged"],
+        [through.id, "flagged"],
+        [through.id, "basis"],
+      ]);
     },
 
   // canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
@@ -131,8 +149,17 @@ export const Cases = casesObject({
       await w.place(of, whole.body, whole.facts);
       await w.fire();
       assert.deepEqual(became(), [one(1, "superseded"), one(2, "withdrawn"), one(1, "withheld")]);
+      // An order on the file that is the edition's text withholds the edition.
+      const second = { case: of, edition: 2 };
+      const { sha256 } = value(publishedEdition(w.start.publication, second));
+      const { files } = value(caseFileOf(w.start.publication, second)).manifest;
+      const path = files.find((file) => file.sha256 === sha256)?.path ?? assert.fail("no file is the text");
+      const text = sealing([{ part: "file", edition: 2, path }]);
+      await w.place(of, text.body, text.facts, 2);
+      await w.fire();
+      assert.deepEqual(became().at(-1), one(2, "withheld"));
       const flagged = told(w, null).filter(([question, what]) => question === cites.id && what === "flagged");
-      assert.equal(flagged.length, 3);
+      assert.equal(flagged.length, 4);
     },
 
   // canon:arfayn — Purging one record item leaves its observations, withheld from every member

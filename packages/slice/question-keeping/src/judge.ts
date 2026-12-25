@@ -7,7 +7,7 @@ import type * as C from "../contract.ts";
 import { plainBasis } from "./document.ts";
 import { personsHeld } from "./persons.ts";
 import { limitedTo, type State } from "./state.ts";
-import { VERSIONS, versionGoes, versionRole } from "./states.ts";
+import { VERSIONS, versionGoes, versionRole, WRITTEN_AT } from "./states.ts";
 import { hunchesOf, legKeyOf, readByAll } from "./targets.ts";
 
 /** What no act comes to: it is a defect of whoever calls. */
@@ -16,6 +16,15 @@ export function never(broken: boolean, what: string): void {
 }
 export const same = (a: unknown, b: unknown): boolean =>
   canonicalJson(a as JsonValue) === canonicalJson(b as JsonValue);
+
+/** A claim is concluded under the team's statements alone, whomever the question is limited to. */
+// canon:ys7v6q — A question's own conclusion outside any project is made under the team's adopted statements alone
+export function conclusionSound({ applied, lens }: Pick<C.ConclusionMade, "applied" | "lens">): void {
+  never(
+    lens.project !== null || applied.some(({ project }) => project !== null),
+    "a claim is made under a project's statements",
+  );
+}
 
 /** The persons in no public role that a member names and hasn't said that they mean to. */
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
@@ -79,7 +88,7 @@ export function versionSound(version: C.HeldVersion, taken: ReadonlySet<string>,
   // A suggestion taken up goes on from where it stood; what a member writes begins at the state nobody has moved.
   const begins = takenUp
     ? versionGoes("suggested", version.state) && versionRole(version).stands
-    : version.state === "considering";
+    : version.state === WRITTEN_AT;
   never(!begins, "a version begins at another state");
   const plain = { name, description, claim, derivedFrom, by, at, regrouped, ...plainBasis(version) };
   never(digest !== compositionDigest(plain), "a version has another's digest");

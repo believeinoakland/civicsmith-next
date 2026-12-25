@@ -11,12 +11,14 @@ import {
   type HeldVersion,
   heldFlag,
   limitWhenMade,
+  openHeld,
   QUESTION_KEEPING_PACKAGE,
   writeHeld,
 } from "../../contract.ts";
 import {
   AT,
   asked,
+  CONCLUSION,
   type Ctx,
   code,
   concludedOn,
@@ -177,6 +179,10 @@ export const Cases = casesObject({
     assert.deepEqual(again.question.origin.from === "machine" && again.question.origin.instances, [second, first]);
     assert.equal(value(raise(ann, [first], { project: TIPS })).already, false);
     const opened = { by: "@civicsmith/slice-contradiction" as never, of: "CAND-1", concludesItself: true };
+    // One that a package opened in those words is its own.
+    const words = "Which date holds?";
+    const apart = value(raise(ann, [first], { opened: { ...opened, of: "CAND-2" }, words }));
+    assert.deepEqual([apart.already, value(raise(ann, [first], { words })).already], [false, false]);
     const theirs = value(raise(ann, [first], { opened, project: TIPS }));
     assert.deepEqual([theirs.already, theirs.question.concludedBy], [false, opened.by]);
     assert.equal(value(raise(bo, [second], { opened, words: "In other words?" })).question.id, theirs.question.id);
@@ -283,6 +289,12 @@ export const Cases = casesObject({
       assert.equal(code(write(w, ann, reopened, "reworded", { words: "Was there a vote?" })), "ok");
       await w.publish(grouped.id, of);
       assert.equal(w.read(ann, grouped.id).published, "locked");
+      // Whoever takes one up that nobody asked may do no more to it.
+      const raised = asked(w, ann, { words: "Who signed it?", surfaced: SURFACED });
+      await w.publish(raised.id);
+      const theirs = w.read(ann, raised.id);
+      assert.equal(code(write(w, ann, theirs, "taken_up", { words: "Who paid?" })), "in_published_case");
+      assert.equal(code(write(w, ann, theirs, "taken_up")), "ok");
     },
 
   // canon:tkrc1g — A version is frozen once written, and editing makes a new version
@@ -317,6 +329,15 @@ export const Cases = casesObject({
         live: { legs: [], grounds: [] },
         withdrawn: [{ leg: hunch, by: "" as never, at: AT }],
       });
+      const waiting = wrote(w, ann, asked(w, ann, { words: "Who paid?", legs: [leg] }), "wait_set", {
+        waits: [wait("w1")],
+      });
+      const past = { leg: hunch, by: "" as never, at: AT };
+      const theirs = { conclusion: { ...CONCLUSION, version: "A", digest: a.digest, applied: [statement(MINE)] } };
+      assert.throws(() => write(w, ann, held, "concluded", theirs));
+      assert.throws(() => write(w, ann, waiting, "wait_answered", { waits: [{ ...wait("w1"), what: "Another" }] }));
+      assert.throws(() => write(w, ann, waiting, "leg_changed", { withdrawn: [past] }));
+      assert.deepEqual(w.read(ann, waiting.id), waiting);
       for (const [did, next] of [
         ["leg_cited", { live: { legs: [leg], grounds: [] } }],
         ["version_written", { versions: [...held.versions, versionOf("B", [leg])] }],
@@ -349,6 +370,53 @@ export const Cases = casesObject({
     assert.equal(code(write(w, bo, opened, "version_moved", { versions: back })), "rests_on_limited");
     // To conclude on it would accept it.
     assert.equal(code(write(w, bo, opened, "concluded", concludedOn(version))), "rests_on_limited");
+  },
+
+  // canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
+  "a division that leaves a leg unplaced, or a part with none, or says otherwise than its parts rest, is not made":
+    async (state, env) => {
+      const w = await world(state, env);
+      const ann = await w.as("ann");
+      const legs = [on(content(await w.document(null))), on(content(await w.document(null)), { role: "cuts_against" })];
+      const whole = asked(w, ann, { legs });
+      const [first, second] = legs as [HeldLeg, HeldLeg];
+      const into = (parts: readonly (readonly HeldLeg[])[], said = parts) =>
+        w.act(ann, (tx) => {
+          const dividedInto = parts.map((takes, n) => {
+            const opening = { ...QUESTION, words: `Part ${n}?`, legs: takes, dividedFrom: whole };
+            const { question } = value(openHeld(w.writing, tx, ann, opening));
+            return { question: question.id, legs: (said[n] ?? []).map(({ leg }) => leg) };
+          });
+          return writeHeld(w.writing, tx, ann, whole, { dividedInto }, { did: "divided", said: {}, acknowledged: [] });
+        });
+      assert.throws(() => into([[first], [first]]));
+      assert.throws(() => into([[first, second], []]));
+      assert.throws(() => into([[first], [first]], [[first], [second]]));
+      assert.equal(value(into([[first], [first, second]])).state, "divided");
+    },
+
+  // canon:5w4jtp — A legacy `focus` document's states
+  "a question from an earlier Civicsmith is read, and every act on it is refused": async (state, env) => {
+    const w = await world(state, env);
+    const ann = await w.as("ann");
+    const { record } = w.start;
+    const { fields } = value(readBundle(record, ann, asked(w, ann).id));
+    const focus = { ...fields, object_type: "focus", schema: "focus@1", current_state: "surfaced" };
+    const { bundle } = value(
+      w.act(ann, (tx) =>
+        promote(record, tx, ann, {
+          target: { create: "focus" as never, year: 2026, slug: null },
+          writer: { writer: "authored" },
+          files: [{ held: "inline", path: "bundle.md", text: writeDocument(focus as never, ""), sha256: null }],
+          resolves: [],
+        }),
+      ),
+    );
+    const earlier = w.read(ann, bundle);
+    assert.deepEqual([earlier.words, earlier.state], [QUESTION.words, "surfaced"]);
+    assert.equal(code(write(w, ann, earlier, "taken_up")), "question_earlier");
+    assert.equal(code(await expunged(w, ann, earlier, [], { ground: "unlawful_to_hold" })), "question_earlier");
+    assert.deepEqual(w.read(ann, bundle), earlier);
   },
 
   "an act that would make the document longer than the record holds is refused, and leaves nothing": async (
@@ -444,6 +512,13 @@ export const Cases = casesObject({
       strength: {},
     });
     assert.deepEqual(holding(state, HIDE), []);
+    // It is still said once the leg stands somewhere else.
+    const now = w.read(ann, above.id);
+    const moved = wrote(w, ann, now, "leg_withdrawn", {
+      live: { legs: [], grounds: [] },
+      withdrawn: now.live.legs.map((one) => ({ leg: one, by: "" as never, at: AT })),
+    });
+    assert.equal(moved.withdrawn[0]?.leg.stood?.cited?.versionExpunged, true);
     assert.equal(code(write(w, ann, last, "reopened")), "ok");
   },
 

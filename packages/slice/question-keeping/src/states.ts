@@ -19,7 +19,6 @@
 //   what an act did, and what was removed      `act`, and whether its `act_words` still stand
 import type * as C from "../contract.ts";
 
-type Did = C.HeldAct["did"] | "asked" | "surfaced" | "expunged";
 type Told = C.QuestionChanged["what"];
 /** What a state is, beside where an act leads from it: `aside`, that why and by whom is kept; `retired`, that nothing
  *  newly cites it, and that it is entered only once nothing rests on it; `closed`, that no act writes its document
@@ -56,8 +55,8 @@ export type ActRow = {
   /** What flags each question that rests on this one: the act itself, or what is told; `own` where a conclusion of the
    *  question's own holds that back, since what rests on it then rests on that. */
   readonly flags: readonly { readonly on: "act" | Told; readonly unless: "own_conclusion" | null }[];
-  /** On a finding of a published case: refused until it is reopened, or for good. Taking a leg out of its set of
-   *  reasons is refused until then too, whichever act does it. */
+  /** On a finding of a published case: refused until it is reopened, or for good. Other words, and a leg taken out of its
+   *  set of reasons, are refused until then too, whichever act brings them. */
   readonly published: "locked" | "never" | null;
 };
 const NOTHING: ActRow = {
@@ -89,9 +88,7 @@ const VERSION: ActRow = { ...NOTHING, changes: ["versions"], tells: { version: "
 // canon:8tt2jx — An inquiry's states
 // canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
 // canon:ddfese — A finding in a published case is reopened before it is divided or regrouped, and is never set down
-export const ACTS: Readonly<Record<Did, ActRow>> = {
-  asked: { ...NOTHING, from: [], to: ["open"], asks: true, tells: { state: "always" } },
-  surfaced: { ...NOTHING, from: [], to: ["surfaced"], tells: { state: "always" } },
+export const ACTS: Readonly<Record<C.HeldAct["did"], ActRow>> = {
   taken_up: {
     ...NOTHING,
     from: ["surfaced", "deferred", "dismissed"],
@@ -180,13 +177,21 @@ export const ACTS: Readonly<Record<Did, ActRow>> = {
   handed_back: { ...NOTHING, from: ANY, changes: ["concludedBy"] },
   wait_set: { ...NOTHING, changes: ["waits"], tells: { waits: "always" } },
   wait_answered: { ...NOTHING, changes: ["waits"], tells: { waits: "always" } },
-  // What an expunging tells is what it took: `version_expunged` for a version, else the part itself.
-  expunged: {
-    ...NOTHING,
-    from: ANY,
-    tells: { version_expunged: "if_changed", words: "if_changed", basis: "if_changed", waits: "if_changed" },
-  },
 };
+/** The same table's first row: how a question begins, by the act that makes it. */
+export const BIRTHS: Readonly<
+  Record<"asked" | "surfaced", Pick<ActRow, "asks" | "tells"> & { readonly to: C.QuestionState }>
+> = {
+  asked: { to: "open", asks: true, tells: { state: "always" } },
+  surfaced: { to: "surfaced", asks: false, tells: { state: "always" } },
+};
+/** And its last: an expunging is made in any state and moves none, and what it tells is what it took. */
+export const EXPUNGING: Pick<ActRow, "tells"> = {
+  tells: { version_expunged: "if_changed", words: "if_changed", basis: "if_changed", waits: "if_changed" },
+};
+/** What a row tells, of what differs by the act. */
+export const toldBy = ({ tells }: Pick<ActRow, "tells">, differs: Readonly<Partial<Record<Told, boolean>>>) =>
+  (Object.keys(tells) as Told[]).filter((what) => tells[what] === "always" || differs[what] === true);
 
 const REFUSED_IN = {
   divided: "question_divided",
@@ -231,6 +236,8 @@ export const versionRole: typeof C.versionRole = ({ state, hidden }) => {
   const { edges, counts } = VERSIONS[state];
   return { stands: edges === "confirmed", counts, notices: counts && !hidden };
 };
+/** Where a version that a member writes begins; a suggestion taken up goes on from its own row. */
+export const WRITTEN_AT: C.VersionState = "considering";
 /** Whether a version may go from one state to another. */
 export const versionGoes = (from: C.VersionState, to: C.VersionState): boolean =>
   (VERSIONS[from].to as readonly C.VersionState[]).includes(to);

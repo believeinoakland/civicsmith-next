@@ -41,7 +41,7 @@ Rules a change must keep:
 - `src/rows.ts`: `planned` answers what the document is to hold and the statements that write the rows beside it, and writes nothing.
 - `src/write.ts`, `src/open.ts`, `src/expunge.ts`: the three ways a question is written. `src/judge.ts` is what they judge alike; `src/effects.ts` lands the document, and writes the history, what is told and the record's flags.
 - `src/state.ts`: who may see a question, and reading one whole (`shaped`). `src/reads.ts`: every other read.
-- `src/consumer.ts`: `inquiry-cascades`, which brings to the questions what happened elsewhere. `src/flag.ts`: the record's flag, and which edition moved.
+- `src/consumer.ts`: `inquiry-cascades`, which brings to the questions what happened elsewhere. `src/flag.ts`: the record's flag, what is told of it, and which edition moved.
 - `src/targets.ts`, `src/persons.ts`, `src/checks.ts`, `src/start.ts`, `src/readings.ts`, `src/declare.ts`: as they are named.
 
 The parts of a division are made with no edge to the question divided, and get it once the division has flagged what rests there: made with it, each would be flagged by the act that made it.
@@ -58,7 +58,9 @@ The key of every stamp stands in a table that no purge clears, since a read may 
 
 The deferral the system makes is a mechanical write, which may change the state alone. So who set a question aside, when and why is read from its history, and which package concludes it stands in a row.
 
-A document of the earlier types `focus` and `problem`, and one held as `published`, is read, and an act on it throws.
+A question in an earlier form is read, and every act on it is refused as `question_earlier` (`isEarlier` of `src/state.ts`). `INQUIRY_TYPES` declares `published` as a state no longer entered, and the record moves nothing out of one.
+
+Where another package's cascade in this scope flagged a question, the consumer tells of it. An act that would take that out of its sight tells first (`tellOwed`): a settlement clears the flag, and a leg written otherwise may name the thing no more. `change.set_off` keeps it from being told twice.
 
 The record's gate takes a revision of a question whose leg names something gone, or something the caller may not see, so nobody need be able to see what they carry on.
 

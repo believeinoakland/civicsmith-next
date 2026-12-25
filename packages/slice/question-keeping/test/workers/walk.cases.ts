@@ -19,6 +19,7 @@ import {
   concludedOn,
   content,
   divide,
+  expunged,
   on,
   onQuestion,
   SURFACED,
@@ -35,7 +36,7 @@ import { MINE, value, world } from "./world.ts";
 const PLACES = ["surfaced", "open", "deferred", "unasked", "dismissed", "concluded", "divided"] as const;
 type Place = (typeof PLACES)[number];
 type Step = {
-  readonly did: HeldAct["did"];
+  readonly did: HeldAct["did"] | "expunged";
   readonly next?: (question: HeldQuestion, w: World) => HeldNext;
   /** What comes of it: the state it leaves the question in, `stays`, or the code it is refused with. */
   readonly comes: Readonly<Record<Place, string>>;
@@ -205,6 +206,13 @@ const STEPS: readonly Step[] = [
     tells: ["waits"],
     flags: NOWHERE,
   },
+  {
+    // Of its one account.
+    did: "expunged",
+    comes: comes("stays", { concluded: "version_concluded_on", divided: "stays" }),
+    tells: ["version_expunged"],
+    flags: NOWHERE,
+  },
   { did: "wait_answered", next: ({ waits }) => ({ waits }), comes: comes("stays"), tells: ["waits"], flags: NOWHERE },
 ];
 const ASKS: readonly string[] = ["taken_up", "concluded", "reopened", "divided"];
@@ -263,7 +271,9 @@ export const Cases = casesObject({
           const lines = actsHeld(w.held, question.id, null, 100).length;
           // Two events of one question at one instant are read as one.
           w.clock.advance(1);
-          const outcome = (() => {
+          const outcome = await (async () => {
+            if (did === "expunged")
+              return expunged(w, bo, question, [{ at: "version", version: "A" }], { ground: "unlawful_to_hold" });
             if (did !== "divided") return write(w, bo, question, did, step.next?.(question, w));
             try {
               return divide(w, bo, question);
