@@ -1,4 +1,0 @@
-/** An AI as an account asks it, where it is said how. */
-export type ServingAi = Catalog.AskedAi & { readonly form: NonNullable<Catalog.AskedAi["form"]> };
-export const isAsked = (one: Catalog.AskedAi): one is ServingAi => one.form !== null;
-

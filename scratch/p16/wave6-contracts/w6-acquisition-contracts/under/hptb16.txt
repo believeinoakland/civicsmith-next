@@ -1,5 +1,0 @@
-hptb16  rule · provisional   A machine-proposed reading is labeled as machine work and never counted as extraction coverage
-  in: The work › Meaning › Machine-proposed readings and connections (kw4ngg): How a reading or connection the machine proposes is graded, labeled and held apart. The rules for every connection the machine proposes, and for hunches, are in the common ground and are linked here.
-  | A machine-proposed reading is labeled as machine work on every surface and held apart, so that it is never counted as extraction coverage. Once a member has accepted it, or where a member stated a reading themselves, a search of what documents name finds it, labeled as stated by that member. One nobody has decided is not found there.
-
-These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record

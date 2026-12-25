@@ -1,6 +1,0 @@
-kernel/provenance cutReceiptAddress  changed, its comment alone  ← edge/words, ui/document, intake/attestations, intake/capture
-kernel/provenance Receipt  changed, its comment alone  ← edge/words, ui/document, intake/attestations, intake/file-safety
-kernel/provenance ServedWithPage  changed, its comment alone  ← edge/words, ui/document
-kernel/record EditionsStand  changed, its comment alone  ← (no other package)
-
-The merge would raise no contract notice.

@@ -1,5 +1,0 @@
-1q6wfe  rule · provisional   That not all content is interpreted is stated in the intake contract as a choice, not an optimization
-  in: Architecture › Storage and scale › What the split asks of the kernel contracts (azre2v): The store, the record and authority each promise something about scope; if those promises are written for one database, every package built on them is reopened when level 2 arrives. What the kernel's contracts promise so that the record can be split without any package noticing. The package entries implement these.
-  | "Not all content is interpreted" belongs in the intake contract as a stated choice, not as an optimization.
-
-These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record

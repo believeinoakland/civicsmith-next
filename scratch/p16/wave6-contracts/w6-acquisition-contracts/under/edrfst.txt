@@ -1,5 +1,0 @@
-edrfst  rule · settled   A content type declares its monitoring contract, and the stack does not decide it
-  in: The work › Content and extraction › Document profile and extraction › Monitoring contracts (np3x50): What a content type says should be watched, how each contract grades what moved, and how often an address is checked. Monitoring itself belongs to Standing intent and monitoring.
-  | A content type declares its monitoring contract. The stack does not decide it.
-
-These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record

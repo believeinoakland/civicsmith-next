@@ -1,7 +1,0 @@
-nrmq5g5hj  requirement  pg8wrt  Every full export is recorded and every administrator is told  (open)
-  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
-    body before:
-      Every full export is recorded in an append-only log that every administrator can read, and every administrator is notified, and nobody else but the authors of private leads that the export leaves out. Those authors learn that an export began and when, never its reason. An export never happens silently. The log is exempt from purging.
-    body now:
-      Every full export is recorded in an append-only log that every administrator can read, and every administrator is notified, and nobody else but the authors of private leads that the export leaves out and the members who may see sources, where a complete copy is asked for. The log and the notice say which kind of copy it is, and who signed a complete one. The authors of private leads learn that an export began and when, never its reason. An export never happens silently. The log is exempt from purging.
-  cited at: packages/ui/settings/src/team.ts ((file))

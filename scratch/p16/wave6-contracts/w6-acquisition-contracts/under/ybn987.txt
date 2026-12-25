@@ -1,6 +1,0 @@
-ybn987  design · settled   Capture and acquisition are two halves of one intake family of packages
-  in: Architecture › The capture boundary (1815qk): What crosses into the record at capture, and how.
-  why: The two halves together are past any sensible size for a single package, and a package publishes exactly one contract.
-  | Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox`, `intake/sources` and `intake/source-parts`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.
-
-These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record

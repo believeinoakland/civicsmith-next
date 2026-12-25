@@ -1,9 +1,0 @@
-Whether a rule binds a body can come out wrong in two cases.
-
-What goes wrong: (1) `groundsOf` in src/binding.ts keeps one set of the norms it has met for the whole answer, and passes over each it has met before, though that is needed only for one on the way it was reached by. Say that a law binds a body and is taken in by two others, and that both of these take in a code; one of the two was no longer in force on the day. If that one is read first, the law counts as met, so the second way, which does bind, finds nothing: the code reads as a benchmark, "not binding on" the body. In the other order it binds. (2) An adoption with no date that can be told, an imposing law or an incorporating norm that can't be told, leaves the answer undetermined even where the norm itself was, by a stated bound, not in force on the day, so that none of them is needed to decide.
-
-What it breaks: `m2h4y2` (a norm that binds the body incorporates it), and `ajxk3v` with the comment of `BindingUndetermined`: undetermined where a date or an adoption needed to decide is.
-
-How sure: seen in the code. Not run.
-
-Who mends it, and when: wave 4 of splits/ORDER.md, by the job that moves norms. The comment of `binds` in splits/contracts/substrate-norm-binding.ts says both. A norm is passed over only where it is on the way to itself; what an answer has worked out of a norm may be kept for the rest of that one answer where no way was cut short in it.

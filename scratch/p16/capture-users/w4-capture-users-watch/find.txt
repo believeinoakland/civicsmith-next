@@ -1,7 +1,0 @@
-What goes wrong: The row of a register's answer that is followed (src/registers-watch.ts, followedRow) shows Follow.failing only where failing.times is above 0. Where the team's own pacing held every reading back, or its own browser or copy stopped at each, it says nothing; and it gives no reason in either case.
-
-What it breaks: mz962p: a follow that is not being read says so, with the reason, wherever follows are listed.
-
-How sure: Seen in the code; no run was made.
-
-Who mends it, and when: A session on the package, after claude/w4-capture-users-watch has merged. `Follow.failing` of slice/following already gives how many readings in a row reached nothing, since when, and in `heldBack` those held back by the team's own pacing or stopped by its own browser or copy; the item FOLLOW_UNREAD gives the reason in one code.

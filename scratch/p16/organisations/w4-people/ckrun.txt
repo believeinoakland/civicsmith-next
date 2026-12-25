@@ -1,6 +1,0 @@
-substrate/people 0
-Passed: 28 tasks in 0.5 minutes
-  2 ran, 0 failed
-edge/words 0
-Passed: 145 tasks in 0.2 minutes
-  8 ran, 0 failed

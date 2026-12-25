@@ -1,4 +1,0 @@
-(node:13226) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
-(Use `node --trace-warnings ...` to show where the warning was created)
-../../../../../../../../home/user/w4-norms-contracts/packages/found/calc/src/parse.ts(77,5): error TS2322: Type 'undefined' is not assignable to type 'string'.
-../../../../../../../../home/user/w4-norms-contracts/packages/found/jurisdictions/src/combine.ts(843,15): error TS6133: 'whose' is declared but its value is never read.

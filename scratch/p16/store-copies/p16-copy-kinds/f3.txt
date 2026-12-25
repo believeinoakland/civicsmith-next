@@ -1,3 +1,0 @@
-Nobody is shown who was let in first after a copy was put back. `9w0rm1` has one present administrator get in first, and `letFirstIn` promises that every administrator is told, with the reason. `letInNotices` answers it, and its comment calls it "the notice every administrator's queue shows"; but nothing on `main` asks for it but `app/plane`, which lets the op through: `slice/restore` registers no item kind or producer with `kernel/notice`, which is what `ui/feed` reads, and no screen asks for the op.
-To mend: a producer of a Noticed item addressed to administrators, the founder included, or the queue asking for the op.
-Found beside `exportNotices` of `slice/export` by the check of p16-copy-kinds, 25 December 2026.
