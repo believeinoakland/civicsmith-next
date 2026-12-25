@@ -11,7 +11,7 @@ import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type { CitationRefused, CitedPassage, DocumentId, UncheckedBound } from "@civicsmith/substrate-entities";
 import type { DatedFact, DatedFactId, DatedFactKind, DrawnFor } from "../contract.ts";
 import { mayCite } from "./citing.ts";
-import { order, plain, readDate } from "./dates.ts";
+import { orderOfMany, plain, readDate } from "./dates.ts";
 import {
   DATED_FACT_KINDS,
   parseAskForDate,
@@ -422,33 +422,38 @@ export function datedFactOfRun(state: TimeState, ctx: CallContext, id: DatedFact
 // canon:gfac3f — A dated fact is one of a closed list of kinds
 const MADE: readonly DatedFactKind[] = ["adopted", "signed", "entered", "issued", "published", "edited"];
 
-/** The dates a document states of when it was made or given out, those marked stale left out. */
-const madeOn = (state: TimeState, document: DocumentId) =>
-  state
-    .rows(
-      sql`SELECT f.kind, f.value, f.precision, f.zone FROM ${DATED_FACT} f WHERE f.document = ${document} AND f.kind IN (SELECT value FROM json_each(${canonicalJson(MADE)})) AND NOT EXISTS (SELECT 1 FROM ${STALE} s WHERE s.fact = f.id)`,
-    )
-    .map((row) => ({
-      kind: text(row.kind),
-      value: { value: text(row.value), precision: text(row.precision) as DateTime["precision"], zone: text(row.zone) },
-    }));
-
-/** How two documents stand in order by the dates both state of their making, kind by kind. */
+/** How any two of the documents given stand in order by the dates both state of their making, kind by kind. Their dates
+ *  are read once, in one statement, those marked stale left out, however many pairs are then asked about. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export function statedOrderRun(
   state: TimeState,
   ctx: CallContext,
-  first: DocumentId,
-  second: DocumentId,
-): "earlier" | "later" | "undetermined" {
-  if (!state.sees(ctx, first) || !state.sees(ctx, second)) return "undetermined";
-  const others = madeOn(state, second);
-  const orders = new Set(
-    madeOn(state, first).flatMap(({ kind, value }) =>
-      others.filter((other) => other.kind === kind).map((other) => order(value, other.value)),
-    ),
-  );
-  const [one] = orders;
-  if (orders.size !== 1 || one === undefined || one === "undetermined") return "undetermined";
-  return one === "before" ? "earlier" : "later";
+  documents: readonly DocumentId[],
+): (first: DocumentId, second: DocumentId) => "earlier" | "later" | "undetermined" {
+  const seen = [...new Set(documents)].filter((document) => state.sees(ctx, document));
+  const madeOn = new Map<string, { readonly kind: string; readonly value: DateTime }[]>();
+  for (const row of state.rows(
+    sql`SELECT f.document, f.kind, f.value, f.precision, f.zone FROM ${DATED_FACT} f WHERE f.document IN (SELECT value FROM json_each(${canonicalJson(seen)})) AND f.kind IN (SELECT value FROM json_each(${canonicalJson(MADE)})) AND NOT EXISTS (SELECT 1 FROM ${STALE} s WHERE s.fact = f.id)`,
+  )) {
+    const value = {
+      value: text(row.value),
+      precision: text(row.precision) as DateTime["precision"],
+      zone: text(row.zone),
+    };
+    const dates = madeOn.get(text(row.document)) ?? [];
+    madeOn.set(text(row.document), [...dates, { kind: text(row.kind), value }]);
+  }
+  const order = orderOfMany();
+  return (first, second) => {
+    const others = madeOn.get(second) ?? [];
+    const orders = new Set(
+      (madeOn.get(first) ?? []).flatMap(({ kind, value }) =>
+        others.filter((other) => other.kind === kind).map((other) => order(value, other.value)),
+      ),
+    );
+    const [one] = orders;
+    if (orders.size !== 1 || one === undefined || one === "undetermined") return "undetermined";
+    return one === "before" ? "earlier" : "later";
+  };
 }

@@ -175,7 +175,16 @@ export const Cases = casesObject({
       await table(w, last, COLUMNS, { vintage, capture: await issued(w, last, "2025-04-03") }, bo),
     ).written;
     assert.deepEqual(await standing(), { seen: [false, true], by: open.key });
-    assert.deepEqual(await standing(ann), { seen: [true, true], by: hidden.key });
+    assert.deepEqual(await standing(ann), { seen: [true, true], by: open.key });
+    // The first table's cells come again, inside the hidden project, from a file later than both: it stands to those who
+    // see that alone.
+    const again = `\ufeff${CSV}`;
+    const same = value(
+      await table(w, again, COLUMNS, { ...HIDDEN, vintage, capture: await issued(w, again, "2025-05-05") }),
+    ).written;
+    assert.equal(same.key, t.key);
+    assert.deepEqual(await standing(), { seen: [false, true], by: open.key });
+    assert.deepEqual(await standing(ann), { seen: [false, false], by: null });
   },
 
   // canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's

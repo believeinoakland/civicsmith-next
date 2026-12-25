@@ -407,16 +407,17 @@ export const Cases = casesObject({
       assert.deepEqual(
         [await standing(beside), await standing(latest)],
         [
-          [null, certified],
+          [null, latest],
           [null, beside],
         ],
       );
       await issuedOn(w, w.fakes.captures.get(held)?.document ?? "", "2025-11-20");
       assert.deepEqual(
-        [await standing(beside), await standing(latest)],
+        [await standing(beside), await standing(latest), await standing(older)],
         [
-          [certified, null],
+          [latest, null],
           [null, null],
+          [latest, null],
         ],
       );
       // The same capture read again, a column's type corrected, takes the place of the first reading.
@@ -426,6 +427,16 @@ export const Cases = casesObject({
         [
           [corrected, null],
           [null, null],
+        ],
+      );
+      // The oldest cells come again from the latest file of all: they stand, and no two supersede each other.
+      const again = `\ufeff${night}`;
+      assert.equal(await declared(again, await issued(w, again, "2026-02-20")), older);
+      assert.deepEqual(
+        [await standing(older), await standing(corrected)],
+        [
+          [null, null],
+          [older, null],
         ],
       );
     },

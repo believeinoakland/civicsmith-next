@@ -95,8 +95,8 @@ export function datedFactOf(time: Time, ctx: CallContext, id: DatedFactId): Date
   return datedFactOfRun(TimeState.of(time).serve(), ctx, id);
 }
 
-export function statedOrder(time: Time, ctx: CallContext, first: DocumentId, second: DocumentId) {
-  return statedOrderRun(TimeState.of(time).serve(), ctx, first, second);
+export function statedOrder(time: Time, ctx: CallContext, documents: readonly DocumentId[]) {
+  return statedOrderRun(TimeState.of(time).serve(), ctx, documents);
 }
 
 export function eventDocuments(
