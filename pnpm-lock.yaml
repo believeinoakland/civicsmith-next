@@ -8167,6 +8167,63 @@ importers:
       '@civicsmith/clock':
         specifier: workspace:*
         version: link:../../../tools/clock
+      '@civicsmith/fleet-file-scanner':
+        specifier: workspace:*
+        version: link:../../fleet/file-scanner
+      '@civicsmith/intake-attestations':
+        specifier: workspace:*
+        version: link:../../intake/attestations
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../../intake/fetch
+      '@civicsmith/intake-file-safety':
+        specifier: workspace:*
+        version: link:../../intake/file-safety
+      '@civicsmith/intake-gathering':
+        specifier: workspace:*
+        version: link:../../intake/gathering
+      '@civicsmith/intake-member-sign-ins':
+        specifier: workspace:*
+        version: link:../../intake/member-sign-ins
+      '@civicsmith/intake-text':
+        specifier: workspace:*
+        version: link:../../intake/text
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../kernel/work
+      '@civicsmith/substrate-contracts':
+        specifier: workspace:*
+        version: link:../../substrate/contracts
+      '@civicsmith/substrate-money':
+        specifier: workspace:*
+        version: link:../../substrate/money
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../../substrate/norms
+      '@civicsmith/substrate-organisations':
+        specifier: workspace:*
+        version: link:../../substrate/organisations
+      '@civicsmith/substrate-policies':
+        specifier: workspace:*
+        version: link:../../substrate/policies
+      '@civicsmith/substrate-ties':
+        specifier: workspace:*
+        version: link:../../substrate/ties
+      '@civicsmith/substrate-traverse':
+        specifier: workspace:*
+        version: link:../../substrate/traverse
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test

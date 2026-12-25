@@ -28,7 +28,15 @@ Rules a change must keep:
 
 ## How it is built
 
-Not written yet. The declaration, the bound and the readings stand in `src/declare.ts`, `src/tables.ts` and `src/readings.ts`, and no table does. Every other item is bound to `later` of `src/later.ts`, which throws once it is called: whoever writes an item binds it to its code, and the last takes `src/later.ts` away.
+In part. Written: the tables of every part (`src/tables.ts`), the start, a document's meetings, the links with their question, and the slots. What members mark and flag, the act on notes and its feed, the two readers for other packages, the items and the rebuild are bound to `later` of `src/later.ts`, which throws once it is called: whoever writes an item binds it to its code, and the last takes `src/later.ts` away.
+
+- `src/state.ts` begins with what goes through states and which one place answers each fact.
+- `src/watched.ts` alone asks a watch's owner how it stands. Every reading asks anew.
+- `src/links.ts` works out what is told of a link: who may see it, who relies on the watch, whether its question is due, and whom it is put to. The caller's own sight is their call's; anybody else's is judged by the projects they take part in, since no call is theirs.
+- `src/acts.ts` has the acts. What is followed is stopped or kept in the act's own transaction. An address's and a standing question's owner acts in a transaction of its own, so the answer stands in `carrying` first, under a claim of two minutes, and `src/answers.ts` works out from what the owner shows whether one that was never ended was given.
+- `src/meetings.ts` works out the coming meetings of each body and rule that a document names, as the whole team sees them, and keeps them in `coming`: `slice/operations` asks for the next look where nothing can be waited for. The consumer does it once a day, and `nameMeetings` as it names a body.
+- As a document is expunged (`src/start.ts`), marks on it go without a tombstone, which would say that somebody watched it.
+- The tests' world (`test/workers/world.ts` over `kernel.ts`) starts everything beneath by hand and by the starters of the families, since `tools/world` and `tools/world-following` rest on this package.
 
 ## Dependencies
 

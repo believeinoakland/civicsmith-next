@@ -1,0 +1,624 @@
+// The world of this package's cases: the real packages beneath it, started once over the case's own kernel, and itself
+// over them. Plans and standing questions, whose packages rest on this one, are stood in for by what a case says of them.
+import assert from "node:assert/strict";
+import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
+import { FETCH_PACKAGE, registerMandateReader, startFetch } from "@civicsmith/intake-fetch";
+import {
+  FILE_SAFETY_ITEMS,
+  FILE_SAFETY_PACKAGE,
+  startFileSafety,
+  TOOL_KEY,
+  useReader,
+} from "@civicsmith/intake-file-safety";
+import { beginUpload, captureAddress, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
+import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
+import { newerDocuments } from "@civicsmith/intake-review";
+import { registerTextIndex } from "@civicsmith/intake-text";
+import { bindSecretsPackage, CREDENTIALS_PACKAGE, startCredentials } from "@civicsmith/kernel-credentials";
+import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
+import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
+import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
+import { registerNewerDocumentsReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import { PROVENANCE_PACKAGE, registerActReader, startProvenance } from "@civicsmith/kernel-provenance";
+import { heldAndVisible, registerUseReader } from "@civicsmith/kernel-record";
+import { fileKey, type PackageDeclaration } from "@civicsmith/kernel-store";
+import { FOLLOW_READINGS_PACKAGE, startFollowReadings } from "@civicsmith/slice-follow-readings";
+import {
+  FOLLOW_BUNDLE,
+  FOLLOW_WORK,
+  FOLLOWING_ITEMS,
+  FOLLOWING_PACKAGE,
+  startFollowing,
+} from "@civicsmith/slice-following";
+import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
+import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
+import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
+import { createEntity, ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
+import * as Money from "@civicsmith/substrate-money";
+import { type KindRegistration, openNorms, registerLayer } from "@civicsmith/substrate-norms";
+import * as Duties from "@civicsmith/substrate-obligations";
+import * as Organisations from "@civicsmith/substrate-organisations";
+import { POLICIES_PACKAGE, startPolicies } from "@civicsmith/substrate-policies";
+import { linksTo, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
+import * as Time from "@civicsmith/substrate-time";
+import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
+import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import { ACQUISITION_FAMILY_FORGETTERS, startAcquisitionFamily } from "@civicsmith/world-acquisition";
+import { startCaptureFamily } from "@civicsmith/world-capture";
+import { startNormsFamily } from "@civicsmith/world-norms";
+import { STANDING_ACTS_FAMILY_FORGETTERS, startStandingActsFamily } from "@civicsmith/world-standing-acts";
+import {
+  type PlanReader,
+  registerPlanReader,
+  registerStandingQuestions,
+  type StandingQuestions,
+  startWatches,
+  WATCHES_PACKAGE,
+} from "../../contract.ts";
+import { at, begin, bytesOf, packageName, value, type Who } from "./kernel.ts";
+
+export * from "./kernel.ts";
+
+/** The zone the team's days are read in. */
+export const ZONE = "America/Los_Angeles";
+
+/** A plan as a case has it: its project, its matters, each with the projects by which it is seen, and the instants at
+ *  which it was closed and at which its promises were met. */
+export type Plan = {
+  project: Id<string> | null;
+  matters: Record<string, readonly Id<string>[] | null>;
+  closed: Instant | null;
+  met: Instant | null;
+};
+/** A standing question as a case has it; the code its keeper refuses every act on it with, `null` for none; and whether
+ *  the program stops as it acts, before or after what it does. */
+export type Question = {
+  member: string;
+  until: string | null;
+  ended: boolean;
+  refuses: string | null;
+  breaks: "before" | "after" | null;
+};
+
+const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
+const kind = (k: KindRegistration["kind"]): KindRegistration => ({
+  kind: k,
+  unbound: "undetermined",
+  imposes: false,
+  restrictable: false,
+  textKeptInTeam: null,
+});
+
+export function world(state: DurableObjectState, env: CasesEnv) {
+  const k = begin(state, env);
+  const { clock, randomness, jurisdiction } = k;
+  const { contribute, position, owners, activeMember, memberContributes, joined, everyProject, activeProject, cover } =
+    k.authority;
+  const { demandKnown } = k;
+  const view = () => jurisdiction().view;
+  const zone = () => ZONE;
+  const custody = () => ({
+    administrators: [...k.here.members]
+      .filter(([, one]) => one.administers && one.active)
+      .map(([name]) => name as never),
+    founder: null,
+  });
+  const bound = (of: PackageDeclaration) => {
+    const { store, ops, scheduler } = k.holds(of);
+    return { store, ops, scheduler } as never as Record<"store" | "ops" | "scheduler", never>;
+  };
+  const recordOf = (of: PackageDeclaration, types: readonly unknown[] = []) => k.holds(of).record(types as never);
+  const workOf = (of: PackageDeclaration, kinds: readonly unknown[]) => k.holds(of).work(kinds);
+  const itemsOf = (of: PackageDeclaration, kinds: readonly unknown[]) => k.holds(of).items(kinds);
+
+  // ---- the meaning scope ----
+
+  const dimensions = createDimensions();
+  const dimension = (of: PackageDeclaration) => value(bindDimensionPackage(dimensions, of));
+  /** What nearly every package of the meaning scope is given. */
+  const meaning = (of: PackageDeclaration) => ({
+    ...bound(of),
+    dimension: dimension(of),
+    record: recordOf(of),
+    jurisdiction: jurisdiction as never,
+    clock,
+  });
+  const entities = value(
+    startEntities(
+      k.holds(ENTITIES_PACKAGE).store,
+      k.holds(ENTITIES_PACKAGE).ops,
+      dimension(ENTITIES_PACKAGE),
+      jurisdiction as never,
+      (ctx, document) => heldAndVisible(k.reader, ctx, document as never).ok,
+      clock,
+    ),
+  );
+  value(
+    registerPassageJudge(
+      entities,
+      async (ctx, { document }) =>
+        heldAndVisible(k.reader, ctx, document).ok
+          ? { ok: true, value: { bounds: { bounds: "inside" } as never } }
+          : ({ ok: false, code: "passage_unknown" } as never),
+      () => ({ inUse: true, heldFor: null }),
+    ),
+  );
+  const time = value(
+    Time.startTime({ ...meaning(Time.TIME_PACKAGE), work: workOf(Time.TIME_PACKAGE, [Time.TIME_WORK_KIND]), entities }),
+  );
+  value(Time.registerHypothesisTest(time, () => false));
+  const traverse = value(startTraverse(k.holds(TRAVERSE_PACKAGE).ops, dimensionsReader(dimensions)));
+  const calendar = value(startCalendar({ ...meaning(CALENDAR_PACKAGE), entities, time, traverse }));
+  const ties = value(
+    startTies({
+      ...meaning(TIES_PACKAGE),
+      work: workOf(TIES_PACKAGE, [THEME_PLACEMENT_WORK]),
+      entities,
+      traverse,
+      origin: () => ({ origin: null }),
+    }),
+  );
+  const money = value(
+    Money.startMoney({
+      ...meaning(Money.MONEY_PACKAGE),
+      work: workOf(Money.MONEY_PACKAGE, Money.MONEY_WORK_KINDS),
+      entities,
+      time,
+      traverse,
+      fiscalYear: () => null,
+      contribute,
+    }),
+  );
+  value(Money.registerHypothesisTest(money, () => false));
+  const organisations = value(
+    Organisations.startOrganisations({
+      ...meaning(Organisations.ORGANISATIONS_PACKAGE),
+      work: workOf(Organisations.ORGANISATIONS_PACKAGE, Organisations.ORGANISATIONS_WORK_KINDS),
+      entities,
+      time,
+      money,
+      cover,
+    }),
+  );
+  value(Money.registerLineReader(money, Organisations.lineReader(organisations)));
+  value(Organisations.registerHypothesisTest(organisations, () => false));
+  const provenance = value(
+    startProvenance(
+      k.holds(PROVENANCE_PACKAGE).store,
+      recordOf(PROVENANCE_PACKAGE),
+      k.holds(PROVENANCE_PACKAGE).ops,
+      clock,
+    ),
+  );
+  value(registerActReader(provenance, "run", () => true));
+  const { norms, bindings } = startNormsFamily({
+    storeOf: (of) => k.holds(of).store,
+    opsOf: (of) => k.holds(of).ops,
+    recordOf,
+    dimensionOf: dimension,
+    workOf,
+    provenance,
+    entities,
+    time,
+    jurisdiction,
+    clock,
+  });
+  const layer = { roles: [], own: [], detail: {} };
+  value(
+    registerLayer(norms, {
+      ...layer,
+      layer: packageName("substrate-law"),
+      kinds: [kind("statute"), kind("ordinance"), kind("court")],
+    }),
+  );
+  value(registerLayer(norms, { ...layer, layer: packageName("substrate-judgments"), kinds: [kind("agency")] }));
+  value(startPolicies(k.holds(POLICIES_PACKAGE).ops, norms, jurisdiction, entities, k.authority.sees));
+  value(openNorms(norms));
+  const contracts = value(
+    startContracts(
+      k.holds(CONTRACTS_PACKAGE).store,
+      k.holds(CONTRACTS_PACKAGE).ops,
+      recordOf(CONTRACTS_PACKAGE, [CONTRACT_BUNDLE]),
+      dimension(CONTRACTS_PACKAGE),
+      entities,
+      jurisdiction,
+      clock,
+    ),
+  );
+  const obligations = value(
+    Duties.startObligations({
+      ...meaning(Duties.OBLIGATIONS_PACKAGE),
+      work: workOf(Duties.OBLIGATIONS_PACKAGE, Duties.OBLIGATIONS_WORK_KINDS),
+      entities,
+      time,
+      calendar,
+      money,
+      organisations,
+      norms,
+      bindings,
+      contracts,
+      position,
+    }),
+  );
+  value(Duties.registerHypothesisTest(obligations, () => false));
+
+  // ---- the corpus ----
+
+  /** What each address answers now; one that isn't here can't be reached. */
+  const pages = new Map<string, Uint8Array>();
+  const browser = new Proxy(
+    {
+      send: async ({ address }: { readonly address: string }) => {
+        const body = pages.get(address);
+        if (body === undefined) return { ok: false, code: "unreachable" };
+        const headers = [{ name: "content-type", value: "text/plain" }];
+        return { ok: true, status: 200, headers, body: new Response(body).body, at: at(clock.now()) };
+      },
+    },
+    { get: (target, name) => Reflect.get(target, name) ?? unreachable },
+  ) as never;
+  const fetching = value(
+    startFetch({
+      ...bound(FETCH_PACKAGE),
+      contribute,
+      activeMember,
+      memberContributes,
+      ownHosts: () => ["team.example.org"],
+      locale: () => null,
+      ownNetwork: unreachable,
+      browser,
+      settings: { appetitePerMinute: 60 },
+      clock,
+      randomness,
+    }),
+  );
+  value(registerMandateReader(fetching, "run", () => null));
+  const looks = value(
+    startLooks({
+      ...bound(LOOKS_PACKAGE),
+      record: recordOf(LOOKS_PACKAGE),
+      provenance,
+      joined: k.authority.sees,
+      demandKnown,
+      clock,
+      randomness,
+    }),
+  );
+  const signIns = value(
+    startMemberSignIns({
+      ...bound(MEMBER_SIGN_INS_PACKAGE),
+      fetching,
+      contribute,
+      activeMember,
+      lastDeparture: () => null,
+      browser,
+      clock,
+      randomness,
+    }),
+  );
+  const attesting = value(
+    startAttestations({
+      ...bound(ATTESTATIONS_PACKAGE),
+      provenance,
+      fetching,
+      signIns,
+      activeMember,
+      signingKey: undefined,
+      clock,
+      randomness,
+    }),
+  );
+  const capture = startCaptureFamily({
+    holds: bound,
+    recordOf,
+    itemsOf,
+    derivedOf: (of) => k.files("derived", of.name),
+    captured: k.files("captured"),
+    provenance,
+    fetching,
+    attesting,
+    signIns,
+    looks,
+    linksTo: linksTo(ties),
+    contribute,
+    activeMember,
+    joined,
+    owners,
+    everyProject: everyProject as never,
+    systemOf: () => null,
+    systemKnown: () => true,
+    demandKnown,
+    redactor: null,
+    largeArchives: null,
+    forgetters: [
+      FILE_SAFETY_PACKAGE.name,
+      ...ACQUISITION_FAMILY_FORGETTERS,
+      ...STANDING_ACTS_FAMILY_FORGETTERS,
+      FOLLOW_READINGS_PACKAGE.name,
+      WATCHES_PACKAGE.name,
+    ],
+    resting: [],
+    clock,
+    randomness,
+  });
+  const { capturing, gathering, reviewing, withholding } = capture;
+  // No text is read here by its passages, so whether one lies inside its document can't be told; it is cited all the same.
+  value(registerPassageReader(k.recordKernel, () => ({}) as never));
+  value(registerNewerDocumentsReader(k.recordKernel, newerDocuments(reviewing)));
+  const { sealed } = value(
+    startCredentials(
+      k.holds(CREDENTIALS_PACKAGE).store,
+      value(bindOpsPackage(createOps<string, string>(clock), CREDENTIALS_PACKAGE)),
+      clock,
+      randomness,
+      undefined,
+      "a seal key of these cases only, long enough",
+    ),
+  );
+  const scanner = {
+    scan: async (targets: readonly { readonly digest: string }[]) => ({
+      ok: true,
+      verdicts: targets.map(({ digest }) => ({
+        result: "clean",
+        digest,
+        tool: "clamav",
+        engine: "clamav",
+        engineFamily: ["clamav"],
+        engineVersion: "1.0",
+        signatures: { main: 1, daily: 2, bytecode: 3, published: "2026-12-22T06:00:00.000Z" },
+        definitionsAt: null,
+        scannedAt: at(clock.now()),
+        latencyMs: 5,
+        reference: null,
+      })),
+    }),
+    tools: async () => ({ ok: true, readOn: "2026-12-01", offered: [], refused: [], held: [] }),
+  };
+  const safety = value(
+    startFileSafety({
+      ...bound(FILE_SAFETY_PACKAGE),
+      keeping: capture.keeping,
+      capturing,
+      withholding,
+      raw: capture.rawFiles,
+      derived: k.files("derived", FILE_SAFETY_PACKAGE.name),
+      keyOf: (files, digest) =>
+        files === "derived"
+          ? fileKey(k.filesName, files, digest, FILE_SAFETY_PACKAGE.name)
+          : fileKey(k.filesName, files, digest),
+      scanner: new Proxy(scanner, {
+        get: (target, name) =>
+          Reflect.get(target, name) ?? (async () => ({ ok: false, code: "worker-unreachable", status: null })),
+      }) as never,
+      record: recordOf(FILE_SAFETY_PACKAGE),
+      secrets: value(bindSecretsPackage(sealed, FILE_SAFETY_PACKAGE.name, [TOOL_KEY])),
+      items: itemsOf(FILE_SAFETY_PACKAGE, FILE_SAFETY_ITEMS),
+      provenance,
+      contribute,
+      activeMember,
+      figures: null,
+      clock,
+      randomness,
+    }),
+  );
+  value(registerUseReader(k.recordKernel, useReader(safety)));
+  const acquisition = startAcquisitionFamily({
+    holds: bound,
+    recordOf,
+    workOf,
+    itemsOf,
+    capture,
+    safety,
+    looks,
+    pdf: null,
+    ocr: null,
+    build: "build-1",
+    view,
+    contribute,
+    position,
+    clock,
+    randomness,
+  });
+  const nothing = (): void => undefined;
+  value(registerTextIndex(acquisition.text, { take: nothing, drop: nothing, current: nothing }));
+  const { acts, operating } = startStandingActsFamily({
+    holds: bound,
+    recordOf,
+    workOf,
+    itemsOf,
+    capture,
+    acquisition,
+    fetching,
+    safety,
+    provenance,
+    looks,
+    contribute: (ctx) => {
+      if (k.here.breaks) throw new Error("the program stopped");
+      return contribute(ctx);
+    },
+    position,
+    owners,
+    custody,
+    activeMember,
+    demandKnown,
+    zone,
+    clock,
+  });
+  const readings = value(
+    startFollowReadings({
+      ...bound(FOLLOW_READINGS_PACKAGE),
+      record: recordOf(FOLLOW_READINGS_PACKAGE),
+      fetching,
+      capturing,
+      gathering,
+      reviewing,
+      withholding,
+      safety,
+      text: acquisition.text,
+      acquiring: acquisition.acquiring,
+      provenance,
+      looks,
+      acts,
+      operating,
+      entities,
+      time,
+      view,
+      zone,
+      contribute,
+      position,
+      activeProject,
+      clock,
+      randomness,
+    }),
+  );
+  const following = value(
+    startFollowing({
+      ...bound(FOLLOWING_PACKAGE),
+      readings,
+      record: recordOf(FOLLOWING_PACKAGE, [FOLLOW_BUNDLE]),
+      work: workOf(FOLLOWING_PACKAGE, [FOLLOW_WORK]),
+      items: itemsOf(FOLLOWING_PACKAGE, FOLLOWING_ITEMS),
+      fetching,
+      capturing,
+      acts,
+      entities,
+      time,
+      norms,
+      zone,
+      contribute,
+      position,
+      owners,
+      activeMember,
+      demandKnown,
+      clock,
+      randomness,
+    }),
+  );
+  const watches = value(
+    startWatches({
+      ...bound(WATCHES_PACKAGE),
+      following,
+      record: recordOf(WATCHES_PACKAGE),
+      items: undefined as never,
+      capturing,
+      reviewing,
+      withholding,
+      acts,
+      operating,
+      entities,
+      time,
+      calendar,
+      obligations,
+      view,
+      zone,
+      contribute,
+      position,
+      joined,
+      owners,
+      custody,
+      activeMember,
+      demandKnown,
+      clock,
+      randomness,
+    }),
+  );
+
+  // ---- what stands above ----
+
+  const plans = new Map<string, Plan>();
+  const sees = (ctx: Parameters<PlanReader["seen"]>[0], projects: readonly Id<string>[] | null) =>
+    projects === null || projects.some((project) => k.authority.sees(ctx, project));
+  value(
+    registerPlanReader(watches, {
+      seen: (ctx, plan) => {
+        const held = plans.get(plan);
+        return held !== undefined && sees(ctx, held.project === null ? null : [held.project]);
+      },
+      mattersSeen: (ctx, plan) =>
+        Object.entries(plans.get(plan)?.matters ?? {})
+          .filter(([, seenBy]) => sees(ctx, seenBy))
+          .map(([matter]) => matter as Id<string>),
+      standing: (plan) => {
+        const held = plans.get(plan);
+        if (held === undefined) return null;
+        const matters = Object.entries(held.matters).map(([matter, seenBy]) => ({
+          matter: matter as Id<string>,
+          seenBy,
+        }));
+        return { project: held.project, matters, closed: held.closed };
+      },
+      met: (plan) => plans.get(plan)?.met ?? null,
+    }),
+  );
+  const questions = new Map<string, Question>();
+  const own = async (question: string, change: (one: Question) => void) => {
+    const one = questions.get(question) ?? assert.fail(`${question} is not kept`);
+    if (one.refuses !== null) return { ok: false, code: one.refuses } as never;
+    if (one.breaks === "before") throw new Error("the program stopped");
+    change(one);
+    if (one.breaks === "after") throw new Error("the program stopped");
+    return { ok: true, value: true } as const;
+  };
+  const keeper: StandingQuestions = {
+    read: (ctx, question) => {
+      const one = questions.get(question);
+      return one === undefined || ctx.caller !== one.member || ctx.class !== "interface"
+        ? null
+        : { member: one.member as never, until: one.until, ended: one.ended };
+    },
+    keep: (_ctx, question, until) =>
+      own(question, (one) => {
+        one.until = until;
+      }),
+    stop: (_ctx, question) =>
+      own(question, (one) => {
+        one.ended = true;
+      }),
+  };
+  value(registerStandingQuestions(watches, keeper));
+
+  const w = { ...k, watches, following, operating, acts, plans, questions, pages };
+  return w;
+}
+export type World = ReturnType<typeof world>;
+
+/** Puts a body, an office or a place in the registry, and answers its id. */
+export const entity = async (w: World, kind: string, label: string): Promise<string> =>
+  (await w.done("ann", createEntity, { kind, label, aliases: [] })).entity;
+
+/** Has a member capture an address that serves this text, and answers the document. */
+export async function capture(w: World, address: string, text: string, who: Who = "ann"): Promise<Id<string>> {
+  w.pages.set(address, bytesOf(text));
+  const ended = await w.done(who, captureAddress, {
+    address,
+    page: "as_served",
+    weighing: { classification: "fact", criticality: "supporting" },
+    purpose: { question: null, project: null },
+    archiveSave: "declined",
+    signIn: null,
+  });
+  if (ended.outcome !== "captured") assert.fail(`not captured: ${JSON.stringify(ended)}`);
+  await w.settle();
+  return ended.document;
+}
+
+/** Has a member bring in a text that is limited to a project, and answers the document. */
+export async function bringLimited(w: World, project: Id<string>, text: string, who: Who = "ann"): Promise<Id<string>> {
+  const bytes = bytesOf(text);
+  const { upload } = await w.done(who, beginUpload, {
+    sha256: sha256(bytes),
+    bytes: bytes.length,
+    name: "given.txt",
+    mediaType: null,
+    arrival: { came: "given", from: "a clerk at the counter", where: null },
+    evidence: "document",
+    letter: "B",
+    weighing: { classification: "fact", criticality: "supporting" },
+    purpose: { question: null, project: null },
+    limitedTo: [project],
+  });
+  await w.done(who, putUploadPart, { upload, index: 0, bytes });
+  const { document } = await w.done(who, finishUpload, { upload });
+  await w.settle();
+  return document;
+}

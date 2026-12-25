@@ -61,11 +61,23 @@ import type { Entities } from "@civicsmith/substrate-entities";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Time } from "@civicsmith/substrate-time";
 import {
+  answerWatchQuestion as answerWatchQuestionImpl,
+  linkWatch as linkWatchImpl,
+  meetingsNamed as meetingsNamedImpl,
+  nameMeetings as nameMeetingsImpl,
+  planWatches as planWatchesImpl,
   SECOND_LOOK_NOTE_MAX as SECOND_LOOK_NOTE_MAXImpl,
+  unlinkWatch as unlinkWatchImpl,
   WATCHES_PACKAGE as WATCHES_PACKAGEImpl,
 } from "./src/declare.ts";
 import { later } from "./src/later.ts";
 import { WATCHES_READINGS as WATCHES_READINGSImpl } from "./src/readings.ts";
+import {
+  registerMarkable as registerMarkableImpl,
+  registerPlanReader as registerPlanReaderImpl,
+  registerStandingQuestions as registerStandingQuestionsImpl,
+} from "./src/slots.ts";
+import { startWatches as startWatchesImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -154,7 +166,7 @@ export const startWatches: (
   Watches,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startWatches");
+> = startWatchesImpl;
 
 // ---- documents watched for a body's meetings ----
 
@@ -215,7 +227,7 @@ export const nameMeetings: Op<
   MeetingsNamed | null,
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | EntityUnknown | NoticeUnknown,
   "authored"
-> = later("nameMeetings");
+> = nameMeetingsImpl;
 
 /** Takes a document, and answers whose meetings it is about, `null` where nobody said. Admitted to a member's session
  *  and to the assistant. */
@@ -225,7 +237,7 @@ export const meetingsNamed: Op<
   MeetingsNamed | null,
   ArgumentsMalformed | DocumentUnknown,
   "look"
-> = later("meetingsNamed");
+> = meetingsNamedImpl;
 
 // ---- a watch, and the plan that set it running ----
 
@@ -320,7 +332,7 @@ export const linkWatch: Op<
   | WatchUnknown
   | WatchOver,
   "authored"
-> = later("linkWatch");
+> = linkWatchImpl;
 
 /** No link of that id is held, or the call may not see its plan, its watch or any matter it serves; the cases answer
  *  alike. */
@@ -337,7 +349,7 @@ export const unlinkWatch: Op<
   { readonly link: WatchLinkId },
   ArgumentsMalformed | NotASession | CapabilityMissing | LinkUnknown | NotJoined | LinkAnswered,
   "authored"
-> = later("unlinkWatch");
+> = unlinkWatchImpl;
 
 /** Takes a plan, a position (or `null`) and a limit, and answers the watches linked to it that the call may see, the
  *  latest linked first. Admitted to a member's session and to the assistant. */
@@ -348,7 +360,7 @@ export const planWatches: Op<
   FollowingPage<WatchLink>,
   ArgumentsMalformed | PlanUnknown | PositionMalformed,
   "look"
-> = later("planWatches");
+> = planWatchesImpl;
 
 /** The member is not asked about that link now: its plan is open with a promise still to be met, it is of a policy's
  *  watch, the watch has ended, or the caller is not whom the question is put to; the cases are not told apart. */
@@ -407,7 +419,7 @@ export const answerWatchQuestion: Op<
   | DayRefused
   | ForeignCode,
   "authored"
-> = later("answerWatchQuestion");
+> = answerWatchQuestionImpl;
 
 // ---- a member's watch marks, and the team's flags for a second look ----
 
@@ -588,7 +600,7 @@ export type PlanReader = {
  *  watch is linked and no question asked. */
 // canon:d3dtqn — Only a member links a watch to the plan that set it running
 export const registerPlanReader: (watches: Watches, reader: PlanReader) => Outcome<true, SlotFilled> =
-  later("registerPlanReader");
+  registerPlanReaderImpl;
 
 /** What this package needs of standing questions. `read` answers one to the call of the member who asked it, with its
  *  last day, whether it has ended and whose it is, and `null` to any other call. `keep` sets its last day and `stop`
@@ -607,7 +619,7 @@ export type StandingQuestions = {
  *  is, no standing question is linked to a plan. */
 // canon:6qdt0r — Watch
 export const registerStandingQuestions: (watches: Watches, questions: StandingQuestions) => Outcome<true, SlotFilled> =
-  later("registerStandingQuestions");
+  registerStandingQuestionsImpl;
 
 /** What became of a marked thing, in the words every kind of thing shares: its state or stage moved; its own words were
  *  changed; or something was added to it or taken from it. What exactly, the thing's own page tells. */
@@ -637,7 +649,7 @@ export const registerMarkable: (
   watches: Watches,
   kind: string,
   reader: MarkableReader,
-) => Outcome<true, MarkableKindTaken> = later("registerMarkable");
+) => Outcome<true, MarkableKindTaken> = registerMarkableImpl;
 
 // ---- for the packages below and above ----
 
