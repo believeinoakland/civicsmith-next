@@ -1,0 +1,50 @@
+{
+  "extends": "../../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../../dist/test/workers",
+    "rootDir": ".",
+    "types": ["@cloudflare/workers-types", "node"]
+  },
+  "include": ["."],
+  "references": [
+    {
+      "path": "../.."
+    },
+    {
+      "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../../../../../tools/clock"
+    },
+    {
+      "path": "../../../../slice/basis"
+    },
+    {
+      "path": "../../../../kernel/dimension"
+    },
+    {
+      "path": "../../../../kernel/grammar"
+    },
+    {
+      "path": "../../../../kernel/ops"
+    },
+    {
+      "path": "../../../../kernel/record"
+    },
+    {
+      "path": "../../../../kernel/scheduler"
+    },
+    {
+      "path": "../../../../kernel/store"
+    },
+    {
+      "path": "../../../../substrate/entities"
+    },
+    {
+      "path": "../../../../found/jurisdictions"
+    },
+    {
+      "path": "../../../../../tools/world-published"
+    }
+  ]
+}

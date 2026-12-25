@@ -1,0 +1,407 @@
+// The state, which the reading handle is, and the reading of a question whole. It holds nothing read from storage, so
+// nothing outlives a request. The tables of states, and which place answers each fact, are in `states.ts`.
+import {
+  canonicalJson,
+  type Id,
+  type Instant,
+  instantAt,
+  type JsonValue,
+  parseId,
+  sha256,
+} from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  type BundleView,
+  type EdgeKind,
+  heldAndVisible,
+  type MechanicalOperation,
+  readBundle,
+  readOwnFile,
+  wholeRestriction,
+} from "@civicsmith/kernel-record";
+import { type PackageName, type Row, read, run, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
+import { compositionDigest, type Leg } from "@civicsmith/slice-basis";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
+import { editionsOfFinding } from "@civicsmith/slice-publication";
+import type * as C from "../contract.ts";
+import { INQUIRY_ID, INQUIRY_TYPES, stateAs } from "./declare.ts";
+import { basisOf, HELD_PATH, type Held, type Marks, readHeld } from "./document.ts";
+import { ASKED_IN, INSTANCE, KEPT, LEG, QUESTION, SURFACED, VERSION, WAIT } from "./tables.ts";
+import { legKeyOf } from "./targets.ts";
+import { must, orNull, parsed } from "./values.ts";
+
+/** The record's own words for this package's kinds of edge, and the operation by which it writes with no member. */
+export type Registered = {
+  readonly kinds: Readonly<Record<"rests_on" | "relies_on" | "divided_from", EdgeKind>>;
+  readonly itself: MechanicalOperation;
+};
+
+export class State {
+  readonly given: C.QuestionKeepingStart;
+  registered: Registered | null = null;
+  constructor(given: C.QuestionKeepingStart) {
+    this.given = given;
+  }
+  static of(handle: C.HeldQuestions): State {
+    if (!(handle instanceof State)) throw new TypeError("question-keeping: not a handle startQuestionKeeping gave");
+    return handle;
+  }
+
+  instant(): Instant {
+    return instantAt(this.given.clock.now(), "millisecond");
+  }
+  /** Rows a read answers. Within an open transaction it sees what that has written. */
+  rows(statement: Statement): readonly Row[] {
+    return must(read(this.given.store, statement), "a statement");
+  }
+  kept(name: string): string | null {
+    const [row] = this.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${name}`);
+    return row === undefined ? null : String(row.value);
+  }
+}
+/** The writing handle, which holds the other: whoever can write a question can read it. */
+export class Writing {
+  readonly state: State;
+  constructor(state: State) {
+    this.state = state;
+  }
+  static of(handle: C.HeldQuestionsWriter): State {
+    if (!(handle instanceof Writing)) throw new TypeError("question-keeping: not a handle startQuestionKeeping gave");
+    return handle.state;
+  }
+}
+
+/** Runs a statement in a transaction. */
+export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => must(run(tx, statement), "a statement");
+export const keep = (tx: Transaction, name: string, value: string): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${value}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
+  );
+/** The name the key of every stamp is kept under. It is drawn as the package starts, and anew once a copy is put back,
+ *  since a read may stand in a transaction and can't draw one. */
+export const STAMP_KEY = "stamp key";
+export function drawStampKey(state: State, tx: Transaction): void {
+  const bytes = new Uint8Array(32);
+  state.given.randomness.fill(bytes);
+  keep(tx, STAMP_KEY, sha256(bytes));
+}
+
+// ---- whose a question is, and who may see it ----
+
+const TYPES: ReadonlySet<string> = new Set(INQUIRY_TYPES.map(({ name }) => name));
+/** The one door to a question's document: the record judges whether the call may see it. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export function viewOf(state: State, ctx: CallContext, id: unknown): BundleView | null {
+  const question = parseId(INQUIRY_ID, id);
+  if (!question.ok) return null;
+  const view = readBundle(state.given.record, ctx, question.value);
+  return view.ok && TYPES.has(view.value.type) ? view.value : null;
+}
+/** Every project a question is limited to, or `null`; it applies no sight. */
+export const limitedTo = (state: State, question: C.QuestionId): readonly Id<string>[] | null =>
+  wholeRestriction(state.given.record, question);
+/** The project a question was asked in, or `null`. */
+export function askedIn(state: State, question: C.QuestionId): Id<string> | null {
+  const [row] = state.rows(sql`SELECT project FROM ${ASKED_IN} WHERE question = ${question}`);
+  return row === undefined ? null : (String(row.project) as Id<string>);
+}
+/** Whether the call may learn of a project. */
+const learns = (state: State, ctx: CallContext, project: Id<string>): boolean =>
+  state.given.fence(ctx, project) === "open";
+
+// ---- versions, by number ----
+
+export type VersionRow = {
+  readonly v: number;
+  /** `null` where it was expunged with the version. */
+  readonly name: string | null;
+  readonly gone: boolean;
+  readonly digest: C.HeldVersion["digest"];
+  readonly suggested: C.HeldVersion["suggested"];
+};
+export const versionRows = (state: State, question: string): readonly VersionRow[] =>
+  state.rows(sql`SELECT * FROM ${VERSION} WHERE question = ${question} ORDER BY v`).map((row) => ({
+    v: Number(row.v),
+    name: orNull(row.name),
+    gone: row.gone === 1,
+    digest: String(row.digest) as C.HeldVersion["digest"],
+    suggested:
+      row.proposal === null
+        ? null
+        : ({
+            proposal: String(row.proposal),
+            run: orNull(row.run),
+            over: orNull(row.over),
+            uptake: String(row.uptake),
+          } as C.HeldVersion["suggested"]),
+  }));
+/** A version's name as it stands, or `null` once it was expunged, whether or not the name is still held. */
+export function versionName(state: State, question: string, v: number): string | null {
+  const [row] = state.rows(sql`SELECT name FROM ${VERSION} WHERE question = ${question} AND v = ${v} AND gone = 0`);
+  return row === undefined ? null : orNull(row.name);
+}
+/** The number of the version that has the name; a name that none has is a defect. */
+export function versionNumber(state: State, question: string, name: string): number {
+  const [row] = state.rows(sql`SELECT v FROM ${VERSION} WHERE question = ${question} AND name = ${name} AND gone = 0`);
+  if (row === undefined) throw new Error("question-keeping: a version named is not held");
+  return Number(row.v);
+}
+
+// ---- a question whole ----
+
+/** How what a leg names stood, from its row. */
+export function stoodOf(state: State, row: Row): C.LegStood | null {
+  if (row.stood !== 1) return null;
+  const strength = parsed<C.CitedReading["strength"]>(row.cited);
+  const target = parsed<{ readonly inquiry?: string }>(row.target);
+  const version = row.cited_v === null ? null : versionName(state, String(target?.inquiry), Number(row.cited_v));
+  return {
+    limited: parsed<C.TargetLimit>(row.limited),
+    startedBy: orNull(row.started_by) as Id<string> | null,
+    cited: strength === null ? null : { version, versionExpunged: row.cited_v !== null && version === null, strength },
+    through: parsed<readonly Id<string>[]>(row.through) ?? [],
+    compared: parsed<JsonValue>(row.compared),
+  };
+}
+const waitsOf = (state: State, question: string): readonly C.HeldWait[] =>
+  state.rows(sql`SELECT * FROM ${WAIT} WHERE question = ${question} ORDER BY n`).map(
+    (row) =>
+      ({
+        wait: String(row.wait),
+        what: String(row.what),
+        from: orNull(row.from_whom),
+        by: String(row.due),
+        setBy: String(row.set_by),
+        setIn: orNull(row.set_in),
+        looked:
+          row.looked_by === null
+            ? null
+            : { by: String(row.looked_by), at: String(row.looked_at), note: orNull(row.looked_note) },
+        ended: orNull(row.ended),
+      }) as C.HeldWait,
+  );
+
+/** How many of the instances a question was raised from are shown. */
+const INSTANCES_SHOWN = 200;
+function raisedOf(state: State, ctx: CallContext, question: string, asked: Id<string> | null): C.MachineRaised | null {
+  const [row] = state.rows(sql`SELECT * FROM ${SURFACED} WHERE question = ${question}`);
+  if (row === undefined) return null;
+  const instances: Id<string>[] = [];
+  for (const { instance } of state.rows(
+    sql`SELECT instance FROM ${INSTANCE} WHERE question = ${question} ORDER BY n DESC`,
+  )) {
+    if (instances.length > INSTANCES_SHOWN) break;
+    if (heldAndVisible(state.given.record, ctx, String(instance) as Id<string>).ok)
+      instances.push(String(instance) as Id<string>);
+  }
+  const told = row.over_project === 0 || (asked !== null && learns(state, ctx, asked));
+  return {
+    run: told ? (orNull(row.run) as C.MachineRaised["run"]) : null,
+    instances: instances.slice(0, INSTANCES_SHOWN),
+    more: instances.length > INSTANCES_SHOWN,
+    why: told ? orNull(row.why) : null,
+    takenUp:
+      row.taken_by === null
+        ? null
+        : ({
+            by: String(row.taken_by),
+            at: String(row.taken_at),
+            reworded: row.reworded === 1,
+          } as C.MachineRaised["takenUp"]),
+  };
+}
+function originOf(
+  state: State,
+  ctx: CallContext,
+  question: C.QuestionId,
+  origin: Held["origin"],
+  asked: Id<string> | null,
+): C.QuestionOrigin {
+  if (origin.from === "member") return { from: "member" };
+  const raised = () => raisedOf(state, ctx, question, asked);
+  if (origin.from === "package")
+    return { from: "package", package: origin.package as PackageName, of: origin.of, raised: raised() };
+  if (origin.from !== "division")
+    return {
+      from: "machine",
+      ...(raised() ?? { run: null, instances: [], more: false, why: null, takenUp: null }),
+    };
+  const sees = (id: C.QuestionId) => heldAndVisible(state.given.record, ctx, id).ok;
+  const siblings = state
+    .rows(sql`SELECT question FROM ${QUESTION} WHERE parent = ${origin.parent} AND question <> ${question} ORDER BY n`)
+    .map((row) => String(row.question) as C.QuestionId);
+  return {
+    from: "division",
+    parent: sees(origin.parent) ? origin.parent : null,
+    siblings: siblings.filter(sees),
+  };
+}
+
+/** Every edition that has the finding, those withdrawn, deleted or withheld counted. */
+export function editionsHaving(state: State, question: C.QuestionId): readonly EditionRef[] {
+  const editions: EditionRef[] = [];
+  let after: Parameters<typeof editionsOfFinding>[3] = null;
+  do {
+    const page = editionsOfFinding(state.given.publication, question, null, after, 200);
+    for (const { at } of page.items) editions.push({ case: at.case, edition: at.edition });
+    after = page.next;
+  } while (after !== null);
+  return editions;
+}
+const editionKey = ({ case: of, edition }: EditionRef) => `${of}/${edition}`;
+/** Told by which editions there were as it was reopened, so that no two instants are compared. */
+// canon:ddfese — A finding in a published case is reopened before it is divided or regrouped, and is never set down
+function publishedOf(state: State, question: C.QuestionId, reopened: Held["reopened"]): C.HeldQuestion["published"] {
+  const editions = editionsHaving(state, question);
+  if (editions.length === 0) return "never";
+  const then = new Set((reopened ?? []).map(editionKey));
+  return editions.every((edition) => then.has(editionKey(edition))) ? "reopened" : "locked";
+}
+
+/** What a document older than `held.json` says of itself: nothing beside its words and its support. */
+const older = (view: BundleView): Held => {
+  const bare = (basis: { readonly legs: readonly unknown[]; readonly grounds: readonly unknown[] }) => ({
+    legs: basis.legs.map((): Marks => ({ n: 0, drafted: null, applied: [] })),
+    grounds: basis.grounds.map(() => null),
+  });
+  const { live, versions } = basisOf(view.id as C.QuestionId, view.fields);
+  return {
+    drafted: null,
+    at: String(view.fields.created) as Instant,
+    askedBy: null,
+    origin: { from: "member" },
+    about: [],
+    requirement: null,
+    ownMatter: false,
+    live: bare(live),
+    structure: null,
+    withdrawn: [],
+    cleared: [],
+    versions: versions.map((version, at) => ({
+      ...bare(version),
+      v: at + 1,
+      state: "considering",
+      moved: null,
+      hidden: false,
+      drafted: null,
+      legLeftBehind: false,
+    })),
+    conclusion: null,
+    concludedBy: null,
+    aside: null,
+    dividedInto: [],
+    reopened: null,
+  };
+};
+export function heldOf(state: State, ctx: CallContext, view: BundleView): Held {
+  const file = readOwnFile(state.given.record, ctx, view.id, HELD_PATH);
+  return file.ok ? readHeld(file.value.text) : older(view);
+}
+
+/** The question as the call sees it, from its document and the rows beside it. */
+export function shaped(state: State, ctx: CallContext, view: BundleView): C.HeldQuestion {
+  const question = view.id as C.QuestionId;
+  const held = heldOf(state, ctx, view);
+  const basis = basisOf(question, view.fields);
+  const names = versionRows(state, question);
+  const nameOf = new Map(names.map((row) => [String(row.v), row]));
+  const legRows = new Map(
+    state.rows(sql`SELECT * FROM ${LEG} WHERE question = ${question}`).map((row) => [Number(row.n), row]),
+  );
+  const legOf = (leg: Leg, { n, drafted, applied }: Marks): C.HeldLeg => {
+    const row = legRows.get(n);
+    return {
+      ...leg,
+      leg: row === undefined ? legKeyOf(leg.target, leg.role) : (String(row.leg) as C.LegKey),
+      drafted,
+      applied,
+      stood: row === undefined ? null : stoodOf(state, row),
+    };
+  };
+  const basisHeld = (
+    { legs, grounds }: Pick<(typeof basis)["live"], "legs" | "grounds">,
+    marks: Held["live"],
+  ): C.HeldBasis => ({
+    legs: legs.map((leg, at) => legOf(leg, marks.legs[at] as Marks)),
+    grounds: grounds.map((ground, at) => ({ ...ground, drafted: marks.grounds[at] ?? null })),
+  });
+  const live = (name: string | null): string | null => {
+    if (name === null) return null;
+    const row = nameOf.get(name);
+    return row === undefined || row.gone ? null : row.name;
+  };
+  const versions = basis.versions.map((version, at): C.HeldVersion => {
+    const marks = held.versions[at] as Held["versions"][number];
+    const row = nameOf.get(version.name);
+    const { v: _, legs: __, grounds: ___, ...stands } = marks;
+    return {
+      ...version,
+      ...basisHeld(version, marks),
+      name: row?.name ?? version.name,
+      derivedFrom: live(version.derivedFrom),
+      ...stands,
+      digest: row?.digest ?? compositionDigest(version),
+      suggested: row?.suggested ?? null,
+    };
+  });
+  const concluded = held.conclusion;
+  const on = concluded === null ? null : versions[held.versions.findIndex(({ v }) => v === concluded.v)];
+  const { v: _, ...conclusion } = concluded ?? { v: 0 };
+  const asked = askedIn(state, question);
+  const whole: Omit<C.HeldQuestion, "seen"> = {
+    id: question,
+    words: String(view.fields.title),
+    drafted: held.drafted,
+    state: stateAs(view.state),
+    at: held.at,
+    origin: originOf(state, ctx, question, held.origin, asked),
+    about: held.about.map((one) => ({
+      ...one,
+      seen: "entity" in one.subject || heldAndVisible(state.given.record, ctx, one.subject.document).ok,
+    })),
+    requirement: held.requirement,
+    limitedTo: limitedTo(state, question),
+    ownMatter: held.ownMatter,
+    askedIn: asked,
+    askedBy: held.askedBy,
+    live: basisHeld(basis.live, held.live),
+    structure: held.structure,
+    withdrawn: held.withdrawn.map(({ leg, ...how }) => ({ leg: legOf(leg.was, leg), ...how })) as never,
+    cleared: held.cleared.map(({ leg, ...how }) => ({ leg: legOf(leg.was, leg), ...how })) as never,
+    versions,
+    namesGone: names.flatMap((row) => (row.gone && row.name !== null ? [row.name] : [])),
+    conclusion:
+      concluded === null || on === undefined || on === null
+        ? null
+        : ({ ...conclusion, version: on.name, adopted: on.claim === concluded.claim } as C.ConclusionMade),
+    concludedBy: held.concludedBy,
+    aside: held.aside,
+    dividedInto: held.dividedInto,
+    waits: waitsOf(state, question),
+    published: publishedOf(state, question, held.reopened),
+  };
+  return { ...whole, seen: stampOf(state, whole) };
+}
+
+/** The stamp of how a question stands. It leaves out how what a leg names stood, which a purge's daily mark changes
+ *  with no act, and whatever `HeldQuestion` says is no part of it. It is made under a key, so that it tells whoever
+ *  holds it nothing. */
+// canon:343836 — A write over a stale base is never silently applied
+function stampOf(state: State, question: Omit<C.HeldQuestion, "seen">): C.Seen {
+  const key = state.kept(STAMP_KEY);
+  if (key === null) throw new Error("question-keeping: no key to make a stamp under");
+  const { words, state: stands, limitedTo: limited, live, about, versions, conclusion, published } = question;
+  const bare = ({ legs, grounds }: C.HeldBasis) => ({ legs: legs.map(({ stood: _, ...leg }) => leg), grounds });
+  const parts = {
+    words,
+    state: stands,
+    limited,
+    live: bare(live),
+    about: about.map(({ subject }) => subject),
+    versions: versions.map(({ name, digest, state: at, hidden, moved }) => ({ name, digest, at, hidden, moved })),
+    conclusion,
+    published,
+  };
+  return sha256(`${key}\n${canonicalJson(parts as unknown as JsonValue)}`) as string as C.Seen;
+}

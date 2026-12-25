@@ -459,6 +459,15 @@
     },
     {
       "path": "packages/ui/signing/test"
+    },
+    {
+      "path": "packages/slice/question-keeping"
+    },
+    {
+      "path": "packages/slice/question-keeping/test"
+    },
+    {
+      "path": "packages/slice/question-keeping/test/workers"
     }
   ]
 }
