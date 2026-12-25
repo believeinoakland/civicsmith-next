@@ -626,7 +626,12 @@ export type ProposalUnknown = "proposal_unknown";
 /** Takes the acceptance of a proposal and does what it proposes as the member's own act, as `watchDocument` or
  *  `plantRequest` of `slice/operations`, or `draftSweep`, would, answering the act: the uptake is kept in its history
  *  (`ActEntry` of `slice/standing-acts`) and, where the act was made or set going by it, told with it (`from`).
- *  Admitted as they are. */
+ *  Admitted as they are.
+ *
+ *  What is taken up, edited or in the member's own words too, is of the kind proposed, and for the same project, or
+ *  for none as it was: another project is refused `project_unknown`, and another kind `arguments_malformed`. Else a
+ *  proposal that everybody sees could leave their list for an act they may not see. For another project the member
+ *  asks by an act of their own. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 export declare const acceptStanding: Op<
@@ -677,8 +682,8 @@ export declare const takeOutOfForce: (
 
 /** The kind of item sweeps alone raise, for the composition root to bind to the catalog: a Status item for each
  *  `SweepCondition`, bearing on the sweep's project and seen by who may see the sweep; it offers `sweepRuns` and
- *  `slice/standing-acts`' `stopAct`. That a sweep paused or is owed a run is `slice/standing-acts`' to raise, as of
- *  every kind of act, with the same two offered. */
+ *  `slice/standing-acts`' `stopAct`. That a sweep paused, or is owed a run, is `slice/standing-acts`' to raise, as of
+ *  every kind of act; for the second, sweeps names what it offers, which is the same two. */
 // canon:qq843j — The items this construct generates
 // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue

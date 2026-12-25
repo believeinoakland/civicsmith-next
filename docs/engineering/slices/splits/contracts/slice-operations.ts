@@ -238,8 +238,9 @@ export type FoundUnchanged = {
 
 /** A look that found another version, held beside the ones before it. `routine`: the source's normal business.
  *  `changed`: a member should look. `undetermined`: the bytes differ, and whether what they say does cannot be told,
- *  so the difference is reported as one. The kinds of change are counted here; what moved is worked out on asking, by
- *  `intake/interpretation`'s `compareCaptures`. */
+ *  so the difference is reported as one: as where text is missing from either, since what was not read may differ. Met
+ *  again, such a version is compared anew, for more of it may be read by then. The kinds of change are counted here;
+ *  what moved is worked out on asking, by `intake/interpretation`'s `compareCaptures`. */
 // canon:vxyv0j — Detecting change is mechanical, what a change means is not, and a change raises a flag for a member
 // canon:vv9nz7 — When uncertain, monitoring is noisy
 // canon:6c70ab — When the stack was only likely, the answer is "undetermined"
@@ -284,13 +285,6 @@ export type CannotTell =
    *  nothing of the source either, and is taken as a browser that stopped is. */
   // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
   | CaptureStopped
-  /** What was read of the two reads alike, but text is missing from one of them, so what was not read may differ. It
-   *  is no confirmation, and no change is claimed or flagged; the new version is held, and `Look.document` names it
-   *  for a member to compare. The next look is judged against the same version as before, and by what can be read by
-   *  then. */
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  // canon:vxyv0j — Detecting change is mechanical, what a change means is not, and a change raises a flag for a member
-  | "text_missing"
   /** The file was held out of use: a threat was found, or no scanner could clear it. */
   | "held_from_use"
   /** One of the two versions was removed from the record. */
@@ -592,14 +586,15 @@ export type DocumentLimited = "document_limited";
 /** Takes a document, the project it is watched for (`null` for the team at large), how a page is captured, whether a
  *  public archive is asked to save what is new, and a last day (or `null`), and watches the document's address: its
  *  looks are judged against that document. It answers the watch, and whether it `stood` already. Nothing is fetched by
- *  this act; it is due at once.
+ *  this act; it is due at once, unless what is held is an application's shell (`Schedule`).
  *
  *  An address has one watch in each project, and one of no project. Where that watch stood, it is answered as it is
  *  and nothing else asked for here was taken: `changeWatch`, `setWatchEnd` and `takeVersion` change it; but one that
  *  stood for an investigation's sake stands from now on because a member asked. Where it was stopped or has ended, it
  *  stands again as now asked, judged against the document now given and the caller behind it; a frequency its owner
- *  set stays, and so does its history. That another project watches the address is not said, and nothing one project
- *  does with its watch reaches another's.
+ *  set stays, and so does its history. It does so though it was judged, while it was stopped, against a document the
+ *  caller may not see: which that was is not said. That another project watches the address is not said, and nothing
+ *  one project does with its watch reaches another's.
  *
  *  Admitted to a session of a member who holds contribute and, where a project is named, has joined it: never to a
  *  machine, which may propose one (`proposeStanding` of `slice/sweeps`). */
@@ -908,7 +903,9 @@ export declare const registerAlsoWatched: (
   reader: AlsoWatchedReader,
 ) => Outcome<true, SlotFilled>;
 
-/** The project's members stopped its watch of the document, which stays stopped until one of them asks again. */
+/** The project's members stopped its watch of the document, which stays stopped until one of them asks again. So it is
+ *  too where they expunged all of a watch of that address (`expungeStandingWords` of `slice/standing-acts`): for this
+ *  the address is kept, for the project, as a digest alone, until one of them has it watched. */
 export type StoppedByMember = "stopped_by_member";
 
 /** What became of one source of a watched investigation: the watch that stands for it, or why none does. */
@@ -927,6 +924,10 @@ export type InvestigationSource = { readonly document: Id<string> } & (
  *  investigation is kept in its project's own scope, whose transaction can't be joined here, so its package gives
  *  `null`, and the two writes are made one after the other. Called again with the same documents, as after a write cut
  *  short, it changes nothing and answers the same.
+ *
+ *  The member must take part in the project. Contribute is asked only where a watch would have to be stood up, and
+ *  then a refusal writes nothing; a call that stops watches and stands none up, as with no document, is never refused
+ *  for want of it.
  *
  *  With `null`, it keeps what the member's browser presents (`intake/fetch`'s `keepBrowser`), without which their
  *  watches don't run (`browser_unread`). That cannot be done inside a transaction, so whoever gives one does it
