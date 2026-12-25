@@ -156,7 +156,12 @@ export function saidOf(state: State, ctx: CallContext, document: string, words: 
     address === null ? [] : [{ address, cut }],
   );
   if (at.some(({ address, cut }) => !cut && isSameAddress(words, address))) return "whole";
-  return at.some(({ address, cut }) => cut && isPast(words, address)) ? "cut" : null;
+  if (at.some(({ address, cut }) => cut && isPast(words, address))) return "cut";
+  // One typed with a space in its path reads as a sentence, but not where a document stands at it.
+  const isHeld = arrivalsAt(state, normalizeAddress(words)).some(
+    (one) => seesDocument(state, ctx, one.document) && isReceiptSeen(state, ctx, one),
+  );
+  return isHeld ? "whole" : null;
 }
 export const addressSaid: typeof C.addressSaid = (hold, ctx, document, words) =>
   saidOf(Hold.of(hold), ctx, document, words);

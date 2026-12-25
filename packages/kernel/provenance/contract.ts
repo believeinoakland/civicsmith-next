@@ -719,8 +719,10 @@ export const isSameAddress: (text: string, address: string) => boolean = isSameA
 
 /** Takes a reason as it is given, and answers whether it is a web address and nothing more, with its scheme or without.
  *  An act whose reason is kept where it can't be cut refuses such a one, since it may be a paid result's. One with a
- *  space between two words is taken for a sentence, whatever it begins with: an address typed with a space in its query
- *  can't be told from that, so it is `false` too. */
+ *  space between two words is such an address only where the space stands in its query, or in a `#` part that names a
+ *  page, and the text doesn't close with a full stop, a question mark or an exclamation mark: words searched for can't
+ *  be told there from words that follow the address. Any other is taken for a sentence, whatever it begins with, an
+ *  address with a space in its path included. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const isAddressAlone: (reason: string) => boolean = isAddressAloneImpl;
 
@@ -735,7 +737,7 @@ export const isAddressAlone: (reason: string) => boolean = isAddressAloneImpl;
  *  them, and in each of a file cut from that copy, the shorter address takes the place of each removal's reason that is
  *  an address at which an arrival given came, or from which it was fetched, and nothing more; and so in each
  *  determination, whichever member made it, of a document and capture whose receipt is reached here, for an issuer or
- *  another origin that is one. A text is the address and nothing more whatever spaces stand around it, over http, https
+ *  another origin that is one. A text is the address and nothing more whatever spaces stand in it or around it, over http, https
  *  or no scheme named, in whichever letter case its host is, encoding its characters are in or order its query has,
  *  with or without empty parts of the query and a slash that closes the path or a part of the query, without the
  *  address' own login or `#` part, and with a `#` part of its own that holds no space, unless the address names its

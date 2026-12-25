@@ -2973,7 +2973,7 @@ export const OWNERS_REFUSALS = {
   capture: {
     words_malformed: [
       "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that is a web address and nothing more.",
-      "Write something, shorten it, put it on a single line, or say why in words beside the address.",
+      "Write something, shorten it, put it on a single line, or say why in words before you give the address.",
     ],
   },
   content: {
@@ -3102,7 +3102,7 @@ export const OWNERS_REFUSALS = {
     reading_under_way: ["It is being read now.", "Wait until the reading ends, or stop it."],
     reason_malformed: [
       "The reason is empty, longer than fits, or a web address and nothing more.",
-      "Say why in your own words, or shorten it.",
+      "Say why in your own words before you give an address, or shorten it.",
     ],
     reading_unknown: ["There is no such reading.", "Open what was brought in to see its readings."],
     standing_unknown: [
@@ -3114,7 +3114,7 @@ export const OWNERS_REFUSALS = {
     link_unknown: ["The page has no link at that place.", "Open the page again and choose a link it shows."],
     words_malformed: [
       "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that is a web address and nothing more.",
-      "Write something, shorten it, put it on a single line, or say why in words beside the address.",
+      "Write something, shorten it, put it on a single line, or say why in words before you give the address.",
     ],
   },
   ties: {
@@ -3128,7 +3128,7 @@ export const OWNERS_REFUSALS = {
   withholding: {
     words_malformed: [
       "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that is a web address and nothing more.",
-      "Write something, shorten it, put it on a single line, or say why in words beside the address.",
+      "Write something, shorten it, put it on a single line, or say why in words before you give the address.",
     ],
   },
   ...OUTSIDE_OWNERS_REFUSALS,

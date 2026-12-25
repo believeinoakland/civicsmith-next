@@ -446,6 +446,7 @@ export const Cases = casesObject({
       PAID.replace("https://", ""),
       "HTTP://Paid.example.org",
       "https://intranet/x",
+      PAID.replace("+", " "),
     ];
     for (const reason of addresses) assert.equal(isAddressAlone(reason), true, reason);
     for (const reason of [

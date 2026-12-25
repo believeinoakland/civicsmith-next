@@ -40,11 +40,16 @@ export function isCutBack(address: string, kept: string): boolean {
   );
 }
 
-/** Whether a text is a web address and nothing more, with its scheme or without. One that holds a space is none: an
- *  address may be typed with a space between words searched for, but those can't be told from a sentence's. */
+const isSpaced = (text: string): boolean => /\S\s+\S/.test(text);
+const unspaced = (text: string): string => text.replace(/\s+/g, "");
+
+/** Whether a text is a web address and nothing more, with its scheme or without. One with a space between two words is
+ *  one still where the space stands in its query, or in a `#` part that names a page, as between words searched for:
+ *  those can't be told from words that follow the address, unless they close as a sentence does. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export function isAddressAlone(text: string): boolean {
-  const one = /\S\s+\S/.test(text) ? null : parsed(text);
+  if (isSpaced(text) && (!/^\s*\S*(?:\?|#[/!])\S/.test(text) || /[.!?]["')\]]*\s*$/.test(text))) return false;
+  const one = parsed(unspaced(text));
   return one !== null && (/^\s*[a-z][a-z0-9+.-]*:\/\//i.test(text) || /\.[^.:]{2,}\.?(?::\d+)?$/.test(one.host));
 }
 
@@ -56,25 +61,27 @@ const worded = (part: string): string =>
     return code < 0x80 ? String.fromCharCode(code) : one.toUpperCase();
   });
 const unslashed = (part: string): string => part.replace(/\/+$/, "");
-const queryOf = ({ search }: ParsedAddress): string =>
+const queryOf = ({ search }: ParsedAddress, plain: (part: string) => string): string =>
   JSON.stringify(
     search
       .slice(1)
       .split("&")
-      .map((part) => unslashed(worded(part)))
+      .map((part) => unslashed(plain(part)))
       .filter((part) => part !== "")
       .sort(),
   );
 
 /** Whether a text is the address given and nothing more. Set aside are what neither adds words nor hides those
- *  searched for: spaces around it, `http`, `https` or no scheme, the letter case of its host, how its characters are
+ *  searched for: spaces in it or around it, `http`, `https` or no scheme, the letter case of its host, how its characters are
  *  encoded, the order of its query and the query's empty parts, and a slash that closes its path or a part of its query.
  *  A login or a `#` part of the address may be wanting. A login of the text's own is more than the address, and so is a
  *  `#` part of its own that holds a space, or that differs where the address names its page by that part. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export function isSameAddress(text: string, address: string): boolean {
   if (text.trim() === address.trim()) return true;
-  const [one, other] = [parsed(text), parsed(address)];
+  // A space typed where the address has another, or none, is set aside by taking out every one of both.
+  const plain = (part: string): string => (isSpaced(text) ? unspaced(worded(part)) : worded(part));
+  const [one, other] = [parsed(unspaced(text)), parsed(address)];
   if (one === null || other === null) return false;
   const isWeb = ({ protocol }: ParsedAddress): boolean => /^https?:$/.test(protocol);
   const login = ({ username, password }: ParsedAddress): string => `${username}:${password}`;
@@ -84,8 +91,8 @@ export function isSameAddress(text: string, address: string): boolean {
     (one.protocol === other.protocol || (isWeb(one) && isWeb(other))) &&
     one.host === other.host &&
     (login(one) === ":" || login(one) === login(other)) &&
-    unslashed(worded(one.pathname)) === unslashed(worded(other.pathname)) &&
-    queryOf(one) === queryOf(other) &&
-    (one.hash === "" || worded(one.hash) === worded(other.hash) || isAnchor)
+    unslashed(plain(one.pathname)) === unslashed(plain(other.pathname)) &&
+    queryOf(one, plain) === queryOf(other, plain) &&
+    (one.hash === "" || plain(one.hash) === plain(other.hash) || isAnchor)
   );
 }

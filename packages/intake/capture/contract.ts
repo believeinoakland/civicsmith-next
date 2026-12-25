@@ -1159,8 +1159,8 @@ export const addressServings: (
 ) => readonly AddressServed[] = addressServingsImpl;
 /** Takes the hold, the call's context, a document and words given with it, and answers `whole` where they are an address
  *  it came at that stands whole, and nothing more, a space typed in it included; else `cut` where they are an address
- *  alone that goes on past one cut back, which no later cut would reach; else `null`, as for a document or an arrival
- *  that the call may not see. */
+ *  alone that goes on past one cut back, which no later cut would reach; else `whole` where another document that the
+ *  call may see stands at them; else `null`, as for a document or an arrival that the call may not see. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const addressSaid: (
   hold: CaptureHold,

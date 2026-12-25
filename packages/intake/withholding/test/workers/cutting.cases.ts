@@ -206,6 +206,25 @@ export const Cases = casesObject({
     await w.done("ann", weighDocument, { document, weighing, reason: sentence });
   },
 
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "an address typed with spaces among the words searched for is an address: refused where no cut reaches, cut in a match":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.fetched("ann", SEARCH, "what was found");
+      const other = await w.fetched("ann", "https://records.example.com/find/J%20Doe", "found by its path");
+      const held = await w.bring("bo", "in hand", { limitedTo: [TIPS] });
+      const weighing = { classification: "fact", criticality: "supporting" } as const;
+      const weigh = (reason: string) => w.refused("ann", weighDocument, { document, weighing, reason });
+      assert.equal(await weigh("https://db.example.com/?q=J Doe"), "words_malformed");
+      assert.equal(await weigh("https://records.example.com/find/J Doe"), "words_malformed");
+      await w.done("bo", corroborateCopy, { held, posted: document, reason: `${PATH} ?name=J  Doe& page=2` });
+      value(await cut(w, "ann", document));
+      const [match] = value(corroborationOf(w.reviewing, await w.as("bo"), held));
+      assert.equal(match?.edge.note, PATH);
+      assert.equal(await weigh(`${PATH}?name=J Doe`), "words_malformed");
+      await w.done("ann", weighDocument, { document: other, weighing, reason: `${PATH}?page=2 names J Doe.` });
+    },
+
   "an address a member stated and that of a page's part are cut as a captured one is": async (state, env) => {
     const w = await world(state, env);
     const stated = await w.bring("ann", "a letter", {
