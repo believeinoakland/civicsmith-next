@@ -24,9 +24,15 @@
 // later supersede. A table read from several files under one vintage key and period supersedes by any one of them, and is
 // superseded only by what is later than every one, so no two ever supersede each other there. It is worked out at each
 // read, from the dates as they stand then, and from the declarations and dates that the call may see.
+//
+// Rule: what is said of a table's data. A member says, as a table is declared or later (`stateTableData`), how settled
+// its source calls the data, of which period its rows are, and the date of a source that states none. None of them is
+// part of what the table is, so its key stays as it is; each that nobody said is undetermined, and nothing is refused or
+// waits for it. Each is said of one declaration, and seen with it; a standing is seen besides only by who sees the
+// document of the passage that says it, and any other is told the last one they may see. What was said before is kept.
 
-import type { FieldType } from "@civicsmith/found-calc";
-import type { DateTime, Validity } from "@civicsmith/found-civil-time";
+import type { FieldType, FigureStanding, PeriodOver } from "@civicsmith/found-calc";
+import type { CivilPeriod, DateTime, Validity } from "@civicsmith/found-civil-time";
 import type { HiddenReader, PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -52,7 +58,15 @@ import type {
   PackageStore,
   Transaction,
 } from "@civicsmith/kernel-store";
-import type { AsJson, DocumentId, JurisdictionReader, Page, PositionMalformed } from "@civicsmith/substrate-entities";
+import type {
+  AsJson,
+  CitedPassage,
+  DocumentId,
+  JurisdictionReader,
+  Page,
+  PositionMalformed,
+  Unchecked,
+} from "@civicsmith/substrate-entities";
 import type { BindingResolver, RowWritten } from "@civicsmith/substrate-money";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { RosterSource } from "@civicsmith/substrate-organisations";
@@ -72,6 +86,7 @@ import {
   recordDraw as recordDrawImpl,
   recordVisit as recordVisitImpl,
   spotCheck as spotCheckImpl,
+  stateTableData as stateTableDataImpl,
   tablesHeld as tablesHeldImpl,
   tableValidOn as tableValidOnImpl,
   writeMoneyFromTable as writeMoneyFromTableImpl,
@@ -92,6 +107,7 @@ import {
 } from "./src/offered.ts";
 import { DATASETS_READINGS as DATASETS_READINGSImpl } from "./src/readings.ts";
 import { datasetsOutside as datasetsOutsideImpl, datasetsResting as datasetsRestingImpl } from "./src/resting.ts";
+import { isTableSaid as isTableSaidImpl } from "./src/said.ts";
 import { startDatasets as startDatasetsImpl } from "./src/start.ts";
 
 // ---- ids ----
@@ -245,8 +261,8 @@ export const rosterSource: (datasets: Datasets) => RosterSource = rosterSourceIm
 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
-/** A question, terms, a reason, a note or a label is blank or past its limit, or a draw's seed is past its own (400
- *  characters); the detail names it. */
+/** A question, terms, a reason, a note, a label or a source's words are blank or past their limit, or a draw's seed is
+ *  past its own (400 characters); the detail names it. */
 export type TextMalformed = "text_malformed";
 /** A kind, role, field type, finding, outcome or lint kind is not one of its list; the detail names the list. */
 export type VocabularyUnknown = "vocabulary_unknown";
@@ -262,6 +278,11 @@ export type CaptureUnknown = "capture_unknown";
  *  it before its release was withdrawn stays held and read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type DocumentNotInUse = "document_not_in_use";
+/** A passage lies in no document the call's sight may see, or its document does not hold it; the detail names the
+ *  document, and says what the passage is outside, with the figure (`outside`). */
+export type PassageUnknown = "passage_unknown";
+/** Nothing can say whether a passage lies inside its document, since the reader that says it is not registered. */
+export type PassagesUnreadable = "passages_unreadable";
 /** An entity named is unknown, or the call's sight may not see it. */
 export type EntityUnknown = "entity_unknown";
 /** The act names a hypothesis; the detail names it. */
@@ -283,6 +304,7 @@ export type RefusedPart =
   | "question"
   | "reason"
   | "seed"
+  | "words"
   | "header"
   | "columns"
   | "column"
@@ -296,6 +318,8 @@ export type RefusedPart =
   | "field_types"
   | "figure_locales"
   | "findings"
+  | "standings"
+  | "period_units"
   | "roles"
   | "payer_fund"
   | "payee_fund";
@@ -304,7 +328,8 @@ export type RefusedPart =
 
 /** A column's role, a closed list: a money role (amount, payer, payee, fund, account, period, kind, phase, stage,
  *  basis, currency); a person's or an entity's key; a roster role (the organisation, the person, the post, the
- *  period); or an end of a captured crosswalk. */
+ *  period); an end of a captured crosswalk; or `standing`, where the source says row by row how settled each row's
+ *  figures are, held as written and never read into a standing here. */
 // canon:6nfen5 — Role, of a column
 export type ColumnRole =
   | "amount"
@@ -325,7 +350,8 @@ export type ColumnRole =
   | "roster_post"
   | "roster_period"
   | "crosswalk_from"
-  | "crosswalk_to";
+  | "crosswalk_to"
+  | "standing";
 
 /** The roles, in the order above. */
 export const COLUMN_ROLES: readonly ColumnRole[] = COLUMN_ROLESImpl;
@@ -375,13 +401,62 @@ export type CellWhy = "type_mismatch" | "locale_ambiguous" | "unreadable" | "not
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 export type CellUndetermined = { readonly row: number; readonly column: string; readonly why: CellWhy };
 
+/** Who said something, and when. */
+export type Said = { readonly by: Actor; readonly at: Instant };
+
+/** Why a table's data has no standing of its own: nobody said that its source states one that the call may see, or the
+ *  source says it row by row, in the column of the role `standing`. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type StandingWhy = "not_stated" | "by_row";
+
+/** How settled its source says a table's data is, as a whole: the standing, the source's words and the passage that
+ *  says it, with a bound that could not be checked (`unchecked`), and who read it so; or undetermined, with why, never
+ *  `final`, and who said that it is, `null` where nobody did. (Rule: what is said of a table's data.) */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
+export type TableStanding =
+  | ({
+      readonly standing: Exclude<FigureStanding, "undetermined">;
+      readonly words: string;
+      readonly passage: CitedPassage;
+      readonly said: Said;
+    } & Unchecked)
+  | { readonly standing: "undetermined"; readonly why: StandingWhy; readonly said: Said | null };
+
+/** The unit of the period that each row of a table is of; a fiscal year with whose it is. */
+export type RowsPeriod = Exclude<PeriodOver, { readonly unit: "named" }>;
+
+/** Why a table's natural resolution can't be told: nobody said it and no column was read for it as the table was
+ *  declared; or, of the column of the role `period`, a row's cell is empty or gives no exact first and last day, the
+ *  rows' periods are of different units, or they are of none. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type ResolutionWhy = "not_stated" | "cell_unread" | "units_differ" | "no_unit";
+
+/** The natural resolution of a table's data, as its source has it: the unit of the period each row is of, or the one
+ *  period the whole table is of; or undetermined, with why. It is read from the cells of the column of the role
+ *  `period` as the table is declared, by the day a week begins on and the fiscal year that then held for every body,
+ *  and is then nobody's word (`said` is `null`); where they don't tell it, it is what a member said. (Rule: what is said
+ *  of a table's data.) */
+// canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
+export type TableResolution =
+  | { readonly rows: RowsPeriod; readonly said: Said | null }
+  | { readonly whole: AsJson<CivilPeriod>; readonly said: Said | null }
+  | { readonly undetermined: ResolutionWhy; readonly said: Said | null };
+
+/** The date a member states for a table's source, with their reason: their word, and never a date the document states of
+ *  itself, which `substrate/time` holds. (Rule: what is said of a table's data.) */
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+export type SourceDate = { readonly date: AsJson<DateTime>; readonly reason: string; readonly said: Said };
+
 /** A table as held: its key; the capture and extent it was declared from, both `null` for a frozen table of uses, which
  *  was read from no document, and for no other; its columns and declared header; its counts of rows and bytes; the cells
  *  left undetermined (their count, and the first 200); its vintage; the table that superseded it, and in `unordered`
  *  one with the same vintage key and period that neither supersedes it nor is superseded by it (each the latest of those
  *  the call may see, one that no other of them supersedes, or any one of those that supersede each other in a ring, as
- *  documents that state different kinds of date can; `null` for none; rule: which of two tables is the later); the
- *  project it names as its focus; who declared it and when. */
+ *  documents that state different kinds of date can; `null` for none; rule: which of two tables is the later); how
+ *  settled its source calls its data, its natural resolution, and the date a member stated for its source (`null` for
+ *  none), a frozen table of uses having none of the three; the project it names as its focus; who declared it and
+ *  when. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:kv0cy9 — Table, in analysis
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
@@ -397,6 +472,9 @@ export type Table = {
   readonly vintage: Vintage | null;
   readonly supersededBy: TableKey | null;
   readonly unordered: TableKey | null;
+  readonly standing: TableStanding;
+  readonly resolution: TableResolution;
+  readonly sourceDate: SourceDate | null;
   readonly focus: Id<string> | null;
   readonly by: Actor;
   readonly at: Instant;
@@ -410,21 +488,48 @@ export type TableOver = "table_over";
 /** The declared header or columns do not match the cells read, a role is declared twice, or a resolved role names no
  *  way to resolve; the detail says which. */
 export type SchemaRefused = "schema_refused";
-/** No table of that key is held, or the call's sight may not see it, or it was made in a project fenced from them. A
+/** No table of that key is held, or the call's sight may not see it, or it was made in a project fenced from them; or,
+ *  where the act names the capture and the project too, none that the call sees was declared from that capture there. A
  *  frozen table of uses is seen only by who may see each act in it, each power it used, and a document that states each
  *  thing its row tells: its kind, who decided, whom it concerned, its day and its grade. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export type TableUnknown = "table_unknown";
 
+/** What a member says of a table's data, each part `null` where it isn't said, or stays as it was said before: how
+ *  settled the source calls it, in the source's words, with the passage; of which period the rows are, or the whole table,
+ *  by its first and last day; and the date of the source, with the member's reason. `undetermined` says that none can be
+ *  told, and takes back what was said. (Rule: what is said of a table's data.) */
+export type TableSaid = {
+  readonly standing:
+    | {
+        readonly standing: Exclude<FigureStanding, "undetermined">;
+        readonly words: string;
+        readonly passage: CitedPassage;
+      }
+    | { readonly standing: "undetermined" }
+    | null;
+  readonly resolution:
+    | { readonly rows: RowsPeriod }
+    | { readonly whole: { readonly start: string; readonly end: string } }
+    | "undetermined"
+    | null;
+  readonly sourceDate: { readonly date: AsJson<DateTime>; readonly reason: string } | "undetermined" | null;
+};
+
+/** Takes a value from outside, and answers whether every part of it is of the form `TableSaid` states, for whoever keeps
+ *  one to be said later. Whether the passage can be cited is for the act that says it to judge. */
+export const isTableSaid: (value: unknown) => value is TableSaid = isTableSaidImpl;
+
 /** What `declareTable` takes as `unknown`. As `MoneyRolesGiven` and `ObservedGiven`, it only names what is taken: the
  *  act still judges what it is given. */
-export type TableGiven = Pick<Table, "extent" | "columns" | "vintage">;
+export type TableGiven = Pick<Table, "extent" | "columns" | "vintage"> & { readonly said?: TableSaid | null };
 
 /** Takes a capture, the extent within it, the columns and the declared header, its vintage (or `null`) and a project
  *  as its focus (or `null`), and declares the table, as the caller's act: the cells are read through `found/formats`
  *  to the source's end, put in canonical form and keyed by their fingerprint; the raw file is never changed. A machine
- *  may not declare a table. Declaring the same canonical bytes again answers the table held. It carries no rung, on the
- *  ground of an observation. */
+ *  may not declare a table. What the member says of its data (`TableSaid`; absent or `null` for nothing) is held with
+ *  it. Declaring the same canonical bytes again answers the table held, with what was said of it already:
+ *  `stateTableData` says more. It carries no rung, on the ground of an observation. */
 // canon:sma7zs — A table is declared by a member from a captured source, never by a machine
 // canon:skqqds — The raw file of a table is never changed
 // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
@@ -437,12 +542,16 @@ export const declareTable: Op<
     readonly header: readonly string[];
     readonly vintage: unknown;
     readonly focus: string | null;
+    readonly said?: unknown;
   },
   Table,
   | ArgumentsMalformed
   | NotAMember
   | CaptureUnknown
   | DocumentNotInUse
+  | PassageUnknown
+  | PassagesUnreadable
+  | TextMalformed
   | VocabularyUnknown
   | SchemaRefused
   | DateMalformed
@@ -452,6 +561,29 @@ export const declareTable: Op<
   | HypothesesUnreadable,
   "authored"
 > = declareTableImpl;
+
+/** Takes a table, the capture it was read from, the project it names (or `null`), and what the caller says of its data
+ *  (`TableSaid`, one part at least), and holds each part said, as the caller's act, of every declaration of the table
+ *  from that capture that names that project and that the call sees; a part that says what is held already is not held
+ *  again. It answers the table as one of those declarations tells it. What was said before is kept, and nothing computed
+ *  over the table changes. A machine may not say any of it. It carries no rung, on the ground of an observation. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
+export const stateTableData: Op<
+  { readonly table: string; readonly capture: string; readonly focus: string | null; readonly said: unknown },
+  Table,
+  | ArgumentsMalformed
+  | NotAMember
+  | TableUnknown
+  | VocabularyUnknown
+  | TextMalformed
+  | DateMalformed
+  | PassageUnknown
+  | PassagesUnreadable
+  | DocumentNotInUse
+  | FocusRefused,
+  "authored"
+> = stateTableDataImpl;
 
 /** One row of a table as read: the row number its sheet gave it, and its cells in canonical form. */
 export type TableRow = { readonly row: number; readonly cells: readonly (string | null)[] };
@@ -945,7 +1077,7 @@ export const supersessionSeen: (datasets: Datasets, ctx: CallContext, supersessi
 
 /** A proposal of a table being taken up. What it makes: a table from `declareTable`'s arguments; or, with other
  *  columns, the held table the call sees, from its capture and extent, with its header, its vintage and the project it
- *  names; a frozen table of uses, which has neither, is refused `capture_unknown`. `open`, which answers why the
+ *  names, and what was said of its data, as whoever said it; a frozen table of uses, which has neither, is refused `capture_unknown`. `open`, which answers why the
  *  proposal can no longer be decided, or `null`. And `mark`, which marks it as taken up, given the transaction and the
  *  table's key. */
 export type TableTaking<C extends string> = {
@@ -962,8 +1094,9 @@ export type TableTaking<C extends string> = {
  *
  *  `open` is asked before anything is judged, and first again after every wait: so a proposal decided meanwhile is
  *  refused as decided, never for what that decision changed. After the last wait, in the turn that writes, all that may
- *  have changed is asked again: whether the caller may name the project; whether they see the document, still in use,
- *  the table whose columns are changed and each crosswalk's; and whether the same declaration is held by now. One that
+ *  have changed is asked again: whether the caller may name the project; whether they see the document, and that of a
+ *  passage that says how settled its data is, both still in use, the table whose columns are changed and each
+ *  crosswalk's; and whether the same declaration is held by now. One that
  *  is held is answered and marked, and nothing is declared twice.
  *
  *  `mark` is run last in that transaction, which its package joins with its own store handle. Where it refuses or
@@ -984,6 +1117,9 @@ export const takeUpTable: <C extends string>(
     | TableUnknown
     | CaptureUnknown
     | DocumentNotInUse
+    | PassageUnknown
+    | PassagesUnreadable
+    | TextMalformed
     | VocabularyUnknown
     | SchemaRefused
     | DateMalformed
@@ -1002,7 +1138,8 @@ export const takeUpTable: <C extends string>(
  *  by no edge of the record. A table, a frozen set, a draw or an ingest is seen only with everything it rests on, so
  *  one that rests on those documents alone goes with them, and counts only where something outside those projects cites
  *  it. Any other counts: one that rests on something besides that stays; one made in a project that is not among them,
- *  which is that project's work whatever it rests on; a draw whose visit's testimony or exhibit goes, since it is then
+ *  which is that project's work whatever it rests on; a table of which a document that goes says how settled its data is,
+ *  since nothing then tells it; a draw whose visit's testimony or exhibit goes, since it is then
  *  answered to nobody outside; and a table a column of which is resolved through a crosswalk's table that goes, with
  *  what is written from it, since whom its values name is then told by nothing. One made in a hidden project among them
  *  is seen by nobody outside, and counts for nothing.

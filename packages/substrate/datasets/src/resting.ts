@@ -16,6 +16,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type { Column, CountedOutside, CountedRef, Datasets } from "../contract.ts";
 import { declarationsOf, usesOf } from "./datasets.ts";
 import { heldList, listOf } from "./lists.ts";
+import { standsBy } from "./said.ts";
 import { json, text } from "./shapes.ts";
 import { DatasetsState } from "./state.ts";
 import type { Rests } from "./stated.ts";
@@ -90,8 +91,8 @@ class Outside {
     return [...on, ...this.#madeIn(row.focus)];
   }
 
-  /** One declaration of a table, with what a column of it is resolved through: it is seen still without that
-   *  crosswalk's table, and loses what tells whom its values name. */
+  /** One declaration of a table, with what a column of it is resolved through and the document that says how settled its
+   *  data is: it is seen still without that crosswalk's table, and without that document, and loses what each tells. */
   // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
   declaration(row: Row): readonly Told[] {
     const own = this.#seenBy(row);
@@ -100,9 +101,13 @@ class Outside {
     const walks = json<readonly Column[]>(row.columns).flatMap(({ resolves }) =>
       resolves !== null && "crosswalk" in resolves ? [this.#shown(resolves.crosswalk)] : [],
     );
+    const says = standsBy(this.#state, Number(row.seq));
+    const told = says === null || says === row.document ? [] : [this.id(says)];
     return [
       ...own,
-      ...walks.flatMap((one): readonly Told[] => (one === "goes" ? ["loses"] : one === null ? [null] : [])),
+      ...[...walks, ...told].flatMap((one): readonly Told[] =>
+        one === "goes" ? ["loses"] : one === null ? [null] : [],
+      ),
     ];
   }
 

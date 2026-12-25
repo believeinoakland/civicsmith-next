@@ -1,6 +1,7 @@
 // What analysis declares: its package and id kind, its closed lists, its work kinds, and its ops with the parsers their
 // arguments enter by from outside. A parser checks only each argument's type; what each holds is judged by the op.
-import { type FieldType as FoundFieldType, fieldTypes } from "@civicsmith/found-calc";
+import { type FieldType as FoundFieldType, fieldTypes, figureStandings } from "@civicsmith/found-calc";
+import { civilPeriodUnits } from "@civicsmith/found-civil-time";
 import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import {
   type AuthoredNature,
@@ -234,6 +235,8 @@ const MODEL_USES = modelUses({
   columnRoles: COLUMN_ROLES,
   figureLocales: FIGURE_LOCALES,
   lintKinds: LINT_KINDS,
+  standings: figureStandings.filter((one) => one !== "undetermined"),
+  periodUnits: civilPeriodUnits.filter((one) => one !== "fiscal_year"),
 });
 
 /** Declares a look, which members in their session and the assistant reach. */

@@ -56,6 +56,16 @@ export const ROSTER_MATCH = table("roster_match", "append-only", ["declaration",
   sql`CREATE TABLE ${t} (declaration INTEGER NOT NULL, seq INTEGER NOT NULL, resolved TEXT NOT NULL)`,
 ]);
 
+/** Everything said of the data of one declaration of a table (as JSON), numbered in the order said, with who said it and
+ *  when: its standing with its passage, its natural resolution, the date of its source (`null` in each for one taken
+ *  back); and, by its own name, the resolution read from its cells as it was declared. The last of each part counts,
+ *  and of a standing the last whose passage's document the call may see. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
+export const TABLE_SAID = table("table_said", "append-only", ["declaration", "seq"], (t) => [
+  sql`CREATE TABLE ${t} (declaration INTEGER NOT NULL, seq INTEGER NOT NULL, part TEXT NOT NULL, said TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+]);
+
 /** Every adoption of a money binding: the binding's key, the table's declaration it was adopted over, whose sight it
  *  follows, its table, its roles (as JSON) and the reason, who adopted it and when. One key may be adopted
  *  over several declarations of the same bytes, each answered only to who may see its own. */
@@ -116,6 +126,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DATA_TABLE,
   TABLE_ROW,
   ROSTER_MATCH,
+  TABLE_SAID,
   MONEY_BINDING,
   INGEST,
   INGEST_OUTCOME,

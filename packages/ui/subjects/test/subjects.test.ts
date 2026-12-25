@@ -2072,6 +2072,13 @@ test("a rule is entered as what it is: only a code is called a standard, and acc
 
 // ---- Calculation ----
 
+/** What a table tells of its data where nothing was said of it. */
+const UNSAID = {
+  standing: { standing: "undetermined", why: "not_stated", said: null },
+  resolution: { undetermined: "not_stated", said: null },
+  sourceDate: null,
+};
+
 const EXACT = (value: string) => ({ value, sign: "+", precision: "exact" });
 const worked = (more: object = {}) => ({
   id: "CALC-1",
@@ -2138,6 +2145,7 @@ test("the choices of the form come to a recipe that counts the rows closed withi
     vintage: null,
     supersededBy: null,
     unordered: null,
+    ...UNSAID,
     by: "ana",
     at: "2026-10-05T10:00:00.000Z",
   };
@@ -2422,6 +2430,7 @@ test("a list of uses of powers is told as that among the tables, never as one re
     vintage: null,
     supersededBy: null,
     unordered: null,
+    ...UNSAID,
     by: "ana",
     at: "2026-10-05T10:00:00.000Z",
   });
@@ -2440,6 +2449,97 @@ test("a list of uses of powers is told as that among the tables, never as one re
   const told = drawn(calculation, { readings: { tables: yes({ given: page(beside), more }) } });
   assert.ok(told.keys.includes("screen.calculation.table-unordered") && told.text.includes(`table-${"c".repeat(64)}`));
   assert.ok(!told.keys.includes("screen.calculation.table-newer"));
+});
+
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+test("a table is read in with what its source says of its data, nothing chosen beforehand, and its page tells it with whose word it is", () => {
+  const typing = (given: Record<string, string>) => ({
+    typed: (name: string) => given[name.slice(0, name.lastIndexOf("-"))] ?? "",
+    chosen: (name: string) => (name.startsWith("type-") ? "string" : null),
+  });
+  const chosen = { passage: PASSAGE, document: { name: "Report", address: null }, excerpt: null };
+  const none = calculation.memory.source;
+  const zone = yes("America/Halifax");
+  const form = (memory: object, more: object = {}) =>
+    drawn(calculation, {
+      memory: { form: "table", columns: ["id"], ...memory, source: { ...none, table: { words: "", chosen }, ...more } },
+      readings: { chosen: yes({ document: "INFO-1", capture: "c".repeat(64) }), zone },
+    }).act(OPS.declareTable);
+  const saidIn = (args: unknown) => (args as { readonly said?: unknown } | undefined)?.said;
+  assert.equal(saidIn(form({})?.args(typing({}))), null);
+  const settled = { settled: "preliminary", resolution: "whole", sourceDated: "dated" };
+  const words = {
+    "standing-words": "Unofficial results",
+    "whole-from": "2025-01-01",
+    "whole-to": "2025-03-31",
+    "source-date": "2025-04-02",
+    "source-date-reason": "The letter that came with it",
+  };
+  assert.deepEqual(form(settled)?.args(typing(words)), { missing: "screen.calculation.standing-needed" });
+  const says = {
+    standing: { standing: "preliminary", words: "Unofficial results", passage: PASSAGE },
+    resolution: { whole: { start: "2025-01-01", end: "2025-03-31" } },
+    sourceDate: {
+      date: { value: "2025-04-02", precision: "edtf", zone: "America/Halifax" },
+      reason: "The letter that came with it",
+    },
+  };
+  assert.deepEqual(saidIn(form(settled, { standing: { words: "", chosen } })?.args(typing(words))), says);
+
+  const key = "a".repeat(64);
+  const held = {
+    key,
+    capture: "c".repeat(64),
+    extent: { whole: "file" },
+    columns: [],
+    rows: 1,
+    undetermined: { count: 0, listed: [] },
+    vintage: null,
+    supersededBy: null,
+    unordered: "b".repeat(64),
+    ...UNSAID,
+    focus: null,
+    by: "ana",
+    at: "2026-10-05T10:00:00.000Z",
+  };
+  const shown = (more: object, memory: object = {}) =>
+    drawn(calculation, {
+      subject: `table-${key}`,
+      memory,
+      readings: {
+        zone,
+        table: yes({
+          given: { table: { ...held, ...more }, rows: page() },
+          more: { from: named(page()), says: yes({ name: "Report", address: null }) },
+        }),
+      },
+    });
+  const silent = shown({});
+  assert.ok(silent.keys.includes("analysis.not_stated") && !silent.keys.includes("calc.standing.final"));
+  assert.ok(silent.keys.includes("screen.calculation.source-date-orders"));
+  const by = { by: "mai", at: "2026-10-06T10:00:00.000Z" };
+  const { keys, text } = shown({
+    standing: { ...says.standing, said: by },
+    resolution: { rows: { unit: "month" }, said: null },
+    sourceDate: { ...says.sourceDate, said: by },
+  });
+  for (const one of ["calc.standing.preliminary", "civil-time.period-unit.month", "screen.calculation.resolution-read"])
+    assert.ok(keys.includes(one), one);
+  assert.ok(text.includes("Unofficial results") && text.includes("page 1") && text.includes('"member":"mai"'));
+  assert.ok(text.includes("The letter that came with it") && !keys.includes("screen.calculation.source-date-orders"));
+  const later = (memory: object) =>
+    shown({}, { form: "data", ...memory })
+      .act(OPS.stateTableData)
+      ?.args(typing({}));
+  assert.deepEqual(later({}), { missing: "screen.calculation.data-needed" });
+  assert.deepEqual(later({ settled: "undetermined" }), {
+    table: key,
+    capture: held.capture,
+    focus: null,
+    said: { standing: { standing: "undetermined" }, resolution: null, sourceDate: null },
+  });
 });
 
 // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook

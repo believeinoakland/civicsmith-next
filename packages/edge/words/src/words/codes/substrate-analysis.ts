@@ -12,6 +12,8 @@ type Met = Codes<
   | Datasets.ColumnRole
   | Datasets.FigureLocale
   | Datasets.CellWhy
+  | Datasets.StandingWhy
+  | Datasets.ResolutionWhy
   | At<Datasets.ValidOn, "undetermined">
   | Analysis.Engine
   | Analysis.CalculationKind
@@ -52,12 +54,18 @@ export const analysis = vocabulary<Met>()({
   roster_period: "Period of a roster",
   crosswalk_from: "From this identifier",
   crosswalk_to: "To this identifier",
+  standing: "How settled each row is, in its source's words",
   decimal_point: "1,234.56 (a point marks the decimals)",
   decimal_comma: "1.234,56 (a comma marks the decimals)",
   type_mismatch: "because it holds something of another kind than its column",
   locale_ambiguous: "because it can't be told whether a point or a comma marks the decimals",
   unreadable: "because it can't be read",
   not_looked_for: "because Civicsmith does not look for it yet",
+  not_stated: "because nobody has said it yet",
+  by_row: "because its source says it row by row, in a column of the table",
+  cell_unread: "because the period of a row can't be read exactly",
+  units_differ: "because its rows are of periods of different lengths",
+  no_unit: "because its rows' periods are no days, weeks, months, quarters or years",
   none_settles: "because none of the tables covers that day",
   several_settle: "because several tables cover that day",
   vintage_open: "because it isn't said for how long the table holds",
