@@ -144,7 +144,7 @@ export const Cases = casesObject({
     );
     const ask = { norm: code.id, body: board, date: "2025-01-01" };
     // canon:pcme27 — A standard that binds no body here is still held, as a benchmark
-    assert.deepEqual(value(binds(w.norms, w.ctx.ann, ask)), {
+    assert.deepEqual(value(binds(w.bindings, w.ctx.ann, ask)), {
       answer: "benchmark",
       restsOn: [{ kindDefault: "benchmark" }],
     });
@@ -155,7 +155,7 @@ export const Cases = casesObject({
       cites: whole(lawDoc),
       reason: "Section 3 adopts the code by reference.",
     });
-    assert.deepEqual(value(binds(w.norms, w.ctx.ann, ask)), {
+    assert.deepEqual(value(binds(w.bindings, w.ctx.ann, ask)), {
       answer: "binds",
       restsOn: [{ incorporatedBy: { relation: made.id, norm: law.id } }],
     });

@@ -128,9 +128,6 @@
       "path": "../../../../substrate/money"
     },
     {
-      "path": "../../../../substrate/norm-binding"
-    },
-    {
       "path": "../../../../substrate/norms"
     },
     {
@@ -153,6 +150,9 @@
     },
     {
       "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../../../../../tools/world-norms"
     },
     {
       "path": "../../../citing"

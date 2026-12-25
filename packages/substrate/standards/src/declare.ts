@@ -31,6 +31,7 @@ export const STANDARDS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze
     named("@civicsmith/kernel-dimension"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-norms"),
+    named("@civicsmith/substrate-norm-binding"),
   ]),
 }) as PackageDeclaration<MeaningScope>;
 

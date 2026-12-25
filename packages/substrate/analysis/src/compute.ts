@@ -439,7 +439,7 @@ function targetReading(
   const definition: TargetReading["definition"] = !threshold.definitionStated ? "no_definition_stated" : "differs";
   const day = lastDay(period);
   const answer =
-    day === null ? null : binds(state.norms, ctx, { norm: threshold.norm, body: threshold.body, date: day });
+    day === null ? null : binds(state.bindings, ctx, { norm: threshold.norm, body: threshold.body, date: day });
   const base = { norm: threshold.norm, body: threshold.body, definition };
   if (answer !== null && answer.ok && answer.value.answer === "binds")
     return { ...base, reading: { binds: true, met } };
