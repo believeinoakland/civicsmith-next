@@ -395,6 +395,10 @@ async function fetched(
       if (came?.code === "browser_down" || came?.code === "browser_full") return explained(refusal);
     }
     const { archive } = bounds;
+    // An act that counts its own failures is told that the document is gone, which no copy may hide from it.
+    // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
+    if (archive === "may" && refusal.code === "source_refused" && refusal.reason === "not_found")
+      return explained(refusal);
     if (archive === undefined ? reachabilityOf(fetching, address)?.fallbackDue === true : archive === "may") {
       const came = await attempt(archiveRoute(state, sends, ready, bounds));
       if (came?.ok === true) return came;

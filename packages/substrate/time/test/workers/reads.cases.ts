@@ -11,6 +11,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addParticipant,
   attest,
+  type DocumentDated,
   datedFactOf,
   datedFactsFor,
   type Event,
@@ -27,6 +28,7 @@ import {
   registerTimelineSource,
   relateEvents,
   sequence,
+  statedOrder,
   statementsOf,
   TIME_PACKAGE,
   timeline,
@@ -164,6 +166,31 @@ export const Cases = casesObject({
     assert.equal(datedFactOf(w.time, w.ctx.scheduler, id)?.grade.letter, "B", "whatever the call's class");
     assert.equal(datedFactOf(w.time, w.ctx.bo, id), null);
     assert.equal(datedFactOf(w.time, w.ctx.ann, "df-404" as typeof id), null);
+  },
+
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  "a member's date orders a document only while it states none of its own making that the call sees": async (s) => {
+    const w = await world(s);
+    type Side = DocumentDated["document"];
+    const undated = document(w) as Side;
+    const other = document(w) as Side;
+    const issued = document(w) as Side;
+    const hidden = document(w, true) as Side;
+    const said = (of: Side, on: string): DocumentDated => ({
+      document: of,
+      byMember: { value: on, precision: "day", zone: "America/Los_Angeles" },
+    });
+    await datedFact(w, issued, "2026-11-10", "issued");
+    await datedFact(w, hidden, "2026-11-20", "issued");
+    const order = () => statedOrder(w.time, w.ctx.bo, [undated, other, issued, hidden]);
+    const read = order();
+    assert.equal(read(said(undated, "2026-11-05"), issued), "earlier");
+    assert.equal(read(issued, said(undated, "2026-11-05")), "later");
+    assert.equal(read(said(undated, "2026-11-05"), said(other, "2026-11-01")), "later");
+    assert.equal(read(said(issued, "2026-11-01"), said(undated, "2026-11-05")), "later");
+    assert.equal(read(said(hidden, "2026-11-01"), said(undated, "2026-11-05")), "earlier");
+    await datedFact(w, undated, "2026-11-15", "issued");
+    assert.equal(order()(said(undated, "2026-11-05"), issued), "later");
   },
 
   // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests

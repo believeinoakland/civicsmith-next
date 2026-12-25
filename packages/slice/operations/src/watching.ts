@@ -405,6 +405,18 @@ export async function watches(
   });
 }
 
+/** One watch, one the call may not see answering as one not held. */
+// canon:8z4wzz — See every watched address, including unscheduled ones
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export async function readWatch(
+  state: OperationsState,
+  ctx: CallContext,
+  { watch }: { readonly watch: string },
+): Promise<Outcome<Watch, ActUnknown>> {
+  const asking = seenAsking(state, ctx, watch, "watch");
+  return asking === null ? refuse("act_unknown") : accept(watchOf(state, ctx, asking));
+}
+
 /** The acts that ask every one of some addresses, each given by its key. */
 const askingAll = (state: OperationsState, keys: readonly string[]): readonly ActId[] =>
   state

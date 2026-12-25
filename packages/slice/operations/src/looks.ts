@@ -130,6 +130,15 @@ const wasServed = (row: Row): boolean => {
   return SERVED.includes(word) || row.document !== null || (word === "indeterminate" && isAnswered(row));
 };
 
+/** When what a look tells of was so: when the source served or answered it, or an archive took its copy; else when the
+ *  look was made. */
+export const servedAt = (row: Row): number => Number(row.served_ms ?? row.at_ms);
+
+/** When an archive took the copy a look met, `0` where it met none or nothing dates it. */
+// canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
+const archivedAt = (row: Row): number =>
+  row.route === "archive" && row.document !== null ? Number(row.served_ms ?? 0) : 0;
+
 export type Failing = {
   readonly times: number;
   readonly heldBack: number;
@@ -198,8 +207,8 @@ export function fallbackFrom(state: OperationsState, act: string, key: string): 
 // ---- a removal ----
 
 /** What a source that answered "not found" or "gone" now is said to have done: removed first when it first answered so
- *  with no look between that found it there, and confirmed once a day has passed since. Of an act set going since
- *  against another version, no look before that counts: that version was met later. */
+ *  with no look between that found it there, nor an archive's copy taken since, and confirmed once a day has passed. Of
+ *  an act set going since against another version, no look before that counts: that version was met later. */
 // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
 export function removedAs(
   state: OperationsState,
@@ -207,12 +216,15 @@ export function removedAs(
   look: { readonly key: string; readonly at: number },
   status: 404 | 410,
 ): FoundRemoved {
-  let first = look.at;
+  let [first, archived] = [look.at, 0];
   for (const row of looksBefore(state, act.act, Number.MAX_SAFE_INTEGER)) {
     if (Number(row.standing) < act.standing && row.against !== against) break;
     if (row.address_key !== look.key || Number(row.at_ms) > look.at) continue;
-    if (row.word === "removed") first = Number(row.at_ms);
-    else if (wasServed(row)) break;
+    archived = Math.max(archived, archivedAt(row));
+    if (row.word === "removed") {
+      if (archived > servedAt(row)) break;
+      first = Number(row.at_ms);
+    } else if (wasServed(row)) break;
   }
   return {
     found: "removed",
@@ -223,16 +235,22 @@ export function removedAs(
 }
 
 /** Whether a removal of the version a look is judged against was flagged at its address and still stands, no look since
- *  having found anything there. */
+ *  having found anything there, nor an archive's copy taken since it last answered so. */
 export function isRemovalTold(
   state: OperationsState,
   { act, row: asked }: Asking,
   { address_key, against }: Row,
 ): boolean {
+  let archived = 0;
   for (const row of looksBefore(state, act.act, Number.MAX_SAFE_INTEGER)) {
     if (Number(row.look) <= Number(asked.against_from)) return false;
     if (row.address_key !== address_key) continue;
-    if (row.word === "removed" && isSet(row.flagged) && row.against === against) return true;
+    archived = Math.max(archived, archivedAt(row));
+    if (row.word === "removed") {
+      if (archived > servedAt(row)) return false;
+      if (isSet(row.flagged) && row.against === against) return true;
+      archived = 0;
+    }
     if (wasServed(row)) return false;
   }
   return false;

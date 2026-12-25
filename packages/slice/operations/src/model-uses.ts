@@ -25,9 +25,17 @@ export const MODEL_USES = {
       document: orNull(text("A document's id, to list only what watches its address, or null.")),
     }),
   },
+  read_watch: {
+    purpose: "Read one watched address by its watch's id, as the list of them has it.",
+    args: record("Which to read.", { watch: text("The watch's id.") }),
+  },
   named_requests: {
     purpose: "List the named requests: the single documents the team asked to be fetched and kept up to date.",
     args: paged({ which: word("Which to list.", ["all", "running", "due", "not_running", "not_held"]), project }),
+  },
+  read_named_request: {
+    purpose: "Read one named request by its id, as the list of them has it.",
+    args: record("Which to read.", { request: text("The request's id.") }),
   },
   proposed_watches: {
     purpose:

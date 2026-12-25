@@ -881,7 +881,8 @@ export type RowBeingKept = "row_being_kept";
  *  stopped before that, asking again finishes it, on the ground then given; only then does it answer `row_removed`. A
  *  mark stays, with the ground, by whom and when, and no later reading brings that row in again (`RowRemovedAlready`).
  *  The file at the source is not reached, nor a document of the record it was taken from, which is answered. The reason
- *  is kept for good, so it never holds what was removed. Under a litigation hold the confidential ground is refused,
+ *  is kept for good, so it never holds what was removed, and one that begins with a web address, which might be a paid
+ *  result's and nothing more, is refused (`reason_malformed`). Under a litigation hold the confidential ground is refused,
  *  and the others proceed, as `intake/withholding`'s `expungeDocument` has it, whoever placed the hold and the
  *  administrators being told where the material is unlawful to hold (`rowsRemovedUnderHold`). Admitted to a session of
  *  a member who holds contribute. Rung: terminal; it asks for the member's password, and can never be undone. */
