@@ -184,66 +184,68 @@ export function removing(part: Part): ViewPart {
   const key = `remove-${gone}`;
   return section(
     "screen.person.correction",
-    untold,
-    fold(
-      "remove",
-      "screen.person.remove",
-      form(
-        note("screen.person.remove-says"),
-        // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-        unread ? note("screen.person.remove-unread") : null,
-        paged ? note("screen.person.remove-paged") : null,
-        field({
-          name: `${key}-what`,
-          label: "screen.person.remove-what",
-          takes: { one: choices },
-          choices: "plain",
-        }),
-        field({
-          name: `${key}-ground`,
-          label: "screen.intake.ground",
-          help: "screen.intake.ground-help",
-          takes: {
-            one: Object.keys(GROUNDS).map((value) => ({
-              value,
-              words: said(codeWord("store", value as ExpungeGround["ground"])),
-            })),
-          },
-          choices: "plain",
-          atOnce: { stands: memory.ground, choose: (ground) => remember({ ground }) },
-        }),
-        memory.ground === "court_order"
-          ? field({ name: `${key}-order`, label: "screen.intake.which-order", takes: "line" })
-          : null,
-        memory.ground === "lawful_demand"
-          ? [
-              field({ name: `${key}-kind`, label: "screen.intake.which-kind", takes: "line" }),
-              field({ name: `${key}-demand`, label: "screen.intake.which-demand", takes: "line" }),
-            ]
-          : null,
-        layout(
-          "acts",
-          act(OPS.expunge, {
-            key,
-            args: ({ chosen, typed }) => {
-              const [what, id] = (chosen(`${key}-what`) ?? "").split(" ");
-              if (what === undefined || id === undefined) return { missing: "screen.person.remove-needed" };
-              const ground = groundFrom(memory.ground, (name) => typed(`${key}-${name}`).trim());
-              if (ground === null) return { missing: "screen.intake.ground-needed" };
-              if (Object.values(ground).includes("")) return { missing: "screen.intake.ground-more" };
-              return { item: { [what]: id }, ground };
-            },
-            then: () => remember({ made: onceMore(memory, "remove"), ground: "" }),
+    together(
+      untold,
+      fold(
+        "remove",
+        "screen.person.remove",
+        form(
+          note("screen.person.remove-says"),
+          // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+          unread ? note("screen.person.remove-unread") : null,
+          paged ? note("screen.person.remove-paged") : null,
+          field({
+            name: `${key}-what`,
+            label: "screen.person.remove-what",
+            takes: { one: choices },
+            choices: "plain",
           }),
-          // What can never be undone is pressed once, so each removal has an act of its own; the last one keeps its
-          // receipt beside it.
-          // canon:ne7r9a — The receipt says what was written, by whom and when; a preview writes nothing
-          gone === 0
-            ? null
-            : act(OPS.expunge, {
-                key: `remove-${gone - 1}`,
-                args: () => ({ missing: "screen.person.remove-needed" }),
-              }),
+          field({
+            name: `${key}-ground`,
+            label: "screen.intake.ground",
+            help: "screen.intake.ground-help",
+            takes: {
+              one: Object.keys(GROUNDS).map((value) => ({
+                value,
+                words: said(codeWord("store", value as ExpungeGround["ground"])),
+              })),
+            },
+            choices: "plain",
+            atOnce: { stands: memory.ground, choose: (ground) => remember({ ground }) },
+          }),
+          memory.ground === "court_order"
+            ? field({ name: `${key}-order`, label: "screen.intake.which-order", takes: "line" })
+            : null,
+          memory.ground === "lawful_demand"
+            ? [
+                field({ name: `${key}-kind`, label: "screen.intake.which-kind", takes: "line" }),
+                field({ name: `${key}-demand`, label: "screen.intake.which-demand", takes: "line" }),
+              ]
+            : null,
+          layout(
+            "acts",
+            act(OPS.expunge, {
+              key,
+              args: ({ chosen, typed }) => {
+                const [what, id] = (chosen(`${key}-what`) ?? "").split(" ");
+                if (what === undefined || id === undefined) return { missing: "screen.person.remove-needed" };
+                const ground = groundFrom(memory.ground, (name) => typed(`${key}-${name}`).trim());
+                if (ground === null) return { missing: "screen.intake.ground-needed" };
+                if (Object.values(ground).includes("")) return { missing: "screen.intake.ground-more" };
+                return { item: { [what]: id }, ground };
+              },
+              then: () => remember({ made: onceMore(memory, "remove"), ground: "" }),
+            }),
+            // What can never be undone is pressed once, so each removal has an act of its own; the last one keeps its
+            // receipt beside it.
+            // canon:ne7r9a — The receipt says what was written, by whom and when; a preview writes nothing
+            gone === 0
+              ? null
+              : act(OPS.expunge, {
+                  key: `remove-${gone - 1}`,
+                  args: () => ({ missing: "screen.person.remove-needed" }),
+                }),
+          ),
         ),
       ),
     ),
