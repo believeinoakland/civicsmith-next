@@ -190,7 +190,7 @@ export declare const checkJoiningWords: (
 ) => SentenceWithheld | null;
 /** The words hold what reads as a telephone number or a street address. An office's reads alike, and counts too; the
  *  passage that states it can still be cited. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type ContactGiven = "contact_given";
 /** Takes words of an AI's that are kept or proposed, each text of them apart (a proposal, a question surfaced, a
  *  suggested version, how a find was judged), and what they are checked against, and returns why they may not be, none
@@ -198,7 +198,7 @@ export type ContactGiven = "contact_given";
  *  judged as such; what is put as supposed, as a hypothesis is, states no cause. An answer is not looked through for a
  *  telephone number or a street: it is no part of the record. */
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export declare const checkProposed: (
   words: readonly string[],
   against: Pick<CheckedAgainst, "read" | "contacts">,

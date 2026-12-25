@@ -659,7 +659,7 @@ export declare const readCopy: (
  *  (`intake/interpretation`). A number written with neither a mark nor an area code, or its digits run together, is not
  *  taken for one, since a table is full of such figures. So some are missed, and a member looks. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type PrintedDetail = {
   readonly key: string;
   readonly what: HomeDetail;
@@ -784,7 +784,7 @@ export declare const coveredText: (
  *  returns of each text whether it holds an address or a number that one of the copies covers, however it is spaced or
  *  marked, by its words as they were found when the copy was made. What a member covered by hand as an area has no
  *  words here, so of that it tells nothing. Internal: it applies no sight. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export declare const tellsCovered: (
   renditions: Renditions,
   stated: readonly { readonly document: Id<string>; readonly copy: Sha256Hex }[],
