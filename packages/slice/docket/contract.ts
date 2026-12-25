@@ -244,7 +244,7 @@ export type RegistrationRefused = "registration_refused";
  *
  *  **Inbox kinds.** `docket_response` is what someone sends who says they are the subject, or hold the subject's
  *  rights, and `docket_submission` what anyone else sends. Both are seen by every member. A member may discard the
- *  second there (`intake/inbox`' `discardItems`), and never the first, since each response of the subject's has to be
+ *  second there (`intake/inbox`'s `discardItems`), and never the first, since each response of the subject's has to be
  *  listed: it ends by `fileToDocket`, which files it as theirs for any member and as anything else for an owner alone,
  *  or by `setClaimAside`, an owner's act.
  *

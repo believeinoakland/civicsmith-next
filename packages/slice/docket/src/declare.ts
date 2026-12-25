@@ -52,7 +52,7 @@ export const DOCKET_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
 
 // ---- the ops ----
 
-/** The kinds of object an act names: a filing, and an item of the inbox, which is `intake/inbox`' own name. */
+/** The kinds of object an act names: a filing, and an item of the inbox, which is `intake/inbox`'s own name. */
 export const FILING_TARGET = "docket_filing";
 export const ITEM_TARGET = "inbox_item";
 
