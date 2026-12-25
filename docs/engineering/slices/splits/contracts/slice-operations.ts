@@ -905,7 +905,7 @@ export declare const registerAlsoWatched: (
 
 /** The project's members stopped its watch of the document, which stays stopped until one of them asks again. So it is
  *  too where they expunged all of a watch of that address (`expungeStandingWords` of `slice/standing-acts`): for this
- *  the address is kept, for the project, as a digest alone, until one of them has it watched. */
+ *  this package keeps the address, for the project, as a digest alone, until one of them has it watched. */
 export type StoppedByMember = "stopped_by_member";
 
 /** What became of one source of a watched investigation: the watch that stands for it, or why none does. */
