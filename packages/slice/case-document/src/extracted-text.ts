@@ -17,7 +17,8 @@ import type {
   PassageNotLookedFor,
   PassageTextNotCarried,
 } from "../contract.ts";
-import { CASE_LIMITS, parseJson, pastNesting } from "./format.ts";
+import { CASE_LIMITS } from "./format.ts";
+import { parseJson, pastNesting } from "./json.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isRow } from "./shape.ts";
 import { holds } from "./stated.ts";

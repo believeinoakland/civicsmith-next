@@ -1272,6 +1272,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const started = {
     scopes: bound.scopes,
     everyProject,
+    randomness,
     provenance,
     time,
     looks,

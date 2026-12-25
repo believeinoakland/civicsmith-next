@@ -146,7 +146,7 @@ A **leg** is one thing the finding rests on. Every leg has \`role\` (\`supports\
 | \`inquiry\` | \`inquiry\` | nothing more: the finding of that question in the chain |
 | \`calculation\` | \`calculation\` | nothing more |
 | \`published_case\` | \`case\`, \`edition\`, \`finding\` | \`published\`: \`{manifest, address, strength}\` |
-| \`imported_finding\` | \`imported\`, \`edition\`, \`finding\` | \`accepted\`: the same three, and \`team\`, \`case\`, \`edition\`, \`shownTheirs\`, \`recreated\`, \`missing\`, \`unconfirmed\`, \`accepted\` (\`{by, at, reason}\`) and \`openIssues\`. \`shownTheirs\` is whether a key on that team's own page is shown to have signed the edition, and \`unconfirmed\` says in words what the publisher could not confirm of it |
+| \`imported_finding\` | \`imported\`, \`edition\`, \`finding\` | \`accepted\`: the same three, and \`team\`, \`case\`, \`edition\`, \`shownTheirs\`, \`recreated\`, \`missing\`, \`unconfirmed\`, \`accepted\` (\`{by, at, reason}\`) and \`openIssues\`. \`shownTheirs\` is whether a key on that team's own page is shown to have signed the edition, and \`unconfirmed\` says in words what the publisher could not confirm of it. The target and \`accepted\` name one \`edition\`; a text in which the two differ is refused |
 | \`standard\` | \`norm\`, \`portion\` | \`standard\`: \`{title, madeBy, citedAs, access, binding, text, heldIn}\`, \`binding\` being \`{answer, body, because}\` |
 | \`occurrence\` | \`obligation\`, \`occurrence\` | \`occurrence\`: \`{duty, owedBy, owedTo, due, heldIn}\` |
 | \`derived_connection\` | \`id\`, \`relationship\`, \`from\`, \`to\`, \`method\`, \`asOf\` | \`connection\`: \`{from, to, relationship, asserted, heldIn}\`, \`asserted\` being \`{by, says}\`. \`asOf\` is a day |
