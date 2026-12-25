@@ -243,10 +243,10 @@ export type CaseChecked = CaseJudged & {
 
 /** Takes a draft and how far the rest of the project's thinking would be opened, composes the case as this owner would
  *  sign it now, runs every check a publication makes (`judgeCase` of `slice/case-checks`), what the published record
- *  would refuse and any court order among them, and answers all of it. It writes nothing, draws no id, asks no outside
- *  service and tells nobody, so it can be read as often as wanted. A check that could not be made is a fault or a want,
- *  never passed over, and `foreseen` says where the published record could not be asked yet: a case is ready only where
- *  every check was made and holds. Admitted to a session of an owner. */
+ *  would refuse among them, and answers all of it. It writes nothing, draws no id, asks no outside service and tells
+ *  nobody, so it can be read as often as wanted. A check that could not be made is a fault or a want, never passed
+ *  over, and `foreseen` says where the published record could not be asked yet: a case is ready only where every check
+ *  was made and holds. Admitted to a session of an owner. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -605,15 +605,14 @@ export declare const recheck: (
 
 /** Takes the same, and answers at once, waiting for nothing, whether anything the case shows of a source lacks consent
  *  or a public record of it, whether whoever prepared it is an owner still, whether a withdrawal waits, whether an
- *  acceptance it states lapsed, whether a copy it states is another now, whether a court order or a deletion now stands
- *  against anything it brings, and whether its check is held. It is one chain of calls: here, `judgeCaseNow` of
- *  `slice/case-checks`, and `evidenceStill` of `slice/case-evidence`, each answering from the record at that instant.
- *  It is asked last, in the turn in which the case becomes public, so that no withdrawal is outrun. */
+ *  acceptance it states lapsed, whether a copy it states is another now, whether a deletion now stands against anything
+ *  it brings, and whether its check is held. It is one chain of calls: here, `judgeCaseNow` of `slice/case-checks`, and
+ *  `evidenceStill` of `slice/case-evidence`, each answering from the record at that instant. It is asked last, in the
+ *  turn in which the case becomes public, so that no withdrawal is outrun. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
 // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
-// canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
 export declare const lastLook: (
   preparing: Preparing,
   ctx: CallContext,

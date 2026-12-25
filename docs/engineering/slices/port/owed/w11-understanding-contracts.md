@@ -38,7 +38,7 @@ On paper, for the units that write the code to make true. The notices are closed
 **`slice/reevaluation`**
 
 - `ndbpzm81t` (C10): `reevaluations` answers `asOf`. `reachedFrom` asks `restingOn` of `slice/question-reading` at each reading, and never the consumer's index, so its empty answer needs no such word. Which feed tells of each cause stands in the table before `CauseId`. Only looking in turn, once a day for each finding, meets these: an obligation revised or withdrawn, or an occurrence that stands otherwise (`substrate/obligations` could tell); a connection that no longer derives, and what a purge cleared (nobody could: the first is worked out from several owners, and of the second nobody may be told).
-- `nczwdz661` (`mtb4xp`, item 606): `edition_deleted` is of an edition deleted whole. One document destroyed is a cause of its own, `document_destroyed`: `slice/import` says of `importChangesAfter` that those whose work rests on the edition are told of it. Whether they are is asked of Bob already (`qd8st048v`, `qb8436jb9`), and this follows the recommendation, for the team's own editions too. If he takes the other option, that one arm goes, and nothing else.
+- `nczwdz661` (item 606): neither `edition_deleted` nor `edition_withheld` nor `document_destroyed` is a cause: no edition is deleted whole or withheld by an order, and members aren't told of a document deleted from one ([727](../../../../harvest/rulings/727.md), [734](../../../../harvest/rulings/734.md)).
 - C2, C3 and C8: `rests_on_weaker`, `CauseId`, and `weakened` with the conflicts. `rests_on_weaker` names the causes that hold it back: those by which a strength may fall. One under which the leg counts as it did, as `calculation_stale`, which never has a date, would else hide the fall for as long as nobody closed it; and a conflict's silence would tell of one the reader may not see.
 - C9, item 521 (1) (b): `undisclosedOf` of `slice/docket-signing` is asked, and nothing worked out. `Unread` can name an edition, for where its `whole` is `false`.
 - C12: a finding is one that a project whose thinking the call may read has concluded on.
@@ -70,7 +70,7 @@ On paper, for the units that write the code to make true. The notices are closed
 - `substrate/calendar`: `progressionsHolding(calendar, ctx, item)`: "Takes the handle, a call's context (`whole`, by which it knows an event's other ids) and a document's or an event's id, and returns the keys of the progressions in a stage of which it stands. Internal: it applies no sight, waits for nothing, and serves the order of work alone." **It blocks** what `workServes` promises of a document placed in a progression.
 - `slice/question-reading`, in its paper: `LegConditionCode` and the table before it lack `text_cleared`, which `slice/inquiry` has on `main` since `c41e26823`, as `CitationMovedCode` of `slice/citing` does; whoever moves that code takes both from `main`. It is no cause here, since the leg counts as cited and `slice/citing` tells who cited it.
 
-**Written into their papers with this unit,** comments but for one field: in `slice/question-reading`, `LegMove` is the same in a team's copy put back (else every cause closed would stand again there), and `BasisHeld.legs` gives `at` (`document_destroyed` is told since then); it was 6 bytes under 75,000 bound, so it has two checkers now, parted at "reading strength". There and in `slice/import`, `slice/import-arrivals` and `slice/contradiction`, a re-evaluation is `slice/reevaluation`'s; `servesNow` of `slice/inquiry` names both pieces beside the two it had.
+**Written into their papers with this unit,** comments but for one field: in `slice/question-reading`, `LegMove` is the same in a team's copy put back (else every cause closed would stand again there), and `BasisHeld.legs` gives `at`; it was 6 bytes under 75,000 bound, so it has two checkers now, parted at "reading strength". There and in `slice/import`, `slice/import-arrivals` and `slice/contradiction`, a re-evaluation is `slice/reevaluation`'s; `servesNow` of `slice/inquiry` names both pieces beside the two it had.
 
 **With the family, or after it**
 
@@ -94,7 +94,7 @@ On paper, for the units that write the code to make true. The notices are closed
   - *Understanding:* `HYPOTHESIS_WORK`, `UNDERSTANDING_ITEMS` and `bindQuestionOpener(citing, ...)` for it; `hiddenReader`. To packages beneath: `isHypothesis`, in place of its own, to the six that ask (time, ties, money, organisations, obligations, analysis); `restingReader` to `intake/withholding`, and the package in `RESTING`.
   - *Aspirations:* to packages beneath, `workServes` in each one's shape: to `slice/inquiry`, `slice/steps`, `slice/bias`, `intake/acquisition`, `slice/operations` and `slice/following` (then `follow-readings`). The scheduler's context as `whole`.
   - *Reevaluation:* gives nothing beneath.
-- `edge/words`, with each landing: the ops, codes and items of the piece under its own package. New beside today's contract: `noticed_unread` as a refusal, `document_destroyed`, `not_a_participant` and `not_joined` of two reads; `not_said` as an answer of the two expungings that take something purged; and the facts `act`, `proposal`, `leg`, `cause`, `place` and `progression`.
+- `edge/words`, with each landing: the ops, codes and items of the piece under its own package. New beside today's contract: `noticed_unread` as a refusal, `not_a_participant` and `not_joined` of two reads; `not_said` as an answer of the two expungings that take something purged; and the facts `act`, `proposal`, `leg`, `cause`, `place` and `progression`.
 - **The plan of the splits, for the coordinator:**
   - `splits/ORDER.md`, the row of wave 11: the one job beside contracts and pieces is the names job below, before the code; and the job beneath, above, is one more: 1 + 3 + 2. The table of the likeliest to be compacted: `understanding`, contract 84, measured; its writing parts at "what the system noticed" (18). "How a split goes", point 4: "In that of `understanding`, each piece lands by itself, `understanding` first."
   - `splits/README.md`, the row of understanding: `understanding` 82 (84 bound, two checkers), `reevaluation` 41 (42 bound), `aspirations` 39 (41 bound), measured on the contracts.
@@ -135,7 +135,7 @@ For whoever writes the code, by piece. There is no code of today's to open.
 
 No user changes after the code. What goes up to neither piece is passed on by `slice/understanding`: it knows neither.
 
-- **Asked of Bob:** nothing new. `document_destroyed` follows `qd8st048v` and `qb8436jb9`, both open, whose answers govern.
+- **Asked of Bob:** nothing.
 
 ## For the canon
 
@@ -149,7 +149,7 @@ By the architecture role, once this has merged and before a piece lands.
   - `slice/understanding`: `d9hd76`, `nrsqcw`, `6ema10`, `1yzbbp`, `5mwm51`, `7016j9`, `cgw0sz`, `rz2ym0`, `3ms3r3`; `t2phg0` and `z0917b` of `m5zjpn`; `rmtb4v` of `084ybc`; and `y4pt33`, which no paper cites and whose work is this piece's.
   - `slice/reevaluation`: `d9hd76`, `1z5vwa`, `ar00xf`, `084ybc`, `5mwm51`.
   - `slice/aspirations`: `d9hd76`, `m5zjpn`, `5mwm51`.
-- `rmtb4v`, `byg757`, `72kdx3`, `yw3b6b`, `m3nb22`, `f0w48t`, `7wj7d7`, `t5w5rx`, `fz5105`, `mtb4xp`, `arfayn`, `21ce86` and `j69h1r` hold as they are.
+- `rmtb4v`, `byg757`, `72kdx3`, `yw3b6b`, `m3nb22`, `f0w48t`, `7wj7d7`, `fz5105`, `arfayn`, `21ce86` and `j69h1r` hold as they are.
 
 ## Must act
 
