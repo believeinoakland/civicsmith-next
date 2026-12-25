@@ -42,6 +42,18 @@ export function memberReason(value: unknown, max: number = REASON_MAX): string |
   return reason === null || beginsWithAddress(reason) ? null : reason;
 }
 
+/** A web address of a site and nothing more: no path, no query and no login. */
+const SITE_ALONE = /^(?:https?:\/\/)?[^\s/?#@]+\/?$/i;
+
+/** Where a member says they looked for a norm, a place or a records request's reference, as `memberText` reads it, or
+ *  `null` too where it begins with a web address and is more than a site's: what stands after the site may be the words
+ *  searched for, and nothing can cut them later. A site's name alone holds none, and is a place like another. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function searchText(value: unknown): string | null {
+  const words = memberText(value, NAME_MAX);
+  return words === null || (beginsWithAddress(words) && !SITE_ALONE.test(words)) ? null : words;
+}
+
 /** How many characters a member's text holds, trimmed; none where it is not text. */
 export const charactersOf = (value: unknown): number => (typeof value === "string" ? [...value.trim()].length : 0);
 

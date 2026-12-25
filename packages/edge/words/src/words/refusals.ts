@@ -3056,10 +3056,12 @@ export const REFUSALS = {
   ...OUTSIDE_REFUSALS,
 } satisfies Readonly<Record<OfOps | OfTheDoor | OfOthers, RefusalPair>>;
 
-/** A text about a norm, refused by the norms' core or by a package that passes the core's refusal on. */
+/** A text about a norm, refused by the norms' core, by a package that passes the core's refusal on, or by such a package
+ *  of a text of its own. It names every cause of the core's, since the same code of such a package stands for both, though
+ *  a text of the package's own may be refused for fewer. */
 const NORM_TEXT_MALFORMED = [
-  "The text is empty, longer than fits, has more lines than it may, or is a reason that begins with a web address.",
-  "Write something, shorten it, or say why before you give the address. Nothing is ever cut off for you.",
+  "The text is empty, longer than fits, has more lines than it may, is a reason that begins with a web address, or says where you looked by more of an address than its site.",
+  "Write something, shorten it, or put a word of your own before the address. Nothing is ever cut off for you.",
 ] as const satisfies RefusalPair;
 
 /** The codes by which a package means something else than the others do, by its folder's name. */

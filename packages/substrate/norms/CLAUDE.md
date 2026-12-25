@@ -28,7 +28,7 @@ The core's bundle type is `NORM_BUNDLE`, given by the composition root to `kerne
 
 **In force** (`src/inforce.ts`). `boundedAt` reads one version, or a portion of it, by what bounds it alone; `versionAt` adds a portion's overrides; `amongVersions` reads an instrument's versions together, one that holds no such portion counting too. What may fall on several days is asked through `comeBy`, which answers yes, no or undetermined. When a capture was retrieved is `src/retrieval.ts`'s, which guesses no zone.
 
-**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, since nothing here can cut it later.
+**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, since nothing here can cut it later; a place searched and a records request's reference by `searchText`, which takes a site's address alone.
 
 **What changed.** Each act tells the feed in its own transaction (`tell`, `src/feed.ts`): a fact by `newFact` and its withdrawal, a norm by its declaration, which tells two where it supersedes, and its release. `normsChangedAfter` reads it, by ids alone and with no sight. An act added tells it too.
 
