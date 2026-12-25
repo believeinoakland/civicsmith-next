@@ -75,10 +75,12 @@ import type {
 } from "@civicsmith/kernel-store";
 import type { FrontierSource, Looks } from "@civicsmith/slice-looks";
 import { asideActsOf as asideActsOfImpl } from "./src/aside.ts";
+import { companionOf as companionOfImpl, digestsOf as digestsOfImpl } from "./src/copies.ts";
 import {
   addCaptureAccount as addCaptureAccountImpl,
   answerSuggestion as answerSuggestionImpl,
   captureAccounts as captureAccountsImpl,
+  classifyLink as classifyLinkImpl,
   corroborateCopy as corroborateCopyImpl,
   declareOrigin as declareOriginImpl,
   documentStanding as documentStandingImpl,
@@ -86,6 +88,8 @@ import {
   heldCaptures as heldCapturesImpl,
   heldDocument as heldDocumentImpl,
   heldSuggestions as heldSuggestionsImpl,
+  linksOf as linksOfImpl,
+  linkVerdicts as linkVerdictsImpl,
   originsDeclared as originsDeclaredImpl,
   REVIEW_PACKAGE as REVIEW_PACKAGEImpl,
   releaseDocuments as releaseDocumentsImpl,
@@ -97,9 +101,19 @@ import {
   suggestHeldCapture as suggestHeldCaptureImpl,
   wantSuggestions as wantSuggestionsImpl,
 } from "./src/declare.ts";
-import { later } from "./src/later.ts";
+import {
+  cutReviewed as cutReviewedImpl,
+  fitLinks as fitLinksImpl,
+  forgetReviewed as forgetReviewedImpl,
+} from "./src/fitting.ts";
+import {
+  adjacentFrontier as adjacentFrontierImpl,
+  linkFrontier as linkFrontierImpl,
+  registerWatchedReader as registerWatchedReaderImpl,
+} from "./src/links.ts";
 import { corroborationOf as corroborationOfImpl } from "./src/matches.ts";
 import { originReader as originReaderImpl } from "./src/origins.ts";
+import { REVIEW_READINGS as REVIEW_READINGSImpl, reviewRebuild as reviewRebuildImpl } from "./src/readings.ts";
 import { registerContested as registerContestedImpl } from "./src/releasing.ts";
 import { heldDocuments as heldDocumentsImpl, stillWaiting as stillWaitingImpl } from "./src/seen.ts";
 import { startReview as startReviewImpl } from "./src/start.ts";
@@ -124,7 +138,7 @@ export const REVIEW_PACKAGE: PackageDeclaration<CorpusScope> = REVIEW_PACKAGEImp
 /** What this package's exported rows name, for an export: nothing a check follows. The composition root registers it
  *  with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export const REVIEW_READINGS: OwnerReadings = later("REVIEW_READINGS");
+export const REVIEW_READINGS: OwnerReadings = REVIEW_READINGSImpl;
 
 /** This package's handle, given by the composition root to the packages that show or weigh held documents. */
 export type Reviewing = Branded<object, "Reviewing">;
@@ -135,7 +149,7 @@ export type Reviewing = Branded<object, "Reviewing">;
  *  part are lost; until then those tables are empty and their readers answer that nothing is made yet. The rebuild arms
  *  no alarm. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export const reviewRebuild: (reviewing: Reviewing) => OwnerRebuild = later("reviewRebuild");
+export const reviewRebuild: (reviewing: Reviewing) => OwnerRebuild = reviewRebuildImpl;
 
 /** Answers the origin system an address names by itself, as the jurisdiction's profiles measure it, or `null` where
  *  its host serves several or none is measured. */
@@ -398,7 +412,7 @@ export const companionOf: (
     | PageUnreadable
     | FilesUnavailable
   >
-> = later("companionOf");
+> = companionOfImpl;
 
 // ---- comparing two copies ----
 
@@ -438,8 +452,7 @@ export const digestsOf: (
   reviewing: Reviewing,
   ctx: CallContext,
   document: Id<string>,
-) => Outcome<DocumentDigests, DocumentUnknown | NothingCaptured | DocumentNotInUse | NotDerivedYet> =
-  later("digestsOf");
+) => Outcome<DocumentDigests, DocumentUnknown | NothingCaptured | DocumentNotInUse | NotDerivedYet> = digestsOfImpl;
 
 // ---- the links a page carries ----
 
@@ -524,7 +537,7 @@ export const linksOf: Op<
   | PageUnreadable
   | PositionMalformed,
   "look"
-> = later("linksOf");
+> = linksOfImpl;
 
 /** The page carries no link at that place. */
 export type LinkUnknown = "link_unknown";
@@ -537,7 +550,7 @@ export const linkVerdicts: Op<
   readonly VerdictGiven[],
   ArgumentsMalformed | DocumentUnknown | NotAPage | LinkUnknown,
   "look"
-> = later("linkVerdicts");
+> = linkVerdictsImpl;
 
 /** Takes a page's document, a link's place, whether it is furniture and why, and says so in place of the system's
  *  word, which is kept. Admitted to a session of a member who holds contribute. */
@@ -547,7 +560,7 @@ export const classifyLink: Op<
   Furniture,
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | NotAPage | LinkUnknown | WordsMalformed,
   "authored"
-> = later("classifyLink");
+> = classifyLinkImpl;
 
 /** Answers whether an address was watched from one instant to another with no change found, or `null` when that cannot
  *  be told. The verdict is told to every reader of the page, so what answers reads only the watches made for the whole
@@ -564,7 +577,7 @@ export type WatchedReaderRegistered = "watched_reader_registered";
 export const registerWatchedReader: (
   reviewing: Reviewing,
   reader: WatchedReader,
-) => Outcome<true, WatchedReaderRegistered> = later("registerWatchedReader");
+) => Outcome<true, WatchedReaderRegistered> = registerWatchedReaderImpl;
 
 /** Takes the handle, and returns the links channel of the log's frontier at the document level: every address a held
  *  page in use links to, with that page, as the call may see it. Startup registers it with the log.
@@ -579,7 +592,7 @@ export const registerWatchedReader: (
 // canon:x02zsb — The address is a comment on a connection, not the connection
 // canon:gh4hs4 — A captured page's outbound links are evidence, never blanked and never left live
 // canon:xaka4d — The references of every document are held as edges between documents
-export const linkFrontier: (reviewing: Reviewing) => FrontierSource = later("linkFrontier");
+export const linkFrontier: (reviewing: Reviewing) => FrontierSource = linkFrontierImpl;
 
 /** Takes the handle, and returns the adjacency channel of the log's frontier at the document level: every address that
  *  a public archive's index lists in the folder a held document came from, with that document, as the call may see it.
@@ -593,7 +606,7 @@ export const linkFrontier: (reviewing: Reviewing) => FrontierSource = later("lin
 // canon:0jk819 — The frontier has two sources: derived and authored
 // canon:x02zsb — The address is a comment on a connection, not the connection
 // canon:d06ah1 — An archive's index record is an immutable historical fact, never fetched again for an answer the record holds
-export const adjacentFrontier: (reviewing: Reviewing) => FrontierSource = later("adjacentFrontier");
+export const adjacentFrontier: (reviewing: Reviewing) => FrontierSource = adjacentFrontierImpl;
 
 // ---- captures still held ----
 
@@ -1078,7 +1091,7 @@ export const fitLinks: (
   ctx: CallContext,
   documents: readonly Id<string>[],
   within: readonly Id<string>[] | null,
-) => void = later("fitLinks");
+) => void = fitLinksImpl;
 
 /** Takes the handle, the open transaction, which it joins, a document, the ground of its removal, the member whose act
  *  it is and what the litigation hold's check answered of it, and removes what is held of it here: its digests, the
@@ -1096,7 +1109,7 @@ export const forgetReviewed: (
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
-) => void = later("forgetReviewed");
+) => void = forgetReviewedImpl;
 /** Takes the handle, the open transaction, which it joins, an address cut back as `cutArrivals` of `intake/capture`
  *  answered it, and what the litigation hold's check answered of the whole store, and drops the addresses that a web
  *  archive lists beside the longer one from each document cut there (`adjacentFrontier`). No link leads to such a
@@ -1104,4 +1117,4 @@ export const forgetReviewed: (
  *  words. It is a part of `cutPaidAddress` of `intake/withholding`, which alone calls it. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const cutReviewed: (reviewing: Reviewing, tx: Transaction, cut: AddressShortened, hold: HoldAnswer) => void =
-  later("cutReviewed");
+  cutReviewedImpl;

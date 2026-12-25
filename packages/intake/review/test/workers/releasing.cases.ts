@@ -85,7 +85,14 @@ export const Cases = casesObject({
     const together = await released(w, "bo", [crucial, contested, plain], "Alike.");
     assert.deepEqual(together, ["never_in_a_batch", "never_in_a_batch", null]);
 
-    const { seen } = await reviewOf(w, crucial, "bo");
+    // The reviewer is shown each asking of a service as it came out; one that came since asks for another look.
+    const early = await reviewOf(w, crucial, "bo");
+    assert.deepEqual(early.attestations, []);
+    w.stamping.answers = true;
+    await w.settle();
+    const { seen, attestations } = await reviewOf(w, crucial, "bo");
+    assert.deepEqual(attestations, [{ kind: "timestamp", held: true }]);
+    assert.notEqual(seen, early.seen);
     const release = async (who: Who, given: typeof seen | null) => {
       const args = { documents: [{ document: crucial, seen: given }], reason: "I read it whole.", alike: null };
       return codeOf((await w.done(who, releaseDocuments, args))[0]?.outcome ?? { ok: false });

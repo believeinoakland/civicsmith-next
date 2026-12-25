@@ -10,6 +10,7 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
+    "@civicsmith/found-formats-container": "workspace:*",
     "@civicsmith/found-html-capture": "workspace:*",
     "@civicsmith/found-recognisers": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
@@ -30,7 +31,6 @@
   },
   "devDependencies": {
     "@civicsmith/fleet-browser": "workspace:*",
-    "@civicsmith/found-formats-container": "workspace:*",
     "@civicsmith/intake-member-sign-ins": "workspace:*",
     "@civicsmith/kernel-notice": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

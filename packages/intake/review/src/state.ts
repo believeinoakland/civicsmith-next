@@ -18,32 +18,45 @@
 //    A pair with one standing is answered that one. With nothing new named, the latest that ended governs: a taken one is
 //    answered, a dismissed one refuses.
 //
-// 3. What is made of a document (`capture-derive`), in `MAKING.state`. The feed `documentsDue` of `intake/capture` says
-//    what is due; reading it only moves rows to `due`, in the transaction that keeps the feed's position.
-//      none, or any       -> due        the feed names the document; `tries` goes back to 0
+// 3. What is made of a document (`making.ts`, `derive.ts`), in `MAKING.state`. The feed `documentsDue` of
+//    `intake/capture` says what is due; reading it only moves rows to `due`, in the transaction that keeps its position.
+//      none, or any       -> due        the feed names the document, or its address was cut back, or the store lost its
+//                                       copy (`dueAnew`); `tries` goes back to 0
 //      due                -> claimed    a run takes it up until `until`; `tries` + 1
 //      claimed            -> claimed    `until` is past, so its run was cut off: another takes it up; `tries` + 1
 //      claimed            -> made       everything of it is written, and this last; `tries` 0
-//      claimed            -> withheld   it is out of use; nothing is made, and nothing is tried until it is due again
-//      claimed            -> unmade     it can't be made, and `why`: `page_over_bound`, `page_unreadable`, the latter after
-//                                       the third claim cut off too
-//      claimed            -> due        the files didn't answer: from `until`, `tries` put back by 1
+//      claimed            -> withheld   it is out of use, or held no more; nothing is tried until it is due again
+//      claimed            -> unmade     it can't be made, and `why`: `page_over_bound`, or `page_unreadable`, the latter
+//                                       too where three claims in a row were cut off
+//      claimed            -> due        the files didn't answer, or the page isn't read for its parts yet: from `until`,
+//                                       `tries` put back by 1
 //      any                -> gone       the document is expunged
-//    A claim whose document the feed names meanwhile is `due` again, and what it then finishes is not marked `made`.
+//    A claim whose document falls due meanwhile is `due` again, and what it then finishes is not marked `made`. What a
+//    reader is told rests not on the state but on `made_of` (`standsMade`): a page's copy and links hold as long as they
+//    are made of the parts that are held now, so a second sighting takes nothing away, and makes nothing anew.
 //
-// 4. A derived file, by `DERIVED_FILE` and `COMPANION`.
+// 4. A derived file (`files.ts`), by `DERIVED_FILE` and `COMPANION`.
 //      none               -> noted      its row is written, before the file is put in the store
 //      noted              -> named      a `COMPANION` names its digest
-//      named              -> noted      no `COMPANION` names it any more: made anew, or its page expunged
-//      noted              -> none       at the consumer's next run, once no claim that could be putting it stands: the
-//                                       file is removed from the store, and then the row
+//      named              -> noted      no `COMPANION` names it any more: made anew, cut back, or its page expunged
+//      noted              -> removing   at the consumer's next run, once no claim that could be putting it stands
+//      removing           -> none       the file is out of the store
+//      removing           -> removing   the store didn't answer, or the run was cut off: another takes it up from `until`
+//      removing           -> noted      the same bytes are made again after `until`; before it, whoever makes them waits
 //
-// 5. The folder a document came from, in `FOLDER.state`.
+// 5. The folder a document came from (`folders.ts`), in `FOLDER.state`.
 //      none               -> to_read    the document is made, and the system fetched it unsigned
 //      to_read, partly    -> claimed    a run reads it until `until`; `tries` + 1
+//      claimed            -> claimed    `until` is past, so its run was cut off
 //      claimed            -> read       the archives' index was read whole, and is never read again
-//      claimed            -> partly     it was read in part, or gave no answer: read on from `until`
+//      claimed            -> partly     it was read in part, or can't be asked now: read on from `until`, twice as long
+//                                       after each try
+//      claimed            -> refused    no act in force lets it be read
+//      refused            -> to_read    the document is due again, so another act may have met it
 //      any                -> gone       the document is expunged, or its address cut back (`cutReviewed`)
+//
+// 6. The links to judge anew (`judging.ts`), in `TO_JUDGE`: a page's, or those that lead to an address. A row stands from
+//    when either falls due until its last link is judged; a step judges some, and moves it on in the same transaction.
 //
 // A verdict on a link has no states: each is added, and the latest that the call may see governs.
 //
@@ -52,6 +65,11 @@
 //   which document one repeats, and what repeats it                     `Repeats` (`repeats.ts`), from `DIGEST`
 //   which documents are newer at an address, and an address's versions  `versions.ts`, from `addressServings`
 //   the whole view of a document                                        `heldSeen` (`seen.ts`)
+//   whether a page's copy and links are made, or why not                `standsMade` (`making.ts`)
+//   which document is held for a link                                   `targetOf` (`judging.ts`), over `addressServings`
+//   what verdicts a link has                                            `verdictsOf` (`judging.ts`)
+//   whether a page's edge may name a document                           `mayName` (`judging.ts`)
+//   where a page's references lead from                                 `placing.ts`
 //   how whole a page is                                                 `wholenessOf` of `intake/gathering`
 //   what stands in the way of a release, and what a reviewer was shown  `reviewed` (`releasing.ts`)
 //   whether a question or a project may be seen as a purpose            `documentsBrought` of `intake/capture`

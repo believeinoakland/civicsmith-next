@@ -71,12 +71,13 @@ export const ACCOUNT_WORDS = table(
   ],
   { ...added, exportClass: "never" },
 );
-/** A member's word on whether a link is furniture; the latest on a link governs. The system's own stays in `LINK`. */
+/** A member's word on whether a link is furniture; the latest on a link governs. The system's own stays in `LINK`. A
+ *  link is told by how it is written, so that the word stays its own however the page's links are read again; two that
+ *  are written alike lead alike, and share it. */
 export const FURNITURE = table(
   "furniture",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, n INTEGER NOT NULL, link INTEGER NOT NULL, furniture INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL, PRIMARY KEY (document, n))`,
-    sql`CREATE INDEX ${t}_by_link ON ${t} (document, link, n)`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, n INTEGER NOT NULL, written TEXT NOT NULL, furniture INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL, PRIMARY KEY (document, n))`,
   ],
   added,
 );
@@ -110,12 +111,15 @@ export const UNWANTED = table("unwanted", (t) => [sql`CREATE TABLE ${t} (member 
 // ---- what is made of a copy ----
 
 /** Where the making of what is worked out of a document stands (`state.ts`, table 3). `until` is the instant a claim
- *  ends, or before which it isn't tried again; `tries` counts the claims since the last that came to an end. */
+ *  ends, or before which it isn't tried again; `tries` counts the claims since the last that came to an end. `made_of`
+ *  says what the page's copy and links were last made of (`madeOf`), and `why` that they can't be made of it. `page` and
+ *  `site` are the page's address in the form two are compared in, and its host. */
 export const MAKING = table(
   "making",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, state TEXT NOT NULL, since TEXT NOT NULL, until TEXT, tries INTEGER NOT NULL, why TEXT)`,
+    sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, state TEXT NOT NULL, since TEXT NOT NULL, until TEXT, tries INTEGER NOT NULL, why TEXT, made_of TEXT, page TEXT, site TEXT)`,
     sql`CREATE INDEX ${t}_due ON ${t} (since) WHERE state IN ('due', 'claimed')`,
+    sql`CREATE INDEX ${t}_by_site ON ${t} (site, page)`,
   ],
   { derivedFrom: [FILES] },
 );
@@ -139,57 +143,71 @@ export const COMPANION = table(
   { derivedFrom: [FILES] },
 );
 /** A derived file that is in the store or may be: written before the file is put there, and gone once the file is removed
- *  (`state.ts`, table 4). */
+ *  (`state.ts`, table 4). `until` is the instant before which nobody removes it, or another run doesn't take it up. */
 export const DERIVED_FILE = table(
   "derived_file",
-  (t) => [sql`CREATE TABLE ${t} (digest TEXT PRIMARY KEY, noted TEXT NOT NULL)`],
+  (t) => [sql`CREATE TABLE ${t} (digest TEXT PRIMARY KEY, state TEXT NOT NULL, until TEXT NOT NULL)`],
   { key: ["digest"], exportClass: "never", bundleColumn: null },
 );
-/** A page's links. `compared` is the address in the form two are compared in; `placed` whether it stands in the site's
- *  furniture by its place on the page, `NULL` where that can't be told; `site` the host of the page. */
+/** A page's links. `address` is `NULL` for one refused and for one inside the page, whose address is the page's; and
+ *  `compared` is the address in the form two are compared in. `placed` says whether it stands in the site's furniture by
+ *  its place on the page, `NULL` where that can't be told; `furniture`, `basis` and `judged` are the system's word on it.
+ *  `entered` is when the page came into the record. */
 export const LINK = table(
   "link",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, link INTEGER NOT NULL, written TEXT NOT NULL, address TEXT, compared TEXT, partition TEXT NOT NULL, refused TEXT, placed INTEGER, site TEXT, read_at TEXT NOT NULL, PRIMARY KEY (document, link))`,
-    sql`CREATE INDEX ${t}_by_address ON ${t} (compared, document)`,
-    sql`CREATE INDEX ${t}_by_site ON ${t} (site, compared, document)`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, link INTEGER NOT NULL, written TEXT NOT NULL, address TEXT, compared TEXT, partition TEXT NOT NULL, refused TEXT, placed INTEGER, furniture INTEGER, basis TEXT, judged TEXT NOT NULL, entered TEXT NOT NULL, PRIMARY KEY (document, link))`,
+    sql`CREATE INDEX ${t}_by_address ON ${t} (compared, entered, document, link) WHERE compared IS NOT NULL`,
   ],
   { key: ["document", "link"], derivedFrom: [FILES] },
 );
-/** Each verdict given on a link, and what it rests on; none is changed. */
+/** Each verdict given on a link, told by how the link is written. None is changed. The table is no append-only one all
+ *  the same: a verdict goes with any capture it rests on, and what the litigation hold's check answers of that capture's
+ *  document lets no append-only row of the page's be removed. */
 // canon:59fezs — Verdicts are dated and appended, never overwritten
 export const VERDICT = table(
   "verdict",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, n INTEGER NOT NULL, link INTEGER NOT NULL, verdict TEXT NOT NULL, basis TEXT, at TEXT NOT NULL, PRIMARY KEY (document, n))`,
-    sql`CREATE INDEX ${t}_by_link ON ${t} (document, link, n)`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, n INTEGER NOT NULL, written TEXT NOT NULL, verdict TEXT NOT NULL, basis TEXT, at TEXT NOT NULL, PRIMARY KEY (document, n))`,
   ],
-  added,
+  { key: ["document", "n"] },
 );
-/** The captures the `n`th verdict of a page rests on, each with the document that holds it. */
+/** The documents the `n`th verdict of a page was given on, each with its capture where the verdict rests on that. One
+ *  given on a document but resting on none, as `undetermined` is, tells that something is held, so it is told to those
+ *  alone who may see that. */
 export const VERDICT_RESTS = table(
   "verdict_rests",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, n INTEGER NOT NULL, held TEXT NOT NULL, capture TEXT NOT NULL, PRIMARY KEY (document, n, held))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, n INTEGER NOT NULL, held TEXT NOT NULL, capture TEXT, PRIMARY KEY (document, n, held))`,
     sql`CREATE INDEX ${t}_by_held ON ${t} (held)`,
   ],
-  { mode: "append-only", key: ["document", "n", "held"] },
+  { key: ["document", "n", "held"] },
+);
+/** The links that are to be judged anew: those of a page, or those that lead to an address, as `of` says and `what`
+ *  names. `entered`, `document` and `link` are of the last judged. */
+export const TO_JUDGE = table(
+  "to_judge",
+  (t) => [
+    sql`CREATE TABLE ${t} (of_what TEXT NOT NULL, what TEXT NOT NULL, since TEXT NOT NULL, entered TEXT NOT NULL, document TEXT NOT NULL, link INTEGER NOT NULL, PRIMARY KEY (of_what, what))`,
+    sql`CREATE INDEX ${t}_since ON ${t} (since)`,
+  ],
+  { key: ["of_what", "what"], exportClass: "never", bundleColumn: null },
 );
 /** Where the reading of the folder a document came from stands (`state.ts`, table 5). */
 export const FOLDER = table(
   "folder",
   (t) => [
     sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, state TEXT NOT NULL, since TEXT NOT NULL, until TEXT, tries INTEGER NOT NULL)`,
-    sql`CREATE INDEX ${t}_to_read ON ${t} (since) WHERE state <> 'read'`,
+    sql`CREATE INDEX ${t}_to_read ON ${t} (since) WHERE state IN ('to_read', 'partly', 'claimed')`,
   ],
   { derivedFrom: ["@civicsmith/intake-fetch"] },
 );
-/** The addresses a web archive lists in that folder. */
+/** The addresses a web archive lists in that folder, in the form two are compared in. */
 export const BESIDE = table(
   "beside",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, compared TEXT NOT NULL, address TEXT NOT NULL, PRIMARY KEY (document, compared))`,
-    sql`CREATE INDEX ${t}_by_address ON ${t} (compared, document)`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, compared TEXT NOT NULL, entered TEXT NOT NULL, PRIMARY KEY (document, compared))`,
+    sql`CREATE INDEX ${t}_by_address ON ${t} (compared, entered, document)`,
   ],
   { key: ["document", "compared"], derivedFrom: ["@civicsmith/intake-fetch"] },
 );
@@ -221,6 +239,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LINK,
   VERDICT,
   VERDICT_RESTS,
+  TO_JUDGE,
   FOLDER,
   BESIDE,
   KEPT,

@@ -108,6 +108,9 @@ export const PARSE = {
     at: either(record({ address: text }), record({ capture: digest })),
     ...page,
   }),
+  linksOf: parser<ArgsOf<typeof C.linksOf>>({ document: text, ...page }),
+  linkVerdicts: parser<ArgsOf<typeof C.linkVerdicts>>({ document: text, index: number }),
+  classifyLink: parser<ArgsOf<typeof C.classifyLink>>({ document: text, index: number, furniture: flag, reason: text }),
   heldCaptures: parser<ArgsOf<typeof C.heldCaptures>>({
     of: orNull(either(record({ member }), record({ project: text }), record({ question: text }))),
     which: word("held", "set_aside"),
@@ -179,6 +182,29 @@ export const heldAt: typeof C.heldAt = look("held_at", PARSE.heldAt, {
     ...paged,
   }),
 });
+
+// ---- the links a page carries ----
+
+export const linksOf: typeof C.linksOf = look("links_of", PARSE.linksOf, {
+  purpose:
+    "Lists the links that a captured page carries, which are the source's own words: where each leads, whether the " +
+    "record holds a document for it, and whether that is the version the page pointed at.",
+  args: shapes.record("Which page's links.", { document: said("The page's document id."), ...paged }),
+});
+export const linkVerdicts: typeof C.linkVerdicts = look("link_verdicts", PARSE.linkVerdicts, {
+  purpose:
+    "Lists every answer given, oldest first, to whether the document held for a page's link is the version the page " +
+    "pointed at, with what each rests on.",
+  args: shapes.record("Which link.", {
+    document: said("The page's document id."),
+    index: shapes.whole("The link's place on the page, as `index` of `links_of` gives it.", {
+      least: 0,
+      most: 1_000_000,
+    }),
+  }),
+});
+/** What the system says of the link is kept, and another word of a member's takes this one's place. */
+export const classifyLink: typeof C.classifyLink = act("classify_link", PARSE.classifyLink, REASONED);
 
 // ---- captures still held ----
 
