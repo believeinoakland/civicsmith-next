@@ -16,7 +16,7 @@ const where = (holds: (table: (typeof tables)[number]) => boolean) =>
 test("what others can check a capture by leaves, and the last number given is marked for administrators", () => {
   assert.deepEqual(
     where((table) => table.exportClass === "exported"),
-    ["attestation", "saving", "team_key", "team_receipt", "unsaved", "wanted"],
+    ["attestation", "saving", "team_key", "team_receipt", "wanted"],
   );
   assert.deepEqual(
     where((table) => table.exportClass === "administrators_only"),

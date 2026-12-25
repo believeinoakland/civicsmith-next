@@ -13,17 +13,22 @@ export function archiveSavingNow(state: AttestationsState): ArchiveSaving {
     : { on: last.saves === 1, setBy: String(last.set_by) as Actor, at: String(last.at) as Instant };
 }
 
-/** Sets it, and, turned off, ends each save owed by the setting alone, tried before or not. One ended is owed no more
- *  when the setting is turned on again. */
+/** Sets it, and, turned off, ends each arrival's save that the setting alone asked for, tried before or not, and one that
+ *  a copy spares, which is then not owed should that copy go. One ended is owed no more when the setting is turned on
+ *  again. */
 export function setSaving(state: AttestationsState, tx: Transaction, by: Actor, on: boolean): ArchiveSaving {
   const at = state.instant();
   const [last] = runIn(tx, sql`SELECT MAX(turn) AS turn FROM ${SAVING}`);
   const kept = append(tx, SAVING, { turn: Number(last?.turn ?? 0) + 1, saves: on ? 1 : 0, set_by: by, at });
   if (!kept.ok) throw new TypeError(`attestations: the setting for archive saves was not kept (${kept.code})`);
-  if (!on)
-    runIn(
-      tx,
-      sql`UPDATE ${WANTED} SET state = 'ended', ended = ${at} WHERE kind = 'archive_save' AND because = 'setting' AND state = 'owed'`,
-    );
+  if (!on) endSavesOfSetting(tx, at);
   return { on, setBy: by, at };
+}
+
+/** Ends every save that the team's setting alone asked for. */
+export function endSavesOfSetting(tx: Transaction, at: Instant): void {
+  runIn(
+    tx,
+    sql`UPDATE ${WANTED} SET state = 'left', ended = ${at} WHERE kind = 'archive_save' AND because = 'setting' AND ended IS NULL`,
+  );
 }

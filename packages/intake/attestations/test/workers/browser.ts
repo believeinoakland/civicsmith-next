@@ -142,6 +142,8 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
         for (const { name } of request.headers) if (name !== name.toLowerCase()) throw new Error("a name in capitals");
         if (team.privately.has(hostname(request.address))) return { ok: false, code: "private-address" };
         const got = await net.ask({ ...request, address: request.address as never }, answerWithinMs, "send");
+        // It stopped while the answer was awaited.
+        if (team.down !== null) return team.down;
         if (typeof got === "string") return { ok: false, code: got === "no_answer" ? "no-answer" : "unreachable" };
         return { ok: true, status: got.status, headers: lowered(got.headers), body: streamOf(got.body), at: now() };
       },
