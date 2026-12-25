@@ -2,13 +2,32 @@
 // trust begins an export, takes every declared table page by page, the markers of removed rows and the files the rows
 // name, has its manifest made, checks the copy against it, takes again what the check finds torn, and completes it,
 // which seals the manifest checked. Sender and receiver check a copy by the same pure functions, trusting nothing it
-// says of itself. Every copy says which kind it is; those made here are reduced ones, without a source's records. What
+// says of itself. Every copy says which kind it is: a reduced one, without a source's records; or a complete one, which
+// an administrator signed for and which holds them locked, in the parts that `intake/source-parts` makes. What
 // does not travel is named, never left out in silence, and nothing is told of its rows but to the member who wrote them.
 // Every export is logged as it begins, before a row leaves, where administrators read it. An export can also be rendered
 // in open standards for events, people and money. Its own tables live in the head. Rebuilding the
 // published record needs none of this: anyone does it from what was published.
 
+// Rule: the states of a complete copy. One is taken at a time, from its signing to its end.
+//
+// | State | From | Then |
+// |---|---|---|
+// | signed | `askForCompleteCopy`: an administrator named the day by which passphrases are chosen, and signed | the operator begins the copy, `CHOOSING_DAYS_LEAST` or more before that day ends. Another signing takes its place; `withdrawCompleteCopy`, or the time running out, ends it |
+// | choosing | `beginExport`, which has the parts asked for | members choose passphrases until the day has ended; nothing is to be taken yet |
+// | making | the day has ended, or the parts are to be made again | the parts are made, unattended |
+// | taking | the parts are made | all else is taken, then the parts; the manifest is made, and the copy checked |
+// | completed | `completeExport`, which found the signer accepted still and the parts standing. Where the parts don't stand, it is making again, and nobody is told why | the parts are let go of here |
+// | ended | `withdrawCompleteCopy`, the export's end, or a purge of the whole store | nobody chooses any more, and the parts are let go of; what was taken stays with whoever took it, and is no copy |
+//
+// The signer is held to twice, as the copy begins and as it is completed: they administer the team then, and the key
+// they signed with is approved. Once it is completed, nothing changes what they signed.
+
+import type { SshPublicKey } from "@civicsmith/found-signatures";
+import type { TeamCopyKind as KindOfCopy, PartsMade, SourceParts } from "@civicsmith/intake-source-parts";
+import type { OwnerKeyReader } from "@civicsmith/kernel-credentials";
 import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
+import type { CustodyReader } from "@civicsmith/kernel-members";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type {
@@ -50,6 +69,9 @@ import type { Time } from "@civicsmith/substrate-time";
 import { fromBase64 as fromBase64Impl, toBase64 as toBase64Impl } from "./src/base64.ts";
 import { carriedAs as carriedAsImpl } from "./src/carried.ts";
 import {
+  BEGINNING_DAYS_LEAST as BEGINNING_DAYS_LEASTImpl,
+  CHOOSING_DAYS_LEAST as CHOOSING_DAYS_LEASTImpl,
+  CHOOSING_DAYS_MOST as CHOOSING_DAYS_MOSTImpl,
   EXPORT_DAYS as EXPORT_DAYSImpl,
   EXPORT_FORM as EXPORT_FORMImpl,
   EXPORT_ID as EXPORT_IDImpl,
@@ -67,7 +89,9 @@ import {
   RENDERING_RECORDS as RENDERING_RECORDSImpl,
 } from "./src/constants.ts";
 import {
+  askForCompleteCopy as askForCompleteCopyImpl,
   beginExport as beginExportImpl,
+  completeCopyAsked as completeCopyAskedImpl,
   completeExport as completeExportImpl,
   EXPORT_PACKAGE as EXPORT_PACKAGEImpl,
   exportFiles as exportFilesImpl,
@@ -81,21 +105,30 @@ import {
   takeMarkers as takeMarkersImpl,
   takePage as takePageImpl,
   takeRendering as takeRenderingImpl,
+  takeSourcePage as takeSourcePageImpl,
+  withdrawCompleteCopy as withdrawCompleteCopyImpl,
 } from "./src/declare.ts";
 import {
   EXPORT_BEGUN as EXPORT_BEGUNImpl,
   EXPORT_ITEMS as EXPORT_ITEMSImpl,
   LEADS_LEFT_OUT as LEADS_LEFT_OUTImpl,
 } from "./src/items.ts";
-import { readMarkers as readMarkersImpl, readPage as readPageImpl } from "./src/page.ts";
+import { COPY_LACKS as COPY_LACKSImpl, lacksOf as lacksOfImpl } from "./src/lacks.ts";
+import {
+  readMarkers as readMarkersImpl,
+  readPage as readPageImpl,
+  readSourcePage as readSourcePageImpl,
+} from "./src/page.ts";
 import { RENDERING_FORMATS as RENDERING_FORMATSImpl } from "./src/render.ts";
 import { namesOf as namesOfImpl } from "./src/said.ts";
+import { isSignedFor as isSignedForImpl } from "./src/signed.ts";
 import { startExport as startExportImpl } from "./src/start.ts";
 import {
   readingsUnready as readingsUnreadyImpl,
   registerBeforeExport as registerBeforeExportImpl,
   registerLeftOut as registerLeftOutImpl,
   registerOwnerReadings as registerOwnerReadingsImpl,
+  sourcesUnready as sourcesUnreadyImpl,
 } from "./src/state.ts";
 import { EXPORT_READINGS as EXPORT_READINGSImpl } from "./src/tables.ts";
 import {
@@ -117,7 +150,8 @@ export const EXPORT_ID: IdKind<"EXPT"> = EXPORT_IDImpl;
 export type ExportId = Id<"EXPT">;
 
 /** What export declares to the store and to ops: its name, the head scope, its tables, its id kind and its
- *  dependencies. Its log is append-only, exempt from purge and exported for administrators only; the tables it works
+ *  dependencies. Its log, with what administrators signed and withdrew, is append-only, exempt from purge and exported
+ *  for administrators only; the tables it works
  *  from are never exported, and are named by an export as any such table is. */
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 export const EXPORT_PACKAGE: PackageDeclaration<HeadScope> = EXPORT_PACKAGEImpl;
@@ -133,7 +167,9 @@ export type Exporting = Branded<object, "Exporting">;
 /** What export is given at startup: its store handle and ops hold; the one reader of every declared table, which the
  *  composition root names it for (`nameExporter`); its hold on the catalog of items, bound with `EXPORT_ITEMS`; the
  *  team's captured and published files; the reader of the recorded producing team; the handles of the dimensions a
- *  rendering reads; and the clock. */
+ *  rendering reads; the clock; and, for complete copies, the handle of
+ *  `intake/source-parts`, the reader of who administers, whether a
+ *  signing key is revoked, and the zone the team's days are read in, UTC's while it has none. */
 export type ExportStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -149,10 +185,16 @@ export type ExportStart = {
   readonly organisations: Organisations;
   readonly people: People;
   readonly clock: Clock;
+  readonly sourceParts: SourceParts;
+  readonly custody: CustodyReader;
+  readonly keys: Pick<OwnerKeyReader, "revoked">;
+  readonly zone: () => string;
 };
 
 /** Takes what export is given, provides every op below, registers the producers of `EXPORT_ITEMS`, and returns the
- *  handle, or refuses as `provideOp` does. Called once, at startup. */
+ *  handle, or refuses as `provideOp` does. Called once, at startup. It lets go there of the parts of every complete
+ *  copy begun in this Civicsmith that ended without a call, by its time or by a purge of the whole store, as each
+ *  export that begins does too; and never of those of a copy put back here. */
 export const startExport: (start: ExportStart) => Outcome<Exporting, OpNotOwned | OpNameTaken | DryRunMismatch> =
   startExportImpl;
 
@@ -223,6 +265,15 @@ export const readingsUnready: (
 ) => readonly { readonly owner: PackageName; readonly table: string; readonly fault: ReadingFault }[] =
   readingsUnreadyImpl;
 
+/** Takes the handle and returns every table whose rows leave only locked and whose owner is not registered with
+ *  `intake/source-parts` (`lockedOwners`). While any is, no complete copy is signed for, begun or completed, since its
+ *  rows would stay out unsaid; a reduced one is. The composition root's own test holds this empty. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export const sourcesUnready: (
+  exporting: Exporting,
+) => readonly { readonly owner: PackageName; readonly table: string }[] = sourcesUnreadyImpl;
+
 // ---- codes ----
 
 /** An argument is missing or not of its type. */
@@ -233,7 +284,8 @@ export type ReasonMalformed = "reason_malformed";
 export type ReadingsUnready = "readings_unready";
 /** No export has that id. */
 export type ExportUnknown = "export_unknown";
-/** The export is past its end, or a purge of the whole store ended it. What was taken stands; more needs a new one. A
+/** The export is past its end, or a purge of the whole store ended it, or an administrator withdrew the complete copy
+ *  it was. What was taken stands; more needs a new one. A
  *  completed export's manifest ends later, `MANIFEST_DAYS` after it was sealed. */
 export type ExportEnded = "export_ended";
 /** Something is still to be taken, or to be taken again; `exportProgress` answers what. */
@@ -259,9 +311,159 @@ export type PositionUnknown = "position_unknown";
 export type PartUnknown = "part_unknown";
 /** The format is not one of `RENDERING_FORMATS`. */
 export type FormatUnknown = "format_unknown";
+/** A table that leaves only locked has no owner that locks it (`sourcesUnready`). */
+export type SourcesUnready = "sources_unready";
+/** No complete copy may be begun: none is signed for here, or the last was withdrawn, has lapsed, or has had its
+ *  copy. */
+export type AskingAbsent = "asking_absent";
+/** Whoever signed for the complete copy doesn't administer the team now, or the key they signed with is not approved
+ *  (rule: the states of a complete copy). */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export type SignerUnaccepted = "signer_unaccepted";
+/** The making given is not the one that stands, it has no such part or page, or the parts were let go of. */
+export type SourcePageUnknown = "source_page_unknown";
 /** The caller does not administer. Answered alike whether or not an export was ever taken. */
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 export type NotAnAdministrator = "not_an_administrator";
+
+// ---- a complete copy, signed for ----
+//
+// Each op of this section admits an administrator's own signed-in session alone. What the operator does follows in the
+// next.
+
+/** The days, of 24 hours, that are left at least to choose passphrases as a complete copy begins. */
+export const CHOOSING_DAYS_LEAST: 1 = CHOOSING_DAYS_LEASTImpl;
+/** The days, of 24 hours, the operator has at least to begin a copy signed for: so the day named ends no sooner than
+ *  these and `CHOOSING_DAYS_LEAST` after the signing. */
+export const BEGINNING_DAYS_LEAST: 1 = BEGINNING_DAYS_LEASTImpl;
+/** The days, of 24 hours, after which at the latest the day named ends, counted from the signing: so whenever the copy
+ *  begins, four days or more of `EXPORT_DAYS` are left to take the parts in. */
+export const CHOOSING_DAYS_MOST: 10 = CHOOSING_DAYS_MOSTImpl;
+
+/** What a copy leaves out by its kind: who a source is and all that is held of them (`sources`), or whatever of it
+ *  nobody who may see it locked in time (`sources_unlocked`), which is said of every complete copy, whether or not
+ *  anything did stay out; the words that members may read and that may name who gave something (`giver_words`); files
+ *  still waiting in the inbox (`waiting_files`); and the parts of an earlier copy that was put back here, opened or not
+ *  (`earlier_parts`). */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export type LacksCode = "sources" | "sources_unlocked" | "giver_words" | "waiting_files" | "earlier_parts";
+
+/** What a copy of each kind leaves out when it is taken here, the one list of it. Whoever asks for a copy, and whoever
+ *  signs for one, is told it before they do; a copy's manifest states it as it was then (`lacksOf`). */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export const COPY_LACKS: Readonly<Record<TeamCopyKind, readonly LacksCode[]>> = COPY_LACKSImpl;
+
+/** What an administrator signed for one complete copy: the number of the asking, one more than the last this team's
+ *  record holds; who signed, and when; the day they named, by which passphrases are chosen, and the instant that day
+ *  ended or ends, in the team's zone as they signed; the reason they gave; and the key, with its signature in `NS_COPY`
+ *  over exactly the text `copyStatement` of `found/signatures` makes of the team, the number, the signer, the day and
+ *  the reason. That text holds neither instant and names no export, so the signature alone doesn't prove which copy it
+ *  was given for: the team's log ties the two. It stands so in the log, the notice and the copy's manifest. The session
+ *  that delivered it is kept beside it in the record. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+// canon:6va04r — Namespaces keep the meanings of signatures apart: a member's signature ratifying a case can never install software
+// canon:2dg6xp — The record states both the signer and the session that delivered an attested act
+export type CopySigned = {
+  readonly asking: number;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly day: string;
+  readonly until: Instant;
+  readonly reason: string;
+  readonly key: SshPublicKey;
+  readonly signature: string;
+};
+
+/** That a complete copy was withdrawn: when, by which administrator, and their reason. */
+export type CopyWithdrawn = { readonly at: Instant; readonly by: Actor; readonly reason: string };
+
+/** A complete copy signed for, as administrators read it: what was signed; whether the signer is accepted now (rule:
+ *  the states of a complete copy); the last instant at which it may begin; its export, once it began; how it was
+ *  withdrawn, or `null`; and how it stands: it `waits` to begin; `lapsed`, not begun in time; was `begun`, and is
+ *  chosen for, made or taken; was `completed`, `withdrawn`, or `ended` before it was completed; or is from `elsewhere`:
+ *  signed for before the record was put back here, which holds neither its completion nor its withdrawal, as of the
+ *  very copy that was put back, so nothing of it is begun or withdrawn here. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export type CopyAsking = {
+  readonly signed: CopySigned;
+  readonly accepted: boolean;
+  readonly beginsBy: Instant;
+  readonly export: ExportId | null;
+  readonly withdrawn: CopyWithdrawn | null;
+  readonly stands: "waits" | "lapsed" | "begun" | "completed" | "withdrawn" | "ended" | "elsewhere";
+};
+
+/** Takes nothing, and answers what an administrator needs to sign for a complete copy: the last one signed for, `null`
+ *  where none was; the number the next has; the team, as the text signed names it; the first day and the last that may
+ *  be named now; and what a copy of each kind leaves out (`COPY_LACKS`), which is said before anybody signs. Whether
+ *  anybody chose a passphrase, or may see a source, is never told. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export const completeCopyAsked: Op<
+  Record<never, never>,
+  {
+    readonly last: CopyAsking | null;
+    readonly next: number;
+    readonly team: TeamSlug | null;
+    readonly days: { readonly first: string; readonly last: string };
+    readonly lacks: Readonly<Record<TeamCopyKind, readonly LacksCode[]>>;
+  },
+  NotAnAdministrator,
+  "look"
+> = completeCopyAskedImpl;
+
+/** The number is not the one this act is for: to sign, the next one, since another administrator signed meanwhile; to
+ *  withdraw, the last one signed for. */
+export type AskingOther = "asking_other";
+/** The day is no calendar day, or ends too soon (`BEGINNING_DAYS_LEAST`) or too late (`CHOOSING_DAYS_MOST`). */
+export type DayUnsuitable = "day_unsuitable";
+/** A complete copy is being taken here. Another is signed for once that one is completed, withdrawn or ended. */
+export type CopyUnderway = "copy_underway";
+/** The team that this record is of is not recorded yet (`recordTeam` of `kernel/instance`), so nothing can be signed
+ *  for it. */
+// canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
+export type TeamUnrecorded = "team_unrecorded";
+/** The signature is none, or is not by a key of the caller's that is approved, over exactly the text it is to be of. */
+export type SignatureRefused = "signature_refused";
+/** The complete copy was completed or withdrawn already, has lapsed or ended, or is from `elsewhere` (`CopyAsking`). */
+export type AskingOver = "asking_over";
+
+/** Takes the number of the asking, the day by which passphrases are chosen, a reason, and the caller's signature
+ *  (`CopySigned`), and signs for one complete copy, which the operator may then begin; it serves for that one and no
+ *  other. One signed for before and not begun gives way to it, and can't be begun any more; nor can one here that was
+ *  signed for before the record was put back here. Nobody is told until the copy
+ *  begins, but administrators, who see it by `completeCopyAsked`. The act is attested, and its effect cannot be taken
+ *  back outside the record; it asks for no password, since the key confirms it. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+// canon:cvdzrd — A full export of the working record needs the root of trust
+// canon:9exrp4 — An attested act is delivered only by a person's own signed-in session
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+export const askForCompleteCopy: Op<
+  { readonly asking: number; readonly day: string; readonly reason: string; readonly signature: string },
+  CopyAsking,
+  | ArgumentsMalformed
+  | NotAnAdministrator
+  | ReasonMalformed
+  | SourcesUnready
+  | TeamUnrecorded
+  | CopyUnderway
+  | AskingOther
+  | DayUnsuitable
+  | SignatureRefused,
+  "authored"
+> = askForCompleteCopyImpl;
+
+/** Takes the number of the last asking and a reason, and withdraws that complete copy, whoever signed for it: one that
+ *  waits can't be begun any more, and one being taken ends there, is never completed, and lets go of its parts. What
+ *  was taken of it stays with whoever took it, every part sealed. The act is reasoned, no rung being assigned it. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+// canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
+export const withdrawCompleteCopy: Op<
+  { readonly asking: number; readonly reason: string },
+  CopyAsking,
+  ArgumentsMalformed | NotAnAdministrator | ReasonMalformed | AskingOther | AskingOver,
+  "authored"
+> = withdrawCompleteCopyImpl;
 
 // ---- taking an export ----
 //
@@ -287,9 +489,10 @@ export const FILE_RANGE_BYTES: 4_194_304 = FILE_RANGE_BYTESImpl;
 
 /** A declared table as an export states it. Its rows are carried, marked with their class, in the shape the step of its
  *  migrations left them in; or it can be rebuilt, and
- *  carries only what it is rebuilt from; or its rows stay out of the copy, and its class tells why, so that whoever
- *  reads the copy can tell what it lacks: they never leave, or they leave only locked, in a complete copy, which this
- *  one is not. Nothing more is said of such a table, neither whether it holds any row nor whether one was removed. */
+ *  carries only what it is rebuilt from; or no page carries its rows, and its class tells why, so that whoever reads
+ *  the copy can tell what it lacks: they never leave; or they leave only locked, and a complete copy holds them in its
+ *  parts, whatever of them was locked, and a reduced one lacks them. Nothing more is said of such a table, neither
+ *  whether it holds any row nor whether one was removed. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export type TableStated = { readonly scope: Scope; readonly owner: PackageName; readonly table: TableName } & (
@@ -317,12 +520,13 @@ export const carriedAs: (declared: {
 }) => Pick<TableStated, "carried" | "class"> = carriedAsImpl;
 
 /** The kind of a team's copy: `complete`, which an administrator signs for and which holds a source's records, locked;
- *  or `reduced`, which holds none of them. Every copy made here is `reduced`. */
+ *  or `reduced`, which holds none of them. */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-export type TeamCopyKind = "complete" | "reduced";
+export type TeamCopyKind = KindOfCopy;
 
-/** Takes a reason, and begins an export: it writes the log's entry, which administrators are told of from this
- *  moment, before anything leaves, and answers the export, its kind, when it ends, and every table every scope
+/** Takes a reason and the kind of copy, `reduced` where none is given, and begins an export: it writes the log's entry,
+ *  which administrators are told of from this moment, before anything leaves, and answers the export, its kind, who
+ *  signed for a complete one (`null` for a reduced), when it ends, and every table every scope
  *  declares, read afresh. Tables whose readings say `texts` or `wholes` come last, those saying `history` before them, and every
  *  other first, each in the order declared: taken so, what a row names is mostly read after it. The order is advice,
  *  and no other is refused. The record is not held still: a page is the rows as they stood when it was taken, a row
@@ -332,9 +536,11 @@ export type TeamCopyKind = "complete" | "reduced";
  *  still moved the manifest and every check say so (`unsettled`). The act is reasoned, no rung being assigned it, and its effect cannot be taken back
  *  outside the record.
  *
- *  The kind is always `reduced`, and nothing given asks for another, since no complete copy can be made yet. A reduced
- *  copy leaves out who a source is and what is held of them, and the words that show a document to be genuine where
- *  they may name somebody. */
+ *  A complete copy is the one last signed for (`askForCompleteCopy`), and is refused where none waits, or its signer is
+ *  not accepted. As it begins its parts are asked for, and members who may see something of a source are told, by
+ *  `intake/source-parts` and nobody else. While it is under way, a complete copy asked for again answers the same
+ *  export and the instant it ends, and begins nothing, so that an answer that was lost costs no signature; whether
+ *  its signer is accepted still is judged as it is completed. What each kind leaves out is `COPY_LACKS`. */
 // canon:cvdzrd — A full export of the working record needs the root of trust
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 // canon:pg8wrt — Every full export is recorded and every administrator is told
@@ -343,14 +549,15 @@ export type TeamCopyKind = "complete" | "reduced";
 // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
 export const beginExport: Op<
-  { readonly reason: string },
+  { readonly reason: string; readonly kind?: string },
   {
     readonly export: ExportId;
     readonly kind: TeamCopyKind;
+    readonly signed: CopySigned | null;
     readonly ends: Instant;
     readonly tables: readonly TableStated[];
   },
-  ArgumentsMalformed | ReasonMalformed | ReadingsUnready,
+  ArgumentsMalformed | ReasonMalformed | ReadingsUnready | SourcesUnready | AskingAbsent | SignerUnaccepted,
   "authored"
 > = beginExportImpl;
 
@@ -423,7 +630,7 @@ export const takePage: Op<
 
 /** Takes an export, a scope and a page's number, and hands over that page of the scope's markers, one for each row
  *  an expunging removed: its table and key, the ground, by whom and when, and none of the removed content. A marker
- *  in a table whose rows stay out of the copy is not carried, and neither the pages nor any answer tells of it.
+ *  in a table whose rows no page carries is not carried, and neither the pages nor any answer tells of it.
  *  Taken as pages of rows are, a scope with no marker having one empty page; since markers are only added, those left
  *  after the last page was taken are had by asking that page again and those after it. */
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
@@ -467,8 +674,8 @@ export type FileRange = {
 };
 
 /** Takes an export, a file by its store and digest, and an offset, and hands over the bytes from there, at most
- *  `FILE_RANGE_BYTES`. Only a file a carried row taken by this export names is answered: one named only by rows that
- *  stay out of the copy does not travel, and one named only by tables that are `removed`, whose rows no longer travel,
+ *  `FILE_RANGE_BYTES`. Only a file a carried row taken by this export names is answered: one named only by rows that no
+ *  page carries does not travel, and one named only by tables that are `removed`, whose rows no longer travel,
  *  or that are to be taken again under another class or key, is not answered until a page taken anew names it, though
  *  `exportFiles` still lists it; once the export is completed, that is `changed_since`. Ranges are taken in order, and
  *  one already taken may be asked again. A file held in parts or not at all is taken by one call, at 0. */
@@ -503,6 +710,52 @@ export const exportFiles: Op<
   "look"
 > = exportFilesImpl;
 
+/** A page of a complete copy's parts as the manifest lists it: its part and its number in it, each from 0; the size of
+ *  the sealed page in bytes; and its fingerprint, the SHA-256 of them. Every page of every part is listed once, after
+ *  all other entries, in the order of the parts and then of the pages, so none is told apart by where it stands. */
+// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export type SourcePageEntry = {
+  readonly entry: "source_page";
+  readonly part: number;
+  readonly page: number;
+  readonly size: number;
+  readonly fingerprint: Sha256Hex;
+};
+
+/** Takes a complete copy's export, the making of its parts that `exportProgress` answers, a part and a page, and hands
+ *  over that page as it is sealed, its bytes in base64. Pages may be taken in any order, and one again, which is the
+ *  same bytes, until the export is completed; the order advised is after everything else, since a page of a making that
+ *  no longer stands is taken for nothing. An export of a reduced copy has none. */
+// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export const takeSourcePage: Op<
+  { readonly export: string; readonly making: number; readonly part: number; readonly page: number },
+  { readonly page: SourcePageEntry; readonly body: string },
+  ArgumentsMalformed | ExportUnknown | ExportEnded | SourcePageUnknown,
+  "authored"
+> = takeSourcePageImpl;
+
+/** How far the parts of a complete copy are: members are `choosing` passphrases until the instant given; the parts are
+ *  in the `making`, for the first time or again; or they are `made`: which making it is, how many parts it has and how
+ *  many pages each, and how many of those pages were taken of this making; or the copy is `completed`, and nothing of
+ *  them is to be taken any more. Where the making is another than the one taken before, all pages are taken again, and
+ *  what was taken of the other is destroyed. That happens by chance too, and neither this nor any other answer says
+ *  whether there was a reason. Nor does any say, of whatever copy, whether something its parts hold was expunged once
+ *  it was completed: that is never told. */
+// canon:m3nb22 — A count is a disclosure
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export type SourcePartsProgress = { readonly until: Instant } & (
+  | { readonly stands: "choosing" | "making" | "completed" }
+  | {
+      readonly stands: "made";
+      readonly making: number;
+      readonly parts: number;
+      readonly pages: number;
+      readonly taken: number;
+    }
+);
+
 /** How far one table, or one scope's markers, has been taken: how many pages, and whether to the last. */
 export type PartProgress = { readonly pages: number; readonly done: boolean };
 
@@ -513,8 +766,9 @@ export type PartProgress = { readonly pages: number; readonly done: boolean };
  *  A table is `removed` when an expunging, or a purge of one bundle, has removed a row of it since its first page was
  *  taken: the pages taken are to be destroyed, and all taken again from 0. A scope's markers are `stale` when an
  *  expunging has left one that is carried since their last page was taken: the last page is to be asked again, and
- *  those after it. An expunging in a table whose rows stay out of the copy shows in neither. After completion both
- *  still tell, until the export ends, that the copy holds what the record no longer does; the sealed manifest stays as
+ *  those after it. An expunging in a table whose rows no page carries shows in neither, nor in anything else here
+ *  (`SourcePartsProgress`). After completion both still tell, until the export ends, that the copy's pages hold what
+ *  the record no longer does; the sealed manifest stays as
  *  it is, and only a new export carries the record without it.
  *
  *  A table is `moved` when, by the last page taken, a row of it had been removed or had taken another key since
@@ -522,10 +776,13 @@ export type PartProgress = { readonly pages: number; readonly done: boolean };
  *  most twice of one table; one that still did not hold still is let stand, and the manifest says so (`unsettled`).
  *
  *  `uncarried` lists each table of which pages were taken and whose rows travel no longer, since its class became one
- *  whose rows stay out of the copy, or no package declares it: those pages are to be destroyed, and none is asked
+ *  whose rows no page carries, or no package declares it: those pages are to be destroyed, and none is asked
  *  again. `renderings` lists each format rendered: one is `removed` when an expunging, or a purge of one bundle, has
  *  removed a row of any table that travels since its first part was last taken, whether or not that row was rendered;
- *  every part taken of it is to be destroyed, and all may be taken again from the first. */
+ *  every part taken of it is to be destroyed, and all may be taken again from the first.
+ *
+ *  `sources` says how far the parts of a complete copy are, and is `null` for a reduced one. While passphrases are
+ *  chosen nothing is worth taking, since work goes on for days. */
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
 // canon:0c6kn6 — Purge
@@ -548,6 +805,7 @@ export const exportProgress: Op<
     readonly markers: readonly (PartProgress & { readonly scope: Scope; readonly stale: boolean })[];
     readonly files: { readonly named: number; readonly taken: number; readonly removed: number };
     readonly renderings: readonly { readonly format: RenderingFormat; readonly removed: boolean }[];
+    readonly sources: SourcePartsProgress | null;
   },
   ArgumentsMalformed | ExportUnknown | ExportEnded,
   "look"
@@ -560,12 +818,13 @@ export const EXPORT_FORM: 1 = EXPORT_FORMImpl;
 /** The most entries one part of a manifest holds. */
 export const PART_ENTRIES: 1000 = PART_ENTRIESImpl;
 
-/** An entry of a manifest: a page of rows, a page of markers, or a file. */
-export type ManifestEntry = PageEntry | MarkersEntry | FileEntry;
+/** An entry of a manifest: a page of rows, a page of markers, a file, or a page of a complete copy's parts. */
+export type ManifestEntry = PageEntry | MarkersEntry | FileEntry | SourcePageEntry;
 
 /** How much an export carries: the tables it states, and the pages (of rows and of markers), rows, markers and files it
  *  hands over, with how many of the rows their owners could not read and how many of the files were not held. Nothing
- *  of a table whose rows stay out of the copy is counted but the table itself. */
+ *  of a table whose rows no page carries is counted but the table itself. How many pages the parts of a complete
+ *  copy have, its manifest's `sources` says, and they are not counted here. */
 export type ExportCounts = {
   readonly tables: number;
   readonly pages: number;
@@ -589,9 +848,14 @@ export type LeftOutStated = { readonly owner: PackageName; readonly what: string
  *  it, when the export began and the manifest was made, every table declared when it was made, the tables whose rows
  *  moved while they were read each time they were taken, of which a row may be missing or carried twice (`unsettled`,
  *  which only a manifest made before exports said it lacks), what it leaves out of
- *  what members wrote (`leftOut`, which only a manifest made before exports said it lacks), the numbers from which a copy put back issues sequential ids, so that it issues none a second
+ *  what members wrote (`leftOut`, which only a manifest made before exports said it lacks), what it leaves out by its
+ *  kind (`lacks`, read by `lacksOf`), the numbers from which a copy put back issues sequential ids, so that it issues
+ *  none a second
  *  time (`exportIdFloors`), its counts, and its parts, each by its number of entries and its fingerprint. The parts
- *  list every page and file; the manifest fingerprints the parts, so its own fingerprint stands for the whole. */
+ *  list every page and file; the manifest fingerprints the parts, so its own fingerprint stands for the whole. A
+ *  complete copy's manifest always has its `lacks`; and it, and no other, has what was `signed` for it, and its
+ *  `sources`: the parts as they were made, with their making, the pages each has and their locks, whose pages are
+ *  listed as `SourcePageEntry`. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:4e3p4d — In corpus export each scope exports its part, and the verifier checks hashes across the whole
@@ -610,21 +874,31 @@ export type ExportManifest = {
   readonly tables: readonly TableStated[];
   readonly unsettled?: readonly Pick<TableStated, "scope" | "owner" | "table">[];
   readonly leftOut?: readonly LeftOutStated[];
+  readonly lacks?: readonly string[];
+  readonly signed?: CopySigned;
+  readonly sources?: PartsMade;
   readonly ids: readonly IdFloor[];
   readonly counts: ExportCounts;
   readonly parts: readonly { readonly entries: number; readonly fingerprint: Sha256Hex }[];
 };
 
 /** Takes a manifest, and returns the kind of its copy: a manifest made before exports said it states none, and its copy
- *  is `reduced`. What a reduced copy leaves out follows from its kind (`beginExport`) and from the class of each table
- *  stated, and is said nowhere else in it. */
+ *  is `reduced`. */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export const kindOf: (manifest: Pick<ExportManifest, "kind">) => TeamCopyKind = kindOfImpl;
+
+/** Takes a manifest, and returns what its copy leaves out by its kind, as the copy states it: codes of `LacksCode`, or
+ *  one a later release adds. One that states nothing is a reduced one's, made before copies stated it, and leaves out
+ *  what `COPY_LACKS` says of those. Which tables' rows no page carries, and why, the class of each table stated
+ *  tells. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export const lacksOf: (manifest: Pick<ExportManifest, "lacks">) => readonly string[] = lacksOfImpl;
 
 /** Takes an export of which everything has been taken, makes its manifest from what was handed over, and answers it
  *  with its fingerprint, the SHA-256 of its canonical JSON, so that the copy is checked with `verifyExport` while
  *  anything in it can still be taken again. A table that is `removed` or `moved`, markers that are `stale`, and a table declared
- *  since the export began are still to be taken. Whatever is taken afterwards that differs drops the manifest, and
+ *  since the export began are still to be taken, and so is every page of a complete copy's parts, of the making that
+ *  `exportProgress` answers. Whatever is taken afterwards that differs drops the manifest, and
  *  another is made; asked again with nothing changed, or once the export is completed, it answers the same one. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
@@ -638,7 +912,12 @@ export const makeManifest: Op<
 /** Takes an export and the fingerprint of the manifest that stands, seals exactly that manifest, writes its fingerprint
  *  and its counts in the log, and answers when. Something removed, left or declared since it was made, as
  *  `makeManifest` says, is still to be taken first. Nothing is taken anew after this. Completing again answers the
- *  same, until the sealed manifest ends. It cannot know whether the copy was checked, and does not say it was. */
+ *  same, until the sealed manifest ends. It cannot know whether the copy was checked, and does not say it was.
+ *
+ *  A complete copy is completed only while its signer is accepted (rule: the states of a complete copy). Last of all,
+ *  once nothing else stands in the way, it settles whether the parts taken stand: where they don't, the manifest is
+ *  dropped, the parts are to be taken again, and it is refused as anything still to be taken is. So a copy completed
+ *  holds nothing of a source that had been expunged by then. Once it is sealed its parts are let go of. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
@@ -649,6 +928,8 @@ export const completeExport: Op<
   | ExportUnknown
   | ExportEnded
   | ReadingsUnready
+  | SourcesUnready
+  | SignerUnaccepted
   | ExportIncomplete
   | ManifestUnmade
   | ManifestOther,
@@ -668,7 +949,9 @@ export const manifestPart: Op<
 // ---- the log, and what administrators are told ----
 
 /** One export, as administrators read it: its id, its kind, when it began and ends, the operator it is recorded as, and the
- *  reason given; what has left so far, whether or not it was completed, with when anything last left; the formats
+ *  reason given; what was signed for a complete copy, and how it was withdrawn, each `null` where there is none;
+ *  what has left so far, a page of the parts counted once however often it was taken, whether or not it was completed,
+ *  with when anything last left; the formats
  *  it was rendered in; and, once completed, when, with its manifest's counts and its fingerprint, by which a copy is
  *  known to be that one. */
 // canon:pg8wrt — Every full export is recorded and every administrator is told
@@ -680,10 +963,13 @@ export type ExportLogEntry = {
   readonly ends: Instant;
   readonly by: Actor;
   readonly reason: string;
+  readonly signed: CopySigned | null;
+  readonly withdrawn: CopyWithdrawn | null;
   readonly taken: {
     readonly rows: number;
     readonly markers: number;
     readonly files: number;
+    readonly sourcePages: number;
     readonly lastAt: Instant | null;
   };
   readonly rendered: readonly RenderingFormat[];
@@ -756,8 +1042,11 @@ export const leftOutNotices: Op<
 
 /** What an item about an export begun says. Its summary tells the kind of the copy (`complete_begun` or
  *  `reduced_begun`); its detail, the reason given and that the newest exports alone are told of (`reason_given`), or
- *  that besides there are older ones (`reason_given_older_ones`). Each comes with the values `copy` (the kind), `began`,
- *  `by` (the operator it is recorded as), `reason`, `bound` (`NOTICES_MAX`) and `more`. */
+ *  that besides there are older ones (`reason_given_older_ones`). Of a complete copy the summary says who signed for
+ *  it, and, as of each one alike, that something of a source may stay out of it and that files waiting in the inbox do.
+ *  Each comes with the values `copy` (the kind), `began`,
+ *  `by` (the operator it is recorded as), `signer` (`null` for a reduced copy), `reason`, `bound` (`NOTICES_MAX`) and
+ *  `more`. */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export type ExportBegunCode = "complete_begun" | "reduced_begun" | "reason_given" | "reason_given_older_ones";
 
@@ -836,6 +1125,15 @@ export const toBase64: (bytes: Uint8Array) => string = toBase64Impl;
  *  text. */
 export const fromBase64: (text: string) => Uint8Array | null = fromBase64Impl;
 
+/** The bytes are not those a page of a complete copy's parts is listed with, or not as many. */
+export type SourcePageAltered = "source_page_altered";
+
+/** Takes the entry of a page of the parts and the page in base64, and returns its bytes, sealed still, or refuses. What
+ *  is in it nobody here can tell. */
+// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+export const readSourcePage: (entry: SourcePageEntry, body: string) => Outcome<Uint8Array, SourcePageAltered> =
+  readSourcePageImpl;
+
 /** The copy does not hold it. */
 export type CopyLacks = "copy_lacks";
 /** The copy could not be read just now, so whether it holds it is not known. */
@@ -850,6 +1148,8 @@ export interface ExportCopy {
   part(index: number): Promise<Outcome<string, CopyLacks | CopyUnreadable>>;
   /** The body of the page an entry lists. */
   page(entry: PageEntry | MarkersEntry): Promise<Outcome<string, CopyLacks | CopyUnreadable>>;
+  /** The bytes of a page of a complete copy's parts, sealed, of the making its manifest states. */
+  sourcePage(making: number, entry: SourcePageEntry): Promise<Outcome<Uint8Array, CopyLacks | CopyUnreadable>>;
   /** The bytes of a file from an offset, as many as the copy chooses to give at once, and none only at the file's end;
    *  so that no file is held whole in memory. */
   file(
@@ -883,13 +1183,18 @@ export type CheckCode =
   | FileAltered
   | TextMissing
   | TextAltered
-  | HistoryBroken;
+  | HistoryBroken
+  | SignatureFault
+  | SourcesMisstated
+  | SourcePageMissing
+  | SourcePageAltered;
 
-/** The manifest is missing, or is not one. */
+/** The manifest is missing, or is not one; or it says it is a complete copy's and lacks `signed`, `sources` or `lacks`,
+ *  or has a lock that is none; or it is a reduced one's, or says no kind, and has `signed` or `sources`. */
 export type ManifestMalformed = "manifest_malformed";
 /** The manifest is of a form this copy of Civicsmith does not read. */
 export type FormUnknown = "form_unknown";
-/** The manifest calls the copy complete, and this copy of Civicsmith can check none of that kind. */
+/** The manifest names a kind of copy that this Civicsmith does not know, as one of a later release. */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export type KindUnread = "kind_unread";
 /** The manifest is not the one the fingerprint given is of. */
@@ -899,7 +1204,7 @@ export type PartFault = "part_fault";
 /** A page the manifest lists is not in the copy, or a table whose rows are carried, or a scope's markers, is listed
  *  with a page missing from its sequence, or with none. */
 export type PageMissing = "page_missing";
-/** The manifest lists a page of a table whose rows stay out of the copy: by what the manifest says, or by what the
+/** The manifest lists a page of a table whose rows no page may carry: by what the manifest says, or by what the
  *  checker expects, whatever the manifest says; or of one it does not state at all; or a marker stands in such a
  *  table. */
 export type WithheldCarried = "withheld_carried";
@@ -937,6 +1242,16 @@ export type TextAltered = "text_altered";
 /** An item's history has a gap, two entries in one place, an entry over one it does not hold or a later one, a first
  *  entry over another, or stands at an entry it does not hold, and no marker accounts for it. */
 export type HistoryBroken = "history_broken";
+/** What was signed for a complete copy is not by the key stated, over the text that the copy's own team, number,
+ *  signer, day and reason make. The instants beside them are not signed, and nor is which copy it was for, so neither
+ *  is found here (`signer_unknown`). */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export type SignatureFault = "signature_fault";
+/** The pages of the parts are not listed as `sources` states them: one is listed that has no place there, or twice, or
+ *  out of its order; one part is longer than another; or a reduced copy lists any. */
+export type SourcesMisstated = "sources_misstated";
+/** A page of the parts is not listed, or is listed and not in the copy. */
+export type SourcePageMissing = "source_page_missing";
 
 /** What a check found that is no fault of the copy: a file the sender says it did not hold, though a row names it; a
  *  file whose bytes are its digest's and not of the size a row states; a table the manifest states and the checker
@@ -947,9 +1262,17 @@ export type HistoryBroken = "history_broken";
 export type RemarkCode = "absent_at_source" | "size_misstated" | "table_unexpected" | "table_unsettled";
 
 /** What a check could not check, for want of what it was given: whether this is the copy the team took, unaltered
- *  since, with no fingerprint; or whether every table is stated, and as it should be, with no tables expected. */
+ *  since, with no fingerprint; or whether every table is stated, and as it should be, with no tables expected. And of a
+ *  complete copy: whether the key that signed was an administrator's, and whether it was this copy they signed for
+ *  (`signer_unknown`), with no fingerprint, since the copy itself brings the list of the team's keys, the text signed
+ *  names no copy, and only the log that states the fingerprint tells both; whether the key stated signed it
+ *  (`signature_unjudged`), where the machine that checks can't check a signature by such a key, which is no fault of
+ *  the copy; and, always, what its parts hold, whose they are, and whether anything stayed out of them
+ *  (`parts_sealed`). */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
-export type UncheckedCode = "fingerprint_unknown" | "tables_unknown";
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export type UncheckedCode =
+  "fingerprint_unknown" | "tables_unknown" | "signer_unknown" | "signature_unjudged" | "parts_sealed";
 
 /** Where a finding or a remark lies: whichever of these it has. */
 export type CheckPlace = {
@@ -957,6 +1280,8 @@ export type CheckPlace = {
   readonly owner?: string;
   readonly table?: string;
   readonly index?: number;
+  readonly part?: number;
+  readonly page?: number;
   readonly files?: ExportedFiles;
   readonly sha256?: string;
   readonly item?: string;
@@ -973,7 +1298,8 @@ export type CheckListed<C extends CheckCode | RemarkCode> = {
 };
 
 /** What a check answers: the copy is verified; or everything handed over is, with remarks; or it is not verified, with
- *  what was found. Whichever it is, it says what was not checked, which is empty only for a check given everything, and
+ *  what was found. Whichever it is, it says what was not checked, which is empty only for a check of a reduced copy
+ *  that was given everything, and
  *  carries every remark. The fingerprint is the one the checker derived from the manifest, `null` where none could be
  *  read. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
@@ -1009,7 +1335,9 @@ export type CheckGiven = {
  *  and of each file from its bytes; checks that the copy is of a kind read here, that every table is stated as
  *  expected, that its pages run without a gap and that no row travels of a table that carries none; holds each table's rows to the order of the key it states; reads
  *  every row by its owner's reader, and follows what it names to the bytes and to each item's history, a marker
- *  standing for a row removed; and finds every file no row names. It writes nothing, and never throws for what a copy
+ *  standing for a row removed; and finds every file no row names. Of a complete copy it checks the signature too, and
+ *  that every page of the parts is there, as many as stated, each of its fingerprint and all parts of one length; what
+ *  is in them it says it could not check. It writes nothing, and never throws for what a copy
  *  holds. It gives no verdict while a read of the copy fails, and is then run again. The memory it takes grows with the
  *  number of files, texts, markers and history entries, never with their size. It is run by the sender over what it
  *  took, before the export is completed, when a table it finds torn can still be taken again; and by the receiver. */
@@ -1043,7 +1371,15 @@ export const readManifestPart: (
   body: unknown,
 ) => Outcome<readonly ManifestEntry[], PartFault> = readManifestPartImpl;
 
-/** Takes entries, and returns how much they list. */
+/** Takes a complete copy's manifest, and returns whether what it says was signed is signed by the key it states
+ *  (`SignatureFault` where not), or `null` where this machine can't check a signature by such a key
+ *  (`signature_unjudged` of `UncheckedCode`). Whose key that is, and whether it was this copy they signed for, it
+ *  can't tell. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export const isSignedFor: (manifest: Pick<ExportManifest, "team" | "signed">) => Promise<boolean | null> =
+  isSignedForImpl;
+
+/** Takes entries, and returns how much they list, the pages of a complete copy's parts passed over. */
 export const countEntries: (entries: Iterable<ManifestEntry>) => Omit<ExportCounts, "tables"> = countEntriesImpl;
 
 /** Takes the key a table states, a page's rows and what the page before it answered as `last` (`null` for the first),

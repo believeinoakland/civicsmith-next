@@ -126,7 +126,7 @@ export const Cases = casesObject({
         readings: says("log", "later"),
         rebuilds: () => [],
       });
-      // It was made before exports said what they leave out, or their kind, and of logs that kept none.
+      // It was made before exports said what they leave out, their kind or what that lacks, and of logs that kept none.
       // canon:k0cnxx — A team can leave
       const isLogOf =
         (of: string) =>
@@ -148,9 +148,9 @@ export const Cases = casesObject({
       const earlier = rewritten(copy, {
         page: (rows, entry) => {
           if (isRestoreLog(entry)) return [before];
-          return isExportLog(entry) ? rows.map(({ kind: _, ...row }) => row) : rows;
+          return isExportLog(entry) ? rows.map(({ kind: _, asking: __, ...row }) => row) : rows;
         },
-        manifest: ({ leftOut: _, kind: __, ...manifest }) => ({
+        manifest: ({ leftOut: _, kind: __, lacks: ___, ...manifest }) => ({
           ...manifest,
           tables: (manifest.tables as { [field: string]: JsonValue }[]).map((one) =>
             isExportLog(one) || isRestoreLog(one) ? { ...one, step: 1 } : one,

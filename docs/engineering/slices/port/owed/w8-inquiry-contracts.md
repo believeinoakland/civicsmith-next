@@ -1,6 +1,6 @@
 # `w8-inquiry-contracts`: the contracts of `slice/question-keeping`, `slice/inquiry`, `slice/question-reading` and `slice/citing`, on paper
 
-The papers are [`slice-question-keeping.ts`](../../splits/contracts/slice-question-keeping.ts), [`slice-inquiry.ts`](../../splits/contracts/slice-inquiry.ts), [`slice-question-reading.ts`](../../splits/contracts/slice-question-reading.ts) and [`slice-citing.ts`](../../splits/contracts/slice-citing.ts), made from the contract of `slice/inquiry` as `main` had it at `be1e053c3`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers are `slice-question-keeping.ts`, which is now the [contract](../../../../../packages/slice/question-keeping/contract.ts) of that package, [`slice-inquiry.ts`](../../splits/contracts/slice-inquiry.ts), [`slice-question-reading.ts`](../../splits/contracts/slice-question-reading.ts) and [`slice-citing.ts`](../../splits/contracts/slice-citing.ts), made from the contract of `slice/inquiry` as `main` had it at `be1e053c3`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound |
 |---|---|---|
