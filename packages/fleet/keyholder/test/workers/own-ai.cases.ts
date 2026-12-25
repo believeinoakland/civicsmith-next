@@ -128,7 +128,7 @@ export const Cases = casesObject({
     assert.deepEqual(await forget(NAME), { ok: true });
     providers.push(mine);
     next(answer, () => failed(404, 1004), answer);
-    assert.deepEqual(await forget(NAME), refusal("gateway-unavailable"));
+    assert.deepEqual(await forget(NAME), refusal("gateway-not-granted"));
   },
 
   "a permission not granted, a refusal and a silence are told apart, and nothing Cloudflare said is given on": async (

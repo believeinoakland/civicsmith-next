@@ -14,13 +14,14 @@ import { type At, accountOf, cloudflare, isRefusal } from "./cloudflare.ts";
 import type { Outside } from "./deps.ts";
 
 /** What a status that is no success means. Cloudflare's pages name the permission that each request takes, and not the
- *  status that refuses a credential without it: 403 is taken for that one, and any other refusal for another cause. */
-function codeOf(status: number | null): GatewayNotGranted | GatewayCode {
-  if (status === 403) return "gateway-not-granted";
+ *  status that refuses a credential without it: 403 is taken for that one, and any other refusal for another cause. By
+ *  a 404 they mean a provider that isn't there or that the credential has no access to: of one that `stands`, the last. */
+function codeOf(status: number | null, stands = false): GatewayNotGranted | GatewayCode {
+  if (status === 403 || (status === 404 && stands)) return "gateway-not-granted";
   return isRefusal(status) ? "gateway-refused" : "gateway-unavailable";
 }
 
-const { ask, listed, removed } = cloudflare(codeOf);
+const { ask, listed, removed } = cloudflare((status) => codeOf(status));
 const refused = <Code extends string>(code: Code): Refused<Code> => ({ ok: false, code });
 
 const providersOf = (at: At): string => `${accountOf(at)}/ai-gateway/custom-providers`;
@@ -66,5 +67,5 @@ export async function forgetOwnAi(outside: Outside, at: At, name: OwnAiName) {
   // Cloudflare answers alike for one that is gone already and one the credential has no access to.
   const left = await standing(outside, at, name);
   if (!left.ok) return left;
-  return left.value.length === 0 ? ({ ok: true } as const) : refused<GatewayCode>("gateway-unavailable");
+  return left.value.length === 0 ? ({ ok: true } as const) : refused(codeOf(404, true));
 }

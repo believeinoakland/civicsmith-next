@@ -12,7 +12,7 @@
 
 ## Owes
 
-- `slice/ai-catalog`: `gateway-unavailable` is also the answer where Cloudflare says that a name is taken and its list doesn't show it, and where it answers "not found" to a taking away and the name still stands. Both are asked again, as any `gateway-unavailable` is.
+- `slice/ai-catalog`: `gateway-unavailable` is also the answer where Cloudflare says that a name is taken and its list doesn't show it: it is asked again, as any `gateway-unavailable` is. Where Cloudflare answers "not found" to a taking away and the name still stands, the credential has no access to it, and the answer is `gateway-not-granted`.
 
 ## Must act
 
