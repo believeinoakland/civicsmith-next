@@ -21,7 +21,6 @@ import {
   section,
   sideBySide,
   state,
-  strong,
   thing,
   together,
   toKeep,
@@ -235,7 +234,7 @@ function foundBy(view: CalculationView, { estimate, visits }: SpotRead): View {
         name: "screen.calculation.found",
         value: inLine(
           said({ key: "screen.calculation.visited", values: { count: visited, drawn: n } }),
-          strong(said({ key: "screen.calculation.found-yes", values: { count: yes } })),
+          said({ key: "screen.calculation.found-yes", values: { count: yes } }),
           said({ key: "screen.calculation.found-no", values: { count: judged - yes } }),
           apart.couldNotTell === 0
             ? null
@@ -249,7 +248,7 @@ function foundBy(view: CalculationView, { estimate, visits }: SpotRead): View {
       {
         name: "screen.calculation.estimate",
         value: inLine(
-          strong(said({ key: "screen.calculation.estimate-share", values: { share: percent(share), count: judged } })),
+          said({ key: "screen.calculation.estimate-share", values: { share: percent(share), count: judged } }),
           said({
             key: "screen.calculation.estimate-range",
             values: {
