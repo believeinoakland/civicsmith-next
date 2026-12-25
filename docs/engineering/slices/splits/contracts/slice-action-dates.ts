@@ -581,7 +581,7 @@ export type Disclosure =
  *  ago, or `null`; and whether a litigation hold that the call may see reaches it, `null` where that can't be told,
  *  which is shown so and never as none. */
 // canon:mydh7q — Action
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:9egx2d — The Action dashboard
 export type ActionListed = ActionBrief & {
   readonly next: ClockShown | null;

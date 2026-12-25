@@ -575,8 +575,9 @@ export type RespectTaken = {
 };
 /** Takes an instant to count from, or `null`, and answers how often recommendations were taken, by respect, and how
  *  many of the machine's leads members dismissed, by key and by reason: counts, never a bare share, and of no member by
- *  name. A lead whose joining the caller may not see (`CandidateShown` of `slice/contradiction`) is counted under no
- *  key. */
+ *  name. The first two reasons count as false conflicts, also where a preliminary figure showed itself as one only
+ *  after the machine had judged, so the count can say more against the machine than it earned; the third is none. A
+ *  lead whose joining the caller may not see (`CandidateShown` of `slice/contradiction`) is counted under no key. */
 // canon:zhqat8 — The rate at which recommendations are accepted is reported per kind, with counts
 // canon:74sanv — The acceptance test is over-strictness, with recall reported beside it
 // canon:m3nb22 — A count is a disclosure

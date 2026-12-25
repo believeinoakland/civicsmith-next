@@ -400,8 +400,8 @@ export type Wanted =
    *  (`checkHomeDetails` of `slice/case-evidence`). */
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   | { readonly want: "home_details_check"; readonly document: Id<string> }
-  /** What is to be covered in a document can't be, and why: a member marks the other places where it stands, leaves it
-   *  visible with a reason, or the finding does without the document. */
+  /** What is to be covered in a document can't be, and why: a member marks the other places where it stands, says that it
+   *  is no person's where that is so, or the finding does without the document. */
   // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
   // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
   | { readonly want: "cover"; readonly document: Id<string>; readonly why: AsData<CoverUnmade> }
@@ -512,8 +512,8 @@ export type MovedCause =
   | "source_lapsed"
   /** An acceptance of another team's finding lapsed, or its issues changed. */
   | "acceptance_lapsed"
-  /** A photo's marks or a document's copy changed, or a member decided anew what is covered in a document or left visible,
-   *  or whether something is a person's; or something was left out for the hour it tells, or put back. */
+  /** A photo's marks or a document's copy changed, or a member decided anew what is covered in a document or
+   *  whether something is a person's; or something was left out for the hour it tells, or put back. */
   | "copy_lapsed"
   /** A document or a question it states was removed or taken out of use. */
   | "material_removed"
@@ -537,7 +537,7 @@ export type MovedCause =
   /** A determination on a finding of the case was made, taken the place of, or came to read undetermined or live; or an
    *  outcome was carried to the case, withdrawn, or came to hold or not to. One that waits for a held case to be
    *  published changes nothing of a case that leaves it out, until it waits no more. */
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
   | "determination_changed"
   | "edition_overtaken"
   | "material_deleted"
@@ -719,7 +719,7 @@ export declare const UNREAD_AS: Readonly<Record<EvidencePart, DocumentCheck | Re
  *  The three with none are judged of the moment and the words the case was prepared with, which don't move. A want that
  *  comes to be is a cause by its check; a part that can't be read is `undetermined`. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 export declare const CHECK_VOIDS: { readonly [C in RecordCheck]: (typeof CHECKED)[C]["voids"] };
 
 /** Something in the case only a reader can judge, where a source is unnamed: whether its words tell the hour or the day
@@ -765,15 +765,6 @@ export type CaseNotice =
       readonly unread: boolean;
       readonly publicElsewhere: boolean;
       readonly fingerprintPublic: boolean;
-    }
-  /** A member left a person's home address visible in this document: why, who and when. The case states that and why. */
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-  | {
-      readonly notice: "left_visible";
-      readonly document: Id<string>;
-      readonly reason: string;
-      readonly by: Actor;
-      readonly at: Instant;
     }
   /** What the case would tell of a source, which is permanent once published, and why it may. */
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
@@ -875,7 +866,7 @@ export type CaseNotice =
     }
   /** A determination on a finding of this case reads undetermined, so the case leaves it out; a member looks at it
    *  again first if it is to stand there. */
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
   | { readonly notice: "determination_left_out"; readonly determination: Id<string> }
   /** An outcome a member carried to this case holds no more, so the case leaves it out until whoever carried it
    *  withdraws it or it holds again; by the act that carried it. */
@@ -1103,7 +1094,7 @@ export type CaseMoved = {
  *  prepared for a form or a method this program no longer writes, that is `check_fails`. Internal: it applies no
  *  sight. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:8ghvb1 — Undetermined is a first-class answer
 export declare const whatMoved: (checking: Checking, of: CaseKept, after: MovedMark | null) => CaseMoved;
 
@@ -1330,7 +1321,7 @@ export type StatedInCase = {
  *    case stands: two held cases would else ask each other without end. */
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public

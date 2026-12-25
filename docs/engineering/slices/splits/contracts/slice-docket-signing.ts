@@ -480,7 +480,7 @@ export type FilingBarred = "filing_barred";
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:yz1ber — There are no confidential docket entries
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type DocumentBarred = "document_barred";
 
 /** A receipt is for a filing that names a private person, or whose `HomeDetails` are not to be shown, and this one is
@@ -536,7 +536,7 @@ export type PrepareRefused =
  *  - `printed`: what it prints of anyone's home, for a document of the team's own; `null` for a response and a
  *    statement, of which the filing says it (`HomeDetails`). */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:yq4kcs — Only the submitter redacts its own material
 export type CarriedCopyTold = {
@@ -588,7 +588,7 @@ export type ContactTold = {
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
 export type EntryTold = {
@@ -714,8 +714,7 @@ export declare const withdrawEditions: Op<
  *  it is prepared and signed again. For a deletion, `destroyed` is when the last of what it removes was gone from the
  *  team's store, `null` until it is. `drafted` is the mark of what the owner said of a disclosure, where it began as a
  *  machine's draft, and `null` for anything else; a filing keeps its own. `printed` is what the owner said that the
- *  document of their own disclosure prints of anyone's home, with why an address was left visible, `null` to who may
- *  not see the document and once it was expunged; it is `null` as a whole for anything else, and for one that stopped.
+ *  document of their own disclosure prints of anyone's home, and `null` for anything else, and for one that stopped.
  *  `filing` is `null` too where the caller may not see it. `letIn` is, for a deletion of what was unlawful to hold,
  *  that an owner has since let it in again (`letMaterialIn`): why, `null` once that was expunged, who and when; it is
  *  `null` where none has, and for anything else. */
@@ -730,10 +729,7 @@ export type PlacingShown = {
   readonly place: EntryAsked["place"];
   readonly filing: FilingId | null;
   readonly drafted: DraftMark | null;
-  readonly printed:
-    | { readonly is: "none" | "covered" }
-    | { readonly is: "left_visible"; readonly reason: string | null }
-    | null;
+  readonly printed: { readonly is: "none" | "covered" } | null;
   readonly letIn: { readonly reason: string | null; readonly by: Actor; readonly at: Instant } | null;
   readonly by: Actor;
   readonly signedAt: Instant;
@@ -1112,20 +1108,18 @@ export declare const DOCKET_SIGNING_ITEMS: readonly [
 
 // ---- removing what may not be held ----
 
-/** Words held here that may be expunged: why a home address was left visible in the document of an owner's own
- *  disclosure (`PlacingShown`'s `printed`), by its placing; why a document was let in again (`letMaterialIn`), by the
+/** Words held here that may be expunged: why a document was let in again (`letMaterialIn`), by the
  *  deletion's entry; or why an owner said what they did of a case's or a finding's numbers, by that statement
  *  (`NumbersSaid`). What a filing states is `slice/docket`'s to expunge. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ReasonPlace =
-  | { readonly at: "address_left_visible"; readonly placing: string }
   | { readonly at: "let_in"; readonly case: string; readonly entry: number }
   | { readonly at: "numbers"; readonly said: string };
 
 /** Takes what is to go, the ground and why, and removes it for good, with every plain digest over it, by which it could
  *  be found by trying, leaving that it was done, on what ground, why, by whom and when. Why is kept for good and
- *  travels with an export, so it never holds what is removed. An entry of an owner's own whose reason goes before it is
- *  public stops in the same commit (`DocumentBarred`); what was let in stays let in, and numbers settled stay settled.
+ *  travels with an export, so it never holds what is removed. What was let in stays let in, and numbers
+ *  settled stay settled.
  *  It reaches the team's record alone, never the public docket. Under a litigation hold the confidential ground waits,
  *  and the other three go on. Admitted to a session of a member who holds contribute and may see the document the
  *  reason is about. It asks for the member's password. Rung: terminal, and never undone. */
@@ -1162,10 +1156,10 @@ export type SigningPosition = Branded<number, "SigningPosition">;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what was expunged here
  *  while a litigation hold covered it or could not be asked, in order, for the package that keeps the holds: the
- *  placing whose reason for an address left visible went; the deletion's entry of which why its document was let in
- *  again did; or the statement of numbers whose reason did. `over` is what the hold was asked of, by which its placers
- *  are found, `null` for the whole store. What was deleted from the published record is told by
- *  `publishedRemovedUnderHold` of `slice/publication` alone. Internal: it applies no sight. */
+ *  deletion's entry of which why its document was let in again went; or the statement of numbers whose reason did.
+ *  `over` is what the hold was asked of, by which its placers are found, `null` for the whole store. What was deleted
+ *  from the published record is told by `publishedRemovedUnderHold` of `slice/publication` alone. Internal: it applies
+ *  no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const signingExpungedUnderHold: (
   signing: DocketSigning,

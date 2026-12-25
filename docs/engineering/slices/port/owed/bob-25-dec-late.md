@@ -1,0 +1,84 @@
+# bob-25-dec-late: what Bob's answers of 25 December, 17:34 to 18:15 UTC, ask of code and papers
+
+Items [753](../../../../harvest/rulings/753.md) to [764](../../../../harvest/rulings/764.md). All are folded in the canon but the cut of `intake/file-safety`. "Paper" is `docs/engineering/slices/splits/contracts/`; a paper named as changed is changed with this page. Code is as it stood on `main` at 6526ee28a. **No question named here is open any more, but `qz33zdg6k`:** prompts must not call the others open.
+
+| Question, item | Asks | Where, and in which unit | By when |
+|---|---|---|---|
+| `qs50tj6m6`, 753: words that may name a giver are locked | papers, then code | Port #18's unit team-copy-5 writes the paper; then its own code | before `tool/team-copy` |
+| `qymjc1j19`, 754: a mistaken match withdrawn | **code** | `intake/review`, `ui/document`, `edge/words`: one unit, "A match withdrawn" | before the first installation; nothing waits for it |
+| `qy0j95h3k`, 755: evidence is captured | nothing | the comment of `cutReviewed` stands as it is | |
+| `qemvg2wn7`, 756: a person's home never published | **code**; papers changed | "A home left visible": the format, with the code on court orders (`wave10-pieces-2`) or right after it. Waves 10 and 13 by their papers | before a first case is signed |
+| `qe286610v`, 757 and 758: a fingerprint of a removed link | **code** | `substrate/people`, `app/plane`, `dist/bundler`: one unit, "A removed link's fingerprint" | before `tool/team-copy`, so that no copy exists without it |
+| `qvhv3ar27`, 759: a response taken back | papers changed; no code on `main` has the form | `slice/docket-inbox`, `slice/docket`: wave 10, by the papers | with wave 10 |
+| `q45jh8qfz`, 760: limited work comes along | papers changed | `slice/projects`, `slice/project-stances`: wave 12, by the papers | with wave 12 |
+| `q8275w0p9`, `q1fqc0dp9`, `qr39crbmr`, `q1kgew5dq`, `q8x8b8y9a`, 761 (a) to (d), (g) | nothing: built so | | |
+| `qp7mzrje5`, `qg9sc2vbh`, 761 (e), (f) | nothing: the papers have it | `slice/litigation-holds`, wave 14 | with wave 14 |
+| `qrk9qxynb`, 761 (h) | nothing: the paper has it | `slice/case-signing` | with its code |
+| `qy191a3bt`, 762 (a): file safety in three | contracts, then two moves | `claude/fs-contracts` has begun; `ORDER.md`, "Beside wave 5" | no wave waits |
+| `qm1wzm2jx`, 762 (b); `qngg4eeww`, `q0qa8n273`, `q05mpyjet`, `qczjnxtbn`, `qk0f223vx`, 763 | nothing: the papers have it | `slice/determinations`, `slice/success-records`, `slice/escalation`; **none of the three waits for these answers any more** | with their code |
+| `qz33zdg6k`, 764, **open** | comments, changed on paper | `slice/contradiction`, `slice/contradiction-acts` | he may still change it; the code is written as decided meanwhile |
+
+## Owed by others
+
+### A match withdrawn (754)
+
+- `intake/review`: one op, `withdrawMatch`, beside `corroborateCopy`: takes the document in hand, the posted copy and a reason; withdraws the edge as the caller's own act with their words (`setDocumentEdge` of `intake/capture` with `stands` as `false`), and answers both. Any member who holds contribute, whoever recorded the match; rung reasoned.
+  - Its reason is held to what `corroborateCopy` holds its own to, and is reached by `cutReviewed` in the same way, or a cut would miss it.
+  - Refused where the caller may not see one of the two (`document_unknown`), and by one new code where no match of theirs stands. A document out of use refuses nothing: withdrawing says less, not more.
+  - `corroborationOf`, `reviewForRelease`'s `matched` and retiring need nothing: a withdrawn edge is passed over there already. The same match recorded again stands again.
+  - A withdrawn match has to be told somewhere, since "the record keeps who recorded it, who withdrew it, when and why": the edge's versions have it. If no read of the package gives them, say so and add the least that does.
+- `ui/document` (`src/keeping.ts`, `src/ops.ts`): the act beside each match shown, with its reason.
+- `edge/words`: the act's words and the new code.
+
+### A removed link's fingerprint (757, 758)
+
+Built on what `substrate/people` has: `source_link_removed` keeps of each removed link its own opaque id (`version`) and whom it named (`sight`).
+
+- `app/plane`: a new binding `LINK_KEY`, required, "which the fingerprints of removed links between a source and a person are made under", among the secrets drawn by the installation; it goes to `startPeople` and to nothing else. `dist/bundler`: `LINK_KEY: needed(secret("drawn"))`. The worlds that name `KNOCK_KEY` name it too: `packages/app/plane/test/workers/support.ts`, `packages/e2e/journeys/test/copy.ts`.
+- `substrate/people`, its start: `linkKey`, read as `intake/inbox` reads `secretKey`: text of 32 characters or more, else it doesn't start. It is in no log, refusal or answer. `tools/world` gives one, and so does each world that starts people by hand.
+- `substrate/people`, the table `source_link_removed`, in its first migration, since nothing is installed: beside `version` and `sight`, `made_at` (when that link was made), `print` and `sealed`.
+  - The removal's own key is the HMAC-SHA-256 under `LINK_KEY` of the words `a removed link's key` and the `version`, a line each.
+  - `print` is the HMAC-SHA-256 under the removal's own key of the words `source and person`, the source's id and the person's, a line each. The ids are the record's own and the same in every copy.
+  - `sealed` is the removal's own key, each byte combined by exclusive or with the HMAC under `LINK_KEY` of the words `a removed link's key, sealed` and the `version`. So one path reads every row, whichever installation made it.
+  - It waits for nothing, as `peopleLocked` is asked in one turn; the package's own HMAC over `sha256` of `kernel/grammar` serves, as `intake/inbox` has it (`src/secret.ts`).
+- `expungeOfPerson`, of a source link: each link of the pair, replaced ones too, keeps its row as today with the three fields more. The pair itself is kept nowhere.
+- A member's part (`seenLocked`) carries of a removal, to the members it named alone, as today: `version`, `sight`, `made_at`, `print`, and the removal's own key opened (`key`). Never `LINK_KEY`. Where a row's key can't be opened, since `LINK_KEY` was replaced, `print` and `key` go as `null`, and that row does what it does today.
+- Put back (`putBackLocked`): a removal's row is read, its key sealed under this installation's `LINK_KEY`, and kept. Then of every link held here or brought by the part, governing or replaced, its pair is tested by every removal held: where the `print` is met and the link was made no later than the removal's `made_at`, it goes as one expunged, with what it had replaced, and leaves a row of its own. So what is held afterward is the same in whatever order parts are opened, as the comment there promises.
+  - Whether the older installation's key is needed: no. A link that a part brings names its two, and is tested by the prints held here.
+  - A link made after the removed one stays, though it joins the same two: a member made it knowing.
+- Its contract, `expungeOfPerson`: "of a source link not even that, only who could read it" gains "and a fingerprint of the two under a key that isn't in the store". `peopleLocked`: the sentence "An expunging reaches the links of its pair that were held: an earlier one that only a part still closed holds comes back with that part, since nothing kept says whom an expunged link joined" becomes "An expunging reaches every link of its pair made until then, one that only a part still closed holds too, by a fingerprint of the two (`3jyfzs`); where the installation's key for these was replaced, only those that were held."
+- What still can come back, for the words of the screen where a source link is expunged (`p16-copies-declared.md`, `w5-sources-contracts.md`): "In a copy put back in another Civicsmith, a link removed after that copy was made comes back when somebody who could read it opens their part of it." A removal done before the copy, and one done in the same Civicsmith, never lets it back. No page says that a link was removed, or whose.
+- Cases: the one gap he was asked about (a copy put back, the two linked again, that link removed, then the older part opened: nothing comes back); the same after a second move, in both orders; a link made later stays; a replaced `LINK_KEY`. No other is asked for.
+- `intake/source-parts`, `slice/export`, `slice/restore`: nothing. The rows are of the same table and class.
+
+### A home left visible (756)
+
+What a member "left visible, with a reason" is no longer possible, in a case or on a docket. A member still says that something found is no person's (`not_personal`).
+
+- `slice/case-facts`: `LeftVisible` and the field `leftVisible` of what a case carries go. **It is part of the signed format,** which changes in place, so before a first case is signed.
+- `slice/case-document`: `leftVisible` in `src/document-shape.ts`, `src/content.ts`, `src/evidence.ts`, `src/words.ts` (`copy.left_visible.home_address`) and the contract's list of words; its tests.
+- `slice/case-judging`: `cover_unexplained` keeps its first half, a covered copy that covers nothing or lists a thing twice; `leftVisible` goes from `src/checks.ts` and `src/hour.ts`.
+- `slice/publication` (`src/words.ts`), `tool/case-checker` (the specification's three lines), `ui/published` (`src/evidence.ts`), `edge/words` (`cover_unexplained` twice, and `screen.published.left-visible`).
+- `slice/review-copies`, comments alone, when it is next opened: `compose` in what `slice/case-checks` gives says "but an address that a member left visible and said why"; it becomes "but one that a member said is no person's". Its own rule on a draft's words (`contact`, `offices`) stands as built.
+- `slice/case-preparation`, `slice/docket`, whose contracts and code on `main` have `leaveVisible`, `left_visible`, `own_agreed`, `own_unasked` and `sender_not_asked`: nothing is mended. Both are written anew by their papers, in waves 13 and 10.
+- `slice/case-evidence`, `slice/case-checks` (papers, changed): `leaveVisible`, `NumberStaysCovered`, the state, the notice and the reason to expunge are gone.
+- `slice/docket`, `slice/docket-inbox`, `slice/docket-signing` (papers, changed): `HomeDetails` is `none` or `not_to_show`; the sender's own address is `not_to_show`; `left_visible` and the bar `sender_not_asked` are gone; a sender is told so (`home_details`). `edge/words`, in that landing: no `own_agreed`, `own_unasked`, `sender_not_asked`, and the notice to a sender anew: "If a person's home address or phone number is in it, yours too, your response is listed as received, without its text. An office's is fine. You can send it again without that."
+
+### A response taken back (759)
+
+- `slice/docket-inbox` (paper, changed): `takeBackSubmission`, `settleTakingBack`, `StillToRecord`, the third kind of inbox item and `taking_back_waits` are gone. A sender is told `tell_us_to_take_back` in the place of `receipt_takes_back`.
+- `slice/docket` (paper, changed): `registerTakingsBack` and its two types are gone, so it has two slots to fill and not three.
+- Of [`w10-docket-contracts.md`](w10-docket-contracts.md): no second form in `ui/published`; no new acts `take_back_submission` and `settle_taking_back`, nor the codes `receipt_takes_back`, `taking_back_waits` and `still_to_record`, in `edge/words`, but the code `tell_us_to_take_back`: "You can take it back by writing to the team in any way. Say which response you mean; the number you are given helps. It can still be listed before somebody has read that."
+
+### Limited work in a project begun from another (760)
+
+- `slice/project-stances` (paper, changed): `NotBrought` has no `keptThere`. `slice/projects` (paper, changed): `startFrom` brings what only the second project's members can see, still limited. `slice/project-journal`: `bringJournal` brings a milestone with every step it waits for; no word of its paper changes.
+- `edge/words`, in wave 12: no word for `keptThere`.
+
+## For the canon
+
+Folded: `cq5v1vj7c`, `cq4tf30nt`, `cdp33psnj`, `ckz8tv9n2`, `cnazrrmr5`, `c6x28kffm`, `cs9yke0q2`, `ca9d50ss7`, `c0ab0cdy6`, `cffcsr0q2`, `c9p4xg57d`. The titles of `vkn739` and `e2accy` changed. A line that cites one is brought into step when its package is next opened, and never for that alone.
+
+## Must act
+
+- none: no contract on `main` is changed by this page.

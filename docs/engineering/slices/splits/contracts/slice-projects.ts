@@ -1059,10 +1059,10 @@ export type NotEmpty = "not_empty";
  *  claims and shared notes, which are other members' words, given to that project alone; reminders and the watch. What
  *  members wrote in the first meanwhile is not written over, and what that leaves no room for is not brought, which the
  *  answer says (`noRoom`). What the caller may not see is not brought either, and the answer says that something was
- *  not (`withheld`). Nor is what only those who joined the second project could see: a step taken in it, with a
- *  milestone that would be left with nothing to wait for, and a question, a document or anything else limited to it
- *  alone. In the first project each would read as withheld to every other member, and hint at a project they may not
- *  know of; the caller is told that something was left there for that (`keptThere`), and nobody else is. Which project
+ *  not (`withheld`). What only those who joined the second project can see is brought as anything else is, and stays
+ *  limited as it was: a step taken in it that a milestone waits for, and a question, a document or anything else
+ *  limited to it. Another member of the first who may not see it reads there that something is withheld, never what,
+ *  how much, or where it came from. The caller sees it, since they joined the second. Which project
  *  it was begun from `readProject` says, to whoever sees that one too (`ProjectShown.begunFrom`), whether or not the
  *  first is its fork. The second is told nothing. Given again after an interruption it goes on where it stopped. An
  *  owner's act of the first. Rung: reversible. */
