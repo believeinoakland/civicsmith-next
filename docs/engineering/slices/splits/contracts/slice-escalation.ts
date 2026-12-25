@@ -20,7 +20,9 @@
 // Rule: what is withheld. An attached action that the call may not see (`sightOf` of `slice/action`) is left out whole,
 // with every id of its entries and dates, and meets no condition for that call: so two members can read different
 // proposals. Any other thing named that the call may not see reads `null`. The answer then says that something is
-// withheld (`withheld`), and not what or how many.
+// withheld (`withheld`), and not what or how many. Of an action attached to nothing here, which only rests on a
+// determination of the line, and of a cure, nothing is told: one that the call may not see is as none, and `withheld`
+// says nothing of it.
 //
 // Rule: one breach, one line. Determinations that took one another's place are one line, all of one project. An
 // escalation is of its line: it goes on with the last determination of it until it ends, and from then on keeps the one
@@ -70,10 +72,11 @@
 // Rule: the evaluation in force. It is the last made since `response_evaluation` was last entered, wherever the
 // escalation stands now, though a reply it judged was taken back since. A wrong one is followed by another.
 //
-// Rule: a proposal declined. A decline of a stage is kept with what met the edge then. It stands while one of those
-// facts still meets it: the proposal stays on the page with its age, and asks nobody any more. Once none does, as when
-// an entry is taken back or a new round begins, the edge met anew is proposed anew. A decline to escalate stands until
-// a later one, an opening or a reopening.
+// Rule: a proposal declined. A decline of a stage answers the facts that met the edge then, as far as whoever declined
+// could see, and no other. It stands while one of them still meets the edge, and until the stage is left. The proposal
+// stays on the page with its age whatever was declined; it asks nobody any more once every fact that meets the edge is
+// answered by a decline, and asks anew at the next that is not, such as a further reply. A decline to escalate stands
+// until a later one, an opening or a reopening.
 //
 // Rule: what is public. In a published record nothing of a counsel matter is told, nor anything of an escalation whose
 // determination, the last of its line or the one it ended on, rests on a finding not yet published.
@@ -85,8 +88,10 @@
 // | an action attached | where the action is of the same project and `mayGoOut` of `slice/action` says so | where the call sees the action |
 // | evaluated, a stage declined, suspended, resumed, taken up, declined to escalate, words removed | never | never |
 //
-// Rule: days and offices. A day is the team's own. What happened on a day counts as since that day, and what is dated
-// less exactly goes by the last day it may fall on. An office is the one the record reads in a corrected one's place.
+// Rule: days and offices. A day is the team's own. What happened on a day counts as since that day, what is dated less
+// exactly goes by the last day it may fall on, and nothing that happened counts as later than the day it was recorded.
+// An office is the one the record reads in a corrected one's place; in a published record alone it is the one so read
+// when the escalation was opened.
 //
 // Rule: acts that meet. An act reads and judges, waiting for what must be waited for, and in the transaction that
 // writes reads again, without waiting, all it rests on, and refuses by what it then finds. So of two openings of one
@@ -180,10 +185,10 @@ import type { EventId, Time, TimelineSource } from "@civicsmith/substrate-time";
 
 /** What escalation declares to the store and to ops: its name, the meaning scope, its tables, its id kind and its
  *  dependencies. Escalations, declines, attachments and evaluations, and every act on them in its order with its words
- *  apart, leave with a copy of either kind, each marked with its project; the secret behind `EscalationSeen`, and what
- *  a litigation hold's check answered of an expunging, never do. No table says who gave the team something, so none is
- *  a source's. Nothing is worked out from another row and kept, so nothing is rebuilt once a copy is put back, and no
- *  position of a feed is given twice. */
+ *  apart, leave with a copy of either kind, each marked with its project, an expunging with what a litigation hold's
+ *  check answered, by which a copy put back still tells of it; the secret behind `EscalationSeen` never does. No table
+ *  says who gave the team something, so none is a source's. Nothing is worked out from another row and kept, so nothing
+ *  is rebuilt once a copy is put back, and no position of a feed is given twice. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
 export declare const ESCALATION_PACKAGE: PackageDeclaration<MeaningScope>;
@@ -207,8 +212,9 @@ export type EscalationState = "open" | "suspended" | "stopped" | "ended";
 // canon:pra5kr — An escalation ends only when compliance is restored and the consequences are addressed, or when there was no breach after all
 // canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
 export type EscalationEnding = "restored" | "no_breach";
-/** An escalation's bundle type, with those states and the moves of that rule. Ending binds. Why a member made a move is
- *  in this package's own row of the act, where it can be expunged; the record's history says a fixed sentence. */
+/** An escalation's bundle type, with the four states of `EscalationState` and the moves between them (rule: how an
+ *  escalation stands). Ending binds. Why a member made a move is in this package's own row of the act, where it can be
+ *  expunged; the record's history says a fixed sentence. */
 // canon:c9dcdt — State and its transitions are legal for the type
 // canon:414594 — An open or suspended escalation may be stopped directly; stopping one ended or stopped is refused with its own sentence
 export declare const ESCALATION_TYPES: readonly BundleType[];
@@ -311,7 +317,9 @@ export type EscalationUnknown = "escalation_unknown";
  *  that wait; that something withheld changed is told by nothing in it. */
 // canon:343836 — A write over a stale base is never silently applied
 export type EscalationSeen = Branded<string, "EscalationSeen">;
-/** One of those changed since the member read it. Nothing is written: they read it again. */
+/** Something that `EscalationSeen` stands for changed since the member read the escalation: its stage, its state, the
+ *  evaluation in force or, for `evaluateResponse`, the replies that wait; or, for an act that ends it, what its ending
+ *  asks. Nothing is written: they read it again. */
 // canon:343836 — A write over a stale base is never silently applied
 export type EscalationMoved = "escalation_moved";
 /** What a refusal of any act here begins with. */
@@ -333,10 +341,11 @@ export type NotToEscalate =
   DeterminationUnknown | DeterminationSuperseded | DeterminationUnsettled | NotABreach | AlreadyEscalated | BreachEnded;
 /** What the record holds that a member may give as why the breach is worth pursuing, put together by the system and
  *  labeled its work: the draft's id, given back as the mark of a reason that began as this; the act, its event `null`
- *  where the call may not see it; the norms broken; each action resting on a determination of the line, when the first
- *  thing was sent under it and which of its dates passed; the parts of what the breach did; and the cures that stand,
- *  each by the determination of the curing act. It weighs nothing, and is no reason until a
- *  member sends it, as offered or edited, as their own. */
+ *  where the call may not see it; the norms broken; each action resting on a determination of the line that the call
+ *  may see, when the first thing was sent under it and which of its dates passed; the parts of what the breach did; and
+ *  the cures that stand, each by the determination of the curing act. That an action or a cure is out of the call's
+ *  sight is told by nothing (rule: what is withheld). It weighs nothing, and is no reason until a member sends it, as
+ *  offered or edited, as their own. */
 // canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:71w4ha — Whether a matter warrants action, and how urgently, is a member's judgment recorded only in acts and their reasons
@@ -398,7 +407,8 @@ export type AccountabilityPurpose =
 /** Whether an office is elected, or has oversight of the office that acted, and by what: a line the record holds, valid
  *  on the day of the attachment, which governs, else the profile's word, which alone says whether one is elected; or
  *  `undetermined`, where neither says, the line can't be placed on that day, or no profile gave the office. A line is
- *  one of oversight to the office that acted, and not to its body, and reads `null` where the call may not see it. */
+ *  one of oversight to the office that acted, and not to its body. Where the call may not see it, it reads `null`, and
+ *  the answer says that something is withheld; `undetermined` with `null` and nothing withheld is that no line says. */
 // canon:8fq4m4 — At stage 7 each attachment states one of five purposes and a pursued norm, and requests to the wrong office are refused
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type OfficeStanding =
@@ -438,8 +448,8 @@ export type NotTheOffice = "not_the_office";
 /** The purpose is missing at the last stage, or given at another. */
 // canon:8fq4m4 — At stage 7 each attachment states one of five purposes and a pursued norm, and requests to the wrong office are refused
 export type PurposeRefused = "purpose_refused";
-/** No norm is named at the last stage, one is named at another, or one is not a norm that the last determination of the
- *  line finds broken. */
+/** No norm is named at the last stage, one is named at another, or one is not a norm that the escalation pursues (rule:
+ *  the norms pursued). */
 // canon:8fq4m4 — At stage 7 each attachment states one of five purposes and a pursued norm, and requests to the wrong office are refused
 export type NormNotPursued = "norm_not_pursued";
 /** An elected office is asked to act, and the profile says that the one addressed is not elected. */
@@ -483,8 +493,8 @@ export type Attached = {
   readonly dates: readonly Omit<ClockHeld, "action" | "reminder">[];
 };
 /** Takes an attachment as it would be made, but for its reason, and answers every code it would be refused with; how
- *  the office addressed stands to the purpose, or `null`; and the offices the record says oversee the one that acted,
- *  each with its line. It chooses none. */
+ *  the office addressed stands to the purpose, or `null`; the offices the record says oversee the one that acted, each
+ *  with its line, but for a line that the call may not see; and whether anything is withheld. It chooses none. */
 // canon:8fq4m4 — At stage 7 each attachment states one of five purposes and a pursued norm, and requests to the wrong office are refused
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
 export declare const beforeAttaching: Op<
@@ -493,6 +503,7 @@ export declare const beforeAttaching: Op<
     readonly refusedFor: readonly (AttachRefused | PositionCode)[];
     readonly office: OfficeStanding | null;
     readonly overseers: readonly { readonly office: EntityId; readonly line: LineId }[];
+    readonly withheld: boolean;
   },
   ArgumentsMalformed | EscalationUnknown | ActionUnknown,
   "look"
@@ -581,9 +592,10 @@ export type StillLacks =
   | "date_uncertain";
 /** One edge from the stage an escalation stands at, worked out from the record at each read, by the server's own clock
  *  (rule: the stages): where it leads; whether its condition is met, by what, and what it lacks; the local day of the
- *  earliest of those that still meets it, never before the day the stage was entered, `null` where that can't be told,
- *  and how many days ago, which is the proposal's age; whether it is proposed, as it is only while the escalation is
- *  open; and each decline that stands (rule: a proposal declined). */
+ *  earliest of those that still meets it (rule: days and offices), never before the day the stage was entered nor after
+ *  today, `null` where that can't be told, and how many days ago, which is the proposal's age; whether it is proposed,
+ *  as it is only while the escalation is open; and each decline that stands, with those of the facts it answers that
+ *  still meet the edge (`of`; rule: a proposal declined). */
 // canon:ksjztj — Each stage: how it is entered, its acts, and the trigger to the next
 // canon:nrznn4 — A met trigger proposes the next stage, and a member advances or declines it with a reason; the protocol never advances itself
 // canon:3vfby0 — The proposal is computed from the record at the time of reading
@@ -600,7 +612,7 @@ export type EdgeShown = {
   readonly since: string | null;
   readonly days: number | null;
   readonly proposed: boolean;
-  readonly declined: readonly Declined[];
+  readonly declined: readonly (Declined & { readonly of: readonly MetBy[] })[];
 };
 /** The escalation is not open: one suspended is resumed first, and one ended or stopped does not move. */
 // canon:0qs7q8 — Advancing or declining is refused unless the escalation is open, with its own sentence
@@ -666,14 +678,15 @@ export type JudgedAnew = Pick<DeterminationHeld, "determination" | "by" | "at"> 
  *  new determination, or a cure that stands, one from before the opening too, with the determination that shows it. A
  *  promise to do better is neither, and a cure by a determination that the call may not see is as none. A norm that the
  *  call may not see is left out, and the ending asks it all the same. Then whether all that the breach did was put
- *  right, over the parts read under any determination of the line, as the call sees them, with nothing recorded reading
- *  as that. And `judgedAnew`: the last determination, where it is live and finds every norm pursued complied with,
- *  which alone lets the escalation end with "no breach"; else `null`.
+ *  right, over the parts read under the determination the escalation was opened on or any that took its place since, as
+ *  the call sees them, with nothing recorded reading as that. Harm of a breach that only an earlier one found isn't
+ *  asked for: it isn't pursued here. And `judgedAnew`: the last determination, where it is live and finds every norm
+ *  pursued complied with, which alone lets the escalation end with "no breach"; else `null`.
  *
  *  The norms and the consequences are never joined into one. A new determination that finds a norm complied with can
  *  mean that it is kept now, or that it never was broken: it doesn't say, and the member who ends says which is meant.
- *  Of one ended as restored it is what showed it then, `determination` being `null` where the call may not see that
- *  one. */
+ *  Of one ended as restored, it is what showed it then, whatever became of that since; a cure by a determination that
+ *  the call may not see, or that is held no more, reads as none here too, and nothing says which. */
 // canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
 // canon:vs0tsj — Compliance is restored by a cure: a later act determined compliant and linked by a member as the cure
 export type ExitShown = {
@@ -683,7 +696,7 @@ export type ExitShown = {
     readonly now: NormShown["outcome"] | "not_judged";
     readonly restoredBy: {
       readonly shownBy: NonNullable<BreachRestored["by"]>;
-      readonly determination: DeterminationId | null;
+      readonly determination: DeterminationId;
     } | null;
   }[];
   readonly consequences: AllAddressed;
@@ -706,9 +719,10 @@ export type BreachNotCleared = "breach_not_cleared";
 /** Takes an escalation, open or suspended at whatever stage, how it read, which ending the member means and why, and
  *  ends it for good. `restored` asks that every norm pursued be shown complied with again and that what the breach did
  *  read as put right; `no_breach` asks for the new judgment alone, and nothing of the consequences (`ExitShown`). Both
- *  are judged once more in the transaction that ends it (`breachEnded` of `slice/determinations`, on the member's own
- *  context), and where that says otherwise than the member's reading did, it is `escalation_moved`. What showed each
- *  norm restored, or who judged anew, is kept with it from then on. Rung: terminal; it asks for no password. */
+ *  are judged once more in the transaction that ends it (`breachEnded` of `slice/determinations`, given the
+ *  determination it was opened on and the member's own context), and where that says otherwise than the member's
+ *  reading did, it is `escalation_moved`. What showed each norm restored, or who judged anew, is kept with it from then
+ *  on. Rung: terminal; it asks for no password. */
 // canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
 // canon:pra5kr — An escalation ends only when compliance is restored and the consequences are addressed, or when there was no breach after all
 // canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
@@ -767,8 +781,9 @@ export type EscalationListed = {
  *  attached actions with their dates; the evaluations, the latest first, each with the replies it judged that the call
  *  may see and whether it is the one in force; the replies that wait to be judged; what ending it wants, and of one
  *  ended as restored what showed it then, `null` for one ended with "no breach", where nothing was put right; the
- *  actions that seek evidence and rest on a determination of the line, which are never attached and meet no condition;
- *  whether anything is withheld; and how it read.
+ *  actions that seek evidence and rest on a determination of the line, which are never attached and meet no condition,
+ *  one that the call may not see being left out with nothing to tell of it; whether anything is withheld; and how it
+ *  read.
  *
  *  Once `response_evaluation` is entered again no evaluation is in force until a member evaluates (rule: the evaluation
  *  in force), and the page says that the new reply waits. */
@@ -898,15 +913,15 @@ export declare const expungeFromEscalation: Op<
 /** What an item about an escalation says: that a next stage is proposed. */
 export type StageProposedCode = "stage_proposed";
 /** The kind of item escalation puts before members, for the composition root to bind to the catalog: one To-do for each
- *  open escalation with a stage proposed that no standing decline answers. With its code it gives the escalation, each
- *  such stage, what met it and since which day. The stage that a member just passed over asks nobody: from
- *  `legal_tools` the page shows `political_accountability` as proposed, on the evaluation they moved on by, and no
- *  To-do does.
+ *  open escalation with a stage proposed on a fact that no decline answers (rule: a proposal declined). With its code
+ *  it gives the escalation, each such stage, each such fact and since which day. The stage that a member just passed
+ *  over asks nobody: from `legal_tools` the page shows `political_accountability` as proposed, on the evaluation they
+ *  moved on by, and no To-do does.
  *
  *  It goes to the first of these who takes part in the project still and, where the action that met it is of a project,
  *  in that one too: whoever took the escalation up last; whoever opened it; the project's active owners who do. Where
  *  none does, it is with nobody yet, and shown so to every member of the project who may see what met it. It leaves by
- *  `answerStage`, or by itself once nothing meets the edge or the escalation isn't open. */
+ *  `answerStage`, or by itself once no such fact meets the edge or the escalation isn't open. */
 // canon:nrznn4 — A met trigger proposes the next stage, and a member advances or declines it with a reason; the protocol never advances itself
 // canon:41geq4 — The feed is judged at the server's own time
 // canon:149fhq — Any member who can see an item may take it up by one act, which routes its to-dos to them
@@ -928,14 +943,16 @@ export declare const escalationsOf: (
 /** Takes the handle, and returns the source `slice/action-dates` asks for a case's record of actions
  *  (`registerOutwardActSource`, under `escalation`). `read` answers what is public of the project's escalations (rule:
  *  what is public), each act with its day. What was done is said in one of this package's own fixed sentences, one for
- *  each kind of act, each stage and each ending, with the name the record has for the office: no word that a member
- *  wrote is in it, a stop's reason is `null`, and an end with "no breach" says that a member judged anew and found
- *  none, with both days, and never that anything was put right. It is `null` where any part can't be read.
+ *  each kind of act, each stage and each ending, with the office's label in `substrate/entities`, of the office so read
+ *  when the escalation was opened (rule: days and offices): no act changes a label, and a correction made since alters
+ *  no sentence. No word that a member wrote is in it, a stop's reason is `null`, and an end with "no breach" says that
+ *  a member judged anew and found none, with both days, and never that anything was put right. It is `null` where any
+ *  part can't be read.
  *
  *  `movedAfter` tells whether that changed: by a public act; where the determination came to rest, or rests no longer,
- *  on a finding not yet published (`determinationsChangedAfter` of `slice/determinations`); and where an attached
- *  action could go out and no longer can, or the reverse (`actionsChangedAfter` of `slice/action`). Nothing else moves
- *  it, since what moves voids a held check for good. */
+ *  on a finding not yet published (`determinationsChangedAfter` of `slice/determinations`); and where the attaching of
+ *  an action came to be public or is so no longer (`actionsChangedAfter` of `slice/action`). Nothing else changes what
+ *  `read` gives, and nothing else moves it, since what moves voids a held check for good. */
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 // canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
 // canon:htx6k7 — A confidential act is seen inside the team and never in anything published
