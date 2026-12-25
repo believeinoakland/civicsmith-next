@@ -129,7 +129,9 @@ export type ToldRefusal =
  *  while they were read; `restless`, where the record changed faster than it was taken;
  *  `completed`; the `fingerprint` to compare with the log; `destroyed`, what was removed from the record and so from the
  *  folder; `outdated`, where a copy completed holds what was removed since, so that another is to be taken and this one
- *  destroyed; `more` findings than are listed; `other`, a code with no word here, as a newer Civicsmith may
+ *  destroyed; `parts_unfollowed`, said of every complete copy that is completed, each time: whether its parts hold
+ *  something expunged since is never told, so that it isn't known to be up to date; `more` findings than are listed;
+ *  `other`, a code with no word here, as a newer Civicsmith may
  *  answer, by the code; `taken`, when the copy being put back was made, since whatever was removed from the record after
  *  that comes back with it; `checking_there`, `writing` and `put_back`; `enter_again`, what no copy carries;
  *  `unknown_secrets`, that a source from before may not be known there by their secret;
@@ -167,6 +169,7 @@ export type TeamCopyWordKey =
   | "program.fingerprint"
   | "program.destroyed"
   | "program.outdated"
+  | "program.parts_unfollowed"
   | "program.more"
   | "program.other"
   | "program.taken"
@@ -217,7 +220,8 @@ export type ProgramStatus = 0 | 1 | 2;
  *  `take` begins an export and takes every page, marker and file into the folder; has the manifest made, and checks the
  *  whole copy against it before it is sealed; takes again a table whose rows moved while it was read, and what the check finds torn, since work goes on meanwhile; and
  *  completes it. What is removed from the record meanwhile it destroys in the folder; what is removed once the copy is
- *  completed it tells, and changes nothing. `--render` adds the record in an
+ *  completed it tells, and changes nothing; of the parts of a complete copy it says each time that this is never told.
+ *  `--render` adds the record in an
  *  open standard. Given a folder that holds an export it began, it goes on with that one. Each of the three commands
  *  says which kind the copy is, who signed for a complete one, and what it leaves out: by its kind, and of what members
  *  wrote, as the copy's manifest
@@ -235,7 +239,8 @@ export type ProgramStatus = 0 | 1 | 2;
  *
  *  `check` checks the copy in a folder, reaching nothing: `--fingerprint` is the one the team's export log states, and
  *  without it the program says that it cannot tell whether this is the copy the team took. Of a complete copy it checks
- *  the signature and every page of the parts, and says each time that it can't tell what is in them.
+ *  the signature and every page of the parts, and says each time that it can't tell what is in them, and without the
+ *  fingerprint, that it can't tell whether an administrator signed for this copy.
  *
  *  `put-back` checks the copy here first, says which kind it is and which tables will come back empty, and gives it to a
  *  new Civicsmith, which checks it again whole before it writes any of it, and completes it. It says when the copy was made, and the

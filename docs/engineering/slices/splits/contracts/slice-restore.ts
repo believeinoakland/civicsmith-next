@@ -229,8 +229,8 @@ export type NotCarried = "never_leaves" | "only_locked" | "kept_closed" | "in_pa
  *  tables that would come back empty, or in part; and what the copy says it leaves out of what members wrote, which each
  *  of them alone can have kept, `null` for a copy made before exports said it; what it leaves out by its kind
  *  (`lacksOf` of `slice/export`); and what was signed for a complete one, as its manifest states it, `null` for a
- *  reduced one. Until the copy is judged nobody has checked that signature, and whose key it is by no copy can
- *  prove. */
+ *  reduced one. Until the copy is judged nobody has checked that signature, and no copy can prove by itself whose key
+ *  it is by, or that it was given for this copy. */
 // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
