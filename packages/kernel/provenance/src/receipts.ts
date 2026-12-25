@@ -2,7 +2,15 @@
 // promotion of its document; and the reads of them, of what awaits a member, and of the queue the task inbox reads.
 
 import { boundOf } from "@civicsmith/found-runtime-limits";
-import { canonicalJson, type Id, type JsonValue, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import {
+  canonicalJson,
+  type Id,
+  type Instant,
+  instantAt,
+  type JsonValue,
+  type Outcome,
+  type Sha256Hex,
+} from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { append, joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
@@ -157,6 +165,19 @@ function receiptSeen(kernel: Kernel, ctx: CallContext): (held: Pick<HeldReceipt,
   return ({ fetch, receipt }) => Object.freeze({ ...receipt, fetch: fetch === null ? null : seen(fetch) });
 }
 
+/** The instant given, or the next millisecond at which the document has no receipt: a cut and a page's part name a receipt
+ *  by its document and its instant, and the clock may stand still between two. */
+function instantAlone(own: Transaction, document: Id<string>, now: Instant): Instant {
+  const isTaken = (at: Instant): boolean =>
+    runIn(
+      own,
+      sql`SELECT 1 AS taken FROM ${RECEIPTS} WHERE capture IN (SELECT capture FROM ${REGISTER} WHERE document = ${document}) AND document = ${document} AND at = ${at} LIMIT 1`,
+    ).length > 0;
+  let at = now;
+  while (isTaken(at)) at = instantAt(Date.parse(at) + 1, "millisecond");
+  return at;
+}
+
 // canon:p832q6 — No transaction spans two scopes
 // canon:y0cd3w — An undetermined authority raises a task
 // canon:q9dbj2 — A capture whose authority is undetermined creates a task automatically, at the moment of capture, through a queue
@@ -195,7 +216,7 @@ export function recordReceipt(
   if (!isHome(own, capture, document)) return refuse("capture_unhomed");
   const parent = parentOf(kernel, own, ctx, capture, seen, observed);
   if (!parent.ok) return parent;
-  const at = kernel.now();
+  const at = instantAlone(own, document, kernel.now());
   const built = buildChain(capture, observed, at, ctx.caller, SYSTEM, parent.value);
   if (built.depth > ARCHIVE_DEPTH) return refuse("container_too_deep");
   const seq = numbered(

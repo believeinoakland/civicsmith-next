@@ -173,6 +173,9 @@
       "path": "packages/intake/attestations"
     },
     {
+      "path": "packages/intake/captured-files/test"
+    },
+    {
       "path": "packages/intake/capture/test"
     },
     {

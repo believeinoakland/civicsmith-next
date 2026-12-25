@@ -91,6 +91,7 @@ export const findInDocument = (id: string): string => screenAddress(FIND_IN, { s
 export const ELSEWHERE = {
   add: "/app/add",
   members: "/app/members",
+  places: "/app/places",
   registers: "/app/registers",
   standards: "/app/standard",
 } as const;

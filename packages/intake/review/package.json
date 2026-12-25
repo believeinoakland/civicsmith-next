@@ -10,7 +10,18 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
-    "@civicsmith/intake-capture": "workspace:*"
+    "@civicsmith/intake-attestations": "workspace:*",
+    "@civicsmith/intake-capture": "workspace:*",
+    "@civicsmith/intake-fetch": "workspace:*",
+    "@civicsmith/intake-gathering": "workspace:*",
+    "@civicsmith/kernel-authority": "workspace:*",
+    "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-provenance": "workspace:*",
+    "@civicsmith/kernel-record": "workspace:*",
+    "@civicsmith/kernel-scheduler": "workspace:*",
+    "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/slice-looks": "workspace:*"
   },
   "devDependencies": {
     "typescript": "7.1.2"

@@ -34,8 +34,8 @@ For a builder (`docs/engineering/substrate/workflows/BUILDERS.md`, rule 3). What
 A slice that keeps something about a document, or drawn from one, owes all of these:
 
 1. **Sight at each reading:** `heldAndVisible`, never a copy of the answer. A document may be limited later.
-2. **Limiting:** a resting reader, registered with capture, which names what of yours others would still see (`src/readings.ts`). The composition root lists your package in capture's `resting`.
-3. **Expunging:** a consumer on capture's `documentsGone`, which removes your words and derived rows on the same ground and by the same member (`src/consumer.ts`).
+2. **Limiting:** a resting reader, registered with `intake/withholding`, which names what of yours others would still see (`src/readings.ts`). The composition root lists your package in its `resting`.
+3. **Expunging:** a consumer on its `documentsGone`, which removes your words and derived rows on the same ground and by the same member (`src/consumer.ts`).
 4. **Use:** cite or read a passage by `kernel/passages`' `readPassage`, which refuses one held out of use; and only through `intake/file-safety` read a file.
 5. **Purge:** the document is the row's bundle column.
 6. **A newer copy** never changes what you keep; say that there is one.
@@ -60,7 +60,7 @@ Ann administers, and owns the projects `TIPS`, `DUES` and `MINE`; bo joined `TIP
 
 From `@civicsmith/world/…`, the starter, then the helpers:
 
-- `intake-capture`: `capturingOf`: `bring` a file; `capture` an address, and again for its newer copy; `limit`; `arrivedAt`
+- `intake-capture`: `capturingOf`, `gatheringOf`, `reviewingOf`, `withholdingOf`, one handle for each of the packages that share capture's work: `bring` a file; `capture` an address, and again for its newer copy; `limit`; `arrivedAt`
 - `intake-fetch`, `intake-file-safety`: `fetchingOf`, `safetyOf`: `pagesOf`, what addresses answer; `threatsOf`, what the scanner finds
 - `intake-acquisition`, `slice-content`: `acquiringOf`, `contentsOf`: `passage`, marked to be cited; `paragraph`, a place
 - `intake-sources`: `sourcesOf`: `givenBySomeone`, `knocks`
@@ -72,6 +72,8 @@ From `@civicsmith/world/…`, the starter, then the helpers:
 - the others, by package name: `tiesOf`, `timeOf`, `calendarOf`, `moneyOf`, `normsOf` …
 
 Stood in for, not started: authority (its readers are `w.authority`, over `w.here`), sign-in, projects, the layers of law, the network, the scanner, readers of PDF and of scans, find's index, and the run a call of the assistant's is in.
+
+**A world that isn't made of these starters** starts capture by `startCaptureFamily` of `tools/world-capture`, the one starter of `intake/capture`, `gathering`, `review` and `withholding`, on which `tools/world` rests too. It gives what is true in it by name, and takes the four handles. Its package has `@civicsmith/world-capture` as a `devDependency`, `$TURBO_ROOT$/tools/world-capture/src/**` among the `inputs` of its test tasks, and `tools/world-capture` among the references of its tests' `tsconfig.json`.
 
 **A new starter:** once a slice is merged, its `test/workers/world.ts` becomes `tools/world/src/<tier>-<name>.ts` for those above it. It imports what the package may depend on, and never what is above it.
 
