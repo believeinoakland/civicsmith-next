@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import { chainKindFor, readChain, type Step } from "@civicsmith/found-text-chain";
+import { chainKindFor, derivationCap, readChain, type Step } from "@civicsmith/found-text-chain";
 import { beginReading, compareProvenance, type HeldReading, nextStep, type ReadingPurpose } from "../contract.ts";
 import {
   drive,
@@ -25,6 +25,8 @@ import { mark, missing } from "./rules-support.ts";
 const pages: MadePage[] = [{ text: "typed words" }, scan(1), folio(2, "3"), scan(3)];
 const texts = [{ page: 2, text: "3" }];
 const at = (page: number) => ({ kind: "pdf-page", ref: `page ${page + 1}`, page }) as const;
+
+const { calibration = () => assert.fail() } = ocr;
 
 /** The document read before, its scans but the last read. */
 const earlier = () =>
@@ -271,6 +273,7 @@ test("a model reads the pages no engine read, in one part with no letter, and wh
   const held = heldOf(before, texts);
   const purpose = purposeOf("transcribe-pages", [1, 2, 3], held);
   const { pieces, finished, asks } = await drive(told({ purpose, workers: { pdf: false, ocr: false } }), {
+    calibration,
     transcriber: () => ({
       ok: true,
       model: "vision",
@@ -283,7 +286,7 @@ test("a model reads the pages no engine read, in one part with no letter, and wh
       ],
     }),
   });
-  assert.deepEqual(asks, ["transcriber 1,2,3"]);
+  assert.deepEqual(asks, ["transcriber 1,2,3", "calibration"]);
   assert.deepEqual(textOf(heldUnits(pieces, heldUnits(before.pieces))), [
     [0, "typed words"],
     [1, "seen"],
@@ -308,6 +311,45 @@ test("a model reads the pages no engine read, in one part with no letter, and wh
   assert.deepEqual(again.asks.slice(2), ["ocr 3", "calibration"], "a model's pages are kept and asked of nobody");
 });
 
+// canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
+// canon:bfr9fv — A conversion step or an AI transcription step carries a letter only with a calibration behind it
+test("a model's text carries the letter of its version's live calibration, asked for once for each version, and none without one", async () => {
+  const most = readBounds.reading.ocr_pages.standard;
+  const scans = Array.from({ length: 3 * most }, (_, page) => scan(page));
+  const before = await drive(told({ workers: { pdf: true, ocr: false } }), pdf(scans));
+  const purpose = purposeOf(
+    "transcribe-pages",
+    scans.map((_, page) => page),
+    heldOf(before),
+  );
+  const live = { id: "cal-1", letter: "B", measuredBy: "team pages" } as const;
+  const asked: string[] = [];
+  const { finished } = await drive(told({ purpose }), {
+    transcriber: ({ pages: of }) => ({
+      ok: true,
+      model: "vision",
+      version: of.includes(most) ? "4" : "3",
+      pages: of.map((page) => ({ page, text: "seen" })),
+    }),
+    calibration: ({ engine, version }) => {
+      asked.push(`${engine} ${version}`);
+      return { ok: true, calibration: version === "3" ? live : null };
+    },
+  });
+  assert.deepEqual(asked, ["vision 3", "vision 4"]);
+  assert.deepEqual(
+    finished.chain
+      ?.filter(({ step }) => step === "ai_transcription")
+      .map(({ version, cap, measuredBy, calibration }) => [version, cap, measuredBy, calibration]),
+    [
+      ["3", "B", "team pages", "cal-1"],
+      ["4", null, null, null],
+    ],
+  );
+  assert.ok(finished.chain);
+  assert.deepEqual(derivationCap(finished.chain, at(0)), { letter: "B" });
+});
+
 // canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
 test("a model that fails for good, or does not name its version, leaves every page as it was", async () => {
   const before = await unscanned();
@@ -325,10 +367,12 @@ test("a model that fails for good, or does not name its version, leaves every pa
 test("pages a model read apart are not said to be all of the document", async () => {
   const before = await drive(told({ workers: { pdf: true, ocr: false } }), pdf([0, 1, 2].map(scan)));
   const { finished } = await drive(told({ purpose: purposeOf("transcribe-pages", [0, 1], heldOf(before)) }), {
+    calibration,
     transcriber: () => ({ ok: true, model: "vision", version: "3", pages: [{ page: 0, text: "seen" }] }),
   });
   assert.deepEqual(finished.provenance.scope, { of: "pages", from: 0, to: 1 });
   const ends = await drive(told({ purpose: purposeOf("transcribe-pages", [0, 2], heldOf(before)) }), {
+    calibration,
     transcriber: ({ pages: asked }) => ({
       ok: true,
       model: "vision",
@@ -345,12 +389,18 @@ test("a model is asked for no more pages at once than one step takes, each lot l
   const before = await drive(told({ workers: { pdf: true, ocr: false } }), pdf(all.map(scan)));
   let calls = 0;
   const { pieces, asks } = await drive(told({ purpose: purposeOf("transcribe-pages", all, heldOf(before)) }), {
+    calibration,
     transcriber: ({ pages: asked }) =>
       calls++ === 1
         ? failed({ again: true })
         : { ok: true, model: "vision", version: "3", pages: asked.map((page) => ({ page, text: "seen" })) },
   });
-  assert.deepEqual(asks, [`transcriber ${all.slice(0, most).join()}`, `transcriber ${most}`, `transcriber ${most}`]);
+  assert.deepEqual(asks, [
+    `transcriber ${all.slice(0, most).join()}`,
+    "calibration",
+    `transcriber ${most}`,
+    `transcriber ${most}`,
+  ]);
   assert.deepEqual(
     pieces.map((piece) => piece.pages.length),
     [most, 1],
