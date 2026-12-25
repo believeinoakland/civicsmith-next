@@ -18,6 +18,7 @@ export const peopleOf = starter("substrate-people", (w) => {
       organisations: organisationsOf(w),
       jurisdiction: w.jurisdiction,
       clock: w.clock,
+      linkKey: "a key removed links are marked under, of these tests",
     }),
   );
 });

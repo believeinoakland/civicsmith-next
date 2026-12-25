@@ -140,7 +140,11 @@ export const PEOPLE_READINGS: OwnerReadings = PEOPLE_READINGSImpl;
 export type People = Branded<object, "People">;
 
 /** What this package is given at startup: its store handle; its holds on ops, the dimension registry and the record;
- *  the handles of entities, time and organisations; the jurisdiction reader; and the clock. */
+ *  the handles of entities, time and organisations; the jurisdiction reader; the clock; and `linkKey`, the key that the
+ *  fingerprints of removed links between a source and a person are made under: text of at least 32 characters, a secret
+ *  binding of this team's alone, drawn as Civicsmith is installed, kept the same ever after, shown to nobody, and in no
+ *  copy. */
+// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 export type PeopleStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -151,7 +155,12 @@ export type PeopleStart = {
   readonly organisations: Organisations;
   readonly jurisdiction: JurisdictionReader;
   readonly clock: Clock;
+  readonly linkKey: unknown;
 };
+
+/** The key given for the fingerprints of removed links is not text of at least 32 characters. Without one an older copy
+ *  could bring back a link that was removed for good, so people does not start. */
+export type LinkKeyMalformed = "link_key_malformed";
 
 /** A registration with a kernel package was refused; the detail names the package (`kernel`) and carries its code
  *  (`kernelCode`). */
@@ -165,7 +174,7 @@ export const startPeople: (
   start: PeopleStart,
 ) => Outcome<
   People,
-  RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
+  LinkKeyMalformed | RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernel?: string; readonly kernelCode?: string }
 > = startPeopleImpl;
 
@@ -514,7 +523,8 @@ export type PersonItemAsked =
  *  `kernel/store`, leaving a tombstone and never the content, as the act of a named member in their own session, the
  *  authority that releases and redacts; never a machine's. Beside the tombstone of a claim or a fact is kept of whom
  *  `removedOfPerson` tells it and by which documents and events it was seen, and nothing else it said; of a source
- *  link not even that, only who could read it, so that their parts of a later copy say that it went (`peopleLocked`).
+ *  link not even that, only an opaque id of its own, who could read it, when it was made and a fingerprint of the two
+ *  under a key that isn't in the store, so that their parts of a later copy say that it went (`peopleLocked`).
  *  None of these belongs to one bundle, so the hold asked is any in place: while one is, or it cannot be told, the
  *  confidential ground is refused, and the other three proceed with that recorded on the tombstone, which
  *  `peopleExpungedUnderHold` tells the package that keeps the holds: this act tells no one. A correction is a
@@ -601,16 +611,18 @@ export const PEOPLE_EXPORT_CLASSES: Readonly<
 /** Takes the handle, and returns what this package offers of its tables that leave locked, those of source links, for
  *  the package that makes the source part of a team's copy. A member's part holds each link that `sourceLinksOf` would
  *  answer them in a session of their own, whether or not they are away; of each such pair, the replaced links that
- *  named them too; and of each link expunged that ever named them its opaque id and whom it named, so that no part of
- *  an earlier copy brings it back once theirs is opened. To any other caller, one of the assistant's class among them,
- *  it answers nothing. Nothing in a part says that there were links which its member may not see.
+ *  named them too; and of each link expunged that ever named them its opaque id, whom it named, when it was made, and the
+ *  fingerprint of the two with that fingerprint's own key, so that no part of an earlier copy brings it back once theirs
+ *  is opened. To any other caller, one of the assistant's class among them, it answers nothing. Nothing in a part says
+ *  that there were links which its member may not see.
  *
  *  Put back, the latest link of a pair governs, by when it was made, one made here meanwhile among them, and the others
  *  stand as replaced; one that a part says was replaced doesn't govern again. So a link put back is read by nobody whom
  *  a later one held here leaves out. What a part says was expunged goes, with what it had replaced, and stays out,
- *  whichever part is opened first. An expunging reaches the links of its pair that were held: an earlier one that only
- *  a part still closed holds comes back with that part, since nothing kept says whom an expunged link joined. Once the
- *  whole store was purged here, no part brings a link back.
+ *  whichever part is opened first. An expunging reaches every link of its pair made no later than the one expunged, one
+ *  that only a part still closed holds too, by a fingerprint of the two (`3jyfzs`); where the installation's key for
+ *  these was replaced, only those that were held. A link made after the one expunged, which no part opened by then
+ *  held, comes in with its part. Once the whole store was purged here, no part brings a link back.
  *  `expungings` counts the links expunged here or as a part opened here says, and only grows. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing

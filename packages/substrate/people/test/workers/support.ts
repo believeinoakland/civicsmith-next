@@ -290,6 +290,8 @@ export type Options = {
   readonly passageReader?: boolean;
   /** The litigation hold's check (one that finds none unless said otherwise). */
   readonly holds?: HoldCheck;
+  /** The key the fingerprints of removed links are made under. */
+  readonly linkKey?: string;
   readonly before?: (people: People, start: PeopleStart) => void;
 };
 
@@ -438,6 +440,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     organisations,
     jurisdiction: () => current,
     clock,
+    linkKey: options.linkKey ?? "a key links' fingerprints are made under, of these cases",
   };
   const people = value(startPeople(start));
   const sources = new Map<string, readonly string[]>();

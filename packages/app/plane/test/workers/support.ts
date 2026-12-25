@@ -41,6 +41,7 @@ export const settings = (env: CasesEnv, more: Partial<Installed> = {}): Installe
   SEAL_KEY: "a key secrets are sealed under, of these cases",
   SOURCE_KEY: "a key callers are digested under, of these cases",
   KNOCK_KEY: "a key knockers are digested under, of these cases",
+  LINK_KEY: "a key removed links are marked under, of these cases",
   OPERATOR_TOKEN: OPERATOR,
   ...more,
 });

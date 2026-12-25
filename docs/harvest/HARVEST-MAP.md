@@ -1643,6 +1643,11 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **776** [What a document says of its data, and which of two is the later state](rulings/776.md). 25 December, a session, under Bob's delegation
 - **777** [A list that several members read, and the question for a reason, never tell of a more final document that somebody may not see](rulings/777.md). 25 December, a session, under Bob's delegation
 - **778** [What a table's source says of its data is held beside the table, and a member's word goes before what its cells were read as](rulings/778.md). 25 December, a session, under Bob's delegation
+- **779** [What each act on the record is asked and answers is a package beneath the record](rulings/779.md). 25 December, a session, under Bob's delegation
+- **780** [Where a reason that begins with a web address is refused, once every package that gives the record one is counted](rulings/780.md). 25 December, a session, under Bob's delegation; one reading not settled
+- **781** [How who gave a document leaves locked and comes back](rulings/781.md). 25 December, a session, under Bob's delegation
+- **782** [A match taken back: whose the acts are, and what is told of them](rulings/782.md). 25 December, a session, under Bob's delegation
+- **783** [How a removed link's fingerprint is kept and tested](rulings/783.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
