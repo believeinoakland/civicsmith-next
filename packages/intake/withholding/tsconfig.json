@@ -10,6 +10,9 @@
       "path": "../../found/redaction"
     },
     {
+      "path": "../addresses"
+    },
+    {
       "path": "../attestations"
     },
     {

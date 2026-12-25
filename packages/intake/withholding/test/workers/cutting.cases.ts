@@ -1,0 +1,129 @@
+import assert from "node:assert/strict";
+import { addressServings, armCapture, arrivalsOf, documentFacts, transportOf } from "@civicsmith/intake-capture";
+import { fileOnItsOwn } from "@civicsmith/intake-gathering";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { askHold } from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { cutPaidAddress } from "../../contract.ts";
+import { bytesOf, TIPS, value, type Who, type World, world } from "./world.ts";
+
+const SEARCH = "https://records.example.com/people/search?name=J+Doe&page=2";
+const PATH = "https://records.example.com/people/search";
+
+/** Cuts back the address of a member's own arrival, by default their last, as the package that keeps the marks does. */
+async function cut(w: World, who: Who, document: Id<string>, keep: string | null = null, at?: number) {
+  const arrived = arrivalsOf(w.capturing, document)
+    .filter((one) => one.by === who)
+    .at(at ?? -1)?.at;
+  const ctx = await w.as(who);
+  const done = await askHold(w.readings.store, { form: "whole" }, (hold) =>
+    w.inTurn(ctx, (tx) => cutPaidAddress(w.withholding, tx, hold, ctx, document, arrived ?? assert.fail("none"), keep)),
+  );
+  if (done.ok) await armCapture(w.capturing);
+  return done;
+}
+const addressOf = (w: World, document: Id<string>) => documentFacts(w.capturing, [document])[0]?.address;
+const keptAt = (w: World, document: Id<string>) =>
+  addressServings(w.captureHold, { document }).map((one) => one.address);
+
+export const Cases = casesObject({
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "what follows the path goes from every place that kept it, and a further cut goes further": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", SEARCH, "what was found");
+    assert.ok(w.finds("Doe") > 0);
+    assert.deepEqual(value(await cut(w, "ann", document)), { address: PATH, wholeElsewhere: false });
+    assert.equal(addressOf(w, document), PATH);
+    assert.equal(w.finds("Doe"), 0);
+    const [transport] = value(transportOf(w.capturing, await w.as("bo"), document));
+    assert.equal(transport?.servedFrom, PATH);
+    // Nothing is left to cut, and nothing brings it back.
+    assert.deepEqual(value(await cut(w, "ann", document)), { address: PATH, wholeElsewhere: false });
+    const shorter = "records.example.com/people";
+    assert.deepEqual(value(await cut(w, "ann", document, shorter)), {
+      address: `https://${shorter}`,
+      wholeElsewhere: false,
+    });
+    assert.equal(addressOf(w, document), `https://${shorter}`);
+    assert.equal(w.finds("people/search"), 0);
+  },
+
+  "another member's public capture of the address keeps it whole, and the one who cuts is told": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", SEARCH, "what was found");
+    const theirs = await w.fetched("bo", SEARCH, "what was found later");
+    assert.deepEqual(value(await cut(w, "ann", document)), { address: PATH, wholeElsewhere: true });
+    assert.deepEqual([addressOf(w, document), addressOf(w, theirs)], [PATH, SEARCH]);
+  },
+
+  "of several addresses a document came at, the one of the arrival named is cut": async (state, env) => {
+    const w = await world(state, env);
+    const other = "https://records.example.com/print?of=J+Doe";
+    const document = await w.fetched("ann", SEARCH, "the same words");
+    for (const address of [other, SEARCH]) assert.equal(await w.fetched("ann", address, "the same words"), document);
+    assert.deepEqual(value(await cut(w, "ann", document, null, 1)), {
+      address: "https://records.example.com/print",
+      wholeElsewhere: false,
+    });
+    assert.deepEqual([...new Set(keptAt(w, document))].sort(), ["https://records.example.com/print", SEARCH].sort());
+    // The last arrival, at an address it had come at before the other.
+    assert.equal(value(await cut(w, "ann", document)).address, PATH);
+  },
+
+  "an address a member stated and that of a page's part are cut as a captured one is": async (state, env) => {
+    const w = await world(state, env);
+    const stated = await w.bring("ann", "a letter", {
+      arrival: { came: "given", from: "a clerk", where: { address: SEARCH } },
+    });
+    assert.deepEqual(value(await cut(w, "ann", stated)), { address: PATH, wholeElsewhere: false });
+    assert.equal(addressOf(w, stated), PATH);
+
+    const style = "https://records.example.com/style.css?for=J+Doe";
+    const body = bytesOf("p { color: black }");
+    w.pages.set(style, { type: "text/css", body });
+    const markup = '<link rel="stylesheet" href="/style.css?for=J+Doe"><p>Minutes</p>';
+    const page = await w.fetched("ann", "https://records.example.com/minutes", markup);
+    await w.settle();
+    const weighing = { classification: "fact", criticality: "supporting" } as const;
+    const { document } = await w.done("ann", fileOnItsOwn, { page, part: sha256(body), weighing });
+    assert.equal(value(await cut(w, "ann", document)).address, "https://records.example.com/style.css");
+  },
+
+  "one not the caller's, an address that is no cut of the captured one, and any litigation hold are refused": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", SEARCH, "what was found");
+    const given = await w.bring("ann", "a letter", { limitedTo: [TIPS] });
+    const codes = async (...asked: Parameters<typeof cut>) => {
+      const done = await cut(...asked);
+      return done.ok ? null : done.code;
+    };
+    const ctx = await w.as("bo");
+    const [arrival] = arrivalsOf(w.capturing, document);
+    const byBo = (of: Id<string>, at = arrival?.at ?? assert.fail("none")) =>
+      askHold(w.readings.store, { form: "whole" }, (hold) =>
+        w.inTurn(ctx, (tx) => cutPaidAddress(w.withholding, tx, hold, ctx, of, at, null)),
+      );
+    assert.equal((await byBo(document)).ok, false);
+    assert.deepEqual(await byBo(document), { ok: false, code: "not_the_capturer" });
+    const cy = await w.as("cy");
+    assert.deepEqual(
+      await askHold(w.readings.store, { form: "whole" }, (hold) =>
+        w.inTurn(cy, (tx) => cutPaidAddress(w.withholding, tx, hold, cy, given, arrival?.at ?? assert.fail(), null)),
+      ),
+      { ok: false, code: "document_unknown" },
+    );
+    for (const keep of ["https://other.example.com/people", `${PATH}/more`, `${PATH}?name=J`, SEARCH])
+      assert.equal(await codes(w, "ann", document, keep), "address_not_cut", keep);
+    assert.equal(await codes(w, "ann", given, PATH), "address_not_cut");
+    assert.deepEqual(value(await cut(w, "ann", given)), { address: null, wholeElsewhere: false });
+    // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+    w.litigation.stands = true;
+    assert.equal(await codes(w, "ann", document), "hold_in_place");
+    w.litigation.stands = null;
+    assert.equal(await codes(w, "ann", document), "hold_unknown");
+    assert.equal(addressOf(w, document), SEARCH);
+  },
+});

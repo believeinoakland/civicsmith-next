@@ -92,8 +92,18 @@ import type {
   Transaction,
 } from "@civicsmith/kernel-store";
 import type { Looks } from "@civicsmith/slice-looks";
-import { WITHHOLDING_PACKAGE as WITHHOLDING_PACKAGEImpl } from "./src/declare.ts";
+import { cutPaidAddress as cutPaidAddressImpl } from "./src/cutting.ts";
+import {
+  expungeDocument as expungeDocumentImpl,
+  WITHHOLDING_PACKAGE as WITHHOLDING_PACKAGEImpl,
+} from "./src/declare.ts";
+import { documentsGone as documentsGoneImpl, expungedUnderHold as expungedUnderHoldImpl } from "./src/gone.ts";
 import { later } from "./src/later.ts";
+import {
+  registerDocumentForgetter as registerDocumentForgetterImpl,
+  registerPublishedReader as registerPublishedReaderImpl,
+  startWithholding as startWithholdingImpl,
+} from "./src/start.ts";
 
 // ---- binding ----
 
@@ -176,7 +186,7 @@ export const startWithholding: (
   WithholdingActs,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startWithholding");
+> = startWithholdingImpl;
 
 // ---- material another package brings ----
 
@@ -713,7 +723,7 @@ export const expungeDocument: Op<
   | HoldInPlace
   | HoldUnknown,
   "authored"
-> = later("expungeDocument");
+> = expungeDocumentImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings made while
  *  a litigation hold covered the document, or could not be asked, one for each act though its tombstones are many, for
@@ -734,7 +744,7 @@ export const expungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: CaptureFeedPosition | null;
-} = later("expungedUnderHold");
+} = expungedUnderHoldImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns every document expunged,
  *  in order: on what ground, by whom and when; and what is kept of it while its bytes are still held elsewhere, `null`
@@ -796,7 +806,7 @@ export const documentsGone: (
     readonly publishedIn: readonly PublishedPlace[] | null;
   }[];
   readonly next: CaptureFeedPosition | null;
-} = later("documentsGone");
+} = documentsGoneImpl;
 
 /** One place in public that carries a file: a document of a case's edition, or an entry of its docket, by its captured
  *  copy. Each is what an owner can have destroyed alone, the edition or the entry staying. So a document of an edition
@@ -827,7 +837,7 @@ export type PublishedReaderRegistered = "published_reader_registered";
 export const registerPublishedReader: (
   withholding: WithholdingActs,
   reader: PublishedReader,
-) => Outcome<true, PublishedReaderRegistered> = later("registerPublishedReader");
+) => Outcome<true, PublishedReaderRegistered> = registerPublishedReaderImpl;
 
 /** Removes what one package holds of a document, given the open transaction, which it joins, the document, the ground
  *  of the removal, the member whose act it is, and what the litigation hold's check answered of the document, by which
@@ -863,7 +873,7 @@ export const registerDocumentForgetter: (
   withholding: WithholdingActs,
   owner: PackageName,
   forget: DocumentForgetter,
-) => Outcome<true, DocumentForgetterRegistered | DocumentForgetterUnexpected> = later("registerDocumentForgetter");
+) => Outcome<true, DocumentForgetterRegistered | DocumentForgetterUnexpected> = registerDocumentForgetterImpl;
 
 // ---- for the packages above ----
 
@@ -918,7 +928,7 @@ export const cutPaidAddress: (
   arrived: Instant,
   keep: string | null,
 ) => Outcome<AddressKept, DocumentUnknown | NotTheCapturer | AddressNotCut | HoldInPlace | HoldUnknown> =
-  later("cutPaidAddress");
+  cutPaidAddressImpl;
 
 // ---- what members are told ----
 

@@ -2279,6 +2279,9 @@ importers:
       '@civicsmith/found-redaction':
         specifier: workspace:*
         version: link:../../found/redaction
+      '@civicsmith/intake-addresses':
+        specifier: workspace:*
+        version: link:../addresses
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../attestations
@@ -2325,6 +2328,18 @@ importers:
         specifier: workspace:*
         version: link:../../slice/looks
     devDependencies:
+      '@civicsmith/fleet-browser':
+        specifier: workspace:*
+        version: link:../../fleet/browser
+      '@civicsmith/found-formats-container':
+        specifier: workspace:*
+        version: link:../../found/formats-container
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../fetch
+      '@civicsmith/intake-member-sign-ins':
+        specifier: workspace:*
+        version: link:../member-sign-ins
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test

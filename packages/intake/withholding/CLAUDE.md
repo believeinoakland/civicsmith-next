@@ -29,8 +29,14 @@ A change keeps these:
 
 ## How it is built
 
-Its code is being written from its contract. Until an item is, the contract binds it to `later("<item>")` of `src/later.ts`, which throws when it is called. `src/declare.ts` has the declaration and the values that the contract states in full; `src/tables.ts` the tables.
+Its code is being written from its contract. Until an item is, the contract binds it to `later("<item>")` of `src/later.ts`, which throws when it is called. What goes through states, each with its table, and which one place answers each fact stand in the head of `src/state.ts`; the code follows them.
+
+- `declare.ts`: the declaration, each op and its parser. `tables.ts`: the tables of every part, and how each leaves the team. `start.ts`: what is registered, every op provided, and the slots. `state.ts`: the handle, transactions, numbers, sight, a call's right to act. `values.ts`: outcomes, and checks of what comes from outside.
+- `removing.ts`: `remove` is the one function by which a document goes, whoever asks: it holds the order of the contract's head, and the act that calls it has judged everything and opened the transaction. `expungeRun` is the op.
+- `remains.ts`: what still holds a removed document's bytes. The homes of the bytes are kept as the numbers of `kernel/provenance`, and what is no home by its document; one removed as confidential in a table of its own, which never leaves. Reading judges it afresh, so that clearing (`clearing.ts`, the consumer) only tidies.
+- `gone.ts`: the two feeds, over one table by one position.
+- `cutting.ts`: a paid address. No item of `intake/capture` tells the address of one arrival, so `addressOf` reads it from the arrival's receipt; it throws where that can't be told, and never cuts another.
 
 ## Dependencies
 
-`intake/review`, `intake/gathering`, `intake/capture` and `intake/captured-files`, beneath it; `intake/attestations` (`forgetDocument`, `cutAddress`); `slice/looks` (`cutLookAddress`); `found/redaction` (the redactor's types and refusals); `kernel/store`, `ops`, `record`, `provenance`, `scheduler`, `notice` (`WITHHOLDING_ITEMS`), `passages` (what rests on a document), `authority`, `grammar`. No third-party dependency.
+`intake/review`, `intake/gathering`, `intake/capture` and `intake/captured-files`, beneath it; `intake/attestations` (`forgetDocument`, `cutAddress`); `slice/looks` (`cutLookAddress`); `intake/addresses` (`readPublicAddress`, for a cut); `found/redaction` (the redactor's types and refusals); `kernel/store`, `ops`, `record`, `provenance`, `scheduler`, `notice` (`WITHHOLDING_ITEMS`), `passages` (what rests on a document), `authority`, `grammar`. `fleet/browser`, `found/formats-container`, `intake/fetch` and `intake/member-sign-ins` serve the tests' world alone. No third-party dependency.
