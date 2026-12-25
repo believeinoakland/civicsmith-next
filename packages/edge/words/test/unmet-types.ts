@@ -1449,7 +1449,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused"],
   },
   "substrate/people": {
-    starting: ["RegistrationRefused", "SlotClosed"],
+    starting: ["LinkKeyMalformed", "RegistrationRefused", "SlotClosed"],
   },
   "substrate/policies": {
     starting: ["RegistrationRefused", "SlotClosed"],

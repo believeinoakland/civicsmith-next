@@ -65,6 +65,7 @@ export const ACTS = {
   ],
   weigh_document: ["Say how much rests on it", "Your word is recorded. Earlier ones are kept."],
   withdraw_capture_request: ["Withdraw this request", "Nothing more is captured for it. What came in stays."],
+  withdraw_match: ["Take back this match", "The match no longer counts. What was said of it stays readable."],
   begin_source_sign_in: [
     "Sign in at the source",
     "You sign in on the site's own page. What it needs to know you again is kept locked, for you alone.",

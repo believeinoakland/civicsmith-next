@@ -142,6 +142,8 @@ export const PARSE = {
   declareOrigin: parser<ArgsOf<typeof C.declareOrigin>>({ document: text, system: text, reason: text }),
   originsDeclared: parser<ArgsOf<typeof C.originsDeclared>>(documentAlone),
   corroborateCopy: parser<ArgsOf<typeof C.corroborateCopy>>({ held: text, posted: text, reason: text }),
+  withdrawMatch: parser<ArgsOf<typeof C.withdrawMatch>>({ held: text, posted: text, reason: text }),
+  matchesRecorded: parser<ArgsOf<typeof C.matchesRecorded>>({ document: text, ...page }),
   addCaptureAccount: parser<ArgsOf<typeof C.addCaptureAccount>>({
     document: text,
     words: text,
@@ -313,6 +315,8 @@ export const wantSuggestions: typeof C.wantSuggestions = act("want_suggestions",
 export const declareOrigin: typeof C.declareOrigin = act("declare_origin", PARSE.declareOrigin, REASONED);
 export const originsDeclared: typeof C.originsDeclared = look("origins_declared", PARSE.originsDeclared);
 export const corroborateCopy: typeof C.corroborateCopy = act("corroborate_copy", PARSE.corroborateCopy, REASONED);
+export const withdrawMatch: typeof C.withdrawMatch = act("withdraw_match", PARSE.withdrawMatch, REASONED);
+export const matchesRecorded: typeof C.matchesRecorded = look("matches_recorded", PARSE.matchesRecorded);
 /** An account stands beside its capture for good. */
 export const addCaptureAccount: typeof C.addCaptureAccount = act("add_capture_account", PARSE.addCaptureAccount, {
   rung: "attested",

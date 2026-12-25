@@ -91,6 +91,7 @@ import {
   heldSuggestions as heldSuggestionsImpl,
   linksOf as linksOfImpl,
   linkVerdicts as linkVerdictsImpl,
+  matchesRecorded as matchesRecordedImpl,
   originsDeclared as originsDeclaredImpl,
   REVIEW_PACKAGE as REVIEW_PACKAGEImpl,
   releaseDocuments as releaseDocumentsImpl,
@@ -101,6 +102,7 @@ import {
   setAsideDocuments as setAsideDocumentsImpl,
   suggestHeldCapture as suggestHeldCaptureImpl,
   wantSuggestions as wantSuggestionsImpl,
+  withdrawMatch as withdrawMatchImpl,
 } from "./src/declare.ts";
 import {
   cutReviewed as cutReviewedImpl,
@@ -125,9 +127,10 @@ import { newerDocuments as newerDocumentsImpl } from "./src/versions.ts";
 
 /** What this package declares to the store, to ops, to the record and to the scheduler: its name, the corpus, its
  *  tables, no id kind, and its dependencies. In either kind of a team's copy the suggestions made of held captures, how
- *  many were answered, and who wants none, travel as never exported, with no rows. Set-asides, origins declared,
- *  furniture named by a member, verdicts and signed accounts are exported; but the words of an account and the
- *  signature over them stand in a table of their own, since any of them may name somebody: it goes in a complete copy,
+ *  many were answered, and who wants none, travel as never exported, with no rows. Set-asides, matches recorded
+ *  and withdrawn, origins declared, furniture named by a member, verdicts and signed accounts are exported; but the
+ *  words of an account and the signature over them stand in a table of their own, since any of them may name somebody:
+ *  it goes in a complete copy,
  *  and in a reduced one is named with no rows, while that the account was given, by whom, with which key and when, goes
  *  in both. Digests, the page as it looked, the links and the folders read of a page are derived (`reviewRebuild`). No
  *  table here says who a source is. */
@@ -1059,7 +1062,9 @@ export type NotPosted = "not_posted";
 
 /** Takes a document held in hand, the posted copy the member compared it with and what they compared, and records,
  *  as their own act, that the posted copy matches what they hold: an edge from the first to the second, which keeps
- *  their words as one line, a break in them as a space. It is corroboration, and never co-attestation. Refused where
+ *  their words as one line, a break in them as a space. It is corroboration, and never co-attestation. One that stands
+ *  already stays as it was recorded, and nothing is added; any member who holds contribute can withdraw it
+ *  (`withdrawMatch`), and then it can be recorded again. Refused where
  *  either document is held out of use; the items name which; and, as
  *  `words_malformed`, where what they compared begins with an address, but for either document's own and nothing more,
  *  since a cut reaches that alone (`cutReviewed`). Admitted to a session of a member who holds contribute. */
@@ -1079,8 +1084,53 @@ export const corroborateCopy: Op<
   "authored"
 > = corroborateCopyImpl;
 
+/** No match of the two stands: none was ever recorded, it is withdrawn already, or the two are given the wrong way
+ *  round. */
+export type NotMatched = "not_matched";
+
+/** Takes the document in hand, the posted copy and why, and withdraws the match of the two (`corroborateCopy`), whoever
+ *  recorded it and without asking them, as the caller's own act. From then on it corroborates neither and holds back
+ *  no retiring. Who recorded it, who withdrew it, when and why stay (`matchesRecorded`), and it can be recorded again.
+ *  Nothing is refused for how either document stands, be it held out of use, limited, set aside or retired. The
+ *  reason is kept, refused and later cut as one given to `corroborateCopy` is. Admitted to a session of a member who
+ *  holds contribute. */
+// canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
+// canon:gse9ge — Retirement is refused while a live edge cites the item
+export const withdrawMatch: Op<
+  { readonly held: string; readonly posted: string; readonly reason: string },
+  { readonly held: InformationId; readonly posted: InformationId },
+  ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | NotMatched | WordsMalformed,
+  "authored"
+> = withdrawMatchImpl;
+
+/** One recording of a match: the document in hand and the posted copy; who recorded it, when and in which words; and who
+ *  withdrew it, when and why, `null` while it stands. One recorded again after a withdrawal is another. */
+// canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
+export type MatchRecorded = {
+  readonly held: InformationId;
+  readonly posted: InformationId;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: string;
+  readonly withdrawn: { readonly by: Actor; readonly at: Instant; readonly reason: string } | null;
+};
+
+/** Takes a document, a position (or `null`) and a limit, and answers every match recorded of it, whichever of the two it
+ *  is: those that stand first, and the latest recorded first among those that stand and among those withdrawn. One with
+ *  a document that the caller may not see is left out, and nothing says so. They go along in either
+ *  kind of a team's copy. Admitted to a member's session. */
+// canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
+// canon:m3nb22 — A count is a disclosure
+export const matchesRecorded: Op<
+  { readonly document: string; readonly after: string | null; readonly limit: number },
+  CapturePage<MatchRecorded>,
+  ArgumentsMalformed | NotASession | DocumentUnknown | PositionMalformed,
+  "look"
+> = matchesRecordedImpl;
+
 /** Takes the handle, the call's context and a document, and returns the edges that corroborate it, for
- *  `kernel/provenance`'s `weightOf`, from the documents the call may see; or refuses. */
+ *  `kernel/provenance`'s `weightOf`, from the documents the call may see, a match withdrawn being none of them; or
+ *  refuses. */
 // canon:1p9veb — Corroboration is a recorded edge between independent records, never asserted in prose
 // canon:2mfdr7 — Weight is source authority, chain integrity and corroboration, side by side and never combined
 export const corroborationOf: (
@@ -1147,10 +1197,12 @@ export const fitLinks: (
 /** Takes the handle, the open transaction, which it joins, a document, the ground of its removal, the member whose act
  *  it is and what the litigation hold's check answered of it, and removes what is held of it here: its digests, the
  *  page as it looked, its links with their verdicts and each verdict elsewhere that rests on it, its folder, its
- *  set-asides, declarations, accounts and suggestions. What repeated it is judged anew. The file of the page as it
- *  looked goes from the store at the consumer's next run (`startReview`), since nothing is awaited here. It is a part
- *  of `expungeDocument` of `intake/withholding`, which alone calls it and has judged the ground and the hold. A throw
- *  undoes the whole removal. */
+ *  set-asides, declarations, accounts and suggestions, and, where it is the one in hand, who recorded or withdrew a match
+ *  of it. Of a match with another in hand, the edge and its acts are that one's and stay with it, and are told to
+ *  nobody (`matchesRecorded`). What repeated it is judged anew. The file of the page as it looked goes from the
+ *  store at the consumer's next run (`startReview`), since nothing is awaited here. It is a part of `expungeDocument`
+ *  of `intake/withholding`, which alone calls it and has judged the ground and the hold. A throw undoes the whole
+ *  removal. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const forgetReviewed: (
@@ -1166,8 +1218,8 @@ export const forgetReviewed: (
  *  drops the addresses that a web archive lists beside the longer one from each document cut there
  *  (`adjacentFrontier`). Where a reason or other words kept here, given with whatever document, are the longer address
  *  and nothing more, the shorter takes its place, but where another's public capture keeps the longer whole, in those
- *  given with a document cut alone: in the reason of a match too (`corroborateCopy`), whoever made it and
- *  whichever side of it a document cut stands on, seen by the call or not. A match's reason
+ *  given with a document cut alone: in the reason of a match and of its withdrawal too (`corroborateCopy`,
+ *  `withdrawMatch`), whoever made it and whichever side of it a document cut stands on, seen by the call or not. Such a reason
  *  that is no longer than the shorter address, as one written without its scheme may be, keeps its own spelling as far
  *  as that address goes. No link leads to such a document from then on, as `PageLink` says, and a verdict
  *  given on it for a link to the longer address goes. So does one given on any document for a link of a page cut back

@@ -1069,6 +1069,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       entities,
       time,
       organisations,
+      linkKey: env.LINK_KEY,
     }),
   );
   const parts = kept(
