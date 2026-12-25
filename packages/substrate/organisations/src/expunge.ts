@@ -16,7 +16,7 @@ import {
 import { inTransaction, isMember } from "./acts.ts";
 import { parseExpunge } from "./declare.ts";
 import { claimSeen } from "./identity.ts";
-import { isTie, lineRow, lineView } from "./lines.ts";
+import { isTie, lineRow, lineView, moveLinesMark } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
 import { factRow, factView } from "./people.ts";
 import { isObject, keysAre, text } from "./shapes.ts";
@@ -148,6 +148,7 @@ function expungeUnder(
         throw new TypeError(`organisations: an expunging was refused (${done.code})`);
       }
     }
+    if (removals.some(({ table }) => table === LINE)) moveLinesMark(tx);
     return accept({ expunged: true as const });
   });
 }

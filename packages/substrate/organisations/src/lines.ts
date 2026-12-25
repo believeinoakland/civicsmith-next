@@ -24,7 +24,7 @@ import { CAPACITIES, LINE_ID, LINE_KINDS, LINE_ROLES, oneOf, PROCEEDING_LINKS } 
 import { must, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
-import { LINE, LINE_WITHDRAWAL, MEMBER_TIE, MEMBER_TIE_WITHDRAWAL, RUN } from "./tables.ts";
+import { LINE, LINE_WITHDRAWAL, LINES_MARK, MEMBER_TIE, MEMBER_TIE_WITHDRAWAL, RUN } from "./tables.ts";
 import { type HeldValidity, judgeValidity, resolveValidity } from "./validity.ts";
 
 /** Why a line's fields are refused, as `recordLine` refuses them. */
@@ -241,14 +241,25 @@ export function judgeLine(
   };
 }
 
-/** Marks the machine's runs over lines due at once: the interest checks and the matching of ties. */
-export function markDue(tx: Transaction, at: number, names: readonly string[]): void {
-  for (const name of names)
-    runIn(
-      tx,
-      sql`INSERT INTO ${RUN} (name, last_ms, due) VALUES (${name}, ${at}, 1) ON CONFLICT (name) DO UPDATE SET due = 1`,
-    );
+/** Marks the matching of ties due at once. */
+export function markTiesDue(tx: Transaction, at: number): void {
+  runIn(
+    tx,
+    sql`INSERT INTO ${RUN} (name, last_ms, due) VALUES (${"tie-matches"}, ${at}, 1) ON CONFLICT (name) DO UPDATE SET due = 1`,
+  );
 }
+
+/** Moves the mark of the lines and sectors held, in the transaction that changes one. */
+export function moveLinesMark(tx: Transaction): void {
+  runIn(
+    tx,
+    sql`INSERT INTO ${LINES_MARK} (one, moves) VALUES (1, 1) ON CONFLICT (one) DO UPDATE SET moves = moves + 1`,
+  );
+}
+
+/** The mark of the lines and sectors held. */
+export const linesMarkOf = (state: OrgState): string =>
+  text(state.rows(sql`SELECT moves FROM ${LINES_MARK}`)[0]?.moves ?? 0);
 
 /** What a line's holding writes beside its fields. */
 export type Holding = {
@@ -267,7 +278,7 @@ export type Holding = {
 };
 
 /** Holds a line, in the transaction given, a member's declared tie among the ties and any other among the lines, and
- *  answers its id; the machine's runs over it are marked due. */
+ *  answers its id; the matching of ties is marked due by a tie, and the mark of the lines moved by any other. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 // canon:8wq35e — A line holds no amount; money given is a money fact
 export function holdLine(state: OrgState, tx: Transaction, line: Holding, by: Actor): LineId {
@@ -277,7 +288,7 @@ export function holdLine(state: OrgState, tx: Transaction, line: Holding, by: Ac
       tx,
       sql`INSERT INTO ${MEMBER_TIE} (id, kind, from_member, to_entity, capacity, valid, basis, assertion, attribution, author, made_at) VALUES (${id}, ${line.kind}, ${line.from.member}, ${line.to}, ${line.capacity}, ${JSON.stringify(line.valid)}, ${JSON.stringify(line.basis)}, ${JSON.stringify(line.assertion)}, ${line.attribution}, ${by}, ${state.now()})`,
     );
-    markDue(tx, state.nowMs(), ["tie-matches"]);
+    markTiesDue(tx, state.nowMs());
     return id;
   }
   const bound = (side: HeldValidity["valid"]["from"]) => (isObject(side) ? side.event : null);
@@ -289,7 +300,7 @@ export function holdLine(state: OrgState, tx: Transaction, line: Holding, by: Ac
     tx,
     sql`INSERT INTO ${LINE} (id, kind, from_entity, to_entity, role, capacity, title, valid, from_event, to_event, basis, basis_form, document, source_key, assertion, ends, machine, author, made_at) VALUES (${id}, ${line.kind}, ${line.from.entity}, ${line.to}, ${line.role}, ${line.capacity}, ${line.title}, ${JSON.stringify(line.valid)}, ${bound(line.valid.valid.from)}, ${bound(line.valid.valid.to)}, ${JSON.stringify(line.basis)}, ${form}, ${document}, ${sourceKey}, ${JSON.stringify(line.assertion)}, ${line.ends === null ? null : JSON.stringify(line.ends)}, ${line.machine ? 1 : 0}, ${by}, ${state.now()})`,
   );
-  markDue(tx, state.nowMs(), ["interest-checks"]);
+  moveLinesMark(tx);
   return id;
 }
 
@@ -395,11 +406,13 @@ export function linesAt(
 /** A line without the position a page reads after. */
 export const bare = ({ seq: _seq, ...line }: Line & { readonly seq: number }): Line => line;
 
-/** Withdraws a line, the withdrawal kept with its author, in one transaction; the machine's runs are marked due. */
+/** Withdraws a line, the withdrawal kept with its author, in one transaction; the matching of ties is marked due
+ *  by a tie, and the mark of the lines moved by any other. */
 export function holdWithdrawal(state: OrgState, tx: Transaction, row: Row, reason: string, by: Actor): void {
   const table = isTie(row) ? MEMBER_TIE_WITHDRAWAL : LINE_WITHDRAWAL;
   must(append(tx, table, { line: text(row.id), reason, author: by, made_at: state.now() }), "a line's withdrawal");
-  markDue(tx, state.nowMs(), isTie(row) ? ["tie-matches"] : ["interest-checks"]);
+  if (isTie(row)) markTiesDue(tx, state.nowMs());
+  else moveLinesMark(tx);
 }
 
 /** Holds a line in the place of the one its source's row stated before, which stays as withdrawn, naming what took its

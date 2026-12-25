@@ -9,7 +9,7 @@ import type { CitationRefused, Sector, SectorHeld, SeededOffice } from "../contr
 import { administers, inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { ORGANISATION_KINDS, oneOf, parseNothing, parseSectorsOf, parseSetSector, SECTORS } from "./declare.ts";
-import { entityAt, markDue } from "./lines.ts";
+import { entityAt, moveLinesMark } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, json, passage, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
@@ -50,29 +50,37 @@ export async function setSectorRun(
       tx,
       sql`INSERT INTO ${SECTOR} (entity, sector, basis, author, made_at) VALUES (${entity.id}, ${sector}, ${basis === null ? null : JSON.stringify(basis)}, ${ctx.caller}, ${at})`,
     );
-    // A check end may read the sector, so the checks run again.
-    markDue(tx, state.nowMs(), ["interest-checks"]);
+    moveLinesMark(tx);
     return accept({ entity: entity.id, sector, basis, by: ctx.caller as Actor, at });
   });
 }
 
-/** An organisation's sector as the latest act set it, whoever may see it, with the document its passage lies in (or
- *  `null` for a member's word); `null` where no act has set one. The machine reads it, and the reader of what it
- *  derives is asked for that document. */
-export function sectorOf(
-  state: OrgState,
-  entity: string,
-): { readonly sector: string; readonly document: string | null } | null {
-  const [row] = state.rows(sql`SELECT sector, basis FROM ${SECTOR} WHERE entity = ${entity} ORDER BY seq DESC LIMIT 1`);
-  if (row === undefined) return null;
-  const basis = row.basis === null ? null : json<HeldPassage>(row.basis);
-  return { sector: text(row.sector), document: basis === null ? null : basis.document };
-}
-
 /** An organisation's sector acts as the call may see them (an act from a passage only where it sees the document),
- *  latest first; the first governs for the call. */
+ *  latest first; none where the entity is unknown to the call or no organisation. */
 // canon:kk7x03 — Every organization carries a sector from a closed list
 // canon:p80hn5 — A fact from a public document follows that document's visibility
+function* sectorsSeen(state: OrgState, ctx: CallContext, organisation: string): Generator<SectorHeld> {
+  const entity = entityAt(state, ctx, organisation);
+  if (entity === null || !ORGANISATION_KINDS.includes(entity.kind)) return;
+  for (const row of state.rows(sql`SELECT * FROM ${SECTOR} WHERE entity = ${entity.id} ORDER BY seq DESC`)) {
+    const basis = row.basis === null ? null : json<HeldPassage>(row.basis);
+    if (basis !== null && !state.sees(ctx, basis.document)) continue;
+    yield {
+      entity: entity.id,
+      sector: text(row.sector) as Sector,
+      basis,
+      by: text(row.author) as Actor,
+      at: text(row.made_at) as Instant,
+    };
+  }
+}
+
+/** The sector act that governs for the call, or `null` where it may see none. */
+export const sectorSeen = (state: OrgState, ctx: CallContext, organisation: string): SectorHeld | null =>
+  sectorsSeen(state, ctx, organisation).next().value ?? null;
+
+/** An organisation's sector acts as the call may see them, latest first; the first governs for the call. */
+// canon:kk7x03 — Every organization carries a sector from a closed list
 export async function sectorsOfRun(
   state: OrgState,
   ctx: CallContext,
@@ -82,19 +90,7 @@ export async function sectorsOfRun(
   if (!args.ok) return args;
   const entity = entityAt(state, ctx, args.value.entity);
   if (entity === null || !ORGANISATION_KINDS.includes(entity.kind)) return refuse("entity_refused");
-  const out: SectorHeld[] = [];
-  for (const row of state.rows(sql`SELECT * FROM ${SECTOR} WHERE entity = ${entity.id} ORDER BY seq DESC`)) {
-    const basis = row.basis === null ? null : json<HeldPassage>(row.basis);
-    if (basis !== null && !state.sees(ctx, basis.document)) continue;
-    out.push({
-      entity: entity.id,
-      sector: text(row.sector) as Sector,
-      basis,
-      by: text(row.author) as Actor,
-      at: text(row.made_at) as Instant,
-    });
-  }
-  return accept(out);
+  return accept([...sectorsSeen(state, ctx, entity.id)]);
 }
 
 /** The office entries the active profiles hold: each counterparty's role and body, keyed by the profile that first

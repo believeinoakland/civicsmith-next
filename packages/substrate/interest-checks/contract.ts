@@ -36,12 +36,28 @@ import type {
   VocabularyUnknown,
 } from "@civicsmith/substrate-organisations";
 import type { Role, Time } from "@civicsmith/substrate-time";
+import { checkNoticedBy as checkNoticedByImpl } from "./src/checks.ts";
+import {
+  CHECK_EXPORT_CLASSES as CHECK_EXPORT_CLASSESImpl,
+  CHECK_ID as CHECK_IDImpl,
+  checkResults as checkResultsImpl,
+  defineCheck as defineCheckImpl,
+  INTEREST_CHECKS_PACKAGE as INTEREST_CHECKS_PACKAGEImpl,
+  interestChecks as interestChecksImpl,
+  recordCheckGate as recordCheckGateImpl,
+  switchCheck as switchCheckImpl,
+} from "./src/declare.ts";
+import { INTEREST_CHECKS_READINGS as INTEREST_CHECKS_READINGSImpl } from "./src/readings.ts";
+import {
+  registerPositionReader as registerPositionReaderImpl,
+  startInterestChecks as startInterestChecksImpl,
+} from "./src/start.ts";
 
 // ---- ids ----
 
 /** An interest check's id kind: prefix `CHK`, sequential: every check is answered to every caller, so a counter tells
  *  nothing hidden. */
-export declare const CHECK_ID: IdKind<"CHK">;
+export const CHECK_ID: IdKind<"CHK"> = CHECK_IDImpl;
 
 /** An interest check's id. */
 export type CheckId = Id<"CHK">;
@@ -50,19 +66,20 @@ export type CheckId = Id<"CHK">;
 
 /** What this package declares to the store and to ops: its name, the meaning scope, its tables, its one id kind and
  *  its dependencies. */
-export declare const INTEREST_CHECKS_PACKAGE: PackageDeclaration<MeaningScope>;
+export const INTEREST_CHECKS_PACKAGE: PackageDeclaration<MeaningScope> = INTEREST_CHECKS_PACKAGEImpl;
 
 /** What this package's rows name, for an export, stated for each table: each check's versions, as its history; and no
  *  file or text. The composition root registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
-export declare const INTEREST_CHECKS_READINGS: OwnerReadings;
+export const INTEREST_CHECKS_READINGS: OwnerReadings = INTEREST_CHECKS_READINGSImpl;
 
 /** The kinds of record this package holds, each with its export class: checks with their switches and gates, and
  *  their results with whom they counted and whom they did not read whole, to administrators alone. Read by the slice
  *  that exports or shares a pack. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
-export declare const CHECK_EXPORT_CLASSES: Readonly<Record<"interest_check" | "check_result", ExportClass>>;
+export const CHECK_EXPORT_CLASSES: Readonly<Record<"interest_check" | "check_result", ExportClass>> =
+  CHECK_EXPORT_CLASSESImpl;
 
 /** This package's handle: given by the composition root to the packages that depend on it, and through which the slot
  *  below is filled. */
@@ -95,13 +112,13 @@ export type RegistrationRefused = "registration_refused";
  *  `substrate/organisations`' `startOrganisations`. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:v36r0q — The machine runs interest checks on its own over what the record already holds, and fetches nothing
-export declare const startInterestChecks: (
+export const startInterestChecks: (
   start: InterestChecksStart,
 ) => Outcome<
   InterestChecks,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernel?: string; readonly kernelCode?: string }
->;
+> = startInterestChecksImpl;
 
 /** The slot was filled after this package served its first call, or was filled twice; registration is closed. */
 export type SlotClosed = "slot_closed";
@@ -112,10 +129,8 @@ export type SlotClosed = "slot_closed";
  *  a check. */
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 // canon:9vkpjy — Every act on a project checks the actor's own position
-export declare const registerPositionReader: (
-  checks: InterestChecks,
-  reader: PositionReader,
-) => Outcome<true, SlotClosed>;
+export const registerPositionReader: (checks: InterestChecks, reader: PositionReader) => Outcome<true, SlotClosed> =
+  registerPositionReaderImpl;
 
 // ---- interest checks ----
 
@@ -163,7 +178,9 @@ export type InterestCheck = {
  *  version). `found` is when a run first raised it from these lines, events and money facts by what the call may see,
  *  what the events say and the sectors read included, and stays while each run since does: that a run raised it
  *  earlier by something the call may not see is never told, by `found` or by an order made of it. One from others,
- *  and one that comes back after a run that did not raise it, is found anew. Shown only where the call may see every
+ *  and one that comes back after a run that did not raise it, is found anew. Until a run has read what the call sees
+ *  of it, it is the present; and where events were merged, and it can't be told which of the attestations that the
+ *  call sees says whom the event concerns, it is the latest that it may be. Shown only where the call may see every
  *  input, and an event's saying what it was matched by. Held in the checks' own table, never on the person; never a
  *  fact, and never a "conflict". */
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
@@ -210,7 +227,7 @@ export type GateMalformed = "gate_malformed";
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 // canon:7a88x9 — A member may add checks, switch any off per project, and decides which "Noticed" items to pursue
 // canon:jwnkvm — A check is data-defined, naming line kinds and reaching at most two hops through "related to" and "associate of"
-export declare const defineCheck: Op<
+export const defineCheck: Op<
   {
     readonly check: string | null;
     readonly name: string;
@@ -228,7 +245,7 @@ export declare const defineCheck: Op<
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
->;
+> = defineCheckImpl;
 
 /** Takes a check, a project and on or off, and switches the check for that project, as the caller's act, kept as a row
  *  keyed by the project; the latest act governs, and with no act a check is on. Admitted to a joined participant
@@ -236,26 +253,26 @@ export declare const defineCheck: Op<
  *  switching it again. */
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 // canon:7a88x9 — A member may add checks, switch any off per project, and decides which "Noticed" items to pursue
-export declare const switchCheck: Op<
+export const switchCheck: Op<
   { readonly check: string; readonly project: string; readonly on: boolean },
   { readonly check: CheckId; readonly project: Id<string>; readonly on: boolean },
   ArgumentsMalformed | CheckUnknown | NotAContributor | PositionsUnreadable,
   "authored"
->;
+> = switchCheckImpl;
 
 /** Takes a check's version, a named known set and the false-alarm rate measured on it, and records the version's
  *  gate, as an administrator's act; a later measurement governs, the earlier kept. It carries no rung, on the ground of
  *  an observation. */
 // canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
-export declare const recordCheckGate: Op<
+export const recordCheckGate: Op<
   { readonly check: string; readonly version: number; readonly goldSet: string; readonly falseAlarmRate: number },
   { readonly check: CheckId; readonly version: number },
   ArgumentsMalformed | NotAnAdministrator | CheckUnknown | GateMalformed,
   "authored"
->;
+> = recordCheckGateImpl;
 
 /** Takes nothing, and answers every check's current version. */
-export declare const interestChecks: Op<Record<never, never>, readonly InterestCheck[], never, "look">;
+export const interestChecks: Op<Record<never, never>, readonly InterestCheck[], never, "look"> = interestChecksImpl;
 
 /** Takes a project, a position and a limit (at most 500), and answers a page of what the checks switched on for it
  *  noticed: only from a version whose gate is recorded, only where the call may see every input cited and the
@@ -265,12 +282,12 @@ export declare const interestChecks: Op<Record<never, never>, readonly InterestC
  *  held (`cut`), whether or not they noticed anything. */
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
-export declare const checkResults: Op<
+export const checkResults: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   Page<CheckNoticed> & { readonly cut: readonly CheckCut[] },
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = checkResultsImpl;
 
 /** Takes the handle, the call's context, a project, one check at one version, a position and a limit (at most 500),
  *  and answers a page of what that version noticed, exactly those that `checkResults` answers the call for the
@@ -280,7 +297,7 @@ export declare const checkResults: Op<
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
 // canon:m3nb22 — A count is a disclosure
-export declare const checkNoticedBy: (
+export const checkNoticedBy: (
   checks: InterestChecks,
   ctx: CallContext,
   asked: {
@@ -290,4 +307,4 @@ export declare const checkNoticedBy: (
     readonly after: string | null;
     readonly limit: number;
   },
-) => Outcome<Page<CheckNoticed>, ArgumentsMalformed | CheckUnknown | PositionMalformed>;
+) => Outcome<Page<CheckNoticed>, ArgumentsMalformed | CheckUnknown | PositionMalformed> = checkNoticedByImpl;

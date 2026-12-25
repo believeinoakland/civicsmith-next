@@ -1328,6 +1328,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "substrate/entities": {
     starting: ["KindsUnregistered", "PassageJudgeRegistered"],
   },
+  "substrate/interest-checks": {
+    starting: ["RegistrationRefused", "SlotClosed"],
+  },
   "substrate/judgments": {
     starting: ["RegistrationRefused"],
   },

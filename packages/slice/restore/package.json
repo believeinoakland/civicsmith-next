@@ -48,6 +48,7 @@
     "@civicsmith/substrate-analysis": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
+    "@civicsmith/substrate-interest-checks": "workspace:*",
     "@civicsmith/substrate-judgments": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-norms": "workspace:*",

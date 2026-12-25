@@ -1,0 +1,83 @@
+// What the packages above read here in the middle of their own work.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  declareTie,
+  expunge,
+  linesConcerning,
+  linesMark,
+  peopleWithLines,
+  sectorFor,
+  setSector,
+  withdrawLine,
+} from "../../contract.ts";
+import { document, entity, line, onPage, refusedWith, value, world, wrote } from "./support.ts";
+
+export const Cases = casesObject({
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:ttfbje — A member's ties are seen by that member and by administrators
+  "the people lines lead from, a page at a time, an entity's lines and the sector that governs are read as the call may see them":
+    async (s) => {
+      const w = await world(s);
+      const town = await entity(w, "body", "Town of Harbor");
+      const [pat, kim, xan] = [
+        await entity(w, "person", "Pat Lee"),
+        await entity(w, "person", "Kim Ray"),
+        await entity(w, "person", "Xan Moss"),
+      ];
+      await line(w, town, await entity(w, "institution", "Paving Co"), { kind: "contracts_with", capacity: null });
+      const basis = { passage: onPage(document(w, true)) };
+      const [first, second] = [await line(w, pat, town), await line(w, pat, town, { capacity: "elected" })];
+      await line(w, kim, town, { basis });
+      const gone = await line(w, xan, town);
+      await wrote(w, withdrawLine, { line: gone, reason: "Misread." });
+      await wrote(w, declareTie, {
+        entity: town,
+        kind: "holds",
+        capacity: "employee",
+        note: "Mine.",
+        attribution: "team",
+      });
+      const { ann, bo } = w.ctx;
+      const begun = value(peopleWithLines(w.organisations, ann, null, 1));
+      assert.deepEqual(begun, { items: [pat], next: pat });
+      assert.deepEqual(value(peopleWithLines(w.organisations, ann, begun.next, 1)), { items: [kim], next: null });
+      assert.deepEqual(value(peopleWithLines(w.organisations, bo, null, 1)), { items: [pat], next: null });
+      refusedWith(peopleWithLines(w.organisations, ann, "Pat", 1), "position_malformed");
+      refusedWith(peopleWithLines(w.organisations, ann, null, 1001), "arguments_malformed");
+      const read = value(linesConcerning(w.organisations, bo, town, ["holds"], "to", 1));
+      assert.deepEqual([read.lines.map(({ id }) => id), read.more], [[first], true]);
+      const both = value(linesConcerning(w.organisations, bo, town, ["holds"], "both", 2));
+      assert.deepEqual([both.lines.map(({ id }) => id), both.more], [[first, second], false]);
+      refusedWith(linesConcerning(w.organisations, bo, town, ["holds"], "to", 0), "arguments_malformed");
+      assert.equal(sectorFor(w.organisations, ann, town), null);
+      await wrote(w, setSector, { entity: town, sector: "government", basis: null });
+      await wrote(w, setSector, { entity: town, sector: "nonprofit", basis: basis.passage });
+      assert.equal(sectorFor(w.organisations, ann, town)?.sector, "nonprofit");
+      assert.equal(sectorFor(w.organisations, bo, town)?.sector, "government", "the latest that Bo may see");
+    },
+
+  // canon:ttfbje — A member's ties are seen by that member and by administrators
+  "the mark of the lines moves as one is recorded, withdrawn or expunged or a sector is set, and never by a tie":
+    async (s) => {
+      const w = await world(s);
+      const [pat, town] = [await entity(w, "person", "Pat Lee"), await entity(w, "body", "Town of Harbor")];
+      const marks = [linesMark(w.organisations)];
+      const moved = async (act: Promise<unknown>) => {
+        await act;
+        const mark = linesMark(w.organisations);
+        const isNew = !marks.includes(mark);
+        marks.push(mark);
+        return isNew;
+      };
+      const post = await line(w, pat, town);
+      assert.ok(await moved(Promise.resolve()));
+      assert.ok(await moved(wrote(w, setSector, { entity: town, sector: "government", basis: null })));
+      assert.ok(await moved(wrote(w, withdrawLine, { line: post, reason: "Misread." })));
+      assert.ok(await moved(wrote(w, expunge, { item: { line: post }, ground: { ground: "unlawful_to_hold" } })));
+      const mine = { entity: town, kind: "holds", capacity: "employee", note: "Mine.", attribution: "team" };
+      const { line: tie } = await wrote(w, declareTie, mine);
+      await wrote(w, expunge, { item: { line: tie }, ground: { ground: "unlawful_to_hold" } });
+      assert.ok(!(await moved(Promise.resolve())));
+    },
+});

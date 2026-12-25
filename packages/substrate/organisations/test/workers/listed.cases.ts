@@ -105,8 +105,6 @@ export const Cases = casesObject({
     const w = await world(s);
     const office = await entity(w, "office", "Town Clerk");
     const exporter = value(nameExporter(w.database, pkg("slice-export")));
-    // The first firing begins what the interest checks count, so that what follows is the tie's alone.
-    await fire(w.scheduler);
     const before = [...leaving(exporter)];
     const { line: tied } = await wrote(w, declareTie, tie(office));
     assert.deepEqual([...leaving(exporter)], before);

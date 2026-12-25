@@ -94,12 +94,6 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     purpose: "Read which sector an organization belongs to, and on what basis.",
     args: record("The organization.", { entity }),
   },
-  interest_checks: { purpose: "Read the checks that look for conflicts of interest.", args: record("Nothing.", {}) },
-  check_results: {
-    purpose:
-      "List what the interest checks switched on for a project noticed. Each is a prompt to look, not a finding.",
-    args: record("The project.", { project: text("The project's id."), after, limit: limit(500) }),
-  },
   ties_of: { purpose: "Read a member's declared ties. The assistant is always answered none.", args: ofMember },
   tie_disclosures_of: {
     purpose: "Read a member's disclosures of their ties. The assistant is always answered none.",

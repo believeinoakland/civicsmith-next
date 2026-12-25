@@ -1,18 +1,22 @@
 // Interest checks: data-defined, versioned, switched per project, gated by a measured false-alarm rate, run by the
 // machine over what the record holds, and reaching members only as "Noticed".
 import assert from "node:assert/strict";
-import { addParticipant, type Event, setStatus } from "@civicsmith/substrate-time";
+import { declareTie, setSector } from "@civicsmith/substrate-organisations";
+import { addParticipant, attest, chooseGoverning, type Event, holdEvent, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  CHECK_EXPORT_CLASSES,
   type CheckCut,
+  type CheckId,
   type CheckNoticed,
+  checkNoticedBy,
   checkResults,
-  declareTie,
   defineCheck,
   type InterestCheck,
   interestChecks,
   recordCheckGate,
-  setSector,
+  registerPositionReader,
+  startInterestChecks,
   switchCheck,
 } from "../../contract.ts";
 import {
@@ -29,6 +33,7 @@ import {
   PROJECT_A,
   PROJECT_B,
   refusedWith,
+  value,
   world,
   wrote,
 } from "./support.ts";
@@ -287,7 +292,14 @@ export const Cases = casesObject({
       await wrote(w, recordCheckGate, { check, version: 1, goldSet: "Known cases", falseAlarmRate: 0.1 }, w.ctx.admin);
       const shown = await looked<unknown, Page<CheckNoticed>, string>(w, checkResults, ask);
       assert.deepEqual(shown.items, [
-        { check, version: 1, derivation: [post, next, contract], denominator: "posts in government", counted: 1 },
+        {
+          check,
+          version: 1,
+          derivation: [post, next, contract],
+          denominator: "posts in government",
+          counted: 1,
+          found: "2026-12-21T17:30:00.250Z",
+        },
       ]);
       const bo = await looked<unknown, Page<CheckNoticed>, string>(
         w,
@@ -589,5 +601,152 @@ export const Cases = casesObject({
       w.clock.advance(1000);
       await fireOnce(w);
       assert.deepEqual(await read(), done, "a firing over unchanged inputs changes nothing");
+    },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a position and when a result was found tell a reader only of what they may see, and so does the order by it": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const firm = await entity(w, "institution", "Paving Co");
+    const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
+    const ended = { valid: days("2018-01-01", "2020-12-31") };
+    const [posted, held] = [await line(w, pat, firm, ended), await line(w, kim, firm, ended)];
+    const hidden = document(w, true);
+    const limited = { datedFact: (await dated(w, hidden, "2021-06-01")).id, passage: onPage(hidden) };
+    const vote = await wrote(w, holdEvent, {
+      kind: "vote",
+      status: "scheduled",
+      attestation: limited,
+      where: null,
+      concerns: [],
+      within: null,
+    });
+    const taken = async (by: string | undefined) => {
+      await wrote(w, addParticipant, { ...taking(vote, pat, "voted"), attestation: by });
+      await wrote(w, addParticipant, { ...taking(vote, firm, "party"), attestation: by });
+    };
+    await taken(vote.attestations[0]?.id);
+    const open = await voted(w, kim, await event(w, "vote", "2021-07-01", [firm]));
+    const [from, to] = [{ line: "holds", sector: null }, { eventRole: "voted" }];
+    const check = (await gated(w, { from, to, join: null, order: DOOR.order, hops: 0 })) as CheckId;
+    const first = new Date(w.clock.now()).toISOString();
+    await fireOnce(w);
+    const [patsOwn, kims] = [
+      [posted, vote.id],
+      [held, open.id],
+    ];
+    const told = (items: readonly CheckNoticed[]) => items.map((one) => [one.derivation, one.found]);
+    const latest = (ctx: typeof w.ctx.ann, project: typeof PROJECT_A, after: string | null = null, limit = 10) =>
+      checkNoticedBy(w.checks, ctx, { project, check, version: 1, after, limit });
+    assert.deepEqual(told(await noticed(w, w.ctx.bo, PROJECT_B)), [[kims, first]]);
+    const pats = JSON.stringify({ check, derivation: patsOwn, version: 1 });
+    assert.ok(latest(w.ctx.ann, PROJECT_A, pats).ok);
+    refusedWith(latest(w.ctx.bo, PROJECT_B, pats), "position_malformed");
+
+    w.clock.advance(3_600_000);
+    const testimony = { testimony: { basis: "I was there.", date: "2021-06-01" } };
+    const known = new Set(vote.attestations.map(({ id }) => id));
+    const attested = await wrote(w, attest, { event: vote.id, attestation: testimony });
+    const said = attested.attestations.find(({ id }) => !known.has(id))?.id;
+    await taken(said);
+    await wrote(w, chooseGoverning, { event: vote.id, attestation: said, reason: "It says the day." });
+    const second = new Date(w.clock.now()).toISOString();
+    await fireOnce(w);
+    const inOrder = [
+      [patsOwn, second],
+      [kims, first],
+    ];
+    assert.deepEqual(told(value(latest(w.ctx.bo, PROJECT_B)).items), inOrder, "the latest that Bo is told of");
+    assert.deepEqual(
+      new Map(told(await noticed(w)) as never),
+      new Map([
+        [patsOwn, first],
+        [kims, first],
+      ] as never),
+    );
+    const page = await looked<unknown, Page<CheckNoticed>, string>(
+      w,
+      checkResults,
+      { project: PROJECT_B, after: null, limit: 1 },
+      w.ctx.bo,
+    );
+    const derivation = page.items[0]?.derivation;
+    assert.deepEqual(JSON.parse(page.next ?? ""), { check, derivation, version: 1 });
+    const begun = value(latest(w.ctx.bo, PROJECT_B, null, 1));
+    assert.deepEqual(told(value(latest(w.ctx.bo, PROJECT_B, begun.next, 1)).items), [[kims, first]]);
+    refusedWith(
+      checkNoticedBy(w.checks, w.ctx.bo, { project: PROJECT_B, check, version: 2, after: null, limit: 1 }),
+      "check_unknown",
+    );
+
+    w.clock.advance(3_600_000);
+    await fireOnce(w);
+    assert.deepEqual(told(value(latest(w.ctx.bo, PROJECT_B)).items), inOrder, "it stays while each run raises it");
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "an order judged by the day of an event that bounds a line is shown to whoever reads that day, and to no one else":
+    async (s) => {
+      const w = await world(s);
+      const [pat, firm] = [await entity(w, "person", "Pat Lee"), await entity(w, "institution", "Paving Co")];
+      const hidden = document(w, true);
+      const left = await wrote(w, holdEvent, {
+        kind: "departure",
+        status: "scheduled",
+        attestation: { datedFact: (await dated(w, hidden, "2020-12-31")).id, passage: onPage(hidden) },
+        where: null,
+        concerns: [],
+        within: null,
+      });
+      await wrote(w, attest, { event: left.id, attestation: { testimony: { basis: "I was there.", date: null } } });
+      const ended = { from: null, to: { event: left.id, edge: "end" }, precision: "day", zone: "America/Los_Angeles" };
+      const post = await line(w, pat, firm, { valid: { valid: ended } });
+      const vote = await voted(w, pat, await event(w, "vote", "2021-06-01", [firm]));
+      const [from, to] = [{ line: "holds", sector: null }, { eventRole: "voted" }];
+      await gated(w, { from, to, join: null, order: DOOR.order, hops: 0 });
+      await fireOnce(w);
+      assert.deepEqual(
+        (await noticed(w)).map((one) => one.derivation),
+        [[post, vote.id]],
+      );
+      assert.deepEqual(
+        await noticed(w, w.ctx.bo, PROJECT_B),
+        [],
+        "Bo sees the line and that the event was, not its day",
+      );
+    },
+
+  // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
+  "a second start over the same holds is refused, the position reader is filled once, and what the checks hold is for administrators":
+    async (s) => {
+      let again: unknown = null;
+      const w = await world(s, {
+        before: (_checks, start) => {
+          again = startInterestChecks(start);
+        },
+      });
+      assert.deepEqual(again, {
+        ok: false,
+        code: "registration_refused",
+        kernel: "scheduler",
+        kernelCode: "consumer_name_taken",
+      });
+      refusedWith(
+        registerPositionReader(w.checks, () => null),
+        "slot_closed",
+      );
+      const late = await world(s, { positionReader: false });
+      await looked(late, interestChecks, {});
+      refusedWith(
+        registerPositionReader(late.checks, () => null),
+        "slot_closed",
+      );
+      assert.deepEqual(CHECK_EXPORT_CLASSES, {
+        interest_check: "administrators_only",
+        check_result: "administrators_only",
+      });
     },
 });

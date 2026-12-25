@@ -181,6 +181,7 @@ import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./s
 import { calendar, calendarStageReadingState } from "./substrate-calendar.ts";
 import { contracts, contractsPeriodBoundStated } from "./substrate-contracts.ts";
 import { entities } from "./substrate-entities.ts";
+import { interestChecks } from "./substrate-interest-checks.ts";
 import { judgments, judgmentsTreatment } from "./substrate-judgments.ts";
 import { law } from "./substrate-law.ts";
 import { money } from "./substrate-money.ts";
@@ -367,6 +368,7 @@ export const VOCABULARIES = {
   contracts,
   "contracts.period-bound.stated": contractsPeriodBoundStated,
   entities,
+  "interest-checks": interestChecks,
   judgments,
   "judgments.treatment": judgmentsTreatment,
   law,

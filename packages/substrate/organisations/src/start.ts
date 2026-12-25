@@ -1,5 +1,5 @@
 // Starting organisations: its lines, claims and person facts registered as row kinds with `kernel/record`, its kinds
-// and their read with `kernel/dimension`, its two consumers with `kernel/scheduler`, every op provided, and its handle
+// and their read with `kernel/dimension`, its consumer with `kernel/scheduler`, every op provided, and its handle
 // made.
 import { type RelationshipKindName, registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -23,14 +23,6 @@ import type {
   OrganisationsStart,
   RegistrationRefused,
 } from "../contract.ts";
-import {
-  checkResultsRun,
-  checksConsumer,
-  defineCheckRun,
-  interestChecksRun,
-  recordCheckGateRun,
-  switchCheckRun,
-} from "./checks.ts";
 import * as D from "./declare.ts";
 import { expungeRun } from "./expunge.ts";
 import { organisationsFind } from "./find.ts";
@@ -93,7 +85,6 @@ type Run<T extends JsonValue, C extends string> = (
  *  answers one only where the call may see what it rests on; a member's declared tie resolves to no one, so no
  *  finding cites one. Each handler marks organisations as serving, closing its slots, and runs its op's parser first. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
-// canon:v36r0q — The machine runs interest checks on its own over what the record already holds, and fetches nothing
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -143,10 +134,8 @@ export function startOrganisations(
     holds: pick<Capacity>(D.CAPACITIES, "line_holds_"),
     identity: pick<ClaimKind>(D.CLAIM_KINDS, "identity_"),
   };
-  for (const consumer of [checksConsumer(state), tieMatchesConsumer(state)]) {
-    const made = registerConsumer(state.scheduler, consumer);
-    if (!made.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: made.code });
-  }
+  const made = registerConsumer(state.scheduler, tieMatchesConsumer(state));
+  if (!made.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: made.code });
   const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored" | "propose">(
     op: Op<A, T, C, N>,
     run: Run<T, C>,
@@ -184,11 +173,6 @@ export function startOrganisations(
     provide(D.linkSourceToPerson, linkSourceToPersonRun),
     provide(D.sourceLinksOf, sourceLinksOfRun),
     provide(D.expunge, expungeRun),
-    provide(D.defineCheck, defineCheckRun),
-    provide(D.switchCheck, switchCheckRun),
-    provide(D.recordCheckGate, recordCheckGateRun),
-    provide(D.interestChecks, interestChecksRun),
-    provide(D.checkResults, checkResultsRun),
     provide(D.proposeToOrganisations, proposeToOrganisationsRun),
     provide(D.openOrganisationsProposals, openOrganisationsProposalsRun),
     provide(D.acceptOrganisationsProposal, acceptOrganisationsProposalRun),
