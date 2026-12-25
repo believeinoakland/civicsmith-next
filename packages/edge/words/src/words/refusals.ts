@@ -73,6 +73,7 @@ import type * as NormBinding from "@civicsmith/substrate-norm-binding";
 import type * as Norms from "@civicsmith/substrate-norms";
 import type * as Obligations from "@civicsmith/substrate-obligations";
 import type * as Organisations from "@civicsmith/substrate-organisations";
+import type * as Patterns from "@civicsmith/substrate-patterns";
 import type * as People from "@civicsmith/substrate-people";
 import type * as Policies from "@civicsmith/substrate-policies";
 import type * as Standards from "@civicsmith/substrate-standards";
@@ -152,6 +153,7 @@ type OfOps =
   | RefusedBy<typeof Norms>
   | RefusedBy<typeof Obligations>
   | RefusedBy<typeof Organisations>
+  | RefusedBy<typeof Patterns>
   | RefusedBy<typeof People>
   | RefusedBy<typeof Policies>
   | RefusedBy<typeof Standards>
@@ -2099,6 +2101,10 @@ export const REFUSALS = {
     "Choose it again. It is named here.",
   ],
   item_not_drawn: ["This was not part of the sample.", "Judge only what the sample shows."],
+  estimate_over: [
+    "More of this sample has been judged than an estimate can be worked out from.",
+    "Draw a smaller sample, of up to 2,000.",
+  ],
   none_judged: ["Nothing in this sample has been judged yet.", "Judge at least one thing."],
   not_a_contributor: [
     "You have not joined this project, or were not given the ability to add to the record.",
@@ -2937,9 +2943,7 @@ export const OWNERS_REFUSALS = {
   analysis: {
     capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
-    set_unknown: ["There is no such set or sample that you can see.", "Go back to the list of sets."],
     finding_unknown: ["The check of this workbook reported no such thing.", "Look at what the check lists."],
-    ids_over: ["There are too many things for one set.", "Choose fewer, up to 100,000."],
   },
   authority: {
     nothing_to_expunge: [
@@ -2973,6 +2977,12 @@ export const OWNERS_REFUSALS = {
       "You gave no words of your own for something you did not take from a recommendation.",
       "Say in your own words how the two differ.",
     ],
+  },
+  datasets: {
+    capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
+    table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
+    set_unknown: ["There is no such set or sample that you can see.", "Go back to the list of sets."],
+    ids_over: ["There are too many things for one set.", "Choose fewer, up to 100,000."],
   },
   export: {
     part_unknown: ["This export has no part of that number.", "Go back to the export to see its parts."],
@@ -3087,6 +3097,7 @@ export const OWNERS_REFUSALS = {
   capture: OwnRefusals<typeof Capture>;
   content: OwnRefusals<typeof Content>;
   contradiction: OwnRefusals<typeof Contradiction>;
+  datasets: OwnRefusals<typeof Datasets>;
   export: OwnRefusals<typeof Export>;
   feed: OwnRefusals<typeof Feed>;
   "file-safety": OwnRefusals<typeof FileSafety>;

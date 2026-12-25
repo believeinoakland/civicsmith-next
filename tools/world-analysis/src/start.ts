@@ -19,7 +19,14 @@ import {
   type SheetEngine,
   startAnalysis,
 } from "@civicsmith/substrate-analysis";
-import { type CaptureReader, DATASETS_PACKAGE, DATASETS_READINGS, type Datasets } from "@civicsmith/substrate-datasets";
+import {
+  type CaptureReader,
+  DATASETS_PACKAGE,
+  DATASETS_READINGS,
+  type Datasets,
+  registerHypothesisTest as registerDatasetsHypothesisTest,
+  startDatasets,
+} from "@civicsmith/substrate-datasets";
 import type { Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
 import type { ContributeReader, Money } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
@@ -36,7 +43,7 @@ type Bundles = readonly BundleType[];
 type Kinds = readonly WorkKind<JsonValue, JsonValue>[];
 
 /** What a world gives. The first four make a package's own holds by its declaration, and each is asked at most once for
- *  each package. */
+ *  each package. Neither takes `entities`, `organisations` or `contribute`. */
 export type AnalysisFamilyGiven = {
   readonly holds: (of: OfTheFamily) => {
     readonly store: PackageStore;
@@ -63,7 +70,7 @@ export type AnalysisFamilyGiven = {
   readonly clock: Clock;
 };
 
-/** The two handles, one twice for now. */
+/** The two handles. */
 export type AnalysisFamily = { readonly datasets: Datasets; readonly analysis: Analysis };
 
 const DATASETS = { of: DATASETS_PACKAGE, bundles: [], kinds: [] };
@@ -75,20 +82,48 @@ function made<T>(started: { readonly ok: true; readonly value: T } | { readonly 
   return started.value;
 }
 
-/** Starts the family over what a world gives, and registers the test of hypotheses, by which no id here names one. */
+/** Starts the family over what a world gives, and registers with each the test of hypotheses, by which no id here names
+ *  one. */
 export function startAnalysisFamily(given: AnalysisFamilyGiven): AnalysisFamily {
-  const { holds, recordOf, dimensionOf, workOf, ...rest } = given;
-  const analysis = made(
-    startAnalysis({
-      ...rest,
-      ...holds(ANALYSIS.of),
-      record: recordOf(ANALYSIS.of, ANALYSIS.bundles),
-      dimension: dimensionOf(ANALYSIS.of),
-      work: workOf(ANALYSIS.of, ANALYSIS.kinds),
+  const { time, money, obligations, norms, bindings, policies, jurisdiction } = given;
+  const { position, fence, captures, sheets, clock } = given;
+  const datasets = made(
+    startDatasets({
+      ...given.holds(DATASETS.of),
+      record: given.recordOf(DATASETS.of, DATASETS.bundles),
+      time,
+      obligations,
+      jurisdiction,
+      position,
+      fence,
+      captures,
+      clock,
     }),
   );
+  const analysis = made(
+    startAnalysis({
+      ...given.holds(ANALYSIS.of),
+      record: given.recordOf(ANALYSIS.of, ANALYSIS.bundles),
+      dimension: given.dimensionOf(ANALYSIS.of),
+      work: given.workOf(ANALYSIS.of, ANALYSIS.kinds),
+      datasets,
+      time,
+      money,
+      obligations,
+      norms,
+      bindings,
+      policies,
+      jurisdiction,
+      position,
+      fence,
+      captures,
+      sheets,
+      clock,
+    }),
+  );
+  made(registerDatasetsHypothesisTest(datasets, () => false));
   made(registerHypothesisTest(analysis, () => false));
-  return { datasets: analysis, analysis };
+  return { datasets, analysis };
 }
 
 /** The two declarations, for the lists a world keeps: what it binds, and what a package above depends on. */

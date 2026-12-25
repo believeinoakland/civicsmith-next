@@ -1,10 +1,12 @@
-// The words of `substrate/analysis`'s codes.
+// The words of `substrate/analysis`'s codes, and of what `substrate/datasets` answers, whose tables and samples are read
+// on the same screens.
 
 import type * as Analysis from "@civicsmith/substrate-analysis";
 import type * as Datasets from "@civicsmith/substrate-datasets";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
-/** The codes a person meets in this package's answers, and may choose among in what they ask. */
+/** The codes a person meets in the two packages' answers, and may choose among in what they ask; and what a refusal of
+ *  analysis calls wrong. */
 type Met = Codes<
   | At<Datasets.SourceExtent, "whole">
   | Datasets.ColumnRole
@@ -24,6 +26,7 @@ type Met = Codes<
   | Analysis.RecomputeOutcome
   | Analysis.NotRecomputedWhy
   | At<Analysis.SecondCheck, "outcome">
+  | Analysis.RefusedPart
 >;
 
 export const analysis = vocabulary<Met>()({
@@ -53,6 +56,7 @@ export const analysis = vocabulary<Met>()({
   type_mismatch: "because it holds something of another kind than its column",
   locale_ambiguous: "because it can't be told whether a point or a comma marks the decimals",
   unreadable: "because it can't be read",
+  not_looked_for: "because Civicsmith does not look for it yet",
   none_settles: "because none of the tables covers that day",
   several_settle: "because several tables cover that day",
   vintage_open: "because it isn't said for how long the table holds",
@@ -90,6 +94,7 @@ export const analysis = vocabulary<Met>()({
   testimony: "because it rests on a person's word",
   engine_unmeasured: "because nobody has measured how well the program that read it does",
   formula_unread: "because a formula could not be read",
+  no_capture: "because no captured document and no visit stands behind it",
   unchecked: "Not checked yet",
   agrees: "Agrees",
   stale: "Out of date",
@@ -97,13 +102,43 @@ export const analysis = vocabulary<Met>()({
   no: "No",
   could_not_tell: "Could not tell",
   simple_random_draw: "It is worked out as for a sample in which everything had the same chance to be drawn.",
-  partial: "Agrees in part",
+  partial: "Checked in part",
   not_recomputed_here: "Not worked out again here",
   no_worker: "because your team's Civicsmith has no program that works out workbooks",
   worker_refused: "because the program that works out workbooks could not take it",
   over_bound: "because it is too large",
+  file_unread: "because its file can't be read just now",
   disagrees: "Disagrees",
   could_not_check: "Could not check",
+  question: "The question",
+  counts: "What it counts",
+  population: "Out of how many",
+  definition: "How it is counted",
+  method_note: "How this was done",
+  reason: "Your reason",
+  note: "Your note",
+  purpose: "What it is for",
+  sources: "Where its figures come from",
+  steps: "The steps taken",
+  limitations: "What it can't show",
+  measures_on: "The day it measures",
+  calculation_kinds: "The kinds of calculation",
+  lint_kinds: "The remarks a check can make",
+  check_outcomes: "What a check can come to",
+  inputs: "What it is worked out from",
+  result_key: "The inputs and steps as a whole",
+  results: "The figures",
+  recipe_required: "This kind of calculation needs its steps written out.",
+  budget_inputs: "It takes two tables of figures: the adopted budget and what was spent.",
+  budget_phase: "The adopted figures have to be adopted ones, and the spending actual.",
+  budget_basis: "The figures of one table are kept on more than one accounting basis.",
+  budget_period: "A figure has no period, or one outside the period asked about.",
+  unit_cost_ratio: "A cost for each has to end in a division.",
+  draw_required: "An estimate has to be made from a sample with a question.",
+  norm_unknown: "There is no such rule that you can see.",
+  not_in_force: "The rule was not in force then.",
+  no_target: "The rule states no figure to reach.",
+  too_large: "It is too large for a spreadsheet.",
 });
 
 export const analysisLintKind = vocabulary<Codes<Analysis.LintKind>>()({
