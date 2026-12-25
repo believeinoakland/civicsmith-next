@@ -429,7 +429,7 @@ export type LinkSkipped =
   /** The record holds a capture of that address that the whole team may see. */
   | "already_held"
   /** The team holds the same data in a later or more final state, by the words of the link, in a document that the whole
-   *  team may see. A run that finds the link again asks anew, and fetches it once no such document is held. A member
+   *  team may see. Of a link that the run found matching more than once, any of the first 10 wordings may say so. A run that finds the link again asks anew, and fetches it once no such document is held. A member
    *  brings one in all the same by `captureAddress` of `intake/gathering`, with a reason. */
   // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
   | "later_held"

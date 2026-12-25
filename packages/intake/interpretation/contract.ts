@@ -1301,12 +1301,15 @@ export type StatesOfData = {
  *  one.
  *
  *  `titled` is the words of a title or a link, as their source has them. They stand for the held data that they name
- *  whole, each letter for letter but for case and space, as whole words: what it measures; every one of whom or where it
- *  is of, by a name that the registry has for that one alone; and the period, as the document that holds the data words
- *  it. They name it not where they also hold another number, a month, "quarter", "half", a share or a "not". How settled
- *  the new data is they say by one of a short list of words, as "unofficial" or "certified"; with none of these, or two
- *  that differ, it is `undetermined`. The rest of them isn't looked at, no AI is asked, and those of more than 88 words
- *  name nothing: so mostly nothing is returned, which says nothing. */
+ *  whole, each letter for letter but for case and space, as whole words, none of them told by a word of another: what it
+ *  measures; every one of whom or where it is of, by a name that the registry has for that one alone; and the period, as
+ *  the document that holds the data words it. How settled the new data is they say by one of a short list of words, as
+ *  "unofficial" or "certified"; with none of these, or two that differ, it is `undetermined`. One that may tell a kind of
+ *  what is counted, as in "provisional ballots", says it only before a word for the figures, as "results", before a mark
+ *  or at the end. They name nothing where they say anything more, as "by mail", "percentage of", "never", "fiscal year"
+ *  or another body's name; only "the", "of", "in", a "for" or "on" before the period, and a few words for a document, as
+ *  "report", may stand beside. More than 88 words name nothing either. No AI is asked. So mostly nothing is returned,
+ *  which says nothing. */
 // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 // canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads

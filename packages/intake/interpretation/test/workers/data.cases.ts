@@ -256,8 +256,28 @@ export const Cases = casesObject({
       [`Unofficial votes cast in the ${CITY}, November 3, 2026-27`, []],
       [`Unofficial ${rest}, District 4`, []],
       [`Unofficial ${rest} (%)`, []],
+      // Anything more that they say: a part of it, a share, the contrary, another period, another body or party.
+      [`Unofficial votes cast by mail in the ${CITY}, November 3, 2026`, []],
+      [`Unofficial percentage of ${rest}`, []],
+      [`Results of ${rest}, are never preliminary`, []],
+      [`Unofficial ${rest}, fiscal year`, []],
+      [`Unofficial votes cast in the ${CITY} Library, November 3, 2026`, []],
+      [`Unofficial votes cast, Jane Doe, ${CITY}, November 3, 2026`, []],
+      // A kind of what is counted is no standing, and a word that stands before the figures is.
+      [`Provisional ${rest}`, []],
+      [`Provisional results: ${rest}`, found("later", "undetermined")],
     ] as const)
       assert.deepEqual(brief(await states(w, "ann", { titled })), expected, titled);
+    // Nor is a word within the measure a standing, or one within a body's name the measure.
+    const words = "Final count of provisional ballots, November 3, 2026";
+    const document = await read(w, words);
+    const measures = { what: "provisional ballots", of: [{ name: CITY }], place: line(1), quote: words };
+    await state(w, document, { ...told(words, "final"), measures });
+    const ballots = await states(w, "ann", { titled: `Provisional ballots, ${CITY}, November 3, 2026` });
+    assert.deepEqual(brief(ballots), [[document, "undetermined", "undetermined"]]);
+    await w.entity("body", "Votes Cast Institute");
+    const within = `Unofficial Votes Cast Institute, ${CITY}, November 3, 2026`;
+    assert.deepEqual(await states(w, "ann", { titled: within }), []);
   },
   // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
   "of two settled states, and of two unsettled ones, the later is told by the documents' dates alone": async (

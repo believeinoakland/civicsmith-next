@@ -63,7 +63,7 @@ export const RUN_PAGE = table(
 );
 
 /** Each link of a run that matched, by its `state`: `todo`, `asking`, `waiting` for its capture, `fetched` or `skipped`.
- *  `words` are the link's own, until it is fetched or skipped; `later` is what the `document` that it was skipped for says
+ *  `words` are the link's own, each with the listing page that has them, as JSON, until it is fetched or skipped; `later` is what the `document` that it was skipped for says
  *  of how settled its data is, as JSON (`SettledSo`). */
 // canon:1g9bz7 — What a sweep's run does
 export const RUN_LINK = table(

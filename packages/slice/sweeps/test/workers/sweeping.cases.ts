@@ -180,6 +180,13 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     serve(w, "count.txt", "tally.txt");
+    // An icon may come before the words that say what a link leads to.
+    const links = [
+      [at("count.txt"), "PDF"],
+      [at("count.txt"), "count.txt"],
+      [at("tally.txt"), "tally.txt"],
+    ] as const;
+    w.pages.set(LIST, { type: "text/html", body: linksPage(...links) });
     const [open, limited] = [await w.read("Certified results."), await w.read("Certified tally.")];
     await w.limit("ann", limited, [TIPS]);
     const later: Readonly<Record<string, string>> = { "count.txt": open, "tally.txt": limited };

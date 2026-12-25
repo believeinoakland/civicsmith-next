@@ -329,7 +329,11 @@ function baseOf(state: SweepsState, ctx: CallContext, page: Row): string {
   return last.through.route === "archive" ? last.through.original : last.servedFrom;
 }
 
-type Candidate = { readonly address: string; readonly key: string; readonly words: string | null };
+type Candidate = { readonly address: string; readonly key: string; readonly words: Set<string> };
+/** The words of a link, wherever a run found it matching: each with the listing page that has them. */
+type Worded = readonly (readonly [page: string, words: string])[];
+/** The most of those kept of one link, since a page may repeat an address without end, each time in other words. */
+const WORDINGS_MAX = 10;
 
 /** What a sweep's matching admits: in scope, under one of its paths, and with one of its terms in the link's text or
  *  its address. */
@@ -401,7 +405,13 @@ async function readPage(state: SweepsState, ctx: CallContext, act: StandingAct, 
     end += 1;
     if (isShort || isCut(url)) cut += 1;
     const key = addressKey(url);
-    if (!found.has(key) && matches(url, words)) found.set(key, { address: url, key, words });
+    const one = found.get(key);
+    // One that a page has twice, as an icon and as a title, is one link, and either may say what it leads to.
+    const isKnown = one !== undefined && (words === null || one.words.has(words) || one.words.size >= WORDINGS_MAX);
+    if (isKnown || !matches(url, words)) continue;
+    const all = one ?? { address: url, key, words: new Set<string>() };
+    found.set(key, all);
+    if (words !== null) all.words.add(words);
   }
   const all = listing.entries.length;
   const isDone = end === all;
@@ -415,11 +425,13 @@ async function readPage(state: SweepsState, ctx: CallContext, act: StandingAct, 
     let place = from;
     for (const { address, key, words } of found.values()) {
       runIn(tx, sql`INSERT OR IGNORE INTO ${SWEPT} (sweep, address_key) VALUES (${sweep}, ${key})`);
-      // One that another page of the run listed already is the same link.
+      const here: Worded = [...words].map((one) => [String(page.address), one]);
+      // One that another page of the run listed already is the same link, and has the words of both.
       const added = runIn(
         tx,
-        sql`INSERT OR IGNORE INTO ${RUN_LINK} (sweep, n, place, address, address_key, page, words, state) VALUES (${sweep}, ${n}, ${place + 1}, ${address}, ${key}, ${String(page.address)}, ${words}, 'todo') RETURNING place`,
+        sql`INSERT OR IGNORE INTO ${RUN_LINK} (sweep, n, place, address, address_key, page, words, state) VALUES (${sweep}, ${n}, ${place + 1}, ${address}, ${key}, ${String(page.address)}, ${JSON.stringify(here)}, 'todo') RETURNING place`,
       );
+      if (added.length === 0) addWords(tx, { sweep, n, key }, here);
       place += added.length;
     }
     runIn(
@@ -433,6 +445,28 @@ async function readPage(state: SweepsState, ctx: CallContext, act: StandingAct, 
   });
   return isDone ? "done" : "more";
 }
+
+/** Adds words to a link that waits to be come to. */
+function addWords(
+  tx: Transaction,
+  { sweep, n, key }: { readonly sweep: string; readonly n: number; readonly key: string },
+  more: Worded,
+): void {
+  const [link] = runIn(
+    tx,
+    sql`SELECT place, words FROM ${RUN_LINK} WHERE sweep = ${sweep} AND n = ${n} AND address_key = ${key} AND state = 'todo'`,
+  );
+  if (link === undefined) return;
+  const had = wordsOf(link);
+  const isNew = ([page, words]: Worded[number]) => !had.some((one) => one[0] === page && one[1] === words);
+  const all = [...had, ...more.filter(isNew)].slice(0, WORDINGS_MAX);
+  if (all.length > had.length)
+    runIn(
+      tx,
+      sql`UPDATE ${RUN_LINK} SET words = ${JSON.stringify(all)} WHERE sweep = ${sweep} AND n = ${n} AND place = ${Number(link.place)}`,
+    );
+}
+const wordsOf = (link: Row): Worded => jsonOrNull<Worded>(link.words) ?? [];
 
 // ---- the links ----
 
@@ -455,13 +489,13 @@ const isOpenToAll = (state: SweepsState, documents: readonly InformationId[]): b
 async function skippedAs(state: SweepsState, act: StandingAct, run: Row, link: Row): Promise<Skipped | null> {
   const why = skippedAtOnce(state, act, run, link);
   if (why !== null) return { why, held: null };
-  const words = textOrNull(link.words);
   // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
-  const held =
-    words === null
-      ? null
-      : await heldLater(state.given.gathering, act.behind.member, words, (document) => isOpenToAll(state, [document]));
-  return held === null ? null : { why: "later_held", held };
+  for (const words of new Set(wordsOf(link).map(([, one]) => one))) {
+    const mayGoBy = (document: InformationId) => isOpenToAll(state, [document]);
+    const held = await heldLater(state.given.gathering, act.behind.member, words, mayGoBy);
+    if (held !== null) return { why: "later_held", held };
+  }
+  return null;
 }
 
 /** The same, of all that is told without asking what documents hold. */

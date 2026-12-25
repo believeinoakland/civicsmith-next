@@ -38,14 +38,21 @@ export function entitiesIn(entities: Entities, ctx: CallContext, title: string):
   return new Map(named.map(({ id, spans }) => [id, spans.filter((span) => isOwn(id, span))]));
 }
 
-/** What tells another period, another number, a share, or the contrary of what is said. */
-const TELLS_MORE = new RegExp(
-  `[\\p{N}%‰]|(?<!${JOINS})(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|quarter|half|percent|per cent|not|no longer)(?!${JOINS})`,
-  "u",
-);
-/** Whether a title, without what stands at some spans of it, tells more than those do. */
-export function tellsMore(title: string, spans: readonly Span[]): boolean {
+/** Whether two spans have a character in common. */
+export const meets = (a: Span, b: Span): boolean => a[0] < b[1] && b[0] < a[1];
+
+/** What a title may say beside the data it names without telling of any other: small words, and words for a document.
+ *  Each other word may tell a part, a share, another period, another body, or the contrary, so none of them is passed by. */
+const BESIDE = "the|of|in|(?:election )?results?|report|statement|summary|figures|document|pdf|download";
+const LEFT = new RegExp(`(?<!${JOINS})(?:${BESIDE})(?!${JOINS})|[\\s.,:;|/()[\\]\\p{Pd}]+`, "gu");
+/** Whether a title says nothing but what stands at some spans of it, and words that tell of no data. */
+export function isWhole(title: string, spans: readonly Span[]): boolean {
   const left = title.split("");
   for (const [from, to] of spans) left.fill(" ", from, to);
-  return TELLS_MORE.test(left.join(""));
+  return left.join("").replace(LEFT, "") === "";
 }
+/** Where a period stands, with the "for" or "on" that leads to it: before anything else those tell for whom. */
+export const led = (title: string, [from, to]: Span): Span => {
+  const lead = /(?<![^\s.,:;(])(?:for|on) $/u.exec(title.slice(0, from));
+  return [from - (lead?.[0].length ?? 0), to];
+};

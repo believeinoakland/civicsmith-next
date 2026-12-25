@@ -441,7 +441,8 @@ export const registerHeldLater: (gathering: Gathering, reader: HeldLaterReader) 
  *  since no cut of an address reaches it. It is kept with the request or the upload, with who gave it and when, whoever
  *  takes the request over or tries it again; goes as that does, and where the request's address is cut back
  *  (`cutGathered`); and is handed on once, in the transaction that files the document or finds it held
- *  (`registerReasonKept`). From then on whoever reads the document reads it, which the member is told before they write
+ *  (`registerReasonKept`). An upload spent for a redacted copy (`spendUpload`) files none, and its reason ends with it:
+ *  a copy cut from a document held is no lesser one, so whoever asks for such a copy asks for no reason. From then on whoever reads the document reads it, which the member is told before they write
  *  it. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
@@ -1088,7 +1089,7 @@ export const uploadReady: (
 ) => Promise<Outcome<FileKept, UploadUnknown | UploadIncomplete | DigestMismatch | OverLimit | FilesUnavailable>> =
   uploadReadyImpl;
 /** Takes the handle, the open transaction that names the upload's file, which it joins, the context of that member's
- *  call and the upload, and ends it, letting the file go here; or refuses one that is open no more. A throw or a
+ *  call and the upload, and ends it with any reason given for it (`ReasonGiven`), letting the file go here; or refuses one that is open no more. A throw or a
  *  refusal by the caller leaves the upload as it was. */
 export const spendUpload: (
   gathering: Gathering,
