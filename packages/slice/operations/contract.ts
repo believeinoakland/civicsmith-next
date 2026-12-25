@@ -8,8 +8,11 @@
 // Finding a change is mechanical, and what it means is never said here. Bytes come through `intake/gathering`, and
 // nothing in them is read before file safety releases them, so a look that brought new bytes is settled in two steps.
 // It lives in the corpus. An act made for a project is seen only by those who see that project, and every read below
-// answers a call that may not see an act as though it had never been made. What a look finds of the source itself,
-// such as another version or a removal, is evidence and the team's (`Look`); whose look found it is not told.
+// answers a call that may not see an act as though it had never been made. One thing alone is told of a watch that stands
+// for their own project and that they may not see: that the address of a document they do see is watched. It is told to
+// a member who asks for that (`WatchUnseen`, `InvestigationSource`), and `proposedWatches` doesn't propose the document.
+// What a look finds of the source itself, such as another version or a removal, is evidence and the team's (`Look`);
+// whose look found it is not told.
 
 import type { ChangeKind, Significance } from "@civicsmith/found-recognisers";
 import type {
@@ -116,6 +119,8 @@ import {
   OPERATIONS_PACKAGE as OPERATIONS_PACKAGEImpl,
   plantRequest as plantRequestImpl,
   proposedWatches as proposedWatchesImpl,
+  readNamedRequest as readNamedRequestImpl,
+  readWatch as readWatchImpl,
   resumeRequest as resumeRequestImpl,
   setFrequency as setFrequencyImpl,
   setWatchEnd as setWatchEndImpl,
@@ -427,24 +432,27 @@ export const REMOVAL_WINDOW_HOURS: 24 = REMOVAL_WINDOW_HOURSImpl;
  *  answers "not found", that is a removal, first unconfirmed and then flagged, though a mirror still serves the
  *  document. An address the version did not come from flags nothing.
  *
- *  **What is flagged**: a change judged `changed` or `undetermined`, and a confirmed removal, which may be
- *  concealment. The version judged against is never moved by a look (`takeVersion`), so a changed source goes on
- *  reading as changed, and raises nothing more until it serves something new, or goes back to that version and changes
- *  again, or serves a changed version after its removal was flagged. What cannot be told of a version is flagged once:
- *  another of which it can't be told either flags nothing more, while a change was flagged and the source has since
- *  neither been found to serve the version judged against nor had its removal flagged. One flagged so and then judged
- *  `changed` is flagged as that. An archive's copy no newer than the version judged against
- *  is no change of the source: it is kept, and flags and tells nothing.
+ *  **What is flagged**: a change judged `changed` or `undetermined`, and a confirmed removal, which may be concealment.
+ *  The version judged against is never moved by a look (`takeVersion`), so a changed source goes on reading as changed,
+ *  and raises nothing more until it serves something new, or goes back to that version and changes again, or serves a
+ *  changed version after its removal was flagged. What cannot be told of a version is flagged once: another of which it
+ *  can't be told either flags nothing more, while a change was flagged and the source has since neither been found to
+ *  serve the version judged against nor had its removal flagged. One flagged so and then judged `changed` is flagged as
+ *  that. An archive's copy no newer than the version judged against is no change of the source: it is kept, and flags
+ *  and tells nothing. One that the archive took since the source last served another version, and that holds the
+ *  version judged against, shows that the source went back to it (`CopyServed` of `intake/capture`), as the source's
+ *  own answer would.
  *
  *  **What is written on the document** (`intake/capture`'s `recordSourceStatus`), on the version judged against and on
  *  the one served just before, in the transaction that settles the look: `modified` for a flagged change, one nobody
  *  could judge included, there being no other word for it; `removed` for a confirmed removal; `unwatchable` where only
  *  an application's shell is served or held; and `unchanged` where a look finds again what one of those three had been
- *  written for, or another copy that says the same. What cites either is flagged at the first two. These are facts of
- *  the source, and everyone who sees the document is told them, with their instant and never by whose look. An
- *  ordinary confirmation is written as `unchanged` only by an act made for no project: a project's own is kept with
- *  its looks, since a fresh date beside a document would tell others that someone watches it. No other finding writes
- *  anything there. */
+ *  written for, or another copy that says the same; an archive's copy writes it only on the version judged against,
+ *  taken since the other was written and since the source last answered otherwise. What cites either is flagged at the
+ *  first two. These are facts of the source, and everyone who sees the document is told them, with their instant and
+ *  never by whose look. An ordinary confirmation is written as `unchanged` only by an act made for no project: a
+ *  project's own is kept with its looks, since a fresh date beside a document would tell others that someone watches
+ *  it. No other finding writes anything there. */
 // canon:5hsemp — Each monitored document is checked at its own cadence, and what was seen is recorded as a look
 // canon:sygewt — Every look is recorded, including one that found nothing
 // canon:agpbh2 — How change is detected, by kind of source
@@ -633,18 +641,29 @@ export type DayRefused = "day_refused";
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type DocumentLimited = "document_limited";
 
+/** What is said of a watch that stands and that the caller may not see, since its looks are judged against a document
+ *  withheld from them: that the address they named is watched. It has no id here, since `readWatch` answers them
+ *  `act_unknown` for it; `against` names no document; and neither who is behind it nor anything done to it is told. */
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export type WatchUnseen = { readonly watch: null; readonly address: string; readonly against: null };
+
 /** Takes a document, the project it is watched for (`null` for the team at large), how a page is captured, whether a
  *  public archive is asked to save what is new, and a last day (or `null`), and watches the document's address: its
  *  looks are judged against that document. It answers the watch, and whether it `stood` already. Nothing is fetched by
  *  this act; it is due at once, unless what is held is an application's shell (`Schedule`).
  *
- *  An address has one watch in each project, and one of no project. Where that watch stood, it is answered as it is and
- *  nothing else asked for here was taken: `changeWatch`, `setWatchEnd` and `takeVersion` change it; but one that stood
- *  for an investigation's sake stands from now on because a member asked. Where it was stopped or has ended, it stands
- *  again as now asked, judged against the document now given and the caller behind it; a frequency its owner set stays,
- *  and so does its history. It does so though it was judged, while it was stopped, against a document the caller may not
- *  see: which that was is not said. That another project watches the address is not said, and nothing one project does with its
- *  watch reaches another's.
+ *  An address has one watch in each project, and one of no project. Where that watch stood, it is answered as it is
+ *  and nothing else asked for here was taken: `changeWatch`, `setWatchEnd` and `takeVersion` change it; but one that
+ *  stood for an investigation's sake stands from now on because a member asked. Where it was stopped or has ended, it
+ *  stands again as now asked, judged against the document now given and the caller behind it; a frequency its owner
+ *  set stays, and so does its history. It does so though it was judged, while it was stopped, against a document the
+ *  caller may not see: which that was is not said. That another project watches the address is not said, and nothing
+ *  one project does with its watch reaches another's.
+ *
+ *  The project's watch that stood may be judged against another document at the address, one the caller may not see.
+ *  Then it is answered as `WatchUnseen`: it stands from now on because a member asked, as any would, still judged
+ *  against that document and with the same member behind it, and the caller can neither read it, change it nor stop it.
  *
  *  Admitted to a session of a member who holds contribute and, where a project is named, has joined it: never to a
  *  machine, which may propose one (`proposeStanding` of `slice/sweeps`). */
@@ -662,7 +681,7 @@ export const watchDocument: Op<
     readonly archiveSave: ArchiveSaveChoice;
     readonly until: string | null;
   },
-  { readonly watch: Watch; readonly stood: boolean },
+  { readonly watch: Watch | WatchUnseen; readonly stood: boolean },
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing
@@ -748,6 +767,12 @@ export const watches: Op<
   "look"
 > = watchesImpl;
 
+/** Takes a watch's id, and answers the watch as `watches` would, or `act_unknown`, alike for one not held and one the
+ *  call may not see. Admitted to a member's session and to the assistant. */
+// canon:8z4wzz — See every watched address, including unscheduled ones
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export const readWatch: Op<{ readonly watch: string }, Watch, ArgumentsMalformed | ActUnknown, "look"> = readWatchImpl;
+
 // ---- named requests ----
 
 /** What a member states of a named request. It names one document: `title`, one line, and `description`, `null` for
@@ -823,6 +848,23 @@ export const changeRequest: Op<
   "authored"
 > = changeRequestImpl;
 
+/** Takes a stopped request, and sets it going again as it says, the caller behind it. A stopped watch stands again by
+ *  `watchDocument`, and a sweep by `ratifySweep` of `slice/sweeps`. Admitted as `plantRequest`. */
+// canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
+export const resumeRequest: Op<
+  { readonly request: string },
+  NamedRequest,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | ActUnknown
+  | AddressClosed
+  | DocumentLimited
+  | NotJoined
+  | ActStanding,
+  "authored"
+> = resumeRequestImpl;
+
 /** Takes which requests to read (all; those that run; whose turn has come, though they do not run; that do not run; or
  *  whose document the record does not have), a project (`null` for any), a position and a limit, and answers them,
  *  those due first, then by when they are next due, and last those with no turn to come. Admitted to a member's session
@@ -841,24 +883,12 @@ export const namedRequests: Op<
   "look"
 > = namedRequestsImpl;
 
-// ---- starting again ----
-
-/** Takes a stopped request, and sets it going again as it says, the caller behind it. A stopped watch stands again by
- *  `watchDocument`, and a sweep by `ratifySweep` of `slice/sweeps`. Admitted as `plantRequest`. */
-// canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
-export const resumeRequest: Op<
-  { readonly request: string },
-  NamedRequest,
-  | ArgumentsMalformed
-  | NotASession
-  | CapabilityMissing
-  | ActUnknown
-  | AddressClosed
-  | DocumentLimited
-  | NotJoined
-  | ActStanding,
-  "authored"
-> = resumeRequestImpl;
+/** Takes a named request's id, and answers the request as `namedRequests` would, or `act_unknown`, alike for one not
+ *  held and one the call may not see. Admitted to a member's session and to the assistant. */
+// canon:tk9pk1 — Watched addresses
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export const readNamedRequest: Op<{ readonly request: string }, NamedRequest, ArgumentsMalformed | ActUnknown, "look"> =
+  readNamedRequestImpl;
 
 // ---- sources a finding or an objective rests on ----
 
@@ -888,8 +918,8 @@ export const registerRestingSources: (
   reader: RestingReader,
 ) => Outcome<true, SlotFilled> = registerRestingSourcesImpl;
 
-/** A document that something of a project's rests on and that nothing the project sees watches: the document, its
- *  address, the project, and what rests on it. */
+/** A document that something of a project's rests on and that no watch of the project's own or of the team's watches,
+ *  nor anything else for everyone: the document, its address, the project, and what rests on it. */
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
 // canon:prrfbf — Watch the sources a finding rests on
 export type ProposedWatch = {
@@ -902,7 +932,9 @@ export type ProposedWatch = {
 /** Takes a project (`null` for any), a position and a limit, and answers what is proposed for watching to its owners,
  *  worked out now; and the kinds of thing whose sources could not be read, so that none is never taken for all watched.
  *  A watch made for no project counts as watching, and so does what `registerAlsoWatched` says; that another project
- *  watches the address does not count, and is not said. A document that `watchDocument` would refuse the project is
+ *  watches the address does not count, and is not said. The project's own watch counts for every caller, one who may
+ *  not see it too, since its source is watched: that it is not proposed tells them so much, as asking for the watch
+ *  would (`WatchUnseen`). A document that `watchDocument` would refuse the project is
  *  never proposed. An owner takes one up by `watchDocument`, naming the project. Admitted to a member's session and to
  *  the assistant. */
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
@@ -936,13 +968,17 @@ export type AlsoWatchedReader = (document: Id<string>) => boolean;
 export const registerAlsoWatched: (operating: Operating, reader: AlsoWatchedReader) => Outcome<true, SlotFilled> =
   registerAlsoWatchedImpl;
 
-/** The project's members stopped its watch of the document, which stays stopped until one of them asks again. */
+/** The project's members stopped its watch of the document, or its last day, which one of them gave, has passed; it
+ *  stays so until one of them asks again. It is said only to a caller who may see that watch. */
 export type StoppedByMember = "stopped_by_member";
 
-/** What became of one source of a watched investigation: the watch that stands for it, or why none does. */
+/** What became of one source of a watched investigation: the watch that stands for it, `null` for one that the caller
+ *  may not see (`WatchUnseen`); or why none does, but `document_unknown` never says whether one stands. It is so for
+ *  that caller alone: whoever keeps it for others asks anew, by each reader's own call, whether they may see the
+ *  document and the watch (`readWatch`), and tells a reader neither the id of one they may not see nor why. */
 // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
 export type InvestigationSource = { readonly document: Id<string> } & (
-  | { readonly watch: WatchId }
+  | { readonly watch: WatchId | null }
   | { readonly why: DocumentUnknown | NoPublicAddress | AddressClosed | DocumentLimited | StoppedByMember }
 );
 
@@ -959,6 +995,19 @@ export type InvestigationSource = { readonly document: Id<string> } & (
  *  The member must take part in the project. Contribute is asked only where a watch would have to be stood up, and then
  *  a refusal writes nothing; a call that stops watches and stands none up, as with no document, is never refused for
  *  want of it.
+ *
+ *  A document named that the caller may not see keeps the watch that stands for it, and gets none where none does; it is
+ *  answered `document_unknown` either way, as one not held is, and nothing is refused on its account. One limited to
+ *  other projects than this has no watch to keep, whoever calls (`DocumentLimited`). One named no longer has its watch
+ *  stopped, seen or not.
+ *
+ *  What is answered for a document they may not see says nothing of the watch it keeps, which goes on as any does:
+ *  `watches`, its looks and its items show it to whoever may see the document it is judged against, and `newsAfter` tells
+ *  what it finds. A project has one watch of an address, so where that watch is judged against another document there,
+ *  which the caller does see, they see it go on, and can tell from it that something they may not see is still named at
+ *  that address. Where it is judged against one the caller may not see, a document of that address which they do see is
+ *  answered with `watch: null`, and the watch goes on as it is. Where that watch was stopped or has ended, this is
+ *  not said, and it stands again, judged against the document they see, as by `watchDocument`.
  *
  *  With `null`, it keeps what the member's browser presents (`intake/fetch`'s `keepBrowser`), without which their watches
  *  don't run (`browser_unread`). That cannot be done inside a transaction, so whoever gives one does it before.
@@ -1012,8 +1061,10 @@ export const judgeStanding: (
 /** Takes the handle, the open transaction of the package that keeps the proposal, which it joins, the member's own
  *  call's context, what is asked for and how it was taken up, and does what `watchDocument` or `plantRequest` would,
  *  as the caller's own act, judged as theirs and refused as they are; answering the act. The uptake is kept in the
- *  act's history, where a watch stood already too. The caller calls `intake/fetch`'s `keepBrowser` before it opens the
- *  transaction, and `slice/standing-acts`' `armActs` once it has committed. */
+ *  act's history, where a watch stood already too. That watch may be one the member may not see, whose id is for the
+ *  calling package to keep and never to tell them: `watchDocument` answers `WatchUnseen` there. The caller calls
+ *  `intake/fetch`'s `keepBrowser` before it opens the transaction, and `slice/standing-acts`' `armActs` once it has
+ *  committed. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
 export const standAsked: (
@@ -1105,10 +1156,10 @@ export const registerMeetingClock: (operating: Operating, clock: MeetingClock) =
  *  instant to another with no change found, which a link's verdict then says to every reader of the page. So it reads
  *  only the watches made for no project, and never a project's, whose watching would show by the verdict. It answers
  *  `true` where one of them was looked at at or before the first instant and at or after the second, and each of its
- *  looks from the one to the other reached the source and found it unchanged; `false` where one of those looks found a
- *  change or a removal; and `null` for anything else. There is one such slot: the composition root joins this with the
- *  reader of `slice/following`, `false` where either says so, else `true` where either does, and registers the two as
- *  one. */
+ *  looks from the one to the other reached the source itself, never an archive's copy, and found it unchanged; `false`
+ *  where one of those looks found a change or a removal; and `null` for anything else. There is one such slot: the
+ *  composition root joins this with the reader of `slice/following`, `false` where either says so, else `true` where
+ *  either does, and registers the two as one. */
 // canon:c3bj1m — Contemporaneity is established by four routes, strongest first
 // canon:m3nb22 — A count is a disclosure
 export const watchedReader: (operating: Operating) => WatchedReader = watchedReaderImpl;

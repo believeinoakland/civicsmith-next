@@ -14,7 +14,7 @@ import {
   watchedReader,
   watchReader,
 } from "../../contract.ts";
-import { list, looks, plant, watchOf } from "./acts.ts";
+import { askWatch, list, looks, plant, watchOf } from "./acts.ts";
 import { DAY, DUES, from, HOUR, HUSH, id, MINUTE, page, request, SITE, TIPS, WEEK, world } from "./support.ts";
 
 const MINUTES = `${SITE}/council/minutes.txt`;
@@ -94,7 +94,7 @@ export const Cases = casesObject({
     const team = await watchOf(w, "ann", open);
     const limited = await w.read("The minutes as they came in confidence.\n", from(MINUTES));
     await w.limit("ann", limited, [DUES]);
-    const own = await w.done("ann", watchDocument, { document: limited, project: DUES, ...asked });
+    const own = await askWatch(w, "ann", { document: limited, project: DUES, ...asked });
     await w.expunge(limited);
     assert.equal(addressClosed(w.acts, MINUTES), false);
     const standing = watchReader(w.operating).standing;

@@ -83,6 +83,9 @@
       "path": "packages/kernel/record-declared/test"
     },
     {
+      "path": "packages/kernel/record-forms"
+    },
+    {
       "path": "packages/kernel/record/test"
     },
     {
@@ -135,6 +138,9 @@
     },
     {
       "path": "packages/substrate/money/test"
+    },
+    {
+      "path": "packages/substrate/money-sums"
     },
     {
       "path": "packages/substrate/organisations/test"

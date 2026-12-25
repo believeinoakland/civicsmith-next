@@ -483,8 +483,10 @@ export type RefusedPart =
   | "portion_passage";
 
 /** A citation, reason, statement or search place is blank or past its limit, or a citation, or a release's reason, is
- *  not on one line. An act here or of `substrate/norm-binding` tells which (`facts`: `field`), and of one past its
- *  limit its size and the limit (`size`, `bound`). */
+ *  not on one line, or, since nothing can cut it later, a reason kept here begins with a web address, or a place
+ *  searched or a request for records does and names more than the site. An act here or of `substrate/norm-binding` tells
+ *  which (`facts`: `field`), and of one past its limit its size and the limit (`size`, `bound`). */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 
 /** A date is not a real calendar date, or a period's bound is not a date at its precision. */
@@ -1146,8 +1148,10 @@ export const writeOverride: (
 /** Takes a layer's hold, the call's context, a restricted norm of one of the layer's kinds and a reason, one
  *  sentence, and releases it to the team through `kernel/record`'s `releaseRestriction`, as the act of an owner of one
  *  of its projects, never undone: what it was drawn from can't be limited afterward while others see the norm
- *  (`normsResting`). Refuses with the record's code when the record refuses. */
+ *  (`normsResting`). The reason can't be cut later, so one that begins with a web address is refused
+ *  (`text_malformed`). Refuses with the record's code when the record refuses. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const releaseNorm: (
   hold: LayerHold,
   ctx: CallContext,

@@ -64,6 +64,7 @@ import {
   makeAct as makeActImpl,
   noteOn as noteOnImpl,
   reviseAct as reviseActImpl,
+  reviseActUnseen as reviseActUnseenImpl,
   setGoing as setGoingImpl,
 } from "./src/acting.ts";
 import {
@@ -496,7 +497,7 @@ export type ActKind = "watch" | "request" | "sweep";
  *  | `stopped`; `standing`, its last day passed | `setGoing`, by `slice/operations` | `standing` | `set_going`; its turns counted anew, the first due at once |
  *  | `unratified`, `out_of_force` | `setGoing`, by `slice/sweeps`, for an owner | `in_force` | `ratified`; the same |
  *  | `standing`, `in_force` | `stopAct`; `haltAct`, by either | `stopped`, `out_of_force` | `stopped`; no turn to come |
- *  | any | `reviseAct`, by either | the same | `changed`, and of a sweep in force `ratified` |
+ *  | any | `reviseAct`, `reviseActUnseen`, by either | the same | `changed`, and of a sweep in force `ratified` |
  *  | `standing`, `in_force`, `unratified`, the member behind it gone; the first two, their browser never read | `takeOverAct` | the same | `taken_over` |
  *
  *  Nothing else is a state, and an act is stopped, never removed. That an act waits for its turn, is paused with all
@@ -664,8 +665,8 @@ export type ActUptake = { readonly from: TakenUp; readonly machine: readonly ("t
  *  Refused, with nothing written, as a member would be: no session of a member who is there; no contribute; fields
  *  that `faults` finds wrong; an address among `addresses` that is closed; a project not seen, or not joined. So no
  *  act runs that no member asked for. That the caller's browser was kept (`intake/fetch`'s `keepBrowser`) is the
- *  package's to see to before it opens the transaction, here and in the two below; without it the act waits
- *  (`browser_unread`). */
+ *  package's to see to before it opens the transaction, here, in `reviseAct` and in `setGoing`; without it the act
+ *  waits (`browser_unread`). */
 // canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:9vkpjy — Every act on a project checks the actor's own position
@@ -707,6 +708,25 @@ export const reviseAct: (
   StandingAct,
   NotASession | CapabilityMissing | FieldsRefused | AddressClosed | ActUnknown | NotJoined | NotAnOwner | ActMovedOn
 > = reviseActImpl;
+
+/** Takes a kind's hold, the open transaction, which it joins, the context of a member's own call, an act, the fields it
+ *  is to say whole and how they were taken up, or `null`, and does what `reviseAct` does with `as_it_was` and no
+ *  version, though the caller may not see the document that the act's looks are judged against. It is for a member who
+ *  asks for what an act does already, and it answers nothing of that act: its package tells the member no more than
+ *  that what they asked for is done. Whoever is behind the act goes on, and fields by which anything else would be
+ *  fetched throw. Refused as `reviseAct` is, `act_unknown` where the caller doesn't see the act's project. */
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+// canon:9vkpjy — Every act on a project checks the actor's own position
+export const reviseActUnseen: (
+  hold: ActKindHold,
+  tx: Transaction,
+  ctx: CallContext,
+  act: string,
+  change: Pick<ActChange, "fields" | "from">,
+) => Outcome<
+  true,
+  NotASession | CapabilityMissing | FieldsRefused | AddressClosed | ActUnknown | NotJoined | NotAnOwner
+> = reviseActUnseenImpl;
 
 /** What an act is set going with: its fields whole, or `null` for what it says; the version the caller read, `null`
  *  where their act read none; and how it was taken up, or `null`. With `null` for both the first and the last, the act

@@ -1,6 +1,6 @@
 # How `substrate/obligations` is split
 
-*Paper only, 25 December 2026, under rulings 528 and 529. Measured from `contract.ts` on `main` (98,462 bytes, bound to its code), item by item, by script. The whole contract was read, and which source file reads which table. Both contracts were put together by script and measured, with the new functions written out in full; they stand in no contract yet. No second reader has read this drawing. Bob is to see it before anything is built from it (`qfs76g4mf`).*
+*Paper only, 25 December 2026, under rulings 528 and 529. Measured from `contract.ts` on `main` (98,462 bytes, bound to its code), item by item, by script. The whole contract was read, and which source file reads which table. Both contracts were put together by script and measured, with the new functions written out in full; they stand in no contract yet. No second reader has read this drawing. Bob has agreed to it (`qfs76g4mf`, item 770).*
 
 **In short**
 - **Two packages:** `substrate/obligations` **77 KB** (every obligation held, every act and every read, all 9 tables) and, beneath it, `substrate/obligation-forms` **29 KB** (what an obligation says, how one that comes due is told, and what can be said of both from their text alone).
@@ -114,7 +114,7 @@ Drawn roughly, and not measured on contracts.
 - *Canon:* a new entry for `substrate/obligation-forms` under the substrate packages, implementing `75wxfn`, `0kgfp0`, `h6gqt9`, `cenxbq`, `j6qqy8`, `cd5rbn`, `gbzqr2` and `tkkqcg` with `k7jj2s`. The body of `k7jj2s` calls a contract's clause "a fifth source kind", where `cenxbq` lists six kinds; `cenxbq` is right by the contract. No rule changes.
 - *Tests worth writing first:* that a field added to `ObligationFields` which names a passage, a norm or an entity without `namedIn` naming it fails; and that a form read by `readFields` is one that `declareObligation` reads alike. The rest is tested through the ops today.
 
-*For Bob:* to see it. No member sees a difference.
+*For Bob:* he has seen it, and agreed (item 770 (b)): it is built only when something has to be added. No member sees a difference.
 
 ## The full assignment
 

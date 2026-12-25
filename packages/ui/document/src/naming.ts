@@ -29,7 +29,6 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { contradicts, quoteOf } from "./citing.ts";
-import { WHOLE_DOCUMENT } from "./mending.ts";
 import { OPS } from "./ops.ts";
 import {
   documentAt,
@@ -42,6 +41,7 @@ import {
   space,
   turning,
   valueOf,
+  WHOLE_DOCUMENT,
 } from "./parts.ts";
 import { chosenFor, finder } from "./picking.ts";
 import { type DocumentView, NAMES, type Reads, turnedIn, turner } from "./seen.ts";
@@ -69,7 +69,7 @@ export function subjectsOf(names: readonly Reading[]): readonly Subject[] {
 export const namedIds = (names: readonly Reading[]): readonly string[] => subjectsOf(names).map(({ entity }) => entity);
 
 /** What a subject is called: the label the registry has, asked beside the names. */
-type Labels = Extract<Reads["names"]["each"][number], { is: "read" }>["value"];
+export type Labels = Extract<Reads["names"]["each"][number], { is: "read" }>["value"];
 export function labelsIn({ readings: { names } }: DocumentView): Labels {
   const read = names.is === "read" ? names.value.each[0] : undefined;
   return read?.is === "read" ? read.value : [];

@@ -7,7 +7,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 | Package | Now | Pieces |
 |---|---|---|
 | [inquiry](inquiry.md) | 170 | `question-keeping` 68 (69 bound), `inquiry` 43 (45 bound), `question-reading` 73 (75 bound), `citing` 75 (78 bound, two checkers), measured on the contracts |
-| [registers](registers.md), [again](register-list.md) | 115 | `register-list` 46 (47 bound), `registers` 87 (89 bound, two checkers), `register-imports` 77 (80 bound, two checkers), and `found/register-files` 21 (22 bound), measured on the contracts, with the rule on a register's files (713). Bob is to see the second cut first (`qmtnbmfd3`) |
+| [registers](registers.md), [again](register-list.md) | 115 | `register-list` 46 (47 bound), `registers` 87 (89 bound, two checkers), `register-imports` 77 (80 bound, two checkers), and `found/register-files` 21 (22 bound), measured on the contracts, with the rule on a register's files (713). Bob has agreed to the second cut (item 770) |
 | [capture](capture.md) | 222 | `captured-files` 27, `capture` 88, `gathering` 81, `review` 64, `withholding` 61 (measured on the contracts, bound to code) |
 | [acquisition](acquisition.md) | 177 | `text` 88 (90 bound), `interpretation` 78 (80 bound), `acquisition` 66 (68 bound), measured on the contracts |
 | [sources](sources.md) | 119 | `inbox` 70, `sources` 90 and `source-parts` 22, as landed |
@@ -28,7 +28,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 | [case-document](case-document.md) | 201 | `case-facts` 73, `case-document` 74, `case-judging` 61 |
 | [ai-accounts](ai-accounts.md) | 168 | `ai-catalog` 66, `ai-accounts` 74, `ai-use` 54 |
 | [record](record.md) | 150 | `record-declared` 62, `record` 86, `passages` 18 (written) |
-| [record, again](record-forms.md) | 96.5 | `record` 65, `record-forms` 36 (both bound, on drafts of the contracts); Bob is to see it first (`qdpvwq3f9`) |
+| [record, again](record-forms.md) | 96.5 | `record` 65, `record-forms` 36, as built (748) |
 | [operations](operations.md) | 130 | `standing-acts` 78 (81 bound), `operations` 72 (75 bound), `sweeps` 37 (39 bound), measured on the contracts |
 | [fetch](fetch.md) | 129 | `addresses` 10, `fetch` 84, `member-sign-ins` 28, `attestations` 33 (measured on the contracts) |
 | [import](import.md) | 127 | `import-keeping` 78 (81 bound, two checkers), `import` 54 (56 bound), `import-arrivals` 47 (49 bound), `import-lens` 26 (27 bound), measured on the contracts |
@@ -38,12 +38,12 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 | [content](content.md) | 113 | `content` 85 (88 bound), `renditions` 50 (52 bound), measured on the contracts |
 | [case-drafts](case-drafts.md) | 113 | `case-drafts` 73 (75 bound), `review-copies` 72 (74 bound), measured on the contracts |
 | [time](time.md) | 111 | `time` 66, `calendar` 54 |
-| [obligations](obligations.md) | 98.5 | `obligations` 77, `obligation-forms` 29 (both bound, on drafts of the contracts); Bob is to see it first (`qfs76g4mf`) |
-| [money](money.md) | 94, and 103 with the rule on figures (714) | `money` 73, `money-sums` 29 (both bound, on drafts of the contracts); 79 and 33 with the rule. Bob is to see it first (`qcy604rqg`) |
+| [obligations](obligations.md) | 98.5 | `obligations` 77, `obligation-forms` 29 (both bound, on drafts of the contracts); Bob has agreed (item 770) |
+| [money](money.md) | 94, and 103 with the rule on figures (714) | `money` 73, `money-sums` 29 (both bound, on drafts of the contracts); 79 and 33 with the rule. Bob has agreed (item 770) |
 | [norms](norms.md) | 101, with 396 | `norms` 87 (90 bound), `norm-binding` 34 (36 bound) |
 | [analysis](analysis.md) | 105 | `datasets` 55 (56 bound), `analysis` 69 (71 bound), `patterns` 13 (14 bound), measured on the contracts |
 | [organisations](organisations.md) | 100 | `organisations` 86 (90 bound), `people` 30, `interest-checks` 17 (measured on the contracts) |
-| [file-safety](file-safety.md) | 99.5 | `file-safety` 80, `safe-views` 19, `file-tools` 22 (all bound, on drafts of the contracts); Bob is to see it first |
+| [file-safety](file-safety.md) | 99.5 | `file-safety` 84 (86 bound), `safe-views` 22 (23), `file-tools` 26 (26); Bob approved it (item 762) and the contracts are written, [`fs-contracts.md`](../port/owed/fs-contracts.md) |
 
 **Read together** (24 December 2026)
 
@@ -61,11 +61,11 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 - **`follows` in the order of what is due** (`following.md`): settled as recommended (586), `follow-readings` gives the order and `following` filters it.
 - **`analysis`, `publication` and `sources` share their users,** so these are brought into step by one chain of three jobs for all three, before any of their code moves: six of the nine worlds stand in all three lists (`ORDER.md`, wave 5).
 - **The slot between `public-docket` and `publication`** is written out in full, and was read, in their contracts (549): 9.3 KB with its types.
-- **What is near the limit, as measured on `main` at 721** (bytes of 100,000). `intake/file-safety` 99,640: its split is drawn, [`file-safety.md`](file-safety.md), and waits for Bob (`qy191a3bt`). `substrate/obligations` 98,462, `kernel/record` 96,476 and `substrate/money` 93,640: drawn too (below). Nothing is added to these four before their cuts. With no cut drawn, and looked at before anything is added: `slice/assistant` 95,479, whose papers divide it in four; `slice/public-docket` 94,413; `slice/find` 94,159; `slice/bias` 93,635; `substrate/organisations` 92,285; `intake/capture` 91,896; `slice/public-read` 91,646; `kernel/store` 91,515; `substrate/norms` 90,912. What waves 11 and 13 need of `organisations` goes in uncut (decided by the session, 25 December 2026).
+- **What is near the limit, as measured on `main` at 747** (bytes of 100,000). `intake/file-safety` 99,640: its split is approved, [`file-safety.md`](file-safety.md), and its contracts are written: some 91,000 bound once `intake/safe-views` has landed, and 86,500 after `intake/file-tools`. `substrate/obligations` 98,462 and `substrate/money` 93,640: drawn too (below). Nothing is added to these three before their cuts. `kernel/record` is cut (748) and has room. With no cut drawn, and looked at before anything is added: `slice/assistant` 95,479, whose papers divide it in four; `slice/public-docket` 94,413; `slice/find` 94,639; `slice/bias` 93,635; `substrate/organisations` 92,285; `intake/interpretation` 91,912 (739); `intake/capture` 91,896; `slice/public-read` 91,646; `kernel/store` 91,515; `substrate/norms` 90,912. What waves 11 and 13 need of `organisations` goes in uncut (decided by the session, 25 December 2026).
 - **What each divided feed of removals under a hold becomes:** `litigation-holds` is given more feeds by the root, one for each piece that expunges. *Recommended:* leave it; each is one line in `app/plane`.
 - Most cuts move tables from one package to another. That is free while nothing is installed; no contract says how it is done where a team's data exists.
 - The size of the source, and not of the contract, may still make a job too large; `ORDER.md` names the likeliest.
-- **`substrate/obligations`** stands at 98,462 of 100,000 bytes, and not at what is said above. Its split is drawn (25 December 2026): [`obligations.md`](obligations.md). No second reader has read it, and nothing is built from it until Bob has answered (`qfs76g4mf`). Till then nothing is added to it.
-- **`slice/registers`** was at the line on paper, at 89,605 bytes, and the rule on a register's files (713) adds some 30,000. Its second cut is drawn, by which it has 88,604, and both papers are written (25 December 2026): [`register-list.md`](register-list.md). A second reader has read the papers, and nobody the drawing; no code is written from it until Bob has answered (`qmtnbmfd3`).
-- **`kernel/record`** stands at 96,476 of 100,000 bytes, and the one mend still owed to it (`n0bhe129h`) doesn't fit. Its second split is drawn (25 December 2026): [`record-forms.md`](record-forms.md). No second reader has read it, and nothing is built from it until Bob has answered (`qdpvwq3f9`). Till then nothing is added to it.
-- **`substrate/money`** stands at 93,640 of 100,000 bytes, and the rule on figures (714) adds some 9,700. Its split is drawn (25 December 2026): [`money.md`](money.md). No second reader has read it, and nothing is built from it until Bob has answered (`qcy604rqg`). Till then nothing is added to it.
+- **`substrate/obligations`** stands at 98,462 of 100,000 bytes, and not at what is said above. Its split is drawn (25 December 2026): [`obligations.md`](obligations.md). No second reader has read it, and Bob has agreed to it (item 770). It is built with the first thing that has to be added, and nothing is added before.
+- **`slice/registers`** was at the line on paper, at 89,605 bytes, and the rule on a register's files (713) adds some 30,000. Its second cut is drawn, by which it has 88,604, and both papers are written (25 December 2026): [`register-list.md`](register-list.md). A second reader has read the papers, and nobody the drawing; Bob has agreed to it (item 770), so its code can be written.
+- **`kernel/record`** is split a second time (748), by [`record-forms.md`](record-forms.md), to which Bob had agreed (item 770): 65,216 bytes, and 35,793 in `kernel/record-forms`.
+- **`substrate/money`** stands at 93,640 of 100,000 bytes, and the rule on figures (714) adds some 9,700. Its split is drawn (25 December 2026): [`money.md`](money.md). No second reader has read it, and Bob has agreed to it (item 770), so it is being built, its two contracts first. Nothing is added to the package before it.

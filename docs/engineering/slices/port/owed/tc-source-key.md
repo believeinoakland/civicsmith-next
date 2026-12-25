@@ -39,7 +39,7 @@ Harvest map §6 items 736 (Bob, on `qmxtm1q7x`) and 737 (how); `5871np`, `e7sb3z
 
 ## Owed by others
 
-- `tool/team-copy`, claude/tc-program, by [its paper](../../splits/contracts/tool-team-copy.ts): `program.unknown_secrets` says for a complete copy that sources from before are known there by their secret once a member who may see them has opened their part, and for a reduced one that they aren't. `program.enter_again` says "Passwords, AI sign-ins and signing keys are never copied", in place of "Passwords and keys".
+- `tool/team-copy`, claude/tc-program, by [its contract](../../../../../packages/tool/team-copy/contract.ts): `program.unknown_secrets` says for a complete copy that sources from before are known there by their secret once a member who may see them has opened their part, and for a reduced one that they aren't. `program.enter_again` says "Passwords, AI sign-ins and signing keys are never copied", in place of "Passwords and keys".
 - The screens, claude/tc-screens, by [`tc-contracts.md`](tc-contracts.md): where a part is opened, they say that the sources in it can then answer by their secret again.
 - Nothing: `slice/export`, `slice/restore`, `kernel/store`, `found/part-locks`, `kernel/credentials`, `dist/bundler`. The new table's class puts it in the parts by itself and has it named as every table that leaves locked.
 

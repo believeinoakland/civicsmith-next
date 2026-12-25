@@ -47,6 +47,7 @@ export async function run(
     connect: async (address: string) => (address === ADDRESS ? reach : null),
     open: async () => over,
     print: (line: string) => void lines.push(line),
+    pause: async () => {},
   };
   const status = await runProgram(args, host, own, WORDS);
   return { status, lines };

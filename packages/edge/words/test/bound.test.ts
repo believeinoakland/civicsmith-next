@@ -19,7 +19,7 @@ import { isBelowTheEdges, namedBy, type Pkg, packages, writtenIn } from "./contr
 import { READ_AS, SAME_CONDITION } from "./read.ts";
 import { UNMET_TYPES } from "./unmet-types.ts";
 
-const built = packages.filter(({ hasCode }) => hasCode);
+const built = packages.filter(({ isBuilt }) => isBuilt);
 
 /** Where an op is declared: its package's place, and its item in the contract. */
 type Declared = { readonly at: string; readonly item: string };
@@ -55,7 +55,7 @@ async function declared(): Promise<{
 }
 const { ops, kinds, declaredAs } = await declared();
 
-test("the ops and the kinds of item of the packages with code are found", () => {
+test("the ops and the kinds of item of the built packages are found", () => {
   assert.ok(ops.length > 800);
   assert.ok(kinds.length > 40);
 });

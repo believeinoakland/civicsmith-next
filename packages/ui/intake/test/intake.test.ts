@@ -600,20 +600,25 @@ test("an unscheduled address is listed with why, and each look says what it can'
   assert.ok(!acts.includes(OPS.pauseFetching.name) && !acts.includes(OPS.resumeFetching.name));
   const one = drawn(watched, {
     subject: "WATCH-1",
-    readings: { watches, looks: yes({ items: [look], next: null, paused }) },
+    readings: { watch: yes({ ...watch, standings: [] }), looks: yes({ items: [look], next: null, paused }) },
   }).keys;
   for (const key of ["screen.watched.is-paused", "screen.watched.rendered", "screen.watched.held-back"])
     assert.ok(one.includes(key), key);
+  const came = { outcome: "already_held", document: "INFO-1", capture: "d", confirmed: "same_bytes", grade: GRADE };
   const added = drawn(add, {
     memory: {
-      came: { outcome: "already_held", document: "INFO-1", capture: "d", confirmed: "same_bytes", grade: GRADE },
-      watch: "WATCH-1",
+      came,
+      watch: { id: "WATCH-1" },
       looked: { looks: [{ ...look, route: "archive" }], paused: "pause_unread" },
     },
   }).keys;
   for (const key of ["screen.watched.by-archive", "screen.watched.rendered", codeWord("operations", "pause_unread")])
     assert.ok(added.includes(key), key);
   assert.ok(!added.includes("screen.watched.is-paused"), "a pause that can't be read is not said to stand");
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  const unseen = drawn(add, { memory: { came, watch: { id: null } } });
+  assert.ok(unseen.keys.includes("screen.add.watched") && !unseen.keys.includes("screen.add.set-how-often"));
+  assert.ok(!unseen.acts.includes(OPS.watchDocument.name) && !unseen.acts.includes(OPS.checkNow.name));
 });
 
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
@@ -641,13 +646,15 @@ test("a follow that brings nothing says so in the list, and one held back by the
   assert.deepEqual(told(null), []);
 });
 
-test("what is due shows a project its own alone, and says when there is more than the page lists", () => {
-  const due = (project: string | null, address: string) => ({ due: AT, project, of: "watch", act: "WATCH-1", address });
-  const items = [due("PROJ-1", "https://ours.example"), due(null, "https://teams.example")];
-  const slate = yes({ items, next: "p2", paused: null, standings: [] });
-  const { keys, text } = drawn(watched, { subject: "PROJ-1", readings: { due: slate } });
-  assert.ok(text.includes("https://ours.example") && !text.includes("https://teams.example"));
-  assert.ok(keys.includes("screen.watched.due-on-page"));
+// canon:t39epn — Due slate
+test("what is due is asked for the team or the project the screen was opened from, and one act by the id in its address", () => {
+  const asked = (subject: string | null) =>
+    JSON.stringify(watched.asks({ subject, within: null, secret: null }, watched.memory, null, null, () => 0));
+  assert.ok(asked(null).includes('"op":"due_slate","args":{"project":null'));
+  assert.ok(asked("PROJ-1").includes('"op":"due_slate","args":{"project":"PROJ-1"'));
+  assert.ok(asked("WATCH-1").includes('"op":"read_watch","args":{"watch":"WATCH-1"}'));
+  assert.ok(asked("NREQ-1").includes('"op":"read_named_request","args":{"request":"NREQ-1"}'));
+  assert.ok(asked("SWEEP-1").includes('"op":"read_sweep","args":{"sweep":"SWEEP-1"}'));
 });
 
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -703,7 +710,7 @@ test("a sweep to be ratified says that a web archive is asked, and each run what
   };
   const { keys } = drawn(watched, {
     subject: "SWEEP-1",
-    readings: { sweeps: page(sweep), runs: yes({ items: [run], next: null, paused: null }) },
+    readings: { sweep: yes({ ...sweep, standings: [] }), runs: yes({ items: [run], next: null, paused: null }) },
   });
   for (const key of ["screen.add.save-tells", "screen.watched.run-passed", codeWord("operations", "budget_spent")])
     assert.ok(keys.includes(key), key);

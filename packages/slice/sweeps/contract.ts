@@ -103,6 +103,7 @@ import {
   openStandingProposals as openStandingProposalsImpl,
   proposeStanding as proposeStandingImpl,
   ratifySweep as ratifySweepImpl,
+  readSweep as readSweepImpl,
   STANDING_WORK as STANDING_WORKImpl,
   SWEEPS_PACKAGE as SWEEPS_PACKAGEImpl,
   sweepPassedOver as sweepPassedOverImpl,
@@ -413,6 +414,12 @@ export const sweeps: Op<
   "look"
 > = sweepsImpl;
 
+/** Takes a sweep's id, and answers the sweep as `sweeps` would, or `act_unknown`, alike for one not held and one the
+ *  call may not see. Admitted to a member's session and to the assistant. */
+// canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export const readSweep: Op<{ readonly sweep: string }, Sweep, ArgumentsMalformed | ActUnknown, "look"> = readSweepImpl;
+
 /** Why a link that matched was passed over, and not fetched. */
 // canon:1g9bz7 — What a sweep's run does
 export type LinkSkipped =
@@ -541,15 +548,16 @@ export type DueAct = { readonly due: Instant; readonly project: Id<string> | nul
   | { readonly of: "watch"; readonly act: WatchId; readonly address: string; readonly against: InformationId | null }
 );
 
-/** Takes a position (or `null`) and a limit, and answers what is due now, the longest due first, as the call may see it:
- *  the slate an edge writes to a file. Admitted to a member's session and to the assistant. */
+/** Takes a project (`null` for any), a position (or `null`) and a limit, and answers what is due now, the longest due
+ *  first, as the call may see it: the slate an edge writes to a file. Admitted to a member's session and to the
+ *  assistant. */
 // canon:t39epn — Due slate
 // canon:4ser98 — Unattended fetching can be paused, and the due slate exported to run by hand
 // canon:hnwasj — Pause unattended fetching and read its due slate
 export const dueSlate: Op<
-  { readonly after: string | null; readonly limit: number },
+  { readonly project: string | null; readonly after: string | null; readonly limit: number },
   OperationsPage<DueAct>,
-  ArgumentsMalformed | PositionMalformed,
+  ArgumentsMalformed | ProjectUnknown | PositionMalformed,
   "look"
 > = dueSlateImpl;
 
@@ -645,7 +653,8 @@ export type OtherProject = "other_project";
 /** Takes the acceptance of a proposal and does what it proposes as the member's own act, as `watchDocument` or
  *  `plantRequest` of `slice/operations`, or `draftSweep`, would, answering the act: the uptake is kept in its history
  *  (`ActEntry` of `slice/standing-acts`) and, where the act was made or set going by it, told with it (`from`).
- *  Admitted as they are.
+ *  Admitted as they are. The act is `null` where the project's watch of the address stood already and the caller may
+ *  not see it: the proposal is taken up, the address is watched, and no more is told, as by `WatchUnseen`.
  *
  *  What is taken up, edited or in the member's own words too, is of the kind proposed, and for the same project, or
  *  for none as it was: any other project, held or not, is refused `other_project`, and another kind
@@ -653,9 +662,10 @@ export type OtherProject = "other_project";
  *  another project the member asks by an act of their own. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 export const acceptStanding: Op<
   Acceptance<StandingProposal>,
-  { readonly act: ActId },
+  { readonly act: ActId | null },
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing

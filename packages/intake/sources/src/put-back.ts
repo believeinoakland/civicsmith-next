@@ -1,6 +1,6 @@
 // What an opened part of a team's copy puts back of sources, beside what is held here. One of its rows that can't be read
 // is left out and counted. What is held afterwards is the same however often, and in whatever order, parts are opened.
-import { arrivalNamed } from "@civicsmith/intake-capture";
+import { arrivalNamed, arrivalsOf } from "@civicsmith/intake-capture";
 import { itemLetGo } from "@civicsmith/intake-inbox";
 import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { isCutBack } from "@civicsmith/kernel-provenance";
@@ -21,6 +21,8 @@ import {
   DETAIL,
   DOUBT,
   ENTRY,
+  GENUINE,
+  GENUINE_WORDS,
   GIVER,
   GONE,
   KNOWING,
@@ -37,12 +39,14 @@ import { governing, itemOf, senderHeld } from "./view.ts";
  *  be read, and an update may bring it. */
 type Unheld = "expunged" | "unread";
 
-/** One putting back: the instant the part was opened, and the sources of whom it brought anything new. */
+/** One putting back: the instant the part was opened, the sources of whom it brought anything new, and the documents of
+ *  which it brought what shows them genuine. */
 type Putting = {
   readonly state: SourcesState;
   readonly tx: Transaction;
   readonly opened: Instant;
   readonly touched: Set<string>;
+  readonly shown: Set<string>;
   readonly unheld: ReadonlyMap<string, Unheld>;
 };
 type Put = (putting: Putting, row: Row) => boolean;
@@ -78,7 +82,7 @@ const wordsCut = (tx: Transaction, words: SqlValue | undefined): string | null =
 const jsonCut = (tx: Transaction, kept: SqlValue | undefined): string | null =>
   typeof kept === "string" ? withAddresses(kept, (text) => cutAsHere(tx, text)) : null;
 
-/** A reason as two parts say it together. */
+/** A text, such as a reason, as two parts say it together. */
 const reasonOf = (here: SqlValue | undefined, row: string | null): string | null =>
   typeof here !== "string" || row === null ? (typeof here === "string" ? here : row) : cutInEither(here, row);
 
@@ -278,6 +282,32 @@ const putGiver: Put = (putting, row) => {
   return true;
 };
 
+/** Puts back the words of a statement of what shows a document genuine. Those of a statement that isn't here, or whose
+ *  document is gone, though it is removed only at the consumer's next run, are read and left out, as a giver's are. */
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+const putGenuineWords: Put = ({ state, tx, shown }, row) => {
+  const document = String(row.document);
+  const stated = sql`SELECT 1 FROM ${GENUINE} WHERE statement = ${row.statement ?? null} AND document = ${document}`;
+  if (one(tx, stated) === undefined || arrivalsOf(state.given.capturing, document as Id<string>).length === 0)
+    return true;
+  const here = one(tx, sql`SELECT * FROM ${GENUINE_WORDS} WHERE statement = ${row.statement ?? null}`);
+  const [who, how, reason] = [row.who, row.how, row.reason].map((words) => wordsCut(tx, words));
+  const now = {
+    who: reasonOf(here?.who, who ?? null),
+    how: reasonOf(here?.how, how ?? null),
+    reason: reasonOf(here?.reason, reason ?? null),
+  };
+  if (here !== undefined && isSame(here, now, Object.keys(now))) return true;
+  // A reason is told to no package, so one alone changes nothing that a case may say.
+  if (now.who !== (here?.who ?? null) || now.how !== (here?.how ?? null)) shown.add(document);
+  runIn(
+    tx,
+    sql`INSERT INTO ${GENUINE_WORDS} (statement, who, how, reason) VALUES (${row.statement ?? null}, ${now.who}, ${now.how}, ${now.reason}) ON CONFLICT (statement) DO UPDATE SET who = excluded.who, how = excluded.how, reason = excluded.reason`,
+  );
+  return true;
+};
+
 const putKnowing: Put = (putting, row) => {
   const { tx, touched } = putting;
   if (!isHeldSource(putting, row.source)) return false;
@@ -384,6 +414,7 @@ const EACH: readonly (readonly [TableDeclaration, (row: Row) => boolean, Put])[]
   [READER, R.isReader, putReader],
   [LEARNED_FROM, R.isLearnedFrom, putLearnedFrom],
   [GIVER, R.isGiver, putGiver],
+  [GENUINE_WORDS, R.isGenuineWords, putGenuineWords],
   [KNOWING, R.isKnowing, putKnowing],
   [ASKED, R.isAsked, putAsked],
   [CONSENT, R.isConsent, putConsent],
@@ -415,8 +446,8 @@ const giversNow = (state: SourcesState, documents: ReadonlySet<string>): Readonl
   );
 
 /** Writes what a part holds beside what is held here, judges which consents what came to light puts in doubt, and says
- *  of the documents of every source it brought anything of that what stands behind them changed. It answers how many of
- *  the rows couldn't be read. */
+ *  of the documents of every source it brought anything of, and of each it brought the words that show genuine, that what
+ *  stands behind them changed. It answers how many of the rows couldn't be read. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:vgf406 — A source's firmer identity reaches the findings on their material as a notice to re-evaluate
@@ -429,7 +460,7 @@ export function putBack(state: SourcesState, rows: readonly LockedRow[], opened:
     const rungs = new Map([...sources].map((source) => [String(source), rungOnAll(state, String(source))]));
     const gave = giversNow(state, documents);
     const unheld = unheldIn(state, ofTable(LEARNED_FROM));
-    const putting: Putting = { state, tx, opened, touched: new Set(), unheld };
+    const putting: Putting = { state, tx, opened, touched: new Set(), shown: new Set(), unheld };
     const read = EACH.flatMap(([table, isOne, put]) =>
       ofTable(table)
         .filter(isOne)
@@ -437,6 +468,7 @@ export function putBack(state: SourcesState, rows: readonly LockedRow[], opened:
     );
     for (const source of putting.touched)
       tell(tx, documentsOf(state, source), rungOnAll(state, source) !== (rungs.get(source) ?? "unknown"));
+    tell(tx, [...putting.shown], false);
     for (const [document, now] of giversNow(state, documents)) {
       const before = gave.get(document) ?? [];
       if (now.length === before.length && now.every((source, at) => source === before[at])) continue;

@@ -46,8 +46,8 @@ A browser's program begins with `src/outside.ts` and is brought `src/whole.ts` o
 - **A new code for why a document is held or can't be cited** (`heldFor`): it needs words in a vocabulary that `WHY` of `src/keys.ts` names. A place's field that counts from zero is named in `FROM_ZERO` there.
 - **A new type, or an op's answer, that writes codes**, exported or not: `test/bound.test.ts` fails until the type is named in its package's `Met` (`AnswerOf` names an op's answer), listed in `test/read.ts` with whose words it has, or in `test/unmet-types.ts` with why nobody meets it. That the code's text has words somewhere is not enough.
 - **A package that declares a refusal another package declares too**: the same test fails until its comment has been read, and the package is added in `test/read.ts` or given words of its own in `OWNERS_REFUSALS`.
-- **A package given its code**: the same test fails until its acts, items, types and refusals are worded. Every package is a dependency here, so `ci` runs this test on that pull request: the words come with the code.
-- **A package that only passes on another's items**: the codes' lists take each item from it, and stay in the file of the package that still declares them until its code moves.
+- **A package given its code, or one of types alone, which needs none**: the same test fails until its acts, items, types and refusals are worded. Every package is a dependency here, so `ci` runs this test on that pull request: the words come with the code or the types.
+- **A package that only passes on another's items**: the codes' lists take each item from it, and stay in the file of the package that still declares them until its code moves, or stand under a heading of their own by then (`money-sums`), with their types listed in `test/read.ts` for the package that still declares them.
 - **An edge package** (`app`, `dist`, `e2e`, `ui`) is not worded here and is no dependency: it asks this package for words, and binds its own codes to them itself, as sentences of a screen. `ui/feed` alone is worded here as a slice is: it runs beside the record, and has ops, refusals and kinds of item.
 
 ## How a word is written

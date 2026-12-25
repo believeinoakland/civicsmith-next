@@ -143,6 +143,17 @@ function asking(view: Adding): View {
 
 // ---- once it is captured ----
 
+/** What may be done with a watch that the member may see. */
+const watchWays = (watch: string, remember: Adding["remember"]): readonly View[] => [
+  act(OPS.checkNow, {
+    on: watch,
+    args: () => ({ act: watch }),
+    label: "screen.add.check-now",
+    then: ({ written }) => remember({ looked: written }),
+  }),
+  waysOn([screenAddress(AT.watched, { subject: watch }), "screen.add.set-how-often"]),
+];
+
 /** Watching the address of what was captured, and looking there now. */
 // canon:y550ez — Add
 function watching({ address, memory, remember }: Adding, document: string): View {
@@ -161,18 +172,13 @@ function watching({ address, memory, remember }: Adding, document: string): View
               until: null,
             }),
             label: "screen.add.watch",
-            then: ({ written }) => remember({ watch: written.watch.watch }),
+            then: ({ written }) => remember({ watch: { id: written.watch.watch } }),
           })
         : together(
             layout("sheet", row({ mark: withIcon("accepted"), words: said("screen.add.watched") })),
             looked === null ? null : [layout("sheet", ...looked.looks.map(lookRow)), pausedNow(looked.paused)],
-            act(OPS.checkNow, {
-              on: watch,
-              args: () => ({ act: watch }),
-              label: "screen.add.check-now",
-              then: ({ written }) => remember({ looked: written }),
-            }),
-            waysOn([screenAddress(AT.watched, { subject: watch }), "screen.add.set-how-often"]),
+            // A watch the member may not see is neither checked nor opened: that the address is watched is all they learn.
+            ...(watch.id === null ? [] : watchWays(watch.id, remember)),
           ),
     ),
   );

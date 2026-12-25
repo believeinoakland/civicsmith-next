@@ -13,6 +13,7 @@ import {
   MONEY_BINDING,
   ROSTER_MATCH,
   TABLE_ROW,
+  TABLE_SAID,
   VISIT,
 } from "./tables.ts";
 
@@ -39,6 +40,7 @@ export const DATASETS_READINGS: OwnerReadings = Object.freeze({
     [DATA_TABLE.name]: DECLARED,
     [TABLE_ROW.name]: SAYS_NOTHING,
     [ROSTER_MATCH.name]: SAYS_NOTHING,
+    [TABLE_SAID.name]: SAYS_NOTHING,
     [MONEY_BINDING.name]: SAYS_NOTHING,
     [INGEST.name]: SAYS_NOTHING,
     [INGEST_OUTCOME.name]: SAYS_NOTHING,

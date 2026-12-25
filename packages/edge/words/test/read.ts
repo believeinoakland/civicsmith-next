@@ -137,9 +137,6 @@ export const READ_AS: Readonly<
     ],
     refusal: ["CaptureUnseen", "CapturerAsSource", "ObservationMalformed"],
   },
-  "kernel/record": {
-    refusal: ["ReasonMissing", "ReleaseNotOwner", "ReleaseUnrestricted", "RetirementCited"],
-  },
   "kernel/record-declared": {
     refusal: [
       "DigestMismatch",
@@ -148,6 +145,9 @@ export const READ_AS: Readonly<
       "RestrictionNotProject",
       "RestrictionUnseen",
     ],
+  },
+  "kernel/record-forms": {
+    refusal: ["ReasonMissing", "ReleaseNotOwner", "ReleaseUnrestricted", "RetirementCited"],
   },
   "kernel/store": {
     refusal: [
@@ -279,10 +279,32 @@ export const READ_AS: Readonly<
   },
   "substrate/datasets": {
     // What a member reads of a table or a sample has its words beside those of what is worked out from it.
-    analysis: ["CellWhy", "Estimate", "FigureLocale", "Finding", "SourceExtent", "ValidOn"],
+    analysis: [
+      "CellWhy",
+      "Estimate",
+      "FigureLocale",
+      "Finding",
+      "ResolutionWhy",
+      "SourceExtent",
+      "StandingWhy",
+      "ValidOn",
+    ],
+    "calc.standing": ["TableSaid", "TableStanding"],
   },
   "substrate/entities": {
     refusal: ["PassageJudge"],
+  },
+  "substrate/money": {
+    // Declared by money still, and worded under the package that passes them on.
+    "money-sums": [
+      "AmountCheckName",
+      "AmountCheckUndetermined",
+      "Population",
+      "ReconcileDimension",
+      "Reconciled",
+      "SumAxis",
+      "Summable",
+    ],
   },
   "substrate/norms": {
     norms: ["DeclarationGiven"],
@@ -479,6 +501,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   passage_unknown: [
     "substrate/analysis",
     "substrate/contracts",
+    "substrate/datasets",
     "substrate/money",
     "substrate/norms",
     "substrate/obligations",
@@ -489,6 +512,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   passages_unreadable: [
     "substrate/analysis",
     "substrate/contracts",
+    "substrate/datasets",
     "substrate/entities",
     "substrate/money",
     "substrate/obligations",
@@ -569,7 +593,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/datasets",
     "substrate/entities",
     "substrate/money",
-    "substrate/norms",
     "substrate/obligations",
     "substrate/organisations",
     "substrate/ties",

@@ -3,16 +3,8 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { EntityKind } from "@civicsmith/substrate-entities";
-import type {
-  AmountCheck,
-  BalanceClass,
-  Basis,
-  DebtPart,
-  MoneyFact,
-  MoneyKind,
-  Phase,
-  Stage,
-} from "@civicsmith/substrate-money";
+import type { BalanceClass, Basis, DebtPart, MoneyFact, MoneyKind, Phase, Stage } from "@civicsmith/substrate-money";
+import type { AmountCheck } from "@civicsmith/substrate-money-sums";
 import {
   act,
   type Choice,
@@ -372,10 +364,10 @@ export const checksOn = (checks: Reading<readonly AmountCheck[]> | undefined): V
             row({
               key: one.check,
               mark: withIcon("money"),
-              words: strong(said(codeWord("money", one.check))),
+              words: strong(said(codeWord("money-sums", one.check))),
               beneath:
                 "undetermined" in one
-                  ? [undetermined(said(codeWord("money", one.undetermined))), said(LEVELS.meaning)]
+                  ? [undetermined(said(codeWord("money-sums", one.undetermined))), said(LEVELS.meaning)]
                   : one.noticed === null
                     ? [said("screen.money.check-nothing"), said(LEVELS.meaning)]
                     : [

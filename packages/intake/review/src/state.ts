@@ -62,7 +62,21 @@
 //    stands from when it falls due until its last is judged; a step judges some, and moves it on in the same
 //    transaction.
 //
-// A verdict on a link has no states: each is added, and the latest that the call may see governs.
+// 7. A match of a document in hand with a posted copy (`matches.ts`), by its edge `matches_posted` in the record.
+//      none, or severed   -> confirmed  `corroborateCopy`; one more `matched` in `MATCH_ACT`
+//      confirmed          -> the same   `corroborateCopy` again: nothing is written
+//      confirmed          -> severed    `withdrawMatch`; one more `withdrawn` in `MATCH_ACT`
+//      any                -> gone       the document in hand is expunged, and its acts with it
+//      any                -> untold     the posted copy is expunged: the edge and the acts stay with the document in
+//                                       hand, and name what nobody sees
+//    The edge alone says whether a match stands, and `MATCH_ACT` alone who recorded or withdrew it, when and why. Both
+//    are written in one transaction, so the acts of a pair take turns, and a recording that no withdrawal follows stands.
+//
+// A verdict on a link has no states: each is added, and the latest that the call may see governs. One stays with its page
+// whatever becomes of what it rests on; one that names a document expunged since, or names none any more, nobody sees.
+//
+// Nor has a reason for which a document was brought in: each is added, and the latest given governs. Whether one is asked
+// for is no state either, but is worked out as it is read, for the call that asks.
 //
 // Which one place answers each fact:
 //   whether a document is set aside, by whom and why                    `asideOf` (`aside.ts`)
@@ -79,10 +93,16 @@
 //   what stands in the way of a release, and what a reviewer was shown  `reviewed` (`releasing.ts`)
 //   whether a question or a project may be seen as a purpose            `documentsBrought` of `intake/capture`
 //   a document's origin system                                          `originOf` (`origins.ts`)
-//   which copies a member matched                                       `matchesOf` (`matches.ts`), from the record
+//   for which reason a document was brought in, by whom and when        `reasonsOf` (`brought.ts`), from `BROUGHT_IN`
+//   whether how it came in is its reason                                `reasonOfComing` (`brought.ts`), from its receipts
+//   which documents hold its data in a later or more final state        the slot `registerLaterHeld`
+//   whether one of those was held as it came in, and whether anybody    `wasHeldBefore` and `isMadeHere` (`brought.ts`),
+//   brought it in at all                                                from what capture tells of each
+//   which copies a member matched, and whether a match stands           `matchesOf` (`matches.ts`), from the record
+//   who recorded or withdrew a match, when and why                      `recordingsOf` (`matches.ts`), from `MATCH_ACT`
 //   when one came in, its state, its limits                             `documentFacts` of `intake/capture`
 //   whether the call sees one                                           the record (`isSeen`)
-import { addressSaid, documentFacts, type PositionMalformed } from "@civicsmith/intake-capture";
+import { addressSaid, documentFacts, type PositionMalformed, WORDS_MAX } from "@civicsmith/intake-capture";
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EdgeKind, heldAndVisible } from "@civicsmith/kernel-record";
@@ -102,7 +122,7 @@ import {
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { KEPT } from "./tables.ts";
-import { accept, must, refuse } from "./values.ts";
+import { accept, isWords, must, refuse } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
 const ITSELF = must(parseActor("review"), "the package's own name as an actor");
@@ -113,6 +133,7 @@ export class State {
   readonly matches: EdgeKind;
   contested: C.ContestedReader | null = null;
   watched: C.WatchedReader | null = null;
+  laterHeld: C.LaterHeldReader | null = null;
   constructor(given: C.ReviewStart, matches: EdgeKind) {
     this.given = given;
     this.matches = matches;
@@ -160,10 +181,14 @@ export const keep = (tx: Transaction, name: string, value: string | number): voi
     tx,
     sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${String(value)}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
   );
+/** The number of a document's next row in a table. */
+function nextOf(tx: Transaction, table: TableDeclaration, document: string): number {
+  const [last] = runIn(tx, sql`SELECT max(n) AS n FROM ${table} WHERE document = ${document}`);
+  return Number(last?.n ?? 0) + 1;
+}
 /** Adds a row to a table of what is only added to, as the next of its document. */
 export function add(tx: Transaction, table: TableDeclaration, document: string, row: Row): number {
-  const [last] = runIn(tx, sql`SELECT max(n) AS n FROM ${table} WHERE document = ${document}`);
-  const n = Number(last?.n ?? 0) + 1;
+  const n = nextOf(tx, table, document);
   must(append(tx, table, { document, n, ...row }), `a row of ${table.name}`);
   return n;
 }
@@ -243,3 +268,8 @@ export const addressIn = (
   document: string,
   words: string,
 ): ReturnType<typeof addressSaid> => addressSaid(state.given.captureHold, ctx, document as Id<string>, words);
+/** Whether words can be kept with a document as the reason of an act on it that a later cut reaches: they say something,
+ *  are not too long, and go on from no address of it that was cut back. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const mayBeSaid = (state: State, ctx: CallContext, document: string, words: string): boolean =>
+  isWords(words, WORDS_MAX) && addressIn(state, ctx, document, words) !== "cut";

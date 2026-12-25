@@ -301,6 +301,9 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money
+      '@civicsmith/substrate-money-sums':
+        specifier: workspace:*
+        version: link:../../substrate/money-sums
       '@civicsmith/substrate-norm-binding':
         specifier: workspace:*
         version: link:../../substrate/norm-binding
@@ -726,6 +729,9 @@ importers:
       '@civicsmith/kernel-record-declared':
         specifier: workspace:*
         version: link:../../kernel/record-declared
+      '@civicsmith/kernel-record-forms':
+        specifier: workspace:*
+        version: link:../../kernel/record-forms
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
@@ -894,6 +900,9 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money
+      '@civicsmith/substrate-money-sums':
+        specifier: workspace:*
+        version: link:../../substrate/money-sums
       '@civicsmith/substrate-norm-binding':
         specifier: workspace:*
         version: link:../../substrate/norm-binding
@@ -2246,6 +2255,12 @@ importers:
 
   packages/intake/interpretation:
     dependencies:
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
       '@civicsmith/found-formats':
         specifier: workspace:*
         version: link:../../found/formats
@@ -2428,6 +2443,9 @@ importers:
 
   packages/intake/review:
     dependencies:
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
       '@civicsmith/found-formats-container':
         specifier: workspace:*
         version: link:../../found/formats-container
@@ -3228,6 +3246,9 @@ importers:
       '@civicsmith/kernel-record-declared':
         specifier: workspace:*
         version: link:../record-declared
+      '@civicsmith/kernel-record-forms':
+        specifier: workspace:*
+        version: link:../record-forms
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../store
@@ -3260,6 +3281,25 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/kernel/record-forms:
+    dependencies:
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../ops
+      '@civicsmith/kernel-record-declared':
+        specifier: workspace:*
+        version: link:../record-declared
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../store
+    devDependencies:
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -4643,6 +4683,9 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money
+      '@civicsmith/substrate-money-sums':
+        specifier: workspace:*
+        version: link:../../substrate/money-sums
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms
@@ -8829,6 +8872,40 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/substrate/money-sums:
+    dependencies:
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../kernel/record
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../entities
+      '@civicsmith/substrate-money':
+        specifier: workspace:*
+        version: link:../money
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../time
+      '@civicsmith/substrate-traverse':
+        specifier: workspace:*
+        version: link:../traverse
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/substrate/norm-binding:
     dependencies:
       '@civicsmith/found-civil-time':
@@ -9655,6 +9732,9 @@ importers:
       '@civicsmith/found-part-locks':
         specifier: workspace:*
         version: link:../../found/part-locks
+      '@civicsmith/found-signatures':
+        specifier: workspace:*
+        version: link:../../found/signatures
       '@civicsmith/intake-source-parts':
         specifier: workspace:*
         version: link:../../intake/source-parts
@@ -10481,6 +10561,9 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money
+      '@civicsmith/substrate-money-sums':
+        specifier: workspace:*
+        version: link:../../substrate/money-sums
       '@civicsmith/substrate-norm-binding':
         specifier: workspace:*
         version: link:../../substrate/norm-binding

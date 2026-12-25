@@ -1,5 +1,5 @@
 {
- "reason": "Harvest map §6 item 730: slice/registers is cut a second time, and the three packages take in Bob's rule on a register's files (item 713). Waits for his answer to qmtnbmfd3; not to be folded before it, and only if he agrees as recommended.",
+ "reason": "Harvest map §6 item 770 (d) (Bob, 25 December 2026, \"As recommended.\" on qmtnbmfd3) and item 730: slice/registers is cut a second time, and the three packages take in Bob's rule on a register's files (item 713).",
  "source": "docs/engineering/slices/port/owed/w9-registers-contracts.md",
  "ops": [
   {
@@ -54,6 +54,24 @@
    "key": "s2v2jc",
    "document": "docs/harvest/HARVEST-MAP.md",
    "locator": "§6 item 730"
+  },
+  {
+   "op": "source",
+   "key": "@list",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 770"
+  },
+  {
+   "op": "source",
+   "key": "12yhgm",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 770"
+  },
+  {
+   "op": "source",
+   "key": "s2v2jc",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 770"
   },
   {
    "op": "link",

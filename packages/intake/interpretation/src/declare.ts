@@ -44,6 +44,7 @@ export const WHAT_IS_READ: typeof C.WHAT_IS_READ = Object.freeze({
   whenAsked: Object.freeze(["cells", "names", "dates", "agenda_files"] as const),
 });
 export const NAMES_MAX: typeof C.NAMES_MAX = 200;
+export const DATA_MAX: typeof C.DATA_MAX = 50;
 export const TABLE_CELLS_MAX: typeof C.TABLE_CELLS_MAX = 2_000;
 export const CLEANED_MAX: typeof C.CLEANED_MAX = 20_000;
 export const PARTS_MAX: typeof C.PARTS_MAX = 50;

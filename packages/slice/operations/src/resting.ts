@@ -16,6 +16,7 @@ import {
   projectJoined,
   type ReasonMalformed,
   type SlotFilled,
+  type StandingAct,
   type WatchId,
 } from "@civicsmith/slice-standing-acts";
 import type {
@@ -46,7 +47,7 @@ import {
 import { add, asked, fill, OperationsState, pauseNow } from "./state.ts";
 import { ADDRESS, DECLINED, SOURCE } from "./tables.ts";
 import { idOf, pageOf } from "./values.ts";
-import { isLive, standUp, type Watchable, watchAt, watchable } from "./watching.ts";
+import { isLive, keyWithoutSight, standUp, type Watchable, watchAt, watchable } from "./watching.ts";
 
 const KINDS: readonly RestsOn[] = ["objective", "finding"];
 
@@ -75,8 +76,8 @@ function restingOn(state: OperationsState, rests: RestsOn): readonly { document:
   }
 }
 
-/** Whether something the project sees watches an address: a live watch of its own or of the team's, or what another
- *  package watches for everyone. */
+/** Whether an address is watched for a project, whoever may see by what: by a live watch of its own or of the team's, or
+ *  by what another package watches for everyone. */
 // canon:m3nb22 — A count is a disclosure
 function isWatched(state: OperationsState, project: string, document: string, key: string): boolean {
   const own = [watchAt(state, project, key), watchAt(state, null, key)];
@@ -189,8 +190,20 @@ const UNNAMED = "no_longer_named" as string as ForeignCode;
  *  investigation's sake. */
 const isTheirStop = ({ act }: Asking): boolean => act.stopped?.code == null;
 
+/** What is answered of a source whose address a watch looks at already, whose id is told to who may see it alone. */
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+const watchedBy = (
+  state: OperationsState,
+  ctx: CallContext,
+  document: Id<string>,
+  { act }: StandingAct,
+): InvestigationSource => ({
+  document,
+  watch: seenAct(state, ctx, act, "watch") === null ? null : (act as WatchId),
+});
+
 /** What becomes of a source that an investigation names: a watch of it stands, or is to be stood up at an address
- *  judged fit, or none may be. */
+ *  judged fit, or none may be; or, of one the call may not see, whatever stands at its address is left as it is. */
 type Named = { readonly key: string | null } & (
   | { readonly source: InvestigationSource }
   | { readonly document: Id<string>; readonly fit: Watchable }
@@ -198,11 +211,16 @@ type Named = { readonly key: string | null } & (
 
 function named(state: OperationsState, ctx: CallContext, project: Id<string>, document: Id<string>): Named {
   const watched = watchable(state, ctx, document, project);
-  if (!watched.ok) return { key: null, source: { document, why: watched.code } };
+  if (!watched.ok) {
+    // The key keeps a watch from being stopped by a caller who sees less, and the answer is the same without one.
+    const key = watched.code === "document_unknown" ? keyWithoutSight(state, document, project) : null;
+    return { key, source: { document, why: watched.code } };
+  }
   const { key } = watched.value;
   const stood = watchAt(state, project, key);
-  if (stood !== null && isLive(state, stood)) return { key, source: { document, watch: stood.act.act as WatchId } };
-  return stood !== null && isTheirStop(stood)
+  if (stood !== null && isLive(state, stood)) return { key, source: watchedBy(state, ctx, document, stood.act) };
+  // A stop the call may not see is not told: the caller asks anew, as by `watchDocument`.
+  return stood !== null && isTheirStop(stood) && seenAct(state, ctx, stood.act.act, "watch") !== null
     ? { key, source: { document, why: "stopped_by_member" } }
     : { key, document, fit: watched.value };
 }
@@ -232,7 +250,7 @@ export function watchInvestigation(
       const { document, fit } = one;
       // Another of the documents may have been at the same address, whose watch then stands by now.
       const stood = watchAt(state, project, fit.key);
-      if (stood !== null && isLive(state, stood)) return { document, watch: stood.act.act as WatchId };
+      if (stood !== null && isLive(state, stood)) return watchedBy(state, ctx, document, stood.act);
       const watch = standUp(state, tx, ctx, fit, { ...asked, document, basis: "investigation" }, null);
       return { document, watch: watch as WatchId };
     });

@@ -71,6 +71,9 @@
       "path": "../../substrate/money"
     },
     {
+      "path": "../../substrate/money-sums"
+    },
+    {
       "path": "../../substrate/norm-binding"
     },
     {

@@ -167,7 +167,7 @@ export const Cases = casesObject({
     assert.deepEqual(visit.civicsmith.citation, [{ testimony: r.visit.attestations[0]?.id }]);
   },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   // canon:6cneqw — A party the source does not state reads "not stated in this source"
   "nothing that may be a home is rendered, and each party, place and parcel withheld is named by its record and code":
     async (s, env) => {
@@ -207,7 +207,7 @@ export const Cases = casesObject({
     },
 
   // canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "a line's title that may hold an address or a phone number is withheld, and named by its line": async (s, env) => {
     const w = await fullWorld(s, env);
     const [ada, ben] = [await entity(w, "person", "Ada Lane"), await entity(w, "person", "Ben Roe")];

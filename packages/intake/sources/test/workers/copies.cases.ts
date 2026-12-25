@@ -141,7 +141,10 @@ export const Cases = casesObject({
 
   // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
   // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
-  "that a document was shown genuine is in every copy, and the words that show it in none": async (state, env) => {
+  "that a document was shown genuine is in every copy, and the words that show it lie open in none": async (
+    state,
+    env,
+  ) => {
     const before = await world(state, env);
     const document = await before.bring("ann", "a memo");
     const stated = { by: "issuer", who: "the county clerk", how: "she read it out" } as const;

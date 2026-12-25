@@ -96,10 +96,12 @@ export const PARTS = table(
  *  documents of those containers, as a JSON list from the innermost out (or `null` for none; a row written before the
  *  third step, or cut from what such a row holds, lists fewer than its depth), and the document of the page whose fetch
  *  it states, for a page's part and what was cut from one (`null` for none, and in a row written before the fourth
- *  step), and the number of its container's receipt whose chain it repeats (`null` for a capture that lies inside none,
- *  and in a row written before the fifth step). So that it can be exported, it says that
- *  a giver, the words on a record made or obtained in person, or a directing act is withheld and never which: the first
- *  two are in `GIVERS`, and the act in `DIRECTIONS`. */
+ *  step), and the number of its container's receipt whose chain it repeats (`null` for a capture that lies inside
+ *  none, and in a row written before the fifth step), and the number of the receipt whose giver it repeats, the first
+ *  of its containers' that repeats none (`null` for the same, and in a row written before the sixth step), by which a
+ *  giver put back finds the files cut before it came, whatever was removed in between. So that it can be exported, it
+ *  says that a giver, the words on a record made or obtained in person, or a directing act is withheld and never
+ *  which: the first two are in `GIVERS`, and the act in `DIRECTIONS`. */
 // canon:pspvfz — Provenance
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
@@ -125,17 +127,25 @@ export const RECEIPTS = table(
         sql`CREATE INDEX ${t}_by_container ON ${t} (container_receipt)`,
       ],
     },
+    {
+      step: 6,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN giver_receipt INTEGER`,
+        sql`CREATE INDEX ${t}_by_giver ON ${t} (giver_receipt)`,
+      ],
+    },
   ],
 );
 
 /** What a receipt holds that may name whoever gave the material, by the receipt's number, each `null` when it has none:
  *  the giver as stated or the knock's receipt; the custody notes of material held in hand, whoever brought it; and, of
  *  a record made or obtained in person, the evidence that holds the member's own words on its setting and their
- *  attestation. A file cut from a container has a row of its own. */
-// canon:xvmk0h — A source's records are exempt from purge and never leak
+ *  attestation. A file cut from a container has a row of its own. In a copy put back a receipt has none until a part
+ *  that holds it is opened. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const GIVERS = table(
   "givers",
-  "never",
+  "leaves_locked",
   ["seq"],
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, document TEXT NOT NULL, name TEXT, custody TEXT, attested TEXT)`,

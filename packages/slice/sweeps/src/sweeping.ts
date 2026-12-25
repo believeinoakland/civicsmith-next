@@ -246,6 +246,17 @@ export async function sweeps(
   });
 }
 
+/** One sweep, one the call may not see answering as one not held. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export async function readSweep(
+  state: SweepsState,
+  ctx: CallContext,
+  { sweep }: { readonly sweep: string },
+): Promise<Outcome<Sweep, ActUnknown>> {
+  const act = seenSweep(state, ctx, sweep);
+  return act === null ? refuse("act_unknown") : accept(sweepOf(state, ctx, act));
+}
+
 type RunsAsked = { readonly sweep: string; readonly after: string | null; readonly limit: number };
 
 /** A place in what one sweep holds, which whoever sees the sweep may count. */

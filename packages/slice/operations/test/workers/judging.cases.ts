@@ -6,7 +6,7 @@ import { CAPTURE_LIMITS } from "@civicsmith/intake-capture";
 import { heldDocument } from "@civicsmith/intake-review";
 import { stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { checkNow, type Look, looksFor, newsAfter, resumeRequest, takeVersion, watchDocument } from "../../contract.ts";
+import { checkNow, type Look, looksFor, newsAfter, resumeRequest, takeVersion } from "../../contract.ts";
 import { looks, plant, watchOf } from "./acts.ts";
 import { halfScanned } from "./scans.ts";
 import {
@@ -43,6 +43,29 @@ const isArchiveAsked = (w: World): boolean =>
   w.asked.some((one) => one.includes("web.archive.org") && decodeURIComponent(one).includes(MINUTES.slice(8)));
 const moved = async (w: World) => (await w.items("ann")).filter(({ kind }) => String(kind.name) === "source_moved");
 const news = (w: World) => newsAfter(w.operating, null, 100).news.map((one) => one.news);
+/** Has the source change, then go on to what `served` has it serve, and an archive show a copy of the first version that
+ *  was taken between the two: the document stays changed. */
+async function olderThanServed(
+  w: World,
+  served: (changed: Look["document"], watch: string) => Promise<void>,
+): Promise<void> {
+  const document = await w.fetched("ann", MINUTES, text(40));
+  const { watch } = await watchOf(w, "ann", document);
+  await w.settle();
+  serve(w, text(55));
+  const { document: changed } = await look(w, watch);
+  await w.pass(HOUR);
+  const between = w.clock.now();
+  await w.pass(HOUR);
+  await served(changed, watch);
+  w.pages.set(MINUTES, { status: 403 });
+  w.archive(MINUTES, text(40), between);
+  for (let n = 0; n < 3; n += 1) await look(w, watch);
+  await w.pass(HOUR);
+  const [copy] = await looks(w, "ann", watch);
+  assert.deepEqual([copy?.route, copy?.found.found], ["archive", "unchanged"]);
+  assert.equal(await status(w, document), "modified");
+}
 
 export const Cases = casesObject({
   // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
@@ -217,6 +240,8 @@ export const Cases = casesObject({
     await w.settle();
     serve(w, text(55));
     assert.equal((await look(w, watch)).flagged, true);
+    await w.pass(HOUR);
+    const between = w.clock.now();
     // Before that change was met, the archive's copy says nothing of it.
     w.pages.set(MINUTES, { status: 403 });
     w.archive(MINUTES, text(40), START + 1);
@@ -224,18 +249,117 @@ export const Cases = casesObject({
     await w.pass(HOUR);
     const [older] = await looks(w, "ann", watch);
     assert.deepEqual([older?.route, older?.found.found], ["archive", "unchanged"]);
+    assert.equal(await status(w, document), "modified");
     serve(w, text(55));
     assert.equal((await look(w, watch)).flagged, false);
 
+    // Nor does one taken before the source last served the change.
+    w.pages.set(MINUTES, { status: 403 });
+    w.archive(MINUTES, text(40), between);
+    for (let n = 0; n < 3; n += 1) await look(w, watch);
+    await w.pass(HOUR);
+    const [earlier] = await looks(w, "ann", watch);
+    assert.deepEqual([earlier?.route, earlier?.found.found], ["archive", "unchanged"]);
+    assert.equal(await status(w, document), "modified");
+    serve(w, text(55));
+    assert.equal((await look(w, watch)).flagged, false);
+
+    await w.pass(MINUTE);
     const back = w.clock.now();
     w.pages.set(MINUTES, { status: 403 });
     w.archive(MINUTES, text(40), back);
     for (let n = 0; n < 3; n += 1) await look(w, watch);
     await w.pass(3 * DAY);
     const met = (await looks(w, "ann", watch)).find((one) => one.route === "archive");
-    assert.deepEqual([met?.found.found, met?.at !== older?.at], ["unchanged", true]);
+    assert.deepEqual([met?.found.found, met?.at !== earlier?.at], ["unchanged", true]);
+    assert.equal(await status(w, document), "unchanged");
     serve(w, text(55));
     assert.equal((await look(w, watch)).flagged, true);
+    assert.equal(await status(w, document), "modified");
+  },
+  // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
+  "an archive's copy older than what another's look met leaves the document changed": async (state, env) => {
+    const w = await world(state, env);
+    await olderThanServed(w, async (changed) => {
+      const { watch: hidden } = await watchOf(w, "sam", String(changed), HUSH);
+      serve(w, text(70));
+      assert.equal((await look(w, hidden, "sam")).found.found, "changed");
+    });
+  },
+  // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
+  // canon:hdw49z — The wait for a scan has no promised length, and the document says that it is waiting and since when
+  "an archive's copy older than a version that waits for its check leaves the document changed": async (state, env) => {
+    const w = await world(state, env);
+    await olderThanServed(w, async (_changed, watch) => {
+      w.here.scanning = false;
+      serve(w, text(70));
+      assert.equal((await look(w, watch)).found.found, "waiting");
+    });
+  },
+  // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
+  "an archive's copy taken after a look began, but before the source served it a change, shows no going back": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", MINUTES, text(40));
+    const { watch } = await watchOf(w, "ann", document);
+    await w.settle();
+    w.pages.set(MINUTES, "browser absent");
+    await look(w, watch);
+    await w.pass(5 * MINUTE);
+    const between = w.clock.now();
+    serve(w, text(55));
+    await w.pass(3 * HOUR);
+    const [slow] = await looks(w, "ann", watch);
+    assert.deepEqual([slow?.found.found, slow?.flagged], ["changed", true]);
+    w.pages.set(MINUTES, { status: 403 });
+    w.archive(MINUTES, text(40), between);
+    for (let n = 0; n < 3; n += 1) await look(w, watch);
+    await w.pass(HOUR);
+    const [copy] = await looks(w, "ann", watch);
+    assert.deepEqual([copy?.route, copy?.found.found], ["archive", "unchanged"]);
+    serve(w, text(55));
+    assert.equal((await look(w, watch)).flagged, false);
+  },
+  // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
+  // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
+  "a removed document that an archive alone shows to be back is so written, and its next removal is told anew": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", MINUTES, text(40));
+    const { watch } = await watchOf(w, "ann", document);
+    await w.settle();
+    const gone = async () => {
+      w.pages.set(MINUTES, { status: 404 });
+      const { found, flagged } = await look(w, watch);
+      return [found.found === "removed" && found.confirmed, flagged];
+    };
+    const archived = async (taken: number) => {
+      w.pages.set(MINUTES, { status: 403 });
+      w.archive(MINUTES, text(40), taken);
+      for (let n = 0; n < 3; n += 1) await look(w, watch);
+      await w.pass(HOUR);
+      const [copy] = await looks(w, "ann", watch);
+      assert.deepEqual([copy?.route, copy?.found.found], ["archive", "unchanged"]);
+    };
+    assert.deepEqual(await gone(), [false, false]);
+    await w.pass(DAY);
+    assert.deepEqual(await gone(), [true, true]);
+    await w.pass(HOUR);
+    const between = w.clock.now();
+    await w.pass(HOUR);
+    assert.deepEqual(await gone(), [true, false]);
+    await archived(between);
+    assert.equal(await status(w, document), "removed", "the source answered since that there is nothing there");
+    await archived(w.clock.now());
+    assert.equal(await status(w, document), "unchanged");
+    // The archive holds its copy still, which hides nothing of what the source answers.
+    assert.deepEqual(await gone(), [false, false]);
+    await w.pass(DAY);
+    assert.deepEqual([await gone(), await status(w, document)], [[true, true], "removed"]);
   },
   // canon:m3nb22 — A count is a disclosure
   // canon:2x4bv8 — Why the evidence is shared and the thinking is not
@@ -445,11 +569,7 @@ export const Cases = casesObject({
   "a look over the team's own allowance for a host says so": async (state, env) => {
     const w = await world(state, env, { appetite: 1 });
     const document = await w.fetched("ann", MINUTES, text(40));
-    const { watch } = await w
-      .done("ann", watchDocument, {
-        ...{ document, project: null, page: "as_served", archiveSave: "declined", until: null },
-      })
-      .then((made) => made.watch);
+    const { watch } = await watchOf(w, "ann", document);
     const found: Look["found"][] = [];
     for (let n = 0; n < 4; n += 1)
       found.push(...(await w.done("ann", checkNow, { act: watch })).looks.map((one) => one.found));

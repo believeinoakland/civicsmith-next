@@ -327,7 +327,10 @@ async function answer(
     const told =
       found.found === "removed" ? removedAs(state, asking, { key, at: Number(look.at_ms) }, found.status) : found;
     state.write(null, (tx) => {
-      runIn(tx, sql`UPDATE ${LOOK} SET as_member = ${by}, moved_to = ${came.movedTo} WHERE look = ${number}`);
+      runIn(
+        tx,
+        sql`UPDATE ${LOOK} SET as_member = ${by}, moved_to = ${came.movedTo}, served_ms = ${state.now()} WHERE look = ${number}`,
+      );
       settle(state, tx, ctx, number, { found: told, rendered: false });
     });
     return;

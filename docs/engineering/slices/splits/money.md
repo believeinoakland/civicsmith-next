@@ -1,6 +1,6 @@
 # How `substrate/money` is split
 
-*Paper only, 25 December 2026, under rulings 528 and 529, before what the rule on figures ([714](../../../harvest/rulings/714.md)) adds to it. Measured from `contract.ts` on `main` (93,640 bytes, bound to its code), item by item, by script. The whole contract was read, and which source file reads which table and which other file. Both contracts were put together by script and measured, with the new functions and what the rule adds written out in full once; those words are a measure and stand in no contract. No second reader has read this drawing. Bob is to see it before anything is built from it (`qcy604rqg`).*
+*Paper only, 25 December 2026, under rulings 528 and 529, before what the rule on figures ([714](../../../harvest/rulings/714.md)) adds to it. Measured from `contract.ts` on `main` (93,640 bytes, bound to its code), item by item, by script. The whole contract was read, and which source file reads which table and which other file. Both contracts were put together by script and measured, with the new functions and what the rule adds written out in full once; those words are a measure and stand in no contract. No second reader has read this drawing. Bob has agreed to it (`qcy604rqg`, item 770).*
 
 **In short**
 - **Two packages:** `substrate/money` **73 KB** (every amount as its source wrote it, with members' trails and attributions) and, above it, `substrate/money-sums` **29 KB** (adding, comparing, checking against a contract, and the detectors). With what the rule adds: **79 and 33**. Undivided it would be 103.
@@ -85,7 +85,7 @@ With the rule, 6. `statesOf`, below. `factOf`, `factsListed` and `factsOutside` 
 
 A fact withdrawn leaves the table, and its figure stands by the states that are left. An unseen state is never told of; in a check it withholds the answer, as now. A detector has nobody to ask: where the amounts differ, its subject is undetermined and counted apart.
 
-*Two of these are the session's reading, put to Bob in the question:* that likely doubles aren't added until a member has spoken, and what a detector does. `rulings-figures.md` says of a contract's sum "The later state counts, or, where the member must choose, the side is undetermined". The canon (`dk2vmd`) has a calculation wait wherever the figures differ, so the first half holds only once "the latest" was chosen.
+*Two of these were the session's reading, and Bob has agreed to them (item 770 (c)):* that likely doubles aren't added until a member has spoken, and what a detector does. `rulings-figures.md` says of a contract's sum "The later state counts, or, where the member must choose, the side is undetermined". The canon (`dk2vmd`) has a calculation wait wherever the figures differ, so the first half holds only once "the latest" was chosen.
 
 ## Who uses it, and what each changes
 
@@ -126,7 +126,7 @@ After `found/civil-time` and `found/calc` (step 1 of `rulings-figures.md`), and 
 - *Canon:* a new entry for `substrate/money-sums` under the substrate packages, implementing the groups `spvyjw` (totals and reconciling) and `bkt87w` (checks and detectors), with `g2kmmr`, `ff7mcn`, `zdtd89` and `1h6fmx`; `bb0wwv` says today that money refuses sums and has the checks, and is reworded. The entries of the rule are divided as the facts are above. No rule changes.
 - *Tests worth writing first:* one that walks the table of states, through a sum, a contract's page and a detector; and one that a check resting on an unseen fact is withheld.
 
-*For Bob:* to see it, and the two readings above (`qcy604rqg`). The split alone changes nothing a member sees.
+*For Bob:* he has agreed to it and to the two readings above (item 770 (c)). The split alone changes nothing a member sees.
 
 ## The full assignment
 

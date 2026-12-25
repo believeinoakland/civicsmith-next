@@ -261,6 +261,7 @@ export async function fullWorld(
       organisations,
       jurisdiction: () => current,
       clock,
+      linkKey: "a key removed links are marked under, of these cases",
     }),
   );
   const catalog = createItemCatalog();

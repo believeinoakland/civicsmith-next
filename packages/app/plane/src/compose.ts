@@ -15,7 +15,14 @@ import {
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
-import { CAPTURE_PACKAGE, captureHold, INFORMATION, startCapture, waitingFiles } from "@civicsmith/intake-capture";
+import {
+  CAPTURE_PACKAGE,
+  captureHold,
+  captureLocked,
+  INFORMATION,
+  startCapture,
+  waitingFiles,
+} from "@civicsmith/intake-capture";
 import { CAPTURED_FILES_PACKAGE, fileHold, rawFiles, startCapturedFiles } from "@civicsmith/intake-captured-files";
 import { FETCH_PACKAGE, startFetch } from "@civicsmith/intake-fetch";
 import {
@@ -34,8 +41,10 @@ import { INBOX_PACKAGE, inboxLocked, SOURCES_ITEMS, startInbox, waitingFile } fr
 import {
   INTERPRETATION_PACKAGE,
   READING_WORK,
+  registerDimensions,
   registerPurposeWords,
   startInterpretation,
+  statesOfData,
 } from "@civicsmith/intake-interpretation";
 import { forgetMemberSignIns, MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import {
@@ -44,7 +53,9 @@ import {
   REVIEW_PACKAGE,
   type Reviewing,
   registerContested,
+  registerLaterHeld,
   registerWatchedReader,
+  reviewLocked,
   startReview,
 } from "@civicsmith/intake-review";
 import {
@@ -158,7 +169,7 @@ import {
   registerPassageReader,
   standsOutside,
 } from "@civicsmith/kernel-passages";
-import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
+import { PROVENANCE_PACKAGE, provenanceLocked, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   type BundleType,
   heldAndVisible,
@@ -408,18 +419,22 @@ import {
 import { JUDGMENTS_PACKAGE, proceedingOf, proceedingsResting, startJudgments } from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE, startLaw } from "@civicsmith/substrate-law";
 import {
-  contractMoneyReader,
   factsOutside,
   factsResting,
   MONEY_PACKAGE,
   MONEY_WORK_KINDS,
   registerHypothesisTest as moneyHypotheses,
   moneyLane,
-  registerPositionReader as moneyPositions,
   registerBindingResolver,
   registerLineReader,
   startMoney,
 } from "@civicsmith/substrate-money";
+import {
+  contractMoneyReader,
+  MONEY_SUMS_PACKAGE,
+  startMoneySums,
+  registerPositionReader as sumsPositions,
+} from "@civicsmith/substrate-money-sums";
 import {
   bindingResting,
   NORM_BINDING_PACKAGE,
@@ -946,6 +961,27 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       work: workOf(INTERPRETATION_PACKAGE, [READING_WORK]),
     }),
   );
+  kept(registerDimensions(interpreting, { entities, time }));
+  // Of a document out of use, or of whose data nobody said what it measures and when, nothing can be told: that no later
+  // state is held least of all.
+  kept(
+    registerLaterHeld(reviewing, (ctx, document) => {
+      const told = statesOfData(interpreting, ctx, { document });
+      if (!told.ok || told.value.length === 0) return null;
+      const later = told.value.flatMap(({ states }) =>
+        states.flatMap(({ document: held, state, standing }) =>
+          state === "later" && typeof standing !== "string"
+            ? [{ document: held, standing: standing.is, words: standing.quote }]
+            : [],
+        ),
+      );
+      // One that holds several of the things this one measures is told once for each thing it says of how settled they are.
+      const each = [...new Map(later.map((one) => [JSON.stringify(one), one])).values()];
+      // The later states come first, so where another state is told too, no later one was left out.
+      const more = told.value.some((one) => one.more && one.states.every(({ state }) => state === "later"));
+      return { later: each, more };
+    }),
+  );
   // The two holds by which a reading is landed go to this package and to no other.
   const acquiring = kept(
     startAcquisition({
@@ -1028,12 +1064,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   // ---- the substrate ----
 
-  const money = kept(
-    startMoney({
-      ...dimensional(MONEY_PACKAGE, MONEY_WORK_KINDS),
+  const fiscalYear = teamFiscalYearReader(instance);
+  const money = kept(startMoney({ ...dimensional(MONEY_PACKAGE, MONEY_WORK_KINDS), ...common, time, fiscalYear }));
+  const moneySums = kept(
+    startMoneySums({
+      ...holds(MONEY_SUMS_PACKAGE),
       ...common,
+      record: recordOf(MONEY_SUMS_PACKAGE),
+      money,
+      entities,
       time,
-      fiscalYear: teamFiscalYearReader(instance),
+      traverse,
+      fiscalYear,
     }),
   );
   const contracts = kept(
@@ -1060,6 +1102,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       entities,
       time,
       organisations,
+      linkKey: env.LINK_KEY,
     }),
   );
   const parts = kept(
@@ -1072,9 +1115,17 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       locks: partLocks(randomness),
     }),
   );
-  // What a part holds is put back in this order, so that each finds what it rests on.
+  // What a part holds is put back in this order, so that each finds what it rests on; the last three rest on
+  // nothing locked.
   // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-  for (const owner of [inboxLocked(inbox), sourcesLocked(sources), peopleLocked(people)])
+  for (const owner of [
+    inboxLocked(inbox),
+    sourcesLocked(sources),
+    peopleLocked(people),
+    captureLocked(capturing),
+    reviewLocked(reviewing),
+    provenanceLocked(provenance),
+  ])
     kept(registerLockedOwner(parts, owner));
   const checks = kept(
     startInterestChecks({
@@ -1653,9 +1704,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerInForceResolver(calendar, inForceResolver(norms)),
     () => registerLiveDeadlines(calendar, "obligations", liveDeadlines(obligations)),
     () => registerPartyReader(contracts, partyReader(organisations)),
-    () => registerMoneyReader(contracts, contractMoneyReader(money)),
+    () => registerMoneyReader(contracts, contractMoneyReader(moneySums)),
     () => registerLineReader(money, lineReader(organisations)),
-    () => moneyPositions(money, position),
+    () => sumsPositions(moneySums, position),
     () => registerBindingResolver(money, bindingResolver(datasets)),
     () => organisationsPositions(organisations, position),
     () => checksPositions(checks, position),

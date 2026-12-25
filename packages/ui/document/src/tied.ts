@@ -30,10 +30,9 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { quoteOf } from "./citing.ts";
-import { WHOLE_DOCUMENT } from "./mending.ts";
 import { isMatch, labelsIn, type Match, subjectNamed } from "./naming.ts";
 import { OPS } from "./ops.ts";
-import { documentAt, documentNamed, line, onceEach, placeOf, space, turning, valueOf } from "./parts.ts";
+import { documentAmong, line, onceEach, placeOf, space, turning, valueOf, WHOLE_DOCUMENT } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
 import { type DocumentView, type Reads, turnedIn, turner } from "./seen.ts";
 
@@ -60,14 +59,8 @@ export const themesAt = (all: readonly Connection[], document: string): readonly
   [...new Set(all.filter(({ kind }) => kind === "theme_member").map((one) => otherEnd(one, document)))].slice(0, 25);
 
 type Named = readonly Reading<HeldDocument>[];
-const endShown = (id: string, named: Named, view: DocumentView): View => {
-  const read = named.find((one) => one.is === "read" && one.value.document === id);
-  return read?.is === "read"
-    ? documentNamed(read.value)
-    : isDocument(id)
-      ? documentAt(id)
-      : subjectNamed(id, labelsIn(view));
-};
+const endShown = (id: string, named: Named, view: DocumentView): View =>
+  isDocument(id) ? documentAmong(id, named) : subjectNamed(id, labelsIn(view));
 
 const mentionValue = ({ reference }: Pick<Match, "reference">): string =>
   valueOf(reference.passage.extent, reference.text, reference.key);

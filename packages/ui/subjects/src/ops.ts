@@ -17,6 +17,7 @@ import type * as entities from "@civicsmith/substrate-entities";
 import type * as judgments from "@civicsmith/substrate-judgments";
 import type * as law from "@civicsmith/substrate-law";
 import type * as money from "@civicsmith/substrate-money";
+import type * as moneySums from "@civicsmith/substrate-money-sums";
 import type * as binding from "@civicsmith/substrate-norm-binding";
 import type * as norms from "@civicsmith/substrate-norms";
 import type * as obligations from "@civicsmith/substrate-obligations";
@@ -132,17 +133,16 @@ type Owned = Pick<
     | "actInSet"
     | "attestFigure"
     | "authorityChain"
-    | "contractChecks"
     | "createSet"
     | "fundTypeOf"
     | "moneyOf"
     | "readFact"
     | "readSet"
-    | "reconcile"
     | "recordFact"
     | "setAsideMoneyProposal"
     | "setsOf"
   > &
+  Pick<typeof moneySums, "contractChecks" | "reconcile"> &
   Pick<
     typeof datasets,
     | "declareTable"
@@ -154,6 +154,7 @@ type Owned = Pick<
     | "recordDraw"
     | "recordVisit"
     | "spotCheck"
+    | "stateTableData"
     | "tablesHeld"
   > &
   Pick<
@@ -222,6 +223,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   declareProgression: opRef("declare_progression"),
   declareRelation: opRef("declare_relation"),
   declareTable: opRef("declare_table"),
+  stateTableData: opRef("state_table_data"),
   deriveThrough: opRef("derive_connections_through"),
   dischargeStage: opRef("discharge_stage"),
   drawsFrom: opRef("draws_from"),
