@@ -182,7 +182,7 @@ export const Cases = casesObject({
     await identifier(w, town, "vendor", "V-999");
     await identifier(w, vendor, "vendor", "V-100");
     const t = value(await table(w, CSV, COLUMNS)).written;
-    const document = w.fakes.captures.get(t.capture)?.document as string;
+    const document = w.fakes.captures.get(t.capture ?? "")?.document as string;
     const { payer_fund: _f, ...roles } = ROLES;
     const binding = await wrote(w, adoptBinding, { table: t.key, roles, reason: "It is so." });
     const ask = () => act(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null });
@@ -298,7 +298,7 @@ export const Cases = casesObject({
     const t = value(await table(w, CSV, COLUMNS)).written;
     const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." });
     const resolver = bindingResolver(w.datasets);
-    const document = w.fakes.captures.get(t.capture)?.document;
+    const document = w.fakes.captures.get(t.capture ?? "")?.document;
     assert.deepEqual(value(resolver(w.ctx.ann, t.key, binding.key)), {
       binding: binding.key,
       table: t.key,
@@ -324,7 +324,7 @@ export const Cases = casesObject({
     ).written;
     const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." });
     const named = () => value(bindingResolver(w.datasets)(w.ctx.ann, t.key, binding.key))?.passage;
-    const first = w.fakes.captures.get(t.capture)?.document as string;
+    const first = w.fakes.captures.get(t.capture ?? "")?.document as string;
     const ranged = { kind: "sheet-range", sheet: "Ledger", range: "A1:E4", ref: "Ledger!A1:E4" };
     assert.deepEqual(named(), { document: first, extent: ranged });
     w.fakes.notInUse.add(first);

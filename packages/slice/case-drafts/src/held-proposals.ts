@@ -37,6 +37,15 @@ export function heldProposal(shelf: Shelf, id: string): Held | null {
   const row = shelf.row(sql`SELECT * FROM ${PROPOSAL} WHERE project = ${shelf.project} AND proposal = ${id}`);
   return row === null ? null : heldOf(shelf, row);
 }
+/** What a proposal decided on proposed for a draft; `null` for one not held there, and for one whose words went. */
+export function decidedProposal(shelf: Shelf, draft: string, id: string): Drafting | null {
+  const { project } = shelf;
+  const row = shelf.row(
+    sql`SELECT proposal FROM ${DECIDED} WHERE project = ${project} AND draft = ${draft} AND proposal = ${id}`,
+  );
+  const text = row === null ? null : getText(shelf, DECIDED_WORDS, id);
+  return text === null ? null : json<Drafting>(text);
+}
 /** The proposals after a place in their order, one at a time, so that a page reads no more than it answers. */
 export function* heldAfter(shelf: Shelf, n: number, request: string | null): Generator<Held> {
   for (let after = n; ; ) {

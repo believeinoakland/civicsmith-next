@@ -1576,6 +1576,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **710** [An office read in its corrected place, copies of a declared stake expunged, how long a call to an AI may last, and a held copy suggested once](rulings/710.md). 25 December, a session, under Bob's delegation
 - **711** [A page says who was asked for it, and a PDF's links, active parts and properties come with its reading](rulings/711.md). 25 December, a session, under Bob's delegation
 - **712** [A complete copy is signed for first, then begun, and its locked parts are taken last](rulings/712.md). 25 December, a session, under Bob's delegation
+- **713** [Two files of a public register: different periods stand side by side, and two states of the same data are both kept in the order of their own dates](rulings/713.md). 25 December, Bob
+- **714** [One rule for all figures: each is held as its source wrote it, and whether two count as one is judged when they are used, at the resolution asked for](rulings/714.md). 25 December, Bob
+- **715** [Where the team already holds the better document, a lesser one of the same data comes in with a reason](rulings/715.md). 25 December, Bob
 
 ### Leaning, not yet firm
 

@@ -41,6 +41,7 @@ export const PARTS: readonly DraftPart[] = Object.freeze([
   "people",
   "related_work",
   "comments",
+  "offices",
 ]);
 
 /** The parts in which a machine's draft may stand. */
@@ -183,9 +184,6 @@ export const machineDrafts = (parts: DraftParts): readonly MachineDraft[] =>
     return began === null ? [] : [{ part, then: began.edited ? "revised" : "adopted" }];
   });
 
-/** The sentences of a part that has any, with what was left out among them. */
-export const sentencesIn = (parts: DraftParts, part: SentencePart | "left_out"): readonly DraftSentence[] =>
-  part === "left_out" ? (parts.left_out.words?.sentences ?? []) : (parts[part].words ?? []);
 /** What the words of one part cite, as they are held. */
 export function citedIn(part: DraftPart, words: DraftWords[DraftPart]): readonly DraftCite[] {
   if (words === null) return [];

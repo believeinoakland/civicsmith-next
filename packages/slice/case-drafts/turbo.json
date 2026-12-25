@@ -13,7 +13,7 @@
         "$TURBO_ROOT$/tools/world-published/src/**",
         "$TURBO_ROOT$/tools/world-questions/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
-        "!test/**/{copies,moving,readers,writing}.{test,cases}.ts"
+        "!test/**/{moving,writing}.{test,cases}.ts"
       ]
     },
     "test:writing": {
@@ -29,39 +29,7 @@
         "$TURBO_ROOT$/tools/world-questions/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{case-drafts,copies,declared,keeping,moving,proposals,readers,removing,shapes}.{test,cases}.ts"
-      ]
-    },
-    "test:copies": {
-      "dependsOn": ["beneath"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tools/clock/src/**",
-        "$TURBO_ROOT$/tools/world-acquisition/src/**",
-        "$TURBO_ROOT$/tools/world-analysis/src/**",
-        "$TURBO_ROOT$/tools/world-capture/src/**",
-        "$TURBO_ROOT$/tools/world-norms/src/**",
-        "$TURBO_ROOT$/tools/world-published/src/**",
-        "$TURBO_ROOT$/tools/world-questions/src/**",
-        "$TURBO_ROOT$/tools/world-sources/src/**",
-        "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{case-drafts,declared,keeping,moving,proposals,readers,removing,shapes,writing}.{test,cases}.ts"
-      ]
-    },
-    "test:readers": {
-      "dependsOn": ["beneath"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tools/clock/src/**",
-        "$TURBO_ROOT$/tools/world-acquisition/src/**",
-        "$TURBO_ROOT$/tools/world-analysis/src/**",
-        "$TURBO_ROOT$/tools/world-capture/src/**",
-        "$TURBO_ROOT$/tools/world-norms/src/**",
-        "$TURBO_ROOT$/tools/world-published/src/**",
-        "$TURBO_ROOT$/tools/world-questions/src/**",
-        "$TURBO_ROOT$/tools/world-sources/src/**",
-        "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{case-drafts,copies,declared,keeping,moving,proposals,removing,shapes,writing}.{test,cases}.ts"
+        "!test/**/{case-drafts,declared,keeping,moving,proposals,removing,shapes,states}.{test,cases}.ts"
       ]
     },
     "test:moving": {
@@ -77,7 +45,7 @@
         "$TURBO_ROOT$/tools/world-questions/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{case-drafts,copies,declared,keeping,proposals,readers,removing,shapes,writing}.{test,cases}.ts"
+        "!test/**/{case-drafts,declared,keeping,proposals,removing,shapes,states,writing}.{test,cases}.ts"
       ]
     }
   }

@@ -38,7 +38,7 @@
 // |---|---|---|
 // | asked for | `askForParts`, once `slice/export` was asked for a complete copy | a member chooses, and may choose again, their last choice counting; at the instant given nobody chooses any more, and the parts are made |
 // | made | the run after that instant | the pages are taken, in any order and again (`partPage`). Whether they stand is settled once for each making: the first time that `partsMade` is asked after every page of it was given out. They are then made anew, and what was taken of the earlier ones is taken again, where something held of a source was expunged since they were read; and by chance too, one time in two, so that a new making tells nobody that something was expunged. Until then nothing here says that it was; and once they stand, what is expunged later changes nothing here, as after the copy was completed |
-// | done with | `endParts`: the copy was completed, or given up, or its time ended | the locks and the pages are gone; what a copy holds is out of reach |
+// | done with | `endParts`: the copy was completed, or given up, or its time ended; or a purge of the whole store after the parts were asked for, from its moment on and without a call | nobody chooses or is told anything of it any more, but, where `endParts` let go of it before any such purge, that something of theirs stayed out (`SOURCE_PARTS_ITEMS`), which no purge ends; and nothing is made or given out; the locks and the pages are gone with `endParts`; what a copy holds is out of reach |
 //
 // And of one part in a Civicsmith where the copy was put back:
 //
@@ -73,7 +73,7 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
-import { askForParts as askForPartsImpl } from "./src/choosing.ts";
+import { armParts as armPartsImpl, askForParts as askForPartsImpl } from "./src/choosing.ts";
 import {
   lockMyPart as lockMyPartImpl,
   openMyPart as openMyPartImpl,
@@ -92,7 +92,8 @@ import { startSourceParts as startSourcePartsImpl } from "./src/start.ts";
 // ---- binding ----
 
 /** What this package declares to the store, to ops and to the scheduler: its name, the corpus, its tables, no id kind
- *  and its dependencies. Every table is exempt from purge. That a copy was put back here, and of which kind, travels in
+ *  and its dependencies. Every table is exempt from purge but one, which marks the copies being taken and holds nothing
+ *  else, so that a purge of the whole store ends them. That a copy was put back here, and of which kind, travels in
  *  every copy; and the parts put back, sealed as they are, who opened one, who chose a passphrase, the locks, the pages
  *  made for a copy and who was told that something stayed out never leave. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
@@ -175,6 +176,11 @@ export const lockedOwners: (parts: SourceParts) => readonly PackageName[] = lock
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 export const askForParts: (parts: SourceParts, copy: Id<string>, until: Instant) => void = askForPartsImpl;
+
+/** Takes the handle, and sets the alarm for whatever of the parts of any copy is to be made. `slice/export` awaits it
+ *  after it asked for a copy's parts, and after `partsMade` answered `null` as a copy was to be completed. */
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export const armParts: (parts: SourceParts) => Promise<void> = armPartsImpl;
 
 /** No complete copy of that id is being taken, or the caller may see nothing of a source; the two answer alike. */
 export type CopyNotAsked = "copy_not_asked";
@@ -335,7 +341,8 @@ export type StayedOutCode = "stayed_out_of_copy";
  *  the member it is addressed to and by nobody else, an administrator included (rule: who is told what). A To-do for
  *  each copy whose parts are asked for, to each member who may see something of a source and hasn't chosen a passphrase
  *  for it, due when choosing ends: it offers `lockMyPart`, and leaves by itself. And a Noticed item for each copy, to
- *  each member who could see something that is in nobody's part as the parts were made. */
+ *  each member who could see something that is in nobody's part as the parts were made. Where a purge of the
+ *  whole store ends a copy being taken, both end (rule: the states of a copy's parts). */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 export const SOURCE_PARTS_ITEMS: readonly [ItemKind<ChooseByCode>, ItemKind<StayedOutCode>] = SOURCE_PARTS_ITEMSImpl;

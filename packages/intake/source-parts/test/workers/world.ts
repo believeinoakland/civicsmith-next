@@ -9,6 +9,7 @@ import type { LockedRow, OwnerLocked, Row } from "@civicsmith/kernel-store";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { actor, at, world as begin, HOUR, id, packageName, START, starter, value, type World } from "@civicsmith/world";
 import {
+  armParts,
   askForParts,
   type PartsMade,
   partPage,
@@ -137,9 +138,10 @@ export function take(parts: Begun["parts"], copy = COPY): Taken {
 
 /** Asks for the parts of the copy, and lets members choose; then has them made. */
 export async function make({ w, parts }: Pick<Begun, "w" | "parts">, choosing: () => Promise<void>): Promise<void> {
-  askForParts(parts, COPY, UNTIL);
+  // Started before anything is asked for, so that no start finds the work and only `armParts` sets the alarm for it.
   await w.ready();
+  askForParts(parts, COPY, UNTIL);
+  await armParts(parts);
   await choosing();
   await w.pass(HOUR);
-  await w.settle();
 }

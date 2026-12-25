@@ -601,7 +601,8 @@ export const Cases = casesObject({
         const { recompute } = await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." });
         const { status, accepted } = await looked(w, readCalculation, { calculation: id });
         assert.equal(accepted?.by, "ann");
-        assert.deepEqual((await looked(w, readWorkbook, { calculation: id })).recomputes, [recompute]);
+        const book = await looked(w, readWorkbook, { calculation: id });
+        assert.deepEqual([book.recomputes, book.atAcceptance], [[recompute], 0]);
         return { status, ...recompute };
       };
       const differs = await accept(worker({ B1: "300", B2: "106" }));
@@ -622,6 +623,23 @@ export const Cases = casesObject({
         ["not_recomputed_here", { why: "file_unread", code: "capture_unknown" }],
       );
     },
+
+  // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
+  "a workbook says which recompute was kept with its acceptance, whatever was worked out before and after it": async (
+    s,
+  ) => {
+    const w = await world(s, { sheets: worker({ B1: "300", B2: "105" }) });
+    const id = await added(w);
+    const kept = async () => {
+      const { recomputes, atAcceptance } = await looked(w, readWorkbook, { calculation: id });
+      return [recomputes.length, atAcceptance];
+    };
+    await wrote(w, recomputeWorkbook, { calculation: id });
+    assert.deepEqual(await kept(), [1, null]);
+    await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." });
+    await wrote(w, recomputeWorkbook, { calculation: id });
+    assert.deepEqual(await kept(), [3, 1]);
+  },
 
   // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
   "a workbook another member accepts while the engine works is accepted once, with one recompute": async (s) => {

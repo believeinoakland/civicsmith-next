@@ -1,6 +1,7 @@
 // What the parts of a person's page share: what the page asks and remembers, and what one part of it is given.
 
 import type { HeldDocument } from "@civicsmith/intake-review";
+import type { HeldPlace } from "@civicsmith/kernel-instance";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { Follow } from "@civicsmith/slice-following";
 import type { Register } from "@civicsmith/slice-registers";
@@ -14,7 +15,7 @@ import type {
   Resolution,
   Unresolved,
 } from "@civicsmith/substrate-entities";
-import type { Line } from "@civicsmith/substrate-organisations";
+import type { Line, RemovedForGood } from "@civicsmith/substrate-organisations";
 import type { Candidate, IdentityCluster, PersonFact } from "@civicsmith/substrate-people";
 import type { Derived } from "@civicsmith/substrate-ties";
 import type { Event } from "@civicsmith/substrate-time";
@@ -22,6 +23,7 @@ import type { Walked } from "@civicsmith/substrate-traverse";
 import type { Reading, ScreenView } from "@civicsmith/ui-shell";
 import type { Looking, Source, Whom } from "./choosing.ts";
 import type { FollowsRead } from "./followed.ts";
+import type { OriginsRead } from "./office-origins.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
 import type { Who } from "./people-rows.ts";
 
@@ -29,7 +31,8 @@ import type { Who } from "./people-rows.ts";
 export type SourceKey = "state" | "tie" | "claim-a" | "claim-b";
 export type WhomKey = "state" | "tie" | "claim";
 /** The lists of the page that are read a page at a time. */
-export type ListKey = "lines" | "offices" | "events" | "documents" | "naming" | "follows";
+export type ListKey =
+  "lines" | "offices" | "events" | "documents" | "naming" | "follows" | "removedLines" | "removedFacts";
 
 /** The forms of the page. */
 export type FormKey = "state" | "tie" | "claim" | "alias" | "body" | "register" | "remove";
@@ -70,7 +73,8 @@ export type NamingAsked =
   { readonly held: HeldDocument } | { readonly references: readonly (Resolution | Unresolved)[] };
 export type Naming = Bundle<Page<DocumentId>, Readonly<Record<string, NamingAsked>>>;
 /** The offices in an organization, and of each who holds it today and the records it keeps. */
-export type OfficeAsked = { readonly who: Named<Who> } | { readonly keeps: Named<Page<Line>> };
+export type OfficeAsked =
+  { readonly origins: OriginsRead } | { readonly who: Named<Who> } | { readonly keeps: Named<Page<Line>> };
 export type Offices = Bundle<Page<Line>, Readonly<Record<string, OfficeAsked>>>;
 
 /** What is asked about whom the page is about, once it is known what they are. */
@@ -90,6 +94,12 @@ export type More = {
   readonly offices?: Offices;
   readonly officeNames?: Named<Page<Line>>;
   readonly follows?: FollowsRead;
+  /** Where an office came from, and the places by their names, for an office and for an organization's. */
+  readonly origins?: OriginsRead;
+  readonly places?: readonly HeldPlace[];
+  /** What was removed for good: the lines that led from it; and of a person also facts and same-person claims. */
+  readonly removedLines: Page<RemovedForGood>;
+  readonly removedFacts?: Page<RemovedForGood>;
 };
 export type Reads = {
   readonly page: Bundle<Entity, More>;
