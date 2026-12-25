@@ -16,6 +16,6 @@ Nothing.
 ## Must act
 
 - `ui/subjects` * -> none: the comments of People, Person and Calculation say what is new on them; `ui/interface` only lists its screens.
-- `substrate/analysis` `Recompute`, `Workbook` -> `ui/subjects`, `edge/words`: brought into step here. Nobody else reads either.
-- `substrate/datasets` `Table` -> `ui/subjects`: brought into step here. `substrate/analysis` reads a table's rows and columns alone.
-- `substrate/datasets` `drawsHeld` -> `ui/subjects`: brought into step here.
+- `substrate/analysis` `Recompute`, `Workbook` -> none: `ui/subjects` and `edge/words`, which alone read them, are brought into step here.
+- `substrate/datasets` `Table`, `drawsHeld` -> none: `ui/subjects` is brought into step here; `ui/find` and `substrate/analysis` read neither a table's capture nor its extent.
+- `substrate/datasets` `Estimate` -> none: a canon title it cites was reworded.

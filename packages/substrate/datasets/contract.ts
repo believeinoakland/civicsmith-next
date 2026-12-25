@@ -768,7 +768,7 @@ export const drawsHeld: Op<
 // canon:1ptkjv — Where visits to one item disagree, both are kept and shown in tension, and neither is picked
 // canon:5wzt0c — Items that could not be judged are counted apart by reason, never as no and never as zero
 // canon:tzemsc — An estimate over visits states its assumption in words, takes testimony's grade, and is refused with no item judged
-// canon:t6hk4d — The interval is exact for sampling without replacement, at 0.95 unless the terms state another, and the count is never rounded
+// canon:t6hk4d — The interval is exact for sampling without replacement, at 0.95 unless the terms state another, and the count is never rounded to a whole one
 // canon:mhz15q — A spot-check: freeze a set, draw with a recorded seed, visit, and estimate over the visits
 export type Estimate = {
   readonly draw: DrawKey;

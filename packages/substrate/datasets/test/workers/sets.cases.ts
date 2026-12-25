@@ -231,7 +231,7 @@ export const Cases = casesObject({
   // canon:1ptkjv — Where visits to one item disagree, both are kept and shown in tension, and neither is picked
   // canon:5wzt0c — Items that could not be judged are counted apart by reason, never as no and never as zero
   // canon:tzemsc — An estimate over visits states its assumption in words, takes testimony's grade, and is refused with no item judged
-  // canon:t6hk4d — The interval is exact for sampling without replacement, at 0.95 unless the terms state another, and the count is never rounded
+  // canon:t6hk4d — The interval is exact for sampling without replacement, at 0.95 unless the terms state another, and the count is never rounded to a whole one
   // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
   "the estimate over visits gives the judged share, its exact interval and what was counted apart": async (s) => {
     const w = await world(s);

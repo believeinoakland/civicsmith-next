@@ -442,12 +442,12 @@ function quotient(count: number, of: number): string {
 }
 
 /** Answers the estimate over a draw's visits with the visits: the share of judged items found yes, the exact interval
- *  for the set at the confidence, the estimated count never rounded, what was counted apart by reason, the items in
+ *  for the set at the confidence, the estimated count never rounded to a whole one, what was counted apart by reason, the items in
  *  tension and the assumption, at testimony's grade. A draw the call may not see whole is answered as absent. */
 // canon:5cz5s7 — A population estimate is answered only over a recorded draw, with its exact interval
 // canon:5wzt0c — Items that could not be judged are counted apart by reason, never as no and never as zero
 // canon:tzemsc — An estimate over visits states its assumption in words, takes testimony's grade, and is refused with no item judged
-// canon:t6hk4d — The interval is exact for sampling without replacement, at 0.95 unless the terms state another, and the count is never rounded
+// canon:t6hk4d — The interval is exact for sampling without replacement, at 0.95 unless the terms state another, and the count is never rounded to a whole one
 // canon:mhz15q — A spot-check: freeze a set, draw with a recorded seed, visit, and estimate over the visits
 // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
 export async function spotCheckRun(
