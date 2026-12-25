@@ -184,6 +184,8 @@ export const CHECKER = {
   "engine.sum_mixed_basis": "it adds up figures kept by different accounting rules",
   "engine.sum_mixed_currency": "it adds up different currencies",
   "engine.sum_mixed_period": "it adds up different periods",
+  "engine.sum_periods_overlap": "it adds up figures whose periods overlap, so that something could count twice",
+  "engine.period_unstated": "it does not say which column holds the period each row is for",
   "supplied.source-unreadable": "{file} can't be read, so it was not used.",
   "supplied.matches_nothing": "{file} is no file the case is missing, so it was not used.",
   "seal.holds":

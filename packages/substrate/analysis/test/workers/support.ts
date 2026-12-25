@@ -359,6 +359,8 @@ export type World = {
   readonly reader: DimensionsReader;
   readonly scheduler: Scheduler;
   readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
+  /** Puts another profile in the place of Port Ellery's, as one that has changed. */
+  readonly reprofile: (profile: Profile) => void;
   readonly ctx: Contexts;
   readonly fakes: Fakes;
 };
@@ -441,7 +443,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       clock,
     ),
   );
-  const current = jurisdiction((options.profile ?? ((p: Profile) => p))(portEllery()));
+  let current = jurisdiction((options.profile ?? ((p: Profile) => p))(portEllery()));
   const sight = (ctx: CallContext, document: Id<string>) => heldAndVisible(intakeHold, ctx, document).ok;
   const entities = value(
     startEntities(
@@ -699,6 +701,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     reader,
     scheduler,
     intake: { store: intakeStore, hold: intakeHold },
+    reprofile: (profile: Profile) => {
+      current = jurisdiction(profile);
+    },
     ctx,
     fakes,
   };

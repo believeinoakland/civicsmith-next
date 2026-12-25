@@ -4,7 +4,6 @@
 
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
 import type { Draw, DrawTooLarge, FrameInvalid, Hashing, IntervalInvalid, Recipe, SeedInvalid } from "../contract.ts";
-import { methodVersion } from "./check.ts";
 import { parseDecimal, pow10 } from "./decimal.ts";
 
 // The methods by code; the contract states what each code does, and the edge binds its words.
@@ -21,7 +20,7 @@ export function resultKey(
   recipe: Recipe,
   inputHashes: { readonly [input: string]: string },
   hashing: Hashing,
-  method: string = methodVersion,
+  method: string = recipe.method,
 ): string {
   // The member names are the old engine's, so a result imported from it keeps its key.
   const keyed = { recipe, inputs: inputHashes, method_version: method } as unknown as JsonValue;

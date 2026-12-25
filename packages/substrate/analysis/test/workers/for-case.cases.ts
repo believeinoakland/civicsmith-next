@@ -37,6 +37,7 @@ import {
 } from "./support.ts";
 
 const TERMS = { counts: "what was counted", population: null, definition: null, measuresOn: null };
+const NOTHING_READ = { people: [], businessDays: null, week: null, fiscalYears: [], spaces: [] };
 const figure = (value: string) => ({ value, sign: "+", precision: "exact" });
 const recipe = (inputs: readonly string[], steps: readonly Record<string, unknown>[]) => ({
   method: "bio-calc/1",
@@ -91,7 +92,7 @@ export const Cases = casesObject({
       });
       const before = value(carried(w, made.id));
       assert.deepEqual(before.calculation, await looked(w, readCalculation, { calculation: made.id }));
-      assert.deepEqual([before.workbook, before.settings], [null, { people: [], businessDays: null, spaces: [] }]);
+      assert.deepEqual([before.workbook, before.settings], [null, NOTHING_READ]);
       const [paid, threshold, ...more] = before.inputs;
       assert.deepEqual([threshold, more], [{ name: "threshold", figure: figure("5") }, []]);
       assert.deepEqual(paid !== undefined && "table" in paid && paid.table.rows.map((row) => [row.fact, row.payee]), [
@@ -244,6 +245,40 @@ export const Cases = casesObject({
     },
 
   // canon:fp4kz9 — What the case file holds
+  "the day a week begins on and a body's fiscal year are carried where rows were combined over one": async (s) => {
+    const w = await world(s);
+    const paid = value(
+      await table(w, "day,amount\r\n2025-06-30,1\r\n2025-07-01,2\r\n", [
+        column("day", "date", { role: "period" }),
+        column("amount", "number"),
+      ]),
+    ).written.key;
+    const over = async (...periods: readonly Record<string, unknown>[]) => {
+      const steps = periods.map((over, at) => ({
+        as: `s${at}`,
+        op: "group",
+        from: "paid",
+        by: [],
+        over,
+        measure: { op: "sum", field: "amount" },
+      }));
+      const made = await create(w, [{ name: "paid", ref: { table: paid } }], {
+        recipe: { ...recipe(["paid"], steps), method: "bio-calc/2" },
+      });
+      const { week, fiscalYears } = value(carried(w, made.id)).settings;
+      return [made.results.value, week, fiscalYears];
+    };
+    assert.deepEqual(await over({ unit: "week" }), [{ rows: 1 }, { begins: "mon" }, []]);
+    const HARBOUR = "Port Ellery Harbour District";
+    const years = [
+      { body: "*", year: { start: "04-01", namedBy: "start" } },
+      { body: HARBOUR, year: { start: "10-01", namedBy: "end" } },
+    ];
+    const both = years.map(({ body }) => ({ unit: "fiscal_year", body }));
+    assert.deepEqual(await over(...both, { unit: "month" }), [{ rows: 2 }, null, years]);
+  },
+
+  // canon:fp4kz9 — What the case file holds
   // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
   "a workbook is carried with what its cells are tied to, how many agree, and what its latest recompute found": async (
     s,
@@ -268,7 +303,7 @@ export const Cases = casesObject({
     assert.equal(before.workbook?.recompute, null);
     const recompute = await wrote(w, recomputeWorkbook, { calculation });
     const { inputs, workbook, settings } = value(carried(w, calculation));
-    assert.deepEqual(settings, { people: [], businessDays: null, spaces: [] });
+    assert.deepEqual(settings, NOTHING_READ);
     assert.deepEqual(inputs, [
       {
         name: fees.key,

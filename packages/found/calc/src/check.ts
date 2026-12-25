@@ -1,9 +1,12 @@
 // The closed grammar: every field of every step is checked against its op's form before anything runs. Nothing in a
 // recipe is ever run as code; a step is a plain object whose values are names, literals and numbers.
+import { civilPeriodUnits, namedPeriod } from "@civicsmith/found-civil-time";
 import type { MethodVersion, Recipe, RecipeFault, RecipeFaultCode, Step } from "../contract.ts";
 import { isMode, isPlaces } from "./figures.ts";
+import { combinings } from "./states.ts";
 
 // canon:xhchyn — Method version
+export const methodVersions: readonly MethodVersion[] = Object.freeze(["bio-calc/1", "bio-calc/2"] as const);
 export const methodVersion: MethodVersion = "bio-calc/1";
 
 // canon:xkehs3 — A new kind of step is a change of method version
@@ -31,7 +34,8 @@ export type Kind = "table" | "figure" | "ratio" | "comparison";
 // Each op's form: its fields and what each holds. `ref:<kind>` names an input or an earlier step of that kind
 // (`value` takes a figure or a ratio); a leading `?` marks a field that may be left out.
 // canon:0fw818 — The grammar is closed, and any other step is refused by name
-const FORMS: { readonly [op in Step["op"]]: { readonly [field: string]: string } } = {
+type Forms = { readonly [op in Step["op"]]: { readonly [field: string]: string } };
+const FIRST: Forms = {
   select: { from: "ref:table", where: "conditions" },
   count: { from: "ref:table" },
   sum: { from: "ref:table", field: "field" },
@@ -44,6 +48,11 @@ const FORMS: { readonly [op in Step["op"]]: { readonly [field: string]: string }
   round: { of: "ref:value", places: "places", mode: "mode" },
   join: { left: "ref:table", right: "ref:table", on: "on", space: "?field", crosswalk: "?crosswalk" },
   sort: { from: "ref:table", by: "field", order: "order" },
+};
+// canon:xkehs3 — A new kind of step is a change of method version
+const FORMS: { readonly [version in MethodVersion]: Forms } = {
+  "bio-calc/1": FIRST,
+  "bio-calc/2": { ...FIRST, group: { from: "ref:table", by: "fields or none", over: "?over", measure: "combining" } },
 };
 
 export const PRODUCES: { readonly [op in Step["op"]]: Kind } = {
@@ -91,6 +100,30 @@ function checkConditions(where: unknown, bad: Bad): void {
   });
 }
 
+const keysAre = (v: { readonly [k: string]: unknown }, names: readonly string[]): boolean =>
+  Object.keys(v).length === names.length && names.every((name) => Object.hasOwn(v, name));
+
+/** Whether a value names a period to combine over: a unit, with its body for a fiscal year, or its two days. */
+function isOver(v: unknown): boolean {
+  if (!plain(v)) return false;
+  if (v.unit === "named")
+    return (
+      keysAre(v, ["unit", "start", "end"]) &&
+      typeof v.start === "string" &&
+      typeof v.end === "string" &&
+      !("refused" in namedPeriod(v.start, v.end))
+    );
+  if (v.unit === "fiscal_year") return keysAre(v, ["unit", "body"]) && typeof v.body === "string" && v.body !== "";
+  return keysAre(v, ["unit"]) && (civilPeriodUnits as readonly unknown[]).includes(v.unit);
+}
+
+function checkCombining(v: unknown, bad: Bad, field: string): void {
+  if (!plain(v) || !(v.op === "count" || (combinings as readonly unknown[]).includes(v.op))) return bad(field);
+  const names = v.op === "count" ? [] : v.op === "average" ? ["field", "places", "mode"] : ["field"];
+  for (const name of Object.keys(v)) if (name !== "op" && !names.includes(name)) bad(`${field}.${name}`);
+  for (const name of names) checkShape(name, v[name], bad, `${field}.${name}`);
+}
+
 function checkShape(kind: string, v: unknown, bad: Bad, field: string): void {
   const optional = kind.startsWith("?");
   const k = optional ? kind.slice(1) : kind;
@@ -100,6 +133,12 @@ function checkShape(kind: string, v: unknown, bad: Bad, field: string): void {
       return isFieldName(v) ? undefined : bad(field);
     case "fields":
       return Array.isArray(v) && v.length > 0 && v.every(isFieldName) ? undefined : bad(field);
+    case "fields or none":
+      return Array.isArray(v) && v.every(isFieldName) ? undefined : bad(field);
+    case "over":
+      return isOver(v) ? undefined : bad(field);
+    case "combining":
+      return checkCombining(v, bad, field);
     case "places":
       return isPlaces(v) ? undefined : bad(field);
     case "mode":
@@ -172,7 +211,8 @@ export function checkRecipe(
   if (!plain(recipe)) return { ok: false, errors: [{ code: "recipe_invalid", step: null, field: null }] };
   for (const k of Object.keys(recipe))
     if (!["method", "inputs", "steps", "output"].includes(k)) err("recipe_invalid", null, k);
-  if (recipe.method !== methodVersion) err("method_unknown", null, "method");
+  const method = methodVersions.find((one) => one === recipe.method);
+  if (method === undefined) err("method_unknown", null, "method");
   const kinds = new Map<string, Kind | "unknown">();
   if (!Array.isArray(recipe.inputs)) err("recipe_invalid", null, "inputs");
   else
@@ -199,7 +239,7 @@ export function checkRecipe(
         return bad("op");
       }
       const op = st.op as Step["op"];
-      const form = FORMS[op];
+      const form = FORMS[method ?? methodVersion][op];
       for (const k of Object.keys(st)) if (k !== "op" && k !== "as" && !Object.hasOwn(form, k)) bad(k);
       for (const [field, kind] of Object.entries(form)) {
         if (!kind.startsWith("ref:")) {
@@ -228,6 +268,12 @@ export function checkRecipe(
           if (cw === undefined) err("name_undefined", label, "crosswalk.input");
           else if (cw !== "table" && cw !== "unknown") bad("crosswalk.input");
         }
+      }
+      if (form["by"] === "fields or none" && Array.isArray(st.by)) {
+        const measure = plain(st.measure) ? st.measure.op : undefined;
+        const named = [...st.by, measure, ...(measure === "average" ? ["count"] : [])];
+        // Neither no column at all, nor two of one name in the answer.
+        if ((!st.by.length && st.over === undefined) || new Set(named).size !== named.length) bad("by");
       }
       if (op === "share" && typeof st.part === "string" && selections.get(st.part) !== st.whole) bad("part");
       if (typeof st.as !== "string" || !NAME.test(st.as)) return bad("as");

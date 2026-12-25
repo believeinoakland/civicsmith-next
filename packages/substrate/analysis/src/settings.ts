@@ -2,7 +2,14 @@
 // its space; the settings kept with a calculation, so that it can be made again as it was; and the rows kept of an input
 // whose own may change.
 import type { EvaluateOptions, Figure, Recipe, TableField, TableInput } from "@civicsmith/found-calc";
-import { isCalendarDate, type Jurisdiction, span, type Weekday } from "@civicsmith/found-civil-time";
+import {
+  civilPeriod,
+  fiscalPeriod,
+  isCalendarDate,
+  type Jurisdiction,
+  span,
+  type Weekday,
+} from "@civicsmith/found-civil-time";
 import { recognize } from "@civicsmith/found-id-spaces";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { append, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -16,13 +23,15 @@ import { COMPUTED_ROW } from "./tables.ts";
 /** What is kept of an evaluation beside its results: its settings; the threshold's figure, which its norm may state
  *  otherwise later (`null` for no threshold); the documents that norm's text is in, by which a calculation measured
  *  against it is seen (absent where it was made before they were kept); for a target's reading, what the answer whether
- *  it binds the body rests on, by which it is seen too; and the fields of each input whose rows are kept, by its
- *  name. */
+ *  it binds the body rests on, by which it is seen too; for a table answered, its digest, since the results hold its
+ *  count of rows alone (absent for any other answer, and where it was made before it was kept); and the fields of each
+ *  input whose rows are kept, by its name. */
 export type EvaluationRead = {
   readonly settings: EvaluationSettings;
   readonly threshold: Figure | null;
   readonly normText?: readonly string[];
   readonly binding?: Rests;
+  readonly answered?: string;
   readonly fields: Readonly<Record<string, readonly TableField[]>>;
 };
 
@@ -119,6 +128,24 @@ function businessDays(
   };
 }
 
+// ---- weeks and fiscal years ----
+
+/** Any day does: what is asked is the fact each answer was read from, which is of no one day. */
+const ANY_DAY = "2000-01-01";
+
+/** The day a week begins on as the jurisdiction says it, or `null` where it doesn't settle it. */
+function weekRead(jurisdiction: Jurisdiction): NonNullable<EvaluationSettings["week"]> {
+  const found = civilPeriod({ date: ANY_DAY, unit: "week", jurisdiction });
+  return { begins: ("trace" in found ? found.trace?.weekStart?.day : undefined) ?? null };
+}
+
+/** A body's fiscal year as the jurisdiction says it, or `null` where it doesn't settle it. */
+function fiscalYearRead(jurisdiction: Jurisdiction, body: string): EvaluationSettings["fiscalYears"][number] {
+  const found = fiscalPeriod({ date: ANY_DAY, body, jurisdiction });
+  const trace = "trace" in found ? found.trace : undefined;
+  return { body, year: trace === undefined ? null : { start: trace.start, namedBy: trace.namedBy } };
+}
+
 // ---- the settings ----
 
 /** The inputs whose rows a step's or an input's are, by name. */
@@ -147,6 +174,8 @@ export function settingsOf(
   const spaces = new Set(
     recipe.steps.flatMap((one) => (one.op === "join" && one.space !== undefined ? [one.space] : [])),
   );
+  const over = recipe.steps.flatMap((one) => (one.op === "group" && one.over !== undefined ? [one.over] : []));
+  const bodies = new Set(over.flatMap((one) => (one.unit === "fiscal_year" ? [one.body] : [])));
   return {
     people: people.filter((name) => sorted.has(name)),
     businessDays: counts
@@ -155,6 +184,8 @@ export function settingsOf(
           [...tables].flatMap(([name, one]) => (counted.has(name) ? [one] : [])),
         )
       : null,
+    week: over.some(({ unit }) => unit === "week") ? weekRead(jurisdiction) : null,
+    fiscalYears: [...bodies].map((body) => fiscalYearRead(jurisdiction, body)),
     spaces: [...spaces].map((space) => spaceRead(jurisdiction, space)),
   };
 }

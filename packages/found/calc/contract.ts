@@ -4,10 +4,14 @@
 // random draws with their exact interval. It reads nothing but its arguments: the one hash and the canonical JSON it
 // keys and draws with are the caller's, given as a `Hashing`.
 
-import type { Jurisdiction, Office } from "@civicsmith/found-civil-time";
+import type { CivilPeriodUnit, Jurisdiction, Office } from "@civicsmith/found-civil-time";
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
 import { sameCell as sameCellImpl, sameStated as sameStatedImpl } from "./src/cells.ts";
-import { checkRecipe as checkRecipeImpl, methodVersion as methodVersionImpl } from "./src/check.ts";
+import {
+  checkRecipe as checkRecipeImpl,
+  methodVersion as methodVersionImpl,
+  methodVersions as methodVersionsImpl,
+} from "./src/check.ts";
 import {
   addDecimals as addDecimalsImpl,
   compareDecimals as compareDecimalsImpl,
@@ -26,6 +30,13 @@ import {
   subtract as subtractImpl,
 } from "./src/figures.ts";
 import { parseFigure as parseFigureImpl } from "./src/parse.ts";
+import {
+  combinings as combiningsImpl,
+  figureStandings as figureStandingsImpl,
+  resolutionOrigins as resolutionOriginsImpl,
+  stateChoices as stateChoicesImpl,
+  statesCounted as statesCountedImpl,
+} from "./src/states.ts";
 
 // ---- exact decimals ----
 
@@ -236,21 +247,144 @@ export const relate: (
   b: Figure,
 ) => "lower" | "equal" | "higher" | Undetermined | FigureInvalid | UnitMismatch = relateImpl;
 
-/** The fields whose values must agree across a sum of money facts, each with the code a sum over disagreeing values
- *  is refused with: kind, phase and stage, basis, currency, and period. */
+/** The axes whose values must agree across a sum of money facts, each with the code a sum over disagreeing values is
+ *  refused with: kind, phase and stage, basis, currency, and period. An evaluation finds each by the field of its name,
+ *  but for the period of a recipe of `bio-calc/2`, which is the field said to hold it (`role` of `TableField`). */
 export const sumRule: readonly (readonly [
   "kind" | "phase" | "stage" | "basis" | "currency" | "period",
   "sum_mixed_kind" | "sum_mixed_stage" | "sum_mixed_basis" | "sum_mixed_currency" | "sum_mixed_period",
 ])[] = sumRuleImpl;
 
+// ---- which figures count, and how they are combined ----
+
+/** What a figure's source says of how settled it is; `undetermined` where it says nothing, never `final`. That a figure
+ *  is wrong is no standing: it is a member's judgment. The source's own words, and their passage, are kept by whoever
+ *  holds the figure. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+export type FigureStanding = "partial" | "preliminary" | "final" | "amended" | "undetermined";
+
+/** The standings, in the order a figure mostly passes through them, `undetermined` last. The order ranks nothing: a
+ *  final or a later figure is not by that the right one. */
+export const figureStandings: readonly FigureStanding[] = figureStandingsImpl;
+
+/** The period figures are combined over: a day, a week, a calendar month, quarter or year; a body's fiscal year, the
+ *  body named as its jurisdiction's profile names it (`*` for every body's); or one named by its first and last day
+ *  (`YYYY-MM-DD`), such as an election cycle. */
+// canon:nszpfm — A member says over which period and in which way figures are combined, and the system may only suggest one
+export type PeriodOver =
+  | { readonly unit: Exclude<CivilPeriodUnit, "fiscal_year" | "named"> }
+  | { readonly unit: "fiscal_year"; readonly body: string }
+  | { readonly unit: "named"; readonly start: string; readonly end: string };
+
+/** At which resolution figures are used: the natural one, each figure standing for its own period as its document has
+ *  it, which holds until a member says otherwise; a period a member asked for; or one that was suggested and that a
+ *  member accepted. A suggestion nobody accepted is no resolution. */
+// canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
+// canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
+export type FigureResolution =
+  { readonly by: "natural" } | { readonly by: "asked" | "accepted"; readonly over: PeriodOver };
+
+/** How a resolution came to apply, in order. */
+export const resolutionOrigins: readonly FigureResolution["by"][] = resolutionOriginsImpl;
+
+/** The way figures of several periods are made one: added up, or the last, the first, the average, the highest or the
+ *  lowest of them taken. */
+// canon:nszpfm — A member says over which period and in which way figures are combined, and the system may only suggest one
+export type Combining = "sum" | "last" | "first" | "average" | "highest" | "lowest";
+
+/** The ways of combining, in order. */
+export const combinings: readonly Combining[] = combiningsImpl;
+
+/** One state of a figure, as `statesCounted` is given it: its id, the caller's; the figure; its standing; and its place
+ *  in the order of the sources' own dates, a later one the higher number and two of one date the same, or `null` where
+ *  it stands out of order. */
+export interface StateGiven<Id extends string = string> {
+  readonly id: Id;
+  readonly figure: Figure;
+  readonly standing: FigureStanding;
+  readonly place: number | null;
+}
+
+/** Which state of a figure a member chose to count: the latest by the sources' own dates, that of a standing, or one
+ *  state by itself. */
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+export type StateChosen<Id extends string = string> =
+  | { readonly by: "latest" }
+  | { readonly by: "standing"; readonly standing: FigureStanding }
+  | { readonly by: "state"; readonly state: Id };
+
+/** The ways a state is chosen, in order. */
+export const stateChoices: readonly StateChosen["by"][] = stateChoicesImpl;
+
+/** Why a state is left out by a choice: never that it is wrong. */
+export type StateLeftOutCode =
+  /** The latest was chosen, and this one is earlier. */
+  | "earlier_state"
+  /** A standing was chosen, and this one's is another. */
+  | "other_standing"
+  /** Another state was chosen by itself. */
+  | "other_state";
+
+/** Why no state counts yet: a member has to choose, or to choose otherwise. */
+export type StatesWaitCode =
+  /** The states differ and nothing was chosen. */
+  | "choice_needed"
+  /** No state is what was chosen, and they differ. */
+  | "choice_meets_none"
+  /** More than one state is what was chosen, and they differ. */
+  | "choice_meets_several"
+  /** The latest was chosen, and which of these that is can't be told. */
+  | "latest_untold";
+
+/** The state that counts: its figure is counted once. `alike` are the others that were not left out: they state the
+ *  same amount, and are not counted beside it. */
+export interface StateCounted<Id extends string = string> {
+  readonly ok: true;
+  readonly counts: Id;
+  readonly alike: readonly Id[];
+  readonly leftOut: readonly { readonly state: Id; readonly why: StateLeftOutCode }[];
+}
+
+/** No state counts until a member has chosen: why, and the states to choose among, in the order given and none
+ *  leading: all of them, or for `choice_meets_several` and `latest_untold` those that the choice leaves open. */
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+export interface StatesWait<Id extends string = string> {
+  readonly ok: false;
+  readonly code: StatesWaitCode;
+  readonly among: readonly Id[];
+}
+
+/** Takes the states of one figure, each of an id of its own, and what was chosen or `null`, and returns which one
+ *  counts, or that a member must choose first. It judges no more than that: that the states are of one figure, and in
+ *  what order they stand, is the caller's to say. What a choice leaves counts once where it states one amount, and
+ *  else waits; states that all say one amount count once whatever was chosen, though none of them is that. The latest
+ *  is told only where no other state may be as late and say another amount. Two figures state one amount where they
+ *  read alike: the same bounds, precision, unit and currency (`1.50` and `1.5`, but not `1.5 million` and
+ *  `1,500,000`). A caller that states no choice shows every state and never leads with one. Never throws. */
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+export const statesCounted: <Id extends string>(
+  states: readonly [StateGiven<Id>, ...StateGiven<Id>[]],
+  chosen: StateChosen<Id> | null,
+) => StateCounted<Id> | StatesWait<Id> | FigureInvalid = statesCountedImpl;
+
 // ---- recipes ----
 
-/** The version of the grammar a recipe is written in and evaluated under. */
+/** The version of the grammar a recipe is written in, and checked and evaluated under. `bio-calc/2` has all that
+ *  `bio-calc/1` has. Beside it a `group` may combine its rows over a period (`over`) and take the last, the first, the
+ *  average, the highest or the lowest of a field; and a sum finds the rows' periods by the column's role (`role` of
+ *  `TableField`), where the older one looks for a field named `period`. */
 // canon:xhchyn — Method version
 // canon:xkehs3 — A new kind of step is a change of method version
-export type MethodVersion = "bio-calc/1";
+export type MethodVersion = "bio-calc/1" | "bio-calc/2";
 
-/** The method version this engine evaluates. */
+/** The method versions this engine holds, the oldest first: a recipe of any of them is checked and evaluated by its own,
+ *  so that a result kept under an older one is made again as it was. */
+// canon:jfn9af — A result is keyed by recipe, inputs and method version together
+export const methodVersions: readonly MethodVersion[] = methodVersionsImpl;
+
+/** The method version a new recipe is written in where it needs nothing that only a later one has: one that does names
+ *  that version itself. */
 export const methodVersion: MethodVersion = methodVersionImpl;
 
 /** The types a table's field is declared with. */
@@ -262,8 +396,11 @@ export const fieldTypes: readonly FieldType[] = fieldTypesImpl;
 /** A table's field: its name and type; for a value composed from more than one quantity, whether it is a combined
  *  measure under the rule on combined measures; for figures, the unit or currency a cell that states neither is read
  *  in (a cell's own mark wins), and the locale (a BCP 47 tag) whose group and decimal marks a cell's number is read
- *  with (with none stated, a number two locales would read differently is undetermined); and for date-times, the IANA
- *  zone they are read in (UTC when none is stated). A recipe's literals are read in the grammar's own convention
+ *  with (with none stated, a number two locales would read differently is undetermined); for date-times, the IANA
+ *  zone they are read in (UTC when none is stated); and whether it is the column that holds each row's own period, which
+ *  one field of a table at most may be (`role`). Such a cell is a date, a date-time or an EDTF string (`2024-06`,
+ *  `2024-01-01/2024-03-31`), whatever the field's type, and a whole number is a year; `bio-calc/1` doesn't read the
+ *  role. A recipe's literals are read in the grammar's own convention
  *  (comma groups, a point for decimals), never a field's locale. */
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 export interface TableField {
@@ -274,6 +411,7 @@ export interface TableField {
   readonly currency?: string;
   readonly locale?: string;
   readonly zone?: string;
+  readonly role?: "period";
 }
 
 /** A condition on a row: a field, a test, and a literal (two for `between`, one or more for `in`). */
@@ -283,9 +421,46 @@ export interface Condition {
   readonly value: string | boolean | number | readonly (string | boolean | number)[];
 }
 
+/** What a `group` answers of the rows of each group: their count, or their figures of one field combined. An average
+ *  states its rounding. All but `count` and `sum` are of `bio-calc/2` alone. */
+// canon:nszpfm — A member says over which period and in which way figures are combined, and the system may only suggest one
+// canon:nc5nfq — Rounding states its mode, and rounding with no stated mode is refused
+export type GroupMeasure =
+  | { readonly op: "count" }
+  | { readonly op: Exclude<Combining, "average">; readonly field: string }
+  | {
+      readonly op: "average";
+      readonly field: string;
+      readonly places: number;
+      readonly mode: Rounding["mode"];
+    };
+
 /** One step of a recipe, named by `as` for the steps after it, of one of the closed grammar's forms. `group` keeps the
  *  identifier the grammar has always had. A share's `part` names a `select` whose `from` is the share's `whole`: a
- *  part that is no selection of its whole is refused as `recipe_invalid`. */
+ *  part that is no selection of its whole is refused as `recipe_invalid`.
+ *
+ *  A `group` answers a row for each distinct set of values of the fields `by`, with its measure in a field named as
+ *  the measure's op is. In `bio-calc/2` two columns of the answer of one name are refused as `recipe_invalid`: by
+ *  `checkRecipe` where the recipe names both, and by `evaluate` where one is the period's column. There it may also
+ *  group over a period (`over`), of whole days in the zone of the period's column, and `by` may then be empty: each
+ *  row goes to the period asked for that holds its own, whatever zone its cell states, which stands in the answer as a
+ *  date under the period column's name, with its role. A row that crosses the edge of the period asked for, or is of a
+ *  coarser one, is never divided: it is left out and named in the trace (`leftOut`). One wholly outside a period named
+ *  by its two days is no row of the answer. One whose period can't be told, or in which of the periods asked for it
+ *  lies, is set aside, and the measure of every group it may belong to is undetermined (an empty cell).
+ *
+ *  A sum or an average adds rows of different periods only over a period asked for (`sum_mixed_period`), and never
+ *  rows whose own periods overlap without being the same (`sum_periods_overlap`); where that can't be told, as of two
+ *  rows each of an approximate month, the measure is undetermined and the trace names them. An average carries how
+ *  many rows it is of, in a field `count`. The last and the first go by the rows' own periods, whatever the order of
+ *  the rows: where more than one may be it and their figures differ, the measure is undetermined, and so is a highest
+ *  or a lowest that the figures' readings don't settle; the trace names those rows.
+ *
+ *  Nor is an axis of `sumRule` lost between steps there: figures joined from the right table are of its own period, kind,
+ *  basis and so on where it has the column, and are placed by that period; and figures that a `group` answered without
+ *  the column of an axis are added only where all the rows it grouped agree on it. Counts are held to none. */
+// canon:rwz6hm — A coarser figure is never turned into finer ones
+// canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
 export type Step = { readonly as: string } & (
   | { readonly op: "select"; readonly from: string; readonly where: readonly Condition[] }
   | { readonly op: "count"; readonly from: string }
@@ -310,7 +485,8 @@ export type Step = { readonly as: string } & (
       readonly op: "group";
       readonly from: string;
       readonly by: readonly string[];
-      readonly measure: { readonly op: "count" } | { readonly op: "sum"; readonly field: string };
+      readonly over?: PeriodOver;
+      readonly measure: GroupMeasure;
     }
   | {
       readonly op: "span";
@@ -348,7 +524,7 @@ export interface Recipe {
 export type RecipeFaultCode =
   /** A field or value is not of its form; any other step is refused naming the step. */
   | "recipe_invalid"
-  /** The recipe names another method version. */
+  /** The recipe names a method version that is not held. */
   | "method_unknown"
   /** A step names an input or step not defined before it. */
   | "name_undefined"
@@ -363,7 +539,8 @@ export interface RecipeFault {
   readonly field: string | null;
 }
 
-/** Takes a value and returns whether it is a recipe in the closed grammar, with every fault found. */
+/** Takes a value and returns whether it is a recipe in the closed grammar of the method version it names, with every
+ *  fault found: what a later version brought is refused in a recipe of an older one, by its step and field. */
 // canon:0fw818 — The grammar is closed, and any other step is refused by name
 // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
 // canon:nc5nfq — Rounding states its mode, and rounding with no stated mode is refused
@@ -386,7 +563,7 @@ export type Bindings = { readonly [input: string]: TableInput | Figure };
 
 /** What the caller gives an evaluation besides its bindings: the normalizer of identifiers a join through a space
  *  reads (`found/id-spaces`' recognition, given by the caller); the jurisdiction and office business days are
- *  counted on; the table inputs whose rows are people, which no composed value may order; and, for a recipe from
+ *  counted on, and whose facts say on which day a week begins and what a body's fiscal year is; the table inputs whose rows are people, which no composed value may order; and, for a recipe from
  *  outside, `cells`, the most cells it may read and make, all its steps together and the reading of its answer among
  *  them. With no `cells` nothing is counted. */
 export interface EvaluateOptions {
@@ -404,6 +581,20 @@ export interface SetAside {
   readonly side?: "left" | "right";
 }
 
+/** Why a row was left out of a period asked for, though its own period is known. */
+export type LeftOutCode =
+  /** Its period begins or ends inside a period asked for and goes on past its edge. */
+  | "period_crosses_edge"
+  /** Its period holds a whole period asked for, and more. */
+  | "period_coarser";
+
+/** A row a step left out of the period asked for, and why: its index in its input. It is not undetermined. */
+// canon:rwz6hm — A coarser figure is never turned into finer ones
+export interface LeftOut {
+  readonly row: number;
+  readonly why: LeftOutCode;
+}
+
 /** A ratio or a share as a step answers it: its value under the stated rounding (undetermined for a denominator of
  *  zero), with the numerator and the denominator it was taken from. */
 // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
@@ -414,8 +605,8 @@ export interface Ratio {
 }
 
 /** One step of an evaluation's trace: the step, its op, its input row count (`null` for a value), its output (a
- *  value, a ratio with its parts, a table's row count, or undetermined), the rows it set aside, and the method
- *  version. */
+ *  value, a ratio with its parts, a table's row count, or undetermined), the rows it set aside, for a grouping over a
+ *  period the rows it left out (`leftOut`, on no other step), and the method version, the recipe's own. */
 // canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
 export interface TraceStep {
   readonly step: string;
@@ -423,6 +614,7 @@ export interface TraceStep {
   readonly inputRows: number | null;
   readonly output: Figure | Ratio | Undetermined | "lower" | "equal" | "higher" | { readonly rows: number };
   readonly setAside: readonly SetAside[];
+  readonly leftOut?: readonly LeftOut[];
   readonly method: MethodVersion;
 }
 
@@ -444,6 +636,11 @@ export type EvaluationRefusalCode =
   | "sum_mixed_basis"
   | "sum_mixed_currency"
   | "sum_mixed_period"
+  /** Rows to be added over a period have periods of their own that overlap without being the same: one may already count
+   *  the other. */
+  | "sum_periods_overlap"
+  /** The step needs each row's period, and no field of its table is said to hold it. */
+  | "period_unstated"
   /** It reads or makes more than the `cells` its caller allows, or makes tables one from another past what a bounded
    *  evaluation follows. It says nothing of the recipe or its answer. */
   | "work_over_bound";
@@ -462,7 +659,7 @@ export interface EvaluationRefused {
 }
 
 /** An evaluation: the output step's value (a ratio with its parts; a table answered as its source was bound), the
- *  count of rows set aside, and the trace. */
+ *  count of rows set aside as undetermined, and the trace. */
 export interface Evaluation {
   readonly ok: true;
   readonly result: Figure | Ratio | Undetermined | "lower" | "equal" | "higher" | TableInput;
@@ -471,11 +668,11 @@ export interface Evaluation {
 }
 
 /** Takes a recipe, its bindings and the options, checks the recipe, and evaluates each step in order over the bound
- *  inputs. The same recipe over the same inputs gives the same result: nothing but the arguments is read. Every row
+ *  inputs, by the method version the recipe names. The same recipe over the same inputs gives the same result: nothing but the arguments is read. Every row
  *  it cannot decide is set aside and named, never coerced and never read as zero. A sort orders by one numeric or
  *  date field, ties kept in input order; a value that may stand either side of another no vaguer than it is set
- *  aside. A join whose right fields, named `<right>.<field>`, would clash with a left field is refused. Never throws
- *  for a refusal. */
+ *  aside. A join whose right fields, named `<right>.<field>`, would clash with a left field is refused; the column
+ *  of its rows' period is the left table's where both have one. Never throws for a refusal. */
 // canon:2gfktb — The same recipe over the same inputs gives the same result
 // canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
 // canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
@@ -498,7 +695,7 @@ export interface Hashing {
   readonly canonicalJson: (value: JsonValue) => string;
 }
 
-/** Takes a recipe, the hashes of its inputs by name, the method version (this engine's when not given) and the
+/** Takes a recipe, the hashes of its inputs by name, the method version (the recipe's own when not given) and the
  *  hashing, and returns the key its result is kept under: the hash of the canonical JSON of the recipe, the inputs
  *  and the method version together, so an old result stays reproducible under its own version. */
 // canon:jfn9af — A result is keyed by recipe, inputs and method version together
