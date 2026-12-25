@@ -19,10 +19,12 @@ import {
   updates,
 } from "@civicsmith/ui-settings";
 import type { AnyScreen } from "@civicsmith/ui-shell";
-import { OUTSIDE_SCREENS } from "./outside.ts";
+import { ENTRY_SCREENS } from "./entry.ts";
+import { PUBLISHED_SCREENS } from "./published.ts";
 
 export const SCREENS: readonly AnyScreen[] = [
-  ...OUTSIDE_SCREENS,
+  ...ENTRY_SCREENS,
+  ...PUBLISHED_SCREENS,
   // `ui/intake`
   add,
   held,

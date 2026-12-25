@@ -1,7 +1,7 @@
 import type { ItemKindDescription } from "@civicsmith/kernel-notice";
 import type { OpDescription } from "@civicsmith/kernel-ops";
 import type { ActWords, CodeIn, ItemKindKeys, RefusalWords, Refused, VocabularyName, WordKey } from "../contract.ts";
-import { held, keyOfCode, type ListedWord, lacks, shortOf, wordAt } from "./list.ts";
+import { held, keyOfCode, type ListedWord, lacks, lacksRefusal, shortOf, wordAt } from "./list.ts";
 
 const keyOf = (key: string): WordKey | null => (wordAt(key) === null ? null : (key as WordKey));
 /** The same of a key that may be among the words that have not come. */
@@ -61,14 +61,19 @@ export function foreignCodeWord(owner: OpDescription["owner"], code: string): Wo
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export function refusalWords({ code, op = null }: Refused): RefusalWords {
   const short = op === null ? null : shortOf(op.owner);
-  const base = short !== null && ownersOwn(short, code) !== null ? `refusal.${short}.${code}` : `refusal.${code}`;
+  // Until it is known whether the owner means something else by the code, the sentence of others may be a wrong one.
+  const isOwnerHere = short === null || Object.hasOwn(held().ownersRefusals, short) || held().isWhole;
+  const own = short === null ? null : keyOf(`refusal.${short}.${code}.says`);
+  const base = own === null ? `refusal.${code}` : `refusal.${short}.${code}`;
   const nothingWritten = mustHave("refusal.nothing-written");
-  if (keyOrLacking(`${base}.says`) === null)
+  if (!isOwnerHere || keyOf(`${base}.says`) === null) {
+    lacksRefusal();
     return {
       says: { key: mustHave("refusal.unworded.says"), values: { code } },
       next: { key: mustHave("refusal.unworded.next") },
       nothingWritten,
     };
+  }
   const remedy = op === null ? null : keyOf(`act.${op.name}.refused.${code}`);
   return { says: { key: mustHave(`${base}.says`) }, next: { key: remedy ?? mustHave(`${base}.next`) }, nothingWritten };
 }

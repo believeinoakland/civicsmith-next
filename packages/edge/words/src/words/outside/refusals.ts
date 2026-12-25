@@ -17,11 +17,12 @@ import type * as Publication from "@civicsmith/slice-publication";
 import type * as ReviewCopies from "@civicsmith/slice-review-copies";
 import type { Codes, OwnRefusals, RefusalPair, RefusedBy } from "../../bind.ts";
 
-/** The ops that a page for somebody outside the team asks or presses, by the owner each names. Joining is among them. */
+/** The ops that a page for somebody outside the team asks or presses, by the owner each names. Joining is among them, and
+ *  so is claiming a new installation. */
 type Asked = {
   readonly authority: Pick<
     typeof Authority,
-    "checkHandle" | "enroll" | "inviteThroughJoinLink" | "ownFacts" | "readInvitation"
+    "checkHandle" | "claim" | "enroll" | "inviteThroughJoinLink" | "ownFacts" | "readInvitation"
   >;
   readonly "case-drafts": Pick<typeof ReviewCopies, "openReviewCopy" | "sendReading">;
   readonly credentials: Pick<typeof Credentials, "recover" | "resetPassword" | "signIn" | "signOut">;
@@ -96,6 +97,10 @@ export const OUTSIDE_REFUSALS = {
   arguments_malformed: [
     "Something needed for this is missing or not in a form that can be read.",
     "Check what you entered. If everything looks right, reload the page and try again.",
+  ],
+  claim_unusable: [
+    "That one-time password does not open this Civicsmith. It may be mistyped or used already.",
+    "Check it, or ask whoever installed your team's Civicsmith.",
   ],
   daily_cap_reached: [
     "This link has made all the invitations it may in one day.",

@@ -49,12 +49,9 @@ export const SCREEN_WORDS = {
   "screen.looks.web-search-found": { en: "The assistant searched the web and was given results." },
   "screen.looks.web-search-nothing": { en: "The assistant searched the web and was given no results." },
   // Setting up a team's Civicsmith (`ui/entry`). Its reader is the founder, so the team is "your team".
-  "screen.setup.administrators": { en: "A second administrator" },
-  "screen.setup.administrators-why": { en: "So your team never depends on one person." },
   "screen.setup.after": {
     en: "Your team's Civicsmith is yours to set up. Open the parts you want to see to now. The others can wait. You can come back to them on this page, and most stand in Settings too.",
   },
-  "screen.setup.assistant": { en: "The AI assistant" },
   "screen.setup.assistant-both": {
     en: "A member's own serves them. Your team's serves everyone else.",
   },
@@ -83,7 +80,6 @@ export const SCREEN_WORDS = {
     en: "It serves every member who has none of their own. If your hosting has an AI built in, it serves them from now on, up to the amount it gives free each day.",
   },
   "screen.setup.assistant-use": { en: "May your team use it, and by whose account?" },
-  "screen.setup.assistant-why": { en: "Whether members may use it, and whose account pays." },
   "screen.setup.assistant-goes": {
     en: "When a member asks, their question and what is read to answer it go to the provider of the AI that serves them.",
     protected: true,
@@ -91,25 +87,7 @@ export const SCREEN_WORDS = {
   "screen.setup.cap": { en: "The most invitations it makes in a day" },
   "screen.setup.cap-help": { en: "So that a link passed around too widely lets in few." },
   "screen.setup.cap-needed": { en: "Say first how many invitations it may make in a day." },
-  "screen.setup.claim": { en: "Make it yours" },
-  "screen.setup.claim-it": { en: "Claim it and become its administrator" },
-  "screen.setup.claim-says": {
-    en: "Whoever holds the one-time password can take charge of your team's Civicsmith. Trade it now for a handle and a password of your own. You become its first administrator.",
-  },
-  "screen.setup.claim-why": { en: "So that only you can run it. About two minutes." },
   "screen.setup.claimed": { en: "It is claimed, and you are signed in as {handle}." },
-  "screen.setup.claimed-already": { en: "If it was claimed already, sign in instead." },
-  "screen.setup.claimed-not-in": {
-    en: "You have claimed it as {handle}, and are not signed in yet. Give your password to sign in, here or on your team's page.",
-  },
-  "screen.setup.controls": { en: "Who controls your team's Civicsmith" },
-  "screen.setup.controls-do": {
-    en: "So use an account of the team's for the hosting, not somebody's own. Let at least one other person you trust get into it, if you can somebody who is not an administrator here.",
-  },
-  "screen.setup.controls-says": {
-    en: "Whoever can sign in to the hosting account it runs in. They can replace the one-time password, claim it again, read everything in it and lock everyone else out, and no vote of your team's administrators can stop them.",
-    protected: true,
-  },
   "screen.setup.court-says": {
     en: "What your team has not published is not public. A court order your team can't defeat can still require any of it to be shown: notes, sources, and projects that are hidden.",
     protected: true,
@@ -131,9 +109,6 @@ export const SCREEN_WORDS = {
   },
   "screen.setup.cover-needed": { en: "Say first who the invitation is for." },
   "screen.setup.file-says": { en: "Put this file on your website, so that it opens at" },
-  "screen.setup.handle-help": {
-    en: "The name you sign in with, which the record shows on your work. It never changes. 2 to 41 lower-case letters, digits and hyphens. It need not be your legal name.",
-  },
   "screen.setup.holder": { en: "Who holds the hosting account" },
   "screen.setup.holder-help": {
     en: "If you can't be reached, your team gets back in through whoever this is. Civicsmith keeps your answer but doesn't show it to anybody yet, so tell your team too.",
@@ -163,9 +138,6 @@ export const SCREEN_WORDS = {
   },
   "screen.setup.language-needed": { en: "Enter a language first." },
   "screen.setup.languages": { en: "Languages" },
-  "screen.setup.lede": {
-    en: "Welcome. Civicsmith is installed and waiting for you. First, claim it, so that only you can run it; it takes about two minutes. Only the claim is needed today: every other part can wait. You can come back to them on this page, and most stand in Settings too.",
-  },
   "screen.setup.link-made": {
     en: "The link of this invitation, shown only now. It lets one person join, once. Civicsmith sends no email: give it to them yourself.",
   },
@@ -177,8 +149,6 @@ export const SCREEN_WORDS = {
   },
   "screen.setup.logo-needed": { en: "Choose a picture first." },
   "screen.setup.may": { en: "What may they do, besides read?" },
-  "screen.setup.members": { en: "Your first members" },
-  "screen.setup.members-why": { en: "Each joins by a link that you give them." },
   "screen.setup.not-yours": {
     en: "An administrator has set up your team's Civicsmith. There is nothing for you to do here.",
   },
@@ -186,7 +156,6 @@ export const SCREEN_WORDS = {
   "screen.setup.office-add": { en: "Add this office" },
   "screen.setup.office-help": { en: "By its name, never by who holds it." },
   "screen.setup.office-needed": { en: "Enter the office's name first." },
-  "screen.setup.offices": { en: "The officials you deal with" },
   "screen.setup.offices-check": {
     en: "Each was entered from what your places publish, with its source. Look through them under People before members rely on them, and correct what is wrong there.",
   },
@@ -197,14 +166,7 @@ export const SCREEN_WORDS = {
   "screen.setup.offices-says": {
     en: "Requests go to offices, by their role. Civicsmith can enter the offices of the places you chose. For a place it doesn't hold, add them yourself, now or as they come up.",
   },
-  "screen.setup.offices-why": { en: "The public offices your team watches or writes to." },
-  "screen.setup.one-time": { en: "The one-time password" },
-  "screen.setup.one-time-help": {
-    en: "It was shown once, at the end of the installation, and is filled in if you came straight from there. If it is lost, whoever holds the hosting account can make another.",
-  },
-  "screen.setup.one-time-needed": { en: "Enter the one-time password first." },
   "screen.setup.open": { en: "Open your team's Civicsmith" },
-  "screen.setup.path": { en: "Set up" },
   "screen.setup.people-seen": {
     en: "Who in your team sees facts about a person: those taken from a document are seen by whoever can see that document. A project's own notes about a person stay inside the project.",
     protected: true,
@@ -221,14 +183,9 @@ export const SCREEN_WORDS = {
   "screen.setup.place-name-needed": { en: "Enter the name of your place first." },
   "screen.setup.place-other": { en: "Somewhere else" },
   "screen.setup.place-other-means": { en: "Everything else works. You enter due dates and offices yourself." },
-  "screen.setup.places": { en: "Where your team works" },
   "screen.setup.places-says": {
     en: "Deadlines, holidays, offices and records laws come from the places you choose, each with its source. They are never assumed. You can choose none: everything else works, and you enter due dates and offices yourself.",
   },
-  "screen.setup.places-why": { en: "So Civicsmith can count deadlines and fill in public offices for you." },
-  "screen.setup.privacy": { en: "Privacy and the law" },
-  "screen.setup.privacy-why": { en: "What is not public, and what a court could still see." },
-  "screen.setup.purpose": { en: "Claim your team's Civicsmith, then say what it needs to know of your team." },
   "screen.setup.ready": { en: "You're ready" },
   "screen.setup.is-ready": { en: "Your team's Civicsmith is set up." },
   "screen.setup.ready-says": {
@@ -246,15 +203,12 @@ export const SCREEN_WORDS = {
   "screen.setup.second-says": {
     en: "Your team has one administrator: you. If you are away or lose your way in, everything rests on whoever holds the hosting account. A second administrator, now or later, means it never gets stuck.",
   },
-  "screen.setup.security": { en: "Security" },
   "screen.setup.security-own": {
     en: "If your organization has a file scanner or a log service of its own, connect it in Settings, under Security. How it treats your files is shown there first.",
   },
   "screen.setup.security-says": {
     en: "Civicsmith checks every file your team brings in, and opens a risky one in a safe view. You need to do nothing for that.",
   },
-  "screen.setup.security-why": { en: "Civicsmith checks every file. Add your own tools if you have them." },
-  "screen.setup.team": { en: "Your team" },
   "screen.setup.team-name": { en: "Your team's name, as people should read it" },
   "screen.setup.team-name-help": {
     en: "It heads everything your team publishes. You can change it at any time; nothing signed changes.",
@@ -263,9 +217,6 @@ export const SCREEN_WORDS = {
   "screen.setup.team-name-save": { en: "Save the name" },
   "screen.setup.team-none": { en: "No team is recorded here yet." },
   "screen.setup.team-unnamed": { en: "No name is set, so people read its short name:" },
-  "screen.setup.team-why": { en: "Its name, logo and website, as members and readers see them." },
-  "screen.setup.then": { en: "Then, when you like, eight more parts. None has to be done today." },
-  "screen.setup.title": { en: "Set up your team's Civicsmith" },
   "screen.setup.website": { en: "Has your team a website of its own?" },
   "screen.setup.website-claimed": {
     en: "Your answer alone takes nothing back. Once its file is found, your team's public page names this website until you take it off:",

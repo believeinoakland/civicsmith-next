@@ -17,8 +17,9 @@ export const interfaceParts: () => Promise<InterfaceParts> = interfacePartsImpl;
  *  what goes to an address, and what ends it. It is to be called once, by the page's one script, and works in a browser
  *  alone. What it promises is `startInterface`'s.
  *
- *  An address of a member's screens is started with the whole interface. Any other is sent the screens that somebody not
- *  signed in can open, with the words they use, and the rest once `startInterface` asks for it: where whoever builds the
- *  program writes what is brought in by `import()` as files of their own, a reader of a published case, its docket, a
- *  review copy or the team's page is not sent the members' interface. */
+ *  It starts with the frame alone, and brings in what the address needs. A member's address is sent the whole interface;
+ *  a published case, its docket or a review copy, the published screens; any other, the screens around the team's page.
+ *  With either of these come the words that somebody not signed in can meet, and the rest once `startInterface` asks for
+ *  it: where whoever builds the program writes what is brought in by `import()` as files of their own, nobody who isn't
+ *  signed in is sent the members' interface at an address of a page open to them. */
 export const startCivicsmith: (browser: Browser) => Promise<Interface> = startCivicsmithImpl;

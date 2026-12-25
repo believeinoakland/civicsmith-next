@@ -132,6 +132,7 @@ let data = DATA;
 let list = made(data);
 let coming: Promise<void> | null = null;
 let isLacking = false;
+let isByCode = false;
 
 export const held = (): Data => data;
 export const wordAt = (key: string): ListedWord | null => list.get(key) ?? null;
@@ -146,8 +147,12 @@ export function lacks(): null {
   return null;
 }
 
-export function withWords<T>(read: () => T): { readonly read: T } | null {
+/** The same of the words of a refusal, which is said by its code where that will do. */
+export const lacksRefusal = (): null => (isByCode ? null : lacks());
+
+export function withWords<T>(read: () => T, refusalsByCode = false): { readonly read: T } | null {
   isLacking = false;
+  isByCode = refusalsByCode;
   try {
     const value = read();
     return isLacking ? null : { read: value };
@@ -155,6 +160,8 @@ export function withWords<T>(read: () => T): { readonly read: T } | null {
     // What was read into a view for want of a word may break it, and is no defect.
     if (isLacking) return null;
     throw failure;
+  } finally {
+    isByCode = false;
   }
 }
 

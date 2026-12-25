@@ -130,7 +130,6 @@ export const ACTS = {
   agree_owner: ["Agree to a new owner", "They become an owner once enough owners agree."],
   answer_request: ["Answer this request", "They are invited, or told no. Joining is their own act."],
   ask_to_leave: ["Ask to leave", "The project's owners see that you would like to leave."],
-  claim: ["Set up this team", "You become the founder, the first administrator."],
   confirm_expertise: ["Confirm", "Your word that this member has this expertise is shown beside it."],
   create_project: ["Create a project", "You are its only owner. It is hidden until you list it."],
   create_website_key: [

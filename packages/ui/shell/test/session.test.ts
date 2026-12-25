@@ -295,3 +295,51 @@ test("a rest that can't be had is said to be unread, and the page is loaded anew
   assert.equal(await tab.run("performance.getEntriesByType('navigation')[0].type"), "reload");
   await done(tab);
 });
+
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+test("a refusal whose words can't be had is said by its code, with what was typed kept, and whoever then signs in comes to where they were going", async () => {
+  session.stands = false;
+  const code = "hold_in_place";
+  const byCode = word("refusal.unworded.says").replace("{code}", code);
+  const tab = await opened("/app/thing/one", `${hurried}; sessionStorage.setItem('part', '0')`);
+  assert.equal(await tab.run("location.pathname"), "/");
+  // Opened again there, so that it begins in part; the rest then can't be had the first time it is asked for.
+  await tab.run("sessionStorage.setItem('part', '1')");
+  await tab.go(`${here.address}/`);
+  await tab.until(front);
+  await tab.run("window.isSamePage = true");
+  here.isRestGone = true;
+  here.answers.set(NAMES.in, () => no(code));
+  const signsIn = `${signIn}; ${press(button("sign_in"))}`;
+  await tab.run(signsIn);
+  await tab.until(shows(byCode));
+  // Long enough for the words to be asked for again, more than once.
+  await pause(300);
+  assert.equal(await tab.run(shows(byCode)), true);
+  assert.equal(await tab.run(`${q("#field-handle")}.value`), "ana");
+  here.isRestGone = false;
+  here.answers.set(NAMES.in, () => {
+    session.stands = true;
+    return receipt({ member: "ana" });
+  });
+  await tab.run(signsIn);
+  await tab.until("document.querySelector('main')?.dataset.screen === 'thing'");
+  assert.equal(await tab.run("window.isSamePage"), true);
+  await done(tab);
+
+  // The same on a page that is locked, which nothing but its password opens.
+  session.stands = false;
+  here.isRestGone = true;
+  here.answers.set(NAMES.in, () => no(code));
+  const locked = await browser.tab();
+  await locked.go(`${here.address}/assets/look.css`);
+  await locked.run(
+    `${own}; sessionStorage.setItem('part', '0'); localStorage.setItem('civicsmith:lockedFor', '"ana"'); localStorage.setItem('civicsmith:lockedSince', String(Date.now()))`,
+  );
+  await locked.go(`${here.address}/`);
+  await locked.until(q("[data-locked]"));
+  await locked.run(type("#locked-password", "wrong"));
+  await locked.run(press("[data-locked] button[type=submit]"));
+  await locked.until(shows(byCode, "[data-locked]"));
+  await done(locked);
+});

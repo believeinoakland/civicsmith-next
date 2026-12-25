@@ -331,7 +331,9 @@ const part: InterfaceParts = {
     return parts;
   },
 };
-window.interfaceHere = await startInterface(browser, inPart ? part : parts);
+// It begins with no screen at all, as an interface does whose first screens are a file of their own.
+const none: InterfaceParts = { ...part, screens: [], rest: async () => part };
+window.interfaceHere = await startInterface(browser, inPart ? none : parts);
 const usual = { frame: "working", title: "screen.shell.path", memory: {}, asks: () => ({}), draw: () => null } as const;
 const twice: Readonly<Record<string, object>> = {
   id: { id: "home", at: ["x"] },

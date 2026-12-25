@@ -7,4 +7,4 @@
 ## Must act
 
 - `edge/words` * -> none: added are `bringWords` and `withWords`; every other item promises the same wherever every word is there from the start, which is everywhere but in a program bundled for a browser. There `ui/shell` asks within `withWords`, so a screen changes nothing.
-- `ui/shell` `InterfaceParts`, `startInterface` -> none: `rest` is added, and may be left out.
+- `ui/shell` `InterfaceParts`, `startInterface` -> none: `rest` is added, and may be left out; what it brings may have one too.

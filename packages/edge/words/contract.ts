@@ -116,8 +116,9 @@ export const bringWords: () => Promise<void> = bringWordsImpl;
 
 /** Takes what asks for words, such as the drawing of a page, runs it, and returns what it returned; or `null` where it
  *  asked for something that has not come (rule: what a page is sent), whatever it made of that: `bringWords`, and run it
- *  again. Where every word is here it is only run. */
-export const withWords: <T>(read: () => T) => { readonly read: T } | null = withWordsImpl;
+ *  again. Where every word is here it is only run. For what is drawn while the rest can't be had, `refusalsByCode` lets a
+ *  refusal whose words have not come be said by its code, as one is that has none (`refusalWords`). */
+export const withWords: <T>(read: () => T, refusalsByCode?: boolean) => { readonly read: T } | null = withWordsImpl;
 
 // ---- the words of codes ----
 

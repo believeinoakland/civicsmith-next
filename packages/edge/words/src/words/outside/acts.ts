@@ -8,6 +8,7 @@ import type { ActPair } from "../../bind.ts";
 // None of them is signed, final, irreversible or outward: one that is goes with `WARNED_ACTS`.
 export const OUTSIDE_ACTS = {
   answer_as_source: ["Send my answer", "The team is told whether you agree."],
+  claim: ["Set up this team", "You become the founder, the first administrator."],
   knock: ["Send", "What you write or attach goes to this team's inbox, where its members can read it."],
   enroll: ["Join the team", "You become a member under the handle you choose."],
   invite_through_join_link: ["Join by this link", "A link is made for you, which lets you join once."],

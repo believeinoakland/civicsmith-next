@@ -677,10 +677,6 @@ export const REFUSALS = {
     "Only another member's abilities can be changed.",
   ],
   capability_missing: ["You have not been given the ability this needs.", "Ask an administrator for it."],
-  claim_unusable: [
-    "That one-time password does not open this Civicsmith. It may be mistyped or used already.",
-    "Check it, or ask whoever installed your team's Civicsmith.",
-  ],
   counsel_matter_hidden: [
     "A counsel matter always stays hidden.",
     "Remove the counsel mark first, if the project should be listed.",

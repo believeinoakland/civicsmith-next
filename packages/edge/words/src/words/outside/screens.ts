@@ -404,6 +404,57 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.tour.title": { en: "How this team works, step by step" },
   "screen.doorbell.title": { en: "Hand material to the team" },
   "screen.doorbell.title-named": { en: "Hand material to {team}" },
+  // Of setup, what somebody with no account is shown as they claim the installation. The rest is an administrator's.
+  // Its reader is the founder, so the team is "your team".
+  "screen.setup.administrators": { en: "A second administrator" },
+  "screen.setup.administrators-why": { en: "So your team never depends on one person." },
+  "screen.setup.assistant": { en: "The AI assistant" },
+  "screen.setup.assistant-why": { en: "Whether members may use it, and whose account pays." },
+  "screen.setup.claim": { en: "Make it yours" },
+  "screen.setup.claim-it": { en: "Claim it and become its administrator" },
+  "screen.setup.claim-says": {
+    en: "Whoever holds the one-time password can take charge of your team's Civicsmith. Trade it now for a handle and a password of your own. You become its first administrator.",
+  },
+  "screen.setup.claim-why": { en: "So that only you can run it. About two minutes." },
+  "screen.setup.claimed-already": { en: "If it was claimed already, sign in instead." },
+  "screen.setup.claimed-not-in": {
+    en: "You have claimed it as {handle}, and are not signed in yet. Give your password to sign in, here or on your team's page.",
+  },
+  "screen.setup.controls": { en: "Who controls your team's Civicsmith" },
+  "screen.setup.controls-do": {
+    en: "So use an account of the team's for the hosting, not somebody's own. Let at least one other person you trust get into it, if you can somebody who is not an administrator here.",
+  },
+  "screen.setup.controls-says": {
+    en: "Whoever can sign in to the hosting account it runs in. They can replace the one-time password, claim it again, read everything in it and lock everyone else out, and no vote of your team's administrators can stop them.",
+    protected: true,
+  },
+  "screen.setup.handle-help": {
+    en: "The name you sign in with, which the record shows on your work. It never changes. 2 to 41 lower-case letters, digits and hyphens. It need not be your legal name.",
+  },
+  "screen.setup.lede": {
+    en: "Welcome. Civicsmith is installed and waiting for you. First, claim it, so that only you can run it; it takes about two minutes. Only the claim is needed today: every other part can wait. You can come back to them on this page, and most stand in Settings too.",
+  },
+  "screen.setup.members": { en: "Your first members" },
+  "screen.setup.members-why": { en: "Each joins by a link that you give them." },
+  "screen.setup.offices": { en: "The officials you deal with" },
+  "screen.setup.offices-why": { en: "The public offices your team watches or writes to." },
+  "screen.setup.one-time": { en: "The one-time password" },
+  "screen.setup.one-time-help": {
+    en: "It was shown once, at the end of the installation, and is filled in if you came straight from there. If it is lost, whoever holds the hosting account can make another.",
+  },
+  "screen.setup.one-time-needed": { en: "Enter the one-time password first." },
+  "screen.setup.path": { en: "Set up" },
+  "screen.setup.places": { en: "Where your team works" },
+  "screen.setup.places-why": { en: "So Civicsmith can count deadlines and fill in public offices for you." },
+  "screen.setup.privacy": { en: "Privacy and the law" },
+  "screen.setup.privacy-why": { en: "What is not public, and what a court could still see." },
+  "screen.setup.purpose": { en: "Claim your team's Civicsmith, then say what it needs to know of your team." },
+  "screen.setup.security": { en: "Security" },
+  "screen.setup.security-why": { en: "Civicsmith checks every file. Add your own tools if you have them." },
+  "screen.setup.team": { en: "Your team" },
+  "screen.setup.team-why": { en: "Its name, logo and website, as members and readers see them." },
+  "screen.setup.then": { en: "Then, when you like, eight more parts. None has to be done today." },
+  "screen.setup.title": { en: "Set up your team's Civicsmith" },
   "screen.shell.account": { en: "Your account" },
   "screen.shell.act-unanswered": {
     en: "Your team's Civicsmith did not answer, so whether this was done isn't certain. Look at what this page shows now before you try again.",
