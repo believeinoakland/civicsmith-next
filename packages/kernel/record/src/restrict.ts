@@ -22,7 +22,7 @@ import type {
 import { edgesToAny, type HeldEdge, projectReaches } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { bundleRow, type Reach, restrictionOf, restrictionTurn, shownTo, turnEntry, visible } from "./rows.ts";
+import { bundleRow, deleted, type Reach, restrictionOf, restrictionTurn, shownTo, turnEntry, visible } from "./rows.ts";
 import { RESTRICTIONS } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
 import { AUTHORED, add, feed, type Live, liveOf, projectsAsked, readReaches, writeReach } from "./write.ts";
@@ -42,6 +42,15 @@ function allows(kernel: Kernel, ctx: CallContext, type: string, bundle: Id<strin
 const onlyWithin = (restrictedTo: readonly string[] | null, within: readonly string[]): boolean =>
   restrictedTo?.every((project) => within.includes(project)) ?? false;
 
+/** Where a bundle is held, or was when a gated deletion removed it: the project it is recorded under (`null` for a
+ *  team-wide one), and the projects its sight is restricted to. */
+type Sighted = Pick<HeldEdge, "project" | "restrictedTo">;
+
+/** Whether somebody who sees none of the projects named sees a bundle so held: the one judge of it. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+const outsideSees = ({ project, restrictedTo }: Sighted, within: readonly string[]): boolean =>
+  project === null ? !onlyWithin(restrictedTo, within) : !within.includes(project);
+
 /** What outside the projects named cites one of the ids, by an edge not severed: held by a bundle that is none of
  *  those to be restricted and that somebody sees who sees none of those projects. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -53,10 +62,7 @@ function citingFromOutside(
 ): readonly HeldEdge[] {
   const limited = new Set(bundles);
   return edgesToAny([...reaches, ...projectReaches(kernel, projects)], cited).filter(
-    ({ derived, project, restrictedTo }) =>
-      derived.edge.status !== "severed" &&
-      !limited.has(derived.from) &&
-      (project === null ? !onlyWithin(restrictedTo, within) : !within.some((one) => one === project)),
+    (held) => held.derived.edge.status !== "severed" && !limited.has(held.derived.from) && outsideSees(held, within),
   );
 }
 
@@ -158,19 +164,23 @@ function restrictOne(
   });
 }
 
-/** Whether the bundle is recorded in that project's scope, where only who sees the project sees it. */
-function heldInProject(kernel: Kernel, project: Id<string>, bundle: Id<string>): boolean {
-  const store = kernel.handleOn("project", project);
-  return store !== null && bundleRow({ store, scope: "project", project, tx: null }, bundle) !== null;
+/** Where one of the reaches holds the bundle, or held it until a gated deletion, whose history is still seen as the
+ *  bundle was; or `null`. */
+function sighted(reaches: readonly Reach[], bundle: Id<string>): Sighted | null {
+  for (const reach of reaches) {
+    const restrictedTo = restrictionOf(reach, bundle);
+    if (restrictedTo !== null || bundleRow(reach, bundle) !== null || deleted(reach, bundle)) {
+      return { project: reach.project, restrictedTo };
+    }
+  }
+  return null;
 }
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export function seenOutside(given: RecordHold, bundle: Id<string>, within: readonly Id<string>[]): boolean {
   const hold = Hold.of(given);
-  return !(
-    readReaches(hold).some((reach) => onlyWithin(restrictionOf(reach, bundle), within)) ||
-    within.some((project) => heldInProject(hold.kernel, project, bundle))
-  );
+  const found = sighted([...readReaches(hold), ...projectReaches(hold.kernel, within)], bundle);
+  return found === null || outsideSees(found, within);
 }
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

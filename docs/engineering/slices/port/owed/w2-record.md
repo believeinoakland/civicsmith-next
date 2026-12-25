@@ -1,6 +1,6 @@
 # w2-record: `kernel/record` after the split
 
-`packages/kernel/record` has the contract that stood on paper, word for word, each function bound to its code. Beside it stand, as they were, the two sections that go up to `kernel/passages` in the next unit, each with one line that says so; with them the contract is 106,477 bytes, for that one merge. New are `openVersionReader`, `seenOutside` and `citedOutside`. The code of the two sections asks the record by those three alone.
+`packages/kernel/record` has the contract that stood on paper, word for word, each function bound to its code. Beside it stand, as they were, the two sections that go up to `kernel/passages` in the next unit, each with one line that says so; with them the contract is 106,662 bytes, for that one merge. New are `openVersionReader`, `seenOutside` and `citedOutside`. The code of the two sections asks the record by those three alone.
 
 ## Met
 
@@ -17,5 +17,6 @@
 
 ## Must act
 
+- `kernel/record` `recordRebuild` -> none: it now also gives a feed whose key the copy did not carry a new one, and is registered and called as before.
 - `kernel/record` `wholeRestriction`, `purgedBundle`, `deleteBundle` -> none: their comments say more exactly what they answer today, and nothing they answer has changed; the fault of `slice/inquiry` with a purged thing has its notice (`n67v3w6ae`).
 - `kernel/record` * -> none: the other items promise what they did, and the new ones are for `kernel/passages` alone, whose unit is next.
