@@ -9,7 +9,6 @@ import {
   programCatalog,
   type SignInRef,
 } from "@civicsmith/fleet-provider-programs";
-import type { PasswordWrong, SignInPaused } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, acquireClaim, type Row, releaseClaim, sql } from "@civicsmith/kernel-store";
@@ -147,7 +146,6 @@ export async function connectAccount(
     readonly owner: Catalog.OwnerGiven;
     readonly plan: Catalog.AiPlanId;
     readonly name: string;
-    readonly password: string;
     readonly given: C.ConnectionGiven;
     readonly told: readonly Catalog.Recipient[];
     readonly limitsTold: readonly KeyholderLimit[];
@@ -162,8 +160,6 @@ export async function connectAccount(
   if (!plan.ok) return plan;
   if (!args.told.every((recipient) => catalog.knows(recipient))) return refuse("arguments_malformed");
   if (!isTold(args.given.way, args.limitsTold)) return refuse("limits_not_told");
-  const confirmed = await state.given.confirmPassword(ctx, args.password);
-  if (!confirmed.ok) return confirmed;
   const readied = await placed(state, ctx.caller, may.value, plan.value, args.given);
   if (!readied.ok) return readied;
   const { presents, give } = readied.value;
@@ -238,7 +234,6 @@ export async function reconnectAccount(
   ctx: CallContext,
   args: {
     readonly account: C.AiAccountId;
-    readonly password: string;
     readonly given: C.ConnectionGiven;
     readonly limitsTold: readonly KeyholderLimit[];
   },
@@ -248,8 +243,6 @@ export async function reconnectAccount(
   const plan = planFor(await catalogNow(state), held.value.plan, args.given.way, false);
   if (!plan.ok) return plan;
   if (!isTold(args.given.way, args.limitsTold)) return refuse("limits_not_told");
-  const confirmed = await state.given.confirmPassword(ctx, args.password);
-  if (!confirmed.ok) return confirmed;
   const readied = await placed(state, ctx.caller, held.value.owner, plan.value, args.given);
   if (!readied.ok) return readied;
   const { presents, give } = readied.value;
@@ -431,21 +424,13 @@ export async function beginSignIn(
   args: {
     readonly for: C.SignInFor;
     readonly way: C.SignInWay;
-    readonly password: string;
     readonly told: readonly Catalog.Recipient[];
     readonly limitsTold: readonly KeyholderLimit[];
   },
 ): Promise<
   Outcome<
     C.SignInShown,
-    | C.AccountCode
-    | Catalog.OwnerCode
-    | PasswordWrong
-    | SignInPaused
-    | Catalog.NameMalformed
-    | PlanCode
-    | Catalog.LimitsNotTold
-    | BeginCode
+    C.AccountCode | Catalog.OwnerCode | Catalog.NameMalformed | PlanCode | Catalog.LimitsNotTold | BeginCode
   >
 > {
   const wanted = args.for;
@@ -476,8 +461,6 @@ export async function beginSignIn(
   if (by === null) return refuse("way_not_offered");
   if (!args.told.every((recipient) => catalog.knows(recipient))) return refuse("arguments_malformed");
   if (!isTold(args.way, args.limitsTold)) return refuse("limits_not_told");
-  const confirmed = await state.given.confirmPassword(ctx, args.password);
-  if (!confirmed.ok) return confirmed;
   // A list is read only where each way of a plan is one of what the plan is signed in to by.
   const opened =
     by.by === "program"
@@ -537,8 +520,11 @@ async function finishInProgram(state: AiState, ctx: CallContext, row: Row): Prom
       before: null,
       ref: opened.value,
     });
-  const over = (refused: FinishCode): Outcome<Finished, FinishCode> => {
+  // What opened it is then a stray, which the upkeep destroys.
+  // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+  const over = async (refused: FinishCode): Promise<Outcome<Finished, FinishCode>> => {
     state.write(ctx.caller, (put) => put(sql`DELETE FROM ${SIGN_IN} WHERE sign_in = ${row.sign_in ?? null}`));
+    await wake(state);
     return refuse(refused);
   };
   switch (ended.code) {
@@ -661,13 +647,17 @@ async function connected(
 ): Promise<
   Outcome<
     { readonly account: C.AiAccount; readonly before: C.AtProvider },
-    C.AccountCode | Catalog.OwnerCode | "seal_key_missing"
+    C.AccountCode | Catalog.OwnerCode | C.SignInAbsent | "seal_key_missing"
   >
 > {
   const { before, ref } = finished;
   let { presents } = finished;
   let now = await target(state, ctx, made);
+  // Another call may have finished the sign-in while this one waited, or the upkeep dropped it as it lapsed and ended
+  // what was kept for it.
+  const isOver = () => state.row(sql`SELECT 1 AS held FROM ${SIGN_IN} WHERE sign_in = ${from.signIn}`) === null;
   if (!now.ok) return now;
+  if (isOver()) return refuse("sign_in_absent");
   // A key given to a program leaves the account's loans standing, and those it is lent to must open it.
   // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
   if (isAccount(now.value) && presents.way === "program_key" && ref !== null && isLent(state, now.value.account)) {
@@ -675,9 +665,9 @@ async function connected(
     if (!sealed.ok) return sealed;
     presents = { ...presents, loanSecret: sealed.value };
     now = await target(state, ctx, made);
-    if (!now.ok) {
+    if (!now.ok || isOver()) {
       destroyForLoans(state, ctx, sealed.value);
-      return now;
+      return now.ok ? refuse("sign_in_absent") : now;
     }
   }
   const over = (put: Put) => put(sql`DELETE FROM ${SIGN_IN} WHERE sign_in = ${from.signIn}`);

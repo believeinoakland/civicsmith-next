@@ -28,7 +28,6 @@ import {
   HOUR,
   MINUTE,
   OTHER_QUESTION,
-  PASSWORD,
   QUESTION,
   refusedWith,
   value,
@@ -291,7 +290,7 @@ export const Cases = casesObject({
     await w.done(w.fay, reactivateMember, { member: actor("ann"), reason: null } as never);
     w.pass(MINUTE);
     const { account: waiting } = await w.done(await w.signedIn("ann"), reconnectAccount, {
-      ...{ account, password: PASSWORD, given: atGateway, limitsTold: [] },
+      ...{ account, given: atGateway, limitsTold: [] },
     });
     const due = waiting.keyDue as KeyPlace;
     w.keys.set(due, "entered since");

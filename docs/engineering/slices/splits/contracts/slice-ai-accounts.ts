@@ -10,11 +10,11 @@
 // a piece of work, and what it took, `slice/ai-use`'s. The three keep their tables in one store, so one transaction may
 // span them.
 //
-// Asked within: what this package answers to `slice/ai-use` by `accountsHeld` carries no caller, but where a context is
-// taken, and nobody's sight is judged by it. Whoever asks has judged who is asking and what they may be told. A `tx` is
-// the asker's own open transaction, which this package joins and in which it writes its own tables alone.
+// Rule: asked within. What this package answers to `slice/ai-use` by `accountsHeld` carries no caller, but where a
+// context is taken, and nobody's sight is judged by it. Whoever asks has judged who is asking and what they may be told.
+// A `tx` is the asker's own open transaction, which this package joins and in which it writes its own tables alone.
 //
-// The password: connecting an account asks at the door for the password of the member whose session makes it
+// Rule: the password. Connecting an account asks at the door for the password of the member whose session makes it
 // (`asksPassword` of `kernel/ops`), so no act takes it among its arguments, and the door's refusals are its own.
 
 import type {
@@ -296,8 +296,9 @@ export type AccountCode = ArgumentsMalformed | NotASession | AccountAbsent | Not
 // ---- an account ----
 
 /** Whether an account can present itself to its provider: it can; it waits for its key to be entered; its provider no
- *  longer honors what it presents, or its sign-in ended, so it is invalid and serves nothing until its owner connects
- *  it again; or it is the built-in AI, which needs nothing. */
+ *  longer honors what it presents, its sign-in ended, or an administrator corrected the gateway's name for the team's
+ *  own AI it is on, so it is invalid and serves nothing until its owner connects it again; or it is the built-in AI,
+ *  which needs nothing. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export type Connection = "held" | "awaited" | "refused" | "not_needed";
 
@@ -418,8 +419,8 @@ export type FreeAmount = LimitUsed & {
  *  until that was tested. `lentTo` is every project a member's own is lent to, and empty for another owner's.
  *  `unattended` is what its plan says of work nobody is there for, as the account is connected now, which a screen says
  *  beside the switches of standing questions and of exploring: where it is `ruled_out`, neither runs on the account,
- *  switched on or not; where it is `not_clear`, both do once switched on, and why and any words are shown there. It never holds a key, a token, any part of one, its length or a
- *  digest of it. */
+ *  switched on or not; where it is `not_clear`, both do once switched on, and why and any words are shown there. It
+ *  never holds a key, a token, any part of one, its length or a digest of it. */
 // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 export type AiAccount = AccountLine & {
   readonly way: ConnectWay;
@@ -694,7 +695,7 @@ export declare const removeAccount: Op<
 
 // ---- an account's settings ----
 
-/** The account has nothing to present yet, or its provider refused it, so it cannot be turned on. */
+/** The account has nothing to present yet, or has to be connected again (`Connection`), so it cannot be turned on. */
 export type NotConnected = "not_connected";
 /** Its provider may read and train on what is sent, and the warning as it now stands was not accepted. */
 // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted

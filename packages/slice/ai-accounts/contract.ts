@@ -1,14 +1,17 @@
-// The contract of `slice/ai-accounts`: which AI account pays for a piece of AI work, how accounts are connected, set,
-// limited and lent, what a member is told first, and what the work cost. It calls no AI: `slice/assistant`, through
-// whose one seam every AI call passes, asks here before each step and reports after each call. No key and no provider's
-// token ever comes here: a key goes from the browser, by the keyholder's own address, to the gateway's store, or stays
-// with the keyholder, for a provider's own program that it starts; a subscription's sign-in stays with its provider's
-// own program or the keyholder, and an organization's federated account has none. What reaches outside is given at the
-// start by the composition root. No provider is named here or in the code behind it: whatever is true of one provider
-// is data in the signed list.
+// The contract of `slice/ai-accounts`: whose AI accounts there are, how each is connected, set, limited and lent, in
+// what order accounts are used, and what a member is told first; and which account pays for a piece of AI work, and what
+// the work cost. It calls no AI: `slice/assistant`, through whose one seam every AI call passes, asks here before each
+// step and reports after each call. No key and no provider's token ever comes here: a key goes from the browser, by the
+// keyholder's own address, to the gateway's store, or stays with the keyholder, for a provider's own program that it
+// starts; a subscription's sign-in stays with its provider's own program or the keyholder, and an organization's
+// federated account has none. What reaches outside is given at the start by the composition root. No provider is named
+// here or in the code behind it: whatever is true of one provider is data in the signed list.
 //
 // Which AIs there are, which may be used and what is kept away from them is `slice/ai-catalog`'s. The two keep their
 // tables in one store, so one transaction may span them.
+//
+// Rule: the password. Connecting an account asks at the door for the password of the member whose session makes it
+// (`asksPassword` of `kernel/ops`), so no act takes it among its arguments, and the door's refusals are its own.
 
 import type { OwnDoor } from "@civicsmith/fleet-agent";
 import type {
@@ -37,13 +40,10 @@ import type {
 } from "@civicsmith/kernel-authority";
 import type {
   ForTeam,
-  PasswordConfirmer,
-  PasswordWrong,
   SealKeyMissing,
   SecretPurpose,
   SecretsHold,
   SecretUnreadable,
-  SignInPaused,
 } from "@civicsmith/kernel-credentials";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
@@ -258,16 +258,15 @@ export const AI_PROGRAM_LOAN_PURPOSE: SecretPurpose = AI_PROGRAM_LOAN_PURPOSEImp
 export type AiAccountsRoot = Branded<object, "AiAccountsRoot">;
 
 /** What starting this package takes: the hold of `slice/ai-catalog`, whose slot for the accounts it fills; its store
- *  handle, ops hold and scheduler hold; its hold on the sealed secrets, bound with both purposes above; the password
- *  confirmer; the clock and randomness; what reaches outside; and the readers of who has joined a project, of which
- *  are hidden, of a project's owners and of who administers. */
+ *  handle, ops hold and scheduler hold; its hold on the sealed secrets, bound with both purposes above; the clock and
+ *  randomness; what reaches outside; and the readers of who has joined a project, of which are hidden, of a project's
+ *  owners and of who administers. */
 export type AiAccountsStart = {
   readonly catalog: AiCatalogRoot;
   readonly store: PackageStore;
   readonly ops: PackageOps;
   readonly scheduler: SchedulerHold;
   readonly secrets: SecretsHold;
-  readonly confirmPassword: PasswordConfirmer;
   readonly clock: Clock;
   readonly randomness: Randomness;
   readonly reach: AiAccountsReach;
@@ -323,7 +322,7 @@ export const suggestionsReader: (root: AiAccountsRoot) => SuggestionsReader = su
 // ---- codes shared by the ops ----
 
 /** No account of that id is one the caller may see: it names nothing, or is another member's own, or a project's the
- *  caller cannot see. The three answer alike. An account removed is absent too, save to `aiUse`. */
+ *  caller cannot see. The three answer alike. An account removed is absent too, save to `aiUse` of `slice/ai-use`. */
 // canon:m8v6tg — A refusal never names a project the caller cannot see
 export type AccountAbsent = "account_absent";
 
@@ -413,8 +412,8 @@ export type AccountLine = {
 // canon:s8y8kv — AI for this project
 export type AccountWithLimits = AccountLine & { readonly limits: readonly AccountLimit[] | null };
 
-/** An account that was removed: what it was, and when it went. `aiUse` still answers for it to those who own what it
- *  belonged to. */
+/** An account that was removed: what it was, and when it went. `aiUse` of `slice/ai-use` still answers for it to those
+ *  who own what it belonged to. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
 export type RemovedAccount = {
   readonly account: AiAccountId;
@@ -458,8 +457,8 @@ export type FreeAmount = LimitUsed & {
  *  until that was tested. `lentTo` is every project a member's own is lent to, and empty for another owner's.
  *  `unattended` is what its plan says of work nobody is there for, as the account is connected now, which a screen says
  *  beside the switches of standing questions and of exploring: where it is `ruled_out`, neither runs on the account,
- *  switched on or not; where it is `not_clear`, both do once switched on, and why and any words are shown there. It never holds a key, a token, any part of one, its length or a
- *  digest of it. */
+ *  switched on or not; where it is `not_clear`, both do once switched on, and why and any words are shown there. It
+ *  never holds a key, a token, any part of one, its length or a digest of it. */
 // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 export type AiAccount = AccountLine & {
   readonly way: ConnectWay;
@@ -547,8 +546,6 @@ export type Connecting = { readonly account: AiAccount; readonly give: SecretFor
 /** What connecting refuses with, whichever way. */
 export type ConnectCode =
   | OwnerCode
-  | PasswordWrong
-  | SignInPaused
   | NameMalformed
   | PlanUnknown
   | PlanNotOffered
@@ -559,16 +556,16 @@ export type ConnectCode =
   | FederationTaken
   | ReferenceUnreachable;
 
-/** Takes whose account it is to be, its plan, a name for it, the caller's password and how it is to be connected;
- *  connects it; and answers it, off, last in its owner's list but for the built-in account the team was given, which an
- *  outside account goes before until an administrator orders the list, and serving every AI its plan reaches. Where the
- *  provider's secret does not say whether it is one member's, a project's or the team's, the owner given here is the
- *  caller's statement of it, and is recorded as that. The provider's terms are not asked about and refuse nothing.
- *  `told` is who, by what the caller was just shown, receives what is sent, recorded as `agreeToRecipient` does; one it
- *  leaves out, or that a later list adds, is still to be told of. `limitsTold` is what they were told of the way, all
- *  that `wayLimits` names for it. One connected by a key is `awaited`, and `keyDue` answers its place, until
+/** Takes whose account it is to be, its plan, a name for it and how it is to be connected; connects it; and answers it,
+ *  off, last in its owner's list but for the built-in account the team was given, which an outside account goes before
+ *  until an administrator orders the list, and serving every AI its plan reaches. Where the provider's secret does not
+ *  say whether it is one member's, a project's or the team's, the owner given here is the caller's statement of it, and
+ *  is recorded as that. The provider's terms are not asked about and refuse nothing. `told` is who, by what the caller
+ *  was just shown, receives what is sent, recorded as `agreeToRecipient` does; one it leaves out, or that a later list
+ *  adds, is still to be told of. `limitsTold` is what they were told of the way, all that `wayLimits` of
+ *  `slice/ai-catalog` names for it. One connected by a key is `awaited`, and `keyDue` answers its place, until
  *  `confirmKeyEntered`. A place is recorded before a key can be put in it, so a connecting cut short leaves no key that
- *  nothing knows of. A session's act. */
+ *  nothing knows of. A session's act, which asks for the password (rule: the password). */
 // canon:mcrxm7 — Subscriptions, API keys and the built-in Cloudflare AI are all supported from the first build of the multi-AI assistant
 // canon:kx71ey — Where a provider's credential does not encode its scope, the principal conveys it when adding the credential to the record
 // canon:7gsw18 — Connect an AI
@@ -582,7 +579,6 @@ export const connectAccount: Op<
     readonly owner: OwnerGiven;
     readonly plan: AiPlanId;
     readonly name: string;
-    readonly password: string;
     readonly given: ConnectionGiven;
     readonly told: readonly Recipient[];
     readonly limitsTold: readonly KeyholderLimit[];
@@ -592,16 +588,15 @@ export const connectAccount: Op<
   "authored"
 > = OPS.connectAccount.op;
 
-/** Takes an account, the caller's password, what they were told of the way and how it is to be connected now, and
- *  replaces what it presents, its settings, limits and place in every list unchanged. Signed in to in a provider's
- *  program it can be lent no more, so its loans end; with its key given to that program they go on. A key is waited for in `keyDue`,
- *  a place of its own, and what the account presented before serves, if it still does, until `confirmKeyEntered`. Its
- *  AI is told anew how it is used. A session's act. */
+/** Takes an account, what the caller was told of the way and how it is to be connected now, and replaces what it
+ *  presents, its settings, limits and place in every list unchanged. Signed in to in a provider's program it can be
+ *  lent no more, so its loans end; with its key given to that program they go on. A key is waited for in `keyDue`, a
+ *  place of its own, and what the account presented before serves, if it still does, until `confirmKeyEntered`. Its AI
+ *  is told anew how it is used. A session's act, which asks for the password (rule: the password). */
 // canon:7gsw18 — Connect an AI
 export const reconnectAccount: Op<
   {
     readonly account: AiAccountId;
-    readonly password: string;
     readonly given: ConnectionGiven;
     readonly limitsTold: readonly KeyholderLimit[];
   },
@@ -649,10 +644,10 @@ export type SignInFor =
 /** The ways that are begun and finished as a sign-in is, the giving of a token or of a program's key among them. */
 export type SignInWay = Extract<ConnectWay, "program" | "program_key" | "keyholder" | "keyholder_token">;
 
-/** Takes what a sign-in is for, which way, the caller's password, and what they were told, as `connectAccount` does,
- *  and opens it: in the provider's own program, run for them, or with the keyholder. Nothing is connected yet, and an
- *  account connected again serves as it did. The member signs in on the provider's own page, so no password of theirs
- *  there is ever seen here, and neither is the token it ends in. A session's act. */
+/** Takes what a sign-in is for, which way, and what the caller was told, as `connectAccount` does, and opens it: in the
+ *  provider's own program, run for them, or with the keyholder. Nothing is connected yet, and an account connected
+ *  again serves as it did. The member signs in on the provider's own page, so no password of theirs there is ever seen
+ *  here, and neither is the token it ends in. A session's act, which asks for the password (rule: the password). */
 // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
 // canon:723ygz — To connect your own subscription, open the provider's sign-in page, sign in and approve
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
@@ -660,15 +655,12 @@ export const beginSignIn: Op<
   {
     readonly for: SignInFor;
     readonly way: SignInWay;
-    readonly password: string;
     readonly told: readonly Recipient[];
     readonly limitsTold: readonly KeyholderLimit[];
   },
   SignInShown,
   | AccountCode
   | OwnerCode
-  | PasswordWrong
-  | SignInPaused
   | NameMalformed
   | PlanUnknown
   | PlanNotOffered
@@ -729,7 +721,8 @@ export const finishSignIn: Op<
 /** Takes an account and removes it: it pays for nothing from that instant, by an open hold either, and leaves every
  *  list; its key is taken out of the gateway's store, its sign-in ended in the provider's program, or its connection
  *  undone by the keyholder. `gone` is `false` where whoever keeps it did not answer, and it is then done as soon as
- *  they do. What the account paid for stays recorded, and is still answered by `aiUse`. A session's act. */
+ *  they do. What the account paid for stays recorded, and is still answered by `aiUse` of `slice/ai-use`. A session's
+ *  act. */
 // canon:9wkf8f — The member can disconnect at any time
 // canon:0aedg9 — You can disconnect at any time, here: your subscription, or your API key
 export const removeAccount: Op<
@@ -907,8 +900,8 @@ export const endLoan: Op<
 export type NotStopped = "not_stopped";
 
 /** Takes an account that a call charged to the gateway's own credits stopped, whoever's it is, and lets it serve again.
- *  Only an administrator does, who sees of another's account no more than its line in `aiAttention`: another owner's
- *  that is not stopped answers `account_absent`, as an id that names nothing does. A session's act. */
+ *  Only an administrator does, who sees of another's account no more than its line in `aiAttention` of `slice/ai-use`:
+ *  another owner's that is not stopped answers `account_absent`, as an id that names nothing does. A session's act. */
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
 // canon:m8v6tg — A refusal never names a project the caller cannot see
 export const clearStop: Op<
@@ -924,8 +917,8 @@ export const clearStop: Op<
 export type ListMismatched = "list_mismatched";
 
 /** An owner's accounts in the order they are used: its own, and those others opened that it added. Work goes on along
- *  them as `AccountsForWork.choose` says. An account connected and never yet turned on keeps its place and counts as
- *  none. */
+ *  them as `AccountsForWork.choose` of `slice/ai-use` says. An account connected and never yet turned on keeps its
+ *  place and counts as none. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 export type AccountOrder = {
   readonly owner: AccountOwner;
@@ -1056,14 +1049,15 @@ export type LimitMalformed = "limit_malformed";
 /** Two of the limits given cover, count, run and do the same in the same unit. */
 export type LimitsAlike = "limits_alike";
 /** The limit is in money, and the account's plan reports none and has no prices, or has them, for any AI the account
- *  serves, in another currency, or another of its limits, a loan's among them, or what its plan gives for nothing, is in
- *  another currency; or, to `choose`, a list taken since
- *  left a limit that stops in that state. A limit in tokens or calls can be set. */
+ *  serves, in another currency, or another of its limits, a loan's among them, or what its plan gives for nothing, is
+ *  in another currency; or, to `AccountsForWork.choose` of `slice/ai-use`, a list taken since left a limit that stops
+ *  in that state. A limit in tokens or calls can be set. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export type MoneyNotMeasurable = "money_not_measurable";
 
 /** Takes an account and all the limits it is to have, replacing those it had. What was used already counts, and a step
- *  begun before counts for the room `choose` would have held for it. A session's act. */
+ *  begun before counts for the room that `AccountsForWork.choose` of `slice/ai-use` would have held for it. A session's
+ *  act. */
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
 export const setLimits: Op<
   { readonly account: AiAccountId; readonly limits: readonly AccountLimit[] },

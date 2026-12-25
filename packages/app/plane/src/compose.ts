@@ -575,7 +575,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
           AI_PROGRAM_LOAN_PURPOSE,
         ]),
       ),
-      confirmPassword: credentials.confirmPassword,
       reach: {
         keys: fleet.keyholder === null ? null : gatewayKeys(fleet.keyholder),
         programs: fleet.programs,

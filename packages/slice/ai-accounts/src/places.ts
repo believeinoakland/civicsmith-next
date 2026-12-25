@@ -13,8 +13,8 @@ import { ACCOUNT, KEY_PLACE } from "./tables.ts";
  *  makes a place takes to give it to an account, and longer than what a form sent takes to reach the store. */
 export const PLACE_GRACE = 10 * 60_000;
 
-/** Records a new place for a key of an account on a plan, drawn at random and used once, and has the alarm set for emptying it, so that however the
- *  connecting it is for ends, a key put in it goes. */
+/** Records a new place for a key of an account on a plan, drawn at random and used once, and has the alarm set for
+ *  emptying it, so that however the connecting it is for ends, a key put in it goes. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
 export async function newPlace(state: AiState, by: Actor, plan: Catalog.AiPlanId): Promise<C.KeyPlace> {

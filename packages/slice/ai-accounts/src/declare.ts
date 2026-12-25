@@ -140,12 +140,15 @@ const OWN_SETTINGS: Weight = Object.freeze({
   effectOutside: false,
 });
 
+// canon:7gsw18 — Connect an AI
+const CONNECTS = [REASONED, true] as const;
+
 type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
 type AnswerOf<O> = O extends Op<infer _A, infer T, infer _C, infer _N> ? T : never;
 type CodesOf<O> = O extends Op<infer _A, infer _T, infer Codes, infer _N> ? Codes : never;
 
-/** Declares an act of a member's in their own session. */
-function act<O>(name: string, read: Read<ArgsOf<O>>, weight: Weight = REASONED) {
+/** Declares an act of a member's in their own session, for which the door asks their password again where it is said. */
+function act<O>(name: string, read: Read<ArgsOf<O>>, weight: Weight = REASONED, asksPassword = false) {
   const parse = parser(read);
   const op = must(
     declareOp<ArgsOf<O>, "one", AnswerOf<O>, CodesOf<O>, AuthoredNature>({
@@ -157,6 +160,7 @@ function act<O>(name: string, read: Read<ArgsOf<O>>, weight: Weight = REASONED) 
       dryRun: false,
       nature: "authored",
       weight,
+      asksPassword,
       parse: parse as (input: unknown) => Outcome<ArgsOf<O>, CodesOf<O>>,
     }),
     `the op ${name}`,
@@ -187,7 +191,6 @@ const nothing = record<Record<never, never>>({});
 const onlyAccount = record<{ readonly account: C.AiAccountId }>({ account });
 const onOff = record<{ readonly on: boolean }>({ on: flag });
 const ofProject = record<{ readonly project: ProjectId | null }>({ project: orNull(project) });
-const password = text;
 
 export const OPS = {
   chooseAssistant: act<typeof C.chooseAssistant>(
@@ -196,16 +199,19 @@ export const OPS = {
   ),
   connectAccount: act<typeof C.connectAccount>(
     "connect_ai_account",
-    record({ owner, plan: planId, name: text, password, given, told, limitsTold }),
+    record({ owner, plan: planId, name: text, given, told, limitsTold }),
+    ...CONNECTS,
   ),
   reconnectAccount: act<typeof C.reconnectAccount>(
     "reconnect_ai_account",
-    record({ account, password, given, limitsTold }),
+    record({ account, given, limitsTold }),
+    ...CONNECTS,
   ),
   confirmKeyEntered: act<typeof C.confirmKeyEntered>("confirm_ai_key_entered", onlyAccount),
   beginSignIn: act<typeof C.beginSignIn>(
     "begin_ai_sign_in",
-    record({ for: signInFor, way: signInWay, password, told, limitsTold }),
+    record({ for: signInFor, way: signInWay, told, limitsTold }),
+    ...CONNECTS,
   ),
   finishSignIn: act<typeof C.finishSignIn>("finish_ai_sign_in", brought),
   removeAccount: act<typeof C.removeAccount>("remove_ai_account", onlyAccount),

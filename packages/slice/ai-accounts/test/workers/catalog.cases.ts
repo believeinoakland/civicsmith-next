@@ -13,7 +13,7 @@ import {
 } from "../../contract.ts";
 import { BUILT_IN, CLOUD, KEYS, listOf, MINI } from "./lists.ts";
 import { listKey } from "./signing.ts";
-import { at, DAY, LIMITS, PASSWORD, refusedWith, value, type World, world } from "./support.ts";
+import { at, DAY, LIMITS, refusedWith, value, type World, world } from "./support.ts";
 
 type Given = Omit<AiList, "unread">;
 const TEAM = { kind: "team" } as const;
@@ -34,7 +34,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, { signedBy: await listKey() });
     assert.deepEqual(await about(w, "no_list"), [{ about: "no_list" }]);
-    const connect = { owner: TEAM, plan: KEYS, name: "n", password: PASSWORD, given: { way: "key" } } as const;
+    const connect = { owner: TEAM, plan: KEYS, name: "n", given: { way: "key" } } as const;
     refusedWith(await w.act(w.fay, connectAccount, { ...connect, told: [], limitsTold: LIMITS }), "plan_unknown");
     await published(w, listOf());
     assert.deepEqual(await about(w, "no_list"), []);

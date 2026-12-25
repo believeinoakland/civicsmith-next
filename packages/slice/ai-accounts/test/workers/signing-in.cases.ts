@@ -20,7 +20,7 @@ import {
   switchAccount,
 } from "../../contract.ts";
 import { byProgram, from, HELD, KEYED, KEYS, NORTH, PASS, programEnding, SEAT, withPlan } from "./lists.ts";
-import { at, DAY, HOUR, LIMITS, MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
+import { at, DAY, HOUR, LIMITS, MINUTE, PLANTED, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };
@@ -29,7 +29,7 @@ type Which =
 type Signed = { readonly account: AiAccount; readonly before: string };
 
 const asked = (which: Which, way: SignInWay, change: object = {}) =>
-  ({ for: which, way, password: PASSWORD, told: [NORTH], limitsTold: LIMITS, ...change }) as never;
+  ({ for: which, way, told: [NORTH], limitsTold: LIMITS, ...change }) as never;
 const seat = (owner: OwnerGiven = OWN): Which => ({ owner, plan: SEAT, name: "My seat" });
 const pass = (owner: OwnerGiven = OWN): Which => ({ owner, plan: PASS, name: "My pass" });
 
@@ -318,7 +318,6 @@ export const Cases = casesObject({
     refusedWith(await begin({ way: "key" }), "arguments_malformed");
     refusedWith(await begin({ limitsTold: [] }), "limits_not_told");
     refusedWith(await begin({ told: [{ provider: "nobody", host: "nobody" }] }), "arguments_malformed");
-    refusedWith(await begin({ password: "wrong" }), "password_wrong");
     const { account } = await w.account(w.fay, OWN);
     refusedWith(await w.act(ann, beginSignIn, asked({ account }, "program")), "account_absent");
     for (const [code, as] of [
@@ -556,6 +555,19 @@ export const Cases = casesObject({
       assert.equal(w.holder.connections.size, 0);
     },
 
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  "a sign-in that lapsed and was cleared away while it was being finished connects nothing": async (state) => {
+    const w = await world(state);
+    await begun(w, w.fay, pass(), "keyholder");
+    const receipt = w.receiptFor(connection(w));
+    w.holder.does.meanwhile = async () => {
+      w.pass(30 * MINUTE);
+      await w.fire();
+    };
+    refusedWith(await w.act(w.fay, finishSignIn, receipt), "sign_in_absent");
+    assert.deepEqual((await w.look(w.fay, myAi, { project: null })).accounts, []);
+  },
+
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
   "a sign-in that ended with the keyholder while nobody worked is found within a day, for a member's account and the team's":
     async (state) => {
@@ -620,7 +632,7 @@ export const Cases = casesObject({
     const { account } = (await seated(w, ann)).account;
     // A key still due has the store asked first, and the session ends while it is.
     const given = { way: "key" } as const;
-    await w.done(ann, reconnectAccount, { account, password: PASSWORD, given, limitsTold: LIMITS });
+    await w.done(ann, reconnectAccount, { account, given, limitsTold: LIMITS });
     w.gateway.meanwhile = async () => {
       await w.done(ann, signOut, {});
     };

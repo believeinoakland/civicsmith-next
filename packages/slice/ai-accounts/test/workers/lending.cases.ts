@@ -45,7 +45,7 @@ import {
   withAi,
   withPlan,
 } from "./lists.ts";
-import { actor, at, DAY, LIMITS, PASSWORD, refusedWith, value, type World, world } from "./support.ts";
+import { actor, at, DAY, LIMITS, refusedWith, value, type World, world } from "./support.ts";
 
 const OWN: OwnerGiven = { kind: "own" };
 const calls = (most: number, per: LoanLimit["per"] = "day"): LoanLimit => ({ per, amount: { in: "calls", most } });
@@ -75,7 +75,6 @@ async function keyInProgram(w: World, session: string, account: AiAccountId) {
   const which = {
     for: { account },
     way: "program_key",
-    password: PASSWORD,
     told: [NORTH],
     limitsTold: LIMITS,
   } as const;
@@ -274,7 +273,7 @@ export const Cases = casesObject({
       const { w, bob, cyd, project, account, lend, ask, listed } = await lent(state, calls(5), list);
       value(await lend());
       const { hold } = value(await ask(cyd, "cyd"));
-      const which = { for: { account }, way: "program", password: PASSWORD, told: [NORTH], limitsTold: LIMITS };
+      const which = { for: { account }, way: "program", told: [NORTH], limitsTold: LIMITS };
       const { signIn } = (await w.done(bob, beginSignIn, which as never)) as SignInShown;
       w.programs.gave();
       const { account: signed } = await w.done(bob, finishSignIn, { signIn });
@@ -355,7 +354,7 @@ export const Cases = casesObject({
 
       // A key at the gateway again needs no seal, and the loan goes on.
       const { account: due } = await w.done(bob, reconnectAccount, {
-        ...{ account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS },
+        ...{ account, given: { way: "key" }, limitsTold: LIMITS },
       });
       assert.equal(await opens(cyd, hold), only());
       w.keys.set(due.keyDue as string, "new");
@@ -392,7 +391,7 @@ export const Cases = casesObject({
     const { w, ann, bob, project, account, lend } = await lent(state, calls(9), KEY_IN_PROGRAM);
     // A sign-in never finished, which the upkeep ends first.
     const seat = { owner: OWN, plan: SEAT, name: "A seat" };
-    const begun = { for: seat, way: "program", password: PASSWORD, told: [NORTH], limitsTold: LIMITS } as const;
+    const begun = { for: seat, way: "program", told: [NORTH], limitsTold: LIMITS } as const;
     await w.done(w.fay, beginSignIn, begun);
     await keyInProgram(w, bob, account);
     value(await lend());
@@ -417,7 +416,7 @@ export const Cases = casesObject({
     const { w, bob, account, lend, ask } = await lent(state);
     value(await lend());
     const { account: waiting } = await w.done(bob, reconnectAccount, {
-      ...{ account, password: PASSWORD, given: { way: "key_at_gateway" }, limitsTold: [] },
+      ...{ account, given: { way: "key_at_gateway" }, limitsTold: [] },
     });
     w.keys.set(waiting.keyDue as string, "new");
     const takes = async (list: object) => {

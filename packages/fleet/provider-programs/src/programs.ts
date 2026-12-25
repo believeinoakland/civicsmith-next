@@ -414,8 +414,8 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     ],
     // It ends the wait for the member itself, five minutes after it began.
     signInMs: 5 * 60_000,
-    memoryMib: 1024,
     source: "supplied",
+    memoryMib: 1024,
   },
   {
     program: "deepseek-harness",
