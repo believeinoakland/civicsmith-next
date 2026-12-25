@@ -16,6 +16,7 @@ for (const cases of [
   "files",
   "focus",
   "newer",
+  "versions",
   "cascades",
   "expunge",
   "projector",

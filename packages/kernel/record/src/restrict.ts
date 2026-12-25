@@ -1,14 +1,10 @@
 // Restricting to named projects the sight of bundles the whole team could see, as whom the owner of their type says,
 // while nothing outside those projects cites one of them.
-import { type Id, type Instant, instantAt, type Outcome, parseId } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, Sight } from "@civicsmith/kernel-ops";
-import { rowKinds } from "@civicsmith/kernel-record-declared";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type {
   BundleUnknown,
-  KeptOnDocuments,
-  LimitAsked,
-  OutsideReader,
   ProjectsUnreadable,
   ReasonMissing,
   RecordHold,
@@ -21,7 +17,6 @@ import type {
   RestrictionNotAllowed,
   RestrictionNotProject,
   RestrictionUnseen,
-  StandsOutside,
   TypeNotOwned,
 } from "../contract.ts";
 import { edgesToAny, type HeldEdge, projectReaches } from "./edges.ts";
@@ -47,16 +42,16 @@ function allows(kernel: Kernel, ctx: CallContext, type: string, bundle: Id<strin
 const onlyWithin = (restrictedTo: readonly string[] | null, within: readonly string[]): boolean =>
   restrictedTo?.every((project) => within.includes(project)) ?? false;
 
-/** What outside the projects named cites one of the ids, by an edge not severed: held by a bundle that is none of the
- *  documents to be restricted and that somebody sees who sees none of those projects. */
+/** What outside the projects named cites one of the ids, by an edge not severed: held by a bundle that is none of
+ *  those to be restricted and that somebody sees who sees none of those projects. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-function citedOutside(
+function citingFromOutside(
   kernel: Kernel,
   reaches: readonly Reach[],
   cited: readonly Id<string>[],
-  { documents, within, projects }: LimitAsked,
+  { bundles, restrictedTo: within, projects }: Omit<Restricting, "reason">,
 ): readonly HeldEdge[] {
-  const limited = new Set(documents);
+  const limited = new Set(bundles);
   return edgesToAny([...reaches, ...projectReaches(kernel, projects)], cited).filter(
     ({ derived, project, restrictedTo }) =>
       derived.edge.status !== "severed" &&
@@ -117,7 +112,11 @@ export function restrictBundles(
     live.push(one);
   }
   const reaches = [reach, ...readReaches(hold).filter(({ scope }) => scope !== reach.scope)];
-  const outside = citedOutside(hold.kernel, reaches, each, { documents: each, within: asked.value, projects });
+  const outside = citingFromOutside(hold.kernel, reaches, each, {
+    bundles: each,
+    restrictedTo: asked.value,
+    projects,
+  });
   if (outside.length > 0) return refuse("restriction_cited", { citedBy: seenAmong(ctx.sight, outside) });
 
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
@@ -166,58 +165,21 @@ function heldInProject(kernel: Kernel, project: Id<string>, bundle: Id<string>):
 }
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const documentOutside =
-  (given: RecordHold, { documents, within }: LimitAsked) =>
-  (bundle: Id<string>): StandsOutside => {
-    if (documents.includes(bundle)) return "goes";
-    const hold = Hold.of(given);
-    const hidden =
-      readReaches(hold).some((reach) => onlyWithin(restrictionOf(reach, bundle), within)) ||
-      within.some((project) => heldInProject(hold.kernel, project, bundle));
-    return hidden ? "hidden" : "apart";
-  };
-
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const standsOutside =
-  (given: RecordHold, rows: Readonly<Record<string, OutsideReader>>): OutsideReader =>
-  (asked) => {
-    const kinds = rowKinds(given);
-    const unknown = Object.keys(rows).find((prefix) => !kinds.some((kind) => kind.prefix === prefix));
-    if (unknown !== undefined) throw new TypeError(`record: ${unknown} is the prefix of no registered row kind`);
-    const bundle = documentOutside(given, asked);
-    // Each reader begins as it is first asked, since one may itself ask this one of what its rows rest on.
-    const begun = new Map<string, ReturnType<OutsideReader>>();
-    return (id) => {
-      const prefix = kinds.find((kind) => parseId(kind, id).ok)?.prefix;
-      if (prefix === undefined) return bundle(id);
-      const reader = begun.get(prefix) ?? rows[prefix]?.(asked);
-      if (reader === undefined) return null;
-      begun.set(prefix, reader);
-      return reader(id);
-    };
-  };
-
-/** Whether something that stands so rests on one of the documents. */
-const rests = (stands: StandsOutside): boolean => stands === "goes" || stands === "loses";
-
-/** Whether who sees none of the projects named sees it still. */
-const seenStill = (stands: StandsOutside): boolean => stands === "apart" || stands === "loses";
-
-export function outsideTogether(on: readonly StandsOutside[]): StandsOutside {
-  if (on.every(seenStill)) return on.some(rests) ? "loses" : "apart";
-  return on.some(rests) ? "goes" : "hidden";
+export function seenOutside(given: RecordHold, bundle: Id<string>, within: readonly Id<string>[]): boolean {
+  const hold = Hold.of(given);
+  return !(
+    readReaches(hold).some((reach) => onlyWithin(restrictionOf(reach, bundle), within)) ||
+    within.some((project) => heldInProject(hold.kernel, project, bundle))
+  );
 }
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export function restingOutside(
+export function citedOutside(
   given: RecordHold,
-  asked: LimitAsked,
-  kept: readonly KeptOnDocuments[],
+  cited: readonly Id<string>[],
+  asked: Omit<Restricting, "reason">,
 ): readonly Id<string>[] {
   const hold = Hold.of(given);
-  const resting = kept.filter(({ on }) => on.some(rests));
-  const stays = resting.filter(({ on }) => on.some(seenStill)).map(({ id }) => id);
-  const goes = resting.filter(({ on }) => !on.some(seenStill)).map(({ id }) => id);
-  const citers = citedOutside(hold.kernel, readReaches(hold), goes, asked).map(({ derived }) => derived.from);
-  return Object.freeze([...new Set([...stays, ...citers])].sort());
+  const held = citingFromOutside(hold.kernel, readReaches(hold), cited, asked);
+  return Object.freeze([...new Set(held.map(({ derived }) => derived.from))].sort());
 }

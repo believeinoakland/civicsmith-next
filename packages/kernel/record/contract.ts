@@ -1,7 +1,11 @@
 // The contract of `kernel/record`: the bundle, the one write path, the check gate, edges, state, the cascade, the
-// change feed and the audit. What packages declare to it is in `kernel/record-declared`, passed on here; the
-// record imports none of those packages. Every write joins the caller's open transaction, so the owner's refusals and
-// writes, the checks, the new version and its change-feed row commit together or not at all.
+// change feed and the audit. Packages that own bundle types declare them, their checks and their edge kinds through the
+// items of `kernel/record-declared`, which are passed on here; the record imports none of those packages.
+// Every write joins the caller's open transaction with the record's own handle in that scope, so the owner's own
+// refusals and writes, the checks, the bundle's new version and its change-feed row commit together or not at all.
+//
+// Whether a passage can be cited is said by `kernel/passages`, which stands above: `readPassage`, `NotCitable` and the
+// readers that answer them are its items.
 
 import type { ExtentBounds } from "@civicsmith/found-passages";
 import type {
@@ -113,13 +117,16 @@ import { deleteBundle as deleteBundleImpl } from "./src/deletion.ts";
 import { expungeHistory as expungeHistoryImpl } from "./src/expunge.ts";
 import { readFile as readFileImpl, readOwnFile as readOwnFileImpl } from "./src/file-references.ts";
 import { focusOf as focusOfImpl } from "./src/focus.ts";
-import {
-  heldAndVisible as heldAndVisibleImpl,
-  readPassage as readPassageImpl,
-  registerPassageReader as registerPassageReaderImpl,
-} from "./src/held.ts";
+import { heldAndVisible as heldAndVisibleImpl } from "./src/held.ts";
 import { bindRecordPackage as bindRecordPackageImpl, createRecord as createRecordImpl } from "./src/kernel.ts";
 import { registerNewerDocumentsReader as registerNewerDocumentsReaderImpl } from "./src/newer.ts";
+import {
+  documentOutside as documentOutsideImpl,
+  outsideTogether as outsideTogetherImpl,
+  restingOutside as restingOutsideImpl,
+  standsOutside as standsOutsideImpl,
+} from "./src/outside.ts";
+import { readPassage as readPassageImpl, registerPassageReader as registerPassageReaderImpl } from "./src/passages.ts";
 import { positionRead as positionReadImpl, positionShown as positionShownImpl } from "./src/positions.ts";
 import {
   projectedBundle as projectedBundleImpl,
@@ -139,14 +146,13 @@ import {
 import { recordRebuild as recordRebuildImpl } from "./src/rebuild.ts";
 import { releaseRestriction as releaseRestrictionImpl } from "./src/release.ts";
 import {
-  documentOutside as documentOutsideImpl,
-  outsideTogether as outsideTogetherImpl,
-  restingOutside as restingOutsideImpl,
+  citedOutside as citedOutsideImpl,
   restrictBundles as restrictBundlesImpl,
-  standsOutside as standsOutsideImpl,
+  seenOutside as seenOutsideImpl,
 } from "./src/restrict.ts";
 import { changeState as changeStateImpl } from "./src/state.ts";
 import { RECORD_PACKAGE as RECORD_PACKAGEImpl } from "./src/tables.ts";
+import { openVersionReader as openVersionReaderImpl } from "./src/version-reader.ts";
 import {
   classifyDivergence as classifyDivergenceImpl,
   INLINE_MAX as INLINE_MAXImpl,
@@ -297,7 +303,7 @@ export {
   registerUseReader,
 } from "@civicsmith/kernel-record-declared";
 
-// ---- the record kernel and a hold ----
+// ---- the record kernel and a package's hold ----
 
 /** Takes the clock every write's instant is read from and the randomness it draws from (only for the key under which
  *  the change feed's positions read under a context are made opaque), and returns a record kernel holding no package
@@ -309,16 +315,16 @@ export {
  *  or a preserved retired bundle, a bundle removed by gated deletion resolving only for edges held before, or to a row
  *  its owner's resolver answers held (`registerRowKind`), an edge the version replaced already held being carried and
  *  not judged again, so that a writer who may not see what another cited may still write to the bundle, and so that a
- *  target since purged stops nobody; a project's citations within the bound on its state surface,
- *  refused before anything is written; written files complete, with a refreshed last-updated instant (each write's log
- *  entry is the version the write path adds to history, in the same commit); base coherence; and a mechanical write
- *  changing only its operation's fields. Required edges, being a type's, are checks its owner registers. Every
- *  guarantee the store states about a bundle is enforced here, on the write side, whatever gate the producing surface
- *  ran first. Every registration (packages, the team reader, the project reader, the use reader, the passage reader,
- *  the newer documents' reader, the readers of a type's files' references and of its focus, projectors, checks, audit
- *  checks, edge kinds, row kinds and mechanical operations) is made at startup: once the record has served a read or a
- *  write, one is a defect and throws. So is a write of any kind under the context of a call made for a member who is
- *  away, which only reads. */
+ *  target since purged stops nobody; a project's citations within the bound on its state surface, refused before
+ *  anything is written; written files complete, with a refreshed last-updated instant (each write's log entry is the
+ *  version the write path adds to history, in the same commit); base coherence; and a mechanical write changing only
+ *  its operation's fields. Required edges, being a type's, are checks its owner registers. Every guarantee the store
+ *  states about a bundle is enforced here, on the write side, whatever gate the producing surface ran first. Every
+ *  registration (packages, the team reader, the project reader, the use reader, the readers of a type's files'
+ *  references and of its focus, the judges of a type's restrictions and releases, projectors, the reader of versions,
+ *  checks, audit checks, edge kinds, row kinds and mechanical operations) is made at startup: once the record has
+ *  served a read or a write, one is a defect and throws. So is a write of any kind under the context of a call made
+ *  for a member who is away, which only reads. */
 // canon:vvzh0h — A guarantee the store states is enforced by something the store controls
 // canon:rbywqt — Where the gate runs
 // canon:q7cwva — A promotion's instant is the real time of the write
@@ -384,6 +390,7 @@ export const bindRecordPackage: <S extends Scope>(
 > = bindRecordPackageImpl;
 
 // ---- passages ----
+// `kernel/passages` passes this section on: a package that needs one of its items takes it from there.
 
 /** One version of a document's bundle, as the passage reader is shown it: the bundle, the version, that version's
  *  files, the one of them stated to be the captured original (`null` when none is stated, which is never guessed at;
@@ -696,18 +703,28 @@ export const heldAndVisible: (
 
 /** Takes a package's hold and an id, and answers whether a purge cleared a bundle of that id. It answers `false` alike
  *  for one held, one deleted and not purged, one expunged, and one never held. It is looked for where the hold is and
- *  then in each team-wide scope, as `readBundle` looks, so it answers `false` for another project's too. Internal: it
- *  takes no context and applies no sight, for a package that kept a reference of its own. That package withholds from
- *  every member whatever names a purged bundle, as it does a row about something hidden, whoever could see the bundle
- *  before; only a read with no member behind it marks the reference as purged. */
+ *  then in each team-wide scope, as `readBundle` looks, so it answers `false` for another project's too; through a
+ *  project-scoped hold not opened on a project, in the team-wide scopes alone. Internal: it takes no context and
+ *  applies no sight, for a package that kept a reference of its own. That package withholds from every member whatever
+ *  names a purged bundle, as it does a row about something hidden, whoever could see the bundle before; only a read
+ *  with no member behind it marks the reference as purged. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 // canon:0c6kn6 — Purge
 export const purgedBundle: (hold: RecordHold, bundle: Id<string>) => boolean = purgedBundleImpl;
 
-/** Takes a package's hold and a bundle's id, and returns every project the bundle's sight is restricted to, one removed
- *  by a gated deletion included; or `null`, alike for one never restricted, one released since and one not held. It is
- *  looked for where the hold is and then in each team-wide scope, as `readBundle` looks. Internal: it takes no context
- *  and applies no sight, for a package that must judge later who could see a bundle that will be gone by then. What it
+/** Takes a package's hold and a bundle's id, and returns every project the bundle's sight is restricted to; or `null`,
+ *  alike for one never restricted, one released since, one purged and one not held. A bundle removed is answered as it
+ *  stood when it went: one a gated deletion took from the live record, and one whose history an expunging then
+ *  removed, the whole of it included. A copy put back answers each the same.
+ *
+ *  `null` never says that everybody sees the thing. It is the answer for the id of a registered row, whatever its
+ *  owner answers of it, and for a bundle recorded under a project, which only who sees the project sees; and one
+ *  purged is withheld from every member, which `purgedBundle` tells until a copy is put back. A package that must know
+ *  later who could see a thing that is no team-wide bundle keeps that itself.
+ *
+ *  It is looked for where the hold is and then in each team-wide scope, as `readBundle` looks; through a
+ *  project-scoped hold not opened on a project, in the team-wide scopes alone. Internal: it takes no context and
+ *  applies no sight, for a package that must judge later who could see a bundle that will be gone by then. What it
  *  names is shown to nobody. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
@@ -863,6 +880,7 @@ export type Diverged = {
 /** The most bytes of UTF-8 one file may carry inline: half the platform's limit on one stored value, so a row holding
  *  it stays within the limit. */
 export const INLINE_MAX: number = INLINE_MAXImpl;
+
 /** Takes a package's hold, the caller's open transaction on that package's own handle, which the record joins with its
  *  own, the call's context and a write; runs every applicable check over what the write would leave; and, in that
  *  transaction, writes the bundle's new version, keeps the version it replaces in history, refreshes its last-updated
@@ -1072,9 +1090,14 @@ export type Deleted = {
  *  history, and runs the cascade with the cause `gated_deletion` over every bundle held where the hold is that refers
  *  to it, by an edge of any kind, citations included; a dependent held in another team-wide scope or in a project's,
  *  which this commit cannot flag, is named in `unreached` where the caller may see it, and is flagged by the replay of
- *  the feed of cascades there (`replayCascade`). Returns what landed, or refuses; a refusal writes nothing. The deleted
- *  bundle's id is never allocated again. Who may make a gated deletion is not promised here: each owner admits the act by its own
- *  op. */
+ *  the feed of cascades there (`replayCascade`). Returns what landed, or refuses; a refusal writes nothing. The
+ *  deleted bundle's id is never allocated again. Who may make a gated deletion is not promised here: each owner admits
+ *  the act by its own op.
+ *
+ *  A team-wide bundle restricted to projects is deleted as any other, by a caller who sees it, and its restriction
+ *  then stands for good, since only a live bundle is released or restricted. Its history, the deletion with its reason
+ *  included, and its changes in the feed are seen as the bundle was, by nobody else; `wholeRestriction` and `focusOf`
+ *  still answer for it; and its owner may expunge its history (`expungeHistory`), after which all of this still holds. */
 // canon:y4j8sg — Gated deletion
 // canon:vts0jw — A deletion needs a reason, preservation and a cascade
 // canon:tnxf4b — The removal of cited material is never silent
@@ -1321,6 +1344,7 @@ export const restrictBundles: (
 > = restrictBundlesImpl;
 
 // ---- what rests on what is to be restricted ----
+// `kernel/passages` passes this section on: a package that needs one of its items takes it from there.
 
 /** What a package that keeps facts drawn from documents is asked before some of them are restricted: the documents, the
  *  projects they are to be restricted to, and every project of the team, whose scopes may hold what cites a fact. */
@@ -1746,3 +1770,67 @@ export const auditPage: (
   after: number,
   limit: number,
 ) => Promise<{ readonly findings: readonly AuditFinding[]; readonly next: number | null }> = auditPageImpl;
+
+// ---- what `kernel/passages` asks of the record ----
+
+/** One version of a document's bundle, read for a passage: the bundle, the version, its files, the one of them stated
+ *  to be the captured original (`null` when none is stated; `Promotion.capture`), and the text of one of them by its
+ *  path, read when asked: `null` for a large file, whose bytes the record does not hold, and for a path the version
+ *  does not hold. `heldFor` says why the version is not released for use, `null` where it is, as the use reader
+ *  answered when the version was read (`UseReader`). */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export type VersionRead = {
+  readonly bundle: Id<string>;
+  readonly version: VersionKey;
+  readonly files: readonly HeldFile[];
+  readonly capture: LargeFile | null;
+  readonly text: (path: string) => string | null;
+  readonly heldFor: ForeignCode | UsesUnreadable | null;
+};
+
+/** Takes a package's hold, the call's context, a document's id and one of its versions (`null` for the live one), and
+ *  returns that version, looked for and its sight applied as `readBundle` does; or `null`, alike for a document that
+ *  `readBundle` would refuse and for a version that is none of its or was never live (a kept branch). A hold on
+ *  another record is a defect and throws. Writes nothing. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:343836 — A write over a stale base is never silently applied
+export type VersionReader = (
+  hold: RecordHold,
+  ctx: CallContext,
+  document: Id<string>,
+  version: VersionKey | null,
+) => VersionRead | null;
+
+/** The reader of versions was given already. */
+export type VersionReaderTaken = "version_reader_taken";
+
+/** Takes the record kernel and returns the reader of versions; it is given once, at startup. `kernel/passages` takes
+ *  it as its passage reader is registered, and shows a version to that reader alone. It gives a file's text whatever
+ *  the file names, where `readFile` would withhold it (`FileWithheld`), and whether or not the document is in use: so
+ *  no other package has it, and no text it gives is answered to a caller. */
+// canon:vvzh0h — A guarantee the store states is enforced by something the store controls
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const openVersionReader: (record: RecordKernel) => Outcome<VersionReader, VersionReaderTaken> =
+  openVersionReaderImpl;
+
+/** Takes a package's hold, a bundle's id and projects, and answers whether the bundle's own sight lets somebody see it
+ *  who sees none of those projects: `false` for one restricted to none but them, and for one recorded in the scope of
+ *  one of them; `true` for any other, one not held included. It is the one judge of it, for `citedOutside` too.
+ *  Internal: it takes no context and applies no sight, and what it answers is told to no caller as it is. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const seenOutside: (hold: RecordHold, bundle: Id<string>, within: readonly Id<string>[]) => boolean =
+  seenOutsideImpl;
+
+/** Takes a package's hold, ids, and a restriction asked for, and returns each bundle that cites one of the ids from
+ *  outside it, once, in the order of their ids: by an edge that is not severed, and as one that is none of the bundles
+ *  to be restricted and is seen by somebody who sees none of the projects named (`seenOutside`). It is by this that
+ *  `restrictBundles` refuses with `restriction_cited`. Edges are read where the hold is, in each team-wide scope and
+ *  in that of each project the restriction lists, and in the caller's open transaction where there is one. Internal:
+ *  it takes no context, applies no sight and names bundles the caller may not see. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const citedOutside: (
+  hold: RecordHold,
+  cited: readonly Id<string>[],
+  asked: Omit<Restricting, "reason">,
+) => readonly Id<string>[] = citedOutsideImpl;
