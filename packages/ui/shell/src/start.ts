@@ -49,6 +49,7 @@ import {
   icon,
   type Offers,
   type Phrase,
+  parts,
   sayIt,
   several,
 } from "./view.ts";
@@ -1003,7 +1004,8 @@ class Running {
           : here === null
             ? this.#nothingThere()
             : content;
-    const title = screen === null ? null : sayIt(screen.title);
+    const called = view === null ? null : (screen?.named?.(view) ?? null);
+    const title = screen === null ? null : called === null ? sayIt(screen.title) : contentOf(called);
     const panel = this.#panel();
     const state: FrameState = {
       frame: screen?.frame ?? (this.#me === null ? "public" : "working"),
@@ -1019,6 +1021,7 @@ class Running {
       path: view === null ? [] : (screen?.path?.(view) ?? []),
       title,
       band: view === null ? null : (screen?.band?.(view) ?? null),
+      foot: view === null || !screen?.foot ? null : several(...parts(screen.foot(view))),
       openItems: (this.#known.get("open") as number | undefined) ?? null,
       test: this.#known.get("test") === true,
       placeAddress: (place) => {

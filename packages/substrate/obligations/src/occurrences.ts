@@ -156,7 +156,7 @@ export const placeOf = (event: Event): AsJson<DateTime> | null => dateGiven(even
 const isPlacedIn = (event: Event, from: string, to: string): boolean =>
   placeOf(event) !== null && inWindow(event.when, from, to);
 
-export const startedBy = (event: Event): OccurrenceTrigger => ({
+export const eventTrigger = (event: Event): OccurrenceTrigger => ({
   kind: "event",
   ref: event.id,
   when: placeOf(event),
@@ -208,7 +208,7 @@ export async function triggersOf(
   const unread: SourceUnread[] = [];
   const resting = new Map<string, EventRests>();
   const take = (event: Event): void => {
-    items.push(startedBy(event));
+    items.push(eventTrigger(event));
     resting.set(event.id, eventRests(event));
   };
   if (t.kind === "event" && events === "concerning") {
@@ -323,7 +323,7 @@ export async function instancesOf(
     if (!event.ok) return event.code === "event_unknown" ? null : { unread: refused(event.code) };
     const isIn = placeOf(event.value) === null || isPlacedIn(event.value, from, to);
     if (event.value.kind !== t.eventKind || !isIn || !namesEntity(event.value, ids)) return null;
-    return { trigger: startedBy(event.value), resting: eventRests(event.value) };
+    return { trigger: eventTrigger(event.value), resting: eventRests(event.value) };
   };
   return { refs: named.value, read, unread: null };
 }

@@ -16,7 +16,9 @@ import type { IconName } from "@civicsmith/ui-assets";
 import {
   HANDED as HANDEDImpl,
   handedAddress as handedAddressImpl,
+  readReviewSecret as readReviewSecretImpl,
   refuseClashes as refuseClashesImpl,
+  reviewSecret as reviewSecretImpl,
   screenAddress as screenAddressImpl,
 } from "./src/address.ts";
 import {
@@ -47,6 +49,7 @@ import {
 } from "./src/kit/glance.ts";
 import { graph as graphImpl } from "./src/kit/graph.ts";
 import {
+  article as articleImpl,
   checked as checkedImpl,
   docked as dockedImpl,
   facts as factsImpl,
@@ -179,9 +182,11 @@ export const forWidth: (wide: View, phone: View) => View = forWidthImpl;
 
 /** An arrangement of the design: `acts`, buttons beside each other; `areas`, blocks side by side, each an `area`; `beside`,
  *  a wide part and a narrow one next to it, given as two `stack`s or a `stack` and a `panel`; `box`, a surface with room
- *  around what stands on it, for words, fields or marks one under another; `cards` and one `card`;
+ *  around what stands on it, for words, fields or marks one under another; `cards` and one `card`; `explain`, a few
+ *  words on how to read what follows;
  *  `columns`, two side by side; `doors`, ways to start, each a `link` drawn as a door; `links`, the ways on from a screen,
- *  a line for each, its icon before its words; `note`, a quiet line; `panel`, a sheet of its own for what somebody fills in
+ *  a line for each, its icon before its words; `note`, a quiet line; `onscreen`, what is about the page and isn't printed
+ *  with it; `panel`, a sheet of its own for what somebody fills in
  *  beside something else; `outside`, addresses beyond the team's record, one under another, each a `stack` of its name,
  *  the address and what is known of it; `pagebar`, which page of a document is shown, in `strong` words, with the ways to
  *  the others and to its file; `parts`, the numbered parts of a long task; `passage`, words quoted from a document; `sheet`, a
@@ -197,8 +202,10 @@ export type LayoutName =
   | "card"
   | "columns"
   | "doors"
+  | "explain"
   | "links"
   | "note"
+  | "onscreen"
   | "outside"
   | "pagebar"
   | "panel"
@@ -234,13 +241,27 @@ export const checked: (good: boolean, ...given: readonly ViewPart[]) => View = c
  *  what its card says, and then the heading explains the thing first. Words people wrote (`written`) stand in it in their
  *  own face, and a name (`called`) in Civicsmith's. Where a wizard walks through the screen (`Guide`), its mark stands at
  *  the right of the heading by itself. `says` is the one line under it that every screen
- *  of the design begins with: what the reader finds here, or how the thing stands. */
+ *  of the design begins with: what the reader finds here, or how the thing stands. `as` draws it large, as the title of
+ *  something published. */
 // canon:7nyfjr — A heading that names a thing explains that thing first; one element carries one explanation
 export const heading: (
   purpose: Phrase,
   named: Phrase | { readonly thing: View; readonly card: readonly ViewPart[] },
   says?: ViewPart,
+  options?: { readonly as?: "published" },
 ) => View = headingImpl;
+
+/** One part of a published case, set off from the next by a line under it: its key among the others; the small heading
+ *  over it, such as "Finding 1"; what it finds, in its authors' words, drawn larger; and the rest of it. */
+export type ArticleShown = {
+  readonly key: string;
+  readonly over: Phrase;
+  readonly finds?: ViewPart;
+  readonly body: ViewPart;
+};
+/** Draws it. */
+// canon:zhzqjs — One look for every screen and the published case
+export const article: (given: ArticleShown) => View = articleImpl;
 
 /** The head of the team's own page, which is its heading: the team's logo, or the first letters of its name where it has
  *  none, beside its name; and under that what it says of itself. A screen that draws it has `head: "own"`. */
@@ -1144,14 +1165,25 @@ export type Address = {
 };
 
 /** The links somebody is handed, each opening the page where its secret is used: an invitation; the team's join link; a
- *  link to set a new password; the one-time password with which a team is claimed. */
-export type HandedLink = "invitation" | "join_link" | "password_reset" | "claim";
+ *  link to set a new password; the one-time password with which a team is claimed; and a reader's link to a review copy,
+ *  whose secret is `reviewSecret`'s. */
+export type HandedLink = "invitation" | "join_link" | "password_reset" | "claim" | "review_copy";
 /** Takes a kind of link and its secret, and returns the link's address beneath the team's own. The screens that make such
  *  links and those that open them both have it from here. */
 // canon:f726xp — A used or leaked invitation link reveals nothing
 export const handedAddress: (kind: HandedLink, secret: string) => string = handedAddressImpl;
 /** The address parts of the page each opens. */
 export const HANDED: Readonly<Record<HandedLink, readonly string[]>> = HANDEDImpl;
+
+/** What a reader's link to a review copy opens it with (`LinkPresented` of `slice/case-drafts`): the project, the grant
+ *  and the grant's own secret. */
+export type ReviewLink = { readonly project: string; readonly grant: string; readonly secret: string };
+/** Takes all three and returns them as the one secret of the link's address (`handedAddress` of `review_copy`), so that
+ *  no server's log holds any of them. */
+// canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
+export const reviewSecret: (link: ReviewLink) => string = reviewSecretImpl;
+/** Takes the secret such an address carried and returns the three, or `null` where it doesn't hold them all. */
+export const readReviewSecret: (secret: string) => ReviewLink | null = readReviewSecretImpl;
 
 /** How the member likes the interface: light or dark, or as the device is set; how soon explanations open; whether it
  *  makes sounds; and its language, always a tag, `en` for English. Whoever is signed in has what they chose on whatever
@@ -1229,6 +1261,8 @@ export type ScreenDesk<M> = {
  *  - `id`, its name in addresses and word keys. `at`, its address's parts, `:subject` and `:within` standing for what it
  *    is about: `["app", "question", ":subject", ":within"]`. The last may be left out of an address.
  *  - `frame`; `title`, its name, for the path and the browser's tab.
+ *  - `named`, what the path and the tab call the particular thing the screen is about, in place of its name; `null` while
+ *    that isn't known.
  *  - `head`, who heads a screen outside the working frame, under its path: the team, by its name (`team`), as on every
  *    public page unless it says otherwise; Civicsmith, with its mark and the team's name beside it (`civicsmith`), as on
  *    every setup page unless it says otherwise; or the screen itself (`own`), by `teamHead`.
@@ -1237,6 +1271,7 @@ export type ScreenDesk<M> = {
  *  - `opens`, the kinds of thing it opens, so that a name of one (`thing`) leads to it.
  *  - `path`, the steps between the place and the screen.
  *  - `band`, what a working screen's band says; the team's own sentence where it is left out.
+ *  - `foot`, what stands at the foot of a published page, beside the credit: who signed it, and by which key.
  *  - `asks`, what it reads, by name, a panel's told which screen it stands beside, and each the clock; `memory`, what it
  *    remembers to begin with.
  *  - `begins`, called once as the screen comes before the member, where it needs more of the browser than being drawn; it
@@ -1248,6 +1283,7 @@ export type Screen<R, M> = {
   readonly at: readonly string[];
   readonly frame: FrameName;
   readonly title: Phrase;
+  readonly named?: (view: ScreenView<R, M>) => View | null;
   readonly head?: "team" | "civicsmith" | "own";
   readonly place?: Place;
   readonly opensPlace?: true;
@@ -1255,6 +1291,8 @@ export type Screen<R, M> = {
   readonly opens?: readonly string[];
   readonly path?: (view: ScreenView<R, M>) => readonly PathStep[];
   readonly band?: (view: ScreenView<R, M>) => Band;
+  // canon:0wgzgq — The frames differ at a glance by ground, masthead and band
+  readonly foot?: (view: ScreenView<R, M>) => ViewPart;
   readonly memory: M;
   readonly asks: (
     address: Address,

@@ -589,7 +589,7 @@ async function loadMasters<B extends Body>(
   const walk = new Masters(STYLES_PART, gathered, kind.deck, (piece) => places.of(piece));
   const answer = await walkSidePart(file, STYLES_PART, walk, gathered, besides);
   if (typeof answer !== "boolean") return answer;
-  if (answer && !walk.found) besides.push(unread("part-malformed", true, { part: STYLES_PART }));
+  if (answer && !walk.found) besides.push(unread("part-malformed", true, { part: STYLES_PART, apart: true }));
   if (!answer || !walk.found) return without(null, besides.at(-1) ?? null);
   for (const piece of walk.pieces) places.give(piece, piece.name);
   return without(walk, null);

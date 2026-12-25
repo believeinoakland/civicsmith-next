@@ -57,6 +57,11 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
       limit: limit(500),
     }),
   },
+  names_of_obligations: {
+    purpose:
+      "Read what a short name of each of some obligations or powers is made of: who owes what, on what kind of authority. An id that names none you may see answers null.",
+    args: record("Which.", { ids: list("Their ids, or ids of any kind.", text("An id."), { most: 500 }) }),
+  },
   occurrences_of: {
     purpose: "Read each time an obligation fell due and whether it was met, met late, or not met on what is held.",
     args: record("The obligation and the window.", {

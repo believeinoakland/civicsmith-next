@@ -243,6 +243,9 @@ export const parseObligationsOf = parser<Args<typeof C.obligationsOf>>({
 });
 export const obligationsOf: typeof C.obligationsOf = lookOp("obligations_of", parseObligationsOf);
 
+export const parseNames = parser<Args<typeof C.namesOfObligations>>({ ids: "list" });
+export const namesOfObligations: typeof C.namesOfObligations = lookOp("names_of_obligations", parseNames);
+
 // ---- occurrences ----
 
 export const parseOccurrences = parser<Args<typeof C.occurrencesOf>>({

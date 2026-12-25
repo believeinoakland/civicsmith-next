@@ -122,8 +122,9 @@ export type PermissionAsked = {
   readonly required: boolean;
 };
 /** `account`: name the accounts and read what one holds. `programs`: put up, bind and remove Workers. `files`: make the
- *  two file stores. `containers`: put up the containers and their images. `gateways`: make the two AI gateways.
- *  `network`: bind a connection to the organization's own network. `logs`: read which logging jobs the account has. */
+ *  two file stores. `containers`: put up the containers and their images. `gateways`: make the two AI gateways,
+ *  and tell the account's gateway of the listed AI providers it doesn't know by itself. `network`: bind a connection to
+ *  the organization's own network. `logs`: read which logging jobs the account has. */
 export type PermissionReason = "account" | "programs" | "files" | "containers" | "gateways" | "network" | "logs";
 export declare const PERMISSIONS: readonly PermissionAsked[];
 
@@ -308,7 +309,9 @@ export type Without = {
  *  1. `check`: every check again; every file of the release that the work needs held to its signature, so that none is
  *     found wanting once something is made; and the lock taken, so that one install runs at a time in an account.
  *  2. `file_stores`: the two file stores, at the place chosen.
- *  3. `gateways`: the two AI gateways.
+ *  3. `gateways`: the two AI gateways, and what the account's gateway is told of each listed AI provider it doesn't know
+ *     by itself (`GatewaySettings.providers`), before a key for one can be entered. A provider already told is passed
+ *     over, so an update tells of those its release adds.
  *  4. `main_first`: the main program, bound to the members the copy already has; for a new copy, its secrets drawn as it
  *     is put up, each for its one binding. Its bytes are read back.
  *  5. `image`: one image made in the account, or found to be there; once for each.
@@ -327,6 +330,7 @@ export type Without = {
 // canon:j89ef9 — The main program is bound to its members in three acts, in a forced order
 // canon:vxg0er — An update first binds the main program to all the members the copy already has
 // canon:t3j48v — An update goes through the same steps as an install, and changes neither the team's credentials nor its record
+// canon:r211j0 — The installer tells the team's gateway of each listed AI provider it doesn't know, at an install and at an update
 export type StepName =
   | "check"
   | "file_stores"

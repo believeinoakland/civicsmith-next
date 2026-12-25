@@ -1,8 +1,10 @@
 # Splitting `intake/fetch`
 
+> **Four pieces, not three:** `intake/addresses`, pure, stands beneath `fetch`, which passes its 20 items on for good, so no user changes. The contracts are in [`contracts/`](contracts/). Where the drawing below gives three pieces and their sizes, the contracts hold.
+
 > **Mended on reading all the drawings together, 24 December 2026.** `ArchiveSaveChoice` stays in `intake/fetch`, as the drawing itself preferred, which spares two users. In `intake/capture`'s split, `capture` and `withholding` use `attestations`, `gathering` uses `member-sign-ins`. Its new promises, counted again at the usual length, bring `intake/fetch` to about 93 KB.
 
-**In short.** Yes, into three. Drawn from the newer version on `origin/claude/p10-capture` (129 KB). `intake/fetch` keeps every request to an outside host: about 89 KB. `intake/member-sign-ins`, above it, keeps members' own sign-ins at a source and copies from their own browser: about 27 KB. `intake/attestations`, above both, keeps timestamps, archive saves and the team's signature: about 31 KB.
+**In short.** Yes, into four, the drawing's three and `intake/addresses`. Drawn from the newer version on `origin/claude/p10-capture` (129 KB). `intake/fetch` keeps every request to an outside host: about 89 KB. `intake/member-sign-ins`, above it, keeps members' own sign-ins at a source and copies from their own browser: about 27 KB. `intake/attestations`, above both, keeps timestamps, archive saves and the team's signature: about 31 KB.
 
 **Worst cost.** A signed-in fetch is judged and made below, with a sign-in kept above. So `fetch` asks by a slot: may this member use this place, open it, it was used, it asks again. Until the slot is filled nothing is fetched signed in, which is the safe side.
 
@@ -67,11 +69,11 @@ All live in the corpus.
 
 ## Which cut disturbs fewest
 
-Attestations: 6 packages beside the root and the words. Members' sign-ins: 5. Both leave the 20-odd packages that only fetch as they are. Taking addresses and pace out from underneath, by which `fetch` would come to about 79, touches nearly all of them; so I did not.
+Attestations: 6 packages beside the root and the words. Members' sign-ins: 5. Both leave the 20-odd packages that only fetch as they are. Addresses come out from underneath, and `fetch` passes them on, so none of those is touched. The pace stays in `fetch`.
 
 ## Order, and what is not known
 
-**Order:** `fetch`, `member-sign-ins`, `attestations`.
+**Order:** `addresses`, then `attestations`, `member-sign-ins`, `fetch`, since `fetch` can't lose an item before the piece above holds it.
 
 **Not known**
 - `fetch` at 89 has 11 KB of room. If it fills, the next to go is a page's parts and its rendering (9.4 KB); they use the inside of a fetch heavily, so new promises would eat much of it.

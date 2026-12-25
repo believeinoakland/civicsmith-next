@@ -20,6 +20,7 @@ import {
   keyRoster,
   keyStanding,
   ownerKeyReader,
+  pendingKeysReader,
   registerMemberKey,
   registerOwnKey,
   revokeOwnKey,
@@ -266,6 +267,33 @@ export const Cases = casesObject({
       ]);
       refusedWith(await w.act(OPERATOR_TOKEN, keyRoster, { member: null }), "class_refused");
     },
+
+  // canon:t9ncqh — A signing key is registered only to an enrolled, active member
+  "the keys that wait for approval are told to administrators alone, while somebody can approve them": async (
+    state,
+  ) => {
+    const w = world(state);
+    const fay = await w.founded();
+    const ann = await w.member("ann", fay);
+    const bob = await w.member("bob", fay);
+    const read = pendingKeysReader(w.started.root);
+    const told = async () => read(await w.admit(fay));
+    await w.done(bob, registerOwnKey, { key: keyFor(3) });
+    w.clock.advance(1000);
+    await w.done(OPERATOR_TOKEN, registerMemberKey, { member: actor("ann"), key: keyFor(1) });
+    await w.done(fay, registerOwnKey, { key: keyFor(2) });
+    await w.done(fay, setKeyStatus, { member: actor("fay"), key: keyFor(2), status: "approved" });
+    const roster = await w.look(fay, keyRoster, { member: null });
+    const [first, second] = ["bob", "ann"].map((member) => roster.find((entry) => entry.member === member));
+    assert.deepEqual(await told(), [first, second]);
+    for (const other of [ann, OPERATOR_TOKEN, w.started.scheduler, undefined])
+      assert.deepEqual(read(await w.admit(other)), []);
+    await w.done(fay, deactivateMember, { member: actor("bob"), reason: null });
+    await w.done(ann, revokeOwnKey, { key: keyFor(1) });
+    assert.deepEqual(await told(), []);
+    await w.done(fay, reactivateMember, { member: actor("bob") });
+    assert.deepEqual(await told(), [first]);
+  },
 
   // canon:a2zz5p — The roster of keys says whether each key's signature would be accepted now
   "a key's standing answers for the key as the member's now, to every class but the stranger's": async (state) => {

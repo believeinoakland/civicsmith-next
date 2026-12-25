@@ -75,7 +75,11 @@ import {
   signOut as signOutImpl,
   withdrawResetLink as withdrawResetLinkImpl,
 } from "./src/handles.ts";
-import { ownerKeyReader as ownerKeyReaderImpl, SIGNING_KEY_KINDS as SIGNING_KEY_KINDSImpl } from "./src/keys.ts";
+import {
+  ownerKeyReader as ownerKeyReaderImpl,
+  pendingKeysReader as pendingKeysReaderImpl,
+  SIGNING_KEY_KINDS as SIGNING_KEY_KINDSImpl,
+} from "./src/keys.ts";
 import {
   bindSecretsPackage as bindSecretsPackageImpl,
   declareSecretPurpose as declareSecretPurposeImpl,
@@ -730,7 +734,7 @@ export type MemberNotActive = "member_not_active";
 
 /** Takes a public key of either kind (for a device's, what `deviceKeyOf` of `found/signatures` makes of the browser's
  *  answer) and registers it to the caller, pending an administrator's approval. Every administrator is
- *  told by the task feed, which reads the pending keys on `keyRoster`; credentials records the key as pending, and
+ *  told by the task feed, which reads the pending keys by `pendingKeysReader`; credentials records the key as pending, and
  *  tells no one itself. Admitted to a session. */
 // canon:t9ncqh — A signing key is registered only to an enrolled, active member
 export const registerOwnKey: Op<
@@ -741,8 +745,8 @@ export const registerOwnKey: Op<
 > = registerOwnKeyImpl;
 
 /** Takes a member and a public key, and registers the key to them, pending an administrator's approval. Every
- *  administrator is told by the task feed, which reads the pending keys on `keyRoster`; credentials records the key
- *  as pending, and tells no one itself. Admitted to the operator's class alone, and recorded as the operator's. */
+ *  administrator is told by the task feed, which reads the pending keys by `pendingKeysReader`; credentials records the
+ *  key as pending, and tells no one itself. Admitted to the operator's class alone, and recorded as the operator's. */
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
 // canon:t9ncqh — A signing key is registered only to an enrolled, active member
 export const registerMemberKey: Op<
@@ -784,6 +788,18 @@ export const keyRoster: Op<
   ArgumentsMalformed | NotASession,
   "look"
 > = keyRosterImpl;
+
+/** Answers an administrator's session the signing keys that wait for approval, as `keyRoster` gives them, the longest
+ *  waiting first, whoever registered them, the caller included; and any other caller none. A key whose member is
+ *  deactivated is left out until they are active again, since nobody can approve it meanwhile. `setKeyStatus` approves
+ *  one, or revokes it. Synchronous, read from the record at every call and never kept. */
+// canon:t9ncqh — A signing key is registered only to an enrolled, active member
+// canon:2dn2ej — An administrator's powers over membership
+export type PendingKeysReader = (ctx: CallContext) => readonly KeyEntry[];
+
+/** Takes credentials' hold, and returns the reader of the signing keys that wait for approval, for the composition root
+ *  to give the package that makes each member's feed. */
+export const pendingKeysReader: (root: CredentialsRoot) => PendingKeysReader = pendingKeysReaderImpl;
 
 /** Takes a member and a key, and answers whether a signature under that key would be accepted as the member's now, and
  *  why not where it would not. What a signature is over and whether it verifies is the signing package's; this answers

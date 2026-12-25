@@ -42,6 +42,7 @@ export const reading = vocabulary<Met>()({
   "below-floor": "because what was read is too uncertain to use",
   undecoded: "because its letters could not be made out",
   "page-unreadable": "because the page is damaged",
+  "file-unavailable": "because the stored file could not be read just then",
   "page-over-bound": "because the page is too large",
   main: "Civicsmith's main program",
   "pdf-worker": "Civicsmith's reader of PDFs",

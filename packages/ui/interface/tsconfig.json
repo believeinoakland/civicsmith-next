@@ -13,6 +13,7 @@
     { "path": "../entry" },
     { "path": "../find" },
     { "path": "../intake" },
+    { "path": "../published" },
     { "path": "../settings" },
     { "path": "../shell" },
     { "path": "../subjects" }

@@ -177,10 +177,14 @@ export function removing(part: Part): ViewPart {
   const [turned, gone] = [memory.turned.lines.length > 0, memory.made.remove];
   const unread = [facts, lines].some((one) => one?.is === "refused" || one?.is === "unreached");
   const paged = turned || (lines.is === "read" && lines.value.given.next !== null);
-  if (choices.length === 0 && !unread && !paged && gone === 0) return null;
+  // The record keeps that something was removed, and no act gives it, so no list here can tell it from nothing recorded.
+  // canon:2fvj3r — Expunging
+  const untold = note("screen.person.removed-untold");
+  if (choices.length === 0 && !unread && !paged && gone === 0) return section("screen.person.correction", untold);
   const key = `remove-${gone}`;
   return section(
     "screen.person.correction",
+    untold,
     fold(
       "remove",
       "screen.person.remove",

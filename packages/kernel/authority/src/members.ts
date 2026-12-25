@@ -5,6 +5,7 @@ import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, parseActor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AdministratorNeedsVote,
+  AuthorityRoot,
   Confirmation,
   Cover,
   Expertise,
@@ -21,19 +22,11 @@ import type {
   ProjectId,
   RosterEntry,
   StatusUnchanged,
+  UnconfirmedExpertiseReader,
   WorkingCapability,
 } from "../contract.ts";
 import * as args from "./args.ts";
-import {
-  type Authority,
-  add,
-  capabilitiesOf,
-  digestOf,
-  exec,
-  type MemberRow,
-  memberOf,
-  workingIn,
-} from "./authority.ts";
+import { Authority, add, capabilitiesOf, digestOf, exec, type MemberRow, memberOf, workingIn } from "./authority.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -213,6 +206,28 @@ function expertiseOf(entries: readonly ExpertiseEntry[]): readonly Expertise[] {
 
 const confirmedBy = (expertise: Expertise | undefined, by: Actor): boolean =>
   expertise?.confirmations.some((c) => c.by === by && c.withdrawnBy === null) ?? false;
+
+// A label is declared once by a member, so its declaration's row stands for it.
+// canon:87rkyy — Expertise is declared by the member and confirmed by an administrator
+export function unconfirmedExpertiseReader(root: AuthorityRoot): UnconfirmedExpertiseReader {
+  const auth = Authority.of(root);
+  return (ctx) =>
+    auth.administrator(ctx).ok
+      ? auth
+          .rows(
+            sql`SELECT e.member AS member, e.label AS label, e.at AS at FROM ${EXPERTISE} AS e
+              JOIN ${MEMBERS} AS m ON m.member = e.member
+              WHERE e.event = 'declared' AND m.active = 1 AND NOT EXISTS (SELECT 1 FROM ${EXPERTISE} AS c
+                WHERE c.member = e.member AND c.label_key = e.label_key AND c.event = 'confirmed')
+              ORDER BY e.write_order`,
+          )
+          .map((row) => ({
+            member: row.member as Actor,
+            label: row.label as ExpertiseLabel,
+            at: row.at as Instant,
+          }))
+      : [];
+}
 
 // ---- facts ----
 

@@ -40,6 +40,11 @@ export const Cases = casesObject({
       [ended.state, ended.closed?.by, ended.closed?.note?.words, ended.closed?.stopped],
       ["ended", "ann", "Nothing is said of a vote.\nThe pages stop at five.", null],
     );
+    // A list and a package above are told when it ended, as its page is, since quiet is counted from then.
+    const { step: listed } = await w.done("ann", C.referStep, { step, question: await w.open("Who signed it?") });
+    const held = C.stepOf(w.steps, await w.as("dee"), step);
+    assert.ok(held.ok && ended.closed !== null);
+    assert.deepEqual([ended.ended, listed.ended, held.value.ended], Array(3).fill(ended.closed.at));
     assert.equal(ended.outcomes[0]?.outcome, null);
     assert.deepEqual(
       [await end(null), await w.refused("bo", C.setStepAside, { step, reason: null })],
@@ -47,12 +52,12 @@ export const Cases = casesObject({
     );
     const again = await w.begin(step);
     assert.deepEqual(
-      [again.step.state, again.step.closed, again.step.doer],
-      ["under_way", null, { by: "member", member: "ann" }],
+      [again.step.state, again.step.closed, again.step.ended, again.step.doer],
+      ["under_way", null, null, { by: "member", member: "ann" }],
     );
     assert.deepEqual(
       (await w.history(step)).map((one) => one.did),
-      ["planned", "started", "taken_over", "ended", "started"],
+      ["planned", "started", "taken_over", "ended", "referred", "started"],
     );
   },
 

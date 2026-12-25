@@ -15,7 +15,7 @@
 - `slice/inquiry`: how many questions name somebody, in the caller's sight. `questions` gives them by pages. People leaves the figure out.
 - `slice/projects`: which projects name somebody, how many they are, and who is named in the member's own: for the figure on a row of People, its filter by project, and those of the member's projects first. People has none of the three. *`main` has* no code of the package.
 - `substrate/entities`: who gave an entity another name and when (`Entity.aliases` is text alone). The person's page shows the name alone.
-- `substrate/organisations`: that something about a person was removed for good, with when, by whom and on which ground (`d5kpaf`), as a read. The person's page says before a removal that this stays, and can't show it. "Which offices were seeded" stands in `OWED.md` already: until it is answered, an office nobody holds yet says nothing of where it came from.
+- `substrate/organisations`: that something about a person was removed for good, with when, by whom and on which ground (`d5kpaf`), as a read. The person's page says that this stays and that the page can't show it. A tombstone holds a table and a key, never whom the thing was about, so the read has to be decided with the contract of `expunge`, in wave 4 of the splits. "Which offices were seeded" stands in `OWED.md` already: until it is answered, an office nobody holds yet says nothing of where it came from.
 
 ## Owes
 

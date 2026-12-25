@@ -1,6 +1,8 @@
-// One occurrence read by its key, with what its trigger's date and its obligation's source rest on.
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+// One occurrence read by its key, with what its trigger's date and its obligation's source rest on; and those one item
+// of a trigger source started.
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { sql } from "@civicsmith/kernel-store";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { normOf, portionOf } from "@civicsmith/substrate-norms";
@@ -12,13 +14,15 @@ import type {
   OccurrenceTrigger,
   OccurrenceUnread,
   SourceUnread,
+  StartedOccurrences,
 } from "../contract.ts";
 import { fieldsOf, type Held, inForceOn, periodOf, seenHeld } from "./held.ts";
-import { EVERY_DAY, triggerNamed } from "./named.ts";
-import { dayOf, deriveOccurrence, instantOf, isKey } from "./occurrences.ts";
+import { itemOf, itemTrigger, triggerNamed } from "./named.ts";
+import { afterWithdrawal, dayOf, deriveOccurrence, type EventRests, instantOf, isKey } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
-import { text } from "./shapes.ts";
+import { text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
+import { OBLIGATION, VERSION } from "./tables.ts";
 
 /** What the trigger's date rests on, or `null` where the obligation itself states it. */
 // canon:vvsgb4 — An occurrence is dated from an event's own date, never from when the team captured a document
@@ -38,9 +42,7 @@ function triggerGround(
   }
   const fields = fieldsOf(held);
   if (trigger.kind !== "source" || fields.trigger.kind !== "source") return null;
-  const ask = { obligation: text(held.row.id) as ObligationId, ...EVERY_DAY };
-  const read = state.slots.triggers.get(fields.trigger.source)?.(ctx, { ...ask, ref: trigger.ref as Id<string> });
-  const grade = read?.ok === true ? read.value.find((one) => one.ref === trigger.ref)?.grade : undefined;
+  const grade = itemOf(state, ctx, text(held.row.id), fields.trigger.source, trigger.ref).item?.grade;
   return grade === undefined ? unknown : { grade, passages: [] };
 }
 
@@ -80,6 +82,21 @@ function sourceGround(state: ObligationsState, ctx: CallContext, held: Held): Oc
   }
 }
 
+/** The occurrence of a held obligation that an instance of its trigger starts, as of the instant. */
+function derivedOf(
+  state: ObligationsState,
+  ctx: CallContext,
+  held: Held,
+  trigger: OccurrenceTrigger,
+  resting: EventRests | null,
+  asOf: Instant,
+) {
+  const fields = fieldsOf(held);
+  const inForce = inForceOn(state, ctx, fields, dayOf(state, asOf), periodOf(state, ctx, fields));
+  const version = Number(held.row.version);
+  return deriveOccurrence(state, ctx, text(held.row.id), version, fields, trigger, asOf, inForce, resting);
+}
+
 /** Takes an obligation, an occurrence's key and the instant, and answers the occurrence with what it rests on. */
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -100,24 +117,63 @@ export async function occurrenceAtRun(
   if (held === null) return refuse("obligation_unknown");
   if (!isKey(ask.occurrence)) return refuse("occurrence_unknown");
   const key = ask.occurrence;
-  const id = text(held.row.id);
-  const fields = fieldsOf(held);
   const found = await triggerNamed(state, ctx, held, key, asOf);
   const { trigger } = found;
   if (trigger === null)
     return found.unread.length > 0
       ? refuse("occurrence_unread", { unread: found.unread })
       : refuse("occurrence_unknown");
-  const version = Number(held.row.version);
-  const inForce = inForceOn(state, ctx, fields, dayOf(state, asOf), periodOf(state, ctx, fields));
-  const derived = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, inForce, found.resting);
+  const derived = derivedOf(state, ctx, held, trigger, found.resting, asOf);
   return accept({
-    obligation: id as ObligationId,
-    version,
+    obligation: text(held.row.id) as ObligationId,
+    version: Number(held.row.version),
     asOf,
     occurrence: derived.occurrence,
     trigger: triggerGround(state, ctx, held, trigger),
     source: sourceGround(state, ctx, held),
     unread: derived.unread,
   });
+}
+
+/** Takes a trigger source's name, one item of it and the instant, and answers the occurrence it started of each
+ *  obligation the call may see that the source sets running, by the obligation's current version. */
+// canon:4ahvgz — Every read of occurrences names the date it is read as of
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export async function startedByRun(
+  state: ObligationsState,
+  ctx: CallContext,
+  source: string,
+  ref: Id<string>,
+  at: string,
+): Promise<Outcome<StartedOccurrences, "date_malformed">> {
+  const asOf = instantOf(at);
+  if (asOf === null) return refuse("date_malformed");
+  // Said whatever obligations there are, so that it tells nothing of one the call may not see.
+  if (!state.slots.triggers.has(source))
+    return accept({ asOf, started: [], unread: [{ source, why: "unregistered", code: null }] });
+  const started: StartedOccurrences["started"][number][] = [];
+  const unread: SourceUnread[] = [];
+  const miss = (one: SourceUnread): void => {
+    if (!unread.some((x) => x.source === one.source && x.why === one.why && x.code === one.code)) unread.push(one);
+  };
+  for (const row of state.rows(
+    sql`SELECT o.id AS id FROM ${OBLIGATION} o JOIN ${VERSION} v ON v.obligation = o.id AND v.version = o.version WHERE json_extract(v.fields, '$.trigger.kind') = 'source' AND json_extract(v.fields, '$.trigger.source') = ${source} ORDER BY o.id`,
+  )) {
+    const held = seenHeld(state, ctx, row.id);
+    if (held === null) continue;
+    const asked = itemOf(state, ctx, text(row.id), source, ref);
+    if (asked.unread !== null) miss(asked.unread);
+    if (asked.item === null) continue;
+    const trigger = itemTrigger(asked.item);
+    if (afterWithdrawal(trigger, textOrNull(held.row.withdrawn_at))) continue;
+    const derived = derivedOf(state, ctx, held, trigger, null, asOf);
+    derived.unread.forEach(miss);
+    started.push({
+      obligation: text(row.id) as ObligationId,
+      version: Number(held.row.version),
+      occurrence: derived.occurrence,
+    });
+  }
+  return accept({ asOf, started, unread });
 }

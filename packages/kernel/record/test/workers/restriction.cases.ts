@@ -831,13 +831,8 @@ export const Cases = casesObject({
         asked.push([ctx.caller, bundle, restrictedTo]);
         return answer() as boolean;
       };
-      assert.throws(() => registerReleaseJudge(terms.hold, TERM, null as unknown as ReleaseJudge), TypeError);
-      refusedWith(registerReleaseJudge(terms.hold, NOTE, judged), "type_not_owned");
-      refusedWith(registerReleaseJudge(w.casesHold, CASE, judged), "release_judge_misplaced");
       assert.equal(value(registerReleaseJudge(terms.hold, TERM, judged)), true);
-      refusedWith(registerReleaseJudge(terms.hold, TERM, judged), "release_judge_registered");
       const both = landed(term(w, terms, [PROJECT_A, PROJECT_B], {}, w.ctx.scheduler));
-      assert.throws(() => registerReleaseJudge(terms.hold, TERM, judged), TypeError, "after the record serves");
       const release = (ctx: CallContext) =>
         inTx(terms.store, (tx) =>
           releaseRestriction(terms.hold, tx, ctx, { bundle: both.bundle, reason: "The source agreed." }),

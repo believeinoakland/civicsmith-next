@@ -1405,6 +1405,20 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **538** [What the readers of files decided when they were joined, beyond items 508, 514 and 519](rulings/538.md). 24 December, a session, under Bob's delegation
 - **539** [What destroys for good inside the record is `terminal` and says that it can never be undone](rulings/539.md). 24 December, a session, under Bob's delegation
 - **540** [How a docket entry says that it carries a cleaned copy](rulings/540.md). 24 December, a session, under Bob's delegation
+- **541** [A contract job checks its package's canon entries where that is necessary, and never where it is already clear that it isn't](rulings/541.md). 24 December, Bob
+- **542** [Sessions have Bob's standing permission to merge everything related to Civicsmith's development, and don't ask him](rulings/542.md). 24 December, Bob
+- **543** [A member sees their own cover on Your account, in their own signed-in session alone](rulings/543.md). 25 December, Bob
+- **544** [The People list by name stays as built for now; accented letters among the plain ones are the next step](rulings/544.md). 25 December, Bob
+- **545** [Signing with a device or a security key is built now, beside the passphrase key](rulings/545.md). 24 December, Bob
+- **546** [When a response is withdrawn before it is published, the public docket says that a posting was withdrawn](rulings/546.md). 24 December, Bob
+- **547** [What one item of a trigger source started, and what an obligation's short name is made of](rulings/547.md). 24 December, a session, under Bob's delegation
+- **548** [The act that tied a product to a step takes it back, and a member's own tie outlasts it](rulings/548.md). 24 December, a session, under Bob's delegation
+- **549** [How a page of the directory of entities is read, and what its position holds](rulings/549.md). 24 December, a session, under Bob's delegation
+- **550** [What waits for a member, read from `kernel/authority` and `kernel/credentials`](rulings/550.md). 24 December, a session, under Bob's delegation
+- **551** [What money tells the packages above it](rulings/551.md). 24 December, a session, under Bob's delegation
+- **552** [`substrate/time` is divided into time and `substrate/calendar`, and calendar reads time only through its contract](rulings/552.md). 25 December, a session, under Bob's delegation
+- **553** [An AI that a team adds is told to its gateway under a name of its own, and taken away there only once its keys are out and no ask can still arrive](rulings/553.md). 25 December, a session, under Bob's delegation
+- **554** [`intake/fetch` is divided into four, and an address is covered to be read more widely than to be captured](rulings/554.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

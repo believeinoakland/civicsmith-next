@@ -17,6 +17,7 @@
     "@civicsmith/ui-entry": "workspace:*",
     "@civicsmith/ui-find": "workspace:*",
     "@civicsmith/ui-intake": "workspace:*",
+    "@civicsmith/ui-published": "workspace:*",
     "@civicsmith/ui-settings": "workspace:*",
     "@civicsmith/ui-shell": "workspace:*",
     "@civicsmith/ui-subjects": "workspace:*"

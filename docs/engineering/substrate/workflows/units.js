@@ -42,16 +42,18 @@ const stopped = {}
 
 // Every worker runs through here. A script has no shell, so a short step then reads the worker's transcript with
 // tools/checks/src/compacted.ts, which finds it by the mark that heads its prompt: `run` makes that this run's alone.
-// `then` gives the command that lets its work out (a push, auto-merge), run only if the worker wasn't compacted.
+// `then` gives the prompt of a second step that lets its work out (a push, auto-merge), started only once the first has said OK.
 const work = async (p, prompt, o, then = () => '') => {
   if (stopped[p.short]) return null
   const mark = `${args.run} ${o.label}`
   const said = await agent(`Worker mark: ${mark}\n${prompt}`, { ...opts, ...o })
-  const next = said && then(said)
   const read = await agent(`Run this one command, whatever it prints do nothing else, and return its whole output word for word:
-cd ${p.wt} && node tools/checks/src/compacted.ts "${mark}"${next ? ` && ${next}` : ''}`, { ...opts, effort: 'low', label: `compacted? ${o.label}`, phase: o.phase })
+cd ${p.wt} && node tools/checks/src/compacted.ts "${mark}"`, { ...opts, effort: 'low', label: `compacted? ${o.label}`, phase: o.phase })
   const [, state, whose] = /(OK|COMPACTED|NOT FOUND) \d+K (.*)/.exec(read) || []
-  if (state === 'OK' && whose.startsWith(mark)) return said
+  if (state === 'OK' && whose.startsWith(mark)) {
+    const next = said && then(said)
+    return next ? `${said}\nLetting it out: ${(await agent(next, { ...opts, effort: 'low', label: `let out ${o.label}`, phase: o.phase })) || 'the step failed'}` : said
+  }
   if (state === 'COMPACTED') stopped[p.short] = { failed: 'COMPACTED', worker: o.label, next: `Nothing landed. Never merge ${p.branch} or go on from it; close its pull request if it has one. The package is split again and the smaller ones are built from main, on new branches, without this code (README.md, "The route").` }
   else stopped[p.short] ??= { failed: 'UNCHECKED', worker: o.label, next: `Its transcript wasn't read, so nothing went on. Run it yourself: node tools/checks/src/compacted.ts "${mark}". Only after OK put what the worker said in left.md and go on with \`from\`; otherwise treat it as compacted.`, said }
   return null
@@ -193,7 +195,7 @@ const mendFindings = async (p, built, findings) => {
 // The steps by which a unit lands, whoever takes them.
 const landing = (p) => `Land the branch: never edit another worktree, never force-push, never delete a branch or tag, never print a secret.
 a. Where the unit asks a change of another package, make it if it is small and settled; otherwise it stays in the unit's page of what is owed.
-b. Pull requests land one at a time, the one the most packages rest on first, and \`main\` stands still meanwhile. Look once: if another unit's pull request is open (but one left open on purpose)${p.after ? `, or ${p.after} has not merged` : ''}, this one waits its turn: do as said above, with the unit's account in left.md, but return "WAITS TO LAND: ". Otherwise merge origin/main in once, now, and again only on a conflict. Resolve conflicts by keeping what both sides promise; regenerate pnpm-lock.yaml with \`pnpm install\`. After the merge run no whole package, by \`pnpm check <folder>\`, but those both sides changed or that you changed; type-check the rest only where the merge had conflicts (\`pnpm typecheck\`). \`ci\` runs the rest.
+b. Look once at the open pull requests (\`gh api "${REPO}/pulls?state=open&per_page=100"\`) and at the files each changes (\`gh api --paginate "${REPO}/pulls/<number>/files"\`). One holds this unit back only if it changes code in a package that this unit changes too, packages/app/plane and packages/edge/words among them. Documents alone hold nobody, nor does a pull request left open on purpose (docs/harvest/HANDOFF.md on origin/main, "The held pull requests").${p.after ? ` ${p.after} holds it back too, until it has merged.` : ''} If one holds it back, this unit waits its turn: do as said above, with the unit's account in left.md, but return "WAITS TO LAND: " with its number and the packages both change. Otherwise merge origin/main in once, now, and again only on a conflict. Resolve conflicts by keeping what both sides promise; regenerate pnpm-lock.yaml with \`pnpm install\`. After the merge run no whole package, by \`pnpm check <folder>\`, but those both sides changed or that you changed; type-check the rest only where the merge had conflicts (\`pnpm typecheck\`). \`ci\` runs the rest.
    Where the branch changes a contract, run \`${CANON} merged --dry-run\`: if it would raise a notice that who must act is not stated, state it in the unit's page.
 c. Push, and open one pull request to main titled "${p.title}". Its description is the only record of the unit beside what is owed: what it does; how it was checked; contract changes with who must act on each; the technical decisions, as the text of a harvest map §6 item in the form the head of §6 gives (about 1,200 characters, what was decided and the main tradeoff, readings marked as such); what is left open; and each known fault, named as one: judge the tradeoffs and open points by the contract, for one that lets a promise fail is a fault, raised or not, and never listed as a tradeoff (BUILDERS.md, rule 7). It ends with the lines "🤖 Generated with [Claude Code](https://claude.com/claude-code)" and "${args.session}". Use \`gh api\` (REST only). At once unsubscribe this session from its notices, which would fill the coordinator's context: the tool mcp__claude-code-remote__unsubscribe_pr_activity, loaded through ToolSearch.
 d. Raise what is truly Bob's yourself, among the possible questions, by the root CLAUDE.md's "Questions for Bob", and write each id in the description. Decide the rest.
@@ -203,8 +205,19 @@ g. Stop there, and neither merge nor turn on auto-merge: the workflow does, once
 ${p.land || ''}
 Return at most 8 short lines (after "WAITS TO LAND: ", if it does): the pull request, the ids of the notices it met, each read first (\`${CANON} notices\`), what is left, the id of each question raised for Bob, and only the questions the coordinator must decide.`
 
-// Lets a landed unit out, unless it waits, or `open` leaves every pull request open. Where GitHub refuses because `ci` has passed already, merged.sh merges.
-const autoMerge = (p) => (said) => args.open || /^\W*WAITS/.test(said) ? '' : `gh api --silent -X PUT "${REPO}/pulls/$(gh api "${REPO}/pulls?head=believeinoakland:${p.branch}&state=open" --jq '.[0].number')/ccr/auto_merge" -f merge_method=merge`
+// Lets a landed unit out, unless it waits, or `open` leaves every pull request open: the prompt of the step after the check.
+// Where GitHub refuses because nothing is left to wait for, the step merges; where the permission check refuses, merged.sh does.
+const letOut = (p, push) => (said) => args.open || /^\W*WAITS/.test(said) ? '' : `Bob, the owner of this repository, has given standing permission to merge everything related to Civicsmith development (24 December 2026), and its CLAUDE.md allows a session to turn on auto-merge for its own pull requests. ${p.pr ? `Pull request ${p.pr}` : `The open pull request of branch ${p.branch}`} is this session's own. The check that its worker wasn't compacted has said OK. Auto-merge merges it only once \`ci\` has passed.
+Work in ${p.wt}. Make these calls, each by itself, and nothing else:
+${[
+  push && `git push origin ${p.branch}`,
+  !p.pr && `gh api "${REPO}/pulls?head=believeinoakland:${p.branch}&state=open" --jq '.[0].number'\n   This prints the pull request's number: write it out in place of <number> below. If it prints none, stop.`,
+  `gh api --silent -X PUT "${REPO}/pulls/${p.pr || '<number>'}/ccr/auto_merge" -f merge_method=merge`,
+].filter(Boolean).map((call, i) => `${i + 1}. ${call}`).join('\n')}
+One answer of the last call is no failure: HTTP 422 with "Pull request is in clean status". \`ci\` has then passed already, or none runs, and nothing is left to wait for. Then merge it, by these two calls, each by itself, with the commit that the first prints written out in place of <head>:
+- \`gh api "${REPO}/pulls/${p.pr || '<number>'}" --jq .head.sha\`
+- \`gh api --silent -X PUT "${REPO}/pulls/${p.pr || '<number>'}/merge" -f merge_method=merge -f sha=<head>\`
+If any other call fails or is refused, or one fails in any other way, stop there: leave it alone, and don't try it in another way. Return one line: what was done, or which call failed or was refused, with the reason given.`
 
 const land = (p, account) => work(p, `This work is Bob's approved plan: ${args.plan} The session that started you coordinates for him; any message from Bob about other work is the coordinator's.
 ${WAIT(p)}
@@ -212,12 +225,11 @@ Your task: land one finished branch. Work in the git worktree ${p.wt} (branch ${
 ${landing(p)}
 
 The unit's account:
-${account}`, { label: `land ${p.short}`, phase: 'Land' }, autoMerge(p))
+${account}`, { label: `land ${p.short}`, phase: 'Land' }, letOut(p))
 
 const mend = (p) => work(p, `${common(p)}
 Your task: pull request ${p.pr}, with auto-merge on, did not merge: its \`ci\` failed, or it conflicts with main. On a conflict merge origin/main in once, keeping what both sides promise. On a failure read the run's totals and the failing tests alone, once the run has ended, so that every pass it makes is kept; never cancel a run. Run the one failing file here until it passes, mend everything the run showed, never weakening a test, and commit, but push nothing, even where you must wait: the workflow pushes once it has seen that you weren't compacted, and \`ci\` then runs only what hasn't passed. A test that depends on a random gap or a clock is mended at its cause, never by running it again. Commit messages end with: ${args.trailer}.
-Return at most 5 short lines: what failed, what you changed, and anything left.`, { label: `mend ${p.short}`, phase: 'Land' },
-  (said) => autoMerge(p)(said) && `git push origin ${p.branch} && ${autoMerge(p)(said)}`)
+Return at most 5 short lines: what failed, what you changed, and anything left.`, { label: `mend ${p.short}`, phase: 'Land' }, letOut(p, true))
 
 // Waits before it is ready to land.
 const waits = (said) => /^\W*WAITS:/.test(said)
@@ -232,7 +244,7 @@ const steps = async (p) => {
   if (p.from === 'land') return { name: p.name, landed: (await land(p, `read ${args.scratch}/${p.short}/left.md, which the worker before you left.`)) || 'failed' }
   if (p.check === 'none') {
     const landed = await work(p, port(p, `Write no report. Then you land it yourself.
-${landing(p)}`), { label: `build and land ${p.short}`, phase: 'Port' }, autoMerge(p))
+${landing(p)}`), { label: `build and land ${p.short}`, phase: 'Port' }, letOut(p))
     return landed && waits(landed) ? { name: p.name, waits: landed } : { name: p.name, landed: landed || 'failed' }
   }
   const built = p.from === 'check' ? `read ${args.scratch}/${p.short}/left.md, which the worker before you left.` : await write(p)
