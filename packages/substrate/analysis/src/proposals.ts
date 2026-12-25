@@ -146,7 +146,9 @@ async function captureRefused(state: AnalysisState, ctx: CallContext, proposal: 
     const says = proposal.structure.said?.standing;
     if (!says || !("passage" in says)) return null;
     const { document } = says.passage;
-    return state.sees(ctx, document) ? heldOutOfUse(state, ctx, [document]) : refuse("capture_unknown");
+    return state.sees(ctx, document)
+      ? heldOutOfUse(state, ctx, [document])
+      : refuse<"passage_unknown", OffendingItems>("passage_unknown", { items: [document] });
   }
   const { ok: _, code, ...said } = read;
   return code === "document_not_in_use" ? refuse(code, said) : refuse("capture_unknown");
@@ -158,7 +160,8 @@ async function captureRefused(state: AnalysisState, ctx: CallContext, proposal: 
 async function seen(state: AnalysisState, ctx: CallContext, proposal: AnalysisProposal): Promise<boolean> {
   const read = judged(state, ctx, proposal, true);
   if (typeof read === "string") return !UNSEEN.includes(read);
-  return (await captureRefused(state, ctx, read))?.code !== "capture_unknown";
+  const refused = await captureRefused(state, ctx, read);
+  return refused?.code !== "capture_unknown" && refused?.code !== "passage_unknown";
 }
 
 /** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
@@ -179,6 +182,7 @@ export async function proposeRun(
   | "suggestions_off"
   | "table_unknown"
   | "capture_unknown"
+  | "passage_unknown"
   | "document_not_in_use"
   | "workbook_unknown"
 > {

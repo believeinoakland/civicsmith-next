@@ -101,14 +101,23 @@ class Outside {
     const walks = json<readonly Column[]>(row.columns).flatMap(({ resolves }) =>
       resolves !== null && "crosswalk" in resolves ? [this.#shown(resolves.crosswalk)] : [],
     );
-    const says = standsBy(this.#state, Number(row.seq));
-    const told = says === null || says === row.document ? [] : [this.id(says)];
     return [
       ...own,
-      ...[...walks, ...told].flatMap((one): readonly Told[] =>
+      ...[...walks, this.#settled(row)].flatMap((one): readonly Told[] =>
         one === "goes" ? ["loses"] : one === null ? [null] : [],
       ),
     ];
+  }
+
+  /** How the document stands by which whoever sees a declaration is told how settled its data is: that of the last
+   *  standing said that isn't hidden from them already. */
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  #settled(row: Row): Told {
+    for (const says of standsBy(this.#state, Number(row.seq))) {
+      const stands = says === null || says === row.document ? "apart" : this.id(says);
+      if (stands !== "hidden") return stands;
+    }
+    return "apart";
   }
 
   /** How a table is seen, whatever its columns are resolved through. */

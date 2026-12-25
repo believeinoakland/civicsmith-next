@@ -1,6 +1,6 @@
 // What an act newly cites, asked of the record before anything is written: whether each document is released for use. What
 // is held already is never asked again, so a read of it answers whatever became of its document since.
-import type { Id, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue, Outcome, Refused, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { readPassage } from "@civicsmith/kernel-passages";
 import { heldAndVisible } from "@civicsmith/kernel-record";
@@ -44,12 +44,20 @@ export async function judgePassage(
 ): Promise<Outcome<Unchecked, "passage_unknown" | "document_not_in_use" | "passages_unreadable", OffendingItems>> {
   const read = await readPassage(state.record, ctx, { document, extent: extent as unknown as JsonValue }, null);
   if (!read.ok)
-    return read.code === "document_not_in_use" ? heldOut([document], read.heldFor ?? null) : refuse(read.code);
+    return read.code === "document_not_in_use"
+      ? heldOut([document], read.heldFor ?? null)
+      : read.code === "passage_unknown"
+        ? passageUnseen(document)
+        : refuse(read.code);
   const { bounds } = read.value;
   if (!bounds.ok) return refuse("passage_unknown", { items: [document], outside: bounds });
   if (bounds.within === "inside") return accept({});
   return accept({ unchecked: { within: bounds.within, level: bounds.level, why: bounds.why } });
 }
+
+/** The refusal of a passage whose document the call may not see, naming the document as it was given. */
+export const passageUnseen = (document: Id<string>): Refused<"passage_unknown", OffendingItems> =>
+  refuse<"passage_unknown", OffendingItems>("passage_unknown", { items: [document] });
 
 /** Whether the record holds a bundle of that id and the call may see it: a row (an entity, an event) is no
  *  document. */

@@ -2520,6 +2520,12 @@ test("a table is read in with what its source says of its data, nothing chosen b
   assert.ok(silent.keys.includes("analysis.not_stated") && !silent.keys.includes("calc.standing.final"));
   assert.ok(silent.keys.includes("screen.calculation.source-date-orders"));
   const by = { by: "mai", at: "2026-10-06T10:00:00.000Z" };
+  const untold = shown({
+    standing: { standing: "undetermined", why: "not_stated", said: by },
+    resolution: { rows: { unit: "fiscal_year", body: "Harbour Board" }, said: by },
+  });
+  assert.ok(untold.keys.includes("screen.calculation.data-untold-why") && !untold.keys.includes("analysis.not_stated"));
+  assert.ok(untold.text.includes("Harbour Board"), "whose fiscal year it is");
   const { keys, text } = shown({
     standing: { ...says.standing, said: by },
     resolution: { rows: { unit: "month" }, said: null },

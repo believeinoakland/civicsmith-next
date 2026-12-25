@@ -36,7 +36,7 @@ import type {
   Vintage,
 } from "../contract.ts";
 import { focusAllowed, focusSeen } from "./acts.ts";
-import { heldOutOfUse, readCapture } from "./citations.ts";
+import { heldOutOfUse, passageUnseen, readCapture } from "./citations.ts";
 import {
   COLUMN_ROLES,
   FIGURE_LOCALES,
@@ -51,7 +51,7 @@ import {
 import { heldList, holdList, listOf } from "./lists.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { utf8 } from "./platform.ts";
-import { about, aboutColumn, CODES_OF, over, passedOn } from "./refusals.ts";
+import { about, aboutColumn, CODES_OF, dateRefused, over, passedOn } from "./refusals.ts";
 import {
   carriedFrom,
   citedIn,
@@ -63,7 +63,19 @@ import {
   saidGiven,
   toldByCells,
 } from "./said.ts";
-import { asJson, idText, isObject, json, keysAre, NAME_MAX, seqAfter, shaKey, text, wholeIn } from "./shapes.ts";
+import {
+  asJson,
+  dayOfDateTime,
+  idText,
+  isObject,
+  json,
+  keysAre,
+  NAME_MAX,
+  seqAfter,
+  shaKey,
+  text,
+  wholeIn,
+} from "./shapes.ts";
 import { type DatasetsState, isMember, runIn } from "./state.ts";
 import { type Rests, restSeen, restsSeen } from "./stated.ts";
 import { DATA_TABLE, ROSTER_MATCH, TABLE_ROW } from "./tables.ts";
@@ -231,9 +243,7 @@ export function cellWhy(type: FieldType, cell: string | null, locale: FigureLoca
     case "date":
       return isCalendarDate(v) ? null : "type_mismatch";
     case "datetime":
-      return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?Z?$/.test(v) && isCalendarDate(v.slice(0, 10))
-        ? null
-        : "type_mismatch";
+      return dayOfDateTime(v) === null ? "type_mismatch" : null;
     default: {
       if (locale === null && localeAmbiguous(v)) return "locale_ambiguous";
       const figure = parseFigure(v);
@@ -270,6 +280,8 @@ type Built = {
   readonly rows: readonly TableRow[];
   readonly undetermined: readonly CellUndetermined[];
   readonly count: number;
+  /** The places of the columns with a cell left undetermined. */
+  readonly doubted: ReadonlySet<number>;
 };
 
 /** The rows read into canonical cells under the columns: the header row dropped where it repeats the declared header;
@@ -287,6 +299,7 @@ function build(
   const booleans = new Set(read.typed.filter((cell) => cell.kind === "boolean").map((c) => `${c.row}:${c.column}`));
   const rows: TableRow[] = [];
   const undetermined: CellUndetermined[] = [];
+  const doubted = new Set<number>();
   let count = 0;
   for (const [i, given] of read.rows.entries()) {
     const number = read.rowNumbers[i] as number;
@@ -306,13 +319,14 @@ function build(
       const why: CellWhy | null = unreadable.has(place) ? "unreadable" : cellWhy(column.type, cell, column.locale);
       if (why !== null) {
         count++;
+        doubted.add(k);
         if (undetermined.length < UNDETERMINED_LISTED) undetermined.push({ row: number, column: column.name, why });
       }
       row.push(cell === null || cell === "" ? null : cell);
     }
     rows.push({ row: number, cells: row });
   }
-  return { rows, undetermined, count };
+  return { rows, undetermined, count, doubted };
 }
 
 // ---- held tables ----
@@ -728,7 +742,7 @@ function judged(state: DatasetsState, ctx: CallContext, given: Given) {
   const cols = columns(state, ctx, given.columns, names);
   if ("ok" in cols) return cols;
   const vintage = vintageOf(given.vintage);
-  if (vintage === undefined) return refuse("date_malformed");
+  if (vintage === undefined) return dateRefused("vintage");
   if (given.focus !== null && (idText(given.focus) === null || !focusAllowed(state, ctx, given.focus)))
     return refuse("focus_refused");
   const said = saidGiven(given.said, state.jurisdiction());
@@ -815,7 +829,7 @@ async function declaring<C extends string, G extends string>(
   const still = judged(state, ctx, given);
   if (!still.ok) return still;
   if (!state.sees(ctx, document)) return refuse("capture_unknown");
-  if (says !== null && !state.sees(ctx, says)) return refuse("passage_unknown");
+  if (says !== null && !state.sees(ctx, says)) return passageUnseen(says);
   const waiting = heldOutOfUse(state, ctx, says === null ? [document] : [document, says]);
   if (waiting !== null) return waiting;
   // The same bytes declared again from the same capture, extent, vintage and focus are the declaration held; from
@@ -831,7 +845,7 @@ async function declaring<C extends string, G extends string>(
       row.focus === given.focus,
   );
   const rowsHeld = declarationsOf(state, key).length > 0;
-  const told = toldByCells(cols, built.rows, state.jurisdiction());
+  const told = toldByCells(cols, built, state.jurisdiction());
   // Another reading of the same place in a capture is of the same data, so what was said of that goes with it.
   const carried = again.rereads === null ? [] : carriedFrom(state, ctx, again.rereads);
   const at = state.now();
@@ -854,6 +868,8 @@ async function declaring<C extends string, G extends string>(
   };
   return state.transact(ctx, (tx): Outcome<{ readonly key: TableKey; readonly seq: number }, C> => {
     const seq = held === null ? declare(tx) : Number(held.seq);
+    // Of a table that is held, what is said now is said as it is later.
+    if (held !== null) saidAfter(state, ctx, tx, seq, said, { by: ctx.caller, at });
     const marked = mark(tx, key);
     return marked.ok ? accept({ key, seq }) : marked;
   });
@@ -915,7 +931,7 @@ export async function stateTableDataRun(
   const said = await saidCited(state, ctx, judgedSaid.value);
   if (!said.ok) return said;
   const says = citedIn(said.value);
-  if (says !== null && !state.sees(ctx, says)) return refuse("passage_unknown");
+  if (says !== null && !state.sees(ctx, says)) return passageUnseen(says);
   const waiting = says === null ? null : heldOutOfUse(state, ctx, [says]);
   if (waiting !== null) return waiting;
   const rows = described();

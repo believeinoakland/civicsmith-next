@@ -66,6 +66,7 @@ export const analysis = vocabulary<Met>()({
   cell_unread: "because the period of a row can't be read exactly",
   units_differ: "because its rows are of periods of different lengths",
   no_unit: "because its rows' periods are no days, weeks, months, quarters or years",
+  unit_unknown: "because it isn't known here when a week or a fiscal year begins",
   none_settles: "because none of the tables covers that day",
   several_settle: "because several tables cover that day",
   vintage_open: "because it isn't said for how long the table holds",

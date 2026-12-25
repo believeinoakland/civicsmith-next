@@ -8,9 +8,10 @@ import { PACKAGE_NAME } from "./declare.ts";
 import { must, refuse } from "./outcome.ts";
 
 const owner = (name: string): PackageName => must(parsePackageName(name), `the package name ${name}`);
-/** Whose codes a refusal passes on: what reads formats, what draws, and what reads a capture for use. */
+/** Whose codes a refusal passes on: what reads formats, what reads dates, what draws, and what reads a capture for use. */
 export const CODES_OF = {
   formats: owner("@civicsmith/found-formats"),
+  civilTime: owner("@civicsmith/found-civil-time"),
   calc: owner("@civicsmith/found-calc"),
   captures: owner("@civicsmith/intake-file-safety"),
 } as const;
@@ -22,6 +23,19 @@ const part = (name: "field" | "role", code: RefusedPart): RefusalFact => ({ name
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export const about = <C extends string>(code: C, field: RefusedPart): Refused<C, OffendingItems> =>
   refuse<C, OffendingItems>(code, { facts: [part("field", field)] });
+
+/** Refuses a date, naming which it is, and, where civil time says it, what is wrong with it. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+export const dateRefused = (
+  field: "vintage" | "whole_period" | "source_date",
+  reason: string | null = null,
+): Refused<"date_malformed", OffendingItems> =>
+  refuse<"date_malformed", OffendingItems>("date_malformed", {
+    facts: [
+      part("field", field),
+      ...(reason === null ? [] : [{ name: "reason", code: reason, owner: CODES_OF.civilTime }]),
+    ],
+  });
 
 /** Refuses one column of a schema, naming what of it is wrong and its place in the header, from 1. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms

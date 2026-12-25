@@ -371,7 +371,13 @@ export const proposeToAnalysis: typeof C.proposeToAnalysis = must(
     Proposed<C.AnalysisProposal>,
     "one",
     { readonly proposal: WorkProposalId },
-    ArgumentsMalformed | C.SuggestionsOff | TableUnknown | CaptureUnknown | DocumentNotInUse | C.WorkbookUnknown,
+    | ArgumentsMalformed
+    | C.SuggestionsOff
+    | TableUnknown
+    | CaptureUnknown
+    | C.PassageUnknown
+    | DocumentNotInUse
+    | C.WorkbookUnknown,
     ProposeNature
   >({
     owner: PACKAGE_NAME,

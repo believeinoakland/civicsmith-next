@@ -28,8 +28,8 @@
 //
 // Rule: what is said of a table's data. A member says, as a table is declared or later (`stateTableData`), how settled
 // its source calls the data, of which period its rows are, and the date of a source that states none. None of them is
-// part of what the table is, so its key stays as it is; each that nobody said is undetermined, and nothing is refused or
-// waits for it. Each is said of one declaration, and seen with it; a standing is seen besides only by who sees the
+// part of what the table is, so its key stays as it is; each that nobody said, and no cell tells, is undetermined, and
+// nothing is refused or waits for it. Each is said of one declaration, and seen with it; a standing is seen besides only by who sees the
 // document of the passage that says it, and any other is told the last one they may see. What was said before is kept.
 
 import type { FieldType, FigureStanding, PeriodOver } from "@civicsmith/found-calc";
@@ -267,7 +267,9 @@ export type ArgumentsMalformed = "arguments_malformed";
 export type TextMalformed = "text_malformed";
 /** A kind, role, field type, finding, outcome or lint kind is not one of its list; the detail names the list. */
 export type VocabularyUnknown = "vocabulary_unknown";
-/** A date, a period or a vintage is not a real date or band at its precision. */
+/** A date, a period or a vintage is not a real date or band at its precision, or a period ends before it begins. Of a
+ *  table's three (its vintage, the period all of it is of, its source's date) the detail names which, and of the period
+ *  what is wrong with it. */
 export type DateMalformed = "date_malformed";
 /** The caller is not a member acting in their own session; a machine is refused here. */
 export type NotAMember = "not_a_member";
@@ -297,7 +299,7 @@ export type FocusRefused = "focus_refused";
 
 /** What a refusal here calls wrong, told by name in its facts. Under `field`: which text; which part of a declared
  *  schema, a column's own part with the column's place in the header, from 1, under `number`; which closed list a word
- *  is not of; or that the roles given are no roles. Under `role`: a money role, by its own name, a fund's by whose fund
+ *  is not of; which date of a table's; or that the roles given are no roles. Under `role`: a money role, by its own name, a fund's by whose fund
  *  it is. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export type RefusedPart =
@@ -321,6 +323,9 @@ export type RefusedPart =
   | "findings"
   | "standings"
   | "period_units"
+  | "vintage"
+  | "whole_period"
+  | "source_date"
   | "roles"
   | "payer_fund"
   | "payee_fund";
@@ -405,8 +410,9 @@ export type CellUndetermined = { readonly row: number; readonly column: string; 
 /** Who said something, and when. */
 export type Said = { readonly by: Actor; readonly at: Instant };
 
-/** Why a table's data has no standing of its own: nobody said that its source states one that the call may see, or the
- *  source says it row by row, in the column of the role `standing`. */
+/** Why a table's data has no standing of its own: nobody said that its source states one that the call may see, or a
+ *  member said that it states none (`said` tells who); or the source says it row by row, in the column of the role
+ *  `standing`. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type StandingWhy = "not_stated" | "by_row";
 
@@ -428,16 +434,18 @@ export type TableStanding =
 export type RowsPeriod = Exclude<PeriodOver, { readonly unit: "named" }>;
 
 /** Why a table's natural resolution can't be told: nobody said it and no column was read for it as the table was
- *  declared; or, of the column of the role `period`, a row's cell is empty or gives no exact first and last day, the
- *  rows' periods are of different units, or they are of none. */
+ *  declared, or a member said that it can't be told (`said` tells who); or, of the column that holds each row's period,
+ *  a cell is empty, undetermined or gives no exact first and last day, the rows' periods are of different units, they
+ *  are of none, or they may be weeks or fiscal years and the jurisdiction doesn't say when one begins. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export type ResolutionWhy = "not_stated" | "cell_unread" | "units_differ" | "no_unit";
+export type ResolutionWhy = "not_stated" | "cell_unread" | "units_differ" | "no_unit" | "unit_unknown";
 
 /** The natural resolution of a table's data, as its source has it: the unit of the period each row is of, or the one
- *  period the whole table is of; or undetermined, with why. It is read from the cells of the column of the role
- *  `period` as the table is declared, by the day a week begins on and the fiscal year that then held for every body,
- *  and is then nobody's word (`said` is `null`); where they don't tell it, it is what a member said. (Rule: what is said
- *  of a table's data.) */
+ *  period the whole table is of; or undetermined, with why. It is what a member said last; and
+ *  until one says it, what was read as the table was declared from the cells of the column that holds each row's period
+ *  (of the role `period`, or else `roster_period`), by the day a week begins on and the fiscal year that then held for
+ *  every body, and is then nobody's word (`said` is `null`). A year alone is read as a calendar year: that it is a fiscal
+ *  one, a member says. (Rule: what is said of a table's data.) */
 // canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
 export type TableResolution =
   | { readonly rows: RowsPeriod; readonly said: Said | null }
@@ -530,8 +538,8 @@ export type TableGiven = Pick<Table, "extent" | "columns" | "vintage"> & { reado
  *  as its focus (or `null`), and declares the table, as the caller's act: the cells are read through `found/formats`
  *  to the source's end, put in canonical form and keyed by their fingerprint; the raw file is never changed. A machine
  *  may not declare a table. What the member says of its data (`TableSaid`; absent or `null` for nothing) is held with
- *  it. Declaring the same canonical bytes again answers the table held, with what was said of it already:
- *  `stateTableData` says more. It carries no rung, on the ground of an observation. */
+ *  it. Declaring the same canonical bytes again answers the table held, and holds what the member then says of its data
+ *  as `stateTableData` does. It carries no rung, on the ground of an observation. */
 // canon:sma7zs — A table is declared by a member from a captured source, never by a machine
 // canon:skqqds — The raw file of a table is never changed
 // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
@@ -1081,9 +1089,9 @@ export const supersessionSeen: (datasets: Datasets, ctx: CallContext, supersessi
 
 /** A proposal of a table being taken up. What it makes: a table from `declareTable`'s arguments; or, with other
  *  columns, the held table the call sees, from its capture and extent, with its header, its vintage and the project it
- *  names, and what was said of its data, as whoever said it; a frozen table of uses, which has neither, is refused `capture_unknown`. `open`, which answers why the
- *  proposal can no longer be decided, or `null`. And `mark`, which marks it as taken up, given the transaction and the
- *  table's key. */
+ *  names, and what was said of its data, as whoever said it; a frozen table of uses, which has neither, is refused
+ *  `capture_unknown`. `open`, which answers why the proposal can no longer be decided, or `null`. And `mark`, which marks
+ *  it as taken up, given the transaction and the table's key. */
 export type TableTaking<C extends string> = {
   readonly makes:
     | { readonly table: unknown }

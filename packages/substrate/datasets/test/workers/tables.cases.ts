@@ -28,6 +28,7 @@ import {
   looked,
   PROJECT_A,
   page,
+  portEllery,
   refusedWith,
   spreadsheet,
   table,
@@ -452,6 +453,7 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const address = capture(w, CSV);
+      const none = { standing: null, resolution: null, sourceDate: null };
       const passage = page(w.fakes.captures.get(address)?.document ?? "");
       const said = {
         standing: { standing: "preliminary", words: " Unofficial results ", passage },
@@ -475,9 +477,9 @@ export const Cases = casesObject({
       );
       // A column that holds each row's period tells the resolution, and one that holds each row's standing holds it alone.
       const periods = [column("of", "string", { role: "period" }), column("status", "string", { role: "standing" })];
-      const byRow = async (first: string, second: string) => {
+      const byRow = async (first: string, second: string, columns = periods, over: object | null = null, at = w) => {
         const csv = `of,status\r\n${first},Final\r\n${second},Unofficial\r\n`;
-        const { standing, resolution } = value(await table(w, csv, periods, { said: null })).written;
+        const { standing, resolution } = value(await table(at, csv, columns, { said: over })).written;
         return [standing, resolution];
       };
       const apart = { standing: "undetermined", why: "by_row", said: null };
@@ -487,10 +489,39 @@ export const Cases = casesObject({
       ]);
       assert.deepEqual(await byRow("2025-01", "2025"), [apart, { undetermined: "units_differ", said: null }]);
       assert.deepEqual(await byRow("2025-01", "2025-02~"), [apart, { undetermined: "cell_unread", said: null }]);
+      // A cell that is undetermined as its column's type states no period, though it reads like one.
+      const typed = [column("of", "date", { role: "period" }), periods[1] as (typeof periods)[number]];
+      assert.deepEqual(await byRow("2025-01", "2025-02", typed), [apart, { undetermined: "cell_unread", said: null }]);
+      const roster = [column("of", "string", { role: "roster_period" }), column("status")];
+      assert.deepEqual((await byRow("2025-01", "2025-02", roster))[1], { rows: { unit: "month" }, said: null });
+      // A member's word goes before the cells', which name no year as a fiscal one.
+      const fiscal = { rows: { unit: "fiscal_year", body: "Port Ellery" } };
+      const [, corrected] = await byRow("2024", "2025", periods, { ...none, resolution: fiscal });
+      assert.deepEqual(corrected, { ...fiscal, said: by });
+      // Where the jurisdiction doesn't say when a week begins, no unit is denied.
+      const weeks = ["2025-01-06/2025-01-12", "2025-01-13/2025-01-19"] as const;
+      const { week_start: _, ...unsaid } = portEllery() as ReturnType<typeof portEllery> & { week_start?: unknown };
+      const bare = await world(s, { profile: () => unsaid as ReturnType<typeof portEllery> });
+      assert.deepEqual((await byRow(...weeks, periods, null, bare))[1], { undetermined: "unit_unknown", said: null });
+      // Declared again, the table held takes what the member says of it now.
+      const settled = { ...none, standing: { ...said.standing, standing: "final" } };
+      const again = value(await table(w, CSV, COLUMNS, { capture: address, said: settled })).written;
+      assert.deepEqual(
+        [again.key, again.standing.standing, again.resolution, again.sourceDate],
+        [held.key, "final", held.resolution, held.sourceDate],
+      );
+      const inverted = { whole: { start: "2025-03-31", end: "2025-01-01" } };
+      assert.deepEqual(await table(w, CSV, COLUMNS, { said: { ...none, resolution: inverted } }), {
+        ok: false,
+        code: "date_malformed",
+        facts: [
+          { name: "field", code: "whole_period", owner: DATASETS_PACKAGE.name },
+          { name: "reason", code: "range_inverted", owner: "@civicsmith/found-civil-time" },
+        ],
+      });
       for (const [wrong, code] of [
         [{ ...said, standing: { ...said.standing, standing: "wrong" } }, "vocabulary_unknown"],
         [{ ...said, sourceDate: { ...said.sourceDate, reason: " " } }, "text_malformed"],
-        [{ ...said, resolution: { whole: { start: "2025-03-31", end: "2025-01-01" } } }, "date_malformed"],
       ] as const)
         refusedWith(await table(w, CSV, COLUMNS, { said: wrong }), code);
     },
@@ -537,6 +568,9 @@ export const Cases = casesObject({
       });
       const given = (said: unknown) => ({ table: held.key, capture: address, focus: null, said });
       const open = w.fakes.captures.get(address)?.document ?? "";
+      const none = { standing: { standing: "undetermined" }, resolution: null, sourceDate: null };
+      const untold = await wrote(w, stateTableData, given(none), w.ctx.bo);
+      assert.equal(untold.standing.said?.by, "bo", "that it can't be told is said by whoever says it");
       const first = await wrote(w, stateTableData, given(says("partial", open)), w.ctx.bo);
       assert.deepEqual(
         [first.key, first.by, first.standing.standing, first.standing.said?.by],
@@ -566,14 +600,17 @@ export const Cases = casesObject({
       });
       const reread = await looked(w, readTable, { table: value(typed).made, after: null, limit: 1 });
       assert.deepEqual([reread.table.standing.standing, reread.table.resolution], ["final", rows]);
-      const none = { standing: { standing: "undetermined" }, resolution: null, sourceDate: null };
       const back = await wrote(w, stateTableData, given(none));
       assert.deepEqual(back.standing, {
         standing: "undetermined",
         why: "not_stated",
         said: { by: "ann", at: back.standing.said?.at },
       });
-      refusedWith(await act(w, stateTableData, given(says("final", hidden)), w.ctx.bo), "passage_unknown");
+      assert.deepEqual(await act(w, stateTableData, given(says("final", hidden)), w.ctx.bo), {
+        ok: false,
+        code: "passage_unknown",
+        items: [hidden],
+      });
       refusedWith(await act(w, stateTableData, given({ ...none, standing: null })), "arguments_malformed");
       refusedWith(await act(w, stateTableData, { ...given(none), capture: "0".repeat(64) }), "table_unknown");
     },

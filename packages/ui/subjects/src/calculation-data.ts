@@ -4,7 +4,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
-import type { Said, Table, TableSaid } from "@civicsmith/substrate-datasets";
+import type { ResolutionWhy, RowsPeriod, Said, StandingWhy, Table, TableSaid } from "@civicsmith/substrate-datasets";
 import {
   act,
   called,
@@ -41,20 +41,32 @@ import {
 const STANDINGS = ["partial", "preliminary", "final", "amended"] as const;
 const UNITS = ["day", "week", "month", "quarter", "year", "fiscal_year"] as const;
 const UNDETERMINED = "undetermined";
+const EVERY_BODY = "*";
 const WHOLE = "whole";
 const DATED = "dated";
 const oneOf = <T extends string>(list: readonly T[], value: string): T | undefined => list.find((one) => one === value);
+
+/** The period that a unit chosen stands for: a fiscal year is offered as the one every body has. */
+const shared = (unit: (typeof UNITS)[number]): RowsPeriod =>
+  unit === "fiscal_year" ? { unit, body: EVERY_BODY } : { unit };
+/** A period in words, a fiscal year with whose it is. */
+const periodSaid = (period: RowsPeriod): View =>
+  period.unit !== "fiscal_year"
+    ? said(codeWord("civil-time.period-unit", period.unit))
+    : period.body === EVERY_BODY
+      ? said("screen.calculation.fiscal-shared")
+      : said({ key: "screen.calculation.fiscal-of", values: { body: period.body } });
 
 /** What is asked of a table's data, each part to be left as it is: nothing is chosen for the member. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 export function dataFields(view: CalculationView): View {
   const { memory, remember } = view;
-  const untold = { value: UNDETERMINED, words: said("screen.calculation.data-untold") };
+  const none = { value: UNDETERMINED, words: said("screen.calculation.data-untold") };
   return together(
     menuAtOnce(
       at(view, "standing"),
       "screen.calculation.standing",
-      [...STANDINGS.map((value) => ({ value, words: said(codeWord("calc.standing", value)) })), untold],
+      [...STANDINGS.map((value) => ({ value, words: said(codeWord("calc.standing", value)) })), none],
       memory.settled,
       (settled) => remember({ settled }),
       "screen.calculation.standing-help",
@@ -69,9 +81,9 @@ export function dataFields(view: CalculationView): View {
       at(view, "resolution"),
       "screen.calculation.resolution",
       [
-        ...UNITS.map((value) => ({ value, words: said(codeWord("civil-time.period-unit", value)) })),
+        ...UNITS.map((value) => ({ value, words: periodSaid(shared(value)) })),
         { value: WHOLE, words: said("screen.calculation.resolution-whole") },
-        untold,
+        none,
       ],
       memory.resolution,
       (resolution) => remember({ resolution }),
@@ -86,7 +98,7 @@ export function dataFields(view: CalculationView): View {
     menuAtOnce(
       at(view, "source-dated"),
       "screen.calculation.source-date",
-      [{ value: DATED, words: said("screen.calculation.source-date-known") }, untold],
+      [{ value: DATED, words: said("screen.calculation.source-date-known") }, none],
       memory.sourceDated,
       (sourceDated) => remember({ sourceDated }),
       "screen.calculation.source-date-help",
@@ -116,7 +128,7 @@ export function dataGiven(
   }
   let resolution: TableSaid["resolution"] = memory.resolution === UNDETERMINED ? UNDETERMINED : null;
   const unit = oneOf(UNITS, memory.resolution);
-  if (unit !== undefined) resolution = { rows: unit === "fiscal_year" ? { unit, body: "*" } : { unit } };
+  if (unit !== undefined) resolution = { rows: shared(unit) };
   if (memory.resolution === WHOLE) {
     const [start, end] = [text("whole-from"), text("whole-to")];
     if (![start, end].every((day) => /^\d{4}-\d{2}-\d{2}$/.test(day)))
@@ -164,14 +176,18 @@ const saidBy = (who: Said | null): ViewPart =>
     ? null
     : together(said({ key: "screen.calculation.said-by", values: { member: who.by } }), gapless, moment(who.at));
 
+/** Why one of them is undetermined: that a member said so is no silence. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const untold = (why: StandingWhy | ResolutionWhy, who: Said | null): View =>
+  undetermined(
+    said(who !== null && why === "not_stated" ? "screen.calculation.data-untold-why" : codeWord("analysis", why)),
+  );
+
 /** How settled a table's source calls its data, in its own words, with the passage; or why that can't be told. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 function standingSaid({ standing: is }: Table, document: Reading<HeldDocument> | undefined): View {
   if (is.standing === "undetermined")
-    return inLine(
-      together(said("screen.calculation.standing-is"), gapless, undetermined(said(codeWord("analysis", is.why)))),
-      saidBy(is.said),
-    );
+    return inLine(together(said("screen.calculation.standing-is"), gapless, untold(is.why, is.said)), saidBy(is.said));
   const names = namesFrom(document === undefined ? {} : { [is.passage.document]: document });
   return inLine(
     together(said("screen.calculation.standing-is"), gapless, strong(said(codeWord("calc.standing", is.standing)))),
@@ -186,17 +202,9 @@ function standingSaid({ standing: is }: Table, document: Reading<HeldDocument> |
 function resolutionSaid({ resolution: is }: Table): View {
   const what =
     "undetermined" in is
-      ? together(
-          said("screen.calculation.resolution-is"),
-          gapless,
-          undetermined(said(codeWord("analysis", is.undetermined))),
-        )
+      ? together(said("screen.calculation.resolution-is"), gapless, untold(is.undetermined, is.said))
       : "rows" in is
-        ? together(
-            said("screen.calculation.resolution-is"),
-            gapless,
-            said(codeWord("civil-time.period-unit", is.rows.unit)),
-          )
+        ? together(said("screen.calculation.resolution-is"), gapless, periodSaid(is.rows))
         : together(
             said("screen.calculation.whole-is"),
             gapless,

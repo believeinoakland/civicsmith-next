@@ -33,8 +33,19 @@ import type {
 import { judgePassage } from "./citations.ts";
 import { oneOf } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { about, textRefused } from "./refusals.ts";
-import { dateTimeOf, idText, isObject, json, keysAre, memberText, NAME_MAX, PROSE_MAX, text } from "./shapes.ts";
+import { about, dateRefused, textRefused } from "./refusals.ts";
+import {
+  dateTimeOf,
+  dayOfDateTime,
+  idText,
+  isObject,
+  json,
+  keysAre,
+  memberText,
+  NAME_MAX,
+  PROSE_MAX,
+  text,
+} from "./shapes.ts";
 import type { DatasetsState } from "./state.ts";
 import { TABLE_SAID } from "./tables.ts";
 
@@ -56,6 +67,7 @@ export type SaidHeld = {
 /** What the cells of a table tell of the period its rows are of, held beside what is said. */
 export type CellsTold = ResolutionHeld | { readonly undetermined: Exclude<ResolutionWhy, "not_stated"> };
 type Part = keyof SaidHeld | "cells";
+type Days = Pick<CivilPeriod, "start" | "end">;
 
 type SaidCode = "arguments_malformed" | "vocabulary_unknown" | "text_malformed" | "date_malformed";
 type Judged<T> = Outcome<T, SaidCode, OffendingItems>;
@@ -104,8 +116,8 @@ function resolutionGiven(value: unknown, jurisdiction: Jurisdiction | null): Jud
   const { start, end } = value.whole;
   if (typeof start !== "string" || typeof end !== "string") return refuse("arguments_malformed");
   const period = namedPeriod(start, end);
-  if ("refused" in period) return refuse("date_malformed");
-  const unit = jurisdiction === null ? period.unit : unitOf(period, jurisdiction);
+  if ("refused" in period) return dateRefused("whole_period", period.refused);
+  const unit = (jurisdiction === null ? null : unitOf(period, jurisdiction)) ?? period.unit;
   return accept({ whole: { unit, start, end } });
 }
 
@@ -114,7 +126,7 @@ function dateGiven(value: unknown): Judged<DateHeld | null> {
   if (!isObject(value) || !keysAre(value, ["date", "reason"]) || typeof value.reason !== "string")
     return refuse("arguments_malformed");
   const date = dateTimeOf(value.date);
-  if (date === null) return refuse("date_malformed");
+  if (date === null) return dateRefused("source_date");
   const reason = memberText(value.reason);
   return reason === null ? textRefused("reason", value.reason, PROSE_MAX) : accept({ date, reason });
 }
@@ -141,7 +153,7 @@ export function saidGiven(value: unknown, jurisdiction: Jurisdiction | null): Ju
 export const isTableSaid = (value: unknown): value is TableSaid => value !== null && saidGiven(value, null).ok;
 
 /** The document whose passage says how settled the data is, where one does. */
-export const citedIn = (said: SaidHeld): string | null => said.standing?.passage.document ?? null;
+export const citedIn = (said: SaidHeld): CitedPassage["document"] | null => said.standing?.passage.document ?? null;
 
 /** What is said, once the record was asked of the passage it cites; or why that can't be cited. Asked only where there is
  *  one, so nothing else waits. */
@@ -154,27 +166,38 @@ export async function saidCited(state: DatasetsState, ctx: CallContext, said: Sa
 
 // ---- the period a table's rows are of ----
 
-/** Which unit two days bound a period of, a fiscal year being that of every body; `named` where they bound none. */
+const DAY_MS = 86_400_000;
+const daysIn = ({ start, end }: Days): number => (Date.parse(end) - Date.parse(start)) / DAY_MS + 1;
+
+/** Which unit two days bound a period of, a fiscal year being that of every body; `named` where they bound none; and
+ *  `null` where they may bound a week or a fiscal year, and the jurisdiction doesn't say when one begins. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
-function unitOf({ start, end }: Pick<CivilPeriod, "start" | "end">, jurisdiction: Jurisdiction): CivilPeriodUnit {
-  if (start === end) return "day";
-  const held = (["week", "month", "quarter", "year"] as const).find((unit) => {
-    const period = civilPeriod({ date: start, unit, jurisdiction });
-    return "start" in period && period.start === start && period.end === end;
-  });
+function unitOf(days: Days, jurisdiction: Jurisdiction): CivilPeriodUnit | null {
+  const date = days.start;
+  if (date === days.end) return "day";
+  const bounds = (one: object): boolean => "start" in one && "end" in one && one.start === date && one.end === days.end;
+  const held = (["month", "quarter", "year"] as const).find((unit) =>
+    bounds(civilPeriod({ date, unit, jurisdiction })),
+  );
   if (held !== undefined) return held;
-  const fiscal = fiscalPeriod({ date: start, body: "*", jurisdiction });
-  return "start" in fiscal && fiscal.start === start && fiscal.end === end ? "fiscal_year" : "named";
+  const week = civilPeriod({ date, unit: "week", jurisdiction });
+  if (bounds(week)) return "week";
+  const fiscal = fiscalPeriod({ date, body: "*", jurisdiction });
+  if (bounds(fiscal)) return "fiscal_year";
+  const long = daysIn(days);
+  const isUnknown =
+    ("undetermined" in week && long === 7) || ("undetermined" in fiscal && (long === 365 || long === 366));
+  return isUnknown ? null : "named";
 }
 
 /** The first and last day of the period a cell states: a day, a date-time's day, or an EDTF string whose two days are
  *  exact; `null` for any other. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function daysOf(cell: string | null): Pick<CivilPeriod, "start" | "end"> | null {
+function daysOf(cell: string | null): Days | null {
   const given = cell?.trim() ?? "";
-  const [day = "", clock] = given.split("T");
-  if (isCalendarDate(day) && (clock === undefined || /^\d{2}:\d{2}(:\d{2})?Z?$/.test(clock)))
-    return { start: day, end: day };
+  const day = isCalendarDate(given) ? given : dayOfDateTime(given);
+  if (day !== null) return { start: day, end: day };
   const band = parseEdtf(given);
   if ("refused" in band || band.earliest === null || band.latest === null) return null;
   const { uncertain, approximate, unspecified, season } = band.qualifiers;
@@ -182,16 +205,21 @@ function daysOf(cell: string | null): Pick<CivilPeriod, "start" | "end"> | null 
 }
 
 /** What the column that holds each row's period tells of a table's natural resolution: the one unit of all its rows, or
- *  the one period all are of where that is of no unit; `undefined` where no column holds it, or there is no row. */
+ *  the one period all are of where that is of no unit; `undefined` where no column holds it, or there is no row. A
+ *  column with a cell listed undetermined (`doubted`, by its place) tells none. */
+// canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
 // canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
 export function toldByCells(
   columns: readonly Column[],
-  rows: readonly TableRow[],
+  { rows, doubted }: { readonly rows: readonly TableRow[]; readonly doubted: ReadonlySet<number> },
   jurisdiction: Jurisdiction,
 ): CellsTold | undefined {
-  const at = columns.findIndex(({ role }) => role === "period");
-  if (at < 0 || rows.length === 0) return undefined;
-  const periods = new Map<string, CivilPeriod>();
+  const [at] = (["period", "roster_period"] as const)
+    .map((role) => columns.findIndex((column) => column.role === role))
+    .filter((place) => place >= 0);
+  if (at === undefined || rows.length === 0) return undefined;
+  if (doubted.has(at)) return { undetermined: "cell_unread" };
+  const periods = new Map<string, Days & { readonly unit: CivilPeriodUnit | null }>();
   for (const cell of new Set(rows.map(({ cells }) => cells[at] ?? null))) {
     const days = daysOf(cell);
     if (days === null) return { undetermined: "cell_unread" };
@@ -199,8 +227,14 @@ export function toldByCells(
     if (!periods.has(key)) periods.set(key, { ...days, unit: unitOf(days, jurisdiction) });
   }
   const [first, ...others] = periods.values();
-  if (first === undefined || others.some(({ unit }) => unit !== first.unit)) return { undetermined: "units_differ" };
-  if (first.unit === "named") return others.length === 0 ? { whole: { ...first } } : { undetermined: "no_unit" };
+  if (first === undefined) return undefined;
+  const units = new Set([first, ...others].map(({ unit }) => unit));
+  if (others.length === 0 && (first.unit === null || first.unit === "named"))
+    return { whole: { ...first, unit: "named" } };
+  if (units.has(null) && [...units].every((unit) => unit === null || unit === "named"))
+    return { undetermined: "unit_unknown" };
+  if (units.size > 1 || first.unit === null) return { undetermined: "units_differ" };
+  if (first.unit === "named") return { undetermined: "no_unit" };
   return { rows: first.unit === "fiscal_year" ? { unit: first.unit, body: "*" } : { unit: first.unit } };
 }
 
@@ -283,16 +317,18 @@ export function saidAfter(
   const told = toldTo(state, ctx, declaration);
   const news = partsOf(said, by, at).filter((one) => {
     const known = told.get(one.part);
-    return known === undefined ? one.said !== null : canonicalJson(known.said) !== canonicalJson(one.said);
+    return known === undefined || canonicalJson(known.said) !== canonicalJson(one.said);
   });
   holdSaid(tx, declaration, heldOn(state, declaration).length, news);
 }
 
-/** The document of the passage that a declaration's standing rests on now, whoever may see it, or `null`. */
-export function standsBy(state: DatasetsState, declaration: number): string | null {
-  const last = lastOf(heldOn(state, declaration), () => true).get("standing");
-  return last === undefined || last.said === null ? null : (last.said as unknown as StandingHeld).passage.document;
-}
+/** The document of the passage that each standing said of a declaration rests on, whoever may see it, the last said first
+ *  and `null` for one taken back: a call is told the first of them that it sees. */
+export const standsBy = (state: DatasetsState, declaration: number): readonly (string | null)[] =>
+  heldOn(state, declaration)
+    .filter(({ part }) => part === "standing")
+    .map(({ said }) => json<StandingHeld | null>(said)?.passage.document ?? null)
+    .toReversed();
 
 /** The date a member gave the source of a declaration, or `null`: seen by whoever sees the declaration. */
 export function givenDate(state: DatasetsState, declaration: number): SourceDate["date"] | null {
@@ -303,8 +339,8 @@ export function givenDate(state: DatasetsState, declaration: number): SourceDate
 const saidBy = (held: Held | undefined): Said | null =>
   held === undefined ? null : { by: held.by as Said["by"], at: held.at as Instant };
 
-/** What a declaration's data is told by. Where the rows of the table say it themselves, that goes before a member's
- *  word: how settled each is, and which period each is of. */
+/** What a declaration's data is told by: a member's word, and where they said none, what the table's cells tell. So a
+ *  member can set right what was misread there, as a year that is a fiscal one. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
 export function dataOf(
@@ -317,8 +353,8 @@ export function dataOf(
   const standing = told.get("standing");
   const isByRow = columns.some(({ role }) => role === "standing");
   const stands: TableStanding =
-    standing === undefined || standing.said === null || isByRow
-      ? { standing: "undetermined", why: isByRow ? "by_row" : "not_stated", said: isByRow ? null : saidBy(standing) }
+    standing === undefined || standing.said === null
+      ? { standing: "undetermined", why: isByRow ? "by_row" : "not_stated", said: saidBy(standing) }
       : { ...(standing.said as unknown as StandingHeld), said: saidBy(standing) as Said };
   const cells = told.get("cells")?.said as unknown as CellsTold | undefined;
   const resolution = told.get("resolution");
@@ -326,11 +362,13 @@ export function dataOf(
   return {
     standing: stands,
     resolution:
-      cells !== undefined && !("undetermined" in cells)
-        ? { ...cells, said: null }
-        : resolution === undefined || resolution.said === null
+      resolution !== undefined && resolution.said !== null
+        ? { ...(resolution.said as unknown as ResolutionHeld), said: saidBy(resolution) as Said }
+        : cells === undefined || "undetermined" in cells
           ? { undetermined: cells?.undetermined ?? "not_stated", said: saidBy(resolution) }
-          : { ...(resolution.said as unknown as ResolutionHeld), said: saidBy(resolution) as Said },
+          : resolution === undefined
+            ? { ...cells, said: null }
+            : { undetermined: "not_stated", said: saidBy(resolution) },
     sourceDate:
       date === undefined || date.said === null
         ? null
