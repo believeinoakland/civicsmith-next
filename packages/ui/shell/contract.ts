@@ -11,7 +11,7 @@ import type { Said, WordKey } from "@civicsmith/edge-words";
 import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { Branded, GradeLetter, JsonValue } from "@civicsmith/kernel-grammar";
 import type { ItemClass } from "@civicsmith/kernel-notice";
-import type { ActNeeds, Answer, Nature, Op, OpDescription, RefusalFact } from "@civicsmith/kernel-ops";
+import type { ActNeeds, Answer, Nature, Op, OpDescription, OutsideBound, RefusalFact } from "@civicsmith/kernel-ops";
 import type { IconName } from "@civicsmith/ui-assets";
 import {
   HANDED as HANDEDImpl,
@@ -809,6 +809,7 @@ export type RefusalCame = {
   readonly code: string;
   readonly items?: readonly string[];
   readonly heldFor?: string;
+  readonly outside?: OutsideBound;
   readonly browser?: string;
   readonly askAgain?: string;
   readonly facts?: readonly RefusalFact[];
@@ -850,8 +851,8 @@ export type RefusalShown = {
   readonly also?: ViewPart;
   readonly act?: boolean;
 };
-/** Shows a refusal in the standard sentence for its condition, each fact it tells, the items it names, and what to do
- *  next. An act's own are shown beside it by the shell. */
+/** Shows a refusal in the standard sentence for its condition, why, with each fact it tells, the items it names, what to
+ *  do next, and from when the same may be asked again. An act's own are shown beside it by the shell. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 // canon:bva8mf — A refusal is shown in the system's own words, naming the offending items, and nothing is written
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead

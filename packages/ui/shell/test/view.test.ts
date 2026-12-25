@@ -291,9 +291,18 @@ test("a refusal says its condition, then what to do next, tells its facts and na
     { name: "size", value: 12 },
     { name: "reason", code: "present" },
   ];
-  const came = readTold({ ok: false, code: "capability_missing", items: ["a"], facts: [...facts, { name: "size" }] });
+  const why = {
+    code: "capability_missing",
+    items: ["a"],
+    heldFor: "scan_hold",
+    outside: { code: "extent_outside", field: "page", value: 9, figure: 4 },
+    browser: "stopped",
+    askAgain: "2026-12-21T10:30:00Z",
+  };
+  const misshapen = [{ name: "size" }, { name: "reason", code: "a", owner: 5 }];
+  const came = readTold({ ok: false, ...why, facts: [...facts, ...misshapen] });
   assert.ok(came.is === "refused");
-  assert.deepEqual(came.refusal.facts, facts);
+  assert.deepEqual(came.refusal, { ...why, facts });
   const keys = keysIn(
     refusal({
       refusal: came.refusal,
@@ -303,9 +312,13 @@ test("a refusal says its condition, then what to do next, tells its facts and na
   );
   const at = [
     "refusal.capability_missing.says",
-    "refusal.fact-told",
+    "file-safety.scan_hold",
+    "passages.extent_outside",
+    "fetch.browser-fault.stopped",
+    "refusal.fact.size",
     "screen.shell.pick",
     "refusal.capability_missing.next",
+    "screen.shell.ask-again-from",
     "refusal.nothing-written",
   ].map((key) => (keys as readonly string[]).indexOf(key));
   assert.deepEqual(

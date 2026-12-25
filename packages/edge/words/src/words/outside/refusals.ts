@@ -310,4 +310,16 @@ export const REFUSED_WORDS = {
   "refusal.fact.role": "Role",
   "refusal.fact.result": "Result",
   "refusal.fact.reason": "Reason",
+  "refusal.fact.value": "Given",
+  // The fields of a place in a document, by which a refusal says what a passage lies outside.
+  "refusal.fact.page": "Page",
+  "refusal.fact.rect": "Place on the page",
+  "refusal.fact.para": "Paragraph",
+  "refusal.fact.table": "Table",
+  "refusal.fact.slide": "Slide",
+  "refusal.fact.shape": "Object on the slide",
+  "refusal.fact.sheet": "Sheet",
+  "refusal.fact.cell": "Cell",
+  "refusal.fact.range": "Cells",
+  "refusal.fact.part": "Part of the file",
 } as const;

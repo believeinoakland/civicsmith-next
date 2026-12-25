@@ -49,13 +49,14 @@ const list = (each: readonly (readonly Content[])[]): readonly Content[] =>
         ),
       ];
 
-/** What a refusal tells after its sentence: its facts, the items it names, and what to do next. */
+/** What a refusal tells after its sentence: why, with its facts, the items it names, what to do next, and from when the
+ *  same may be asked again. */
 const said = (given: RefusalShown): { readonly says: Content; readonly rest: readonly Content[] } => {
   const { refusal, op, names } = given;
   const own = isOfTheProgram(refusal.code) ? OF_THE_PROGRAM[refusal.code as ProgramCode] : null;
   const words =
     own === null
-      ? refusalWords({ code: refusal.code, op: op ?? null, facts: refusal.facts })
+      ? refusalWords({ ...refusal, op: op ?? null })
       : { says: own[0], facts: [], next: own[1], nothingWritten: null };
   const items = refusal.items ?? [];
   return {
@@ -65,6 +66,9 @@ const said = (given: RefusalShown): { readonly says: Content; readonly rest: rea
       ...(names === undefined ? [] : list(items.map((item) => parts(names(item))))),
       ...parts(given.also),
       element("span", { class: "next" }, [space, sayIt(words.next)]),
+      ...(refusal.askAgain === undefined
+        ? []
+        : [space, sayIt("screen.shell.ask-again-from"), space, { is: "moment", at: refusal.askAgain } as const]),
       ...(given.act === true && words.nothingWritten !== null ? [space, sayIt(words.nothingWritten)] : []),
     ],
   };

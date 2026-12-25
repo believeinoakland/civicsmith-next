@@ -2,7 +2,7 @@
 // anything reads it. No secret passes through here: the session is a cookie that no script can read.
 
 import type { JsonValue } from "@civicsmith/kernel-grammar";
-import type { ActNeeds, OpDescription, RefusalFact } from "@civicsmith/kernel-ops";
+import type { ActNeeds, OpDescription, OutsideBound, RefusalFact } from "@civicsmith/kernel-ops";
 import type { Ask, ProgramCode, Reading, RefOf, RefusalCame } from "../contract.ts";
 import { isOfTheProgram } from "./kit/states.ts";
 
@@ -90,28 +90,49 @@ const UNREACHED: Came = { is: "unreached" };
 const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+const isText = (value: unknown): value is string => typeof value === "string";
+const isValue = (value: unknown): value is string | number => isText(value) || typeof value === "number";
+const orAbsent = (value: unknown, is: (value: unknown) => boolean): boolean => value === undefined || is(value);
+
 const isFact = (one: unknown): one is RefusalFact =>
   isObject(one) &&
-  typeof one.name === "string" &&
-  (typeof one.code === "string" || one.value === null || ["string", "number"].includes(typeof one.value));
+  isText(one.name) &&
+  (one.code === undefined
+    ? one.owner === undefined && (one.value === null || isValue(one.value))
+    : isText(one.code) && one.value === undefined && orAbsent(one.owner, isText));
+
+const isBound = (one: unknown): one is OutsideBound =>
+  isObject(one) &&
+  isText(one.code) &&
+  orAbsent(one.field, isText) &&
+  orAbsent(one.value, isValue) &&
+  (one.figure === null || orAbsent(one.figure, (figure) => typeof figure === "number"));
+
+/** Takes a refusal from outside, a whole answer's or one that stands in an answer, and returns it with what of it has the
+ *  form a refusal's parts have; or `null` where it is none. */
+export function refusalFrom(told: unknown): RefusalCame | null {
+  if (!isObject(told) || !isText(told.code)) return null;
+  const { code, items: named, heldFor, outside, browser, askAgain, facts } = told;
+  return {
+    code,
+    ...(Array.isArray(named) && { items: named.filter(isText) }),
+    ...(isText(heldFor) && { heldFor }),
+    ...(isBound(outside) && { outside }),
+    ...(isText(browser) && { browser }),
+    ...(isText(askAgain) && { askAgain }),
+    ...(Array.isArray(facts) && { facts: facts.filter(isFact) }),
+  };
+}
+/** The refusals of a list from outside. */
+export const refusalsFrom = (told: readonly unknown[]): readonly RefusalCame[] =>
+  told.map(refusalFrom).filter((one) => one !== null);
 
 /** Takes an answer from outside, and returns what came of the request. */
 export function readTold(told: unknown): Came {
   if (!isObject(told)) return UNREACHED;
   if (told.ok === true && "value" in told) return { is: "read", value: told.value };
-  if (told.ok !== false || typeof told.code !== "string") return UNREACHED;
-  const { code, items: named, heldFor, browser, askAgain, facts } = told;
-  return {
-    is: "refused",
-    refusal: {
-      code,
-      ...(Array.isArray(named) && { items: named.filter((one) => typeof one === "string") }),
-      ...(typeof heldFor === "string" && { heldFor }),
-      ...(typeof browser === "string" && { browser }),
-      ...(typeof askAgain === "string" && { askAgain }),
-      ...(Array.isArray(facts) && { facts: facts.filter(isFact) }),
-    },
-  };
+  const refusal = told.ok === false ? refusalFrom(told) : null;
+  return refusal === null ? UNREACHED : { is: "refused", refusal };
 }
 
 /** Codes that say the session stands for nobody any more. */

@@ -17,7 +17,7 @@
 
 import type { Branded } from "@civicsmith/kernel-grammar";
 import type { ItemKindDescription } from "@civicsmith/kernel-notice";
-import type { OpDescription, RefusalFact } from "@civicsmith/kernel-ops";
+import type { OpDescription, OutsideBound, RefusalFact } from "@civicsmith/kernel-ops";
 import type { FeedWords } from "@civicsmith/slice-public-read";
 import type { ToolWords } from "@civicsmith/tool-browser-capture";
 import type { CheckerWords } from "@civicsmith/tool-case-checker";
@@ -148,15 +148,21 @@ export const foreignCodeWord: (owner: OpDescription["owner"], code: string) => W
 export type RefusalCode = keyof typeof REFUSALS;
 
 /** A refusal, or one item's, as a screen has it: its code; the op that was refused, as its description names it and its
- *  owner, or `null` where none was found; and the facts it tells, where it tells any. */
+ *  owner, or `null` where none was found; and why, as `RefusedWhy` of `kernel/ops` has it, where it says so: the code a
+ *  document is held out of use for, what a cited passage lies outside, what is wrong with the team's browser, and the
+ *  facts it tells. The instant from which the same may be asked again is the screen's to show. */
 export type Refused = {
   readonly code: string;
   readonly op?: Pick<OpDescription, "name" | "owner"> | null;
+  readonly heldFor?: string | undefined;
+  readonly outside?: OutsideBound | undefined;
+  readonly browser?: string | undefined;
   readonly facts?: readonly RefusalFact[] | undefined;
 };
 
-/** What a member reads of a refusal: the standard sentence for its condition; each fact it tells, one to say for each and
- *  in their order, as "Limit: 1000000"; what to do next or instead; and, for an act, that nothing was changed. The items a
+/** What a member reads of a refusal: the standard sentence for its condition; in `facts` why, one to say for each thing
+ *  told, as "Limit: 1000000": first why a document is held, what a passage lies outside, with the place given as a person
+ *  counts it and the figure it is past, and what is wrong with the browser, then each fact in its order; what to do next or instead; and, for an act, that nothing was changed. The items a
  *  refusal names are shown with it, by whoever may see them. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 // canon:bva8mf — A refusal is shown in the system's own words, naming the offending items, and nothing is written

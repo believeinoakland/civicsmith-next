@@ -72,6 +72,7 @@ import { dimension } from "./kernel-dimension.ts";
 import { grammar } from "./kernel-grammar.ts";
 import { instance } from "./kernel-instance.ts";
 import { ops } from "./kernel-ops.ts";
+import { passagesNotCitable } from "./kernel-passages.ts";
 import { provenance, provenanceOwnBrowserSource, provenanceUnmet } from "./kernel-provenance.ts";
 import { record } from "./kernel-record.ts";
 import { recordDeclared } from "./kernel-record-declared.ts";
@@ -213,6 +214,7 @@ export const VOCABULARIES = {
   images,
   passages,
   "passages.container-kind": passagesContainerKind,
+  "passages.not-citable": passagesNotCitable,
   query,
   reading,
   recognisers,
