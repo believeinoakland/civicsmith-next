@@ -95,6 +95,9 @@
       "path": "../../../../slice/network"
     },
     {
+      "path": "../../../../slice/public-docket"
+    },
+    {
       "path": "../../../../slice/public-read"
     },
     {

@@ -20,16 +20,21 @@ export function normsResting(norms: Norms): RestingReader {
     const asked = { documents, within, projects };
     const document = documentOutside(state.record, asked);
     const event = eventsOutside(state.given.time, asked);
-    const seen = (norm: string): boolean => document(norm as Id<string>) !== "hidden";
+    const seen = (bundle: string): boolean => document(bundle as Id<string>) !== "hidden";
     const goes = (passages: readonly CitedPassage[], events: readonly string[]): boolean =>
       passages.some((one) => document(one.document as Id<string>) === "goes") ||
       events.some((one) => event(one as Id<string>) === "goes");
     const resting = new Set<string>();
     for (const row of state.rows(sql`SELECT * FROM ${NORM}`))
       if (seen(text(row.id)) && goes(restsOn(state, row), eventsOf(state, row))) resting.add(text(row.id));
-    // A fact that names several norms is seen only with them all.
-    for (const fact of standingFacts(state))
-      if (fact.norms.every(seen) && goes(fact.passages, fact.events)) resting.add(fact.norm);
+    // A fact is seen only with everything its row names; a part of its detail is withheld alone.
+    for (const { norm, row, detail } of standingFacts(state)) {
+      const { norms, passages, events } = row;
+      const stands =
+        [...norms, ...passages.map((one) => one.document)].every(seen) &&
+        events.every((one) => event(one as Id<string>) !== "hidden");
+      if (stands && (goes(passages, events) || goes(detail.passages, detail.events))) resting.add(norm);
+    }
     const kept: KeptOnDocuments[] = [...resting].map((id) => ({ id: id as Id<string>, on: ["apart", "goes"] }));
     return restingOutside(state.record, asked, kept);
   };
