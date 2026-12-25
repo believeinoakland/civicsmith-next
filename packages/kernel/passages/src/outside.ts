@@ -1,16 +1,9 @@
 // What rests on documents about to be restricted to named projects, and how anything the record can name stands with
 // whoever sees none of those projects.
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
-import { rowKinds } from "@civicsmith/kernel-record-declared";
-import {
-  citedOutside,
-  type KeptOnDocuments,
-  type LimitAsked,
-  type OutsideReader,
-  type RecordHold,
-  type StandsOutside,
-  seenOutside,
-} from "../contract.ts";
+import { citedOutside, seenOutside } from "@civicsmith/kernel-record";
+import { type RecordHold, rowKinds } from "@civicsmith/kernel-record-declared";
+import type { KeptOnDocuments, LimitAsked, OutsideReader, StandsOutside } from "../contract.ts";
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const documentOutside =
@@ -26,7 +19,7 @@ export const standsOutside =
   (asked) => {
     const kinds = rowKinds(given);
     const unknown = Object.keys(rows).find((prefix) => !kinds.some((kind) => kind.prefix === prefix));
-    if (unknown !== undefined) throw new TypeError(`record: ${unknown} is the prefix of no registered row kind`);
+    if (unknown !== undefined) throw new TypeError(`passages: ${unknown} is the prefix of no registered row kind`);
     const bundle = documentOutside(given, asked);
     // Each reader begins as it is first asked, since one may itself ask this one of what its rows rest on.
     const begun = new Map<string, ReturnType<OutsideReader>>();

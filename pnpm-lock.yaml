@@ -2183,10 +2183,34 @@ importers:
 
   packages/kernel/passages:
     dependencies:
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../ops
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../record
+      '@civicsmith/kernel-record-declared':
+        specifier: workspace:*
+        version: link:../record-declared
     devDependencies:
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../store
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -2224,9 +2248,6 @@ importers:
 
   packages/kernel/record:
     dependencies:
-      '@civicsmith/found-passages':
-        specifier: workspace:*
-        version: link:../../found/passages
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../grammar
