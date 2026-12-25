@@ -176,6 +176,8 @@ On paper, for the unit that writes the code to make true:
 
 Before the code lands, by the architecture role; each is a reading, and none is Bob's words:
 
+**Folded** (item 712, `cvtssyzww`): `2qtvrv` but for "Withdraw a complete copy;", and three entries this page didn't name, `y830vm`, `c6wr2r` and `t1np75`. What says that a copy can be withdrawn or stopped, in `cvdzrd`, `2qtvrv`, `pg8wrt` and `y830vm`, waits for `qtwdp4caf` (`fold-712-copy-stopped-WAITS.json`).
+
 - `2qtvrv`, its acts: "Take a copy of the record; Show the list of copies;" becomes "Ask for a complete copy, and sign for it; Withdraw a complete copy; Show the list of copies, and say how one is taken;". To it is added: "**Every member who may see something of a source:** Choose a passphrase for a complete copy; Open their part of a copy that was put back."
 - `cvdzrd`: to its body is added "The administrator signs first, for one copy, and names the day by which passphrases are chosen; whoever holds the root of trust then begins it. Until it is finished any administrator can withdraw it, with a reason, and it isn't finished once the signer no longer administers or their key is revoked." It waits for `qtwdp4caf`.
 - `pg8wrt`: after "who signed a complete one" is added ", and who withdrew one".
