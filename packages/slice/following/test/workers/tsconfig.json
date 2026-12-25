@@ -47,6 +47,9 @@
       "path": "../../../../../tools/workers-test/test/workers"
     },
     {
+      "path": "../../../../../tools/world-capture"
+    },
+    {
       "path": "../../../../substrate/policies"
     },
     {

@@ -17,6 +17,9 @@
       "path": "../../fleet/ai-tester"
     },
     {
+      "path": "../../fleet/archive-worker"
+    },
+    {
       "path": "../../fleet/browser"
     },
     {

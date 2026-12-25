@@ -22,10 +22,10 @@ import type {
   Through,
 } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
-import type { PageAs } from "@civicsmith/intake-gathering";
+import type { Gathering, PageAs } from "@civicsmith/intake-gathering";
 import type { ViewReader } from "@civicsmith/intake-interpretation";
-import type { WatchedReader } from "@civicsmith/intake-review";
-import type { RestingReader } from "@civicsmith/intake-withholding";
+import type { Reviewing, WatchedReader } from "@civicsmith/intake-review";
+import type { RestingReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
   ActiveProjectReader,
@@ -260,7 +260,9 @@ export const followingRebuild: (following: Following) => OwnerRebuild = followin
 
 /** What following is given at startup: its store handle; its holds on ops, the record (with `FOLLOW_BUNDLE`), the
  *  scheduler, work (with `FOLLOW_WORK`) and the catalog of items (with `FOLLOWING_ITEMS`); the handles of fetch,
- *  capture, file safety, acquisition, provenance, the log of looks, operations, entities, time, calendar, the norms
+ *  capture, gathering (what it asks for, and what became of it), review (the documents held, and the newer ones of an
+ *  address), withholding (by which it forgets a document expunged), file safety, acquisition, provenance, the log of
+ *  looks, operations, entities, time, calendar, the norms
  *  core and obligations; the reader of the active profiles' view, and of the zone the team's days are read in (`null` while it has
  *  stated none, when they are read in UTC); the readers of the contribute capability, of a caller's position in a
  *  project, of whether a member who makes no call has joined one, of a project's owners and of whether it is active, of
@@ -276,6 +278,9 @@ export type FollowingStart = {
   readonly items: ItemHold;
   readonly fetching: Fetching;
   readonly capturing: Capturing;
+  readonly gathering: Gathering;
+  readonly reviewing: Reviewing;
+  readonly withholding: WithholdingActs;
   readonly safety: FileSafety;
   readonly acquiring: Acquiring;
   readonly provenance: Provenance;
@@ -357,10 +362,10 @@ export type FollowingConsumer =
  *  may see each; with the record the focus of a follow, the kind of a policy watch's row and a judge that releases no
  *  follow; with time which bodies are followed over which days (`followReader`); with operations what is looked at for
  *  the whole team already and when a body's meetings come; registers its consumers and the producers of
- *  `FOLLOWING_ITEMS`; with capture what it does as a document is expunged, for which the root names this package among
- *  `CaptureStart.forgetters`; provides every op below; and returns the handle, or refuses. Called once by the
+ *  `FOLLOWING_ITEMS`; with withholding what it does as a document is expunged, for which the root names this package
+ *  among `WithholdingStart.forgetters`; provides every op below; and returns the handle, or refuses. Called once by the
  *  composition root, at startup, after those it depends on. The root then fills the slots below, joins `standingBehind`
- *  and `watchedReader` with those of `slice/operations`, and gives capture `followsResting`. */
+ *  and `watchedReader` with those of `slice/operations`, and gives withholding `followsResting`. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held

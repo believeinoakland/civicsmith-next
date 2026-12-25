@@ -1,6 +1,7 @@
 // The marks a member puts on their own arrivals that a paid or account-gated service gave.
 import {
   type Arrived,
+  armCapture,
   arrivalsOf,
   type DocumentUnknown,
   type InformationId,
@@ -97,6 +98,8 @@ export async function markPaidResult(
     }),
   );
   if (!kept.ok) return kept;
+  // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+  await armCapture(state.given.capturing);
   return accept({
     document: idOf<"INFO">(document),
     mark: markOf(latest(state, document, own.at, ctx.caller)),

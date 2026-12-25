@@ -73,7 +73,7 @@ export async function judge(
   { document, key, at }: Met,
 ): Promise<Judged> {
   const asked = [document, against].filter((one) => one !== null) as Id<string>[];
-  const [met = null, accepted = null] = heldDocuments(state.given.capturing, ctx, asked);
+  const [met = null, accepted = null] = heldDocuments(state.given.reviewing, ctx, asked);
   const rendered = isRendered(met) || isRendered(accepted);
   const said = (found: Found): Judged => ({ found, rendered });
   if (met === null) return said({ found: "indeterminate", why: "version_removed" });
@@ -160,7 +160,7 @@ export function noteKind(state: OperationsState, tx: Transaction, ctx: CallConte
   let watching: string | null = null;
   let degraded = false;
   if (against !== null) {
-    const [held = null] = heldDocuments(state.given.capturing, ctx, [against as Id<string>]);
+    const [held = null] = heldDocuments(state.given.reviewing, ctx, [against as Id<string>]);
     const [told = null] = kindsTold(state.given.acquiring, ctx, [against as Id<string>]);
     if (isShell(held)) watching = "unmonitorable";
     else if (told !== null && typeof told === "object") {
@@ -287,7 +287,7 @@ function writeSource(
   { flagged, isItsSource, moved }: Telling,
 ): void {
   const [document, against] = [textOrNull(look.document), textOrNull(look.against)];
-  const heldAs = (one: string) => heldDocuments(state.given.capturing, ctx, [one as Id<string>])[0] ?? null;
+  const heldAs = (one: string) => heldDocuments(state.given.reviewing, ctx, [one as Id<string>])[0] ?? null;
   if (flagged || moved) {
     const status = found.found === "removed" ? "removed" : "modified";
     // One told of before is written again only where it was said since to stand.

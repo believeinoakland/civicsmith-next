@@ -15,7 +15,7 @@ export function backlogOf(state: OperationsState, sweep: string): number | null 
     .map(({ document }) => idOf(document));
   let waiting = 0;
   for (const some of inBatches(documents)) {
-    const count = asked(() => stillWaiting(state.given.capturing, some));
+    const count = asked(() => stillWaiting(state.given.reviewing, some));
     if (count === null) return null;
     waiting += count;
   }

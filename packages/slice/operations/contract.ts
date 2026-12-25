@@ -34,9 +34,9 @@ import type {
   Through,
 } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
-import type { BrowserStopped, FormatNotTaken, PageAs } from "@civicsmith/intake-gathering";
-import type { WatchedReader } from "@civicsmith/intake-review";
-import type { RestingReader as LimitReader } from "@civicsmith/intake-withholding";
+import type { BrowserStopped, CaptureStopped, FormatNotTaken, Gathering, PageAs } from "@civicsmith/intake-gathering";
+import type { Reviewing, WatchedReader } from "@civicsmith/intake-review";
+import type { RestingReader as LimitReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
   ArgumentsMalformed,
@@ -261,9 +261,12 @@ export const operationsRebuild: (operating: Operating) => OwnerRebuild = operati
 
 /** What operations is given at startup: its store handle; its holds on ops, the record (with `OPERATIONS_BUNDLES`),
  *  the scheduler, work (with `STANDING_WORK`) and the catalog of items (with `OPERATIONS_ITEMS`); the handles of
- *  fetch, capture, file safety, acquisition, provenance and the log of looks; the readers of the contribute capability,
- *  of a caller's position in a project, of a project's owners, of who administers and of who is active; whether an
- *  active profile lists a kind of lawful demand, as `slice/looks` is given it; the zone the team's days are read in, `null` while it has stated none, when they are read in UTC; and the clock. */
+ *  fetch, capture, gathering (what it asks for, and what became of it), review (the documents held, and what waits for
+ *  a release), withholding (by which it forgets a document expunged), file safety, acquisition, provenance and the log
+ *  of looks; the readers of the contribute capability, of a caller's position in a project, of a project's owners, of
+ *  who administers and of who is active; whether an active profile lists a kind of lawful demand, as `slice/looks` is
+ *  given it; the zone the team's days are read in, `null` while it has stated none, when they are read in UTC; and the
+ *  clock. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type OperationsStart = {
   readonly store: PackageStore;
@@ -274,6 +277,9 @@ export type OperationsStart = {
   readonly items: ItemHold;
   readonly fetching: Fetching;
   readonly capturing: Capturing;
+  readonly gathering: Gathering;
+  readonly reviewing: Reviewing;
+  readonly withholding: WithholdingActs;
   readonly safety: FileSafety;
   readonly acquiring: Acquiring;
   readonly provenance: Provenance;
@@ -326,8 +332,9 @@ export type OperationsConsumer =
   | "standing-findings";
 
 /** Takes what operations is given; registers with fetch what a sweep covers and the gate of unattended fetching; with
- *  capture what a named request and a watch cover and who may see them (`registerNamedRequests`: both direct a fetch as
- *  acts of the kind `request`) and a forgetter (`registerDocumentForgetter`), which does what `AddressClosed` says;
+ *  gathering what a named request and a watch cover and who may see them (`registerNamedRequests`: both direct a fetch
+ *  as acts of the kind `request`); with withholding a forgetter (`registerDocumentForgetter`), which does what
+ *  `AddressClosed` says;
  *  with provenance and the log who may see a sweep, and with the log who may see a watch; with the record the focus of
  *  each bundle type and a judge that releases none; registers its consumers (`OperationsConsumer`) and the producers of
  *  `OPERATIONS_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition
@@ -524,6 +531,10 @@ export type CannotTell =
    *  source, so nothing is written on the document, and it counts as no failure. */
   // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
   | BrowserStopped
+  /** The team's own copy stopped, or failed, each time it worked at that very address, and tries it no more. It says
+   *  nothing of the source either, and is taken as a browser that stopped is. */
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  | CaptureStopped
   /** The file was held out of use: a threat was found, or no scanner could clear it. */
   | "held_from_use"
   /** One of the two versions was removed from the record. */

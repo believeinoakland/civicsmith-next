@@ -458,14 +458,14 @@ function ofDocument(state: FollowingState, ctx: CallContext, document: string, s
     return toldAlready(state, ctx, look, row) || (row.kind === "dataset" && look.word === "changed");
   };
   const changes: MarkedChange[] = [];
-  const newer = newerDocuments(state.given.capturing)(document as Id<string>) ?? [];
+  const newer = newerDocuments(state.given.reviewing)(document as Id<string>) ?? [];
   for (const one of newer) {
     const [facts = null] = documentFacts(state.given.capturing, [one]);
     if (facts === null || msOf(facts.entered) <= since || !seesDocument(state, ctx, one)) continue;
     if (looks.some((look) => look.document === one && isKept(look))) continue;
     changes.push({ at: facts.entered, code: "newer_copy", way: "by_comparison", rests: documentRef(one) });
   }
-  const source = heldDocuments(state.given.capturing, ctx, [document as Id<string>])[0]?.source ?? null;
+  const source = heldDocuments(state.given.reviewing, ctx, [document as Id<string>])[0]?.source ?? null;
   if (source === null || msOf(source.at) <= since) return changes;
   const isLooks = (word: string) =>
     looks.some((look) => look.before === document && look.word === word && isKept(look));
