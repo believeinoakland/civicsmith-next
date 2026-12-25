@@ -495,11 +495,13 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  `other_articles`), abbreviations a sentence does not end at (`other_abbreviations`), and limits before a length of
  *  time (`other_time_limits`).
  *
- *  Four are read in the headings of a register's columns, and carry `UNMEASURED` too: what names an address or a street
- *  (`address_heading_words`), what names a telephone number (`phone_heading_words`), what stands beside an address and
- *  says which part or fact of one the column holds (`address_part_heading_words`), and what makes an address one of
- *  another kind, as "email" does (`other_address_heading_words`). A pattern of these four is matched as it stands
- *  against whole words of a heading in small letters. */
+ *  Four are read in the headings of a register's columns, and carry `UNMEASURED` too: what names an address or a
+ *  street (`address_heading_words`), what names a telephone number (`phone_heading_words`), what stands beside an
+ *  address and says which part or fact of one the column holds (`address_part_heading_words`), and what makes an
+ *  address one of another kind, as "email" does (`other_address_heading_words`). A pattern of these four is matched
+ *  against whole words of a heading in small letters, one word or several that stand together, as the heading has them
+ *  or with one blank between them; it takes the fewest words it fits. A letter and its mark are one character, however
+ *  the heading or the pattern writes them. */
 // canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
