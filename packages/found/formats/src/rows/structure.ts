@@ -1,7 +1,8 @@
-// What the structure of every workbook states in one form: the facts its places are judged against, and its notes.
+// What the structure of every workbook states in one form: the facts its places are judged against, what it hides, and
+// its notes.
 
 import type { SheetFacts } from "@civicsmith/found-passages";
-import type { DocumentStructure, EnvelopeRead } from "../../contract.ts";
+import type { DocumentStructure, EnvelopeRead, HiddenPart } from "../../contract.ts";
 import { partNames } from "../office/parts.ts";
 import type { OfficeFile } from "../reader.ts";
 import type { SheetNote } from "./beside.ts";
@@ -23,6 +24,13 @@ export const sheetFacts = (
   sheets,
   parts: images === null ? null : [...partNames(file), ...images.map((i) => i.part)],
   pageImages: null,
+});
+
+/** A hidden part as an item of the envelope. */
+// canon:vkfdk1 — What the envelope adds
+export const hiddenOfEnvelope = (hidden: HiddenPart): EnvelopeRead => ({
+  ...{ item: "hidden-part", hidden, place: null, at: null },
+  ...{ author: null, date: null, initials: null, text: null },
 });
 
 /** A note as an item of the envelope, the `n`th of its part. */

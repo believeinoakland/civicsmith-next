@@ -55,6 +55,15 @@ const note = (row: number, column: number, id: number, author: string): Uint8Arr
 const NOTE = 0x19;
 const BOX = 6;
 
+// canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
+test("a tab inside a cell of an XLS stands between no two cells of its row, while the cell keeps its own", async () => {
+  const records = [label(0, 0, "a"), label(0, 1, "c\tq"), label(0, 2, "d")];
+  const bytes = X.xls({ sheets: [{ name: "S", records }] });
+  assert.deepEqual(linesOf(await whole(bytes, "xls")), [[1, "a\tc q\td"]]);
+  const cells = await C.readCells(bytes, { sheet: "S", range: null });
+  assert.deepEqual(cells.ok && cells.rows, [["a", "c\tq", "d"]]);
+});
+
 // canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 // canon:trjac3 — A workbook's sheet and a deck's speaker notes each have an indexed unit
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
@@ -123,7 +132,10 @@ test("a workbook gives each sheet's rows, then its notes, text boxes, headers an
   assert.equal(structure.facts.sheets?.get("Empty")?.usedRange, null);
   assert.deepEqual(
     structure.envelope.map((e) => [e.item, e.at?.ref, e.author, e.text]),
-    [["comment", "Budget!B3", "Bo", "Bo:\nCheck — this"]],
+    [
+      ["comment", "Budget!B3", "Bo", "Bo:\nCheck — this"],
+      ["hidden-part", undefined, null, null],
+    ],
   );
 });
 
