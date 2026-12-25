@@ -31,7 +31,7 @@ Export classes: no row of any table ever leaves the team. A purge leaves whose b
 ## Rules for a change
 
 - A member's secret, an opening and a ticket pass through a call and are written nowhere: not in a row, a log or an answer. Tickets and openings are known here by their digests.
-- A browser drawn before its member was last deactivated is none: whatever reads one asks `ownerOf`, and never the table alone. Whoever draws another owes the first its destruction in the same commit.
+- A browser drawn before its member was last deactivated is none: whatever uses one asks `ownerOf`; only what forgets reads the table itself. Whoever draws another owes the first its destruction in the same commit.
 - What the slot answers at once reads rows alone, and neither writes nor asks the browser: it is asked inside capture's transaction.
 - What is to be destroyed is used no more from the commit that says so, and stays owed until the browser confirms it.
 - Whatever keeps, changes or asks something for a call refuses one made for a member who is away (`CallContext.away`): it asks for a session.
