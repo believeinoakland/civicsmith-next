@@ -2,12 +2,7 @@
 
 ## Met
 
-- `substrate/analysis`, `gradeFactsOf` (flaw notice `n7gpqaq3p`): `restsOn` answers, for each input and the threshold, the documents it was taken from, down through calculations, and whether they are all of them. A table declared from several documents tells each, a draw with a question the testimony and exhibits of its visits, and a workbook its own file.
-- `substrate/ties`, `connectionsOf` (flaw notice `nf6my22qp`): it admits the scheduler's class. A list also says it was cut where the bound left the document asked about out of every pair, so that it had no connection to say it by; that was the very case the notice tells of, and no caller was told of it before.
-
-## Owed by others
-
-- `substrate/analysis`, `gradeFactsOf` (flaw notice `@@`): the documents behind an event, an obligation, a norm or a member's own account that a frozen set or a frozen table of uses holds are told by nothing that this package may ask. `restsOn` tells the other documents and says that they are not all, so a finding on such a calculation reads undetermined on capture in a published case, and its origins undetermined. *Recommendation:* each package that keeps such rows answers the documents behind one, as it answers how one stands (`eventsOutside`, `dutiesOutside`), and the composition root joins them for this package.
+- `substrate/time`, with `substrate/obligations`, `substrate/norms` and `slice/content` (flaw notice `n4ekap81t`): the documents behind an event, an obligation, a norm or a member's own account that a frozen set or a frozen table of uses holds are told by nothing that this package may ask. `restsOn` tells the other documents and says that they are not all, so a finding on such a calculation reads undetermined on capture in a published case, and its origins undetermined. *Recommendation:* each package that keeps such rows answers the documents behind one, as it answers how one stands (`eventsOutside`, `dutiesOutside`), and the composition root joins them for this package.
 
 ## Decided here
 
@@ -16,7 +11,7 @@
 
 ## For the landing of `slice/question-reading`
 
-The lines by which it takes both up. They are not on its branch; laid over it with this unit merged in, they type-check, and its cases of conditions and of legs pass.
+The lines by which it takes both up. They are not on its branch; laid over it with this unit merged in, they type-check, and its cases of conditions, of legs and of strength pass. None of them has a calculation whose documents are not all told, or in a published case: whoever lands them proves that such a leg reads undetermined on capture, and that one on a withheld source's table is marked.
 
 `src/earns.ts`, `connectionsRead`, which becomes asynchronous. From `@civicsmith/kernel-ops` it imports `call`, from `@civicsmith/substrate-ties` `connectionsOf` and `type Connection`, from `@civicsmith/substrate-entities` `type Page`; `NEIGHBOURS_PAGE_MAX`, `NeighboursCursor`, `NeighboursPage`, `neighbours`, `Relationship` and `TIES_PACKAGE` go, with the sentences that say the ops of ties refuse the call that sees the whole record:
 
@@ -124,7 +119,8 @@ In `factsOf`, whose `credit` and `sourceWithheld` take `withheld.as`:
 ```ts
   const withheld = asked.audience === "public" ? withheldAs(look, target, earns) : { as: null, told: true };
   const bounds = ownBounds(held, earns, counts);
-  const untold: readonly Bound[] = withheld.told || bounds.capture.length === 0 ? [] : [{ kind: "input", letter: null }];
+  const untold: readonly Bound[] =
+    withheld.told || bounds.capture.length === 0 ? [] : [{ kind: "input", letter: null }];
   // in what it answers
     own: { ...bounds, capture: [...bounds.capture, ...untold] },
 ```
