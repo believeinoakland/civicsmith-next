@@ -1,16 +1,23 @@
 # w4-gathering: `intake/gathering` written anew from its contract
 
-Written in four parts on `claude/w4-gathering`. Parts 1 to 3 are written: the start, the tables of every part, the slot after a filing, uploads, what other packages bring; archives; and capturing an address, with the requests.
+Written whole on `claude/w4-gathering`, by four writers one after another. No item of the contract has changed; bound, it is 81,300 bytes.
+
+## Met
+
+- `intake/gathering`, readings and rebuild: `GATHERING_READINGS` and `gatheringRebuild`, by which each page's plan is made again once a copy is put back.
 
 ## Owed by others
 
 - `app/plane`: `startGathering` after `startCapture`, before anything is filed, with `items` bound by `GATHERING_ITEMS`, `largeArchives`, `fileHold` and `captureHold`.
 - `edge/words`: the codes and acts of uploads are as they were. `deferred`, of a part of a page (`PartNotHeld`), is now met wherever nobody asks for the part, as of a page somebody uploaded: "Not asked for: nobody's request brings it in." `registration_refused` and the codes of a start are met by no member.
 
+- `app/plane`: `GATHERING_READINGS` with the export; `gatheringRebuild` after `captureRebuild`; `GATHERING_ITEMS` for the kinds that `CAPTURE_ITEMS` gave, their catalog ids `gathering-1` and `gathering-2`.
 - `app/plane`: `largeArchives` is `null` where the installation has no archive worker, and else `{ worker, keyOf }`, `keyOf` being `fileKey` of `kernel/store` over the captured files.
 - `edge/words`: no code of an archive is new.
 - `app/plane`: once `startGathering` has answered, `registerNamedRequests` with the readers of `slice/operations`, and `registerRunReader` with that of the package that runs the assistant. This package registers itself with fetch, provenance and the log of looks for the kind `request`, and nobody else does.
 - `edge/words`: codes a member can newly meet, with a proposed sentence. `capture_stopped`: "Civicsmith stopped each time it worked on this. That says nothing about the site." `browser_stopped`: "Civicsmith's browser stopped each time it opened this. That says nothing about the site." `format_not_taken`: "The file there isn't of a kind this asks for." In the log of looks, as a condition: those three, `capture_unfinished` ("The request ended before the site had answered.") and the reasons of `NotCapturedReason`; a detail with the code `capture`, whose values are `reason`, `status` and `unprotected`; and the bounds `over_limit_…`.
+- `edge/words`: the ops `parts_of` and `file_on_its_own`. A part's `why`: `address_cut_back` ("Its address was cut back, so it can't be asked for."), `browser_stopped` and `capture_stopped`, as above, and `page_unreadable` of a page.
+- `edge/words`: `capture_ended` says one code more, `stopped_here`: "Civicsmith stopped each time it worked on this. That says nothing about the site." Its values: `address`; beside `captured` and `already_held` also `letter` and `gap`; beside `not_whole`, which is said in the detail alone, `address` and `count`. `capture_request_paused`: `address` and `member`.
 - `edge/words`: nobody meets `named_requests_registered`, `run_reader_registered`, or a refusal of a run's (`run_missing`) but through the assistant.
 
 ## For the canon
@@ -20,6 +27,9 @@ Written in four parts on `claude/w4-gathering`. Parts 1 to 3 are written: the st
 - `intake/gathering` `NotCaptured` (`sm9h8n`): a page built in the browser that sent only a shell and asks for a password is refused with `login`; the same comment says that such a page is captured when its own address, `target`, is named. For a sign-in page that is itself a shell both can't hold, and nothing in what comes tells the two apart. It is refused. Recommended: say so in the comment. Technical.
 - `intake/gathering` `CaptureUnfinished`: the comment says that no act answers it, but `captureAddress` has to answer something where its own request was withdrawn, or forgotten with its act, in another call meanwhile. It answers `not_captured` with this code. Recommended: say so in the comment. Technical.
 - `intake/gathering` `registerNamedRequests` (`rsmtt6`): whether an own request covers an address that a redirect of its own address leads to isn't said, and `Mandate` of `intake/fetch` says that a request judges one as any other. It covers it, or whatever waited its turn would be refused where the member's own call follows. Recommended: say so in the comment. Technical.
+- `intake/gathering` `GATHERING_ITEMS` (`z23afj`): the comment says that an item offers `heldDocument` of `intake/review`. That package stands above this one, which can't name its op, so the item names the document as its subject and offers nothing beside it; `retryCaptureRequest` is offered where it fits. Recommended: the comment says that the item names the document, which a screen opens by `heldDocument`. Technical.
+- `intake/gathering` `RequestState` (`zk9t2b`): from `paused` the table leads to `waiting` alone. A paused request whose page has nothing left to come, because another request brought it in, or because the document was removed or its address cut back, would be a To-do that nobody can end, since `takeOverCaptureRequest` refuses it. It comes to `captured`; and so does one that is `waiting` or `working` on its page's parts as the document is removed or the address cut back. Recommended: the comment says so. Technical.
+- `intake/fetch` `RenderLoad`: of what a browser loaded for a page that an archive served, it doesn't say when the archive took each. Such a part, made a document, states the page's own instant as the archive's. Recommended: `archivedAt` beside `address`. Technical.
 
 ## Must act
 
