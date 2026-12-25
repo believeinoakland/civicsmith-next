@@ -14,7 +14,7 @@
 
 ## For the canon
 
-- `nj9e72`: with this, that a money fact's standing is shown in its source's words, that its states are shown the latest first, and that a member chooses which counts, or accepts a period suggested, is built for the checks on a contract too. `0vxfpt` and `1a76ee`: nothing here touches them.
+- `nj9e72`, its last sentence is untrue with this and goes: "No screen yet offers the choice of a standing or a period for a sum of money, or asks whether two amounts are one payment." The checks on a contract do, and every page of figures. The rest stays. `0vxfpt` and `1a76ee`: nothing here touches them.
 
 ## Must act
 
