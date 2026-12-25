@@ -8874,6 +8874,9 @@ importers:
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../../intake/review
+      '@civicsmith/intake-source-parts':
+        specifier: workspace:*
+        version: link:../../intake/source-parts
       '@civicsmith/intake-sources':
         specifier: workspace:*
         version: link:../../intake/sources
@@ -9277,6 +9280,9 @@ importers:
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../../intake/review
+      '@civicsmith/intake-source-parts':
+        specifier: workspace:*
+        version: link:../../intake/source-parts
       '@civicsmith/intake-sources':
         specifier: workspace:*
         version: link:../../intake/sources

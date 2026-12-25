@@ -93,7 +93,10 @@ export const add: Screen<Reads, Memory> = {
         requests: refreshed(look(OPS.captureRequests, { which: "all", after: pageAt(memory.turned), limit: REQUESTS })),
         logins: look(OPS.sourceLogins, {}),
       }),
-      ...(memory.way === "file" && { uploads: look(OPS.openUploads, {}) }),
+      ...(memory.way === "file" && {
+        uploads: look(OPS.openUploads, {}),
+        parts: look(OPS.sourcePartStanding, {}),
+      }),
     };
     return asked as { readonly [K in keyof Reads]: Ask<Reads[K]> };
   },

@@ -6,6 +6,7 @@ import type * as gathering from "@civicsmith/intake-gathering";
 import type * as inbox from "@civicsmith/intake-inbox";
 import type * as memberSignIns from "@civicsmith/intake-member-sign-ins";
 import type * as review from "@civicsmith/intake-review";
+import type * as sourceParts from "@civicsmith/intake-source-parts";
 import type * as sources from "@civicsmith/intake-sources";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as content from "@civicsmith/slice-content";
@@ -96,8 +97,11 @@ type Owned = Pick<
     | "recordShownGenuine"
     | "recordWithdrawal"
     | "sayKnowsSource"
+    | "settleConsent"
+    | "shownGenuineStated"
     | "source"
   > &
+  Pick<typeof sourceParts, "sourcePartStanding"> &
   Pick<
     typeof inbox,
     | "discardItems"
@@ -195,9 +199,12 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   setFrequency: opRef("set_frequency"),
   setGatekeeper: opRef("set_gatekeeper"),
   setWatchEnd: opRef("set_watch_end"),
+  settleConsent: opRef("settle_consent"),
   shareLead: opRef("share_lead"),
+  shownGenuineStated: opRef("shown_genuine_stated"),
   source: opRef("source"),
   sourceLogins: opRef("source_logins"),
+  sourcePartStanding: opRef("source_part_standing"),
   standingHolds: opRef("standing_holds"),
   stopAct: opRef("stop_act"),
   stopFollow: opRef("stop_follow"),

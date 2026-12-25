@@ -4,6 +4,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { GradeNote } from "@civicsmith/intake-capture";
 import type { HeldDocument } from "@civicsmith/intake-review";
+import type { SourcePartStanding } from "@civicsmith/intake-source-parts";
 import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import {
   type Ask,
@@ -25,6 +26,7 @@ import {
   row,
   said,
   screenAddress,
+  state,
   taken,
   thing,
   together,
@@ -99,6 +101,17 @@ export function turning(name: string, turned: Turned, next: string | null, turn:
         }),
   );
 }
+
+// ---- a source ----
+
+/** What stands where a member states who gave something, or records what a source agreed to: once a copy of the team's
+ *  record was put back, of either kind and whatever was opened since, that what a source took back before may be missing. */
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+export const earlierMissing = (parts: Reading<SourcePartStanding>): View =>
+  state(parts, () => layout("note", said("screen.intake.earlier-missing")), {
+    none: ({ copies }) => copies.length === 0,
+    empty: together(),
+  });
 
 // ---- a document ----
 
