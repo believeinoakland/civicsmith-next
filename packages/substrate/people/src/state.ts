@@ -1,5 +1,5 @@
 // People's state, which its handle is: the store handle, the holds and handles it is given, the jurisdiction reader, the
-// clock, the names `kernel/dimension` gave its kinds, and the slots the composition root fills at startup. It holds
+// clock, the key of removed links' fingerprints, the names `kernel/dimension` gave its kinds, and the slots the composition root fills at startup. It holds
 // nothing read from storage, so nothing outlives a request.
 import type { DimensionHold, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
@@ -18,6 +18,7 @@ import type { Entities, JurisdictionReader } from "@civicsmith/substrate-entitie
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
 import type { BindingReader, ClaimKind, PeopleStart, SourceReader } from "../contract.ts";
+import type { LinkKey } from "./fingerprint.ts";
 
 /** What higher packages registered at startup. */
 export type Slots = {
@@ -37,13 +38,15 @@ export class PeopleState {
   readonly time: Time;
   readonly organisations: Organisations;
   readonly jurisdiction: JurisdictionReader;
+  /** The key that the fingerprints of removed links are made under: in no log, refusal, answer or part. */
+  readonly linkKey: LinkKey;
   readonly #clock: Clock;
   kinds: KindNames | null = null;
   /** Whether people has served a call: from then on no slot is filled. */
   served = false;
   readonly slots: Slots = { bindings: null, sources: null };
 
-  constructor(given: PeopleStart) {
+  constructor(given: PeopleStart, linkKey: LinkKey) {
     this.store = given.store;
     this.ops = given.ops;
     this.dimension = given.dimension;
@@ -52,6 +55,7 @@ export class PeopleState {
     this.time = given.time;
     this.organisations = given.organisations;
     this.jurisdiction = given.jurisdiction;
+    this.linkKey = linkKey;
     this.#clock = given.clock;
   }
 

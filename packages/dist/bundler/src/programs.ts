@@ -138,6 +138,7 @@ const main = (service: Service): Stated => ({
     SEAL_KEY: needed(secret("drawn")),
     SOURCE_KEY: needed(secret("drawn")),
     KNOCK_KEY: needed(secret("drawn")),
+    LINK_KEY: needed(secret("drawn")),
     OPERATOR_TOKEN: optional(secret("operator")),
     CLAIM: optional(secret("one_time_password")),
     SIGNING_KEY: optional(secret("signing_key")),

@@ -23,7 +23,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { passagesMarked, questionsIn, whatCitesIt } from "./cited.ts";
-import { cameFrom, removedForGood, thisCopy } from "./keeping.ts";
+import { cameFrom, matchedWith, removedForGood, thisCopy } from "./keeping.ts";
 import { carriedLinks } from "./links.ts";
 import { rereadAsked } from "./mending.ts";
 import { isMatch, itNames, namedIds, namedIn } from "./naming.ts";
@@ -131,6 +131,9 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     ),
     placed: each(look(OPS.connectionsOf, { of: document, after: null, limit: LABELS }), ({ items }) =>
       themesAt(items, document).map((theme) => look(OPS.readTheme, { theme, limit: LABELS })),
+    ),
+    matched: each(look(OPS.matchesRecorded, listed("matched", ASKED_ABOUT)), ({ items }) =>
+      others([...new Set(items.map((one) => matchedWith(one, document)))]),
     ),
     // Why a copy was refused, and that one can be used, come after the asking.
     redactions: refreshed(look(OPS.redactionsOf, { document })),

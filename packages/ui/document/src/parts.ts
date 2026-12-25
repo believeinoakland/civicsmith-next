@@ -148,6 +148,12 @@ export const documentNamed = (held: HeldDocument): View => {
 export const documentAt = (document: string, words: Phrase = "screen.intake.open-it"): View =>
   thing({ kind: "document", id: document, name: said(words), card: [said("screen.intake.document-card")] });
 
+/** A document by its name where it was read among those given, else by the way to it alone. */
+export const documentAmong = (id: string, read: readonly Reading<HeldDocument>[]): View => {
+  const held = read.find((one) => one.is === "read" && one.value.document === id);
+  return held?.is === "read" ? documentNamed(held.value) : documentAt(id);
+};
+
 const KIBIBYTE = 1_024;
 /** What states something, by its id: a document, a question or a project by the way to it, anything else by its id. */
 export function statedBy(id: string, words: Phrase, standings: Standings): View {
