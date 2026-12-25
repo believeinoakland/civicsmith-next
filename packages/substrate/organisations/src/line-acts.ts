@@ -37,7 +37,7 @@ import {
 } from "./lines.ts";
 import { aboutField, accept, refuse } from "./outcome.ts";
 import { seesEvent } from "./removed.ts";
-import { isObject, json, memberReason, pageLimit, text } from "./shapes.ts";
+import { isObject, json, markFits, memberReason, pageLimit, text } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
 import { LINE, LINE_REMOVED } from "./tables.ts";
 import { type HeldValidity, validityGiven } from "./validity.ts";
@@ -137,11 +137,34 @@ function isAsHeld(state: OrgState, held: Row, row: Readonly<Record<string, unkno
   );
 }
 
+/** The lines written from a source's row under a mark, in the order written, each with its row and with the answer that
+ *  tells of it, `null` for one the call may not see: written, or corrected, naming the line whose place it took where
+ *  that one is held still and seen. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function writtenUnder(state: OrgState, ctx: CallContext, mark: string | null, source: string, key: string) {
+  if (mark === null) return [];
+  const lines = state.rows(sql`SELECT * FROM ${LINE} WHERE source_key = ${source} ORDER BY seq`);
+  const isSeen = (line: Row) => lineView(state, ctx, line, "no ties") !== null;
+  return lines
+    .filter((line) => line.mark === mark)
+    .map((line) => {
+      const id = text(line.id) as LineId;
+      const before = lines.find((one) => withdrawalOf(state, one)?.replacedBy === id);
+      const answer: RowAnswer =
+        before === undefined || !isSeen(before)
+          ? { key, written: id }
+          : { key, corrected: id, before: text(before.id) as LineId };
+      return { line, answer: isSeen(line) ? answer : null };
+    });
+}
+
 /** Records a line from each row a source system holds that an identifier backs, asserted by the system's own row and
  *  marked machine-written; a row whose system and key a standing line already holds is listed where it states the same,
  *  and where it states otherwise the line is corrected: another takes its place and the one before is kept, withdrawn.
  *  A row refused leaves the line held from it as it stands. A line a member withdrew is not written again by a row that
- *  states what it stated, nor any line by a row of which one was expunged. */
+ *  states what it stated, nor any line by a row of which one was expunged. Under a mark, what was written from a row
+ *  under it before is told first; and where the row states what the last of these states, nothing more is done with it,
+ *  whatever another import wrote since. */
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export async function importSourceLinesRun(
@@ -152,6 +175,8 @@ export async function importSourceLinesRun(
   const args = parseImportRows(given);
   if (!args.ok) return args;
   const rows = args.value.rows;
+  const mark = args.value.mark ?? null;
+  if (!markFits(mark)) return refuse("arguments_malformed");
   if (rows.length > ROWS_MAX) return refuse("rows_over");
   const fields = ["kind", "from", "to", "role", "capacity", "valid", "system", "key", "identifier"];
   for (const row of rows) {
@@ -166,6 +191,13 @@ export async function importSourceLinesRun(
   const out: RowAnswer[] = [];
   for (const row of rows as readonly Record<string, unknown>[]) {
     const key = String(row.key);
+    const done = writtenUnder(state, ctx, mark, keyOf(row), key);
+    out.push(...done.flatMap(({ answer }) => (answer === null ? [] : [answer])));
+    const last = done.at(-1);
+    if (last !== undefined && isAsHeld(state, last.line, row)) {
+      if (last.answer === null) out.push({ key, refused: "event_unknown", detail: null });
+      continue;
+    }
     // The last line held from the source's row: standing, or withdrawn by a member, since a correction adds another; one
     // that a correction withdrew only where the line that took its place was expunged.
     const [held] = state.rows(sql`SELECT * FROM ${LINE} WHERE source_key = ${keyOf(row)} ORDER BY seq DESC LIMIT 1`);
@@ -217,7 +249,7 @@ export async function importSourceLinesRun(
       out.push({ key, refused: hypothesis.code, detail: hypothesis.items?.[0] ?? null });
       continue;
     }
-    const line = { ...judged, from: { entity: judged.from }, attribution: null, machine: true } as const;
+    const line = { ...judged, from: { entity: judged.from }, attribution: null, machine: true, mark } as const;
     const standing = held !== undefined && withdrawal === null ? held : null;
     const written = inTransaction(state, ctx, (tx) =>
       accept(standing === null ? holdLine(state, tx, line, by) : correctLine(state, tx, ctx, standing, line, by)),

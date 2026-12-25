@@ -814,10 +814,21 @@ export type SourceRowRefusal =
  *  withdrew stays withdrawn while its row states the same, and is listed as `held`; a row that then states otherwise is
  *  written as a new line. Once a line from a row was expunged, no new line is written from that row, whatever it states;
  *  what still stands from it stays, and a member may record another line. Rows two of which carry one system and key are refused (`arguments_malformed`), since neither
- *  is the later. Pushed down by the slice that reads the source. It carries no rung, on the ground of machinery. */
+ *  is the later.
+ *
+ *  `mark` is an opaque text of the caller's own, of at most 200 characters, one for each handing on of one set of rows;
+ *  left out or `null`, there is none. A line written under a mark is kept with it in the same transaction. So a caller
+ *  that was stopped before it kept the answer gives the same rows again under the same mark, and is told also of each
+ *  line written from them under it before, once: as `written`, or as `corrected` with `before`, and not as `held`; as
+ *  `written` too where the one before was expunged since or may not be seen. A row that states what the last of these
+ *  states writes nothing again, whatever another import wrote since; one that states otherwise is answered besides as
+ *  any row is, so one key can be answered more than once. What was written under another mark, or none, is told as
+ *  without one. A line expunged leaves no mark, and no read tells one.
+ *
+ *  Pushed down by the slice that reads the source. It carries no rung, on the ground of machinery. */
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
 export const importSourceLines: Op<
-  { readonly rows: readonly unknown[] },
+  { readonly rows: readonly unknown[]; readonly mark?: string | null },
   readonly (
     | { readonly key: string; readonly written: LineId }
     | { readonly key: string; readonly held: LineId }

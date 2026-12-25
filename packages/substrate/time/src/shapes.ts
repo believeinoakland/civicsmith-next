@@ -75,6 +75,9 @@ export function idText(value: unknown): string | null {
   return /^[^\s\p{C}]+$/u.test(value) ? value : null;
 }
 
+/** Whether a caller's mark, or `null` for none, may be kept: any text within the limit on an id, since it is opaque. */
+export const markFits = (mark: string | null): boolean => mark === null || (mark.length > 0 && mark.length <= ID_MAX);
+
 /** A passage from outside, or `null`: a document's id and an extent of the passage grammar, kept as given. Whether the
  *  call may see the document is asked of the record. */
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage

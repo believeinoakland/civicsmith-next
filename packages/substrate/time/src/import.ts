@@ -37,11 +37,12 @@ import {
   standing,
   withinLoops,
 } from "./events.ts";
+import { type Brought, type Done, doneUnder, keepUnder, saidBy } from "./marks.ts";
 import { OpenToTeam } from "./open-to-team.ts";
 import { accept, refuse } from "./outcome.ts";
-import { boundedList, idText, isObject, json, keysAre, memberText, NAME_MAX, text } from "./shapes.ts";
+import { boundedList, idText, isObject, json, keysAre, markFits, memberText, NAME_MAX, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
-import { ATTESTATION, PARTICIPANT, STATED } from "./tables.ts";
+import { ATTESTATION, PARTICIPANT, STATED, WITHIN } from "./tables.ts";
 
 /** A source's row as judged: its identifier, the event it states, and who took part as the source states it. */
 type SourceRow = {
@@ -259,11 +260,24 @@ function bringParticipant(
   return [];
 }
 
+/** What a source's row states, as a digest: a date it writes plainly without the team's zone, which isn't its word. */
+const saidOf = ({ date, inTeamZone, participants, ...row }: SourceRow): string =>
+  saidBy({
+    ...row,
+    where: canonicalJson(row.where as unknown as JsonValue),
+    date: date === null ? null : [date.value, date.precision, inTeamZone ? null : date.zone],
+    participants: participants.map(({ entity, role, vote }) => [entity, role, vote]),
+  });
+
+const NOTHING_DONE: Done = { written: false, moved: false, corrected: false };
+
 /** Writes the events a followed body's rows state, attested by those rows, and answers the events written, those
  *  whose date moved, those of whom somebody was corrected, and what the cascade reached. A row imported before has
  *  its attestation brought to the date the row now states, written over the earlier one, which the event's history
  *  keeps, and whom it now states otherwise corrected; a row whose larger event lies within it is not set within it,
- *  and the event's history says so. */
+ *  and the event's history says so. Under a mark it answers also what was done for the rows given under it before; and a
+ *  row for which something was, and that states the same, is not brought in again, whatever another import did since,
+ *  but set within its larger event where it is within none yet. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export async function importSourceRowsRun(
@@ -284,6 +298,8 @@ export async function importSourceRowsRun(
 > {
   const args = parseImport(given);
   if (!args.ok) return args;
+  const mark = args.value.mark ?? null;
+  if (!markFits(mark)) return refuse("arguments_malformed");
   const body = entityHeld(state, ctx, args.value.body);
   if (body === null) return refuse("entity_unknown");
   const period = days(args.value.from, args.value.to);
@@ -311,7 +327,7 @@ export async function importSourceRowsRun(
     const moved: EventId[] = [];
     const changed: Moved[] = [];
     const open = new OpenToTeam(state);
-    const eventOf = new Map<string, { event: EventId; attestation: string }>();
+    const eventOf = new Map<string, Brought>();
     for (const row of rows) {
       const [held] = runIn(
         tx,
@@ -319,7 +335,11 @@ export async function importSourceRowsRun(
       );
       const event = held === undefined ? null : standing(state, held.event, tx);
       if (held !== undefined && event !== null) {
-        eventOf.set(`${row.system}\u0000${row.key}`, { event, attestation: text(held.id) });
+        const said = saidOf(row);
+        const before = doneUnder(tx, mark, text(held.id));
+        const brought = { event, attestation: text(held.id), said, before, now: NOTHING_DONE };
+        eventOf.set(`${row.system}\u0000${row.key}`, brought);
+        if (before?.said === said) continue;
         const was = held.value === null ? null : `${text(held.value)}|${text(held.precision)}|${text(held.zone)}`;
         const now = row.date === null ? null : `${row.date.value}|${row.date.precision}|${row.date.zone}`;
         // A date the row writes plainly is read in the team's zone: where that zone alone differs, the source says the
@@ -341,10 +361,13 @@ export async function importSourceRowsRun(
           else logChange(state, tx, ctx, event, "source_changed", was, "the source's row states another date");
         }
         // What the row says is the same day in the zone it is now read in, and so is what an event is put off from.
-        const before = sameSaid ? datedInOrder(state, tx, event) : given;
-        bringStatus(state, tx, ctx, event, text(held.id) as AttestationId, row.status, before);
+        const dated = sameSaid ? datedInOrder(state, tx, event) : given;
+        bringStatus(state, tx, ctx, event, text(held.id) as AttestationId, row.status, dated);
         bringPlace(state, tx, ctx, event, text(held.id) as AttestationId, row.where);
-        if (rebuildWhen(state, tx, event).moved && !sameSaid) moved.push(event);
+        if (rebuildWhen(state, tx, event).moved && !sameSaid) {
+          moved.push(event);
+          eventOf.set(`${row.system}\u0000${row.key}`, { ...brought, now: { ...NOTHING_DONE, moved: true } });
+        }
         continue;
       }
       const id = newEventId(state, tx);
@@ -373,15 +396,33 @@ export async function importSourceRowsRun(
       addConcerns(tx, id, attestation, [body as Id<string>]);
       rebuildWhen(state, tx, id);
       written.push(id);
-      eventOf.set(`${row.system}\u0000${row.key}`, { event: id, attestation });
+      eventOf.set(`${row.system}\u0000${row.key}`, {
+        event: id,
+        attestation,
+        said: saidOf(row),
+        before: null,
+        now: { ...NOTHING_DONE, written: true },
+      });
     }
     for (const row of rows) {
       const own = eventOf.get(`${row.system}\u0000${row.key}`);
       if (own === undefined) continue;
-      for (const part of row.participants) {
-        changed.push(...bringParticipant(state, tx, ctx, own, part, row.participants));
+      const isDone = own.before?.said === own.said;
+      if (!isDone) {
+        const corrected = row.participants.flatMap((part) =>
+          bringParticipant(state, tx, ctx, own, part, row.participants),
+        );
+        changed.push(...corrected);
+        if (corrected.length > 0)
+          eventOf.set(`${row.system}\u0000${row.key}`, { ...own, now: { ...own.now, corrected: true } });
       }
       if (row.within === null) continue;
+      if (
+        isDone &&
+        runIn(tx, sql`SELECT 1 AS held FROM ${WITHIN} WHERE event = ${own.event} AND attestation = ${own.attestation}`)
+          .length > 0
+      )
+        continue;
       const [larger] = runIn(
         tx,
         sql`SELECT event FROM ${ATTESTATION} WHERE form = 'source_row' AND system = ${row.system} AND source_key = ${row.within}`,
@@ -406,6 +447,7 @@ export async function importSourceRowsRun(
     }
     const facts: Moved[] = [...moved.map((event): Moved => ({ fact: event, event, cause: "date_moved" })), ...changed];
     const cascade = facts.length === 0 ? NOTHING_MOVED : setOff(state, tx, ctx, facts);
-    return accept({ written, moved, corrected: [...new Set(changed.map(({ event }) => event))], cascade });
+    const done = { written, moved, corrected: [...new Set(changed.map(({ event }) => event))] };
+    return accept({ ...(mark === null ? done : keepUnder(tx, mark, [...eventOf.values()])), cascade });
   });
 }

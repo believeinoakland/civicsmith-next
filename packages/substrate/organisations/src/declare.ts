@@ -374,7 +374,7 @@ export const recordLine: typeof C.recordLine = authoredOp("record_line", parseRe
 export const parseWithdrawLine = parser<Args<typeof C.withdrawLine>>({ line: "text", reason: "text" });
 export const withdrawLine: typeof C.withdrawLine = authoredOp("withdraw_line", parseWithdrawLine);
 
-export const parseImportRows = parser<Args<typeof C.importSourceLines>>({ rows: "list" });
+export const parseImportRows = parser<Args<typeof C.importSourceLines>>({ rows: "list", mark: "text?" });
 // The scheduler's class is admitted as well: the slice that reads a source system pushes its rows down on its own run.
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
 export const importSourceLines: typeof C.importSourceLines = authoredOp(

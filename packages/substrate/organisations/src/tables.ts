@@ -22,7 +22,8 @@ const table = (
 /** Every line but a member's declared tie, in the order recorded (`seq`, the position pages read after): its id, kind
  *  and the entities at its ends; role, capacity and title; validity (as JSON) with the events bounding it; its basis
  *  (as JSON) with its form, the document its passage lies in and the source row's key; its grade in two parts (as
- *  JSON); whether a rule wrote it; who recorded it and when. */
+ *  JSON); whether a rule wrote it; who recorded it and when; and the mark that the import writing it from a source's row
+ *  was given, or `null`, which no read tells. */
 // canon:8b4704 — Line
 // canon:8wq35e — A line holds no amount; money given is a money fact
 export const LINE = table(
@@ -41,6 +42,7 @@ export const LINE = table(
       sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
       sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
     ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN mark TEXT`],
   ),
 );
 

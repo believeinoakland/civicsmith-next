@@ -1,4 +1,5 @@
 // The reads the packages above make through entities' handle.
+
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -18,6 +19,7 @@ import type {
   RelationKind,
   Resolution,
   ResolutionFeedPosition,
+  SchemeIdentifier,
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { mentionsIn, strongestAfter } from "./reads.ts";
@@ -26,6 +28,8 @@ import { reachOf } from "./relations.ts";
 import { referenceKey } from "./shapes.ts";
 import { EntitiesState, text } from "./state.ts";
 import { CHANGE, ENTITY, IDENTIFIER, NAMED, RELATION, RESOLUTION } from "./tables.ts";
+
+type SpaceAndValue = Pick<SchemeIdentifier, "space" | "value">;
 
 /** The most entities one page of the listing holds. */
 const LISTED_MAX = 1000;
@@ -43,6 +47,17 @@ export function entityOf(
   if (typeof id !== "string") return refuse("arguments_malformed");
   const [entity] = entityIdOf(id) === null ? [] : entitiesOf(state, ctx, [id]);
   return entity === undefined ? refuse("entity_unknown") : accept(entity);
+}
+
+export function identifiersHeld(entities: Entities, id: unknown): readonly SpaceAndValue[] | null {
+  const state = EntitiesState.of(entities);
+  const entity = heldEntity(state, id);
+  if (entity === null) return null;
+  return state
+    .rows(
+      sql`SELECT space, normal FROM ${IDENTIFIER} WHERE entity = ${entity} AND withdrawn_at IS NULL GROUP BY space, normal ORDER BY MIN(seq)`,
+    )
+    .map(({ space, normal }) => ({ space: text(space) as SchemeIdentifier["space"], value: text(normal) }));
 }
 
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
