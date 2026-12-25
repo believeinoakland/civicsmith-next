@@ -653,7 +653,8 @@ export type OtherProject = "other_project";
 /** Takes the acceptance of a proposal and does what it proposes as the member's own act, as `watchDocument` or
  *  `plantRequest` of `slice/operations`, or `draftSweep`, would, answering the act: the uptake is kept in its history
  *  (`ActEntry` of `slice/standing-acts`) and, where the act was made or set going by it, told with it (`from`).
- *  Admitted as they are.
+ *  Admitted as they are. The act is `null` where the project's watch of the address stood already and the caller may
+ *  not see it: the proposal is taken up, the address is watched, and no more is told, as by `WatchUnseen`.
  *
  *  What is taken up, edited or in the member's own words too, is of the kind proposed, and for the same project, or
  *  for none as it was: any other project, held or not, is refused `other_project`, and another kind
@@ -661,9 +662,10 @@ export type OtherProject = "other_project";
  *  another project the member asks by an act of their own. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 export const acceptStanding: Op<
   Acceptance<StandingProposal>,
-  { readonly act: ActId },
+  { readonly act: ActId | null },
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing

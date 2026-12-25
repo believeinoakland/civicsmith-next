@@ -14,6 +14,7 @@ import type * as Inbox from "@civicsmith/intake-inbox";
 import type * as Interpretation from "@civicsmith/intake-interpretation";
 import type * as MemberSignIns from "@civicsmith/intake-member-sign-ins";
 import type * as Review from "@civicsmith/intake-review";
+import type * as SafeViews from "@civicsmith/intake-safe-views";
 import type * as SourceParts from "@civicsmith/intake-source-parts";
 import type * as Sources from "@civicsmith/intake-sources";
 import type * as Text from "@civicsmith/intake-text";
@@ -100,6 +101,7 @@ type OfOps =
   | RefusedBy<typeof Interpretation>
   | RefusedBy<typeof MemberSignIns>
   | RefusedBy<typeof Review>
+  | RefusedBy<typeof SafeViews>
   | RefusedBy<typeof SourceParts>
   | RefusedBy<typeof Sources>
   | RefusedBy<typeof Text>
@@ -3075,6 +3077,12 @@ const NORM_TEXT_MALFORMED = [
   "Write something, shorten it, or put a word of your own before the address. Nothing is ever cut off for you.",
 ] as const satisfies RefusalPair;
 
+/** A text refused by a package that takes no reason beginning with a web address, since nothing there can cut it later. */
+const REASON_TEXT_MALFORMED = [
+  "The text is empty, longer than fits, or is a reason that begins with a web address.",
+  "Write something, shorten it, or say why before you give the address. Nothing is ever cut off for you.",
+] as const satisfies RefusalPair;
+
 /** The codes by which a package means something else than the others do, by its folder's name. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export const OWNERS_REFUSALS = {
@@ -3091,6 +3099,7 @@ export const OWNERS_REFUSALS = {
   },
   calendar: {
     fact_unknown: ["The places your team works in hold no such local fact.", "Choose one from the list."],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   capture: {
     words_malformed: [
@@ -3133,12 +3142,20 @@ export const OWNERS_REFUSALS = {
       "Sign again with your current key, over the words as they are shown.",
     ],
     part_unknown: ["This export has no part of that number.", "Go back to the export to see its parts."],
+    reason_malformed: [
+      "The reason is empty, longer than fits, or begins with a web address.",
+      "Say why in your own words, or shorten it.",
+    ],
   },
   feed: {
     case_unknown: ["There is no such question or project that you can see.", "Go back to your list."],
   },
   "file-safety": {
     hold_unknown: ["There is no such held file that you can see.", "Go back to the list of held files."],
+    words_malformed: [
+      "The reason is empty, longer than fits here, or begins with a web address.",
+      "Write something, shorten it, or say why before you give the address.",
+    ],
   },
   find: {
     term_malformed: [
@@ -3220,9 +3237,11 @@ export const OWNERS_REFUSALS = {
       "There is no such position, membership or tie that you can see.",
       "Open the person's or body's page.",
     ],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   people: {
     fact_unknown: ["There is no such fact about this person that you can see.", "Open the person's page."],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   policies: {
     text_malformed: NORM_TEXT_MALFORMED,
@@ -3282,6 +3301,9 @@ export const OWNERS_REFUSALS = {
     ],
     rule_unknown: ["There is no such rule for finding connections.", "Choose one from the list."],
   },
+  time: {
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   withholding: {
     words_malformed: [
       "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that begins with a web address.",
@@ -3323,5 +3345,6 @@ export const OWNERS_REFUSALS = {
   review: OwnRefusals<typeof Review>;
   standards: OwnRefusals<typeof Standards>;
   ties: OwnRefusals<typeof Ties>;
+  time: OwnRefusals<typeof Time>;
   withholding: OwnRefusals<typeof Withholding>;
 };

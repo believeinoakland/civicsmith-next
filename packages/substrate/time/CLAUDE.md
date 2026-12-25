@@ -43,6 +43,8 @@ Export classes: every table is exported; `event_when` is derivable from the atte
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
 
+**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, since nothing here can cut it later. Of a proposal set aside `parseSettingAside` of `kernel/work` judges the reason, and the act asks `beginsWithAddress` alone.
+
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages`, `kernel/dimension`, `kernel/scheduler`, `kernel/work`, `found/civil-time`, `found/passages`, `found/query`, `substrate/entities`. No third-party dependency. Tests also use `found/jurisdictions` and `substrate/traverse`.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages`, `kernel/provenance` (whether a reason begins with a web address), `kernel/dimension`, `kernel/scheduler`, `kernel/work`, `found/civil-time`, `found/passages`, `found/query`, `substrate/entities`. No third-party dependency. Tests also use `found/jurisdictions` and `substrate/traverse`.

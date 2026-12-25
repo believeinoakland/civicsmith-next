@@ -279,7 +279,8 @@ export const sourcesUnready: (
 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
-/** The reason is blank, or longer than `REASON_MAX`. */
+/** The reason is blank, longer than `REASON_MAX`, or begins with a web address, which nothing could cut here later. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type ReasonMalformed = "reason_malformed";
 /** A table's reading is not ready (`readingsUnready`): for a page, that table's; otherwise any table's. */
 export type ReadingsUnready = "readings_unready";

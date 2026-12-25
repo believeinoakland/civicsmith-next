@@ -5,7 +5,7 @@ import { detectFormat, readCells, readSheets, readWorkbook } from "@civicsmith/f
 import { decodeText, type RangeSource, type TextKind } from "@civicsmith/found-formats-container";
 import { picturePixels } from "@civicsmith/found-images";
 import { boundOf } from "@civicsmith/found-runtime-limits";
-import { type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { type Outcome, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
 import type { NoView, SheetSeen, ViewShown } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { VIEW_LIMITS } from "./values.ts";
@@ -23,6 +23,11 @@ async function wholeOf(source: RangeSource, file: Sha256Hex): Promise<Uint8Array
   const bytes = source.size === 0 ? new Uint8Array() : ((await source.read(0, source.size)) as Uint8Array);
   return sha256(bytes) === file ? bytes : null;
 }
+
+/** Whether the bytes held are the file's, for a file of a kind that has no view; `true` for one larger than a look reads
+ *  whole, which is told by its kind alone. */
+export const isItself = async (source: RangeSource, file: Sha256Hex): Promise<boolean> =>
+  source.size > boundOf("file_safety", "grade_read") || (await wholeOf(source, file)) !== null;
 
 /** The storage did not give the file's bytes. */
 export type Unread = "unread";
@@ -67,8 +72,24 @@ export async function showsOf(source: RangeSource, mediaType: string | null): Pr
 
 type Text = Extract<ViewShown, { view: "text" }>;
 
-/** The first of a file's characters. One longer than a view holds is not read whole, so only its scan tells whether
- *  its bytes are still its own. */
+/** How much of a long text is held at once while it is read. */
+const PIECE = 8 * 1_048_576;
+
+/** The first so many bytes of a file, all of which is read, or `null` where they are not the file's own. */
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+async function headOf(source: RangeSource, file: Sha256Hex, length: number): Promise<Uint8Array | null> {
+  const head = (await source.read(0, length)) as Uint8Array;
+  const hash = startSha256().update(head);
+  for (let from = head.length; from < source.size; ) {
+    const piece = (await source.read(from, Math.min(PIECE, source.size - from))) as Uint8Array;
+    if (piece.length === 0) return null;
+    hash.update(piece);
+    from += piece.length;
+  }
+  return hash.digest() === file ? head : null;
+}
+
+/** The first of a file's characters. */
 export async function textOf(
   source: RangeSource,
   file: Sha256Hex,
@@ -78,7 +99,7 @@ export async function textOf(
   // Four bytes hold any one character of an encoding read here.
   const length = Math.min(source.size, 4 * most);
   const isCut = length < source.size;
-  const head = isCut ? ((await source.read(0, length)) as Uint8Array) : await wholeOf(source, file);
+  const head = await headOf(source, file, length);
   if (head === null) return "file_altered";
   const decoded = decodeText(isCut ? toWholeCharacter(head) : head, { kind });
   if (!decoded.ok) return null;

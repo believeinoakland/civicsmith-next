@@ -1,6 +1,7 @@
 // The figures file safety works by, and values as they enter and as rows hold them.
 import { type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
-import type { SafetyPage, ViewLimits } from "../contract.ts";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
+import type { SafetyPage } from "../contract.ts";
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -27,7 +28,7 @@ export const READ_REST_MS = 15 * MINUTE;
 export const CLAIM_MS = 20 * MINUTE;
 /** How long after a failure that may pass a thing is tried again, by how often it failed. */
 export const retryAfter = (tries: number): number => Math.min(HOUR, 5 * MINUTE * 2 ** Math.min(tries, 6));
-/** How often a view or a copy is tried by itself. */
+/** How often a copy is tried by itself. */
 export const TRIES_MOST = 5;
 /** How often a list is fetched anew, and signatures are asked for while there are none. */
 export const LIST_MS = 6 * HOUR;
@@ -39,12 +40,13 @@ export const WORDS_MAX = 2000;
 /** The most items one page of a read holds. */
 export const SAFETY_PAGE_MAX = 200;
 export const MONTHLY_BUDGET = Object.freeze({ usual: 900, least: 1, most: 100_000 } as const);
-// canon:cvskqv — The safe view shows up to 500 pages, and says so when a document has more
-export const VIEW_LIMITS: ViewLimits = Object.freeze({ pages: 500, textCharacters: 262_144, sheets: 20, cells: 5_000 });
 
-/** Whether a value is text a member wrote that is not blank and holds at most `WORDS_MAX` characters. */
+/** Whether a reason a member wrote is not blank, holds at most `WORDS_MAX` characters, and begins with no web address: it
+ *  stays as it is given. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const said = (value: string): boolean =>
   value.trim() !== "" &&
+  !beginsWithAddress(value) &&
   (value.length <= WORDS_MAX || (value.length <= 2 * WORDS_MAX && [...value].length <= WORDS_MAX));
 
 export const json = <T>(value: unknown): T => JSON.parse(String(value)) as T;

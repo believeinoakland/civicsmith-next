@@ -170,6 +170,7 @@ export const Cases = casesObject({
       const given = { document, project: TIPS, page: "as_served", until: null, archiveSave: "declined" } as const;
       const { watch } = (await w.done("ann", watchDocument, given)).watch;
       w.here.questions.set("Q-1", { member: "ann", until: null, ended: false });
+      assert.ok(watch !== null);
       const address = await link(w, "ann", FIRST, { of: "address", id: watch });
       const question = await link(w, "ann", FIRST, { of: "question", id: "Q-1" });
       const norm = await policy(w, document);

@@ -1,7 +1,7 @@
 // Giving a copy in a folder to a new Civicsmith: whole, broken off, and refused by either side.
 import assert from "node:assert/strict";
 import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
-import { type Actor, sql } from "@civicsmith/kernel-store";
+import type { Actor } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type { Civicsmith } from "../../contract.ts";
 import {
@@ -10,6 +10,7 @@ import {
   emptied,
   fill,
   GIVEN_BY,
+  givenBy,
   MemoryFolder,
   PUT_BACK,
   program,
@@ -62,7 +63,10 @@ export const Cases = casesObject({
           "program.taken",
           "empty.never_leaves",
           "kind.reduced",
-          "lacks.reduced",
+          "lacks.sources",
+          "lacks.giver_words",
+          "lacks.waiting_files",
+          "lacks.earlier_parts",
           "left_out.private_leads",
           "program.checking_there",
           "verdict.verified",
@@ -70,13 +74,14 @@ export const Cases = casesObject({
           "program.writing",
           "program.put_back",
           "program.enter_again",
+          "program.unknown_secrets",
           "program.founder_first",
           "program.may_enter",
         ],
       ],
     );
     const { export: id, made } = JSON.parse(folder.text("manifest.json"));
-    assert.equal(ran.lines[0], `program.taken ${id}|{count}|{code}|{fingerprint}|{ends}|${made}|{password}`);
+    assert.equal(ran.lines[0], `program.taken ${id}|{count}|{code}|{fingerprint}|{ends}|${made}|{password}|{key}`);
     assert.ok(ran.lines.some((line) => line.startsWith("empty.never_leaves corpus @civicsmith/slice-probe secret")));
     assert.deepEqual(
       [VERSION, BODY].map((of) => rowsOf(w, of)),
@@ -95,7 +100,7 @@ export const Cases = casesObject({
     const tables = [...TABLES, GIVEN_BY];
     const old = await world(s, env, "tool-kind", tables);
     await fill(old);
-    write(old, sql`INSERT INTO ${GIVEN_BY} (id) VALUES ('Dana gave it')`);
+    write(old, givenBy("Dana gave it"));
     const folder = new MemoryFolder();
     const kinds: JsonValue[] = [];
     const kindOf = async (w: World, op: string, args: JsonValue, list: string | null) => {
@@ -111,7 +116,7 @@ export const Cases = casesObject({
       return answered;
     };
     const took = await program(TAKE, folder, taking, old.own);
-    assert.deepEqual([took.status, took.keys.slice(0, 3)], [0, ["program.begun", "kind.reduced", "lacks.reduced"]]);
+    assert.deepEqual([took.status, took.keys.slice(4, 7)], [0, ["program.begun", "kind.reduced", "program.took"]]);
     kinds.push(await kindOf(old, "export_log", { after: null }, "entries"));
     kinds.push(await kindOf(old, "export_notices", {}, "notices"));
     const manifest = folder.text("manifest.json");
@@ -156,7 +161,7 @@ export const Cases = casesObject({
       [[], []],
     ] as const) {
       const again = await putBack(await world(s, env, "tool-entry-new", TABLES, { founder: null, others }), folder);
-      const entering = again.lines.findIndex((line) => line.startsWith("program.enter_again"));
+      const entering = again.lines.findIndex((line) => line.startsWith("program.unknown_secrets"));
       assert.deepEqual(
         again.lines.slice(entering + 1).map((line) => line.split("|")[0]),
         said,
@@ -168,7 +173,7 @@ export const Cases = casesObject({
     for (const member of ["fay", "ann"])
       assert.deepEqual(await letIn(member), {
         status: 0,
-        lines: [`program.let_in ${member}|{count}|{code}|{fingerprint}|2026-12-29T09:30:00Z|{at}|csr_0f`],
+        lines: [`program.let_in ${member}|{count}|{code}|{fingerprint}|2026-12-29T09:30:00Z|{at}|csr_0f|{key}`],
         keys: ["program.let_in"],
       });
     assert.deepEqual((await letIn("fay", [], w.at("ann"))).keys, ["refused.class_refused"]);
@@ -299,7 +304,24 @@ export const Cases = casesObject({
       const ran = await putBack(lacking, folder, answer);
       assert.deepEqual(
         [ran.status, ran.keys],
-        [1, ["kind.reduced", "lacks.reduced", "left_out.private_leads", "misfit.table_unknown"]],
+        [
+          1,
+          [
+            "kind.reduced",
+            "lacks.sources",
+            "lacks.giver_words",
+            "lacks.waiting_files",
+            "lacks.earlier_parts",
+            "left_out.private_leads",
+            "misfit.table_unknown",
+          ],
+        ],
+      );
+      const earlier = await putBack(lacking, folder, async () => ({ ok: false, code: "kind_unread" }));
+      assert.deepEqual(
+        [earlier.status, earlier.keys],
+        [1, [...ran.keys.slice(0, -1), "refused.kind_unread"]],
+        "one that knows no copy of its kind never will, however often it is asked",
       );
       await emptied(s);
       const w = await world(s, env, "tool-back-refused-new");

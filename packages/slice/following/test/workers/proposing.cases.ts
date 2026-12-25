@@ -165,6 +165,10 @@ export const Cases = casesObject({
     assert.deepEqual(await open(w, "ann"), []);
     const asked = { request: null, after: "proposal-none", limit: 1 };
     assert.equal(await w.refused("ann", openFollowProposals, asked), "position_malformed");
+    // canon:yw3b6b — A hidden project answers as an id that names nothing
+    const after = { ...asked, after: other as never };
+    assert.equal(await w.refused("cy", openFollowProposals, after), "position_malformed");
+    assert.deepEqual((await w.done("ann", openFollowProposals, after)).items, []);
   },
 
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
