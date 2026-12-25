@@ -9,6 +9,7 @@ import {
   provideOp,
   type StandingCheck,
 } from "@civicsmith/kernel-ops";
+import { registerTaskJudge } from "@civicsmith/kernel-provenance";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
 import { setItemsAsideRun, takeBackRun } from "./aside.ts";
@@ -37,7 +38,7 @@ import {
 } from "./quiet.ts";
 import { openItemsRun, readFeedRun, recentlyResolvedRun, whatIAnsweredRun } from "./reads.ts";
 import { State } from "./state.ts";
-import { authorityConsumer, routingConsumer } from "./tasks.ts";
+import { anothers, authorityConsumer, routingConsumer } from "./tasks.ts";
 import { accept, refuse } from "./values.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -55,6 +56,7 @@ export const startFeed: typeof C.startFeed = (start) => {
     ...producers(state).map((one) => ["kernel/notice", () => registerItemProducer(start.items, one)] as const),
     ["kernel/scheduler", () => registerConsumer(start.scheduler, authorityConsumer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, routingConsumer(state))],
+    ["kernel/provenance", () => registerTaskJudge(start.provenance, (ctx, document) => anothers(state, ctx, document))],
   ];
   for (const [name, register] of registrations) {
     const done = register();

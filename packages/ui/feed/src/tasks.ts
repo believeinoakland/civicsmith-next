@@ -119,6 +119,13 @@ export function mayHandle(state: State, ctx: CallContext, task: Task): boolean {
   return holder === null || holder === ctx.caller || ctx.sight.administers;
 }
 
+/** Whose the open task on a document's authority is, where the caller may not decide it. */
+// canon:xpv23x — Who may forward, decide or resolve a task
+export function anothers(state: State, ctx: CallContext, document: string): Actor | null {
+  const held = authorityTasks(state, document).find((task) => task.ended === null && !mayHandle(state, ctx, task));
+  return held === undefined ? null : holderOf(state, held);
+}
+
 // ---- its history ----
 
 const BY_PROJECT: ReadonlySet<C.RoutedBy | null> = new Set(["project_itself", "project_filed", "project_citing"]);

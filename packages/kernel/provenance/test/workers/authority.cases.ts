@@ -1,6 +1,6 @@
 // A member's determination of a captured document's content authority, what still awaits one, and weight.
 import assert from "node:assert/strict";
-import type { Instant } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { call, describeOp, dryRun } from "@civicsmith/kernel-ops";
 import type { Edge, EdgeKind } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -11,6 +11,7 @@ import {
   awaitingDetermination,
   type CorroboratingEdge,
   determineAuthority,
+  registerTaskJudge,
   weightOf,
 } from "../../contract.ts";
 import {
@@ -38,6 +39,30 @@ const edge = (record: string, status: Edge["status"] = "confirmed"): Corroborati
 });
 
 export const Cases = casesObject({
+  // canon:xpv23x — Who may forward, decide or resolve a task
+  // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+  "a determination of a document whose task is another's is refused, naming them, by the act and its preview alike":
+    async (s) => {
+      const w = await world(s);
+      const bytes = digest("letter");
+      const { document } = capture(w, bytes, uploaded());
+      const judge = (ctx: { readonly caller: string }, about: Id<string>) =>
+        about === document && ctx.caller !== "ann" ? w.ctx.ann.caller : null;
+      value(registerTaskJudge(w.provenance, judge));
+      assert.equal(registerTaskJudge(w.provenance, () => null).ok, false, "there is one judge");
+      const args = {
+        capture: bytes,
+        document: id(document),
+        outcome: { status: "determined", issuer: "Clerk" },
+      } as const;
+      const named = { code: "task_anothers", items: ["ann"] };
+      const refused = await determine(w, args, w.ctx.bo);
+      assert.deepEqual(refused.ok || { code: refused.code, items: refused.items }, named);
+      assert.deepEqual(value(await dryRun(w.intakeOps, w.ctx.bo, determineAuthority, args)), [named]);
+      assert.equal(awaitingDetermination(w.provenance, w.ctx.ann, 0, 10).receipts.length, 1, "nothing was recorded");
+      value(await determine(w, args));
+    },
+
   // canon:421g38 — A source's address and authority are searchable
   "a document's own authority is told by itself, and a member's determination is followed by its position": async (
     s,

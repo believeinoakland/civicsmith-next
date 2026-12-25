@@ -218,8 +218,8 @@ export type FeedConsumer =
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what the feed is given, registers its consumers and its own producers of items, provides every op below, and
- *  returns the handle, or refuses. Called once by the composition root, at startup, after every package that raises
+/** Takes what the feed is given, registers its consumers, its own producers of items and, with provenance, the judge of
+ *  whose a document's authority task is, provides every op below, and returns the handle, or refuses. Called once by the composition root, at startup, after every package that raises
  *  items. Every op admits a member's session alone: an assistant neither reads a member's feed nor handles an item. */
 // canon:7azdpz — A machine never forwards, resolves or decides a task
 // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
@@ -609,7 +609,7 @@ export type TaskLine = {
  *  may no longer see its subject, is nobody's, whoever may see it handling it. An authority task is open for as long
  *  as provenance says the authority awaits a member, unless it was put aside, so that a member who decides that the
  *  issuer can't be determined resolves it too: no second record says so, and so deciding
- *  it and resolving it cannot come apart. */
+ *  it and resolving it cannot come apart. `determineAuthority` of provenance refuses whoever may not handle the task. */
 // canon:k1g0x1 — Deciding an authority task records the decision and resolves the task in one transaction
 export type TaskShown = {
   readonly task: TaskId;

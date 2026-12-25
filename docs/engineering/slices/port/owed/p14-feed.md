@@ -10,13 +10,14 @@
 
 ## Owed by others
 
-- `kernel/provenance` `determineAuthority`: it never asks whose the document's task is, so any member who sees the document decides a task that is another's (`xpv23x`). It needs a judge given by the root, which `ui/feed` answers; flaw notice `nqk77h66s` says how. `main`'s has none.
 - `kernel/credentials`: an act by which a member alone approves or turns down a key. `set_key_status` is open to the operator too, so a key pending can't be a To-do (`7e02jj`) and is a Status item.
 - `slice/projects`: a project's bundles are taken to cite whatever they hold an edge to that isn't severed (`src/above.ts` of `app/plane`). Until it has code no project stands above anything.
 - `ui/home`: the queue's screen. The row on the security level's item, which opens Security at the last 24 hours, is that screen's.
 
 ## Must act
 
+- `kernel/provenance` `determineAuthority`, `TaskAnothers` -> none: it refuses `task_anothers`, naming the holder, where the document's task is another's. The refusal is worded in `edge/words`, and `ui/document` shows it as it shows any.
+- `kernel/provenance` `registerTaskJudge`, `TaskJudge`, `TaskJudgeRegistered` -> none: new, called by `ui/feed` alone as it starts.
 - `kernel/provenance` `authoritiesRecorded` -> none: a new reader, every authority recorded of a document with who and when, which `ui/feed` alone uses, to tell who resolved a task whose document came in again.
 - `ui/feed` * -> none: `app/plane`, `edge/words` and `ui/interface` alone import what changed, and are brought into step here.
 - `app/plane` `Paths`, `PATHS`, `ItemsAsked` -> none: nothing but the walks asked at `PATHS.items`, and they ask `read_feed` now.

@@ -103,6 +103,7 @@ export const Cases = casesObject({
   },
 
   // canon:k1g0x1 — Deciding an authority task records the decision and resolves the task in one transaction
+  // canon:xpv23x — Who may forward, decide or resolve a task
   // canon:pzk1wd — Resolution is attributed and visible, never a deletion
   // canon:jgjdb8 — The feed carries a bounded list of to-dos recently resolved, each naming who and when
   "whoever has the task resolves it for all by determining the authority, and a refused determination leaves it open":
@@ -116,6 +117,8 @@ export const Cases = casesObject({
         outcome: { status: "determined", issuer } as const,
       });
       assert.equal(await w.refused("ann", determineAuthority, decide("")), "determine_malformed");
+      const refused = await w.ask("bo", determineAuthority, decide("City Clerk"));
+      assert.deepEqual(refused.ok || [refused.code, refused.items], ["task_anothers", ["ann"]]);
       assert.deepEqual(await asked(w, "ann"), [task]);
       await w.done("ann", determineAuthority, decide("City Clerk"));
       noTask(await asked(w, "ann"));
