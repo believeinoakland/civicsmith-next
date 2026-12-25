@@ -37,21 +37,25 @@ export function makeAgain(store: StoreState, physical: string): void {
   store.exec(`INSERT INTO ${physical} (${physical}) VALUES ('rebuild')`);
 }
 
-/** What tells whether a full-text table was written in since: the two records its index keeps of all it holds, its totals
- *  and its list of segments with a count of all ever written, which every write to it changes. The engine writes them
- *  as the innermost transaction open ends, so this is read after that one. */
+/** What tells whether an index over another table's rows was written in since: the two records it keeps of all it holds,
+ *  its totals and its list of segments with a count of all ever written. A change of what it holds of any word, or of
+ *  how many rows it is over, changes them; it keeps nothing else. The engine writes them as the innermost transaction
+ *  open ends, so this is read after that one. */
 export function markOf(store: StoreState, physical: string): string {
   const rows = store.exec(`SELECT hex(block) AS block FROM ${physical}_data WHERE id IN (1, 10) ORDER BY id`);
   return rows.map((row) => String(row.block)).join(" ");
 }
 
-// How many bytes of text cost as much to index as one more row does.
+// How many bytes cost as much to write or index as one more row does.
 const ROW_BYTES = 200;
+
+/** What a row of so many bytes weighs as work: one, and one more for every `ROW_BYTES`. */
+export const weightOf = (bytes: number): number => 1 + Math.floor(bytes / ROW_BYTES);
 
 /** Goes on making an index over another table's rows again, from the row after the one given, by its number, or from the
  *  start (`null`), where the index is emptied first; the end is what the engine's `rebuild` comes to. It takes rows
- *  until they come to the work given, a row counting once more for every `ROW_BYTES` of its text, and one row at the
- *  least. Returns the last row taken, the work done and whether the index is whole. */
+ *  until they come to the work given, by what each weighs (`weightOf`), and one row at the least. Returns the last row
+ *  taken, the work done and whether the index is whole. */
 export function makeOn(
   store: StoreState,
   physical: string,
@@ -79,7 +83,7 @@ export function makeOn(
       break;
     }
     last = String(row.number);
-    did += 1 + Math.floor(Number(row.bytes) / ROW_BYTES);
+    did += weightOf(Number(row.bytes));
   }
   if (last !== null && last !== after)
     store.exec(

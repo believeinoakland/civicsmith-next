@@ -19,6 +19,7 @@ import { onAnswer, targetOf } from "./holds.ts";
 import { accept, refuse } from "./outcome.ts";
 import { Handle, physicalName, prepare, purgesOf, SCOPES, StoreState, tableExists, withPermit } from "./state.ts";
 import { TableDecl } from "./tables.ts";
+import { noteWrite } from "./watch.ts";
 
 // Every declared table is reported, an exempt one and one with no bundle column as cleared of none; a table kept in
 // every scope is reported once, with the rows cleared in all of them. A package's full-text tables are made again where
@@ -70,6 +71,7 @@ function clear(state: StoreState, target: WholeStore | OneBundle): Accepted<Purg
             touched.add(scope);
             lost.set(scope, [...(lost.get(scope) ?? []), { owner: entry.name, table: table.name }]);
             withPermit(state, physical, "delete", () => state.exec(`DELETE FROM ${physical}${where}`, ...bindings));
+            noteWrite(state, physical);
           }
         }
         cleared.push({ owner: entry.name, table: table.name, cleared: count });

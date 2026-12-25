@@ -1152,8 +1152,10 @@ export type RestoredSoFar = {
 export const restoredSoFar: (restorer: Restorer) => RestoredSoFar | null = restoredSoFarImpl;
 
 /** Something else wrote in the copy meanwhile: in a table that travels or takes rows, a row was added, changed or
- *  removed, whether or not as many are held as were put back; or a scope's tombstones are not as many. The
- *  restoration stays open: the copy is to be discarded, and another made. */
+ *  removed, whether or not as many are held as were put back; or a scope's tombstones are not as many. Of a full-text
+ *  table that keeps its own text, whose rows the engine lets no trigger watch, this is told by the writes: a purge or a
+ *  package's statement that wrote and names the table, or a table with a trigger that names it, counts as one that did.
+ *  The restoration stays open: the copy is to be discarded, and another made. */
 export type CopyDisturbed = "copy_disturbed";
 
 /** Takes the restorer, and closes the restoration, as much as one call may; it is called until it answers that the
@@ -1162,17 +1164,18 @@ export type CopyDisturbed = "copy_disturbed";
  *  too. Then it runs each table's outstanding migrations over its rows, in the order the tables are declared, and once
  *  none is left, makes every full-text index of another table's rows again, so many rows at a time.
  *
- *  What a call did stays done, each step and each stretch of an index in a commit of its own, so a call broken off or a
- *  restart goes on after the last. Until it is closed the restoration is open, no further page is put back, one table's
+ *  What a call did stays done once it returned, and a restart goes on after it. The platform keeps what is written
+ *  without a pause together: a call broken off leaves nothing of what it did, and calls made without an `await` between
+ *  them are kept, or lost, as one. Until it is closed the restoration is open, no further page is put back, one table's
  *  rows may be in the shape of a later step than another's, and an index may give a part of its rows: nothing else is to
  *  run over the copy. A refusal undoes nothing of what was done before it. After `migration_failed` the tables brought
  *  forward stay so and the step that failed changed nothing; asked again, it tries that step again.
  *
- *  `work` is what one call does at most, in rows: those of the tables whose steps it runs and those it indexes, where a
- *  row's text counts for more rows the longer it is; left out, a figure well within one stretch of storage work. One
- *  step of one table is never divided, and has a call of its own where its table holds more rows than that. Only the
- *  migration's own statements bound it, as when an update runs them over the same rows in an installed team, where all
- *  the outstanding steps of a package run in one commit.
+ *  `work` is what one call does at most, in rows: those put back in the tables whose steps it runs, and those it
+ *  indexes, where a row counts for more rows the more bytes its text and blobs hold; left out, a figure well within one
+ *  stretch of storage work. One step of one table is never divided, and has a call of its own where its table holds more
+ *  than that. Only the migration's own statements bound it, as when an update runs them over the same rows in an
+ *  installed team, where all the outstanding steps of a package run in one commit.
  *
  *  Tables rebuilt from others, but for such indexes, are empty until their owners rebuild them (`OwnerRebuild`). */
 // canon:h6t7f0 — Every change to a package's tables ships with its migration

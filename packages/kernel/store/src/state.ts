@@ -234,7 +234,7 @@ export function prepare(store: StoreState): void {
       `CREATE TABLE IF NOT EXISTS ${purgesOf(scope)} (position INTEGER PRIMARY KEY AUTOINCREMENT, form TEXT NOT NULL, at TEXT NOT NULL, cleared TEXT NOT NULL)`,
     );
     store.exec(
-      `CREATE TABLE IF NOT EXISTS ${restoredOf(scope)} (owner TEXT NOT NULL, table_name TEXT NOT NULL, step INTEGER NOT NULL, pages INTEGER NOT NULL, held INTEGER NOT NULL, added INTEGER NOT NULL DEFAULT 0, mark TEXT, disturbed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (owner, table_name))`,
+      `CREATE TABLE IF NOT EXISTS ${restoredOf(scope)} (owner TEXT NOT NULL, table_name TEXT NOT NULL, step INTEGER NOT NULL, pages INTEGER NOT NULL, held INTEGER NOT NULL, weight INTEGER NOT NULL DEFAULT 0, added INTEGER NOT NULL DEFAULT 0, disturbed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (owner, table_name))`,
     );
     store.exec(
       `CREATE TABLE IF NOT EXISTS ${commitsOf(scope)} (position INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT, owner TEXT NOT NULL, component TEXT NOT NULL, version TEXT NOT NULL, actor TEXT NOT NULL, at TEXT NOT NULL)`,

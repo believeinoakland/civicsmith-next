@@ -29,30 +29,43 @@ import type {
   TableUnknown,
 } from "../contract.ts";
 import { MigrationRefused, migrateTable, stepsRun } from "./bind.ts";
-import { engineValue, isSqlValue, withinValueLimit } from "./engine.ts";
+import { bytesOfAll, engineValue, isSqlValue, VALUE_LIMIT } from "./engine.ts";
 import { tablesIn } from "./export.ts";
 import { writeTombstone } from "./expunge.ts";
-import { canBeMadeAgain, holdsOwnRows, isVirtual, makeOn, markOf } from "./fulltext.ts";
+import { canBeMadeAgain, holdsOwnRows, isVirtual, makeOn, markOf, weightOf } from "./fulltext.ts";
 import { countFrom, recordCarried } from "./ids.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   CLOSING,
   IDS,
   MIGRATIONS,
-  type PackageEntry,
   physicalName,
   prepare,
   purgesOf,
   restoredOf,
   SCOPES,
   StoreState,
-  tableExists,
   tombstonesOf,
   withPermit,
 } from "./state.ts";
 import { dropExposureViews } from "./statements.ts";
-import { TableDecl } from "./tables.ts";
 import { mustAttribute, recordCommit } from "./transactions.ts";
+import {
+  holdsRow,
+  isDisturbed,
+  isHeld,
+  isOpen,
+  type Kept,
+  keptTables,
+  notePut,
+  rewatch,
+  sameTable,
+  type Taking,
+  TOMBSTONES,
+  unwatch,
+  unwatchAll,
+  watchAll,
+} from "./watch.ts";
 
 class RestorerState {
   readonly #brand = true;
@@ -83,31 +96,7 @@ export function nameRestorer(
   return accept(new RestorerState(state, consumer) as unknown as Restorer);
 }
 
-// ---- which tables ----
-
-type Kept = {
-  readonly entry: PackageEntry;
-  readonly scope: Scope;
-  readonly table: TableDecl;
-  readonly physical: string;
-};
-
-/** Every table every scope keeps, in the order declared. */
-const keptTables = (state: StoreState): readonly Kept[] =>
-  state.bound.flatMap((entry) =>
-    (entry.scope === "every" ? SCOPES : [entry.scope]).flatMap((scope) =>
-      entry.tables.map((declared) => {
-        const table = TableDecl.of(declared);
-        return { entry, scope, table, physical: physicalName(scope, entry.name, table.name) };
-      }),
-    ),
-  );
-
-const sameTable = (kept: Kept, at: Omit<RestoredTable, "step">): boolean =>
-  kept.scope === at.scope && kept.entry.name === at.owner && kept.table.name === at.table;
-
-const holdsRow = (state: StoreState, physical: string): boolean =>
-  tableExists(state, physical) && state.exec(`SELECT 1 AS held FROM ${physical} LIMIT 1`).length > 0;
+// ---- how far it has come ----
 
 /** Whether a table is a full-text index of another table's rows, which the store makes again. */
 const isIndex = (state: StoreState, physical: string): boolean =>
@@ -124,16 +113,8 @@ export function restorableTables(restorer: Restorer): readonly RestorableTable[]
   );
 }
 
-// ---- how far it has come ----
-
-// A scope's tombstones are kept beside its tables under no owner and no name, which no declared table has; their row
-// stands in every scope for as long as the restoration is open.
-const TOMBSTONES = { owner: "", table: "" } as const;
-
 const progressIn = (state: StoreState, scope: Scope): readonly Record<string, unknown>[] =>
-  state.exec(`SELECT owner, table_name, pages, held FROM ${restoredOf(scope)} ORDER BY rowid`);
-
-const isOpen = (state: StoreState): boolean => progressIn(state, "head").length > 0;
+  state.exec(`SELECT owner, table_name, pages, held, weight FROM ${restoredOf(scope)} ORDER BY rowid`);
 
 export function restoredSoFar(restorer: Restorer): RestoredSoFar | null {
   const { store: state } = RestorerState.of(restorer);
@@ -157,14 +138,8 @@ export function restoredSoFar(restorer: Restorer): RestoredSoFar | null {
 
 // ---- opening ----
 
-/** Whether a table's rows are held to what is put back: every table that travels, and one that takes rows. The rows
- *  of one that leaves locked come later, by its owner, beside what is there. */
-const isHeld = (kept: Kept, tables: readonly Omit<RestoredTable, "step">[]): boolean =>
-  (kept.table.exportClass !== "never" && kept.table.exportClass !== "leaves_locked") ||
-  tables.some((one) => sameTable(kept, one));
-
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
-export function isNewCopy(restorer: Restorer, tables: readonly Omit<RestoredTable, "step">[]): boolean {
+export function isNewCopy(restorer: Restorer, tables: Taking): boolean {
   const { store: state } = RestorerState.of(restorer);
   return (
     !isOpen(state) &&
@@ -187,110 +162,6 @@ function makeAt(state: StoreState, { entry, scope, table, physical }: Kept, step
     table.name,
   );
   migrateTable(state, entry, scope, table, step);
-}
-
-// ---- what else writes ----
-
-// Nothing is counted at the end: the engine keeps, beside how many rows were put back, how many were added by any hand,
-// and notes in the row of the scope's tombstones a change or a removal, or a row added where none is put back. So what
-// anybody wrote is found at once, at any time and whatever the size of the copy. The engine watches no virtual table: a
-// full-text one that takes rows is told by its index's own mark, and one that takes none by holding none.
-
-const EVENTS = ["insert", "update", "delete"] as const;
-const WATCHER = "__restoring_";
-
-// What the scope's tables and the watchers on them are, read at once, since the schema's rows have no index.
-type Standing = {
-  readonly tables: ReadonlySet<string>;
-  readonly virtual: ReadonlySet<string>;
-  readonly watchers: ReadonlySet<string>;
-};
-function standingIn(state: StoreState): Standing {
-  const rows = state.exec(
-    "SELECT type, name, sql LIKE 'CREATE VIRTUAL TABLE%' AS virtual FROM sqlite_master WHERE type = 'table' OR (type = 'trigger' AND instr(name, ?) > 0)",
-    WATCHER,
-  );
-  const named = (is: (row: Record<string, unknown>) => boolean) =>
-    new Set(rows.filter(is).map((row) => String(row.name)));
-  return {
-    tables: named((row) => row.type === "table"),
-    virtual: named((row) => row.type === "table" && Number(row.virtual) === 1),
-    watchers: named((row) => row.type === "trigger"),
-  };
-}
-
-const countAdded = (scope: Scope, { owner, table }: { readonly owner: string; readonly table: string }): string =>
-  `UPDATE ${restoredOf(scope)} SET added = added + 1 WHERE owner = '${owner}' AND table_name = '${table}'`;
-
-const noteDisturbed = (scope: Scope): string =>
-  `UPDATE ${restoredOf(scope)} SET disturbed = 1 WHERE owner = '${TOMBSTONES.owner}'`;
-
-// Has the engine watch a table that is held to what is put back.
-function watch(state: StoreState, { entry, scope, table, physical }: Kept, takesRows: boolean): void {
-  for (const event of EVENTS) {
-    const told =
-      event === "insert" && takesRows
-        ? countAdded(scope, { owner: entry.name, table: table.name })
-        : noteDisturbed(scope);
-    state.exec(
-      `CREATE TRIGGER IF NOT EXISTS ${physical}${WATCHER}${event} AFTER ${event} ON ${physical} BEGIN ${told}; END`,
-    );
-  }
-}
-
-function watchTombstones(state: StoreState): void {
-  for (const scope of SCOPES)
-    state.exec(
-      `CREATE TRIGGER IF NOT EXISTS ${tombstonesOf(scope)}${WATCHER}insert AFTER INSERT ON ${tombstonesOf(scope)} BEGIN ${countAdded(scope, TOMBSTONES)}; END`,
-    );
-}
-
-function unwatch(state: StoreState, physical: string): void {
-  for (const event of EVENTS) state.exec(`DROP TRIGGER IF EXISTS ${physical}${WATCHER}${event}`);
-}
-
-const markKept = (state: StoreState, { entry, scope, table }: Kept): unknown =>
-  state.exec(`SELECT mark FROM ${restoredOf(scope)} WHERE owner = ? AND table_name = ?`, entry.name, table.name)[0]
-    ?.mark;
-
-function keepMark(state: StoreState, { entry, scope, table, physical }: Kept): void {
-  state.exec(
-    `UPDATE ${restoredOf(scope)} SET mark = ? WHERE owner = ? AND table_name = ?`,
-    markOf(state, physical),
-    entry.name,
-    table.name,
-  );
-}
-
-type Taking = readonly Omit<RestoredTable, "step">[];
-const takes = (tables: Taking, kept: Kept): boolean => tables.some((one) => sameTable(kept, one));
-
-// Whether another hand than the restorer's wrote in a table held to what is put back, or among a scope's tombstones. A
-// table that came to be since the restoration opened, or was made again, as by a release put in its place meanwhile, has
-// no watcher: it must hold no row, and is watched from now on.
-function isDisturbed(state: StoreState, tables: Taking): boolean {
-  if (
-    SCOPES.some(
-      (scope) =>
-        state.exec(`SELECT 1 FROM ${restoredOf(scope)} WHERE disturbed = 1 OR added <> held LIMIT 1`).length > 0,
-    )
-  )
-    return true;
-  const standing = standingIn(state);
-  for (const kept of keptTables(state)) {
-    const { physical } = kept;
-    if (!isHeld(kept, tables) || !standing.tables.has(physical)) continue;
-    if (standing.virtual.has(physical)) {
-      // An index over another table's rows gives those as its own.
-      if (isIndex(state, physical)) continue;
-      if (takes(tables, kept) ? markOf(state, physical) !== markKept(state, kept) : holdsRow(state, physical))
-        return true;
-    } else if (!EVENTS.every((event) => standing.watchers.has(`${physical}${WATCHER}${event}`))) {
-      if (holdsRow(state, physical)) return true;
-      watch(state, kept, takes(tables, kept));
-    }
-  }
-  return false;
 }
 
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
@@ -330,13 +201,7 @@ export function openRestoration(
         TOMBSTONES.owner,
         TOMBSTONES.table,
       );
-    watchTombstones(state);
-    const { tables: standing, virtual } = standingIn(state);
-    for (const one of kept) {
-      if (!isHeld(one, tables) || !standing.has(one.physical)) continue;
-      if (!virtual.has(one.physical)) watch(state, one, takes(tables, one));
-      else if (takes(tables, one)) keepMark(state, one);
-    }
+    watchAll(state, tables);
     for (const { prefix, year, from } of floors) countFrom(state, prefix, year, from);
   });
   return accept(true);
@@ -358,7 +223,8 @@ function putPage(
   part: { readonly owner: string; readonly table: string },
   page: number,
   held: number,
-  work: () => void,
+  // Writes the page, and returns what its rows weigh.
+  work: () => number,
 ): Outcome<Appended | AlreadyHeld, RestorationClosed | TableUnknown | PageOutOfOrder> {
   const state = restorer.store;
   mustAttribute(attribution);
@@ -370,10 +236,11 @@ function putPage(
   if (page < Number(at.pages)) return accept("already_held");
   if (isClosing(state)) return refuse("restoration_closed");
   state.engine.transactionSync(() => {
-    work();
+    const weight = work();
     state.exec(
-      `UPDATE ${restoredOf(scope)} SET pages = pages + 1, held = held + ? WHERE owner = ? AND table_name = ?`,
+      `UPDATE ${restoredOf(scope)} SET pages = pages + 1, held = held + ?, weight = weight + ? WHERE owner = ? AND table_name = ?`,
       held,
+      weight,
       part.owner,
       part.table,
     );
@@ -415,11 +282,14 @@ function columnsFor(state: StoreState, { table, physical }: Kept): Columns {
 const isWritable = (value: unknown): value is SqlValue =>
   isSqlValue(value) && !Number.isNaN(value) && (typeof value !== "bigint" || Number.isSafeInteger(Number(value)));
 
-function insertRow(state: StoreState, physical: string, { own, made }: Columns, row: Row): void {
+// Puts one row in its table, and returns what it weighs.
+function insertRow(state: StoreState, physical: string, { own, made }: Columns, row: Row): number {
   const given = Object.keys(row).filter((column) => !made.has(column));
   const values = own.map((column) => row[column]);
   const fits = given.length === own.length && own.every((column) => Object.hasOwn(row, column));
-  if (!fits || !values.every(isWritable) || !withinValueLimit(values)) throw new RowRefused();
+  if (!fits || !values.every(isWritable)) throw new RowRefused();
+  const bytes = bytesOfAll(values);
+  if (bytes > VALUE_LIMIT) throw new RowRefused();
   try {
     state.exec(
       `INSERT INTO ${physical} (${own.map((column) => `"${column.replaceAll('"', '""')}"`).join(", ")}) VALUES (${own.map(() => "?").join(", ")})`,
@@ -428,20 +298,7 @@ function insertRow(state: StoreState, physical: string, { own, made }: Columns, 
   } catch {
     throw new RowRefused();
   }
-}
-
-// Puts rows in a full-text table, which has no watcher: whether it is as the last page left it is judged first, before
-// its mark is taken again.
-function putInFullText(state: StoreState, kept: Kept, count: number, insert: () => void): void {
-  if (markOf(state, kept.physical) !== markKept(state, kept)) state.exec(noteDisturbed(kept.scope));
-  state.engine.transactionSync(insert);
-  keepMark(state, kept);
-  state.exec(
-    `UPDATE ${restoredOf(kept.scope)} SET added = added + ? WHERE owner = ? AND table_name = ?`,
-    count,
-    kept.entry.name,
-    kept.table.name,
-  );
+  return weightOf(bytes);
 }
 
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
@@ -459,19 +316,19 @@ export function restoreRows(
   if (kept === undefined) return refuse(isOpen(state) ? "table_unknown" : "restoration_closed");
   try {
     return putPage(restorer, attribution, at.scope, at, page, rows.length, () => {
-      if (rows.length === 0) return;
+      if (rows.length === 0) return 0;
       const columns = columnsFor(state, kept);
-      const insert = (): void =>
-        withPermit(state, kept.physical, "insert", () => {
-          for (const row of rows) insertRow(state, kept.physical, columns, row);
-        });
-      if (isVirtual(state, kept.physical)) putInFullText(state, kept, rows.length, insert);
-      else insert();
+      let weight = 0;
+      withPermit(state, kept.physical, "insert", () => {
+        for (const row of rows) weight += insertRow(state, kept.physical, columns, row);
+      });
+      notePut(state, kept, rows.length);
       for (const row of rows)
         recordIds(
           state,
           columns.ids.map((column) => row[column]),
         );
+      return weight;
     });
   } catch (error) {
     if (error instanceof RowRefused) return refuse("row_malformed");
@@ -494,6 +351,7 @@ export function restoreTombstones(
       writeTombstone(state, scope, project, { ...tombstone, hold: { over: { form: "whole" }, stands: null } });
       recordIds(state, Object.values(tombstone.key));
     }
+    return tombstones.length;
   });
   if (put.ok || put.code !== "table_unknown") return put as Outcome<Appended, RestorationClosed | PageOutOfOrder>;
   throw new Error("an open restoration keeps no place for a scope's tombstones");
@@ -501,22 +359,25 @@ export function restoreTombstones(
 
 // ---- closing ----
 //
-// The states a restoration goes through as it is closed. Each line is its own commits, so a call broken off, or a
-// restart, begins again at the state the last one left.
+// The states a restoration goes through as it is closed. Each line is its own transactions, so what fails undoes itself
+// alone; the platform keeps all of one call together, so a call broken off is lost whole, and a restart begins again at
+// the state the last call that returned left.
 //
 // | State            | How it is told                                    | What moves it on                              |
 // | ---------------- | ------------------------------------------------- | --------------------------------------------- |
-// | open             | a scope's tables have their rows, `CLOSING` none  | a call that finds nothing else wrote          |
-// | brought forward  | a table's steps run are fewer than its migrations | each step, run and recorded                   |
-// | indexed          | an index has no row in `CLOSING` that says whole  | a stretch of its rows; an index another hand  |
-// |                  | and bears its mark                                | wrote in, or a step run since, begins it anew |
+// | open             | tables have a row of how far they came, `CLOSING` | a call that finds nothing else wrote          |
+// |                  | has none                                          |                                               |
+// | brought forward, | `CLOSING` has its row of no table, and a table    | each step, run and recorded, until none is    |
+// | in part          | has a step left to run                            | left                                          |
+// | indexed, in part | every step is run, and an index has no row in     | a stretch of its rows; an index another hand  |
+// |                  | `CLOSING` that says whole and bears its mark      | wrote in, or a step run since, begins it anew |
 // | closed           | no table has a row of how far it came             | nothing                                       |
 //
-// Through all of them but the last every call first finds whether anything else wrote, and refuses for good if so; a
-// step that fails leaves the state as it was before that step, and is what the next call tries.
+// Through all of them but the last every call first finds whether anything else wrote, and what it finds is noted, so
+// every later call refuses too. A step that fails leaves the state as it was before it, and is what the next call tries.
 
-// As much as one call does, in rows: the steps of so many rows, or an index of them, or 4 MB of its text. One stretch
-// of storage work holds every other request, and may take some 30 seconds.
+// As much as one call does, in rows' weight: at most so many rows, and 4 MB of what they hold. One stretch of storage
+// work holds every other request, and may take some 30 seconds.
 // canon:9pdsr5 — A storage object lands about 1 MB of rows in tens of milliseconds, and every write holds its other requests until it ends
 const CLOSING_WORK = 20_000;
 
@@ -545,18 +406,19 @@ class Stretch {
 }
 
 // Runs the outstanding steps of every table, in the order declared, as binding would: each step over rows put back in a
-// commit of its own, and those of a table that took none in one. Returns whether none is left.
+// transaction of its own, and those of a table that took none in one. Returns whether none is left.
 // canon:h6t7f0 — Every change to a package's tables ships with its migration
-function bringForward(state: StoreState, so: RestoredSoFar, stretch: Stretch): boolean {
+function bringForward(state: StoreState, tables: Taking, stretch: Stretch): boolean {
   for (const kept of keptTables(state)) {
     const { entry, scope, table } = kept;
     const last = table.migrations.length;
-    const rows = so.tables.find((one) => sameTable(kept, one))?.rows ?? 0;
+    const put = progressIn(state, scope).find((row) => row.owner === entry.name && row.table_name === table.name);
+    const weight = Number(put?.weight ?? 0);
     for (let done = stepsRun(state, entry, scope, table.name); done !== last; ) {
-      const work = Math.max(rows, 1);
+      const work = Math.max(weight, 1);
       if (!stretch.fits(work)) return false;
-      const to = rows === 0 ? last : done + 1;
-      state.engine.transactionSync(() => runSteps(state, kept, to, so.tables));
+      const to = weight === 0 ? last : done + 1;
+      state.engine.transactionSync(() => runSteps(state, kept, to, tables));
       stretch.spend(work);
       done = to;
     }
@@ -568,20 +430,14 @@ function runSteps(state: StoreState, kept: Kept, to: number, tables: Taking): vo
   const { entry, scope, table, physical } = kept;
   unwatch(state, physical);
   state.engine.transactionSync(() => migrateTable(state, entry, scope, table, to));
-  const { virtual } = standingIn(state);
-  if (isHeld(kept, tables) && !virtual.has(physical)) watch(state, kept, takes(tables, kept));
-  // What the steps wrote themselves, by a trigger of the table's too, is no other hand's.
-  state.exec(`UPDATE ${restoredOf(scope)} SET disturbed = 0, added = held`);
-  for (const one of keptTables(state))
-    if (one.scope === scope && virtual.has(one.physical) && takes(tables, one)) keepMark(state, one);
+  rewatch(state, kept, tables);
   state.exec(`DELETE FROM ${CLOSING} WHERE physical <> ''`);
 }
 
-// Makes every full-text index of another table's rows again, so many rows in a commit; one that holds its own text was
-// indexed as its rows were put back. Returns whether all are whole.
+// Makes every full-text index of another table's rows again, so many rows in a transaction; one that holds its own text
+// was indexed as its rows were put back. Returns whether all are whole.
 function makeIndexes(state: StoreState, stretch: Stretch): boolean {
-  const { virtual } = standingIn(state);
-  const indexes = keptTables(state).filter((kept) => virtual.has(kept.physical));
+  const indexes = keptTables(state).filter(({ physical }) => isVirtual(state, physical));
   for (const { entry, scope, table } of indexes)
     if (!canBeMadeAgain(state, entry, scope, table)) throw new MigrationRefused();
   for (const { physical } of indexes) {
@@ -621,13 +477,13 @@ export function closeRestoration(
   state.exec(`INSERT OR IGNORE INTO ${CLOSING} (physical, whole) VALUES ('', 0)`);
   const stretch = new Stretch(work);
   try {
-    if (!bringForward(state, so, stretch) || !makeIndexes(state, stretch)) return accept(false);
+    if (!bringForward(state, so.tables, stretch) || !makeIndexes(state, stretch)) return accept(false);
   } catch (error) {
     if (error instanceof MigrationRefused) return refuse("migration_failed");
     throw error;
   }
   state.engine.transactionSync(() => {
-    for (const watcher of standingIn(state).watchers) state.exec(`DROP TRIGGER ${watcher}`);
+    unwatchAll(state);
     for (const scope of SCOPES) state.exec(`DELETE FROM ${restoredOf(scope)}`);
     state.exec(`DELETE FROM ${CLOSING}`);
   });

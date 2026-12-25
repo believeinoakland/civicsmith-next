@@ -187,8 +187,10 @@ const plain = (name: string, statement: Migration["statements"], more: object = 
 const NOTE = { scope: "corpus" as const, owner: APP, table: "notes" };
 
 const CLOSING_NOTES = notesTable();
+const CLOSING_WORDS = plain("words", (t) => [sql`CREATE VIRTUAL TABLE ${t} USING fts5(body, doc UNINDEXED)`]);
 /** Tables whose restoration has each kind of work to do as it is closed: rows of an earlier step and an index over
- *  another table's rows; with a full-text table of its own text, and one whose rows never leave. */
+ *  another table's rows; with a full-text table of its own text, and one whose rows never leave and whose trigger
+ *  writes in that one. */
 const CLOSING_TABLES = {
   log: steps(
     "log",
@@ -202,8 +204,15 @@ const CLOSING_TABLES = {
     (t) => [sql`CREATE VIRTUAL TABLE ${t} USING fts5(body, content='${CLOSING_NOTES}', content_rowid='rowid')`],
     { derivedFrom: ["notes"] },
   ),
-  words: plain("words", (t) => [sql`CREATE VIRTUAL TABLE ${t} USING fts5(body)`]),
-  never: value(declareTable({ ...notesTable("never"), exportClass: "never" })),
+  words: CLOSING_WORDS,
+  never: plain(
+    "never",
+    (t) => [
+      sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, body TEXT)`,
+      sql`CREATE TRIGGER ${t}_words AFTER UPDATE ON ${t} BEGIN INSERT INTO ${CLOSING_WORDS} (body) VALUES (NEW.body); END`,
+    ],
+    { key: ["id"], exportClass: "never" },
+  ),
 };
 
 /** Puts back three rows of `log` in the shape of its first step, five of `notes` and one of `words`. */
@@ -211,7 +220,7 @@ function putClosing(restorer: Restorer): void {
   const rows: Record<string, readonly Row[]> = {
     log: ["a", "b", "c"].map((id, i) => ({ id, words: null, write_order: i + 1 })),
     notes: [1, 2, 3, 4, 5].map((n) => ({ id: `n${n}`, body: `the harbor lease ${n}`, bundle: null })),
-    words: [{ body: "the quay" }],
+    words: [{ body: "the quay", doc: "d1" }],
   };
   const tables = Object.keys(rows).map((table) => ({ ...NOTE, table, step: 1 }));
   value(openRestoration(restorer, tables, []));
@@ -616,6 +625,10 @@ export const Cases = casesObject({
       "a row appended to a table brought forward": (handle) => add(handle, log, { id: "z", words: null }),
       "a row of a table changed": (handle) => write(handle, sql`UPDATE ${notes} SET body = 'forged' WHERE id = 'n1'`),
       "a row of a full-text table changed": (handle) => write(handle, sql`UPDATE ${words} SET body = 'forged'`),
+      "a column of a full-text table that is not indexed changed": (handle) =>
+        write(handle, sql`UPDATE ${words} SET doc = 'forged'`),
+      "a row of a full-text table added by another table's trigger": (handle) =>
+        write(handle, sql`UPDATE ${never} SET body = 'the quay'`),
       "a tombstone of a row that never travels": (handle) => expunged(handle, never, { id: "its own" }),
     };
     // One call has brought a table a step forward; four have begun an index.
@@ -633,6 +646,85 @@ export const Cases = casesObject({
           refusedWith(closeRestoration(restorer, 2), "copy_disturbed", `${label}, after ${calls}: ${asked}`);
         assert.notEqual(restoredSoFar(restorer), null);
       }
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "a step may drop its table, set off its trigger or lack a column of its key, and the copy closes": async (state) => {
+    const made: Migration["statements"] = (t) => [sql`CREATE TABLE ${t} (id TEXT NOT NULL)`];
+    const dropped: Migration["statements"] = (t) => [sql`DROP TABLE ${t}`];
+    const many = (name: string, ...each: readonly Migration["statements"][]) =>
+      plain(name, made, { migrations: each.map((statements, at) => ({ step: at + 1, statements })) });
+    const words = plain("words", (t) => [sql`CREATE VIRTUAL TABLE ${t} USING fts5(id)`], { derivedFrom: ["old"] });
+    const ways: Record<string, readonly TableDeclaration[]> = {
+      "dropped for good": [many("old", made, dropped)],
+      "dropped and made again": [many("old", made, dropped, made)],
+      "a trigger of its own set off, into a full-text table": [
+        words,
+        many(
+          "old",
+          (t) => [
+            ...made(t),
+            sql`CREATE TRIGGER ${t}_words AFTER UPDATE ON ${t} BEGIN INSERT INTO ${words} (id) VALUES (NEW.id); END`,
+          ],
+          (t) => [sql`UPDATE ${t} SET id = id || 'x'`],
+          (t) => [sql`ALTER TABLE ${t} ADD COLUMN more TEXT`],
+        ),
+      ],
+    };
+    for (const [label, tables] of Object.entries(ways)) {
+      await emptied(state);
+      const restorer = value(nameRestorer(bound(state, tables).store, RESTORE));
+      const old = { ...NOTE, table: "old", step: 1 };
+      value(openRestoration(restorer, [old], []));
+      value(restoreRows(restorer, BY, old, 0, [{ id: "a" }]));
+      let calls = 1;
+      for (; !value(closeRestoration(restorer, 1)); calls += 1) assert.ok(calls < 9, label);
+    }
+    // A column of the key may be of a later step than the rows put back.
+    await emptied(state);
+    const log = value(
+      declareTable({
+        ...steps("log", made, (t) => [sql`ALTER TABLE ${t} ADD COLUMN part TEXT NOT NULL DEFAULT 'one'`]),
+        key: ["id", "part"],
+      }),
+    );
+    const { store, handle } = bound(state, [log]);
+    const restorer = value(nameRestorer(store, RESTORE));
+    const at = { ...NOTE, table: "log", step: 1 };
+    value(openRestoration(restorer, [at], []));
+    value(restoreRows(restorer, BY, at, 0, [{ id: "a", write_order: 1 }]));
+    close(restorer);
+    assert.deepEqual(rowsIn(handle, log), [{ id: "a", part: "one", write_order: 1 }]);
+  },
+
+  "a call takes fewer rows the more their text holds": (state) => {
+    const made: Migration["statements"] = (t) => [sql`CREATE TABLE ${t} (id TEXT NOT NULL)`];
+    const wider: Migration["statements"] = (t) => [sql`ALTER TABLE ${t} ADD COLUMN size INTEGER`];
+    const restorer = value(
+      nameRestorer(bound(state, [steps("first", made, wider), steps("log", made, wider)]).store, RESTORE),
+    );
+    const tables = ["first", "log"].map((table) => ({ ...NOTE, table, step: 1 }));
+    value(openRestoration(restorer, tables, []));
+    for (const table of tables)
+      value(restoreRows(restorer, BY, table, 0, [{ id: "long ".repeat(1000), write_order: 1 }]));
+    // Two short rows would be one call's work.
+    assert.equal(value(closeRestoration(restorer, 2)), false);
+    assert.equal(value(closeRestoration(restorer, 2)), true);
+  },
+
+  // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+  "a table named as the store's own watchers are keeps its guards once the restoration is closed": (state) => {
+    const log = steps("restoring_log", (t) => [sql`CREATE TABLE ${t} (id TEXT NOT NULL)`]);
+    const { store, handle } = bound(state, [log]);
+    const at = { ...NOTE, table: "restoring_log", step: 1 };
+    const restorer = value(nameRestorer(store, RESTORE));
+    value(openRestoration(restorer, [at], []));
+    value(restoreRows(restorer, BY, at, 0, [{ id: "a", write_order: 1 }]));
+    close(restorer);
+    refusedWith(
+      transact(handle, attribution(), (tx) => run(tx, sql`DELETE FROM ${log}`)),
+      "table_append_only",
+    );
   },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
