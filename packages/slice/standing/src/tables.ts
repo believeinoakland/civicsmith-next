@@ -63,7 +63,7 @@ export const GOING = table("going", ["question", "n"], null, (t) => [
 ]);
 
 /** Everything a question's looks found: the key; which look found it, and in what order; and the id of the thing, or of
- *  the document it is a passage of. Of what a piece of news names also where it was found, `lane:` or `kind:` and its
+ *  the document it is a passage of, or the observation it is a piece of. Of what a piece of news names also where it was found, `lane:` or `kind:` and its
  *  name; the place of a passage; and whether something asked was undetermined of it. */
 // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
 export const KNOWN = table("known", ["question", "match"], "thing", (t) => [

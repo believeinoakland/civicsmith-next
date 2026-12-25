@@ -95,6 +95,7 @@ import {
 } from "@civicsmith/slice-publication";
 import { QUESTION_READING_PACKAGE, QUESTION_READING_READINGS } from "@civicsmith/slice-question-reading";
 import { REGISTERS_PACKAGE, REGISTERS_READINGS, type Registers, registersRebuild } from "@civicsmith/slice-registers";
+import { RENDITIONS_PACKAGE, RENDITIONS_READINGS } from "@civicsmith/slice-renditions";
 import { RESTORE_PACKAGE, RESTORE_READINGS } from "@civicsmith/slice-restore";
 import {
   REVIEW_COPIES_PACKAGE,
@@ -162,6 +163,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   INTERPRETATION_PACKAGE,
   ACQUISITION_PACKAGE,
   CONTENT_PACKAGE,
+  RENDITIONS_PACKAGE,
   INBOX_PACKAGE,
   SOURCES_PACKAGE,
   SOURCE_PARTS_PACKAGE,
@@ -238,6 +240,7 @@ export const READINGS: readonly OwnerReadings[] = [
   INTERPRETATION_READINGS,
   ACQUISITION_READINGS,
   CONTENT_READINGS,
+  RENDITIONS_READINGS,
   INBOX_READINGS,
   SOURCES_READINGS,
   SOURCE_PARTS_READINGS,

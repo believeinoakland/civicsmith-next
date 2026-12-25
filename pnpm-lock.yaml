@@ -7426,6 +7426,9 @@ importers:
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../bias
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../content
       '@civicsmith/slice-find':
         specifier: workspace:*
         version: link:../find
@@ -7484,9 +7487,6 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
-      '@civicsmith/slice-content':
-        specifier: workspace:*
-        version: link:../content
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks

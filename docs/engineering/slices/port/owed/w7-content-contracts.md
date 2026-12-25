@@ -1,6 +1,6 @@
 # `w7-content-contracts`: the contracts of `slice/content` and `slice/renditions`, on paper
 
-The papers are [`slice-content.ts`](../../splits/contracts/slice-content.ts) and [`slice-renditions.ts`](../../splits/contracts/slice-renditions.ts), made by script from the contract of `slice/content` on `main` (005108284). No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The two papers, made by script from the contract of `slice/content` on `main` (005108284), are the contracts of [`slice/content`](../../../../../packages/slice/content/contract.ts) and [`slice/renditions`](../../../../../packages/slice/renditions/contract.ts) now: see [`w7-content.md`](w7-content.md). Sizes in bytes as they stood on paper, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound | Checkers |
 |---|---|---|---|
