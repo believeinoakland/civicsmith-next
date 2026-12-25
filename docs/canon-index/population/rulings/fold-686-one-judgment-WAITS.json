@@ -1,0 +1,24 @@
+{
+ "reason": "WAITS for Bob's answer to q4s27xpmw, on jd70fs. To be applied only where he agrees as recommended (option 1); otherwise it is written anew or dropped. Harvest map §6 item 686 (a session, under Bob's delegation), by the contract of slice/escalation on paper (pull request #659).",
+ "source": "docs/engineering/slices/port/owed/six-escalation-contracts.md",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "jd70fs",
+   "body": "At stage 4 a member evaluates each response, with a reason: complied, partial, denied, or none (nothing came back by the clock). One evaluation may judge several responses, which it names; a response waits until an evaluation judges it. Evaluations are never edited; the latest is the one in force, until stage 4 is entered again on a new reply. \"Complied\" proposes no next stage and points to ending.",
+   "note": "Item 686, with Bob's answer to q4s27xpmw (give its item here when it is applied): one judgment may settle several answers, and none is passed over."
+  },
+  {
+   "op": "source",
+   "key": "jd70fs",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 686"
+  },
+  {
+   "op": "source",
+   "key": "jd70fs",
+   "document": "docs/engineering/slices/port/owed/six-escalation-contracts.md",
+   "locator": "For the canon"
+  }
+ ]
+}

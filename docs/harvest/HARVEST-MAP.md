@@ -1549,6 +1549,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **683** [`slice/determinations` is cut in two, with `slice/success-records` above it, and what fell and was put back waits for a look](rulings/683.md). 25 December, a session, under Bob's delegation
 - **684** [The ties of a step's product stand in its row, and each is taken back by whoever made it](rulings/684.md). 25 December, a session, under Bob's delegation
 - **685** [`slice/contradiction-acts` is started before its code moves, and tests start contradiction's family by one starter](rulings/685.md). 25 December, a session, under Bob's delegation
+- **686** [In `slice/escalation` a reply waits until a judgment names it, and an escalation has two endings](rulings/686.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
