@@ -168,6 +168,12 @@ export const voteAdministratorRemoval: typeof C.voteAdministratorRemoval = autho
   parse: args.removalArgs,
 });
 
+export const administratorBallots: typeof C.administratorBallots = lookOp({
+  name: "administrator_ballots",
+  classes: SESSION,
+  parse: args.noArgs,
+});
+
 export const stepDown: typeof C.stepDown = authoredOp({
   name: "step_down",
   classes: SESSION,
