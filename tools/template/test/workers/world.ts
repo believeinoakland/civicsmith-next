@@ -1,11 +1,10 @@
 // The world of this package's tests: what it rests on, started by the shared starters, and itself over it. A slice's own
 // is as short as this one.
 import { registerRestingReader } from "@civicsmith/intake-withholding";
-import { bindQuestionOpener } from "@civicsmith/slice-citing";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value } from "@civicsmith/world";
 import { withholdingOf } from "@civicsmith/world/intake-capture";
-import { inquiriesOf } from "@civicsmith/world/slice-inquiry";
+import { openerOf } from "@civicsmith/world/slice-inquiry";
 import { NOTES_ITEMS, NOTES_PACKAGE, restingReader, startNotes } from "../../contract.ts";
 
 export const notesOf = starter("template", (w) => {
@@ -18,7 +17,7 @@ export const notesOf = starter("template", (w) => {
       scheduler: own.scheduler,
       items: own.items(NOTES_ITEMS),
       withholding: withholdingOf(w),
-      opener: value(bindQuestionOpener(inquiriesOf(w), NOTES_PACKAGE.name)),
+      opener: openerOf(w, NOTES_PACKAGE.name),
       contribute: w.authority.contribute,
       position: w.authority.position,
       clock: w.clock,
