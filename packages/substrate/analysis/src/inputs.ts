@@ -15,6 +15,7 @@ import {
   drawWhole,
   type SetKey,
   setWhole,
+  type Table,
   type TableKey,
   type TableWhole,
   tableWhole,
@@ -35,7 +36,7 @@ import type {
   Threshold,
 } from "../contract.ts";
 import { chosenHeld, saidOfFigure, termsHeld } from "./chosen.ts";
-import { type GivenAs, standingIn, standingOver } from "./figures.ts";
+import { type GivenAs, periodSaid, standingIn, standingOver } from "./figures.ts";
 import { heldAs, heldOf, heldOrNone } from "./held.ts";
 import type { EvaluationRead } from "./settings.ts";
 import { idText, isObject, json, keysAre, passage, shaKey, text } from "./shapes.ts";
@@ -112,8 +113,9 @@ export type Bound = {
   readonly parties: Grade | null;
   /** For money facts, the accounting period of each that counts in row order, `null` where it is undetermined. */
   readonly periods?: readonly (AsJson<DateTime> | null)[];
-  /** Whether its rows may read otherwise later under the same reference: money facts, corrected or withdrawn, and a
-   *  draw with its visits. Every other input is named by its own bytes, or never changes once held. */
+  /** Whether its rows may read otherwise later under the same reference: money facts, corrected or withdrawn, a draw
+   *  with its visits, and a table where a member said of what periods its rows are. Every other input is named by its own
+   *  bytes, or never changes once held. */
   readonly changes?: true;
   /** What it gives figures as, for a result to tell. */
   readonly as: GivenAs;
@@ -131,7 +133,7 @@ const CANONICAL_LOCALE = "en";
 
 /** A held table's fields as the evaluator takes them, from its columns: a unit of three capitals read as a currency,
  *  a column that states a locale read in the canonical form its cells are held in, and the column that holds each row's
- *  period said by its role, whatever its name, or by its name where no column has the role. */
+ *  period said by its role, whatever its name. */
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 export const fieldsOf = (cols: readonly Column[]): readonly TableField[] =>
   cols.map((column) => ({
@@ -142,13 +144,19 @@ export const fieldsOf = (cols: readonly Column[]): readonly TableField[] =>
     ...((column.locale ?? null) !== null && (column.type === "number" || column.type === "integer")
       ? { locale: CANONICAL_LOCALE }
       : {}),
-    ...(isPeriods(column, cols) ? { role: "period" as const } : {}),
+    ...(column.role === "period" ? { role: "period" as const } : {}),
   }));
 
 /** The name by which a column that nobody gave a role is taken to hold the rows' periods, as `bio-calc/1` takes it. */
 const PERIOD = "period";
-const isPeriods = ({ name, role }: Column, cols: readonly Column[]): boolean =>
-  role === "period" || (role === null && name === PERIOD && !cols.some((one) => one.role === "period"));
+
+/** The place of the column that holds each row's own period, by its role, or by its name where no column has one; -1 for
+ *  none. */
+function periodAt(cols: readonly Column[]): number {
+  const at = (role: Column["role"]) => cols.findIndex((one) => one.role === role);
+  const byRole = [at("period"), at("roster_period")].find((one) => one >= 0);
+  return byRole ?? cols.findIndex(({ name, role }) => name === PERIOD && role === null);
+}
 
 /** A held table as the evaluator takes it: its fields, and its rows as objects of their cells as written, an empty
  *  cell empty. */
@@ -166,13 +174,65 @@ export function countedSeen(state: AnalysisState, ctx: CallContext, ref: Counted
   return told.ok ? told.value : null;
 }
 
+/** The period of a row of a table, by what stands written in the column of its period. */
+type PeriodRead = (written: string) => ReturnType<typeof periodSaid>;
+
+/** How the periods of a table's rows are read where a member said of what unit they are; `null` where nobody did, and
+ *  each is what is written. */
+// canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
+function periodsSaid(state: AnalysisState, { resolution }: Table): PeriodRead | null {
+  if (!("rows" in resolution) || resolution.said === null) return null;
+  const unit = resolution.rows;
+  const jurisdiction = state.jurisdiction();
+  const known = new Map<string, ReturnType<typeof periodSaid>>();
+  return (written) => {
+    const held = known.get(written);
+    if (held !== undefined) return held;
+    const read = periodSaid(written, unit, jurisdiction);
+    known.set(written, read);
+    return read;
+  };
+}
+
+/** A held table as a recipe is evaluated over it, its figures judged: the column of its rows' periods is known as it is
+ *  where these are told, a roster's and one by its name too; and where a member said of what unit these are, and that isn't what is written, a column of its own holds
+ *  each row's period by its two days, empty where it can't be told, and what is written stays as it is. */
+// canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
+function datedInput(
+  whole: TableWhole,
+  said: PeriodRead | null,
+): { readonly bound: TableInput; readonly said: boolean } {
+  const { columns } = whole.table;
+  const { fields, rows } = tableInput(whole);
+  const at = periodAt(columns);
+  const column = columns[at];
+  if (column === undefined) return { bound: { fields, rows }, said: false };
+  const own = (rows as readonly { readonly [field: string]: string }[]).map((row) => row[column.name] ?? "");
+  const read = said === null ? [] : own.map(said);
+  if (read.every((one) => one === "written")) {
+    const role = "period" as const;
+    return { bound: { fields: fields.map((one, k) => (k === at ? { ...one, role } : one)), rows }, said: false };
+  }
+  let name = `${column.name} (first and last day)`;
+  while (fields.some((one) => one.name === name)) name = `${name} `;
+  const days = read.map((one, k) => (one === "written" ? own[k] : one === null ? "" : `${one.start}/${one.end}`));
+  return {
+    bound: {
+      fields: [...fields.map(({ role: _, ...one }) => one), { name, type: "string", role: "period" }],
+      rows: (rows as readonly { readonly [field: string]: JsonValue }[]).map((row, k) => ({
+        ...row,
+        [name]: days[k] ?? "",
+      })),
+    },
+    said: true,
+  };
+}
+
 /** What a table's rows are told as: each by the number its sheet gave it, its own period and what its source says of how
  *  settled it is, in the columns that hold them, else what is said of the whole table. */
-function rowsOfTable({ table, rows }: TableWhole): GivenAs {
-  const at = (role: Column["role"]) => table.columns.findIndex((one) => one.role === role);
-  const byRole = [at("period"), at("roster_period")].find((one) => one >= 0);
-  const period = byRole ?? table.columns.findIndex(({ name }) => name === PERIOD);
-  const standing = at("standing");
+function rowsOfTable({ table, rows }: TableWhole, said: PeriodRead | null): GivenAs {
+  const period = periodAt(table.columns);
+  const standing = table.columns.findIndex(({ role }) => role === "standing");
   const whole = { of: null, period: wholeOf(table), standing: table.standing.standing } as const;
   let held: ReturnType<typeof rows> | null = null;
   return {
@@ -182,27 +242,40 @@ function rowsOfTable({ table, rows }: TableWhole): GivenAs {
       const row = held[place];
       if (row === undefined) throw new TypeError("analysis: a row taken is none of its table");
       const written = row.cells[period] ?? "";
+      const read = said === null || written === "" ? "written" : said(written);
       return {
         of: { row: row.row },
-        period: whole.period ?? (written === "" ? null : { written }),
+        period: read !== "written" ? read : written === "" ? whole.period : { written },
         standing: standing < 0 ? whole.standing : standingIn(row.cells[standing] ?? ""),
       };
     },
   };
 }
 
-/** What a set, a table or a draw is read as, as the evaluator takes it, or `null` where the call doesn't see it; and
- *  whether its rows are people, or may read otherwise later. */
+/** What a set, a table or a draw is read as, as the evaluator takes it, or `null` where the call doesn't see it; whether
+ *  its rows are people, or may read otherwise later; and whether a member's word on its rows' periods is in them. */
 function rowsCounted(
   state: AnalysisState,
   ctx: CallContext,
   ref: CountedRef,
-): { readonly bound: TableInput; readonly as: GivenAs; readonly people?: true; readonly changes?: true } | null {
+  isJudged: boolean,
+): {
+  readonly bound: TableInput;
+  readonly as: GivenAs;
+  readonly people?: true;
+  readonly changes?: true;
+  readonly said?: true;
+} | null {
   if ("table" in ref) {
     const whole = tableWhole(state.datasets, ctx, ref.table);
     if (!whole.ok) return null;
     const isOfPeople = whole.value.table.columns.some(({ role }) => role === "person_key" || role === "roster_person");
-    return { bound: tableInput(whole.value), as: rowsOfTable(whole.value), ...(isOfPeople ? { people: true } : {}) };
+    const people = isOfPeople ? { people: true as const } : {};
+    const read = periodsSaid(state, whole.value.table);
+    const as = rowsOfTable(whole.value, read);
+    if (!isJudged) return { bound: tableInput(whole.value), as, ...people };
+    const { bound, said } = datedInput(whole.value, read);
+    return { bound, as, ...people, ...(said && { said, changes: said }) };
   }
   if ("set" in ref) {
     const whole = setWhole(state.datasets, ctx, ref.set);
@@ -286,11 +359,14 @@ export function bindInput(
     };
   }
   const told = countedSeen(state, ctx, ref);
-  const rows = told === null ? null : rowsCounted(state, ctx, ref);
+  const rows = told === null ? null : rowsCounted(state, ctx, ref, chosen !== null);
   if (told === null || rows === null) return "unknown";
   return {
     bound: rows.bound,
-    fingerprint: told.fingerprint,
+    // What a member said of the rows' periods is no part of the table's own bytes.
+    fingerprint: rows.said
+      ? fingerprintOf({ table: told.fingerprint, rows: rows.bound.rows as JsonValue })
+      : told.fingerprint,
     grade: told.grade,
     why: told.why,
     people: rows.people === true,

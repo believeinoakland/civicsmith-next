@@ -741,7 +741,7 @@ export const Cases = casesObject({
       if (!read.ok) assert.fail(`the export was not read: ${read.code}`);
       assert.deepEqual(
         read.sheets.map((one) => one.name),
-        ["steps_2", "Steps_3", "x".repeat(31), `${"x".repeat(29)}_2`, "steps"],
+        ["steps_2", "Steps_3", "x".repeat(31), `${"x".repeat(29)}_2`, "chosen", "steps"],
       );
       assert.deepEqual(
         read.formulas.map((one) => [one.formula, one.cached]),

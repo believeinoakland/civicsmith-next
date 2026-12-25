@@ -2,7 +2,6 @@
 // the evaluator itself over rows that carry their number; their periods and standings, counted, with the days they reach
 // and a first page; and what is suggested for figures of several resolutions.
 import {
-  type Bindings,
   type EvaluateOptions,
   evaluate,
   type FigureStanding,
@@ -25,6 +24,7 @@ import {
   localDay,
 } from "@civicsmith/found-civil-time";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import type { RowsPeriod } from "@civicsmith/substrate-datasets";
 import type { FigureLeftOutWhy, FigurePeriod, FiguresChosen, FigureTold, InputFigures } from "../contract.ts";
 
 /** A figure left out, with why. */
@@ -38,7 +38,7 @@ export type GivenAs =
   | "things";
 
 /** The most figures listed of an input, and of those it left out. */
-const LISTED = 100;
+export const LISTED = 100;
 
 // ---- periods ----
 
@@ -65,14 +65,43 @@ function dateWritten(written: string): DateTime {
   return { value: isAtTime ? day : written.trim(), precision: "edtf", zone: "UTC" };
 }
 
+/** The period a table's row is of, where a member said the unit of its rows' periods: a year written alone is the fiscal
+ *  year it names; else it is the one of those periods that holds what is written whole; `written` where that is it, or
+ *  none holds it; and `null` where nothing says when such a period begins. */
+// canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
+// canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
+export function periodSaid(
+  written: string,
+  unit: RowsPeriod,
+  jurisdiction: Jurisdiction,
+): Extract<FigurePeriod, { readonly start: string }> | "written" | null {
+  const days = daysOf({ written });
+  if (days === null) return "written";
+  const [first, last] = days;
+  const isYear = unit.unit === "fiscal_year" && /^\d{4}$/.test(written.trim());
+  const holding = (date: string): object =>
+    unit.unit === "fiscal_year"
+      ? fiscalPeriod({ date, body: unit.body, jurisdiction })
+      : civilPeriod({ date, unit: unit.unit, jurisdiction });
+  let found = holding(first);
+  // A year named by its start holds the last day of the calendar year of that name, and one by its end the first.
+  if (isYear && "trace" in found && (found.trace as { readonly namedBy?: string }).namedBy === "start")
+    found = holding(last);
+  if (!("start" in found && "end" in found)) return null;
+  const { start, end } = found as { readonly start: string; readonly end: string };
+  if (start === first && end === last) return "written";
+  return isYear || last <= end ? { start, end } : "written";
+}
+
 // ---- which rows the steps took ----
 
-/** The rows of one input that the steps took, by their place in it, and those that a period asked for left out. */
+/** What became of the rows of one table, by their place in it: those the steps took, and those that a period asked for
+ *  left out. */
 type Taken = { readonly taken: Set<number>; readonly out: Map<number, FigureLeftOutWhy> };
 
 /** The steps and inputs that a step reads: the rows it takes one by one (`rows`), a table it counts, adds up or groups
- *  (`measured`), and single values. */
-function readsOf(step: Step): {
+ *  (`measured`), and single values. A share's part is a selection of its whole, so its rows are among the whole's. */
+export function readsOf(step: Step): {
   readonly rows?: readonly string[];
   readonly measured?: readonly string[];
   readonly values?: readonly string[];
@@ -89,7 +118,7 @@ function readsOf(step: Step): {
     case "group":
       return { measured: [step.from] };
     case "share":
-      return { measured: [step.part, step.whole] };
+      return { measured: [step.whole] };
     case "difference":
     case "compare":
       return { values: [step.a, step.b] };
@@ -100,6 +129,9 @@ function readsOf(step: Step): {
   }
 }
 
+/** All that a step reads, by name. */
+export const allOf = (step: Step): readonly string[] => Object.values(readsOf(step)).flat();
+
 /** The name under which a row carries its own place, which no field of any table ends in. */
 function markFor(tables: ReadonlyMap<string, TableInput>): string {
   let mark = "row number of ";
@@ -108,7 +140,8 @@ function markFor(tables: ReadonlyMap<string, TableInput>): string {
   return mark;
 }
 
-type Rows = readonly { readonly [field: string]: JsonValue }[];
+type Cells = { readonly [field: string]: JsonValue };
+type Rows = readonly Cells[];
 
 /** A table whose every row carries its place under a field of its own. */
 const numbered = (table: TableInput, field: string): TableInput => ({
@@ -124,9 +157,13 @@ export type Evaluated = {
   readonly options: Omit<EvaluateOptions, "cells">;
 };
 
-/** The rows of each input that the steps behind the output took, and those left out of a period asked for. Which rows a
- *  condition, a join or a period takes is asked of the evaluator again, over the same rows with their places; it was
- *  within the bound on its work already, so none is set here. Beside them, the names of the values the output rests on. */
+type Grouping = Extract<Step, { op: "group" }>;
+
+/** The rows of each input that the output was made from, and those left out of a period asked for. A row that went into
+ *  a group shares what became of the group: taken where a later step took it, left out where a period asked for left it
+ *  out. Which rows a condition, a join, a group or a period takes is asked of the evaluator again, over the same rows
+ *  with their places; it was within the bound on its work already, so none is set here. Beside them, the names of the
+ *  values the output rests on. */
 // canon:ryy53v — Only the evaluator computes, and no stored number comes from a caller or a model
 // canon:rwz6hm — A coarser figure is never turned into finer ones
 export function rowsTaken({ recipe, tables, trace, options }: Evaluated): {
@@ -135,97 +172,165 @@ export function rowsTaken({ recipe, tables, trace, options }: Evaluated): {
 } {
   const steps = new Map(recipe.steps.map((step) => [step.as, step]));
   const mark = markFor(tables);
-  const rows = new Map<string, Taken>([...tables.keys()].map((name) => [name, { taken: new Set(), out: new Map() }]));
-  const values = new Set<string>();
-
-  /** The inputs whose rows a step's still are, one for one. */
-  const under = (name: string): readonly string[] => {
-    const step = steps.get(name);
-    if (step === undefined) return tables.has(name) ? [name] : [];
-    return [...new Set((readsOf(step).rows ?? []).flatMap(under))];
+  /** What became of the rows of each input, and of the rows that each grouping answered. */
+  const fates = new Map<string, Taken>();
+  const fateOf = (name: string): Taken => {
+    const held = fates.get(name) ?? { taken: new Set(), out: new Map() };
+    fates.set(name, held);
+    return held;
   };
-  const answer = (asked: Recipe, bound: Bindings): TableInput => {
+  const isNumbered = (name: string): boolean => tables.has(name) || steps.get(name)?.op === "group";
+
+  /** The rows that a step answers, worked out from the nearest inputs and groupings beneath it, whose rows carry their
+   *  places. */
+  const answered = (step: Step): TableInput => {
+    const needed = new Set<string>();
+    const bound: Record<string, TableInput> = {};
+    const need = (one: Step): void => {
+      const { rows = [], measured = [] } = readsOf(one);
+      const crosswalk = one.op === "join" && one.crosswalk !== undefined ? [one.crosswalk.input] : [];
+      for (const name of [...rows, ...measured, ...crosswalk])
+        if (isNumbered(name)) bound[name] = tableAt(name);
+        else if (!needed.has(name)) {
+          needed.add(name);
+          need(steps.get(name) as Step);
+        }
+    };
+    need(step);
+    const asked: Recipe = {
+      method: recipe.method,
+      inputs: Object.keys(bound).map((name) => ({ name, kind: "table" })),
+      steps: [...recipe.steps.filter((one) => needed.has(one.as)), step],
+      output: step.as,
+    };
     const read = evaluate(asked, bound, options);
     if (!read.ok || typeof read.result === "string" || !("fields" in read.result))
       throw new TypeError("analysis: the rows of a step that was evaluated were not read again");
     return read.result;
   };
-  /** A step's table, or an input, whose rows carry the places of the inputs' rows they are. */
-  const marked = new Map<string, TableInput>();
+  const known = new Map<string, TableInput>();
+  /** A step's table, or an input, whose rows carry the places of the inputs' and the groupings' rows they are. */
   const tableAt = (name: string): TableInput => {
-    const held = marked.get(name);
+    const held = known.get(name);
     if (held !== undefined) return held;
-    const input = tables.get(name);
-    let table: TableInput;
-    if (!steps.has(name) && input !== undefined) table = numbered(input, `${mark}${name}`);
-    else {
-      const needed = new Set([name]);
-      for (const one of recipe.steps.toReversed())
-        if (needed.has(one.as)) {
-          const { rows: from = [], measured = [], values: of = [] } = readsOf(one);
-          for (const each of [...from, ...measured, ...of]) needed.add(each);
-          if (one.op === "join" && one.crosswalk !== undefined) needed.add(one.crosswalk.input);
-        }
-      const inputs = recipe.inputs.filter((one) => needed.has(one.name));
-      table = answer(
-        { ...recipe, inputs, steps: recipe.steps.filter((one) => needed.has(one.as)), output: name },
-        Object.fromEntries(inputs.flatMap((one) => (tables.has(one.name) ? [[one.name, tableAt(one.name)]] : []))),
-      );
-    }
-    marked.set(name, table);
-    return table;
+    const table = tables.get(name) ?? answered(steps.get(name) as Step);
+    const read = isNumbered(name) ? numbered(table, `${mark}${name}`) : table;
+    known.set(name, read);
+    return read;
   };
-  /** The places of a table's rows that a grouping sets in a period asked for: each row is made a group by itself. */
-  const placedBy = (step: Extract<Step, { op: "group" }>, table: TableInput): ReadonlySet<number> => {
-    const own = `${mark}itself`;
-    const each: Step = { ...step, as: "each", from: "rows", by: [own], measure: { op: "count" } };
-    const placed = answer(
-      { method: recipe.method, inputs: [{ name: "rows", kind: "table" }], steps: [each], output: "each" },
-      { rows: numbered(table, own) },
-    );
-    return new Set((placed.rows as Rows).map((row) => Number(row[own])));
+  const marksOf = ({ fields }: TableInput) =>
+    fields.flatMap(({ name: field }) => {
+      const at = field.indexOf(mark);
+      return at < 0 ? [] : [{ field, of: fateOf(field.slice(at + mark.length)) }];
+    });
+
+  /** The place, among the rows a grouping answered, of the group that each row it took went into: each row is made a
+   *  group by itself, which has the group's own values beside its places. */
+  const groupsOf = (step: Grouping, marks: readonly string[]): ((row: Cells) => number | undefined) => {
+    const { op } = step.measure;
+    const measures = new Set<string>(op === "average" ? [op, "count"] : [op]);
+    const answers = tableAt(step.as);
+    const own = answers.fields.flatMap(({ name }) => (measures.has(name) || name.includes(mark) ? [] : [name]));
+    const values = (row: Cells) => JSON.stringify(own.map((field) => row[field]));
+    const places = new Map((answers.rows as Rows).map((row, nth) => [values(row), nth]));
+    const rowOf = (row: Cells) => JSON.stringify(marks.map((field) => String(row[field])));
+    const each = answered({ ...step, by: [...step.by, ...marks] }).rows as Rows;
+    const groups = new Map(each.map((row) => [rowOf(row), places.get(values(row))]));
+    return (row) => groups.get(rowOf(row));
   };
-  const measure = (step: Step | null, name: string): void => {
-    if (under(name).length === 0) return;
+  /** Tells what became of the rows of a table that a step counts, adds up or groups, or that are the answer. */
+  const tell = (step: Step | null, name: string): void => {
     const table = tableAt(name);
+    const marks = marksOf(table);
     const told = step === null ? undefined : trace.find((one) => one.step === step.as);
     const aside = new Set(told?.setAside.map(({ row }) => row));
-    const out = new Map(told?.leftOut?.map(({ row, why }) => [row, why]));
-    const placed = step?.op === "group" && step.over !== undefined ? placedBy(step, table) : null;
-    const marks = table.fields.flatMap(({ name: field }) => {
-      const at = field.indexOf(mark);
-      const of = at < 0 ? undefined : rows.get(field.slice(at + mark.length));
-      return of === undefined ? [] : [{ field, of }];
-    });
+    const left = new Map(told?.leftOut?.map(({ row, why }) => [row, why]));
+    const grouping = step?.op === "group" ? step : null;
+    const groups =
+      grouping === null
+        ? null
+        : groupsOf(
+            grouping,
+            marks.map(({ field }) => field),
+          );
+    const became = (row: Cells, nth: number): FigureLeftOutWhy | "taken" | null => {
+      if (aside.has(nth)) return null;
+      const why = left.get(nth);
+      if (why !== undefined) return why;
+      if (grouping === null || groups === null) return "taken";
+      const group = groups(row);
+      if (group === undefined) return grouping.over === undefined ? null : "period_outside";
+      const { taken, out } = fateOf(grouping.as);
+      return taken.has(group) ? "taken" : (out.get(group) ?? null);
+    };
     for (const [nth, row] of (table.rows as Rows).entries()) {
-      if (aside.has(nth)) continue;
-      const why = out.get(nth) ?? (placed === null || placed.has(nth) ? null : ("period_outside" as const));
-      for (const { field, of } of marks) {
-        const place = Number(row[field]);
-        if (why === null) of.taken.add(place);
-        else of.out.set(place, why);
-      }
+      const what = became(row, nth);
+      if (what === null) continue;
+      for (const { field, of } of marks)
+        if (what === "taken") of.taken.add(Number(row[field]));
+        else of.out.set(Number(row[field]), what);
     }
   };
 
-  const walked = new Set<string>();
+  const under = new Set<string>();
+  const values = new Set<string>();
   const walk = (name: string): void => {
-    if (walked.has(name)) return;
-    walked.add(name);
+    if (under.has(name)) return;
+    under.add(name);
     const step = steps.get(name);
-    if (step === undefined) {
-      if (!tables.has(name)) values.add(name);
-      return;
-    }
-    const { rows: from = [], measured = [], values: of = [] } = readsOf(step);
-    for (const one of measured) measure(step, one);
-    for (const one of [...from, ...measured, ...of]) walk(one);
+    if (step !== undefined) for (const one of allOf(step)) walk(one);
+    else if (!tables.has(name)) values.add(name);
   };
   walk(recipe.output);
-  // The output's own rows, where it is a table no step measured.
-  if ((readsOf(steps.get(recipe.output) as Step).rows ?? []).length > 0) measure(null, recipe.output);
+  // The output's own rows, where it is a table.
+  const output = steps.get(recipe.output) as Step;
+  if (output.op === "group" || (readsOf(output).rows ?? []).length > 0) tell(null, output.as);
+  // Whatever reads a grouping stands after it, so what became of its groups is known once it is come to.
+  for (const step of recipe.steps.toReversed())
+    if (under.has(step.as)) for (const one of readsOf(step).measured ?? []) tell(step, one);
+  const rows = new Map([...tables.keys()].map((name) => [name, fateOf(name)]));
   for (const { taken, out } of rows.values()) for (const place of taken) out.delete(place);
   return { rows, values };
+}
+
+/** The steps that a sum or a share adds figures up from with none among them, though figures were given: money facts
+ *  none of which counts, or figures combined over a period in which none counts. Told by the first such step, with the
+ *  inputs' figures as they stand to it; `null` where there is none. A count of none is none. */
+// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function nothingCounted(
+  given: readonly FiguresGiven[],
+  evaluated: Evaluated,
+): { readonly step: string; readonly figures: readonly InputFigures[] } | null {
+  const { recipe, tables, trace } = evaluated;
+  const steps = new Map(recipe.steps.map((step) => [step.as, step]));
+  const traced = new Map(trace.map((one) => [one.step, one]));
+  const rowsOf = (name: string): number | undefined => {
+    const table = tables.get(name);
+    if (table !== undefined) return (table.rows as Rows).length;
+    const output = traced.get(name)?.output;
+    return typeof output === "object" && "rows" in output ? output.rows : undefined;
+  };
+  for (const step of recipe.steps) {
+    if ((step.op !== "sum" && step.op !== "share") || step.field === undefined) continue;
+    const from = step.op === "sum" ? step.from : step.part;
+    if (rowsOf(from) !== 0 || !traced.has(step.as)) continue;
+    const under = new Set([from]);
+    for (const name of under) for (const one of steps.has(name) ? allOf(steps.get(name) as Step) : []) under.add(one);
+    const combined = [...under].flatMap((name) => {
+      const one = steps.get(name);
+      return one?.op === "group" && one.over !== undefined && one.measure.op !== "count" ? [one] : [];
+    });
+    const money = given.filter(({ name, isMoney }) => isMoney && under.has(name) && rowsOf(name) === 0);
+    if (combined.length === 0 && money.length === 0) continue;
+    const figures = figuresTold(given, { ...evaluated, recipe: { ...recipe, output: step.as } });
+    const isAside = [...under].some((name) => (traced.get(name)?.setAside.length ?? 0) > 0);
+    // Nothing added to nothing is none; but nothing has no last, no average and no highest.
+    const isNoSum = combined.some(({ measure }) => measure.op !== "sum");
+    if (money.length > 0 || isAside || isNoSum || figures.some(({ leftOut }) => leftOut.count > 0))
+      return { step: step.as, figures };
+  }
+  return null;
 }
 
 // ---- what a result says ----
@@ -237,6 +342,8 @@ export type FiguresGiven = {
   readonly leftOut: readonly LeftOutTold[];
   /** Whether another state of the same counts in place of the whole input, and why. */
   readonly out: FigureLeftOutWhy | null;
+  /** Whether they are money facts, of which one that doesn't count is no row at all. */
+  readonly isMoney: boolean;
 };
 
 /** Tells the figures of each input that a result was made from, and apart from them those left out, within the bound of

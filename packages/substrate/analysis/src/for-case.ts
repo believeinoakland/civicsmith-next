@@ -5,6 +5,7 @@ import { type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CalculationForCase, ComputedOver, ComputedRow, EvaluationSettings } from "../contract.ts";
 import { calculationOf, movedFor } from "./calculations.ts";
+import { chosenHeld } from "./chosen.ts";
 import { CALCULATION_ID } from "./declare.ts";
 import { heldAs, heldOrNone } from "./held.ts";
 import { bindInput, calculationRow, inputsHeld, THRESHOLD_NAME } from "./inputs.ts";
@@ -46,7 +47,7 @@ export function calculationForCaseRun(
     const { name } = input;
     const kept = fields[name];
     if (kept !== undefined) return { name, table: { fields: kept, rows: keptRows(state, held.id, name) } };
-    const one = bindInput(state, ctx, input, held.terms.figures);
+    const one = bindInput(state, ctx, input, chosenHeld(row));
     if (typeof one === "string") throw new TypeError("analysis: an input of a calculation seen was not read");
     return computedOver(name, one.bound);
   });

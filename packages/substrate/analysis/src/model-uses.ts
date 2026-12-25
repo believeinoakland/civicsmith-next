@@ -34,7 +34,9 @@ const overOf = (description: string, units: readonly string[]) =>
       end: text("Its last day, as YYYY-MM-DD."),
     }),
   ]);
-const termsOf = ({ combinings, standings, periodUnits }: Lists) =>
+/** The terms, as a member chose them; or, `proposed`, as a machine suggests them, which nobody asked for. */
+// canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
+const termsOf = ({ combinings, standings, periodUnits }: Lists, proposed = false) =>
   record("What is counted, pinned down first.", {
     counts: text("What counts, in the member's words."),
     population: orNull(text("The population counted, for a measure that has one; null otherwise.")),
@@ -46,7 +48,9 @@ const termsOf = ({ combinings, standings, periodUnits }: Lists) =>
           either("The period to combine figures over; null for each figure's own.", [
             record("Each figure's own period.", { by: word("That it is so.", ["natural"]) }),
             record("A longer period.", {
-              by: word("Whether the member asked for it, or accepted it when it was suggested.", ["asked", "accepted"]),
+              by: proposed
+                ? word("That it holds once the member accepts the proposal.", ["accepted"])
+                : word("Whether the member asked for it, or accepted it when it was suggested.", ["asked", "accepted"]),
               over: overOf("The period.", periodUnits),
             }),
           ]),
@@ -246,7 +250,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => {
             recipe: record("The recipe.", {
               question: text("The question it answers."),
               kind: word("What it computes.", lists.calculationKinds),
-              terms,
+              terms: termsOf(lists, true),
               period: dateTime("The period it covers, an EDTF band for more than one day."),
               inputs: list("Its inputs, none of them a figure.", inputProposed),
               recipe,

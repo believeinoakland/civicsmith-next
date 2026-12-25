@@ -165,6 +165,7 @@ export const analysis = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>(
       "It isn't said how the figures of one period are made one, as by adding them up or taking the last.",
     resolution_differs: "Its steps combine figures over another period, or in another way, than was chosen for it.",
     input_left_out: "It needs figures that were left out, since others for the same thing were chosen.",
+    nothing_counts: "None of the figures it adds up counts, so there is no sum.",
   },
   ELSEWHERE,
 );

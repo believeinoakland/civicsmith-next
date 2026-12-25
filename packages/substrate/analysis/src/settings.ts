@@ -13,7 +13,6 @@ import {
 import { recognize } from "@civicsmith/found-id-spaces";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { append, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { SupersessionId } from "@civicsmith/substrate-datasets";
 import type { MoneyFactId } from "@civicsmith/substrate-money";
 import type { ComputedRow, EvaluationSettings } from "../contract.ts";
 import { must } from "./outcome.ts";
@@ -38,15 +37,15 @@ export type EvaluationRead = {
   readonly fields: Readonly<Record<string, readonly TableField[]>>;
 };
 
-/** How the figures of a calculation were judged, as whoever made it could read them: the inputs left out whole; by an
- *  input's name, the money facts it counted or left out that it doesn't name (`beside`), the supersessions that stood
- *  over a table that another input is a state of, which are then no news of it (`over`), and the digest of what is told
- *  of its figures: which count, which don't and why, and of what standing each is (`told`); and the documents that say
- *  how settled they are (`saidIn`), by which, with `beside`, the calculation is seen. */
+/** How the figures of a calculation were judged, as whoever made it could read them: the inputs left out whole; those
+ *  that another input is a state of (`states`); by an input's name, the money facts it counted or left out that it
+ *  doesn't name (`beside`), and the digest of what is told of its figures: which count, which don't and why, and of what
+ *  standing each is (`told`); and the documents that say how settled they are (`saidIn`), by which, with `beside`, the
+ *  calculation is seen. */
 export type FiguresJudged = {
   readonly out: readonly string[];
+  readonly states: readonly string[];
   readonly beside: Readonly<Record<string, readonly MoneyFactId[]>>;
-  readonly over: Readonly<Record<string, readonly SupersessionId[]>>;
   readonly told: Readonly<Record<string, string>>;
   readonly saidIn: readonly string[];
 };

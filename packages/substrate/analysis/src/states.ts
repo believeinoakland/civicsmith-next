@@ -24,8 +24,8 @@ import {
   statesOf,
 } from "@civicsmith/substrate-money";
 import { type DocumentDated, statedOrder } from "@civicsmith/substrate-time";
-import type { FigureLeftOutWhy, FigurePeriod, FigureSaid, FiguresChosen, InputRef } from "../contract.ts";
-import { CODES_OF, inputNamed, part, reasonOf } from "./refusals.ts";
+import type { FigureLeftOutWhy, FigurePeriod, FigureSaid, FiguresChosen, InputFigures, InputRef } from "../contract.ts";
+import { CODES_OF, inputNamed, part, reasonOf, stepNamed } from "./refusals.ts";
 import type { AnalysisState } from "./state.ts";
 
 /** One figure as a refusal names it. */
@@ -180,14 +180,15 @@ export function moneyCounted(
     const first = inOrder.find(({ fact }) => asked.has(fact));
     if (first !== undefined) instead.set(first.fact, counts);
   }
-  /** Whether the amount that a fact adjusts counts: one that stands outside what is asked does, and one withdrawn or
-   *  out of sight doesn't. */
+  /** Whether the amount that a fact adjusts counts: one that stands outside what is asked does, as far as what it adjusts
+   *  itself does, and one withdrawn or out of sight doesn't. */
   const standsOn = ({ adjusts }: MoneyFact): boolean => {
     if (adjusts === null) return true;
     const adjusted = read(adjusts);
     if (adjusted === null || adjusted.withdrawn !== null) return false;
     const figure = settled.get(adjusts);
-    return figure === undefined || (figure.same.has(adjusts) && standsOn(seen(figure.counts)));
+    if (figure === undefined) return standsOn(adjusted);
+    return figure.same.has(adjusts) && standsOn(seen(figure.counts));
   };
   const facts: MoneyFact[] = [];
   for (const { id } of standing) {
@@ -389,7 +390,7 @@ function figureText(figure: Figure): string {
   return [digits, figure.currency ?? figure.unit].filter((one) => one !== undefined).join(" ");
 }
 
-const periodText = (period: FigurePeriod | null): string | null => {
+export const periodText = (period: FigurePeriod | null): string | null => {
   if (period === null) return null;
   if ("written" in period) return period.written;
   return "start" in period ? `${period.start} to ${period.end}` : period.value;
@@ -416,5 +417,19 @@ export function waitsTold(waits: readonly Wait[]): readonly RefusalFact[] {
     }
   }
   const more = waits.reduce((sum, { figures }) => sum + figures.length, 0) - NAMED_MAX;
+  return more > 0 ? [...told, { name: "more", value: more }] : told;
+}
+
+/** What is told where nothing counts of what a step adds up: the step, and each figure left out of it, with why. */
+// canon:rwz6hm — A coarser figure is never turned into finer ones
+export function nothingTold(step: string, figures: readonly InputFigures[]): readonly RefusalFact[] {
+  const told: RefusalFact[] = [part("reason", "nothing_counts"), ...stepNamed(step)];
+  const all = figures.flatMap(({ input, leftOut }) => leftOut.listed.map((one) => ({ input, ...one })));
+  for (const { input, of, period, why } of all.slice(0, NAMED_MAX)) {
+    told.push(inputNamed(input));
+    if (of !== null) told.push("fact" in of ? { name: "money_fact", value: of.fact } : { name: "row", value: of.row });
+    told.push({ name: "period", value: periodText(period) }, part("why", why));
+  }
+  const more = figures.reduce((sum, { leftOut }) => sum + leftOut.count, 0) - Math.min(all.length, NAMED_MAX);
   return more > 0 ? [...told, { name: "more", value: more }] : told;
 }

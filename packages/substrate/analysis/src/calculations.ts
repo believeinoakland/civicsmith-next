@@ -52,7 +52,8 @@ import type {
   Trial,
 } from "../contract.ts";
 import { focusAllowed, focusSeen, hypothesisFence } from "./acts.ts";
-import { chosenHeld, termsHeld } from "./chosen.ts";
+import { choiceSheet } from "./choice-sheet.ts";
+import { chosenHeld, NOTHING_CHOSEN, termsHeld } from "./chosen.ts";
 import { type Asked, askedOf, type ComputeRefusal, compute, passagesOf } from "./compute.ts";
 import {
   CALCULATION_ID,
@@ -251,7 +252,7 @@ export async function trialRun(state: AnalysisState, ctx: CallContext, given: un
 /** The stored arguments of a calculation, as a recompute takes them again. */
 const askedAgain = (state: AnalysisState, row: Row): Asked => ({
   question: text(row.question),
-  terms: termsHeld(row),
+  terms: { ...termsHeld(row), figures: chosenHeld(row) ?? NOTHING_CHOSEN },
   period: json<AsJson<DateTime>>(row.period),
   kind: text(row.kind) as Asked["kind"],
   inputs: inputsHeld(state, text(row.id)).map(({ name, ref }) => ({ name, ref })),
@@ -606,11 +607,13 @@ function formulasOf(
 }
 
 /** Answers a recipe calculation as a spreadsheet: each table its inputs bind on a sheet of its own, header first, its
- *  figure inputs on a sheet of their own, and every step of its trace by name on the last, each written as the
+ *  figure inputs on a sheet of their own, what was chosen of the figures with those behind the result and those left
+ *  out on another, and every step of its trace by name on the last, each written as the
  *  formula a spreadsheet program recomputes where one states it, with the stored value cached beside it. A
  *  calculation whose inputs no longer read as it was computed over (stale) is refused, since its inputs as they are
  *  now would not recompute to the stored results. */
 // canon:4994gh — A recipe calculation can be exported as a spreadsheet that opens anywhere and recomputes to the stored results
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export async function exportRun(
   state: AnalysisState,
   ctx: CallContext,
@@ -627,7 +630,7 @@ export async function exportRun(
   const recipe = heldOf<Recipe>(state, heldAs.recipe(text(row.id)));
   const tables: WriteTable[] = [];
   const places = new Map<string, Place>();
-  const taken = new Set([STEPS_SHEET, INPUTS_SHEET]);
+  const taken = new Set([STEPS_SHEET, INPUTS_SHEET, CHOICE_SHEET]);
   const figures = new Map<string, FigurePlace>();
   const figureRows: WriteCell[][] = [];
   let cells = 0;
@@ -666,6 +669,10 @@ export async function exportRun(
     if (!isRange(threshold.value)) figures.set(THRESHOLD_NAME, { at: `'${INPUTS_SHEET}'!B${figureRows.length}`, held });
   }
   if (figureRows.length > 0) tables.push({ name: INPUTS_SHEET, rows: figureRows });
+  tables.push({
+    name: CHOICE_SHEET,
+    rows: choiceSheet(termsHeld(row).figures, figuresHeld(state, text(row.id)) ?? []),
+  });
   const trace = heldOf<Results>(state, heldAs.results(text(row.id))).trace as unknown as readonly TraceStep[];
   const formulas = formulasOf(recipe, trace, places, figures);
   const steps = trace.map((one) => {
@@ -680,6 +687,8 @@ export async function exportRun(
 
 /** The sheet an export writes its figure inputs on. */
 const INPUTS_SHEET = "figures";
+/** The sheet an export writes on what was chosen of the figures, which counted and which were left out. */
+const CHOICE_SHEET = "chosen";
 /** The sheet an export writes its steps on. */
 const STEPS_SHEET = "steps";
 
@@ -868,8 +877,8 @@ const tableCauses = (state: AnalysisState, ctx: CallContext, input: string, tabl
     : supersessionsOf(state.datasets, ctx, table).map((by) => ({ input, by }));
 
 /** Why a calculation's inputs no longer read as they were computed over: one unreadable, its fingerprint changed, a
- *  table superseded, a calculation stale, whose causes it takes on, or its figures judged otherwise. A table left out
- *  whole isn't computed over; and one that counts beside another state of it was superseded or not as its member chose.
+ *  table superseded, a calculation stale, whose causes it takes on, or its figures judged otherwise, by which a table
+ *  that another input is a state of is told as superseded too.
  *  How a table, a set or a draw stands is told without its rows, which are never loaded for it. */
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 function inputCauses(state: AnalysisState, ctx: CallContext, row: Row): readonly Cause[] {
@@ -878,9 +887,8 @@ function inputCauses(state: AnalysisState, ctx: CallContext, row: Row): readonly
   const causes = inputsHeld(state, text(row.id)).flatMap((input): readonly Cause[] => {
     const { name, ref, fingerprint } = input;
     if ("table" in ref) {
-      const stood = judged?.over[name] ?? [];
       const all = tableCauses(state, ctx, name, ref.table);
-      return all.filter(({ by }) => by === null || !(judged?.out.includes(name) || stood.some((one) => one === by)));
+      return judged?.states.includes(name) ? all.filter(({ by }) => by === null) : all;
     }
     // Whether money facts read otherwise is told with how they are judged.
     if ("moneyFacts" in ref && judged !== null) return [];

@@ -8,11 +8,11 @@ import {
   figureStandings,
   type PeriodOver,
   type Recipe,
-  type Step,
 } from "@civicsmith/found-calc";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { Row } from "@civicsmith/kernel-store";
 import type { FigureSaid, FiguresChosen, RefusedPart, Terms } from "../contract.ts";
+import { allOf } from "./figures.ts";
 import { dateTimeOf, idText, isObject, json, keysAre, memberText } from "./shapes.ts";
 
 /** What holds where a member said nothing: each figure stands for its own period, and no state is chosen. */
@@ -29,10 +29,11 @@ export const NOTHING_CHOSEN: FiguresChosen = Object.freeze({
 export const chosenHeld = (row: Row): FiguresChosen | null =>
   json<{ readonly figures?: FiguresChosen }>(row.terms).figures ?? null;
 
-/** A held calculation's terms, whenever it was made. */
+/** A held calculation's terms, whenever it was made. Nobody was asked of a workbook's figures, and nothing is said of
+ *  what its formulas make of them. */
 export const termsHeld = (row: Row): Terms => ({
   ...json<Terms>(row.terms),
-  figures: chosenHeld(row) ?? NOTHING_CHOSEN,
+  figures: chosenHeld(row) ?? (row.workbook === null ? NOTHING_CHOSEN : null),
 });
 
 /** Whether a value is a period that figures may be combined over, by the grammar's own check of a grouping. */
@@ -109,21 +110,33 @@ export function saidOfFigure(value: unknown): FigureSaid | null | undefined {
 export const overOf = (chosen: FiguresChosen): PeriodOver | null =>
   chosen.resolution.by === "natural" ? null : chosen.resolution.over;
 
-/** Whether a recipe's groupings combine figures over the period the terms say, and in that way, and over none where
- *  they say none, so that what shows with the result is what was done. */
+/** Whether a recipe does what the terms say of its figures, so that what shows with the result is what was done: every
+ *  grouping over a period is over the one chosen, in that way, or is none where none was chosen; and where one was, each
+ *  table with periods of its own (`dated`) comes to the output only through such a grouping, and one of them in the way
+ *  chosen. */
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
-export function doesAsChosen(recipe: Recipe, chosen: FiguresChosen): boolean {
+export function doesAsChosen(recipe: Recipe, chosen: FiguresChosen, dated: ReadonlySet<string>): boolean {
   const over = overOf(chosen);
-  const groups = recipe.steps.filter(
-    (one): one is Extract<Step, { op: "group" }> => one.op === "group" && one.over !== undefined,
+  const isSame = (one: PeriodOver): boolean =>
+    canonicalJson(one as unknown as JsonValue) === canonicalJson(over as unknown as JsonValue);
+  const groups = new Map(
+    recipe.steps.flatMap((one) =>
+      one.op === "group" && one.over !== undefined ? [[one.as, { over: one.over, way: one.measure.op }] as const] : [],
+    ),
   );
-  if (over === null) return groups.length === 0;
-  const same = canonicalJson(over as unknown as JsonValue);
-  const ways = new Set(groups.map((one) => (one.measure.op === "count" ? null : one.measure.op)));
-  return (
-    groups.length > 0 &&
-    groups.every((one) => canonicalJson(one.over as unknown as JsonValue) === same) &&
-    [...ways].every((way) => way === null || way === chosen.combining) &&
-    (chosen.combining === null || ways.has(chosen.combining))
-  );
+  if (over === null) return groups.size === 0;
+  if ([...groups.values()].some((one) => !isSame(one.over) || (one.way !== "count" && one.way !== chosen.combining)))
+    return false;
+  const steps = new Map(recipe.steps.map((one) => [one.as, one]));
+  const ways = new Set<string>();
+  // What the output rests on, down to the groupings over the period.
+  const under = new Set([recipe.output]);
+  for (const name of under) {
+    const group = groups.get(name);
+    const step = steps.get(name);
+    if (group !== undefined) ways.add(group.way);
+    else if (step !== undefined) for (const one of allOf(step)) under.add(one);
+    else if (dated.has(name)) return false;
+  }
+  return ways.size > 0 && (chosen.combining === null || ways.has(chosen.combining));
 }

@@ -3,7 +3,7 @@
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
-import { supersessionsOf, type Table } from "@civicsmith/substrate-datasets";
+import type { Table } from "@civicsmith/substrate-datasets";
 import type { MoneyFact, MoneyFactId } from "@civicsmith/substrate-money";
 import type { FiguresChosen } from "../contract.ts";
 import { chosenHeld } from "./chosen.ts";
@@ -47,7 +47,6 @@ export function judgeFigures(
   const twice = money.flatMap((one) => one.twice);
   const unknown = chosen.named.filter((one) => !known.has(one) && !waiting.has(one as MoneyFactId));
   const beside: Record<string, readonly MoneyFactId[]> = {};
-  const over: Record<string, FiguresJudged["over"][string]> = {};
   const told: Record<string, string> = {};
   const documents = new Set<string>();
   for (const { name, ref } of inputs) {
@@ -71,15 +70,16 @@ export function judgeFigures(
     } else if ("table" in ref) {
       const table = tableTold(state, ctx, ref.table);
       if (table !== null) {
-        if (across.states.includes(name)) over[name] = supersessionsOf(state.datasets, ctx, ref.table);
         for (const document of saidIn(table)) documents.add(document);
-        what = { standing: table.standing.standing, period: wholeOf(table) };
+        const { resolution } = table;
+        const rows = "rows" in resolution && resolution.said !== null ? resolution.rows : null;
+        what = { standing: table.standing.standing, period: wholeOf(table), rows };
       }
     }
     const digest = { what, waitsFor, out: across.out.get(name) ?? null };
     told[name] = sha256(canonicalJson(digest as unknown as JsonValue));
   }
-  const kept = { out: [...across.out.keys()], beside, over, told, saidIn: [...documents] };
+  const kept = { out: [...across.out.keys()], states: across.states, beside, told, saidIn: [...documents] };
   return { unknown: [...new Set([...unknown, ...twice])], waits, out: across.out, kept };
 }
 
@@ -104,8 +104,9 @@ export function toldNow(
 }
 
 /** The first input of a held calculation whose figures the call would now read as judged otherwise, or `null`: another
- *  counts, or is left out, or stands otherwise, or a choice is waited for. Whatever a call doesn't see, as a state said
- *  since in a document kept from it, is no news to it. */
+ *  counts, or is left out, or stands otherwise, or a choice is waited for; or a table that counts among states of the
+ *  same is superseded by one that isn't among them, which its member had nothing to choose of. Whatever a call doesn't
+ *  see, as a state said since in a document kept from it, is no news to it. */
 // canon:m3nb22 — A count is a disclosure
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export function judgedOtherwise(state: AnalysisState, ctx: CallContext, row: Row): string | null {
@@ -114,5 +115,11 @@ export function judgedOtherwise(state: AnalysisState, ctx: CallContext, row: Row
   if (chosen === null || held === null) return null;
   const inputs = inputsHeld(state, text(row.id));
   const now = toldNow(state, ctx, inputs, chosen);
-  return inputs.find(({ name }) => now[name] !== held.told[name])?.name ?? null;
+  const among = new Set(inputs.flatMap(({ ref }) => ("table" in ref ? [ref.table] : [])));
+  const isPassed = ({ name, ref }: InputGiven): boolean => {
+    if (!("table" in ref) || !held.states.includes(name) || held.out.includes(name)) return false;
+    const by = tableTold(state, ctx, ref.table)?.supersededBy ?? null;
+    return by !== null && !among.has(by);
+  };
+  return inputs.find((one) => now[one.name] !== held.told[one.name] || isPassed(one))?.name ?? null;
 }

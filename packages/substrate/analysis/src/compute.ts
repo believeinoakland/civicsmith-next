@@ -50,7 +50,7 @@ import type {
 import { choiceOf, doesAsChosen, overOf } from "./chosen.ts";
 import { type CitationCode, judgePassage } from "./citations.ts";
 import { BUILT_IN_KINDS, CALCULATION_KINDS, oneOf, USES_KINDS } from "./declare.ts";
-import { type FiguresGiven, figuresTold } from "./figures.ts";
+import { type FiguresGiven, figuresTold, LISTED, nothingCounted } from "./figures.ts";
 import {
   type Bound,
   bindInput,
@@ -79,7 +79,7 @@ import { type EvaluationRead, identifierReader, type Kept, settingsOf } from "./
 import { asJson, dateTimeOf, idText, isObject, keysAre, memberText, passage } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 import type { BoundBy } from "./stated.ts";
-import { waitsTold } from "./states.ts";
+import { nothingTold, waitsTold } from "./states.ts";
 
 /** The one hash and canonical JSON of the record, given to the evaluator. */
 export const HASHING: Hashing = {
@@ -91,10 +91,13 @@ export const HASHING: Hashing = {
   canonicalJson: (value) => canonicalJson(value as JsonValue),
 };
 
+/** A recipe's terms, which always say what was chosen of its figures, were it nothing. */
+type TermsRead = Terms & { readonly figures: FiguresChosen };
+
 /** A computation's arguments, read from outside. */
 export type Asked = {
   readonly question: string;
-  readonly terms: Terms;
+  readonly terms: TermsRead;
   readonly period: AsJson<DateTime>;
   readonly kind: CalculationKind;
   readonly inputs: readonly InputGiven[];
@@ -153,7 +156,7 @@ const JUDGMENT_WORDS =
 // ---- reading what is given ----
 
 /** The terms from outside, or their refusal. */
-function termsOf(value: unknown): Terms | Refusal {
+function termsOf(value: unknown): TermsRead | Refusal {
   if (!isObject(value) || !keysAre(value, ["counts", "population", "definition", "measuresOn"], ["figures"]))
     return no("arguments_malformed");
   const counts = memberText(value.counts);
@@ -652,7 +655,13 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
     const left = recipe.inputs.find(({ name }) => isOut(name));
     if (left !== undefined) return leftOutNeeded(left.name);
   }
-  if (chosen !== null && !doesAsChosen(recipe, chosen)) return about("recipe_refused", "reason", "resolution_differs");
+  const dated = new Set(
+    [...bound].flatMap(([name, one]) =>
+      "fields" in one.bound && one.bound.fields.some(({ role }) => role === "period") ? [name] : [],
+    ),
+  );
+  if (chosen !== null && !doesAsChosen(recipe, chosen, dated))
+    return about("recipe_refused", "reason", "resolution_differs");
   const out = outputStep(recipe);
   const ratioOut = out?.op === "ratio" || out?.op === "share";
   // canon:3m3nmn — A measure of what an office does shows what it counted and out of how many
@@ -676,6 +685,21 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
   const jurisdiction = state.jurisdiction();
   const options = { jurisdiction, resolveId: identifierReader(jurisdiction), peopleInputs: people };
   const evaluation = evaluate(recipe, bindings, { ...options, cells: RECIPE_CELLS });
+  const tables = new Map(
+    counting.flatMap(({ name }) => {
+      const table = (bound.get(name) as Bound).bound;
+      return "fields" in table ? [[name, table] as const] : [];
+    }),
+  );
+  const given = asked.inputs.map(({ name }): FiguresGiven => {
+    const { as, money } = bound.get(name) as Bound;
+    const leftOut = (money?.leftOut ?? []).map(({ fact, why }) => ({ ...factTold(fact), why }));
+    return { name, as, leftOut, out: judged?.out.get(name) ?? null, isMoney: money !== undefined };
+  });
+  const evaluated = { recipe, tables, trace: evaluation.trace, options };
+  // What was computed is worked out again as it was, and what differs from it is told by its results.
+  const nothing = judged === null || asked.again ? null : nothingCounted(given, evaluated);
+  if (nothing !== null) return no("recipe_refused", nothingTold(nothing.step, nothing.figures));
   if (!evaluation.ok) {
     if (evaluation.code === "sort_not_quantity") return no("ranking_refused", stepNamed(evaluation.step));
     if (evaluation.errors !== undefined) return no("recipe_refused", faultsOf(evaluation.errors));
@@ -691,25 +715,16 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
       ? (evaluation.result.denominator as AsJson<Figure>)
       : null;
   const withdrawn = [...bound.values()].reduce((sum, one) => sum + one.withdrawn, 0);
-  const tables = new Map(
-    counting.flatMap(({ name }) => {
-      const table = (bound.get(name) as Bound).bound;
-      return "fields" in table ? [[name, table] as const] : [];
-    }),
-  );
-  const given = asked.inputs.map(({ name }): FiguresGiven => {
-    const { as, money } = bound.get(name) as Bound;
-    const leftOut = (money?.leftOut ?? []).map(({ fact, why }) => ({ ...factTold(fact), why }));
-    return { name, as, leftOut, out: judged?.out.get(name) ?? null };
-  });
-  const evaluated = { recipe, tables, trace: evaluation.trace, options };
   const results: Computed["results"] = {
     value,
     denominator,
     apart: { undetermined: evaluation.undeterminedRows, outOfView: 0, withdrawn },
     transfersBetweenFunds: counting.some(({ name }) => bound.get(name)?.transfers === true),
     ...(judged !== null && { figures: figuresTold(given, evaluated) }),
-    trace: evaluation.trace as unknown as readonly AsJson<TraceStep>[],
+    // The figures name those left out of the inputs, with how many; a step's own are as many as there are rows.
+    trace: evaluation.trace.map((one) =>
+      one.leftOut === undefined ? one : { ...one, leftOut: one.leftOut.slice(0, LISTED) },
+    ) as unknown as readonly AsJson<TraceStep>[],
   };
   let read: { readonly target: TargetReading; readonly bound: BoundBy } | null = null;
   if (asked.kind === "target" && threshold !== null) {

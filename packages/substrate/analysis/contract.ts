@@ -13,7 +13,7 @@
 // - Money facts that state one figure (`substrate/money`'s `statesOf`) are its states, those among them that the input
 //   doesn't name too. Every input counts one of them, once: what counts is judged by `found/calc`'s `statesCounted`. A
 //   state chosen that the input doesn't name counts in its place. An adjustment counts only while the amount it adjusts
-//   does.
+//   does, and one of an amount that no figure of the input states, by itself.
 // - Two tables are states of the same data where they have one vintage's key and period; or where they have the same
 //   columns, are each as a whole of the same period, and are of different standings. Two cited figures are states of one
 //   where a member read of both that they measure the same (letter case and spacing apart) for the same period. Of the
@@ -390,6 +390,7 @@ export type RefusedPart =
   | "combining_needed"
   | "resolution_differs"
   | "input_left_out"
+  | "nothing_counts"
   | "one_or_two_unsaid"
   | "norm_unknown"
   | "not_in_force"
@@ -459,7 +460,7 @@ export type InputRef =
 
 /** One input as computed over: its name in the recipe (never `threshold`, the name a recipe reads the threshold's
  *  figure under), what it refers to, and the fingerprint of the bytes it was computed over (of money facts, those that
- *  counted; rule: which figures a calculation counts). */
+ *  counted; rule: which figures a calculation counts; of a table whose rows' periods a member said, with these). */
 // canon:h3d8hy — Each input states the fingerprint of the bytes it was computed over
 export type Input = { readonly name: string; readonly ref: InputRef; readonly fingerprint: Sha256Hex };
 
@@ -491,7 +492,8 @@ export type FiguresChosen = {
 /** A calculation's terms, pinned down first: what counts, in the member's words; for a measure set beside a norm or a
  *  measure over uses of powers, the population counted and the measure's own definition (each `null` otherwise);
  *  the date it measures, for a calculation that is evidence of an occurrence (`null` otherwise); and what was chosen of
- *  its figures. One made before that was asked reads as one of which nothing was chosen. */
+ *  its figures. A recipe made before that was asked reads as one of which nothing was chosen; of a workbook nobody was
+ *  asked, and what its formulas combine isn't told (`null`). */
 // canon:xx49fh — Checking a claim: terms and period first, a table, a recipe, a result with its denominator, then acceptance
 // canon:3m3nmn — A measure of what an office does shows what it counted and out of how many
 // canon:k1agqy — Every measure over uses of powers states its denominator, its population and its derivation
@@ -500,7 +502,7 @@ export type Terms = {
   readonly population: string | null;
   readonly definition: string | null;
   readonly measuresOn: AsJson<DateTime> | null;
-  readonly figures: FiguresChosen;
+  readonly figures: FiguresChosen | null;
 };
 
 /** Terms as an act is given them: what is left out of `figures`, or is `null` there, is not chosen, and holds as
@@ -524,7 +526,7 @@ export type Value =
 export type CountedApart = { readonly undetermined: number; readonly outOfView: number; readonly withdrawn: number };
 
 /** The period a figure is of, as it is held: a date-time; what a table's row has in the column of its period, as
- *  written; or the first and last day of the one period that a whole table is of. */
+ *  written; or the first and last day of the one a whole table is of, or that a member said a row's is. */
 export type FigurePeriod = AsJson<DateTime> | { readonly written: string } | Pick<AsJson<CivilPeriod>, "start" | "end">;
 
 /** One figure behind a result: which it is (a money fact; a row, by the number its sheet gave it; or `null` where it is
@@ -546,13 +548,13 @@ export type FigureLeftOutWhy = StateLeftOutCode | LeftOutCode | "counted_once" |
 
 /** The figures of one input that a result was made from, and apart from them those left out:
  *  - `count`, how many the steps took: a row that a step passed over, as by a condition, or set aside as undetermined is
- *    not among them, and one that a grouping took is, whatever became of its group;
+ *    not among them, nor one of a group that was, or that a period left out, with which its rows are left out;
  *  - `standings`, how many are of each standing;
  *  - `span`, the first and the last day their periods reach, and `unplaced`, how many have no period that is known by its
  *    days, and so are not in it. What lies between is not looked at;
  *  - `listed`, the first 100, in the input's order;
  *  - `leftOut`, how many were left out, and the first 100, each with why;
- *  - `chosen`, for a calculation, what was chosen in its own terms, `null` for any other input.
+ *  - `chosen`, for a calculation, what was chosen in its own terms, `null` for a workbook and for any other input.
  *  A set's and a draw's members are things and no figures: of them `count` alone is told, and the rest is empty. */
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 // canon:rwz6hm — A coarser figure is never turned into finer ones
@@ -573,7 +575,8 @@ export type InputFigures = {
 /** A calculation's results, the evaluator's alone: the value; its denominator (`null` where the kind has none; a
  *  denominator of zero is undetermined); what was counted apart; whether a total across funds includes transfers
  *  between them, a calculation taken as an input included; the figures it was made from, input by input, in their order
- *  (`null` for a workbook, and for one made before they were told); and the trace of every step. */
+ *  (`null` for a workbook, and for one made before they were told); and the trace of every step, which names the first
+ *  100 rows that a period left out of it. */
 // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
 // canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
 // canon:1mzf2x — A total across funds that includes interfund transfers is answered with a flag saying so
@@ -706,8 +709,10 @@ export type InputUnknown = "input_unknown";
 /** The recipe is not in the closed grammar, or the evaluation refused; the detail carries `found/calc`'s code, the
  *  step and the faults. Or the recipe and the terms don't agree: its steps combine figures over another period, or in
  *  another way, than the terms say, or the terms say one that no step combines over (`resolution_differs`); a default
- *  recipe is to combine figures and the terms don't say how (`combining_needed`); or it needs an input that is left out,
- *  another state of the same being counted (`input_left_out`, with the input). */
+ *  recipe is to combine figures and the terms don't say how (`combining_needed`); it needs an input that is left out,
+ *  another state of the same being counted (`input_left_out`, with the input); or a step adds up figures of which none
+ *  counts, which is never told as zero (`nothing_counts`, with the `step`, and the first 100 left out: the `input`, the
+ *  `money_fact` or `row`, the `period` and `why`, and then how many `more`). */
 // canon:0fw818 — The grammar is closed, and any other step is refused by name
 // canon:fynbp4 — A recipe is data only: no code is evaluated and there is no general expression language
 // canon:nc5nfq — Rounding states its mode, and rounding with no stated mode is refused
@@ -935,8 +940,9 @@ export const calculationsOf: Op<
 export type ExportRefused = "export_refused";
 
 /** Takes a recipe calculation, and answers it as a spreadsheet file (base64) that opens in any spreadsheet program and
- *  recomputes to the stored results, written through `found/formats`: its inputs on sheets of their own, and each step
- *  as the formula that recomputes it where a formula states the step, else its stored value. */
+ *  recomputes to the stored results, written through `found/formats`: its inputs on sheets of their own, each step
+ *  as the formula that recomputes it where a formula states the step, else its stored value; and on a sheet of its own
+ *  what the terms chose of the figures, those listed of its result, and those left out with why. */
 // canon:4994gh — A recipe calculation can be exported as a spreadsheet that opens anywhere and recomputes to the stored results
 export const exportCalculation: Op<
   { readonly calculation: string },
@@ -1406,7 +1412,8 @@ export const recordSecondCheck: Op<
  *  question, with the kind, terms, period and inputs the calculation would take, a table's column types, a table's
  *  structure (its extent and header; and, where a document tells it, what `substrate/datasets` holds as said of the
  *  table's data, with the passage that states how settled it is), or an explanation of a lint finding. It carries no
- *  figure of its own: a recipe is evaluated only when a member creates the calculation. */
+ *  figure of its own: a recipe is evaluated only when a member creates the calculation. A longer period in its terms is
+ *  a suggestion, always `accepted`, which it is once a member takes the proposal up; one `asked` for is refused. */
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
 // canon:mm1ddk — The assistant produces no figure from its own knowledge
 // canon:pzpn62 — A number a model states in conversation is labeled derived and is not stored

@@ -11,7 +11,7 @@
 
 - `ui/subjects`: no screen offers the choice, shows the figures behind a result, says what a cited figure measures, or shows a suggestion with its "accept". A form that is refused `figures_wait` shows the figures in the refusal's sentences alone. `main` has the ops and the words.
 - `slice/case-facts`, `slice/case-document`, `tool/case-checker`: a case has no place yet for what was chosen of a calculation's figures, nor for the figures behind its result, those left out among them. A calculation can be made again without them, over the inputs that `calculationForCase` answers.
-- `substrate/money-sums` and `substrate/analysis` both hold the rule that an adjustment counts only while the amount it adjusts does. A function of `substrate/money` beside `statesOf` would be its one holder; both answer alike today.
+- `substrate/money-sums` and `substrate/analysis` both hold the rule that an adjustment counts only while the amount it adjusts does. A function of `substrate/money` beside `statesOf` is to be its one holder (flaw notice NOTICE).
 
 ## For the canon
 
@@ -20,7 +20,7 @@
 
 ## Contracts changed
 
-- `substrate/analysis`: *new:* `FiguresChosen`, `TermsGiven`, `FigureSaid`, `FigurePeriod`, `FigureTold`, `FigureLeftOutWhy`, `InputFigures`, `FiguresWait`, `ChoiceUnknown`, `ResolutionSuggested`, `suggestResolution`; and the head's rule "which figures a calculation counts". *Changed:* `Terms`, `Results`, `InputRef`, `CalculationGiven`, `AnalysisProposal` (the terms as given), `RefusedPart`; the two refusals in `createCalculation`, `trialEvaluation` and `acceptAnalysisProposal`. The comments of `Input`, `ComputedOver`, `CalculationUnknown`, `RecipeRefused` and `Staled` say what follows from it.
+- `substrate/analysis`: *new:* `FiguresChosen`, `TermsGiven`, `FigureSaid`, `FigurePeriod`, `FigureTold`, `FigureLeftOutWhy`, `InputFigures`, `FiguresWait`, `ChoiceUnknown`, `ResolutionSuggested`, `suggestResolution`; and the head's rule "which figures a calculation counts". *Changed:* `Terms` (`figures` is `null` for a workbook, of which nobody was asked), `Results`, `InputRef`, `CalculationGiven`, `AnalysisProposal` (the terms as given, a longer period in them always `accepted`), `RefusedPart` (`nothing_counts` among them); the two refusals in `createCalculation`, `trialEvaluation` and `acceptAnalysisProposal`. The comments of `Input`, `ComputedOver`, `exportCalculation`, `CalculationUnknown`, `RecipeRefused` and `Staled` say what follows from it.
 
 ## Must act
 
