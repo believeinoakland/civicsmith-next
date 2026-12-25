@@ -18,12 +18,12 @@ const ops = Object.values(contract).flatMap((item) =>
 );
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-test("notes and holds are exported, and nothing else is", () => {
+test("notes, holds and whether bytes were altered are exported, and nothing else is", () => {
   assert.deepEqual(
     where(({ exportClass }) => exportClass !== "never"),
-    ["hold", "note"],
+    ["bytes", "hold", "note"],
   );
-  assert.deepEqual(Object.keys(contract.FILE_SAFETY_READINGS.tables).sort(), ["hold", "note"]);
+  assert.deepEqual(Object.keys(contract.FILE_SAFETY_READINGS.tables).sort(), ["bytes", "hold", "note"]);
 });
 
 // canon:0c6kn6 — Purge

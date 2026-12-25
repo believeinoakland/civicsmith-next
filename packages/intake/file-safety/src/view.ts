@@ -19,12 +19,13 @@ import type {
   ViewShown,
   WaitingView,
 } from "../contract.ts";
-import { markAltered } from "./altered.ts";
+import { markAltered } from "./arrivals.ts";
 import { claimDue } from "./claims.ts";
 import { derivedPieces, putStream, putWhole } from "./derived.ts";
-import { askedFile, type FileRow, ownSession, rowOf, sourceOf, targetOf } from "./files.ts";
+import { askedFile, type FileRow, ownSession, sourceOf, targetOf } from "./files.ts";
 import { judged, useFrom } from "./judge.ts";
 import { cellsOf, type From, redrawn, type Shows, showsOf, textOf } from "./kinds.ts";
+import { lookBegun } from "./notes.ts";
 import { accept, refuse } from "./outcome.ts";
 import { count, digestOf, runIn, type SafetyState } from "./state.ts";
 import { VIEW } from "./tables.ts";
@@ -157,14 +158,17 @@ export async function safeView(
   const found = askedFile(state, ctx, asked);
   if (!found.ok) return found;
   const row = found.value;
+  const begun = lookBegun(state, row);
   const shown = await view(state, ofFile(row), from, begins);
-  if (!shown.ok) return shown;
-  if (shown.value.view === "none" && shown.value.why === "file_altered") {
-    markAltered(state, ctx, row);
+  if (shown.ok && shown.value.view === "none" && shown.value.why === "file_altered") {
+    markAltered(state, ctx, row, begun);
     await state.arm();
   }
-  const now = rowOf(state, row.document, row.file);
-  if (now === null) return refuse("document_unknown");
+  // It may have been expunged, or taken from the caller's sight, while it was read.
+  const still = askedFile(state, ctx, asked);
+  if (!still.ok) return still;
+  if (!shown.ok) return shown;
+  const now = still.value;
   // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
   return accept({ of: row.file, use: useFrom(state, now, judged(state, now)), ...shown.value });
 }
@@ -200,6 +204,8 @@ export async function waitingView(
   const of = waitingSubject(state, ctx, item);
   if (!of.ok) return of;
   const shown = await view(state, of.value, from, begins);
+  const still = waitingSubject(state, ctx, item);
+  if (!still.ok) return still;
   return shown.ok ? accept({ item: item as Id<string>, of: of.value.file, ...shown.value }) : shown;
 }
 
@@ -235,6 +241,8 @@ async function makeOne(state: SafetyState, ctx: CallContext, row: Row, mark: str
     bytes: Number(row.bytes),
     mediaType: textOrNull(row.media_type),
   };
+  const document = textOrNull<Id<string>>(row.document);
+  const begun = document === null ? 0 : lookBegun(state, { document, file: of.file });
   const source = sourceOf(state, of.file, of.bytes);
   const shows = await showsOf(source, of.mediaType);
   const came: Made = !shows.ok
@@ -242,8 +250,8 @@ async function makeOne(state: SafetyState, ctx: CallContext, row: Row, mark: str
     : shows.value.by === "pages"
       ? await drawPages(state, of, shows.value.route)
       : await drawPicture(state, of);
-  if ("none" in came && came.none === "file_altered" && row.document !== null)
-    markAltered(state, ctx, { document: String(row.document) as Id<string>, file: of.file });
+  if ("none" in came && came.none === "file_altered" && document !== null)
+    markAltered(state, ctx, { document, file: of.file }, begun);
   state.write(null, (tx) => {
     const no = Number(row.view_no);
     // One forgotten meanwhile, or taken up by another run, is that one's: what was put for it goes by itself.
