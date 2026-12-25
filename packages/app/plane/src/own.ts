@@ -41,7 +41,12 @@ import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith
 import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
 import { CITING_PACKAGE, CITING_READINGS } from "@civicsmith/slice-citing";
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
-import { CONTRADICTION_PACKAGE, CONTRADICTION_READINGS, CONTRADICTION_REBUILD } from "@civicsmith/slice-contradiction";
+import { CONTRADICTION_PACKAGE, CONTRADICTION_READINGS } from "@civicsmith/slice-contradiction";
+import {
+  CONTRADICTION_ACTS_PACKAGE,
+  CONTRADICTION_ACTS_READINGS,
+  CONTRADICTION_REBUILD,
+} from "@civicsmith/slice-contradiction-acts";
 import { DOCKET_PACKAGE, DOCKET_READINGS } from "@civicsmith/slice-docket";
 import { carriedAs, EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
@@ -158,6 +163,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   QUESTION_READING_PACKAGE,
   CITING_PACKAGE,
   CONTRADICTION_PACKAGE,
+  CONTRADICTION_ACTS_PACKAGE,
   STEPS_PACKAGE,
   OPERATIONS_PACKAGE,
   FOLLOWING_PACKAGE,
@@ -221,6 +227,7 @@ export const READINGS: readonly OwnerReadings[] = [
   QUESTION_READING_READINGS,
   CITING_READINGS,
   CONTRADICTION_READINGS,
+  CONTRADICTION_ACTS_READINGS,
   STEPS_READINGS,
   OPERATIONS_READINGS,
   FOLLOWING_READINGS,
