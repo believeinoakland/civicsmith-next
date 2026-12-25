@@ -268,8 +268,8 @@ export function migrateTable(
   if (rowNumberOf(columnsOf(store, physical)) === null) throw new MigrationRefused();
 }
 
-/** Throws `MigrationRefused` unless every full-text index of the package in a scope is one the store can make again. */
-export function judgeFullText(store: StoreState, entry: PackageEntry, scope: Scope): void {
+// Throws `MigrationRefused` unless every full-text index of the package in a scope is one the store can make again.
+function judgeFullText(store: StoreState, entry: PackageEntry, scope: Scope): void {
   for (const declared of entry.tables) {
     const table = TableDecl.of(declared);
     if (!isVirtual(store, physicalName(scope, entry.name, table.name))) continue;

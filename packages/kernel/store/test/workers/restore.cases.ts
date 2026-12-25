@@ -152,6 +152,11 @@ function putAll(restorer: Restorer, copy: Carried): void {
   for (const { scope, held } of copy.tombstones) value(restoreTombstones(restorer, BY, scope, 0, held));
 }
 
+/** Closes the restoration, in as many calls as it takes. */
+function close(restorer: Restorer): void {
+  while (!value(closeRestoration(restorer)));
+}
+
 const steps = (name: string, ...statements: readonly Migration["statements"][]): TableDeclaration =>
   value(
     declareTable({
@@ -180,6 +185,38 @@ const plain = (name: string, statement: Migration["statements"], more: object = 
   );
 
 const NOTE = { scope: "corpus" as const, owner: APP, table: "notes" };
+
+const CLOSING_NOTES = notesTable();
+/** Tables whose restoration has each kind of work to do as it is closed: rows of an earlier step and an index over
+ *  another table's rows; with a full-text table of its own text, and one whose rows never leave. */
+const CLOSING_TABLES = {
+  log: steps(
+    "log",
+    (t) => [sql`CREATE TABLE ${t} (id TEXT NOT NULL, words TEXT)`],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN size INTEGER NOT NULL DEFAULT 0`],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN more INTEGER NOT NULL DEFAULT 1`],
+  ),
+  notes: CLOSING_NOTES,
+  index: plain(
+    "index",
+    (t) => [sql`CREATE VIRTUAL TABLE ${t} USING fts5(body, content='${CLOSING_NOTES}', content_rowid='rowid')`],
+    { derivedFrom: ["notes"] },
+  ),
+  words: plain("words", (t) => [sql`CREATE VIRTUAL TABLE ${t} USING fts5(body)`]),
+  never: value(declareTable({ ...notesTable("never"), exportClass: "never" })),
+};
+
+/** Puts back three rows of `log` in the shape of its first step, five of `notes` and one of `words`. */
+function putClosing(restorer: Restorer): void {
+  const rows: Record<string, readonly Row[]> = {
+    log: ["a", "b", "c"].map((id, i) => ({ id, words: null, write_order: i + 1 })),
+    notes: [1, 2, 3, 4, 5].map((n) => ({ id: `n${n}`, body: `the harbor lease ${n}`, bundle: null })),
+    words: [{ body: "the quay" }],
+  };
+  const tables = Object.keys(rows).map((table) => ({ ...NOTE, table, step: 1 }));
+  value(openRestoration(restorer, tables, []));
+  for (const table of tables) value(restoreRows(restorer, BY, table, 0, rows[table.table] ?? []));
+}
 
 export const Cases = casesObject({
   // canon:5q5z28 — A package's tables are private by default; exposing one widens its interface and must be justified
@@ -222,7 +259,7 @@ export const Cases = casesObject({
     const to = bound(state, tables);
     const restorer = opened(to.store, copy);
     putAll(restorer, copy);
-    value(closeRestoration(restorer));
+    close(restorer);
     assert.deepEqual(carried(to.store), copy);
     assert.deepEqual(raw(state, "SELECT name FROM sqlite_master WHERE name LIKE '%restoring%'"), []);
     for (const [i, table] of tables.entries())
@@ -334,7 +371,7 @@ export const Cases = casesObject({
     const again = value(nameRestorer(second.store, RESTORE));
     assert.deepEqual(restoredSoFar(again)?.tables, [{ ...NOTE, pages: 1, rows: 1 }]);
     value(restoreRows(again, BY, NOTE, 1, [row("n2")]));
-    value(closeRestoration(again));
+    close(again);
     assert.equal(restoredSoFar(again), null);
     assert.equal(rowsIn(second.handle, notes).length, 2);
     // canon:m86wyg — A write names the version of the component that produced it
@@ -377,7 +414,7 @@ export const Cases = casesObject({
       putAll(restorer, copy);
       refusedWith(restoreRows(restorer, BY, { ...NOTE, table: "links" }, 0, []), "table_unknown");
       write(handle, sql`INSERT INTO ${links} (id) VALUES ('meanwhile')`);
-      value(closeRestoration(restorer));
+      close(restorer);
       assert.deepEqual(
         rowsIn(handle, links).map((row) => row.id),
         ["its own", "meanwhile"],
@@ -424,7 +461,7 @@ export const Cases = casesObject({
       const to = bound(state, [notes, secret], { idKinds });
       const restorer = opened(to.store, copy);
       putAll(restorer, copy);
-      value(closeRestoration(restorer));
+      close(restorer);
       for (const id of [held, removed])
         refusedWith(
           transact(to.handle, attribution(), (tx) => recordId(tx, id === held ? CASE : DOC, id as Id<string>)),
@@ -482,7 +519,7 @@ export const Cases = casesObject({
       restoredSoFar(restorer)?.tombstones.map(({ scope, pages, held: n }) => [scope, pages, n]),
       SCOPES.map((scope) => [scope, 1, scope === "project" ? 2 : 0]),
     );
-    value(closeRestoration(restorer));
+    close(restorer);
     assert.deepEqual(
       to.handles.map((handle) => tombstones(handle, 0, 10).tombstones),
       before.map((all) => all.map((one) => ({ ...one, hold: { over: { form: "whole" }, stands: null } }))),
@@ -512,7 +549,7 @@ export const Cases = casesObject({
       const restarted = bound(state, [log]);
       const again = value(nameRestorer(restarted.store, RESTORE));
       putAll(again, copy);
-      value(closeRestoration(again));
+      close(again);
       assert.deepEqual(rowsIn(restarted.handle, log), [
         { id: "a", words: "first", write_order: 1, size: 0 },
         { id: "b", words: "second", write_order: 2, size: 0 },
@@ -526,21 +563,108 @@ export const Cases = casesObject({
     },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
-  "rows a later migration cannot take leave the restoration open": async (state) => {
-    const one: Migration["statements"] = (t) => [sql`CREATE TABLE ${t} (id TEXT NOT NULL)`];
-    const two: Migration["statements"] = (t) => [sql`CREATE UNIQUE INDEX ${t}_once ON ${t} (length(id))`];
-    const table = { scope: "corpus", owner: APP, table: "log", step: 1 } as const;
-    const { store } = bound(state, [steps("log", one, two)]);
-    const restorer = value(nameRestorer(store, RESTORE));
-    value(openRestoration(restorer, [table], []));
-    value(
-      restoreRows(restorer, BY, table, 0, [
-        { id: "a", write_order: 1 },
-        { id: "b", write_order: 2 },
-      ]),
+  "a closing goes on over calls and restarts, a step or a few rows of an index at a time, and closes once": async (
+    state,
+  ) => {
+    const tables = CLOSING_TABLES;
+    const { log, notes, index, words } = tables;
+    const start = () => {
+      const made = bound(state, Object.values(tables));
+      return { ...made, restorer: value(nameRestorer(made.store, RESTORE)) };
+    };
+    putClosing(start().restorer);
+    const columns = () =>
+      raw(state, "SELECT name FROM pragma_table_info('corpus__app_log__log')").map((row) => row.name);
+    const indexed = (handle: PackageStore) =>
+      value(read(handle, sql`SELECT rowid FROM ${index} WHERE ${index} MATCH 'harbor'`)).length;
+    const seen: unknown[] = [];
+    for (let calls = 0; ; calls += 1) {
+      assert.ok(calls < 20, "the closing does not end");
+      // Each call is made after a restart.
+      const { handle, restorer } = start();
+      const isClosed = value(closeRestoration(restorer, 2));
+      seen.push([columns().length, indexed(handle), isClosed]);
+      if (isClosed) break;
+      assert.equal(restoredSoFar(restorer)?.tables.length, 3, "it stays open");
+      assert.equal(value(restoreRows(restorer, BY, NOTE, 0, [])), "already_held");
+      refusedWith(restoreRows(restorer, BY, NOTE, 1, []), "restoration_closed", "no page follows");
+      if (seen.length === 4) write(handle, sql`INSERT INTO ${index} (rowid, body) VALUES (99, 'harbor')`);
+    }
+    assert.deepEqual(seen, [
+      [4, 0, false],
+      [5, 0, false],
+      [5, 2, false],
+      [5, 4, false],
+      // What another hand wrote in the index meanwhile is gone with a new beginning.
+      [5, 2, false],
+      [5, 4, false],
+      [5, 5, true],
+    ]);
+    const { handle, restorer } = start();
+    refusedWith(closeRestoration(restorer), "restoration_closed");
+    assert.deepEqual(
+      rowsIn(handle, log).map(({ id, size, more }) => [id, size, more]),
+      ["a", "b", "c"].map((id) => [id, 0, 1]),
     );
-    refusedWith(closeRestoration(restorer), "migration_failed");
-    assert.equal(restoredSoFar(restorer)?.tables[0]?.rows, 2);
+    assert.equal(rowsIn(handle, notes).length, 5);
+    assert.equal(value(read(handle, sql`SELECT rowid FROM ${words} WHERE ${words} MATCH 'quay'`)).length, 1);
+  },
+
+  "what another hand writes between two calls of a closing is found, and the copy never closed": async (state) => {
+    const { log, notes, words, never } = CLOSING_TABLES;
+    const ways: Record<string, (handle: PackageStore) => unknown> = {
+      "a row appended to a table brought forward": (handle) => add(handle, log, { id: "z", words: null }),
+      "a row of a table changed": (handle) => write(handle, sql`UPDATE ${notes} SET body = 'forged' WHERE id = 'n1'`),
+      "a row of a full-text table changed": (handle) => write(handle, sql`UPDATE ${words} SET body = 'forged'`),
+      "a tombstone of a row that never travels": (handle) => expunged(handle, never, { id: "its own" }),
+    };
+    // One call has brought a table a step forward; four have begun an index.
+    for (const calls of [1, 4])
+      for (const [label, disturb] of Object.entries(ways)) {
+        await emptied(state);
+        const { store, handle } = bound(state, Object.values(CLOSING_TABLES));
+        value(registerHoldCheck(store, async () => false));
+        write(handle, sql`INSERT INTO ${never} (id) VALUES ('its own')`);
+        const restorer = value(nameRestorer(store, RESTORE));
+        putClosing(restorer);
+        for (let i = 0; i < calls; i += 1) assert.equal(value(closeRestoration(restorer, 2)), false);
+        await disturb(handle);
+        for (const asked of ["found", "found again"])
+          refusedWith(closeRestoration(restorer, 2), "copy_disturbed", `${label}, after ${calls}: ${asked}`);
+        assert.notEqual(restoredSoFar(restorer), null);
+      }
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "rows a later migration cannot take leave the restoration open, and the tables before it brought forward": (
+    state,
+  ) => {
+    const one: Migration["statements"] = (t) => [sql`CREATE TABLE ${t} (id TEXT NOT NULL)`];
+    const wider: Migration["statements"] = (t) => [sql`ALTER TABLE ${t} ADD COLUMN size INTEGER`];
+    const two: Migration["statements"] = (t) => [sql`CREATE UNIQUE INDEX ${t}_once ON ${t} (length(id))`];
+    const tables = ["first", "log"].map((table) => ({ scope: "corpus" as const, owner: APP, table, step: 1 }));
+    const first = steps("first", one, wider);
+    const { store, handle } = bound(state, [first, steps("log", one, wider, two)]);
+    const restorer = value(nameRestorer(store, RESTORE));
+    value(openRestoration(restorer, tables, []));
+    for (const table of tables)
+      value(
+        restoreRows(restorer, BY, table, 0, [
+          { id: "a", write_order: 1 },
+          { id: "b", write_order: 2 },
+        ]),
+      );
+    assert.equal(value(closeRestoration(restorer, 2)), false);
+    assert.equal(value(closeRestoration(restorer, 2)), false);
+    for (const _ of ["once", "again"]) refusedWith(closeRestoration(restorer, 2), "migration_failed");
+    assert.deepEqual(rowsIn(handle, first), [
+      { id: "a", size: null, write_order: 1 },
+      { id: "b", size: null, write_order: 2 },
+    ]);
+    assert.deepEqual(
+      restoredSoFar(restorer)?.tables.map(({ rows }) => rows),
+      [2, 2],
+    );
   },
 
   "a copy something else wrote in is not closed": async (state) => {
@@ -609,7 +733,7 @@ export const Cases = casesObject({
       ],
     );
     value(restoreRows(restorer, BY, NOTE, 0, [{ id: "n1", body: "the harbor lease", bundle: null }]));
-    value(closeRestoration(restorer));
+    close(restorer);
     assert.equal(value(read(handle, sql`SELECT body FROM ${index} WHERE ${index} MATCH 'harbor'`)).length, 1);
   },
 
@@ -623,7 +747,7 @@ export const Cases = casesObject({
     const restorer = opened(store, { tables, tombstones: [], floors: [] });
     for (const table of tables)
       value(restoreRows(restorer, BY, table, 0, [{ id: table.scope, body: null, bundle: null }]));
-    value(closeRestoration(restorer));
+    close(restorer);
     assert.deepEqual(
       rowsIn(stores.corpus, bundles).map((row) => row.id),
       ["corpus"],

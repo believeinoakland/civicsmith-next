@@ -7,7 +7,7 @@
 // (`<table>_idx`). Its `rebuild` drops the index and makes it from the rows held, which leaves neither, whatever the
 // package did to the index before.
 import type { Scope } from "../contract.ts";
-import { type PackageEntry, physicalName, type StoreState } from "./state.ts";
+import { columnsOf, type PackageEntry, physicalName, type StoreState } from "./state.ts";
 import type { TableDecl } from "./tables.ts";
 
 const definitionOf = (store: StoreState, physical: string): string => {
@@ -35,6 +35,59 @@ export const holdsOwnRows = (store: StoreState, physical: string): boolean =>
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export function makeAgain(store: StoreState, physical: string): void {
   store.exec(`INSERT INTO ${physical} (${physical}) VALUES ('rebuild')`);
+}
+
+/** What tells whether a full-text table was written in since: the two records its index keeps of all it holds, its totals
+ *  and its list of segments with a count of all ever written, which every write to it changes. The engine writes them
+ *  as the innermost transaction open ends, so this is read after that one. */
+export function markOf(store: StoreState, physical: string): string {
+  const rows = store.exec(`SELECT hex(block) AS block FROM ${physical}_data WHERE id IN (1, 10) ORDER BY id`);
+  return rows.map((row) => String(row.block)).join(" ");
+}
+
+// How many bytes of text cost as much to index as one more row does.
+const ROW_BYTES = 200;
+
+/** Goes on making an index over another table's rows again, from the row after the one given, by its number, or from the
+ *  start (`null`), where the index is emptied first; the end is what the engine's `rebuild` comes to. It takes rows
+ *  until they come to the work given, a row counting once more for every `ROW_BYTES` of its text, and one row at the
+ *  least. Returns the last row taken, the work done and whether the index is whole. */
+export function makeOn(
+  store: StoreState,
+  physical: string,
+  after: string | null,
+  work: number,
+): { readonly after: string | null; readonly did: number; readonly isWhole: boolean } {
+  if (after === null) store.exec(`INSERT INTO ${physical} (${physical}) VALUES ('delete-all')`);
+  // The index gives the rows it is over, whatever it holds of them. A row's number is read and bound as text, since one
+  // past the safe integers would come back as another.
+  const columns = columnsOf(store, physical).map((column) => `"${column.replaceAll('"', '""')}"`);
+  const bytes = columns.map((column) => `coalesce(length(CAST(${column} AS BLOB)), 0)`).join(" + ");
+  const later = after === null ? [] : ["rowid > CAST(? AS INTEGER)"];
+  const from = after === null ? [] : [after];
+  const where = (conditions: readonly string[]) =>
+    conditions.length === 0 ? "" : ` WHERE ${conditions.join(" AND ")}`;
+  let last = after;
+  let did = 0;
+  let isWhole = true;
+  for (const row of store.engine.sql.exec(
+    `SELECT CAST(rowid AS TEXT) AS number, ${bytes} AS bytes FROM ${physical}${where(later)} ORDER BY rowid`,
+    ...from,
+  )) {
+    if (did >= work) {
+      isWhole = false;
+      break;
+    }
+    last = String(row.number);
+    did += 1 + Math.floor(Number(row.bytes) / ROW_BYTES);
+  }
+  if (last !== null && last !== after)
+    store.exec(
+      `INSERT INTO ${physical} (rowid, ${columns.join(", ")}) SELECT rowid, ${columns.join(", ")} FROM ${physical}${where([...later, "rowid <= CAST(? AS INTEGER)"])} ORDER BY rowid`,
+      ...from,
+      last,
+    );
+  return { after: last, did, isWhole };
 }
 
 /** Whether a virtual table is one the store can clear of a removed word: a full-text index the engine can make again,

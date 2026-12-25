@@ -174,11 +174,13 @@ export const physicalName = (scope: Scope, pkg: string, table: string): string =
   `${scope}__${shortName(pkg)}__${table}`;
 
 /** The store's own tables: the migrations run, the permit that lets the store add to and remove from an append-only
- *  table, the id ledger and its counters in the head, and in each scope the leases, the claims, the tombstones, the
+ *  table, how far the full-text indexes of a copy being put back are made, the id ledger and its counters in the head,
+ *  and in each scope the leases, the claims, the tombstones, the
  *  purges, the commits, how many rows moved in the tables an export has read and, while a copy is being put back, how
  *  far each of its tables has come. */
 export const MIGRATIONS = "store__migrations";
 export const PERMIT = "store__permit";
+export const CLOSING = "store__closing";
 export const IDS = "store__head__ids";
 export const COUNTERS = "store__head__counters";
 export const leasesOf = (scope: Scope): string => `store__${scope}__leases`;
@@ -205,6 +207,9 @@ export function prepare(store: StoreState): void {
   );
   store.exec(`CREATE INDEX IF NOT EXISTS ${IDS}__stem ON ${IDS} (stem)`);
   store.exec(`CREATE TABLE IF NOT EXISTS ${COUNTERS} (stem TEXT PRIMARY KEY, next INTEGER NOT NULL)`);
+  store.exec(
+    `CREATE TABLE IF NOT EXISTS ${CLOSING} (physical TEXT PRIMARY KEY, after TEXT, whole INTEGER NOT NULL, mark TEXT)`,
+  );
   for (const scope of SCOPES) {
     store.exec(
       `CREATE TABLE IF NOT EXISTS ${leasesOf(scope)} (bundle TEXT PRIMARY KEY, holder TEXT NOT NULL, expires INTEGER NOT NULL)`,
@@ -229,7 +234,7 @@ export function prepare(store: StoreState): void {
       `CREATE TABLE IF NOT EXISTS ${purgesOf(scope)} (position INTEGER PRIMARY KEY AUTOINCREMENT, form TEXT NOT NULL, at TEXT NOT NULL, cleared TEXT NOT NULL)`,
     );
     store.exec(
-      `CREATE TABLE IF NOT EXISTS ${restoredOf(scope)} (owner TEXT NOT NULL, table_name TEXT NOT NULL, step INTEGER NOT NULL, pages INTEGER NOT NULL, held INTEGER NOT NULL, disturbed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (owner, table_name))`,
+      `CREATE TABLE IF NOT EXISTS ${restoredOf(scope)} (owner TEXT NOT NULL, table_name TEXT NOT NULL, step INTEGER NOT NULL, pages INTEGER NOT NULL, held INTEGER NOT NULL, added INTEGER NOT NULL DEFAULT 0, mark TEXT, disturbed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (owner, table_name))`,
     );
     store.exec(
       `CREATE TABLE IF NOT EXISTS ${commitsOf(scope)} (position INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT, owner TEXT NOT NULL, component TEXT NOT NULL, version TEXT NOT NULL, actor TEXT NOT NULL, at TEXT NOT NULL)`,
