@@ -74,7 +74,7 @@ No cycle, by script over the contracts on `main` with every paper in their place
 
 `slice/filings`, then `slice/counsel-packets`, after `slice/action-dates`. In how many pull requests, and by which worlds of tests: [`six-filings-contracts.md`](../port/owed/six-filings-contracts.md), "Owes".
 
-**For Bob:** he is told of the cut in the viewer. No answer, refusal or screen changes by it.
+**For Bob:** he is asked of the cut in the viewer, `qwvjn97v8`. No answer, refusal or screen changes by it.
 
 ---
 
