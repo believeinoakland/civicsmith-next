@@ -184,6 +184,21 @@ test("a cell naming a shared string the workbook does not hold is undetermined, 
   ]);
 });
 
+// canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
+test("a cell the file stores as a number is told from a text that reads as one, and from a date", async () => {
+  const xml = sheet(
+    `<row r="1"><c r="B1"><v>1.234</v></c><c r="C1" t="str"><v>1.234</v></c><c r="D1" s="1"><v>45000</v></c></row><row r="3"><c r="B3" t="inlineStr"><is><t>7</t></is></c><c r="C3"><f>1+1</f><v>2</v></c></row>`,
+  );
+  const read = await cells(xlsx({ sheets: [{ name: "S", xml }], styles: styles({}, [0, 14]) }), at("S"));
+  assert.deepEqual(
+    [read.rowNumbers, read.numbers],
+    [
+      [1, 3],
+      [[2], [3]],
+    ],
+  );
+});
+
 test("phonetic runs are not a string's text, and rich text runs are joined", async () => {
   const b = xlsx({
     sheets: [{ name: "S", xml: sheet(`<row r="1"><c r="A1" t="s"><v>0</v></c></row>`) }],
@@ -330,6 +345,7 @@ test("a workbook's formulas are held beside their cached values, its constants b
       cached: "20",
       cachedKind: null,
       cachedStored: null,
+      cachedAsText: false,
       volatile: false,
       array: null,
     },
@@ -340,6 +356,7 @@ test("a workbook's formulas are held beside their cached values, its constants b
       cached: "NOW()10",
       cachedKind: null,
       cachedStored: null,
+      cachedAsText: true,
       volatile: false,
       array: null,
     },
@@ -350,6 +367,7 @@ test("a workbook's formulas are held beside their cached values, its constants b
       cached: "45413",
       cachedKind: null,
       cachedStored: null,
+      cachedAsText: false,
       volatile: true,
       array: null,
     },
@@ -360,6 +378,7 @@ test("a workbook's formulas are held beside their cached values, its constants b
       cached: "TRUE",
       cachedKind: "boolean",
       cachedStored: "1",
+      cachedAsText: false,
       volatile: false,
       array: null,
     },
@@ -370,6 +389,7 @@ test("a workbook's formulas are held beside their cached values, its constants b
       cached: null,
       cachedKind: null,
       cachedStored: null,
+      cachedAsText: false,
       volatile: true,
       array: null,
     },

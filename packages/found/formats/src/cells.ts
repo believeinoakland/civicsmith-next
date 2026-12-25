@@ -28,6 +28,8 @@ type Counted = { cells: number };
 /** Gathers the walked cells inside a rectangle into rows, bounded by the table's cell limit. */
 class Gather {
   private readonly byRow = new Map<number, Map<number, string | null>>();
+  /** The columns of each row that hold a number the file stores as one. */
+  private readonly numbers = new Map<number, number[]>();
   readonly undetermined: CellUndetermined[] = [];
   readonly typed: TypedCell[] = [];
   private readonly counted: Counted;
@@ -49,6 +51,11 @@ class Gather {
     }
     row.set(c.column, c.text);
     if (c.undetermined !== null) this.undetermined.push({ row: c.row, column: c.column, code: c.undetermined });
+    if (!c.asText && c.kind === null && c.text !== null) {
+      const columns = this.numbers.get(c.row);
+      if (columns === undefined) this.numbers.set(c.row, [c.column]);
+      else columns.push(c.column);
+    }
     if (c.kind !== null && c.stored !== null)
       this.typed.push({ row: c.row, column: c.column, kind: c.kind, stored: c.stored });
   }
@@ -82,6 +89,7 @@ class Gather {
       width,
       undetermined: this.undetermined.sort(order),
       typed: this.typed.sort(order),
+      numbers: numbers.map((n) => (this.numbers.get(n) ?? []).sort((a, b) => a - b)),
       dialect: null,
     };
   }

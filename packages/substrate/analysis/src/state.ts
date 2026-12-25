@@ -19,15 +19,14 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import type { WorkHold } from "@civicsmith/kernel-work";
-import type { Entities } from "@civicsmith/substrate-entities";
-import type { ContributeReader, Money } from "@civicsmith/substrate-money";
+import type { CaptureReader, Datasets, HypothesisTest } from "@civicsmith/substrate-datasets";
+import type { Money } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
-import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Policies } from "@civicsmith/substrate-policies";
 import type { Time } from "@civicsmith/substrate-time";
-import type { AnalysisStart, CaptureReader, HypothesisTest, SheetEngine, SuggestionsReader } from "../contract.ts";
+import type { AnalysisStart, SheetEngine, SuggestionsReader } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 
 export class AnalysisState {
@@ -37,16 +36,14 @@ export class AnalysisState {
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
   readonly work: WorkHold;
-  readonly entities: Entities;
+  readonly datasets: Datasets;
   readonly time: Time;
   readonly money: Money;
-  readonly organisations: Organisations;
   readonly obligations: Obligations;
   readonly norms: Norms;
   readonly bindings: NormBindings;
   readonly policies: Policies;
   readonly #jurisdiction: () => Jurisdiction;
-  readonly contribute: ContributeReader;
   readonly position: PositionReader;
   readonly fence: ProjectFence;
   readonly captures: CaptureReader;
@@ -64,16 +61,14 @@ export class AnalysisState {
     this.record = given.record;
     this.scheduler = given.scheduler;
     this.work = given.work;
-    this.entities = given.entities;
+    this.datasets = given.datasets;
     this.time = given.time;
     this.money = given.money;
-    this.organisations = given.organisations;
     this.obligations = given.obligations;
     this.norms = given.norms;
     this.bindings = given.bindings;
     this.policies = given.policies;
     this.#jurisdiction = given.jurisdiction;
-    this.contribute = given.contribute;
     this.position = given.position;
     this.fence = given.fence;
     this.captures = given.captures;
@@ -111,7 +106,6 @@ export class AnalysisState {
   }
 
   /** Whether the call's caller has joined a project, whatever their sight of it: custody sees projects never joined. */
-  // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
   joined(ctx: CallContext, project: string): boolean {
     const position = this.position(ctx, project as Id<string>);
     return position === "joined" || position === "owner";

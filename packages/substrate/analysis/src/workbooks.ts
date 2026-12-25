@@ -1,7 +1,6 @@
 // Workbooks: a member's captured spreadsheet held as a calculation whose engine is that file; its input cells bound to
 // their sources and compared with them; recomputed by the spreadsheet worker's pinned engine only at a member's act, or
 // recorded "not recomputed here"; its lint, method notes and second checks. Nothing about a workbook is a gate.
-
 import {
   addDecimals,
   type CellSource,
@@ -12,29 +11,34 @@ import {
   parseFigure,
   sameCell,
 } from "@civicsmith/found-calc";
-import { readWorkbook as readEnvelope } from "@civicsmith/found-formats";
+import { readWorkbook as readEnvelope, type WorkbookRead } from "@civicsmith/found-formats";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { canonicalJson, type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type TableKey, tableWhole } from "@civicsmith/substrate-datasets";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type {
   BindingComparison,
+  CalculationForCase,
   CalculationId,
-  Column,
+  ComputedOver,
+  ComputedRow,
+  EngineCell,
   GradeFacts,
   LintFinding,
   LintKind,
   MethodNote,
+  NotRecomputedWhy,
   Recompute,
   SecondCheck,
   Workbook,
   WorkbookBinding,
+  WorkbookForCase,
 } from "../contract.ts";
 import { focusAllowed, hypothesisFence } from "./acts.ts";
-import { type CitationCode, judgePassage, readCapture } from "./citations.ts";
+import { type CitationCode, heldOutOfUse, judgePassage, readCapture } from "./citations.ts";
 import { dateTimeOf } from "./compute.ts";
-import { rowsOf, tableGrade, tableRow } from "./datasets.ts";
 import {
   CALCULATION_ID,
   CHECK_OUTCOMES,
@@ -48,12 +52,13 @@ import {
   parseSecondCheck,
   parseUnbindInput,
 } from "./declare.ts";
-import { calculationRow, fieldsOf, figureOf, weakest } from "./inputs.ts";
+import { heldAs, heldOf, hold } from "./held.ts";
+import { calculationRow, countedSeen, fieldsOf, figureOf, tableInput, weakest } from "./inputs.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { NO_SETTINGS } from "./settings.ts";
+import { about, CODES_OF, over, passedOn, textRefused } from "./refusals.ts";
 import { idText, isObject, json, keysAre, memberText, passage, shaKey, text } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
-import { CALC_INPUT, CALCULATION, DATA_TABLE, RECOMPUTE, WORKBOOK, WORKBOOK_BINDING, WORKBOOK_NOTE } from "./tables.ts";
+import { CALC_INPUT, CALCULATION, RECOMPUTE, WORKBOOK, WORKBOOK_BINDING, WORKBOOK_NOTE } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -63,9 +68,11 @@ const DIFFERING_LISTED = 20;
 // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
 const AGREE_WITHIN = 1e-9;
 
-/** A workbook as captured, as analysis keeps it. A formula's `stored` is the number behind a cached date, `null` for any
- *  other value. */
-export type Envelope = {
+/** A workbook as captured, as analysis keeps it. A formula's `stored` is what the file holds behind a cached date, its
+ *  number or an ISO date, `null` for any other value; its `kind` is what the file cached, a date being a number. A
+ *  constant says whether it is a number, one the file stores as text included (`numberAsText`), and never a text that
+ *  only reads as a figure (`2019-2020`, `5%`) nor an identifier of digits. */
+type Envelope = {
   readonly sheets: readonly string[];
   readonly formulas: readonly {
     readonly sheet: string;
@@ -73,11 +80,16 @@ export type Envelope = {
     readonly formula: string;
     readonly cached: string | null;
     readonly stored: string | null;
+    readonly kind: NonNullable<EngineCell["kind"]>;
     readonly volatile: boolean;
   }[];
-  /** The formulas the file holds in a form that could not be read: each stands above with an empty text. */
-  readonly unread: readonly { readonly sheet: string; readonly cell: string }[];
-  readonly constants: readonly { readonly sheet: string; readonly cell: string; readonly value: string }[];
+  readonly constants: readonly {
+    readonly sheet: string;
+    readonly cell: string;
+    readonly value: string;
+    readonly number: boolean;
+    readonly numberAsText: boolean;
+  }[];
   readonly hidden: readonly (
     | { readonly sheet: string; readonly what: "sheet" }
     | { readonly sheet: string; readonly what: "rows" | "columns"; readonly first: number; readonly last: number }
@@ -86,6 +98,8 @@ export type Envelope = {
   readonly externalLinks: boolean;
   /** The names the workbook defines, each with what it refers to as written. */
   readonly names: readonly { readonly name: string; readonly sheet: string | null; readonly refersTo: string }[];
+  /** The formula cells whose formula the file holds in a form that could not be read, their formulas empty here. */
+  readonly unread: readonly { readonly sheet: string; readonly cell: string }[];
 };
 
 // ---- A1 addresses ----
@@ -104,8 +118,8 @@ function cellAt(address: string): Cell | null {
 
 /** A rectangle read from an A1 range or a single cell, or `null`. */
 function rectOf(range: string): Rect | null {
-  const [a, b = a] = range.split(":");
-  const first = a === undefined ? null : cellAt(a);
+  const [a, b = a, ...more] = range.split(":");
+  const first = a === undefined || more.length > 0 ? null : cellAt(a);
   const last = b === undefined ? null : cellAt(b);
   if (first === null || last === null) return null;
   return {
@@ -131,6 +145,17 @@ function addressOf(cell: Cell): string {
   return `${letters}${cell.row}`;
 }
 
+/** The rectangle from a sheet's first cell to the last row and column it holds anything in, or `null` for a sheet that
+ *  holds nothing. */
+function heldOn(envelope: Envelope, sheet: string): Rect | null {
+  let [bottom, right] = [0, 0];
+  for (const one of [...envelope.formulas, ...envelope.constants]) {
+    const at = one.sheet === sheet ? cellAt(one.cell) : null;
+    if (at !== null) [bottom, right] = [Math.max(bottom, at.row), Math.max(right, at.column)];
+  }
+  return bottom === 0 ? null : { top: 1, left: 1, bottom, right };
+}
+
 /** The cells of a rectangle, row by row. */
 function cellsOf(rect: Rect): readonly Cell[] {
   const out: Cell[] = [];
@@ -139,17 +164,80 @@ function cellsOf(rect: Rect): readonly Cell[] {
   return out;
 }
 
+/** A rectangle on its sheet. */
+type On = { readonly sheet: string; readonly rect: Rect };
+
+/** The last column an address names, `ZZZ`. */
+const COLUMNS = 18_278;
+
+/** Of each of a workbook's constants, in their order, whether it lies in any of the rectangles. Each sheet is gone down
+ *  once, with how many rectangles lie over each column at the row, so a large sheet read by many formulas costs little
+ *  more than their number. */
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+function constantsIn({ constants }: Envelope, rects: readonly On[]): readonly boolean[] {
+  const sheets = new Map<string, { readonly cells: (Cell & { readonly index: number })[]; readonly rects: Rect[] }>();
+  for (const { sheet, rect } of rects) {
+    const on = sheets.get(sheet) ?? { cells: [], rects: [] };
+    on.rects.push(rect);
+    sheets.set(sheet, on);
+  }
+  const out = new Array<boolean>(constants.length).fill(false);
+  for (const [index, { sheet, cell }] of constants.entries()) {
+    const at = sheets.has(sheet) ? cellAt(cell) : null;
+    if (at !== null) sheets.get(sheet)?.cells.push({ ...at, index });
+  }
+  for (const { cells, rects } of sheets.values()) {
+    // A tree of counts by column, in which one more rectangle, and how many lie over a column, each take a few steps.
+    const counts = new Int32Array(COLUMNS + 2);
+    const add = (from: number, by: number) => {
+      for (let i = from; i < counts.length; i += i & -i) counts[i] = (counts[i] as number) + by;
+    };
+    const lay = ({ left, right }: Rect, by: number) => {
+      add(left, by);
+      add(Math.min(right, COLUMNS) + 1, -by);
+    };
+    const over = (column: number) => {
+      let sum = 0;
+      for (let i = column; i > 0; i -= i & -i) sum += counts[i] as number;
+      return sum;
+    };
+    const starting = [...rects].sort((a, b) => a.top - b.top);
+    const ending = [...rects].sort((a, b) => (a.bottom < b.bottom ? -1 : a.bottom > b.bottom ? 1 : 0));
+    let [begun, ended] = [0, 0];
+    for (const { row, column, index } of cells.sort((a, b) => a.row - b.row)) {
+      for (let next = starting[begun]; next !== undefined && next.top <= row; next = starting[++begun]) lay(next, 1);
+      for (let next = ending[ended]; next !== undefined && next.bottom < row; next = ending[++ended]) lay(next, -1);
+      out[index] = over(column) > 0;
+    }
+  }
+  return out;
+}
+
 // ---- what formulas read ----
 
-/** An A1 reference or range in a formula, with the sheet it names, if any, never inside a longer name or a call. */
+/** An A1 reference or range in a formula, whole columns (`A:C`) and whole rows (`2:3`) included, with the sheet it
+ *  names, if any, never inside a longer name or a call. */
 const REFERENCE =
-  /(?<![A-Za-z0-9_.$])(?:(?:'((?:[^']|'')+)'|([A-Za-z0-9_.]+))!)?(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?)(?![A-Za-z0-9_(])/g;
+  /(?<![A-Za-z0-9_.$])(?:(?:'((?:[^']|'')+)'|([A-Za-z0-9_.]+))!)?(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?|\$?[A-Z]{1,3}:\$?[A-Z]{1,3}|\$?\d+:\$?\d+)(?![A-Za-z0-9_(])/g;
+
+/** The rectangle a reference in a formula names: a range's or a cell's, or whole columns or rows, whose rectangle ends
+ *  at no row or no column. */
+function referredTo(reference: string): Rect | null {
+  const [a, b] = reference.replace(/\$/g, "").split(":");
+  if (b === undefined || /[A-Z]\d/.test(reference.replace(/\$/g, ""))) return rectOf(reference);
+  const isColumns = /^[A-Z]/.test(b);
+  const ends = [a, b].map((end) => (isColumns ? cellAt(`${end}1`)?.column : Number(end)) ?? 0);
+  const [first, last] = [Math.min(...ends), Math.max(...ends)];
+  return isColumns
+    ? { top: 1, left: first, bottom: Number.POSITIVE_INFINITY, right: last }
+    : { top: first, left: 1, bottom: last, right: Number.POSITIVE_INFINITY };
+}
 
 /** The rectangles a formula's text refers to, each on the sheet it names or on the sheet given. */
-function referencesIn(formula: string, sheet: string): readonly { readonly sheet: string; readonly rect: Rect }[] {
-  const out: { sheet: string; rect: Rect }[] = [];
+function referencesIn(formula: string, sheet: string): readonly On[] {
+  const out: On[] = [];
   for (const m of formula.replace(/"[^"]*"/g, "").matchAll(REFERENCE)) {
-    const rect = rectOf(m[3] as string);
+    const rect = referredTo(m[3] as string);
     const named = m[1] === undefined ? m[2] : m[1].replace(/''/g, "'");
     if (rect !== null) out.push({ sheet: named ?? sheet, rect });
   }
@@ -158,8 +246,8 @@ function referencesIn(formula: string, sheet: string): readonly { readonly sheet
 
 /** The rectangles every formula reads: its own references, and those of each defined name it uses. */
 // canon:w8nq59 — A binding ties a rectangle of input cells to a source, and a range holding formulas cannot be bound
-function readByFormulas(envelope: Envelope): readonly { readonly sheet: string; readonly rect: Rect }[] {
-  const names = new Map((envelope.names ?? []).map((one) => [one.name.toUpperCase(), one]));
+function readByFormulas(envelope: Envelope): readonly On[] {
+  const names = new Map(envelope.names.map((one) => [one.name.toUpperCase(), one]));
   return envelope.formulas.flatMap((one) => {
     const direct = referencesIn(one.formula, one.sheet);
     const bare = one.formula
@@ -175,14 +263,13 @@ function readByFormulas(envelope: Envelope): readonly { readonly sheet: string; 
 
 // ---- lint ----
 
-const ERROR_VALUE = /^#(NULL!|DIV\/0!|VALUE!|REF!|NAME\?|NUM!|N\/A|GETTING_DATA|SPILL!|CALC!)$/;
-
 /** Whether a formula holds a constant: a number written in it, once its references, names and strings are taken out. */
 function holdsConstant(formula: string): boolean {
   const bare = formula
     .replace(/"[^"]*"/g, "")
     .replace(/('[^']*'|[A-Za-z0-9_]+)!/g, "")
     .replace(/\$?[A-Z]{1,3}\$?\d+/g, "")
+    .replace(/\$?\d+:\$?\d+/g, "")
     .replace(/[A-Za-z_][A-Za-z0-9_.]*/g, "");
   return /\d/.test(bare);
 }
@@ -231,42 +318,83 @@ function notCrossFooted(envelope: Envelope): readonly { readonly sheet: string; 
   return out;
 }
 
-/** The lint of a workbook as captured: an error value, cached or constant; a constant inside a formula; an input in a
- *  hidden row, column or sheet; a one-column total whose range stops short of a number below it; totals that do not
- *  cross-foot; and a formula that could not be read. A number stored as text is not found: `found/formats` gives no stored type for a text cell, so it
- *  cannot be told from a number. It changes nothing and blocks nothing. */
+/** Answers whether a range a formula reads stops short of its data: a constant number stands in the cell next after its
+ *  end, to the right of a range of one row, and else directly below any column of it. A single cell, a whole column and
+ *  a whole row are no range that stops. */
+function stopsShort(envelope: Envelope): (range: On) => boolean {
+  // The columns of each row that hold a constant number, in order.
+  const numbers = new Map<string, number[]>();
+  for (const one of envelope.constants) {
+    const at = cellAt(one.cell);
+    if (at === null || !one.number) continue;
+    const row = `${one.sheet}!${at.row}`;
+    const columns = numbers.get(row);
+    if (columns === undefined) numbers.set(row, [at.column]);
+    else columns.push(at.column);
+  }
+  for (const columns of numbers.values()) columns.sort((a, b) => a - b);
+  /** Whether the row holds a number from one column to another. */
+  const holds = (sheet: string, row: number, left: number, right: number): boolean => {
+    const columns = numbers.get(`${sheet}!${row}`) ?? [];
+    let [low, high] = [0, columns.length];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if ((columns[middle] as number) < left) low = middle + 1;
+      else high = middle;
+    }
+    return (columns[low] ?? Number.POSITIVE_INFINITY) <= right;
+  };
+  return ({ sheet, rect: { top, left, bottom, right } }) => {
+    if (!Number.isFinite(bottom) || !Number.isFinite(right) || (top === bottom && left === right)) return false;
+    return top === bottom ? holds(sheet, top, right + 1, right + 1) : holds(sheet, bottom + 1, left, right);
+  };
+}
+
+/** The most digits a spreadsheet's number holds. */
+const DIGITS_MAX = 15;
+
+/** Whether a text of digits alone is an identifier that a number would not keep: one with a zero before its other
+ *  digits, or of more digits than a number holds. */
+function isIdentifier(written: string): boolean {
+  const digits = written.trim();
+  return /^\d+$/.test(digits) && (/^0\d/.test(digits) || digits.length > DIGITS_MAX);
+}
+
+/** The rectangle of a hidden part: a whole sheet, or its rows or columns from one end to the other. */
+function hiddenPart(part: Envelope["hidden"][number]): On {
+  const all = { top: 1, left: 1, bottom: Number.POSITIVE_INFINITY, right: Number.POSITIVE_INFINITY };
+  if (part.what === "sheet") return { sheet: part.sheet, rect: all };
+  const { sheet, first, last } = part;
+  return {
+    sheet,
+    rect: part.what === "rows" ? { ...all, top: first, bottom: last } : { ...all, left: first, right: last },
+  };
+}
+
+/** The lint of a workbook as captured: an error value, cached or constant, in the cells `errors` names; a constant
+ *  inside a formula; an input in a hidden row, column or sheet, an input being a constant a formula reads; a formula
+ *  reading a range that stops short of its data (`stopsShort`); a number stored as text; totals that do not cross-foot;
+ *  and a formula that could not be read, of which only an error value can be said. It changes nothing and blocks
+ *  nothing. */
 // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
 function lintOf(
   envelope: Envelope,
+  errors: readonly { readonly sheet: string; readonly cell: string }[],
 ): readonly { readonly kind: LintKind; readonly sheet: string; readonly cell: string }[] {
   const out: { kind: LintKind; sheet: string; cell: string }[] = [];
-  const constants = new Map(envelope.constants.map((one) => [`${one.sheet}!${one.cell}`, one.value]));
-  for (const one of envelope.constants)
-    if (ERROR_VALUE.test(one.value.trim())) out.push({ kind: "error_value", sheet: one.sheet, cell: one.cell });
+  const short = stopsShort(envelope);
+  for (const { sheet, cell } of errors) out.push({ kind: "error_value", sheet, cell });
   for (const one of envelope.formulas) {
-    if (one.cached !== null && ERROR_VALUE.test(one.cached.trim()))
-      out.push({ kind: "error_value", sheet: one.sheet, cell: one.cell });
     if (holdsConstant(one.formula)) out.push({ kind: "constant_in_formula", sheet: one.sheet, cell: one.cell });
-    const sum = /^=?SUM\(\$?([A-Z]{1,3})\$?(\d+):\$?([A-Z]{1,3})\$?(\d+)\)$/i.exec(one.formula.trim());
-    if (sum !== null && sum[1] === sum[3]) {
-      const below = `${one.sheet}!${sum[1]}${Number(sum[4]) + 1}`;
-      const value = constants.get(below);
-      if (value !== undefined && parseFigure(value).ok)
-        out.push({ kind: "range_short", sheet: one.sheet, cell: one.cell });
-    }
+    if (referencesIn(one.formula, one.sheet).some(short))
+      out.push({ kind: "range_short", sheet: one.sheet, cell: one.cell });
   }
-  for (const one of envelope.constants) {
-    const at = cellAt(one.cell);
-    const hidden = envelope.hidden.some(
-      (part) =>
-        part.sheet === one.sheet &&
-        (part.what === "sheet" ||
-          (at !== null &&
-            (part.what === "rows"
-              ? at.row >= part.first && at.row <= part.last
-              : at.column >= part.first && at.column <= part.last))),
-    );
-    if (hidden) out.push({ kind: "hidden_input", sheet: one.sheet, cell: one.cell });
+  // canon:w8nq59 — A binding ties a rectangle of input cells to a source, and a range holding formulas cannot be bound
+  const read = constantsIn(envelope, envelope.hidden.length === 0 ? [] : readByFormulas(envelope));
+  const hidden = constantsIn(envelope, envelope.hidden.map(hiddenPart));
+  for (const [i, one] of envelope.constants.entries()) {
+    if (one.numberAsText) out.push({ kind: "number_as_text", sheet: one.sheet, cell: one.cell });
+    if (hidden[i] && read[i]) out.push({ kind: "hidden_input", sheet: one.sheet, cell: one.cell });
   }
   for (const one of notCrossFooted(envelope)) out.push({ kind: "totals_not_cross_footed", ...one });
   for (const one of envelope.unread) out.push({ kind: "formula_unread", ...one });
@@ -276,7 +404,7 @@ function lintOf(
 // ---- reading what is held ----
 
 /** A workbook held, when the call may see it whole. */
-export function workbookRow(
+function workbookRow(
   state: AnalysisState,
   ctx: CallContext,
   calculation: string,
@@ -298,18 +426,37 @@ const bindingOf = (row: Row): WorkbookBinding => ({
   withdrawn: row.withdrawn === null ? null : json<WorkbookBinding["withdrawn"]>(row.withdrawn),
 });
 
-export const bindingsOf = (state: AnalysisState, calculation: string) =>
+const envelopeOf = (state: AnalysisState, calculation: string): Envelope =>
+  heldOf<Envelope>(state, heldAs.envelope(calculation));
+
+/** A finding of a workbook's lint as held, without the notes recorded against it. */
+type Finding = { readonly kind: LintKind; readonly sheet: string; readonly cell: string };
+
+const lintHeld = (state: AnalysisState, calculation: string): readonly Finding[] =>
+  heldOf<readonly Finding[]>(state, heldAs.lint(calculation));
+
+const bindingsOf = (state: AnalysisState, calculation: string) =>
   state.rows(sql`SELECT * FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation} ORDER BY seq`).map(bindingOf);
 
-/** What a binding's source gives its cells, row by row: a table's range, its header as row 1; or a figure. */
-function sourcesOf(state: AnalysisState, source: WorkbookBinding["source"], size: number): readonly CellSource[] {
+/** A table the call sees, as the evaluator takes it, with its rows as its cells in order. */
+function tableOf(state: AnalysisState, ctx: CallContext, key: TableKey) {
+  const read = tableWhole(state.datasets, ctx, key);
+  if (!read.ok) throw new TypeError("analysis: a binding's table was not seen");
+  const { table, rows } = read.value;
+  return { header: table.header, fields: fieldsOf(table.columns), rows: rows() };
+}
+
+/** What a binding's source gives its cells, row by row, at most as many as it has: a table's range, its header as row
+ *  1; or a figure. */
+function sourcesOf(
+  source: WorkbookBinding["source"],
+  size: number,
+  tableAt: (key: TableKey) => ReturnType<typeof tableOf>,
+): readonly CellSource[] {
   if ("figure" in source) return [{ value: source.figure as unknown as Figure, field: null }];
   const rect = rectOf(source.range);
-  const [table] = state.rows(sql`SELECT header, columns FROM ${DATA_TABLE} WHERE key = ${source.table}`);
-  if (rect === null || table === undefined) return [];
-  const header = json<readonly (string | null)[]>(table.header);
-  const fields = fieldsOf(json<readonly Column[]>(table.columns));
-  const rows = rowsOf(state, source.table);
+  if (rect === null) return [];
+  const { header, fields, rows } = tableAt(source.table);
   return cellsOf(rect)
     .slice(0, size)
     .map(({ row, column }) =>
@@ -339,40 +486,59 @@ function decimalOf(cell: string) {
 
 /** Each standing binding's cells compared with its source; one that differs is shown as differing, never corrected. */
 // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
-export function comparisonsOf(
+function comparisonsOf(
   state: AnalysisState,
+  ctx: CallContext,
   envelope: Envelope,
   bindings: readonly WorkbookBinding[],
 ): readonly BindingComparison[] {
-  const constants = new Map(envelope.constants.map((one) => [`${one.sheet}!${one.cell}`, one.value]));
-  return bindings
-    .filter((binding) => binding.withdrawn === null)
-    .map((binding) => {
-      const rect = rectOf(binding.range);
-      const cells = rect === null ? [] : cellsOf(rect);
-      const sources = sourcesOf(state, binding.source, cells.length);
-      let agree = 0;
-      let differ = 0;
-      const differing: { cell: string; held: string; source: string }[] = [];
-      for (const [i, cell] of cells.entries()) {
-        const address = addressOf(cell);
-        const held = constants.get(`${binding.sheet}!${address}`) ?? "";
-        const source = sources[i] ?? { value: "", field: null };
-        if (sameCell(held, source)) agree++;
-        else {
-          differ++;
-          if (differing.length < DIFFERING_LISTED) differing.push({ cell: address, held, source: sourceText(source) });
-        }
-      }
-      return { binding: binding.id, agree, differ, differing };
-    });
+  // Many bindings may be to one table, whose rows are read once.
+  const tables = new Map<TableKey, ReturnType<typeof tableOf>>();
+  const tableAt = (key: TableKey) => {
+    const read = tables.get(key) ?? tableOf(state, ctx, key);
+    tables.set(key, read);
+    return read;
+  };
+  const standing = bindings.filter((binding) => binding.withdrawn === null);
+  // The constants of each bound sheet are placed once, whatever the number of bindings to it.
+  const constants = new Map<string, (Cell & { readonly value: string })[]>(standing.map(({ sheet }) => [sheet, []]));
+  for (const { sheet, cell, value } of envelope.constants) {
+    const at = constants.has(sheet) ? cellAt(cell) : null;
+    if (at !== null) constants.get(sheet)?.push({ ...at, value });
+  }
+  return standing.map((binding) => {
+    const rect = rectOf(binding.range);
+    if (rect === null) return { binding: binding.id, agree: 0, differ: 0, differing: [] };
+    const wide = rect.right - rect.left + 1;
+    const size = wide * (rect.bottom - rect.top + 1);
+    const sources = sourcesOf(binding.source, size, tableAt);
+    // A sheet's few cells may stand far apart, so only a cell that is held or has a source is looked at, by its place
+    // row by row; any other is empty on both sides, and agrees.
+    const held = new Map<number, string>();
+    for (const one of constants.get(binding.sheet) ?? [])
+      if (within(rect, one)) held.set((one.row - rect.top) * wide + one.column - rect.left, one.value);
+    const places = [...sources.keys(), ...[...held.keys()].filter((one) => one >= sources.length)];
+    const differing: { place: number; held: string; source: string }[] = [];
+    for (const place of places) {
+      const value = held.get(place) ?? "";
+      const source = sources[place] ?? { value: "", field: null };
+      if (!sameCell(value, source)) differing.push({ place, held: value, source: sourceText(source) });
+    }
+    const listed = differing
+      .sort((a, b) => a.place - b.place)
+      .slice(0, DIFFERING_LISTED)
+      .map(({ place, ...one }) => ({
+        cell: addressOf({ row: rect.top + Math.floor(place / wide), column: rect.left + (place % wide) }),
+        ...one,
+      }));
+    return { binding: binding.id, agree: size - differing.length, differ: differing.length, differing: listed };
+  });
 }
 
 /** A workbook's grade facts as the call reads them: each standing binding its source's grade (a table's, by the
- *  declaration of it the call sees), capped as every reading is; any input (a
- *  constant a formula reads) no binding covers as testimony, the author's; the inputs of a formula that could not be read undetermined, since which
- *  cells it reads is not known; and the formula results undetermined, a third-party engine's value, whatever a
- *  recompute found. */
+ *  declaration of it the call sees), capped as every reading is; any input (a constant a formula reads) no binding
+ *  covers as testimony, the author's; what a formula that could not be read may read, undetermined; and the formula
+ *  results undetermined, a third-party engine's value, whatever a recompute found. */
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
 // canon:8t6pj7 — An input bound to no source is testimony, at grade D
 // canon:3cv6rf — A value a third-party engine computed is a derivation step, its grade undetermined until the engine's agreement is measured
@@ -388,9 +554,9 @@ function gradeOf(
   const inputs: GradeFacts["inputs"][number][] = [];
   for (const binding of standing) {
     if ("table" in binding.source) {
-      const row = tableRow(state, ctx, binding.source.table);
-      if (row === null) throw new TypeError("analysis: a binding's table was not seen");
-      inputs.push({ name: binding.id, ...tableGrade(row), parties: null });
+      const table = countedSeen(state, ctx, { table: binding.source.table });
+      if (table === null) throw new TypeError("analysis: a binding's table was not seen");
+      inputs.push({ name: binding.id, grade: table.grade, why: table.why, parties: null });
     } else
       inputs.push({ name: binding.id, grade: { scale: "capture", letter: "C" }, why: "derivation_cap", parties: null });
   }
@@ -399,25 +565,25 @@ function gradeOf(
     return rect === null ? [] : [{ sheet: binding.sheet, rect }];
   });
   // An input cell is a constant a formula reads; a label no formula reads is no input.
-  const read = readByFormulas(envelope);
-  const unbound = envelope.constants.some((one) => {
-    const at = cellAt(one.cell);
-    return (
-      at !== null &&
-      read.some((cells) => cells.sheet === one.sheet && within(cells.rect, at)) &&
-      !rects.some((bound) => bound.sheet === one.sheet && within(bound.rect, at))
-    );
-  });
-  if (unbound)
+  const read = constantsIn(envelope, readByFormulas(envelope));
+  const bound = constantsIn(envelope, rects);
+  const free = read.filter((_, i) => !bound[i]);
+  if (free.includes(true))
     inputs.push({
       name: "unbound",
       grade: { scale: "testimony", letter: "D", author: author as never },
       why: "testimony",
       parties: null,
     });
+  // Which cells an unread formula reads is not known: any constant bound to nothing may be an input of it.
   // canon:8ghvb1 — Undetermined is a first-class answer
-  if (envelope.unread.length > 0)
-    inputs.push({ name: "unread", grade: { scale: "capture", letter: null }, why: "formula_unread", parties: null });
+  if (envelope.unread.length > 0 && free.includes(false))
+    inputs.push({
+      name: "unread",
+      grade: { scale: "capture", letter: null },
+      why: "formula_unread",
+      parties: null,
+    });
   if (envelope.formulas.length > 0)
     inputs.push({
       name: "formulas",
@@ -437,12 +603,28 @@ function regrade(
   author: string,
 ): void {
   const grade = gradeOf(state, ctx, envelope, bindingsOf(state, calculation), author);
-  state.write(ctx, (tx) =>
-    runIn(tx, sql`UPDATE ${CALCULATION} SET grade = ${JSON.stringify(grade)} WHERE id = ${calculation}`),
-  );
+  state.write(ctx, (tx) => hold(tx, heldAs.grade(calculation), grade));
 }
 
 // ---- the ops ----
+
+/** A file's formulas as analysis keeps them. */
+const formulasOf = (read: WorkbookRead): Envelope["formulas"] =>
+  read.formulas.map(({ sheet, cell, formula, cached, cachedKind, cachedStored, cachedAsText, volatile }) => ({
+    sheet,
+    cell,
+    formula,
+    cached,
+    stored: cachedKind === "date" ? cachedStored : null,
+    kind: cachedAsText ? "text" : cachedKind === "boolean" || cachedKind === "error" ? cachedKind : "number",
+    volatile,
+  }));
+
+/** The cells the file types as errors, constant or cached: a text that reads as one, such as `#N/A`, is none. */
+const errorsOf = (read: WorkbookRead): readonly { readonly sheet: string; readonly cell: string }[] => [
+  ...read.constants.filter((one) => one.kind === "error"),
+  ...read.formulas.filter((one) => one.cachedKind === "error"),
+];
 
 /** Holds a captured spreadsheet as a calculation whose engine is that file, as the member's act. */
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
@@ -470,35 +652,34 @@ export async function addWorkbookRun(
   const capture = shaKey(args.value.capture);
   if (capture === null) return refuse("arguments_malformed");
   const question = memberText(args.value.question);
-  if (question === null) return refuse("text_malformed", { detail: "question" });
+  if (question === null) return textRefused("question", args.value.question);
   const period = dateTimeOf(args.value.period);
-  if (period === null) return refuse("date_malformed");
+  if (period === null) return about("date_malformed", "field", "period");
   const focus = args.value.focus;
   if (focus !== null && (idText(focus) === null || !focusAllowed(state, ctx, focus))) return refuse("focus_refused");
   const captured = await readCapture(state, ctx, capture, boundOf("workbook", "bytes"), "workbook_over");
   if (!captured.ok) return captured;
   const read = await readEnvelope(captured.value.bytes);
   if (!read.ok) {
-    if (read.code === "over-limit") return refuse("workbook_over", { size: read.size, bound: read.limit });
-    return refuse("port_refused", { portCode: read.code });
+    if (read.code === "over-limit") return over("workbook_over", read.size, read.limit);
+    return passedOn("port_refused", read.code, CODES_OF.formats);
   }
   const cells = read.formulas.length + read.constants.length;
   const bound = boundOf("workbook", "cells");
-  if (cells > bound) return refuse("workbook_over", { size: cells, bound });
+  if (cells > bound) return over("workbook_over", cells, bound);
   const envelope: Envelope = {
     sheets: read.sheets.map((sheet) => sheet.name),
-    formulas: read.formulas.map(({ sheet, cell, formula, cached, cachedKind, cachedStored, volatile }) => ({
-      sheet,
-      cell,
-      formula,
-      cached,
-      stored: cachedKind === "date" ? cachedStored : null,
-      volatile,
-    })),
-    unread: read.undetermined
-      .filter((one) => one.code === "formula-unreadable")
-      .map(({ sheet, row, column }) => ({ sheet, cell: addressOf({ row, column }) })),
-    constants: read.constants.map(({ sheet, cell, value }) => ({ sheet, cell, value })),
+    formulas: formulasOf(read),
+    constants: read.constants.map(({ sheet, cell, value, kind, numberAsText }) => {
+      const isKept = !numberAsText || !isIdentifier(value);
+      return {
+        sheet,
+        cell,
+        value,
+        number: kind === null && WRITTEN_NUMBER.test(value.trim()) && isKept,
+        numberAsText: numberAsText && isKept,
+      };
+    }),
     hidden: read.hidden.map((part) =>
       part.what === "sheet"
         ? { sheet: part.sheet, what: "sheet" as const }
@@ -507,8 +688,17 @@ export async function addWorkbookRun(
     macros: read.macros.parts.length > 0,
     externalLinks: read.externalLinks.length > 0,
     names: read.names.map(({ name, sheet, refersTo }) => ({ name, sheet, refersTo })),
+    unread: read.undetermined
+      .filter((one) => one.code === "formula-unreadable")
+      .map(({ sheet, row, column }) => ({ sheet, cell: addressOf({ row, column }) })),
   };
-  const lint = lintOf(envelope);
+  // While the file was read, the caller may have left the project, or lost the file.
+  if (!focusAllowed(state, ctx, focus)) return refuse("focus_refused");
+  const { document } = captured.value;
+  if (!state.sees(ctx, document)) return refuse("capture_unknown");
+  const waiting = heldOutOfUse(state, ctx, [document]);
+  if (waiting !== null) return waiting;
+  const lint = lintOf(envelope, errorsOf(read));
   const grade = gradeOf(state, ctx, envelope, [], ctx.caller);
   const now = state.now();
   const results = {
@@ -522,19 +712,23 @@ export async function addWorkbookRun(
     const made = must(allocateId(tx, CALCULATION_ID, state.year(), null), "a calculation's id");
     runIn(
       tx,
-      sql`INSERT INTO ${CALCULATION} (id, engine, kind, question, terms, period, inputs, recipe, workbook, threshold, method, method_note, result_key, results, target, grade, passages_undetermined, settings, computed_at, status, accepted_by, accepted_at, focus, author, made_at) VALUES (${made}, ${"workbook"}, ${null}, ${question}, ${JSON.stringify({ counts: question, population: null, definition: null, measuresOn: null })}, ${JSON.stringify(period)}, ${"[]"}, ${null}, ${capture}, ${null}, ${methodVersion}, ${null}, ${sha256(canonicalJson({ workbook: capture, method: methodVersion }))}, ${JSON.stringify(results)}, ${null}, ${JSON.stringify(grade)}, ${"[]"}, ${JSON.stringify(NO_SETTINGS)}, ${now}, ${"unchecked"}, ${null}, ${null}, ${focus}, ${ctx.caller}, ${now})`,
+      sql`INSERT INTO ${CALCULATION} (id, engine, question, terms, period, workbook, method, result_key, computed_at, status, focus, author, made_at) VALUES (${made}, ${"workbook"}, ${question}, ${JSON.stringify({ counts: question, population: null, definition: null, measuresOn: null })}, ${JSON.stringify(period)}, ${capture}, ${methodVersion}, ${sha256(canonicalJson({ workbook: capture, method: methodVersion }))}, ${now}, ${"unchecked"}, ${focus}, ${ctx.caller}, ${now})`,
     );
     must(
       append(tx, WORKBOOK, {
         calculation: made,
         capture,
-        document: captured.value.document,
+        document,
         grade: JSON.stringify(captured.value.grade),
-        envelope: JSON.stringify(envelope),
-        lint: JSON.stringify(lint),
       }),
       "a workbook",
     );
+    hold(tx, heldAs.inputs(made), []);
+    hold(tx, heldAs.results(made), results);
+    hold(tx, heldAs.grade(made), grade);
+    hold(tx, heldAs.passages(made), []);
+    hold(tx, heldAs.envelope(made), envelope);
+    hold(tx, heldAs.lint(made), lint);
     return made;
   });
   return accept({ calculation: id as CalculationId });
@@ -580,48 +774,55 @@ export async function bindRun(
   if (held === null) return refuse("workbook_unknown");
   const source = sourceOf(args.value.source);
   if (source === undefined) return refuse("arguments_malformed");
-  const envelope = json<Envelope>(held.book.envelope);
+  const envelope = envelopeOf(state, text(held.calc.id));
   const rect = rectOf(args.value.range);
-  if (rect === null || !envelope.sheets.includes(args.value.sheet)) return refuse("range_refused");
+  const sheet = envelope.sheets.includes(args.value.sheet) ? heldOn(envelope, args.value.sheet) : null;
+  if (rect === null || sheet === null || rect.bottom > sheet.bottom || rect.right > sheet.right)
+    return refuse("range_refused");
   const formulas = envelope.formulas.some((one) => {
     const at = cellAt(one.cell);
     return one.sheet === args.value.sheet && at !== null && within(rect, at);
   });
   const calculation = text(held.calc.id);
-  const standing = bindingsOf(state, calculation).filter(
-    (one) => one.withdrawn === null && one.sheet === args.value.sheet,
-  );
-  const taken = standing.some((one) => {
-    const other = rectOf(one.range);
-    return other !== null && overlaps(other, rect);
-  });
-  if (formulas || taken) return refuse("range_refused");
+  if (formulas) return refuse("range_refused");
   if ("table" in source) {
-    const table = tableRow(state, ctx, source.table);
-    if (table === null) return refuse("table_unknown");
+    const read = tableWhole(state.datasets, ctx, source.table);
+    if (!read.ok) return refuse("table_unknown");
+    const { columns, rows } = read.value.table;
     const range = rectOf(source.range);
-    const width = json<readonly Column[]>(table.columns).length;
-    if (range === null || range.right > width || range.bottom > Number(table.rows) + 1) return refuse("range_refused");
+    if (range === null || range.right > columns.length || range.bottom > rows + 1) return refuse("range_refused");
   }
   const cited = "table" in source ? null : await judgePassage(state, ctx, source.cites as CitedPassage);
   if (cited !== null && !cited.ok) return cited;
-  const [count] = state.rows(sql`SELECT COUNT(*) AS n FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation}`);
-  const id = `${calculation}-B${Number(count?.n ?? 0) + 1}`;
+  // While the passage was asked for, the caller may have lost sight of what the workbook rests on.
+  if (workbookRow(state, ctx, calculation) === null) return refuse("workbook_unknown");
   const at = state.now();
   // The source is indexed as the calculation's input, so the workbook is found by it and marked stale when it changes.
   const ref = "table" in source ? source.table : (source.cites as CitedPassage).document;
-  const indexed = state.rows(
-    sql`SELECT 1 AS held FROM ${CALC_INPUT} WHERE calculation = ${calculation} AND ref = ${ref}`,
-  );
-  state.write(ctx, (tx) => {
+  // The bindings that stand are read in the act's own transaction, since another may have been made while the passage
+  // was asked for.
+  const bound = state.transact(ctx, (tx) => {
+    const held = runIn(tx, sql`SELECT * FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation}`).map(bindingOf);
+    const taken = held.some((one) => {
+      const other = one.withdrawn === null && one.sheet === args.value.sheet ? rectOf(one.range) : null;
+      return other !== null && overlaps(other, rect);
+    });
+    if (taken) return refuse("range_refused");
+    const id = `${calculation}-B${held.length + 1}`;
+    const indexed = runIn(
+      tx,
+      sql`SELECT 1 AS held FROM ${CALC_INPUT} WHERE calculation = ${calculation} AND ref = ${ref}`,
+    );
     runIn(
       tx,
       sql`INSERT INTO ${WORKBOOK_BINDING} (id, calculation, sheet, range, source, passages_undetermined, author, made_at, withdrawn) VALUES (${id}, ${calculation}, ${args.value.sheet}, ${args.value.range}, ${JSON.stringify(source)}, ${JSON.stringify(cited?.value ?? [])}, ${ctx.caller}, ${at}, ${null})`,
     );
     if (indexed.length === 0) must(append(tx, CALC_INPUT, { calculation, ref }), "an input's index");
+    return accept(id);
   });
+  if (!bound.ok) return bound;
   regrade(state, ctx, calculation, envelope, text(held.calc.author));
-  const made = bindingsOf(state, calculation).find((one) => one.id === id);
+  const made = bindingsOf(state, calculation).find((one) => one.id === bound.value);
   if (made === undefined) throw new TypeError("analysis: a binding was not held");
   return accept(made);
 }
@@ -639,7 +840,7 @@ export async function unbindRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = memberText(args.value.reason);
-  if (reason === null) return refuse("text_malformed", { detail: "reason" });
+  if (reason === null) return textRefused("reason", args.value.reason);
   const held = workbookRow(state, ctx, args.value.calculation);
   if (held === null) return refuse("workbook_unknown");
   const calculation = text(held.calc.id);
@@ -649,30 +850,172 @@ export async function unbindRun(
   state.write(ctx, (tx) =>
     runIn(tx, sql`UPDATE ${WORKBOOK_BINDING} SET withdrawn = ${JSON.stringify(withdrawn)} WHERE id = ${binding.id}`),
   );
-  regrade(state, ctx, calculation, json<Envelope>(held.book.envelope), text(held.calc.author));
+  regrade(state, ctx, calculation, envelopeOf(state, calculation), text(held.calc.author));
   return accept({ ...binding, withdrawn });
 }
 
-/** Two values compared as a recompute compares them: numbers within a relative difference, text exactly. */
-function agrees(cached: string, computed: string): boolean {
-  const a = Number(cached);
-  const b = Number(computed);
-  if (cached.trim() !== "" && computed.trim() !== "" && Number.isFinite(a) && Number.isFinite(b))
-    return a === b || Math.abs(a - b) <= AGREE_WITHIN * Math.max(Math.abs(a), Math.abs(b));
-  return cached === computed;
+/** A number as a file may write one, in any form XML gives a double: `.5`, `+7`, `007`, an exponent. */
+const WRITTEN_NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([Ee][+-]?\d+)?$/;
+/** A date, a time or both, as an XLSX cell of dates may write it. */
+const WRITTEN_DATE = /^(?:(\d{4}-\d\d-\d\d)(?:T|$))?(?:(\d\d):(\d\d)(?::(\d\d(?:\.\d+)?))?Z?)?$/;
+const DAY_MS = 86_400_000;
+
+/** The number a cached number or date stands for, or `null` where it is written as neither. A date is counted as
+ *  spreadsheet programs count one, from 1900 with a 29 February that year never had: the engine recomputes no workbook
+ *  that counts from 1904. */
+function numberOf(written: string): number | null {
+  const plain = written.trim();
+  if (WRITTEN_NUMBER.test(plain)) {
+    const number = Number(plain);
+    return Number.isFinite(number) ? number : null;
+  }
+  const [, date, hours, minutes, seconds] = WRITTEN_DATE.exec(plain) ?? [];
+  if (date === undefined && hours === undefined) return null;
+  let days = 0;
+  if (date !== undefined) {
+    const at = Date.parse(`${date}T00:00:00Z`);
+    if (Number.isNaN(at) || new Date(at).toISOString().slice(0, 10) !== date) return null;
+    days = (at - Date.UTC(1899, 11, 30)) / DAY_MS;
+    if (days <= 60) days -= 1;
+  }
+  return days + (Number(hours ?? 0) * 3600 + Number(minutes ?? 0) * 60 + Number(seconds ?? 0)) / 86_400;
 }
 
-/** Recomputes a workbook with the spreadsheet worker's pinned engine, as the member's act, never on a read: each formula
- *  compared with the value the file cached, a volatile cell listed and never compared, a cell the engine cannot compute
- *  listed with its cause, an error cached where the engine gives a value a stale cache. Without a worker, or one that
- *  cannot recompute it, it is recorded not recomputed here, with why. */
-// canon:3xh66w — A workbook is recomputed only by a member's act, never on a read
+/** Whether what the file cached agrees with what the engine computed: a number with a number within a relative
+ *  difference, text with text and a true-or-false value with another exactly. A text `7` is not the number 7, nor a
+ *  text `#N/A` the error. */
+// canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
+function agrees(cached: string, kind: EngineCell["kind"], computed: string, computedKind: EngineCell["kind"]): boolean {
+  if (kind !== computedKind) return false;
+  if (cached === computed) return true;
+  if (kind !== "number") return false;
+  const [a, b] = [numberOf(cached), numberOf(computed)];
+  if (a === null || b === null) return false;
+  return Math.abs(a - b) <= AGREE_WITHIN * Math.max(Math.abs(a), Math.abs(b));
+}
+
+/** Works a workbook out again with the spreadsheet worker's pinned engine, at the caller's ask, and answers what was
+ *  found, writing nothing: each formula compared with the value the file cached, a volatile cell listed and never
+ *  compared, a cell the engine cannot compute listed with its cause, an error cached where the engine gives a value a
+ *  stale cache, and a cell with no cached value, or with a date written in no form that can be read, counted apart. It
+ *  agrees only where a cell agreed and every other could be compared or need not be. Without a worker, or one that
+ *  cannot recompute it, and where the file can't be read (`unread`, the reader's code), it is not recomputed here, with
+ *  why. */
 // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
 // canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
 // canon:pm595q — A cell whose cached value is an error while the engine gives a value is a stale cache, not a disagreement
 // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
 // canon:9gak8a — Without the spreadsheet worker, the instance answers that the workbook is not recomputed here, and why
 // canon:7maxag — Agreement is agreement between two engines, never called accuracy
+export async function workedOut(
+  state: AnalysisState,
+  ctx: CallContext,
+  calculation: string,
+): Promise<{ readonly recompute: Recompute; readonly unread: ForeignCode | null }> {
+  const [book] = state.rows(sql`SELECT capture FROM ${WORKBOOK} WHERE calculation = ${calculation}`);
+  if (book === undefined) throw new TypeError("analysis: a workbook seen was not held");
+  const capture = text(book.capture) as Sha256Hex;
+  const { formulas } = envelopeOf(state, calculation);
+  const asked = { by: ctx.caller, at: state.now() };
+  const notHere = (
+    why: NotRecomputedWhy,
+    code: ForeignCode | null = null,
+    engine: Recompute["engine"] = null,
+  ): Recompute => {
+    const volatile = formulas.filter((one) => one.volatile).map(({ sheet, cell }) => ({ sheet, cell }));
+    return {
+      outcome: "not_recomputed_here",
+      counts: { agree: 0, differ: 0, cannotCompute: 0, volatile: volatile.length, staleCache: 0, uncached: 0 },
+      differing: [],
+      cannotCompute: [],
+      volatile,
+      why: { why, code },
+      engine,
+      ...asked,
+    };
+  };
+  if (state.sheets === null) return { recompute: notHere("no_worker"), unread: null };
+  const captured = await state.captures(ctx, capture, boundOf("workbook", "bytes"));
+  if (!captured.ok) {
+    const unread = captured.code as ForeignCode;
+    return { recompute: notHere("file_unread", unread), unread };
+  }
+  // The capture is read for the caller's sight of it and its size; the worker reads its bytes for itself.
+  if (captured.value.bytes.byteLength > boundOf("sheet_worker", "bytes"))
+    return { recompute: notHere("over_bound"), unread: null };
+  const { engine, cells } = await state.sheets.recompute(capture);
+  if (!cells.ok) return { recompute: notHere("worker_refused", cells.code, engine), unread: null };
+  const recompute = { ...compared(formulas, cells.value), why: null, engine, ...asked };
+  return { recompute, unread: null };
+}
+
+/** What comparing each formula's cached value with the engine's finds. */
+function compared(
+  formulas: Envelope["formulas"],
+  cells: readonly EngineCell[],
+): Pick<Recompute, "outcome" | "counts" | "differing" | "cannotCompute" | "volatile"> {
+  const counts = { agree: 0, differ: 0, cannotCompute: 0, volatile: 0, staleCache: 0, uncached: 0 };
+  const computed = new Map(cells.map((one) => [`${one.sheet}!${one.cell}`, one]));
+  const differing: { sheet: string; cell: string; cached: string; computed: string }[] = [];
+  const cannotCompute: { sheet: string; cell: string; cause: ForeignCode }[] = [];
+  const volatile: { sheet: string; cell: string }[] = [];
+  for (const formula of formulas) {
+    const { sheet, cell, cached } = formula;
+    const cannot = (cause: ForeignCode) => {
+      counts.cannotCompute++;
+      cannotCompute.push({ sheet, cell, cause });
+    };
+    const one = computed.get(`${sheet}!${cell}`);
+    if (formula.volatile || one?.volatile === true) {
+      counts.volatile++;
+      volatile.push({ sheet, cell });
+      continue;
+    }
+    if (one === undefined || one.cannotCompute !== null || one.value === null) {
+      cannot(one?.cannotCompute ?? ("not_computed" as ForeignCode));
+      continue;
+    }
+    // The engine gives a date as its number, so what the file stores behind the cached text is compared.
+    const written = formula.stored ?? cached;
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    if (cached === null || written === null || (formula.stored !== null && numberOf(written) === null)) {
+      counts.uncached++;
+      continue;
+    }
+    if (agrees(written, formula.kind, one.value, one.kind)) counts.agree++;
+    else if (one.doubt !== null) cannot(one.doubt);
+    else if (formula.kind === "error" && one.kind !== "error") counts.staleCache++;
+    else {
+      counts.differ++;
+      if (differing.length < DIFFERING_LISTED) differing.push({ sheet, cell, cached, computed: one.value });
+    }
+  }
+  const isPartial = counts.cannotCompute > 0 || counts.uncached > 0 || counts.agree === 0;
+  return {
+    outcome: counts.differ > 0 ? "differs" : isPartial ? "partial" : "agrees",
+    counts,
+    differing,
+    cannotCompute,
+    volatile,
+  };
+}
+
+/** Keeps a recompute beside its workbook, in the transaction, and returns its number. One that agrees or differs sets
+ *  where the workbook stands; a stale workbook still reads as stale. */
+export function keepRecompute(tx: Transaction, calculation: string, recompute: Recompute): number {
+  const { outcome } = recompute;
+  const [count] = runIn(tx, sql`SELECT COUNT(*) AS n FROM ${RECOMPUTE} WHERE calculation = ${calculation}`);
+  const seq = Number(count?.n ?? 0);
+  must(append(tx, RECOMPUTE, { calculation, seq, outcome }), "a recompute");
+  hold(tx, heldAs.recompute(calculation, seq), recompute);
+  if (outcome === "agrees" || outcome === "differs")
+    runIn(tx, sql`UPDATE ${CALCULATION} SET status = ${outcome} WHERE id = ${calculation}`);
+  return seq;
+}
+
+/** Recomputes a workbook with the spreadsheet worker's pinned engine, as the member's act, never on a read, and keeps
+ *  what was found. */
+// canon:3xh66w — A workbook is recomputed only by a member's act, never on a read
 export async function recomputeRun(
   state: AnalysisState,
   ctx: CallContext,
@@ -681,98 +1024,21 @@ export async function recomputeRun(
   const args = parseCalculation(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const held = workbookRow(state, ctx, args.value.calculation);
-  if (held === null) return refuse("workbook_unknown");
-  const calculation = text(held.calc.id);
-  const envelope = json<Envelope>(held.book.envelope);
-  const counts = { agree: 0, differ: 0, cannotCompute: 0, volatile: 0, staleCache: 0 };
-  const volatile = envelope.formulas.filter((one) => one.volatile).map(({ sheet, cell }) => ({ sheet, cell }));
-  const base = { by: ctx.caller, at: state.now() };
-  let recompute: Recompute;
-  const engine = state.sheets;
-  if (engine === null) {
-    recompute = {
-      outcome: "not_recomputed_here",
-      counts,
-      cannotCompute: [],
-      volatile,
-      why: { why: "no_worker", code: null },
-      engine: null,
-      ...base,
-    };
-  } else {
-    const captured = await state.captures(ctx, text(held.book.capture) as never, boundOf("workbook", "bytes"));
-    if (!captured.ok) return refuse("port_refused", { portCode: captured.code });
-    // The capture is read for the caller's sight of it and its size; the worker reads its bytes for itself.
-    const over = captured.value.bytes.byteLength > boundOf("sheet_worker", "bytes");
-    const answer = over ? null : await engine.recompute(text(held.book.capture) as Sha256Hex);
-    const cells = answer?.cells ?? null;
-    if (cells === null || !cells.ok) {
-      recompute = {
-        outcome: "not_recomputed_here",
-        counts,
-        cannotCompute: [],
-        volatile,
-        why: cells === null ? { why: "over_bound", code: null } : { why: "worker_refused", code: cells.code },
-        engine: answer?.engine ?? null,
-        ...base,
-      };
-    } else {
-      const computed = new Map(cells.value.map((one) => [`${one.sheet}!${one.cell}`, one]));
-      const cannot: { sheet: string; cell: string; cause: ForeignCode }[] = [];
-      const found: { sheet: string; cell: string }[] = [];
-      for (const formula of envelope.formulas) {
-        const one = computed.get(`${formula.sheet}!${formula.cell}`);
-        if (formula.volatile || one?.volatile === true) {
-          counts.volatile++;
-          found.push({ sheet: formula.sheet, cell: formula.cell });
-          continue;
-        }
-        if (one === undefined || one.cannotCompute !== null || one.value === null) {
-          counts.cannotCompute++;
-          cannot.push({
-            sheet: formula.sheet,
-            cell: formula.cell,
-            cause: (one?.cannotCompute ?? "not_computed") as ForeignCode,
-          });
-          continue;
-        }
-        // The engine gives a date as the number the file stores, which the cached text is a reading of.
-        if (formula.cached !== null && agrees(formula.stored ?? formula.cached, one.value)) counts.agree++;
-        else if (one.doubt !== null) {
-          counts.cannotCompute++;
-          cannot.push({ sheet: formula.sheet, cell: formula.cell, cause: one.doubt });
-        } else if (
-          formula.cached !== null &&
-          ERROR_VALUE.test(formula.cached.trim()) &&
-          !ERROR_VALUE.test(one.value.trim())
-        )
-          counts.staleCache++;
-        else counts.differ++;
-      }
-      recompute = {
-        outcome: counts.differ > 0 ? "differs" : counts.cannotCompute > 0 ? "partial" : "agrees",
-        counts,
-        cannotCompute: cannot,
-        volatile: found,
-        why: null,
-        engine: answer?.engine ?? null,
-        ...base,
-      };
-    }
-  }
-  // A recompute that agrees or differs sets where the workbook stands; a stale workbook still reads as stale.
-  const status = recompute.outcome === "agrees" || recompute.outcome === "differs" ? recompute.outcome : null;
-  state.write(ctx, (tx) => {
-    const [count] = runIn(tx, sql`SELECT COUNT(*) AS n FROM ${RECOMPUTE} WHERE calculation = ${calculation}`);
-    must(
-      append(tx, RECOMPUTE, { calculation, seq: Number(count?.n ?? 0), recompute: JSON.stringify(recompute) }),
-      "a recompute",
-    );
-    if (status !== null) runIn(tx, sql`UPDATE ${CALCULATION} SET status = ${status} WHERE id = ${calculation}`);
-  });
+  const seen = () => workbookRow(state, ctx, args.value.calculation);
+  const row = seen();
+  if (row === null) return refuse("workbook_unknown");
+  const calculation = text(row.calc.id);
+  const { recompute, unread } = await workedOut(state, ctx, calculation);
+  // While the engine worked, the caller may have lost sight of what the workbook rests on.
+  if (seen() === null) return refuse("workbook_unknown");
+  if (unread !== null) return passedOn("port_refused", unread, CODES_OF.captures);
+  state.write(ctx, (tx) => keepRecompute(tx, calculation, recompute));
   return accept(recompute);
 }
+
+/** A recompute of a workbook, by its row. */
+const recomputeAt = (state: AnalysisState, calculation: string, { seq }: Row): Recompute =>
+  heldOf<Recompute>(state, heldAs.recompute(calculation, Number(seq)));
 
 /** The notes of one kind recorded against a workbook, in the order recorded. */
 const notesOf = (state: AnalysisState, calculation: string, what: string) =>
@@ -793,7 +1059,7 @@ export async function readWorkbookRun(
   const held = workbookRow(state, ctx, args.value.calculation);
   if (held === null) return refuse("workbook_unknown");
   const calculation = text(held.calc.id);
-  const envelope = json<Envelope>(held.book.envelope);
+  const envelope = envelopeOf(state, calculation);
   const bindings = bindingsOf(state, calculation);
   const notes = notesOf(state, calculation, "lint").map((row) => ({
     ...json<{ readonly kind: string; readonly sheet: string; readonly cell: string; readonly note: string }>(
@@ -802,22 +1068,20 @@ export async function readWorkbookRun(
     by: text(row.author) as LintFinding["notes"][number]["by"],
     at: text(row.made_at) as Instant,
   }));
-  const lint: LintFinding[] = json<readonly { kind: LintKind; sheet: string; cell: string }[]>(held.book.lint).map(
-    (finding) => ({
-      ...finding,
-      notes: notes
-        .filter((one) => one.kind === finding.kind && one.sheet === finding.sheet && one.cell === finding.cell)
-        .map(({ note, by, at }) => ({ note, by, at })),
-    }),
-  );
+  const lint: LintFinding[] = lintHeld(state, calculation).map((finding) => ({
+    ...finding,
+    notes: notes
+      .filter((one) => one.kind === finding.kind && one.sheet === finding.sheet && one.cell === finding.cell)
+      .map(({ note, by, at }) => ({ note, by, at })),
+  }));
   return accept({
     calculation: calculation as CalculationId,
     capture: text(held.book.capture) as Workbook["capture"],
     bindings,
-    comparisons: comparisonsOf(state, envelope, bindings),
+    comparisons: comparisonsOf(state, ctx, envelope, bindings),
     recomputes: state
-      .rows(sql`SELECT recompute FROM ${RECOMPUTE} WHERE calculation = ${calculation} ORDER BY seq`)
-      .map((row) => json<Recompute>(row.recompute)),
+      .rows(sql`SELECT seq FROM ${RECOMPUTE} WHERE calculation = ${calculation} ORDER BY seq`)
+      .map((row) => recomputeAt(state, calculation, row)),
     lint,
     methodNotes: notesOf(state, calculation, "method").map((row) => ({
       ...json<Omit<MethodNote, "by" | "at">>(row.content),
@@ -831,6 +1095,52 @@ export async function readWorkbookRun(
     })),
     grade: gradeOf(state, ctx, envelope, bindings, text(held.calc.author)),
   });
+}
+
+/** What a case carries of a workbook the call may see: its capture; each standing binding with what it is tied to and
+ *  how many of its cells agree and differ; the latest recompute; and, as its inputs, each table bound, by its key, and
+ *  each figure, by its binding's id. */
+// canon:fp4kz9 — What the case file holds
+// canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+export function workbookForCase(
+  state: AnalysisState,
+  ctx: CallContext,
+  calculation: CalculationId,
+): Pick<CalculationForCase, "inputs" | "workbook"> {
+  const held = workbookRow(state, ctx, calculation);
+  if (held === null) throw new TypeError("analysis: a workbook seen was not read");
+  const standing = bindingsOf(state, calculation).filter((one) => one.withdrawn === null);
+  const compared = new Map(
+    comparisonsOf(state, ctx, envelopeOf(state, calculation), standing).map((one) => [one.binding, one]),
+  );
+  const inputs = new Map<string, ComputedOver>();
+  const bindings = standing.map(({ id, sheet, range, source }) => {
+    const { agree, differ } = compared.get(id) as BindingComparison;
+    if ("figure" in source) {
+      inputs.set(id, { name: id, figure: source.figure });
+      return { binding: id, sheet, range, source: { input: id, range: null, cites: source.cites }, agree, differ };
+    }
+    if (!inputs.has(source.table)) {
+      const read = tableWhole(state.datasets, ctx, source.table);
+      if (!read.ok) throw new TypeError("analysis: a binding's table was not seen");
+      const { fields, rows } = tableInput(read.value);
+      inputs.set(source.table, { name: source.table, table: { fields, rows: rows as readonly ComputedRow[] } });
+    }
+    const tied = { input: source.table as string, range: source.range, cites: null };
+    return { binding: id, sheet, range, source: tied, agree, differ };
+  });
+  const [latest] = state.rows(
+    sql`SELECT seq FROM ${RECOMPUTE} WHERE calculation = ${calculation} ORDER BY seq DESC LIMIT 1`,
+  );
+  return {
+    inputs: [...inputs.values()],
+    workbook: {
+      capture: text(held.book.capture) as Sha256Hex,
+      document: text(held.book.document) as WorkbookForCase["document"],
+      bindings,
+      recompute: latest === undefined ? null : recomputeAt(state, calculation, latest),
+    },
+  };
 }
 
 /** Records a note of what kind against a workbook, kept with who and when. */
@@ -892,12 +1202,12 @@ export function judgeLintNote(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const words = memberText(args.value.note);
-  if (words === null) return refuse("text_malformed", { detail: "note" });
+  if (words === null) return textRefused("note", args.value.note);
   const held = workbookRow(state, ctx, args.value.calculation);
   if (held === null) return refuse("workbook_unknown");
-  if (!oneOf(LINT_KINDS, args.value.kind)) return refuse("vocabulary_unknown", { detail: "lint_kinds" });
+  if (!oneOf(LINT_KINDS, args.value.kind)) return about("vocabulary_unknown", "field", "lint_kinds");
   const { kind, sheet, cell } = args.value;
-  const found = json<readonly { kind: string; sheet: string; cell: string }[]>(held.book.lint).some(
+  const found = lintHeld(state, text(held.calc.id)).some(
     (one) => one.kind === kind && one.sheet === sheet && one.cell === cell,
   );
   if (!found) return refuse("finding_unknown");
@@ -943,8 +1253,8 @@ export async function methodNoteRun(
     steps: memberText(args.value.steps),
     limitations: memberText(args.value.limitations),
   };
-  const blank = Object.entries(parts).find(([, value]) => value === null);
-  if (blank !== undefined) return refuse("text_malformed", { detail: blank[0] });
+  for (const [name, value] of Object.entries(parts) as [keyof typeof parts, string | null][])
+    if (value === null) return textRefused(name, args.value[name]);
   const held = workbookRow(state, ctx, args.value.calculation);
   if (held === null) return refuse("workbook_unknown");
   const content = parts as { purpose: string; sources: string; steps: string; limitations: string };
@@ -971,10 +1281,10 @@ export async function secondCheckRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const said = args.value.note === null ? null : memberText(args.value.note);
-  if (args.value.note !== null && said === null) return refuse("text_malformed", { detail: "note" });
+  if (args.value.note !== null && said === null) return textRefused("note", args.value.note);
   const held = workbookRow(state, ctx, args.value.calculation);
   if (held === null) return refuse("workbook_unknown");
-  if (!oneOf(CHECK_OUTCOMES, args.value.outcome)) return refuse("vocabulary_unknown", { detail: "check_outcomes" });
+  if (!oneOf(CHECK_OUTCOMES, args.value.outcome)) return about("vocabulary_unknown", "field", "check_outcomes");
   if (text(held.calc.author) === ctx.caller) return refuse("own_check_refused");
   const content = { outcome: args.value.outcome, note: said };
   const at = note(state, ctx, text(held.calc.id), "check", content);

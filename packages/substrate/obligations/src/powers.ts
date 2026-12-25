@@ -224,7 +224,7 @@ export async function linkRun(
 }
 
 /** The held uses of powers the call may see, of an office or of every one, oldest first, with whether more were
- *  held: what a member freezes into a table. */
+ *  held: what a member freezes into a table. Events merged into one are one use of the power, though each was linked. */
 // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
 export function heldUsesRead(
   state: ObligationsState,
@@ -248,12 +248,15 @@ export function heldUsesRead(
     const held = seenHeld(state, ctx, row.id);
     if (held === null) continue;
     const office = fieldsOf(held).obligor;
+    const met = new Set<string>();
     for (const one of usesOf(state, ctx, text(held.row.id), ask.from, ask.to))
-      if (one.use.linked)
+      if (one.use.linked && !met.has(one.event.id)) {
+        met.add(one.event.id);
         found.push({
           use: { power: text(held.row.id) as ObligationId, office, event: one.event.id, kind: one.event.kind },
           start: startOf(one.event),
         });
+      }
   }
   found.sort(
     (a, b) =>
