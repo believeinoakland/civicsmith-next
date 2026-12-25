@@ -2,7 +2,17 @@
 // a row and answers from it alone, `null` for one it cannot read.
 import { type OwnerReadings, SAYS_NOTHING, versionsReading } from "@civicsmith/kernel-store";
 import { PACKAGE_NAME } from "./declare.ts";
-import { DECISION, DEFINITION, DISCHARGE, FACT_ACT, PLACEMENT, RAISED, RECURRENCE, SCANNED } from "./tables.ts";
+import {
+  DECISION,
+  DEFINITION,
+  DISCHARGE,
+  FACT_ACT,
+  PLACEMENT,
+  RAISED,
+  RECURRENCE,
+  SCANNED,
+  TAKEN_OUT,
+} from "./tables.ts";
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
@@ -11,6 +21,7 @@ export const CALENDAR_READINGS: OwnerReadings = Object.freeze({
   tables: Object.freeze({
     [DEFINITION.name]: versionsReading("progression", "progression", "version"),
     [PLACEMENT.name]: SAYS_NOTHING,
+    [TAKEN_OUT.name]: SAYS_NOTHING,
     [DISCHARGE.name]: SAYS_NOTHING,
     [DECISION.name]: SAYS_NOTHING,
     [FACT_ACT.name]: SAYS_NOTHING,

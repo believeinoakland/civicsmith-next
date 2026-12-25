@@ -5,12 +5,20 @@ import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } fr
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, sql } from "@civicsmith/kernel-store";
 import type { CitationRefused, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
-import { type Event, eventIdsConcerning, eventOf, noHypothesisCited, teamTime } from "@civicsmith/substrate-time";
+import {
+  dateGiven,
+  type Event,
+  eventIdsConcerning,
+  eventOf,
+  noHypothesisCited,
+  teamTime,
+} from "@civicsmith/substrate-time";
 import type { ExpectedMeetings, LocalFactPath, Recurrence, RecurrenceId } from "../contract.ts";
 import { entityHeld, inTransaction, isMember, nextSeq } from "./acts.ts";
 import { mayCite } from "./citing.ts";
 import { days } from "./dates.ts";
 import { parseExpectedMeetings, parseHoldRecurrence, parseWithdrawRecurrence, RECURRENCE_ID } from "./declare.ts";
+import { zoneGoverned } from "./local-facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { heldBound, isObject, json, keysAre, memberText, passage, text, uncheckedOf } from "./shapes.ts";
 import { type CalendarState, runIn } from "./state.ts";
@@ -176,8 +184,9 @@ function meetingsSeen(state: CalendarState, ctx: CallContext, body: EntityId): r
 
 /** A body's expected meetings against its observed ones over inclusive local days, under the sight asked: each instance
  *  its standing recurrences expand to, with the meeting held on that day or `null` (an absence at the record's meaning,
- *  never an event); the meetings on no expected day; and whether an expansion stopped at its bound. The scheduler's own
+ *  never an event), a meeting canceled or put off being held on none; the meetings on no expected day; and whether an expansion stopped at its bound. The scheduler's own
  *  sight is every project's, so it reads as the whole team alone. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:m3nb22 — A count is a disclosure
 // canon:r87r8y — How far time reaches: six rungs
 // canon:aat24v — How far events reach: six rungs
@@ -208,9 +217,9 @@ export async function expectedMeetingsRun(
     );
   // The body's meetings are those linked to it by an attestation within the sight asked.
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  const meetings: readonly Pick<Event, "id" | "when">[] =
+  const meetings: readonly Pick<Event, "id" | "when" | "status" | "putOff">[] =
     team === null ? meetingsSeen(state, ctx, body) : team.events(body, "meeting");
-  const zone = state.zone() ?? "UTC";
+  const zone = zoneGoverned(state) ?? "UTC";
   const matched = new Set<string>();
   const expected: ExpectedMeetings["expected"][number][] = [];
   let truncated = false;
@@ -227,7 +236,7 @@ export async function expectedMeetingsRun(
     for (const instance of expansion.instances) {
       const day = instance.value.slice(0, 10);
       const meeting = meetings.find(
-        (m) => !matched.has(m.id) && dayOf(m.when as DateTime | null, recurrence.zone) === day,
+        (m) => !matched.has(m.id) && dayOf(dateGiven(m) as DateTime | null, recurrence.zone) === day,
       );
       if (meeting !== undefined) matched.add(meeting.id);
       expected.push({
@@ -244,7 +253,7 @@ export async function expectedMeetingsRun(
   const unexpected = meetings
     .filter((m) => !matched.has(m.id))
     .filter((m) => {
-      const day = dayOf(m.when as DateTime | null, zone);
+      const day = dayOf(dateGiven(m) as DateTime | null, zone);
       return day !== null && day >= from && day <= to;
     })
     .map((m) => m.id);

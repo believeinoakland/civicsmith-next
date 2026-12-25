@@ -4,7 +4,7 @@ import * as kernelStore from "@civicsmith/kernel-store";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
-import { CALENDAR_PACKAGE, calendarRebuild, declareProgression, placeInStage } from "../../contract.ts";
+import { CALENDAR_PACKAGE, calendarRebuild, declareProgression, placeInStage, takeOutOfStage } from "../../contract.ts";
 import { datedFact, document, entity, fireOnce, world, wrote } from "./support.ts";
 
 const BY = CALENDAR_PACKAGE.name;
@@ -35,11 +35,16 @@ export const Cases = casesObject({
       item: dated.id,
       reason: "It is so.",
     });
+    const placed = { progression: "meetings", entity: council, stage: "minutes", reason: "It is so." };
+    const minutes = document(old);
+    await wrote(old, placeInStage, { ...placed, item: minutes });
+    await wrote(old, takeOutOfStage, { ...placed, item: minutes });
     old.clock.set(Date.UTC(2026, 11, 22, 17));
     await fireOnce(old);
 
     const copy = takeCopy(kernelStore, s, old.store, BY);
     assert.equal(copy.held[own("settled_stage")]?.length, 1);
+    assert.equal(copy.held[own("taken_out")]?.length, 1);
     await s.storage.deleteAll();
     const w = await world(s);
     putBack(kernelStore, w.store, BY, copy);

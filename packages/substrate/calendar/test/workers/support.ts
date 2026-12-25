@@ -140,6 +140,8 @@ export function testClock(start = Date.UTC(2026, 11, 21, 17, 30, 0, 250)): TestC
 export const DAY = 86_400_000;
 const T = "TEST";
 export const PROJECT_A = "PRJ-2026-0001" as Id<string>;
+/** A project that neither Ann nor Bo is in. */
+export const PROJECT_B = "PRJ-2026-0002" as Id<string>;
 
 /** A made-up town: its zone, a weekend, a counterparty with hours, two holiday entries, a deadline counted in calendar
  *  days and one in business days, and a body's recurrence. */
@@ -325,7 +327,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));
-  value(registerProjectReader(record, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
+  value(
+    registerProjectReader(record, (project) =>
+      project === PROJECT_A || project === PROJECT_B ? { owners: [actor("ada")] } : null,
+    ),
+  );
   const outOfUse = new Set<string>();
   const passages: World["passages"] = new Map();
   value(
@@ -561,9 +567,9 @@ export function documentText(type: string, references: readonly JsonValue[]): st
   );
 }
 
-/** A captured document held in the corpus with its captured bytes, restricted to project A where asked, citing the ids
- *  given; answers its id. */
-export function document(w: World, restricted = false, cites: readonly string[] = []): string {
+/** A captured document held in the corpus with its captured bytes, restricted to project A, or to the project named,
+ *  where asked, citing the ids given; answers its id. */
+export function document(w: World, restricted: boolean | Id<string> = false, cites: readonly string[] = []): string {
   let made: string | null = null;
   value(
     transact(
@@ -575,7 +581,7 @@ export function document(w: World, restricted = false, cites: readonly string[] 
             create: "document" as ObjectTypeName,
             year: 2026,
             slug: null,
-            ...(restricted ? { restrictedTo: [PROJECT_A] } : {}),
+            ...(restricted === false ? {} : { restrictedTo: [restricted === true ? PROJECT_A : restricted] }),
           },
           writer: { writer: "authored" },
           files: [
@@ -606,14 +612,14 @@ export function document(w: World, restricted = false, cites: readonly string[] 
 
 /** A finding held in meaning, team-wide or restricted to project A where asked, citing the ids given; answers its
  *  id. */
-export function finding(w: World, cites: readonly string[], restricted = false): string {
+export function finding(w: World, cites: readonly string[], restricted = false, ctx = w.ctx.ann): string {
   let made: string | null = null;
   value(
     transact(
       w.findings.store,
       { producedBy: { component: pkg("slice-findings"), version: "1.0.0" }, actor: actor("ann") },
       (tx) => {
-        const landed = promote(w.findings.hold, tx, w.ctx.ann, {
+        const landed = promote(w.findings.hold, tx, ctx, {
           target: {
             create: "finding" as ObjectTypeName,
             year: 2026,
@@ -661,13 +667,19 @@ export async function datedFact(
   kind = "meeting",
   grade: string | null = "B",
   page = 1,
+  ctx = w.ctx.ann,
 ): Promise<DatedFact> {
-  const request = finding(w, [doc]);
-  const facts = await wrote(w, recordDatedFacts, {
-    document: doc,
-    requestedBy: request,
-    facts: [{ passage: onPage(doc, page), kind, value: date, method: "a member's reading", grade }],
-  });
+  const request = finding(w, [doc], false, ctx);
+  const facts = await wrote(
+    w,
+    recordDatedFacts,
+    {
+      document: doc,
+      requestedBy: request,
+      facts: [{ passage: onPage(doc, page), kind, value: date, method: "a member's reading", grade }],
+    },
+    ctx,
+  );
   const fact = facts[0];
   if (fact === undefined) throw new Error("no dated fact was held");
   return fact;

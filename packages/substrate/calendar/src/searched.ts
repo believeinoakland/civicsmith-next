@@ -26,6 +26,7 @@ import type {
   Recurrence,
   Stage,
 } from "../contract.ts";
+import { zoneGoverned } from "./local-facts.ts";
 import { accept, must } from "./outcome.ts";
 import { recurrenceSeen } from "./recurrences.ts";
 import { boundIn, json, text, uncheckedParts } from "./shapes.ts";
@@ -271,7 +272,7 @@ export function searchOf(state: CalendarState): FindDeclaration {
   return {
     ...searchOver(
       FIELDS,
-      () => ({ zone: state.serve().zone() ?? "UTC", most: LOOK_MAX, places: POSITION }),
+      () => ({ zone: zoneGoverned(state.serve()) ?? "UTC", most: LOOK_MAX, places: POSITION }),
       (ctx, ask) => (after) => new Look(state, ctx).records(ask, after),
     ),
     recordedAt: (ctx, ask) =>

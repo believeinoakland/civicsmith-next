@@ -11,7 +11,7 @@ import {
   type JsonValue,
   type Outcome,
 } from "@civicsmith/kernel-grammar";
-import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, append, sql } from "@civicsmith/kernel-store";
 import {
@@ -24,7 +24,14 @@ import {
   strongestByDocument,
   type UncheckedBound,
 } from "@civicsmith/substrate-entities";
-import { dateGiven, eventGrade, eventListed, noHypothesisCited, type TeamTime } from "@civicsmith/substrate-time";
+import {
+  dateGiven,
+  eventForAct,
+  eventGrade,
+  eventListed,
+  noHypothesisCited,
+  type TeamTime,
+} from "@civicsmith/substrate-time";
 import type {
   Decision,
   Definition,
@@ -49,6 +56,7 @@ import {
   parseReadInstance,
   parseReadProgression,
 } from "./declare.ts";
+import { factReader, jurisdictionGoverned, zoneGoverned } from "./local-facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import {
   boundIn,
@@ -64,7 +72,7 @@ import {
   uncheckedAt,
 } from "./shapes.ts";
 import { type CalendarState, runIn } from "./state.ts";
-import { DECISION, DEFINITION, DISCHARGE, PLACEMENT } from "./tables.ts";
+import { DECISION, DEFINITION, DISCHARGE, PLACEMENT, TAKEN_OUT } from "./tables.ts";
 import { eventIdOf } from "./time.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -289,8 +297,8 @@ function documentGrades(state: CalendarState, ctx: CallContext, entity: EntityId
   return new Map(strongest.ok ? strongest.value.documents.map((doc) => [doc.document, doc.strongest.grade]) : []);
 }
 
-/** An item as the call may see it, or `null` for an event or a document it may not see: an event's when only where it may
- *  see the governing attestation, and its grade likewise. */
+/** An item as the call may see it, an event by the id it stands under; or `null` for an event or a document it may not
+ *  see. An event's when is read only where the call may see the governing attestation, and its grade likewise. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function placedItem(
   state: CalendarState,
@@ -302,7 +310,7 @@ function placedItem(
     const view = eventListed(state.time, ctx, item as Id<string>);
     if (view === null) return null;
     return {
-      id: item,
+      id: view.id,
       when: dateGiven(view) as DateTime | null,
       canceled: view.status === "canceled",
       putOff: view.putOff,
@@ -314,12 +322,29 @@ function placedItem(
   return { id: item, when: null, canceled: false, putOff: false, grade };
 }
 
-/** Whether the call may see an item: the event, or the document. */
-const itemSeen = (state: CalendarState, ctx: CallContext, item: string): boolean =>
-  eventIdOf(item) === null ? state.sees(ctx, item) : eventListed(state.time, ctx, item as Id<string>) !== null;
+/** The id an item stands under, the event's or the document's, or `null` where the call may not see it. */
+export function standsAs(state: CalendarState, ctx: CallContext, item: string): Id<string> | null {
+  if (eventIdOf(item) !== null) return eventListed(state.time, ctx, item as Id<string>)?.id ?? null;
+  return state.sees(ctx, item) ? (item as Id<string>) : null;
+}
+
+/** The event an identifier names by an act's old id made its alias, by the id it stands under; or `null`. An id of an
+ *  event's own form is answered by time itself. */
+export async function eventByAct(state: CalendarState, ctx: CallContext, named: string): Promise<Id<string> | null> {
+  if (eventIdOf(named) !== null) return null;
+  const found = await call(state.ops, ctx, eventForAct, { act: named });
+  return found.ok && found.value.event !== null ? standsAs(state, ctx, found.value.event) : null;
+}
+
+/** Whether a document that excuses the stage's absence is recorded. */
+// canon:7t12ha — A skipped stage is a finding only without an exception document
+export const excused = (state: CalendarState, progression: string, entity: string, stage: string): boolean =>
+  state.rows(
+    sql`SELECT 1 AS excused FROM ${DISCHARGE} WHERE progression = ${progression} AND entity = ${entity} AND stage = ${stage} LIMIT 1`,
+  ).length > 0;
 
 /** The stages that presuppose the stage, directly or not. */
-function later(stages: readonly Stage[], key: string): readonly string[] {
+export function later(stages: readonly Stage[], key: string): readonly string[] {
   const found = new Set<string>();
   let frontier = [key];
   while (frontier.length > 0) {
@@ -337,13 +362,14 @@ function localDayOf(state: CalendarState, from: DateTime): DateTime | null {
   if (from.precision === "day" || from.precision === "edtf") return from;
   const span = bounds(from);
   if ("refused" in span || span.earliest === null) return null;
-  const zone = state.zone() ?? from.zone;
+  const zone = zoneGoverned(state) ?? from.zone;
   const day = localDay(span.earliest, zone);
   return typeof day === "string" ? { value: day, precision: "day", zone } : null;
 }
 
 /** How a stage's due is counted from its anchor's when: the anchor's local day itself, or an interval after it on the
- *  local calendar, counted by `found/civil-time`. */
+ *  local calendar, as members' corrections and disputes leave it, counted by `found/civil-time`. */
+// canon:n7366c — For each local fact the system answers its status and the value that governs on this copy
 // canon:k9t99w — An upcoming meeting with no agenda is a different absence, due on the meeting date
 export function stageDue(state: CalendarState, timing: StageTiming, from: DateTime): Due | null {
   if (timing.due === "before") return localDayOf(state, from);
@@ -356,7 +382,8 @@ export function stageDue(state: CalendarState, timing: StageTiming, from: DateTi
           count: timing.unit === "business_days" ? "business" : "calendar",
           direction: "forward",
         };
-  const counted = evaluateRule({ rule, anchor: from, jurisdiction: state.jurisdiction() });
+  const jurisdiction = jurisdictionGoverned(state);
+  const counted = evaluateRule({ rule, anchor: from, jurisdiction, factOf: factReader(state) });
   return "due" in counted ? counted.due : null;
 }
 
@@ -366,7 +393,12 @@ export const latestOf = (due: Due): DateTime =>
 
 /** Whether the definition's basis names a norm not answered in force on the date; with no resolver, it is
  *  undetermined. */
-function basisUndetermined(state: CalendarState, ctx: CallContext, basis: DefinitionBasis, at: DateTime): boolean {
+export function basisUndetermined(
+  state: CalendarState,
+  ctx: CallContext,
+  basis: DefinitionBasis,
+  at: DateTime,
+): boolean {
   if (!("statement" in basis) || !("norm" in basis.cites)) return false;
   const resolver = state.slots.inForce;
   if (resolver === null) return true;
@@ -379,7 +411,7 @@ type Read = { readonly reading: StageReading; readonly derivation: OverdueDeriva
 
 /** Reads every stage of an instance against the definition: present, not yet due, overdue (on the local day, from the
  *  item's own date), missing while a later stage is present, skipped with its exception document whatever is present, or
- *  without one while a later stage is, owed nothing because the event it follows was canceled, or undetermined with
+ *  without one while a later stage is, owed nothing because every event it follows was canceled, or undetermined with
  *  why. */
 // canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
 // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
@@ -398,6 +430,7 @@ function readStages(
   entity: EntityId,
 ): { readonly reads: readonly Read[]; readonly items: readonly PlacedItem[] } {
   const placed = new Map<string, PlacedItem[]>();
+  const inOrder: PlacedItem[] = [];
   // Read once for the instance, and only where a document is placed in it.
   let held: ReadonlyMap<string, Grade> | null = null;
   const grades = () => {
@@ -410,7 +443,9 @@ function readStages(
     const item = placedItem(state, ctx, text(row.item), grades);
     if (item === null) continue;
     const list = placed.get(text(row.stage)) ?? [];
+    if (list.some((one) => one.id === item.id)) continue;
     list.push(item);
+    inOrder.push(item);
     placed.set(text(row.stage), list);
   }
   const discharges = state.rows(
@@ -452,7 +487,8 @@ function readStages(
         ? read({ state: "undetermined", due: null, why: "order_undetermined", level: null })
         : read({ state: "present", due: null, why: null, level: null });
     }
-    if (anchors.some((item) => item.canceled))
+    // One meeting canceled says nothing of another held in the same stage, from which the stage is then timed.
+    if (anchors.length > 0 && anchors.every((item) => item.canceled))
       return read({ state: "owes_nothing", due: null, why: null, level: null });
     if (discharges.some((row) => row.stage === stage.key))
       return read({
@@ -489,7 +525,7 @@ function readStages(
       { from: anchor.id as Id<string>, fromWhen: anchor.when, timing: stage.timing, due: last },
     );
   });
-  return { reads, items: [...placed.values()].flat() };
+  return { reads, items: inOrder };
 }
 
 /** The decisions recorded on the progression's questions, the latest per stage, each saying whether it is about the
@@ -525,8 +561,9 @@ export function instanceOf(
   readonly overdue: readonly { readonly stage: string; readonly derivation: OverdueDerivation }[];
 } {
   const { reads, items } = readStages(state, ctx, def, entity);
-  const grade = items.reduce<Grade | null>(
-    (weakest, item) => (weakest === null ? item.grade : weakerGrade(weakest, item.grade)),
+  // Of two as weak, `weakerGrade` answers the first given, so the item placed first sets the grade.
+  const weakest = items.reduce<PlacedItem | null>(
+    (held, item) => (held === null || weakerGrade(held.grade, item.grade) !== held.grade ? item : held),
     null,
   );
   return {
@@ -535,7 +572,8 @@ export function instanceOf(
       version: def.version,
       entity,
       stages: reads.map((r) => r.reading),
-      grade,
+      grade: weakest?.grade ?? null,
+      weakest: (weakest?.id ?? null) as Id<string> | null,
       decisions: decisionsOf(state, def),
     },
     overdue: reads.flatMap((r) =>
@@ -582,7 +620,9 @@ export function followed(state: CalendarState, ctx: CallContext, def: Definition
 
 /** Places an event or a document in a stage of the instance following the entity, as the member's act; the same item
  *  placed again is answered, not held twice, and an entity of a kind the definition does not follow is refused as an
- *  argument not of its type. A stage is full of what the call may see, and never for an item it may not. */
+ *  argument not of its type. The row keeps the item as it was named, and every read takes an event by the id it stands
+ *  under. A stage is full of what the call may see, and never for an item it may not. Its number is
+ *  the next after every placing made, those taken out again among them, so that the order placed is never lost. */
 // canon:1t7tht — An instance is assembled by following one entity
 // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
 export async function placeInStageRun(
@@ -619,8 +659,7 @@ export async function placeInStageRun(
   const item = idText(args.value.item);
   if (item === null) return refuse("arguments_malformed");
   const event = eventIdOf(item);
-  const placed: string | null =
-    event !== null ? (eventListed(state.time, ctx, event)?.id ?? null) : state.sees(ctx, item) ? item : null;
+  const placed = standsAs(state, ctx, item);
   if (placed === null) return refuse(event !== null ? "event_unknown" : "passage_unknown");
   const outOfUse = event === null ? notInUse(state, ctx, [placed]) : null;
   if (outOfUse !== null) return outOfUse;
@@ -630,14 +669,13 @@ export async function placeInStageRun(
     .rows(
       sql`SELECT item FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} AND stage = ${stage.key}`,
     )
-    .map((row) => text(row.item))
-    .filter((one) => itemSeen(state, ctx, one));
+    .flatMap((row) => standsAs(state, ctx, text(row.item)) ?? []);
   if (!held.includes(placed)) {
     if (stage.holds !== "any" && held.length > 0) return refuse("stage_full");
     const done = inTransaction(state, ctx, (tx) => {
       runIn(
         tx,
-        sql`INSERT INTO ${PLACEMENT} (progression, entity, stage, item, reason, author, made_at) VALUES (${def.key}, ${entity}, ${stage.key}, ${placed}, ${reason}, ${ctx.caller}, ${state.now()})`,
+        sql`INSERT INTO ${PLACEMENT} (seq, progression, entity, stage, item, reason, author, made_at) SELECT coalesce(max(seq), 0) + 1, ${def.key}, ${entity}, ${stage.key}, ${item}, ${reason}, ${ctx.caller}, ${state.now()} FROM (SELECT seq FROM ${PLACEMENT} UNION ALL SELECT seq FROM ${TAKEN_OUT})`,
       );
       return accept(true);
     });
@@ -772,7 +810,7 @@ export async function instancesForRun(
   )) {
     const key = `${text(row.entity)}|${text(row.progression)}`;
     if (followedIn.has(key)) continue;
-    if (!itemSeen(state, ctx, text(row.item))) continue;
+    if (standsAs(state, ctx, text(row.item)) === null) continue;
     followedIn.set(key, { entity: text(row.entity) as EntityId, progression: text(row.progression), key });
   }
   const pairs = [...followedIn.values()];

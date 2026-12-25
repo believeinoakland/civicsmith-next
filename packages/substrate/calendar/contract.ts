@@ -6,6 +6,19 @@
 // What happened, and when, is `substrate/time`'s: an event is read there at each use, in the same turn, and none is
 // written or kept here. It walks organisations' lines through `substrate/traverse`, and reads what higher packages and
 // slices know only through the slots below. Everything it holds is team-wide, in the meaning scope.
+//
+// Rule: an item in a stage. An event or a document is, in one stage of one instance, in one of three states:
+//
+//   state      what moves it on                            what it counts for
+//   none       `placeInStage`: stands                      nothing
+//   stands     `takeOutOfStage`: taken out                 the grade, what is present, missing, due, late or overdue,
+//                                                          whether the stage is full, a walk, and what rests on a document
+//   taken out  `placeInStage`: stands, by a new placing    nothing
+//
+// Placed again while it stands, it is answered and nothing is written. Whatever state it is in, each placing and each
+// taking out stays readable (`placingsIn`). A copy put back holds each in the state it had. An event stands once, by
+// the id it stands under in `substrate/time`, though events since merged into it were placed there too. And an item the
+// call may not see is, in every answer, as though it were in none.
 
 import type {
   BasisKind,
@@ -88,10 +101,13 @@ import {
   instancesFor as instancesForImpl,
   localFact as localFactImpl,
   placeInStage as placeInStageImpl,
+  placingsIn as placingsInImpl,
+  placingsOf as placingsOfImpl,
   proposeDeadline as proposeDeadlineImpl,
   readInstance as readInstanceImpl,
   readProgression as readProgressionImpl,
   rulesDue as rulesDueImpl,
+  takeOutOfStage as takeOutOfStageImpl,
   withdrawRecurrence as withdrawRecurrenceImpl,
 } from "./src/declare.ts";
 import {
@@ -386,9 +402,10 @@ export const readProgression: Op<
 export type StageUndetermined =
   "order_undetermined" | "anchor_undated" | "anchor_postponed" | "calendar_undetermined" | "basis_undetermined";
 
-/** What a stage of an instance reads, derived on every read and never stored: its placed items, an event or a document the call may not see left out as if it were not placed; whether
+/** What a stage of an instance reads, derived on every read and never stored: the items that stand in it (the head's
+ *  rule "an item in a stage"), an event or a document the call may not see left out as if it were not placed; whether
  *  more stand in it, of those the call may see, than it holds (`over`), which comes of a member placing one where they
- *  could not see another and is for whoever sees both to settle; its state, which
+ *  could not see another and is for whoever sees both to settle, by taking one out (`takeOutOfStage`); its state, which
  *  is present, not yet due, overdue (on the local day, from the event's own date, a question and never a violation),
  *  missing while a later stage is present, skipped with its exception document (once one is recorded, whether or not a
  *  later stage is present), owed nothing because the event it follows did not happen, or undetermined (with why, a
@@ -440,7 +457,10 @@ export type Decision = {
 };
 
 /** An instance: the progression and the version read against, the entity it follows, each stage's reading, its grade
- *  (the weakest connection grade along its chain, `null` where none), and the decisions on its questions. */
+ *  (the weakest connection grade along its chain, `null` where none), the item placed whose link sets that grade
+ *  (`weakest`), and the decisions on its questions. The grade and `weakest` are of the items the call may see alone:
+ *  `weakest` names the weakest of those, the one placed first where several are equally weak, and `null` where it sees
+ *  none placed. A weaker one it may not see is neither named nor hinted at, and moves neither. */
 // canon:52k8h8 — Instance
 // canon:1t7tht — An instance is assembled by following one entity
 // canon:ywy608 — An instance inherits the weakest connection grade along its chain
@@ -451,6 +471,7 @@ export type Instance = {
   readonly entity: EntityId;
   readonly stages: readonly StageReading[];
   readonly grade: Grade | null;
+  readonly weakest: Id<string> | null;
   readonly decisions: readonly Decision[];
 };
 
@@ -468,7 +489,8 @@ export type DocumentNotInUse = "document_not_in_use";
 /** Takes a progression, the entity an instance follows, a stage and an event or document, and places it there as the
  *  member's act. An entity of a kind the definition does not follow is an argument not of its type. A stage that holds
  *  one is not refused for an item the caller may not see: both stand, and whoever may see both reads that the stage is
- *  over (`StageReading`). The caller gives their reason, which is kept; no act takes it out of the stage. Rung:
+ *  over (`StageReading`). The caller gives their reason, which is kept; `takeOutOfStage` takes it out again. An item
+ *  that stands there already is answered, and nothing is written (the head's rule "an item in a stage"). Rung:
  *  reasoned. */
 // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
 // canon:1t7tht — An instance is assembled by following one entity
@@ -495,6 +517,73 @@ export const placeInStage: Op<
   | TextMalformed,
   "authored"
 > = placeInStageImpl;
+
+/** The item does not stand in that stage, or the call may not see it, which are not told apart. */
+export type NotPlaced = "not_placed";
+
+/** Takes a progression, the entity an instance follows, a stage, an event (by any id it answers to) or document
+ *  standing in it and a reason, and takes the item out of the stage as the member's act, whoever placed it: admitted to
+ *  whoever may place one, a member in their own session who sees the item. From then on it counts for nothing (the
+ *  head's rule "an item in a stage"); its placing and its taking out are both kept, with who, when and why
+ *  (`placingsIn`). The stage may be one that the current version no longer has, and the item a document no longer in
+ *  use. An item the call may not see that stands there too is neither moved nor told of. Rung: reasoned; `placeInStage`
+ *  places it again. */
+// canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
+export const takeOutOfStage: Op<
+  {
+    readonly progression: string;
+    readonly entity: string;
+    readonly stage: string;
+    readonly item: string;
+    readonly reason: string;
+  },
+  Instance,
+  ArgumentsMalformed | NotAMember | ProgressionUnknown | EntityUnknown | NotPlaced | TextMalformed,
+  "authored"
+> = takeOutOfStageImpl;
+
+/** One placing of an item in a stage: the instance's progression and entity, the stage, the item as it was named, who
+ *  placed it, when and why (`null` for one made before a reason was asked); and who took it out again, when and why, or
+ *  `null` while it stands. */
+// canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
+export type StagePlacing = {
+  readonly progression: ProgressionKey;
+  readonly entity: EntityId;
+  readonly stage: string;
+  readonly item: Id<string>;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: string | null;
+  readonly takenOut: { readonly by: Actor; readonly at: Instant; readonly reason: string } | null;
+};
+
+/** Takes a progression, an entity, a position and a limit (at most 500), and answers a page of every placing made in
+ *  that instance, those taken out again among them, in the order placed. One of an item the call may not see is left
+ *  out, and nothing says so, a position included. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:m3nb22 — A count is a disclosure
+export const placingsIn: Op<
+  {
+    readonly progression: string;
+    readonly entity: string;
+    readonly after: string | null;
+    readonly limit: number;
+  },
+  Page<StagePlacing>,
+  ArgumentsMalformed | ProgressionUnknown | EntityUnknown | PositionMalformed,
+  "look"
+> = placingsInImpl;
+
+/** Takes a document or an event (by any id it answers to), a position and a limit (at most 500), and answers a page of
+ *  the stages it stands in, in every instance, by entity, progression and stage; one it was taken out of again is not
+ *  among them (`placingsIn` tells it). An item the call may not see is refused as unknown. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const placingsOf: Op<
+  { readonly item: string; readonly after: string | null; readonly limit: number },
+  Page<StagePlacing>,
+  ArgumentsMalformed | EventUnknown | PassageUnknown | PositionMalformed,
+  "look"
+> = placingsOfImpl;
 
 /** Takes a progression, an entity, a stage, the exception document that makes skipping it lawful and a reason, and
  *  records which document discharges which skip. */
@@ -555,7 +644,7 @@ export const instancesFor: Op<
 > = instancesForImpl;
 
 /** Takes the handle, and answers the name `kernel/dimension` gave calendar's one relationship kind, `placed_in_stage`:
- *  from an item placed in a stage to the entity its instance follows, graded
+ *  from an item standing in a stage (the head's rule "an item in a stage") to the entity its instance follows, graded
  *  as the item is (`substrate/time`'s `eventGrade`; undetermined for a document), with a hub bound of 1,000, the
  *  exploration's fan-out. A placing of an item the call may not see is withheld from a walk, and no bound counts it. */
 // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
@@ -563,7 +652,7 @@ export const instancesFor: Op<
 export const stageKinds: (calendar: Calendar) => { readonly placed: RelationshipKindName } = stageKindsImpl;
 
 /** Takes the handle, and returns the reader by which is told what here rests on documents that are about to be limited
- *  to some projects, by no edge of the record: what a member placed in a stage, be it such a
+ *  to some projects, by no edge of the record: what a member placed in a stage and nobody has taken out, be it such a
  *  document or an event seen by those documents alone; gave for skipping one; or stated a definition by. Each is told
  *  by the entity its instance follows, or by the progression's key. The composition root gives it to `intake/capture`'s
  *  `registerRestingReader`, and names this package among `CaptureStart.resting`. What rests there of events themselves
@@ -938,12 +1027,25 @@ export type OverdueRaised = {
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit, and answers what the scan
  *  raised after it that the call may see, with the position to read after: the one given where nothing it may see was
- *  raised since. A position this package did not make, or made of an item the call may not see, or counted from a day
- *  it may not see stated, is refused; one of an item that no longer stands still reads on. What was raised for an event
- *  since canceled or put off is left out, as nothing is overdue for it, and so is what was counted from any other when
- *  than the one the call now reads of the event, as where its date was corrected. One that then holds another day is
- *  raised anew once it is overdue from that. Read by the slice that shows "Noticed". */
+ *  raised since. A position is refused where this package did not make it, or where it was made of an item the call may
+ *  not see, of a day it could never see stated, or of what was raised anew after an end it may not see; so one made for
+ *  a member may be refused once the projects they are in have changed, and they then read from the start. One of an item
+ *  that no longer stands, or resting on a document purged since, still reads on.
+ *
+ *  What was raised for an event since canceled or put off, or for an item since taken out of its stage, is left out,
+ *  as nothing is overdue for it, and so is what was counted from any other when than the one the call now reads of the
+ *  event, as where its date was corrected or is now given by a document the call may not see. It ends there: at once
+ *  where the item was taken out, and else as the next scan finds it so, or finds the stage not due that day, the
+ *  calendar corrected or disputed. What has ended stays left out for good; and where the stage is overdue again, from
+ *  another day or the same, as when the item is placed again (the head's rule "an item in a stage") or its event is on
+ *  again, the next scan raises it anew. What stands again before any scan found it otherwise has not ended: it is
+ *  answered as it was, and next to a reader whose position went past it meanwhile, so that no reader who reads on
+ *  misses it. An end that came of a status only documents the call may not see state is not told: what was raised
+ *  before is answered still, and what was raised anew is not. A document purged since changes nothing of what was found
+ *  while it was held: what it ended stays ended to whoever could see it, and is untold to the rest. Read by the slice
+ *  that shows "Noticed". */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const overdueRaised: (
   calendar: Calendar,
   ctx: CallContext,
@@ -963,7 +1065,7 @@ export type SuccessorOverdueCode = "successor_overdue" | "not_appeared" | "count
  *  most 100 of them named, all counted; one joins it once the local day after its due date has been scanned
  *  (`overdue-scan`), whatever the scan itself could see, and leaves it when the caller reads it otherwise: what was
  *  found is placed, or the document that excuses it recorded. An instance whose stage the scan finds settled for the
- *  whole team is not read again until a scan finds it unsettled. The item
+ *  whole team is not read again until a scan finds it unsettled, or an item is taken out of one of its stages. The item
  *  says when the latest came to be overdue. It is a question about the body and never a violation. It shows the
  *  decision made on the question and is not ended by it; at a new version of the progression it is another item. It
  *  offers reading an instance, placing what was found, recording the document that excuses it, and deciding the

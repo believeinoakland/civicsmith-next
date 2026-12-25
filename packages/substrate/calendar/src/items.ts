@@ -14,6 +14,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { decideQuestion, dischargeStage, PACKAGE_NAME, placeInStage, readInstance } from "./declare.ts";
+import { zoneGoverned } from "./local-facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { definition, instanceOf } from "./progressions.ts";
 import { today } from "./scan.ts";
@@ -216,7 +217,7 @@ async function read(
   if (position === undefined) return refuse("position_malformed" as ForeignCode);
   const [progression, stage] = position ?? ["", ""];
   const [{ day } = { day: null }] = state.rows(sql`SELECT max(day) AS day FROM ${SCANNED}`);
-  const zone = state.zone();
+  const zone = zoneGoverned(state);
   if (day === null || zone === null) return accept({ items: [], next: null });
   const reading: Reading = { state, ctx, scanned: text(day), zone, read: new Map() };
   const items: Item[] = [];

@@ -183,6 +183,26 @@ export const parsePlace = parser<Args<typeof C.placeInStage>>({
 });
 export const placeInStage: typeof C.placeInStage = authoredOp("place_in_stage", parsePlace);
 
+export const parseTakeOut = parser<Args<typeof C.takeOutOfStage>>({
+  progression: "text",
+  entity: "text",
+  stage: "text",
+  item: "text",
+  reason: "text",
+});
+export const takeOutOfStage: typeof C.takeOutOfStage = authoredOp("take_out_of_stage", parseTakeOut);
+
+export const parsePlacingsIn = parser<Args<typeof C.placingsIn>>({
+  progression: "text",
+  entity: "text",
+  after: "text?",
+  limit: "number",
+});
+export const placingsIn: typeof C.placingsIn = lookOp("placings_in", parsePlacingsIn);
+
+export const parsePlacingsOf = parser<Args<typeof C.placingsOf>>({ item: "text", after: "text?", limit: "number" });
+export const placingsOf: typeof C.placingsOf = lookOp("placings_of", parsePlacingsOf);
+
 export const parseDischarge = parser<Args<typeof C.dischargeStage>>({
   progression: "text",
   entity: "text",

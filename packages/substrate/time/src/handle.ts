@@ -10,10 +10,12 @@ import type {
   Event,
   EventId,
   EventKind,
+  EventOffs,
   EventsConcerning,
   EventWindow,
   FollowReader,
   HypothesisTest,
+  LimitedTo,
   SlotClosed,
   SourceNameTaken,
   TeamTime,
@@ -29,7 +31,15 @@ import {
   eventsListedRun,
   PAGE_MAX,
 } from "./event-reads.ts";
-import { attestationIdSeen, eventView, hypothesisFence, standing } from "./events.ts";
+import {
+  attestationIdSeen,
+  eventView,
+  hypothesisFence,
+  limitedToOf,
+  offsSeen,
+  seenOrGoneOf,
+  standing,
+} from "./events.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type KindNames, TimeState } from "./state.ts";
@@ -131,6 +141,18 @@ export function eventListed(time: Time, ctx: CallContext, id: Id<string>): Event
   const view = event === null ? null : eventView(state, ctx, event, true);
   return typeof view === "string" ? null : view;
 }
+
+export function eventOffs(time: Time, ctx: CallContext, id: Id<string>): EventOffs | null {
+  const state = TimeState.of(time).serve();
+  const event = standing(state, id);
+  return event === null ? null : offsSeen(state, ctx, event);
+}
+
+export const limitedTo = (time: Time, id: AttestationId | Id<string>): LimitedTo =>
+  limitedToOf(TimeState.of(time).serve(), id);
+
+export const seenOrGone = (time: Time, ctx: CallContext, id: AttestationId | Id<string>, to: LimitedTo): boolean =>
+  seenOrGoneOf(TimeState.of(time).serve(), ctx, id, to);
 
 export function attestationSeen(time: Time, ctx: CallContext, id: AttestationId): boolean {
   return attestationIdSeen(TimeState.of(time).serve(), ctx, id);

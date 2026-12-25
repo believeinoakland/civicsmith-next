@@ -475,6 +475,30 @@ export const Cases = casesObject({
       assert.equal(hours.status, "unconfirmed");
     },
 
+  // canon:n7366c — For each local fact the system answers its status and the value that governs on this copy
+  // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
+  "a count is made in the zone and on the office's hours as members corrected them": async (s) => {
+    const w = await world(s);
+    const brief = { ...HARBOR.deadlines[1], rule: "reply_brief", due_at: "close_of_business" };
+    w.setJurisdiction(jurisdiction({ ...HARBOR, deadlines: [brief] }));
+    const office = await entity(w, "office", "Town Clerk");
+    const counted = () => {
+      const at = { value: "2026-12-07T21:00:00", precision: "second", zone: "UTC" } as const;
+      const ask = { basis: "rule", rule: "reply_brief", anchor: { at }, office } as const;
+      return dueOf(value(dueDate(w.calendar, w.ctx.ann, ask)));
+    };
+    const at = (minute: string, zone: string) => ({ value: minute, precision: "minute", zone });
+    assert.deepEqual(counted(), at("2026-12-14T17:00", "America/Los_Angeles"));
+    const correct = (path: string, corrected: unknown) =>
+      wrote(w, actOnLocalFact, { path, act: "correct", value: corrected, how: "The charter was amended." });
+    await correct("test-harbor/hours/role=Town%20Clerk,body=Town%20of%20Harbor", {
+      weekly: ["mon", "tue", "wed", "thu", "fri"].map((day) => ({ day, open: "09:00", close: "12:00" })),
+    });
+    assert.deepEqual(counted(), at("2026-12-14T12:00", "America/Los_Angeles"));
+    await correct("test-harbor/time_zone", "Asia/Tokyo");
+    assert.deepEqual(counted(), at("2026-12-15T12:00", "Asia/Tokyo"), "in the morning of the 8th there");
+  },
+
   // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
   "a count reads each calendar entry's confirmation and a correction that governs it": async (s) => {
     const w = await world(s);

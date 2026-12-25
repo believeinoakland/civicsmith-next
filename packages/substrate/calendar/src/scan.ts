@@ -2,18 +2,37 @@
 // the stages and expected documents that have come overdue, with how each was derived; and the feed the slice that
 // shows "Noticed" reads them from.
 import { dayRange, localDay } from "@civicsmith/found-civil-time";
-import { canonicalJson, type Instant, instantAt, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import {
+  canonicalJson,
+  type Id,
+  type Instant,
+  instantAt,
+  type JsonValue,
+  type Outcome,
+} from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { allocateId, type Row, sql, transact } from "@civicsmith/kernel-store";
+import { allocateId, type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { type AttestationId, attestationSeen, dateGiven, eventListed, teamTime } from "@civicsmith/substrate-time";
-import type { OverdueDerivation, OverduePosition, OverdueRaised, ProgressionKey } from "../contract.ts";
-import { plain } from "./dates.ts";
+import { eventListed, teamTime } from "@civicsmith/substrate-time";
+import type { Definition, OverdueDerivation, OverduePosition, OverdueRaised, ProgressionKey } from "../contract.ts";
 import { PRODUCED_BY, RAISED_ID } from "./declare.ts";
+import { zoneGoverned } from "./local-facts.ts";
+import {
+  foundFor,
+  holds,
+  type Observed,
+  observe,
+  placedIn,
+  sameWhen,
+  type Told,
+  toldOf,
+  wasOff,
+  without,
+} from "./observed.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { definition, everyInstance, instanceOf, settledStages } from "./progressions.ts";
-import { json, text, textOrNull } from "./shapes.ts";
+import { definition, everyInstance, settledStages, standsAs } from "./progressions.ts";
+import { json, text } from "./shapes.ts";
 import { type CalendarState, runIn } from "./state.ts";
 import { PLACEMENT, RAISED, SCANNED, SETTLED } from "./tables.ts";
 import { eventIdOf } from "./time.ts";
@@ -48,16 +67,66 @@ const anyPlaced = (state: CalendarState): boolean =>
 const anyUnnamed = (state: CalendarState): boolean =>
   state.rows(sql`SELECT 1 AS any FROM ${RAISED} WHERE id IS NULL LIMIT 1`).length > 0;
 
-/** Whether two whens are the very same. */
-const sameWhen = (one: OverdueDerivation["fromWhen"], other: OverdueDerivation["fromWhen"]): boolean =>
-  canonicalJson(plain(one) as unknown as JsonValue) === canonicalJson(plain(other) as unknown as JsonValue);
-
 /** The attestation that gave the when a stage was counted from, or `null` where it was timed from a document, or its
  *  event now holds another when. */
 function governingOf(state: CalendarState, ctx: CallContext, { from, fromWhen }: OverdueDerivation): string | null {
   const event = eventIdOf(from) === null ? null : eventListed(state.time, ctx, from);
   if (event === null || event.when === null || !sameWhen(event.when, fromWhen)) return null;
   return event.attestations.find((one) => one.governs)?.id ?? null;
+}
+
+/** What was found of a stage of an instance, to be held as a row. */
+type Finding = {
+  readonly progression: string;
+  readonly entity: EntityId;
+  readonly stage: string;
+  readonly observed: Observed;
+};
+
+/** Holds what was found of a stage, with how the stage reads overdue to a sight that sees everything, if it does. */
+function hold(state: CalendarState, tx: Transaction, day: string, finding: Finding): void {
+  const { progression, entity, stage, observed } = finding;
+  const id = must(allocateId(tx, RAISED_ID, state.year(), null), "a raised stage's id");
+  const first = observed.anchors.find((one) => !wasOff(one, () => true));
+  const overdue = first?.passed === true && observed.held.length === 0 && !observed.excused;
+  const derivation = overdue
+    ? { from: first.item, fromWhen: first.when, timing: observed.timing, due: first.due }
+    : null;
+  runIn(
+    tx,
+    sql`INSERT INTO ${RAISED} (id, progression, entity, stage, counted, day, derivation, observed) VALUES (${id}, ${progression}, ${entity}, ${stage}, ${id}, ${day}, ${canonicalJson(derivation as unknown as JsonValue)}, ${canonicalJson(observed as unknown as JsonValue)})`,
+  );
+}
+
+/** Ends what was raised for an instance counted from an item, in the act that takes it out: each stage's rows get one
+ *  more, without it, so that whoever is told of the stage is told no more of what was counted from it. An item that
+ *  still stands where the stage is timed from ends nothing. */
+export function endCounted(
+  state: CalendarState,
+  ctx: CallContext,
+  def: Definition,
+  entity: EntityId,
+  item: Id<string>,
+  still: ReadonlySet<string>,
+): (tx: Transaction) => void {
+  const standing = (id: Id<string>) => standsAs(state, ctx, id);
+  // A stage the current version no longer has may have been raised under an earlier one.
+  const stages = state.rows(
+    sql`SELECT DISTINCT stage FROM ${RAISED} WHERE progression = ${def.key} AND entity = ${entity}`,
+  );
+  const left = stages.flatMap((row): readonly Finding[] => {
+    const stage = text(row.stage);
+    const last = foundFor(state, def.key, entity, stage).at(-1);
+    const after = def.stages.find(({ key }) => key === stage)?.after ?? [];
+    if (last === undefined || after.some((key) => still.has(key))) return [];
+    const observed = without(last.observed, item, standing);
+    if (observed.anchors.length === last.observed.anchors.length) return [];
+    return [{ progression: def.key, entity, stage, observed }];
+  });
+  const day = today(state.now(), zoneGoverned(state) ?? "UTC") ?? state.now().slice(0, 10);
+  return (tx) => {
+    for (const finding of left) hold(state, tx, day, finding);
+  };
 }
 
 /** Gives an id to each stage raised before what is raised had ids, and the attestation that gave the when it was counted
@@ -72,9 +141,10 @@ function nameRaised(state: CalendarState, ctx: CallContext): void {
         sql`SELECT position, derivation FROM ${RAISED} WHERE id IS NULL ORDER BY position`,
       )) {
         const id = must(allocateId(tx, RAISED_ID, state.year(), null), "a raised stage's id");
+        const from = json<OverdueDerivation | null>(derivation);
         runIn(
           tx,
-          sql`UPDATE ${RAISED} SET id = ${id}, governing = ${governingOf(state, ctx, json<OverdueDerivation>(derivation))} WHERE position = ${Number(position)}`,
+          sql`UPDATE ${RAISED} SET id = ${id}, governing = ${from === null ? null : governingOf(state, ctx, from)} WHERE position = ${Number(position)}`,
         );
       }
       return accept(true);
@@ -83,40 +153,34 @@ function nameRaised(state: CalendarState, ctx: CallContext): void {
   );
 }
 
-/** Raises every stage overdue on the local day, once each; judges afresh which stages are settled for the whole team;
- *  and marks the day read. Run again, it raises nothing new. */
+/** Holds what the scan finds of each stage that has come overdue on the local day to anyone, wherever that is not what
+ *  was found last: from it each sight is told what was raised for it, once each while it has not ended, and what has
+ *  ended (`toldOf`). Judges afresh which stages are settled for the whole team, and marks the day read. Run again, it
+ *  finds nothing new. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
 // canon:kgagp5 — An expected document that has not appeared by its due date is a dated fact about the body
 // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function scanOnce(state: CalendarState, ctx: CallContext, day: string): void {
-  const raised: { progression: string; entity: EntityId; stage: string; derivation: OverdueDerivation }[] = [];
+  const findings: Finding[] = [];
   const settled: { progression: string; entity: EntityId; stage: string; version: number }[] = [];
   const team = teamTime(state.time, ctx);
   for (const { progression, entity } of everyInstance(state)) {
     const def = definition(state, progression, null);
     if (def === null) continue;
-    for (const overdue of instanceOf(state, ctx, def, entity).overdue)
-      raised.push({ progression, entity, stage: overdue.stage, derivation: overdue.derivation });
+    const placed = placedIn(state, progression, entity);
+    for (const stage of def.stages) {
+      const last = foundFor(state, progression, entity, stage.key).at(-1)?.observed ?? null;
+      const observed = observe(state, ctx, team, def, entity, stage, placed, last);
+      if (observed !== null) findings.push({ progression, entity, stage: stage.key, observed });
+    }
     for (const stage of settledStages(state, team, def, entity))
       settled.push({ progression, entity, stage, version: Number(def.version) });
   }
   must(
     transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
-      for (const { progression, entity, stage, derivation } of raised) {
-        const { from, fromWhen, due } = derivation;
-        const counted = canonicalJson([from, fromWhen as unknown as JsonValue, due.value]);
-        const held = runIn(
-          tx,
-          sql`SELECT 1 AS held FROM ${RAISED} WHERE progression = ${progression} AND entity = ${entity} AND stage = ${stage} AND counted = ${counted}`,
-        );
-        if (held.length > 0) continue;
-        const id = must(allocateId(tx, RAISED_ID, state.year(), null), "a raised stage's id");
-        runIn(
-          tx,
-          sql`INSERT INTO ${RAISED} (id, progression, entity, stage, counted, day, derivation, governing) VALUES (${id}, ${progression}, ${entity}, ${stage}, ${counted}, ${day}, ${canonicalJson(derivation as unknown as JsonValue)}, ${governingOf(state, ctx, derivation)})`,
-        );
-      }
+      for (const finding of findings) hold(state, tx, day, finding);
       runIn(tx, sql`DELETE FROM ${SETTLED}`);
       for (const { progression, entity, stage, version } of settled)
         runIn(
@@ -134,7 +198,7 @@ export function scanOnce(state: CalendarState, ctx: CallContext, day: string): v
  *  start; and at once while anything raised before has no id. */
 export function overdueScan(state: CalendarState): ConsumerSpec {
   const zoned = (now: Instant) => {
-    const zone = state.zone();
+    const zone = zoneGoverned(state);
     return zone === null || !anyPlaced(state) ? null : { zone, day: today(now, zone) };
   };
   return {
@@ -161,39 +225,40 @@ export function overdueScan(state: CalendarState): ConsumerSpec {
   };
 }
 
-/** Whether what was raised still stands as the call sees it: it was counted from the very when the call now reads of
- *  the event, so neither a day since corrected nor one that only a document it may not see states is told; and nothing
- *  is overdue for an event since canceled or put off. */
-// canon:p80hn5 — A fact from a public document follows that document's visibility
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-// canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
+/** Between the ids a position holds. */
+const JOINED = ".";
+
+/** What a call is told of each stage of each instance, read once in a page however many rows it has. */
+function telling(state: CalendarState, ctx: CallContext): (row: Row) => Told {
+  const read = new Map<string, Told>();
+  return (row) => {
+    const [progression, entity, stage] = [text(row.progression), text(row.entity), text(row.stage)];
+    const key = canonicalJson([progression, entity, stage]);
+    const told = read.get(key) ?? toldOf(state, ctx, foundFor(state, progression, entity, stage));
+    read.set(key, told);
+    return told;
+  };
+}
+
+/** The rows a position names: the last answered, then each passed over since nothing was overdue for it as the call saw
+ *  it then, though it had not ended; `null` for one the read did not make for the call. */
+function rowsAt(state: CalendarState, position: OverduePosition, toldOfRow: (row: Row) => Told): readonly Row[] | null {
+  const rows: Row[] = [];
+  for (const id of new Set(position.split(JOINED))) {
+    const [row] = state.rows(sql`SELECT position, id, progression, entity, stage, day FROM ${RAISED} WHERE id = ${id}`);
+    if (row === undefined || !toldOfRow(row).raised.has(Number(row.position))) return null;
+    rows.push(row);
+  }
+  return rows;
+}
+
+/** What the scan raised for the call after the position (the item each was timed from, and its when) and that still
+ *  stands, oldest first, with the position of the last answered, or the one given where none is. What is left out
+ *  because the call may not see it moves nothing. What is left out because its event is canceled, put off or held on
+ *  another day may stand again before a scan ends it, so the position keeps it, and it is answered first once it does.
+ *  What was raised before it had an id is read once the scan's next run, due at once, gives it one. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-function fromStands(state: CalendarState, ctx: CallContext, derivation: OverdueDerivation): boolean {
-  const { from, fromWhen } = derivation;
-  if (eventIdOf(from) === null) return state.sees(ctx, from);
-  const event = eventListed(state.time, ctx, from);
-  const when = event === null ? null : dateGiven(event);
-  return when !== null && sameWhen(when, fromWhen);
-}
-
-/** Whether what was raised is one the call may be told of: it stands as the call sees it; or, since corrected, canceled
- *  or put off, the call may see its event and the attestation that gave the day it was counted from. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function raisedSeen(state: CalendarState, ctx: CallContext, row: Row): boolean {
-  const derivation = json<OverdueDerivation>(row.derivation);
-  if (fromStands(state, ctx, derivation)) return true;
-  const governing = textOrNull(row.governing) as AttestationId | null;
-  return (
-    governing !== null &&
-    eventListed(state.time, ctx, derivation.from) !== null &&
-    attestationSeen(state.time, ctx, governing)
-  );
-}
-
-/** What the scan raised after the position that the call may see (the item each was timed from, and its when) and that
- *  still stands, oldest first, with the position of the last answered, or the one given where none is. What is left out
- *  moves nothing. What was raised before it had an id is read once the scan's next run, due at once, gives it one. */
 // canon:m3nb22 — A count is a disclosure
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function overdueRaisedRun(
@@ -203,30 +268,48 @@ export function overdueRaisedRun(
   limit: number,
 ): Outcome<{ readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null }, "position_malformed"> {
   const bounded = Math.max(1, Math.min(Math.trunc(limit) || 1, 500));
-  const [made] = after === null ? [] : state.rows(sql`SELECT * FROM ${RAISED} WHERE id = ${String(after)}`);
-  if (after !== null && (made === undefined || !raisedSeen(state, ctx, made))) return refuse("position_malformed");
+  const toldOfRow = telling(state, ctx);
+  const made = after === null ? [] : rowsAt(state, after, toldOfRow);
+  if (made === null) return refuse("position_malformed");
   const items: OverdueRaised[] = [];
-  let next = after;
-  let from = Number(made?.position ?? 0);
-  for (;;) {
+  let last = made[0];
+  let kept: string[] = [];
+  let passed: string[] = [];
+  /** Takes one row up, and says whether it was answered; one that may stand again is kept in the list given. */
+  const take = (row: Row, waiting: string[]): boolean => {
+    const derivation = toldOfRow(row).stands.get(Number(row.position));
+    if (derivation === undefined) return false;
+    if (items.length === bounded || !holds(state, ctx, derivation.from, derivation.fromWhen)) {
+      waiting.push(text(row.id));
+      return false;
+    }
+    items.push({
+      progression: text(row.progression) as ProgressionKey,
+      entity: text(row.entity) as EntityId,
+      stage: text(row.stage),
+      day: text(row.day),
+      derivation,
+    });
+    return true;
+  };
+  for (const row of [...made.slice(1)].sort((a, b) => Number(a.position) - Number(b.position))) take(row, kept);
+  let from = Number(last?.position ?? 0);
+  while (items.length < bounded) {
     const rows = state.rows(
-      sql`SELECT * FROM ${RAISED} WHERE position > ${from} AND id IS NOT NULL ORDER BY position LIMIT ${BATCH}`,
+      sql`SELECT position, id, progression, entity, stage, day FROM ${RAISED} WHERE position > ${from} AND id IS NOT NULL ORDER BY position LIMIT ${BATCH}`,
     );
     for (const row of rows) {
-      const derivation = json<OverdueDerivation>(row.derivation);
-      if (!fromStands(state, ctx, derivation)) continue;
-      items.push({
-        progression: text(row.progression) as ProgressionKey,
-        entity: text(row.entity) as EntityId,
-        stage: text(row.stage),
-        day: text(row.day),
-        derivation,
-      });
-      next = text(row.id) as OverduePosition;
-      if (items.length === bounded) return accept({ items, next });
+      if (!take(row, passed)) continue;
+      // What stands after the last answered is read again, so the position keeps only what stands before it.
+      last = row;
+      kept = [...kept, ...passed];
+      passed = [];
+      if (items.length === bounded) break;
     }
-    const last = rows.at(-1);
-    if (rows.length < BATCH || last === undefined) return accept({ items, next });
-    from = Number(last.position);
+    const end = rows.at(-1);
+    if (rows.length < BATCH || end === undefined) break;
+    from = Number(end.position);
   }
+  if (items.length === 0 || last === undefined) return accept({ items, next: after });
+  return accept({ items, next: [text(last.id), ...kept].join(JOINED) as OverduePosition });
 }

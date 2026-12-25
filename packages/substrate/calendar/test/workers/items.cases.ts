@@ -21,6 +21,7 @@ import {
   readInstance,
   registerTimeItems,
   TIME_ITEMS,
+  takeOutOfStage,
 } from "../../contract.ts";
 import {
   act,
@@ -310,6 +311,21 @@ export const Cases = casesObject({
     assert.deepEqual(await items(), [], "passed over until the next day's scan");
     w.clock.advance(DAY);
     await fireOnce(w);
+    assert.deepEqual(instances(await items()), [[council]]);
+  },
+
+  "a stage is overdue again as soon as what stood in it is taken out": async (s) => {
+    const w = await world(s);
+    const { items } = queue(w);
+    const council = await entity(w, "body", "Harbor Council");
+    await flow(w, "always");
+    await met(w, council, "2026-12-01");
+    const minutes = document(w);
+    await place(w, council, "minutes", minutes);
+    await fireOnce(w);
+    assert.deepEqual(await items(), []);
+    const where = { progression: "meetings", entity: council, stage: "minutes" };
+    await wrote(w, takeOutOfStage, { ...where, item: minutes, reason: "They are of another meeting." });
     assert.deepEqual(instances(await items()), [[council]]);
   },
 

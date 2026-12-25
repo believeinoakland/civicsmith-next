@@ -98,6 +98,24 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
       entity: text("The entity's id."),
     }),
   },
+  placings_in: {
+    purpose:
+      "List what members placed in the stages of one entity's progression, and what they took out again, with who, when and why.",
+    args: record("The progression and the entity.", {
+      progression: text("The progression's key."),
+      entity: text("The entity's id."),
+      after,
+      limit: limit(500),
+    }),
+  },
+  placings_of: {
+    purpose: "List the stages of progressions a document or an event stands in.",
+    args: record("What was placed.", {
+      item: text("The document's or the event's id."),
+      after,
+      limit: limit(500),
+    }),
+  },
   instances_for: {
     purpose: "List the progressions several entities are passing through.",
     args: record("Which entities.", {

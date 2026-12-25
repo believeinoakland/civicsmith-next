@@ -17,12 +17,17 @@ import {
 } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type AttestationId,
   attest,
+  attestationSeen,
   chooseGoverning,
+  dateGiven,
   eventKinds,
+  eventOffs,
   holdEvent,
   importSourceRows,
   mergeEvents,
+  offReadBy,
   readEvent,
   relateEvents,
   setStatus,
@@ -87,6 +92,65 @@ export const Cases = casesObject({
       assert.deepEqual(await putOff("2027-01-12", null), [true, true, true]);
       assert.deepEqual(await putOff("2027-01-05", null), [false, true, true]);
       assert.deepEqual(await putOff("2027-01-12", "2027-01-07"), [true, false, false]);
+    },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "whoever sees everything reads whether an event is off to each member, whatever a limited document says of it":
+    async (s) => {
+      const w = await world(s);
+      const by = async (date: string, restricted: boolean) => ({
+        datedFact: (await datedFact(w, document(w, restricted), date)).id,
+        passage: null,
+      });
+      /** Whether Ann and Bo read the event off; the same is told by what whoever sees everything reads of it. */
+      const off = async (id: string) => {
+        const offs = eventOffs(w.time, w.ctx.admin, id as Id<string>);
+        const read = [];
+        for (const ctx of [w.ctx.ann, w.ctx.bo]) {
+          const event = value(await act(w, readEvent, { event: id }, ctx));
+          read.push(dateGiven(event) === null);
+          const own = eventOffs(w.time, ctx, event.id);
+          assert.ok(offs !== null && own !== null);
+          const sees = (one: AttestationId) => attestationSeen(w.time, ctx, one);
+          assert.deepEqual([offReadBy(offs, sees), offReadBy(own, sees)], [read.at(-1), read.at(-1)]);
+        }
+        return read;
+      };
+      const { id } = await event(w, "meeting", "2027-01-12");
+      const status = async (said: string, attestation: object) =>
+        wrote(w, setStatus, { event: id, status: said, attestation });
+      assert.deepEqual(await off(id), [false, false]);
+      await status("canceled", await by("2027-01-12", true));
+      assert.deepEqual(await off(id), [true, false]);
+      await status("postponed", testimony("It is put off."));
+      assert.deepEqual(await off(id), [true, true]);
+      await status("scheduled", await by("2027-01-12", true));
+      assert.deepEqual(await off(id), [false, true]);
+
+      // Moved to the twelfth: from the fifth to whoever sees the limited document, and from no other day to the rest.
+      for (const [hidden, postponed, read] of [
+        ["2027-01-05", false, [false, true]],
+        ["2027-01-05", true, [false, true]],
+        ["2027-01-12", true, [true, true]],
+      ] as const) {
+        const held = await eventOn(w, document(w, true), hidden);
+        if (postponed)
+          await wrote(w, setStatus, { event: held.id, status: "postponed", attestation: await by(hidden, true) });
+        const notice = await by("2027-01-12", false);
+        const { attestations } = await wrote(w, attest, { event: held.id, attestation: notice });
+        const governing = attestations.at(-1)?.id;
+        await wrote(w, chooseGoverning, { event: held.id, attestation: governing, reason: "It is the notice's day." });
+        await wrote(w, setStatus, { event: held.id, status: "rescheduled", attestation: notice });
+        assert.deepEqual(await off(held.id), read, `${hidden}, ${postponed}`);
+        // Put off again and again, by what both see and by what one does not.
+        for (const said of ["postponed", "rescheduled", "postponed", "rescheduled"]) {
+          await wrote(w, setStatus, { event: held.id, status: said, attestation: await by("2027-01-12", true) });
+          await off(held.id);
+          await wrote(w, setStatus, { event: held.id, status: said, attestation: await by("2027-01-12", false) });
+          await off(held.id);
+        }
+      }
     },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

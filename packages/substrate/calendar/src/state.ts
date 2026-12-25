@@ -74,17 +74,10 @@ export class CalendarState {
     return this.placed;
   }
 
-  /** The jurisdiction the active profiles read as, read afresh at each call. */
+  /** The jurisdiction as the active profiles give it, read afresh at each call: what governs on this copy, members'
+   *  corrections among it, is `jurisdictionGoverned`'s. */
   jurisdiction(): Jurisdiction {
     return this.#jurisdiction();
-  }
-
-  /** The zone the jurisdiction holds, or `null` where it holds none. */
-  zone(): string | null {
-    const zone = this.jurisdiction().view.time_zone;
-    if (typeof zone !== "object" || zone === null || Array.isArray(zone)) return null;
-    const value = (zone as { readonly [key: string]: unknown }).value;
-    return typeof value === "string" ? value : null;
   }
 
   /** Whether the record holds the id (a document's bundle, or a row) and the call may see it. */
