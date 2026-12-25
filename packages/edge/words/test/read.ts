@@ -455,8 +455,8 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   import_unknown: ["slice/import"],
   inquiry_unseen: ["substrate/money", "substrate/norms"],
   instance_unknown: ["slice/inquiry", "substrate/money"],
-  item_standing: ["intake/file-safety", "intake/inbox"],
-  item_unknown: ["intake/file-safety", "intake/inbox", "slice/following", "ui/feed"],
+  item_standing: ["intake/inbox", "intake/safe-views"],
+  item_unknown: ["intake/inbox", "intake/safe-views", "slice/following", "ui/feed"],
   key_malformed: ["kernel/credentials"],
   kind_unknown: ["slice/find", "substrate/contracts", "substrate/entities", "ui/feed"],
   kind_unregistered: ["substrate/norms", "substrate/traverse"],
@@ -607,6 +607,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/organisations",
     "substrate/time",
   ],
-  words_malformed: ["intake/file-safety"],
+  words_malformed: [],
   words_missing: ["slice/ai-catalog"],
 };
