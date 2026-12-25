@@ -82,7 +82,7 @@ One job: the two contracts, the package's frame, the lists of `edge/words`. A bl
 - **Where it would be cut again:** `kernel/record` at 90, by the last row of the comparison, the tables beneath; the forms at 90, between what changes the record and what reads it. Both are far off.
 - *Tests worth writing first:* none. The compiler tells a form that is missing, and the tests of the acts stand unchanged.
 
-*For Bob:* he has agreed (`qdpvwq3f9`, item 770 (a)). The mend of `n0bhe129h` falls away, so the cut goes by itself. No member sees a difference.
+*For Bob:* he has agreed (`qdpvwq3f9`, item 770 (a)). The mend of `n0bhe129h` falls away, so the cut goes by itself. The canon has the new package as `2aj85f`. No member sees a difference.
 
 ## The full assignment
 

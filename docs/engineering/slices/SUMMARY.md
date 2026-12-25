@@ -93,8 +93,8 @@ A member who leaves a project before collecting an answer they asked for there s
 - Where a watch is relied on only by a project the member can't see, they can stop it, and aren't told of that project *(your ruling)*.
 - A project begun from another brings along what only the first one's members may see, still limited to them. Other members of the new project read that something is withheld, and not what *(your ruling)*. Not built yet.
 - What several members added to a step leaves it when the last of them takes theirs back. Nobody takes off what another added *(your ruling)*.
-- A member may confirm the words of a passage against the page where only a part of it was read. Beside it stands that more is there *(your ruling)*.
-- Two amounts for one payment that differ are shown as a possible contradiction, but not where one source says preliminary and the other final; those are only counted. A preliminary count beside the final one is set aside as the same fact. You're asked about both.
+- A member may confirm the words of a passage against the page where only a part of it was read. Beside it stands that more is there *(your ruling)*. If the rest is read later, the passage keeps its words, and the new ones are cited by a smaller place in it *(your ruling)*.
+- Two amounts for one payment that differ are shown as a possible contradiction, but not where one source says preliminary and the other final; those are only counted. A preliminary count beside the final one is set aside as the same fact *(your ruling)*.
 - What was dated from a canceled meeting has no date until a member gives one. If the meeting was put off, the date is "undetermined" until the new date is known.
 - Every member can read another's stated aspirations. Private notes are read by their author alone, are in no export, and stay unread if the author leaves.
 - Any contributing member may erase a guide's words for good, on the same four grounds as a document. The act names them.

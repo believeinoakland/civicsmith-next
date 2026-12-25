@@ -94,7 +94,7 @@ Folded as decided meanwhile (item [746](../../../../harvest/rulings/746.md), `cv
 
 ## Asked of Bob
 
-Decided meanwhile as the papers have it. Both are in the viewer: `qe501ws1r` on `n8e337`, and `qz33zdg6k` on `m3g05t`, which took the place of `q1z0fh8w7` since that one didn't say that it widens what he agreed to on 29 September (item 764).
+Bob has answered both "As recommended." (item 773), so the papers stand: `qe501ws1r` on `n8e337`, and `qz33zdg6k` on `m3g05t`, which took the place of `q1z0fh8w7` since that one didn't say that it widens what he agreed to on 29 September (item 764).
 
 1. On `n8e337`. *When do two different amounts for one payment count as a possible contradiction?* Say one document gives a preliminary amount and another the final one, or two documents simply give different amounts.
    - (a) Not where the sources themselves say that one is preliminary and the other final, nor where a member said that they are two payments, or one that was updated later. Otherwise the two are put side by side, and a member decides. *Costs:* two final amounts from different days are still put before a member when they may be one updated later. And two amounts of different standing are never put before anybody, though nobody has said that they are one: a preliminary amount misread as 12,040 for 1,204, or a real disagreement behind the two, shows only in a count of what was set aside. A member who sees both can still raise them.
