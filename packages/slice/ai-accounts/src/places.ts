@@ -6,7 +6,8 @@ import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { wake } from "./access.ts";
 import { accept, refuse } from "./outcome.ts";
-import { type AiState, MACHINE } from "./state.ts";
+import { MACHINE } from "./running.ts";
+import type { AiState } from "./state.ts";
 import { ACCOUNT, KEY_PLACE } from "./tables.ts";
 
 /** How long after a place was made, or after its form lapsed, one no account has is left alone: longer than an act that

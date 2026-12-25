@@ -22,6 +22,7 @@ import { dateGiven, type Event, type EventId, eventOf } from "@civicsmith/substr
 import type {
   AmountCheck,
   AmountCheckName,
+  AmountCheckUndetermined,
   CheckParameter,
   CitationRefused,
   MoneyFactId,
@@ -342,10 +343,9 @@ const shown = (figure: Figure): string =>
     : `${figure.currency ?? ""} ${figure.sign}${figure.value}`.trim();
 
 /** A sum, or why it is undetermined. */
-function summed(rows: readonly Row[], empty: string): Figure | string {
-  if (rows.length === 0) return empty;
+function summed(rows: readonly Row[], empty: AmountCheckUndetermined): Figure | AmountCheckUndetermined {
   const sum = sumOf(rows);
-  return sum.ok ? sum.value : sum.code === "period_undetermined" ? sum.code : `sum_refused:${sum.code}`;
+  return sum.ok ? sum.value : sum.code === "no_fact_held" ? empty : sum.code;
 }
 
 /** Sets a figure against another: noticed where `notice` holds of how the first stands to the second, nothing noticed
@@ -356,15 +356,22 @@ function summed(rows: readonly Row[], empty: string): Figure | string {
 function setAgainst(
   check: AmountCheckName,
   subject: string,
-  a: { readonly name: string; readonly sum: Figure | string },
-  b: { readonly name: string; readonly sum: Figure | string },
+  a: { readonly name: string; readonly sum: Figure | AmountCheckUndetermined },
+  b: { readonly name: string; readonly sum: Figure | AmountCheckUndetermined },
   notice: (relation: "lower" | "equal" | "higher") => boolean,
   read: readonly Row[],
 ): AmountCheck {
   if (typeof a.sum === "string") return { check, undetermined: a.sum };
   if (typeof b.sum === "string") return { check, undetermined: b.sum };
   const relation = relate(a.sum, b.sum);
-  if (typeof relation !== "string") return { check, undetermined: "code" in relation ? relation.code : relation.why };
+  if (typeof relation !== "string") {
+    if ("code" in relation) return { check, undetermined: relation.code };
+    // Of its own, a comparison is undetermined for one of two reasons.
+    return {
+      check,
+      undetermined: relation.why === "approximate_unsettled" ? "approximate_unsettled" : "readings_overlap",
+    };
+  }
   if (!notice(relation)) return { check, noticed: null };
   const noticed: Noticed = {
     check,
@@ -393,7 +400,7 @@ function changeOrdersCheck(
   const awardSum = summed(award, "no_award_held");
   if (typeof awardSum === "string") return { check, undetermined: awardSum };
   const limit = multiply(awardSum, share.value as Figure);
-  if ("ok" in limit) return { check, undetermined: `sum_refused:${limit.code}` };
+  if ("ok" in limit) return { check, undetermined: limit.code };
   return setAgainst(
     check,
     subject,

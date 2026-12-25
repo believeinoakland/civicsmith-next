@@ -3,10 +3,13 @@
 
 import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
+import { calculation as calculationImpl } from "./src/calculation.ts";
 import { dueDate as dueDateImpl } from "./src/due-date.ts";
+import { moneyTrail as moneyTrailImpl } from "./src/money.ts";
 import { people as peopleImpl } from "./src/people.ts";
 import { person as personImpl } from "./src/person.ts";
 import { proceeding as proceedingImpl } from "./src/proceeding.ts";
+import { standard as standardImpl } from "./src/standard.ts";
 import { timeline as timelineImpl } from "./src/timeline.ts";
 
 /** People, at `/app/people`: the directory of the people and organizations the record follows, and of the offices, laws,
@@ -47,3 +50,31 @@ export const dueDate: AnyScreen = defineScreen(dueDateImpl);
  *  require of whom by when. `/app/proceeding` lists every one entered, and enters another. */
 // canon:ss9p66 — Proceeding
 export const proceeding: AnyScreen = defineScreen(proceedingImpl);
+
+/** The money that one question needs, at `/app/money/<id>`. The id of a trail: its figures, as a picture and as a table,
+ *  each with who paid whom, when it moved, how far it had gone, its period and its source, and why it is in the trail or
+ *  left out; a member reads a figure in there, brings in one already held, compares two, and asks what authorized one.
+ *  What a source doesn't state is said to be undetermined, with what would help, and nothing is ever added up. The id of
+ *  one figure opens that one; of somebody or something the record follows, every figure of theirs, and of a contract also
+ *  what was committed against what was paid; of a project, the trails begun in it. `/app/money` begins a trail. It opens
+ *  what a view names as `money` (a figure) or a `money_set`. */
+// canon:ctghwy — Money trail
+export const moneyTrail: AnyScreen = defineScreen(moneyTrailImpl);
+
+/** A rule the record holds, at `/app/standard/<id>`: a law, a policy, a standard or a decision. What it asks and in what
+ *  words, how its text may be read and what copy of it is held; whether it was in force on a day the member names, and
+ *  why, or that this can't be told; whom it binds and by what, and for whom it is only a benchmark; and how it stands to
+ *  other rules. A member records there what the documents show of these, and takes one back with a reason.
+ *  `/app/standard` lists every rule held and those proposed, and enters one. It opens what a view names as a `norm`. */
+// canon:pex8b5 — Standard
+export const standard: AnyScreen = defineScreen(standardImpl);
+
+/** A figure worked out, at `/app/calculation/<id>`: what it came to and out of how many, each step of how, what went in
+ *  and how good each is, and what could not be counted, told apart. A member has one worked out from a table's rows, from
+ *  the figures of a trail or from what another was worked out from, and accepts it; hands in a spreadsheet of their own
+ *  and ties its cells to the record; and spot-checks a count, by a random sample anybody can draw again and what members
+ *  saw. `/app/calculation/table-<key>` is a table read in, `/app/calculation/draw-<key>` a sample,
+ *  and `/app/calculation/<id of a money trail>` works out a total of its figures; `/app/calculation` begins any of these.
+ *  It opens what a view names as a `calculation`. */
+// canon:x6e7zq — Calculation
+export const calculation: AnyScreen = defineScreen(calculationImpl);

@@ -3,7 +3,7 @@
 import { type GatewayProvider, type Keyholder, keyDoors, type StorePlace } from "@civicsmith/fleet-keyholder";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
-import { instantOf } from "./days.ts";
+import { instantOf } from "./instants.ts";
 import { accept, refuse } from "./outcome.ts";
 
 /** A place is drawn here (`AiState.draw`) in the form the keyholder takes one in. */

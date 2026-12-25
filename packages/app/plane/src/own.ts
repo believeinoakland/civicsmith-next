@@ -20,12 +20,10 @@ import { MEMBERS_PACKAGE, MEMBERS_READINGS } from "@civicsmith/kernel-members";
 import { PROVENANCE_PACKAGE, PROVENANCE_READINGS } from "@civicsmith/kernel-provenance";
 import { RECORD_PACKAGE, RECORD_READINGS, recordRebuild } from "@civicsmith/kernel-record";
 import {
-  type Actor,
   type EveryScopeStores,
   type OwnerReadings,
   type OwnerRebuild,
   type PackageDeclaration,
-  parseActor,
   parsePackageName,
   type Randomness,
   type Scope,
@@ -240,9 +238,6 @@ export const PLANE_PROJECTS: PackageDeclaration<"project"> = Object.freeze({
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([]),
 });
-
-/** The name what the root does by itself is recorded under. */
-export const PLANE_ACTOR: Actor = kept(parseActor(PLANE_PACKAGE.name));
 
 /** What is done over each package's own tables once a team's copy is put back. `slice/restore` orders them by what each
  *  is made from. */

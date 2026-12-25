@@ -34,6 +34,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { lookForSource, lookForWhom } from "./choosing.ts";
 import { dueInLine } from "./due-working.ts";
+import { askPlaces } from "./from-places.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -45,6 +46,7 @@ import {
   daysAhead,
   documentsOf,
   dueDateOf,
+  ELSEWHERE,
   entityNamed,
   entityThing,
   gapless,
@@ -57,13 +59,15 @@ import {
   pager,
   passageNamed,
   proceedingAt,
+  standardAt,
   thisMinute,
   timelineOf,
   today,
   UNTOLD,
   wordFor,
 } from "./parts.ts";
-import { aCopy, aLink, aParty, aRegister, kindSaid, kindsOf, newProceeding, registering } from "./proceeding-forms.ts";
+import { aCopy, aLink, aParty, aRegister, kindsOf, newProceeding, registering } from "./proceeding-forms.ts";
+import { askKinds, kindSaid } from "./proceeding-kinds.ts";
 import {
   BEGUN,
   type Judged,
@@ -140,13 +144,13 @@ const ROWS = {
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 function registerOn(view: ProceedingView, id: string): View {
-  const { readings, memory } = view;
+  const { readings, memory, remember } = view;
   return section(
     "screen.proceeding.register-title",
     state(atTimes(readings.follows) ?? { is: "waiting" }, ({ items, next }) => {
       const byHand = items.filter(({ settings: { access } }) => access !== "open");
       return together(
-        items.length === 0
+        items.length === 0 && memory.turnedFollows.length === 0
           ? note("screen.proceeding.register-none")
           : layout(
               "sheet",
@@ -167,7 +171,7 @@ function registerOn(view: ProceedingView, id: string): View {
                 }),
               ),
             ),
-        next === null ? null : note("screen.person.follows-more"),
+        pager("follows", memory.turnedFollows, next, (turnedFollows) => remember({ turnedFollows })),
         layout(
           "acts",
           opens(view, "register", "screen.proceeding.follow-register"),
@@ -268,12 +272,12 @@ function verifiedSaid(cites: Reading<JudgedAsked> | undefined): View {
 
 /** Its decisions and orders, whether each still stands and whether its citation is verified. */
 // canon:zkmsah — The member links a decision to the provision it interprets; each citation shows "verified" or "not verified"
-const decisionsOn = (view: ProceedingView): View =>
+const decisionsOn = ({ readings, memory, remember }: ProceedingView): View =>
   section(
     "screen.proceeding.decisions",
-    state(atTimes(view.readings.judged) ?? { is: "waiting" }, ({ given: { items, next }, more }) =>
+    state(atTimes(readings.judged) ?? { is: "waiting" }, ({ given: { items, next }, more }) =>
       together(
-        items.length === 0
+        items.length === 0 && memory.turnedDecisions.length === 0
           ? note("screen.proceeding.no-decisions")
           : layout(
               "sheet",
@@ -282,7 +286,7 @@ const decisionsOn = (view: ProceedingView): View =>
                 return row({
                   key: norm,
                   mark: withIcon("case"),
-                  words: inLine(said(codeWord("judgments", is)), strong(called(citation))),
+                  words: inLine(said(codeWord("judgments", is)), strong(link(standardAt(norm), called(citation)))),
                   beneath: [
                     stands?.is === "read" && "stands" in stands.value
                       ? standsSaid(stands.value.stands)
@@ -294,7 +298,8 @@ const decisionsOn = (view: ProceedingView): View =>
                 });
               }),
             ),
-        next === null ? null : note("screen.proceeding.decisions-more"),
+        pager("decisions", memory.turnedDecisions, next, (turnedDecisions) => remember({ turnedDecisions })),
+        layout("links", link(ELSEWHERE.standards, withIcon("standard", said("screen.proceeding.enter-decision")))),
       ),
     ),
   );
@@ -403,7 +408,7 @@ const listed = (view: ProceedingView): View => {
                 key: id,
                 mark: withIcon("case"),
                 words: link(proceedingAt(id), called(label)),
-                end: facet === undefined ? null : kindSaid(facet.kind),
+                end: facet === undefined ? null : kindSaid(facet.kind, atTimes(readings.kinds)),
                 beneath:
                   facet !== undefined
                     ? called(facet.label)
@@ -441,8 +446,9 @@ export const proceeding: Screen<Reads, Memory> = {
   title: "screen.proceeding.title",
   place: "projects",
   memory: BEGUN,
-  asks: ({ subject }, { source, whom, law, turned }, _me, _beside, now) =>
+  asks: ({ subject }, { source, whom, law, turned, turnedFollows, turnedDecisions }, _me, _beside, now) =>
     ({
+      kinds: askKinds(),
       ...(subject === null
         ? {
             // By the registry, which holds each as soon as it is entered; its court and number are the other op's.
@@ -455,6 +461,7 @@ export const proceeding: Screen<Reads, Memory> = {
             facets: look(OPS.proceedings, { forum: null, kind: null, after: null, limit: FACETS }),
           }
         : {
+            places: askPlaces(),
             entity: look(OPS.readEntity, { entity: subject }),
             read: named(look(OPS.readProceeding, { proceeding: subject, at: null }), ({ facet, parties }) => {
               const lines = [...parties.parties, ...parties.undetermined];
@@ -473,11 +480,17 @@ export const proceeding: Screen<Reads, Memory> = {
               of: "register",
               project: null,
               about: subject,
-              after: null,
+              after: after(turnedFollows),
               limit: LISTED,
             }),
             judged: bundled(
-              look(OPS.judgmentsIn, { kind: null, proceeding: subject, issuer: null, after: null, limit: LISTED }),
+              look(OPS.judgmentsIn, {
+                kind: null,
+                proceeding: subject,
+                issuer: null,
+                after: after(turnedDecisions),
+                limit: LISTED,
+              }),
               ({ items }) =>
                 Object.fromEntries(
                   items.flatMap(({ norm, citation }) => [
@@ -565,7 +578,7 @@ export const proceeding: Screen<Reads, Memory> = {
           ? null
           : inLine(
               entityNamed(names, facet.forum),
-              kindSaid(facet.kind),
+              kindSaid(facet.kind, atTimes(readings.kinds)),
               together(said("screen.proceeding.label-is"), called(": "), written(facet.description)),
             ),
       ),

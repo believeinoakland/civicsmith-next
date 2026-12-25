@@ -1,5 +1,6 @@
-// The words of `intake/fetch`'s codes. Those of an attestation stand with `intake/attestations`', and a screen may ask for
-// an asking's kind and why it failed by either package.
+// The words of `intake/fetch`'s codes. Those of an attestation stand with `intake/attestations`', and those of a member's
+// own access to a source with `intake/member-sign-ins`'; a screen may ask for an asking's kind and why it failed, for how
+// a copy was handed over and what that costs, and for how a member is known to a source, by either package.
 
 import type * as Attestations from "@civicsmith/intake-attestations";
 import type * as Fetch from "@civicsmith/intake-fetch";
@@ -66,10 +67,21 @@ const ELSEWHERE = {
     "other_request",
     "no_copy_named",
   ],
+  "member-sign-ins": [
+    "page",
+    "saved_file",
+    "browser_tool",
+    "source_sees_your_address",
+    "source_sees_your_sign_in",
+    "record_names_you",
+  ],
   refusal: [
     "fetch_not_callers",
     "act_not_in_force",
     "address_not_covered",
+    "address_undirected",
+    "address_in_confidence",
+    "varied_spent",
     "unattended_paused",
     "member_gone",
     "browser_unread",
@@ -121,12 +133,6 @@ export const fetch = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(
     own_browser: "Capture it with your own browser",
     upload: "Bring in the file yourself",
     records_request: "Ask for it with a records request",
-    page: "On its own page",
-    saved_file: "From a file you saved",
-    browser_tool: "With Civicsmith's browser tool",
-    source_sees_your_address: "The site sees your own internet address.",
-    source_sees_your_sign_in: "The site sees who you are signed in as.",
-    record_names_you: "The record says that you captured this.",
   },
   ELSEWHERE,
 );
@@ -177,8 +183,8 @@ export const fetchFetchRefusalWhy = vocabulary<
   },
 );
 
-export const fetchLoginKind = vocabulary<Codes<MemberSignIns.LoginKind>>()({
-  key: "By a key",
-  page: "By signing in on its page",
-  box: "By a name and password in the browser's own box",
-});
+export const fetchLoginKind = vocabulary<
+  Codes<MemberSignIns.LoginKind>,
+  Record<never, never>,
+  { "member-sign-ins.login-kind": readonly ["key", "page", "box"] }
+>()({}, { "member-sign-ins.login-kind": ["key", "page", "box"] });

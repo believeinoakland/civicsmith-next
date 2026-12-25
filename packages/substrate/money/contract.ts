@@ -1212,8 +1212,8 @@ export const readSet: Op<
   "look"
 > = readSetImpl;
 
-/** Takes what the sets concern or the project they focus on (one of the two), a purpose (or `null`), a position and a
- *  limit (at most 500), and answers a page of sets. */
+/** Takes what the sets concern or the project they focus on (never both; with neither, those that concern nothing and
+ *  focus on no project), a purpose (or `null`), a position and a limit (at most 500), and answers a page of sets. */
 // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
 export const setsOf: Op<
   {
@@ -1365,13 +1365,38 @@ export type AmountCheckName =
   | "flow_signed_against_award"
   | "flow_amendments_against_award";
 
+/** Why an amount check is undetermined: no share is stated for it, or no fact is held of a side it compares; the walk
+ *  to the events its facts concern was cut by a hub or a bound; a fact's period is undetermined, or a side's facts are
+ *  not summed, by the axis they differ in; or the two amounts can't be set one against the other, their readings
+ *  overlapping, one approximate, their currencies unlike, or one not a figure that can be read. */
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export type AmountCheckUndetermined =
+  | "no_threshold_stated"
+  | "no_paid_held"
+  | "no_committed_held"
+  | "no_signed_held"
+  | "no_award_held"
+  | "no_change_order_held"
+  | "concerning_events_cut"
+  | "period_undetermined"
+  | "sum_mixed_kind"
+  | "sum_mixed_stage"
+  | "sum_mixed_basis"
+  | "sum_mixed_currency"
+  | "sum_mixed_period"
+  | "readings_overlap"
+  | "approximate_unsettled"
+  | "unit_mismatch"
+  | "figure_invalid";
+
 /** An amount check's answer: noticed, nothing noticed, or undetermined with why (no threshold stated among them). */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 export type AmountCheck =
   | { readonly check: AmountCheckName; readonly noticed: Noticed }
   | { readonly check: AmountCheckName; readonly noticed: null }
-  | { readonly check: AmountCheckName; readonly undetermined: string };
+  | { readonly check: AmountCheckName; readonly undetermined: AmountCheckUndetermined };
 
 /** The parameter is not one the check reads. */
 export type ParameterUnknown = "parameter_unknown";

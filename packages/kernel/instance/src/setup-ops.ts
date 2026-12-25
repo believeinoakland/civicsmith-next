@@ -1,5 +1,6 @@
-// The ops of what a team settles as it is set up, as declared: the places held and one that is not, whom the places list
-// to turn to, the team's languages, and whether members are told what a court can reach.
+// The ops of what a team settles as it is set up, as declared: the places held and one that is not, what the places
+// chosen give (whom to turn to, deadline rules, kinds of proceeding), the team's languages, and whether members are told
+// what a court can reach.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallerClass, declareOp, type ModelUse, type Op, type Weight } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
@@ -47,6 +48,8 @@ const malformed = { ok: false, code: "arguments_malformed" } as const;
 export const heldPlaces: typeof C.heldPlaces = looks("held_places", SESSION);
 export const wantedPlace: typeof C.wantedPlace = looks("wanted_place", SESSION);
 export const placesToTurnTo: typeof C.placesToTurnTo = looks("places_to_turn_to", SESSION);
+export const deadlineRules: typeof C.deadlineRules = looks("deadline_rules", SESSION);
+export const proceedingKinds: typeof C.proceedingKinds = looks("proceeding_kinds", SESSION);
 export const teamLanguages: typeof C.teamLanguages = looks(
   "team_languages",
   EVERY_CLASS,

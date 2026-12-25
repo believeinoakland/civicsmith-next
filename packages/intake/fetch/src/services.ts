@@ -31,6 +31,7 @@ import { Arriving, dropBody } from "./body.ts";
 import { ask, askOwn, statedSize } from "./exchange.ts";
 import { headerAllowed } from "./headers.ts";
 import { accept, refuse } from "./outcome.ts";
+import { Sends } from "./sends.ts";
 import { type DeclaredService, FetchState } from "./state.ts";
 
 /** Whether a host is whose the service was declared to be, now; `null` where the team's own cannot be read. */
@@ -82,7 +83,10 @@ export async function callService(
   if (!request.headers.every(headerAllowed)) return refuse("service_header_refused");
   const pacing = { spends: { perMinute: declared.perMinute } };
   // canon:xy09dq — Signed-in fetches and page rendering run in a browser of the team's own, in a container in its account
-  const asked = await (declared.whose === "own" ? askOwn : ask)(state, request, bounds.answerWithinMs, pacing);
+  // A service is no source, so nothing is said of having asked one.
+  const asked = await (declared.whose === "own"
+    ? askOwn(state, request, bounds.answerWithinMs, pacing)
+    : ask(state, new Sends(state, false), request, bounds.answerWithinMs, pacing));
   if ("ok" in asked) return asked;
   const { answer } = asked;
   const stated = statedSize(answer);

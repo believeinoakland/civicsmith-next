@@ -612,6 +612,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["SizedKind", "StandingOrder"],
     between_packages: ["Arrived", "ContentHash", "FileAbsent", "FileArrived", "HolderTold"],
   },
+  "intake/captured-files": {
+    starting: ["FilesUnstartable"],
+    names: ["SizedKind"],
+    between_packages: ["FileAbsent", "FileArrived", "FileNaming"],
+  },
   "intake/attestations": {
     between_packages: ["SigningKeyMissing", "StatementKindMalformed", "TeamReceipt", "TokenUnknown"],
     starting: ["ConsumerUnregistered"],
@@ -622,6 +627,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "AttestorAnswer",
       "AttestorAsked",
       "FetchBounds",
+      "FetchPurpose",
       "Mandate",
       "NoPartLeft",
       "NotOwnHost",
@@ -631,15 +637,24 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "Served",
       "ServiceHeaderRefused",
       "ServiceOtherHost",
-      "SignInOver",
+      "SourceAsked",
       "Unchanged",
       "VisitOver",
     ],
-    starting: ["ConsumerUnregistered", "MandateReaderRegistered", "OtherRoutesRegistered", "UnattendedGateRegistered"],
+    starting: [
+      "MandateReaderRegistered",
+      "MemberPlacesRegistered",
+      "OtherRoutesRegistered",
+      "UnattendedGateRegistered",
+    ],
   },
   "intake/file-safety": {
     between_packages: ["CaptureOver", "CaptureUnknown", "OtherFigure", "UseChange"],
     starting: ["RegistrationRefused", "WaitingFilesRegistered"],
+  },
+  "intake/member-sign-ins": {
+    between_packages: ["SignInOver"],
+    starting: ["ConsumerUnregistered"],
   },
   "intake/sources": {
     between_packages: ["InboxKindMalformed", "Rests", "SecretKeyMalformed", "TimestampsShown", "WithheldReason"],

@@ -1,5 +1,5 @@
-// Fetch's tables, in the corpus scope: what it learned of hosts and addresses, whose browser is whose, and what is open
-// for a short time. None holds a byte of a document.
+// Fetch's tables, in the corpus scope: what it learned of hosts and addresses, how each member's browser presents, and
+// the pages open for a short time. None holds a byte of a document.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -72,93 +72,11 @@ export const BROWSER = table(
   ),
 );
 
-/** The name of the browser kept for each member, drawn at random. */
-// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
-export const OWNER = table(
-  "owner",
-  { key: ["member"], exportClass: "never", purge: "exempt" },
-  created((t) => [
-    sql`CREATE TABLE ${t} (member TEXT PRIMARY KEY, owner TEXT NOT NULL UNIQUE, drawn_at TEXT NOT NULL)`,
-  ]),
-);
-
-/** Each place a member began to sign in at: the site and whose account; what the source charges, as they stated it; how
- *  they are known there, once that was learned; and when they last began. What is remembered there is the browser's own
- *  to keep, sealed, and to say. A login that was kept before by the main program opens nothing here, so its entry
- *  goes. */
-// canon:drdgpk — Supply your own source login so a refused capture can succeed
-// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
-export const LOGIN = table(
-  "login",
-  { key: ["member", "site", "whose"], exportClass: "never", purge: "exempt" },
-  created(
-    (t) => [
-      sql`CREATE TABLE ${t} (login TEXT PRIMARY KEY, host TEXT NOT NULL, member TEXT, kind TEXT NOT NULL, charge TEXT, given_by TEXT NOT NULL, given TEXT NOT NULL, withdrawn TEXT)`,
-    ],
-    (t) => [
-      sql`DROP TABLE ${t}`,
-      sql`CREATE TABLE ${t} (member TEXT NOT NULL, site TEXT NOT NULL, whose TEXT NOT NULL, charge TEXT, way TEXT, begun_at TEXT NOT NULL, PRIMARY KEY (member, site, whose))`,
-      sql`CREATE INDEX ${t}_by_site ON ${t} (site, whose)`,
-    ],
-  ),
-);
-
-/** Each sign-in under way, by its ticket's digest: the member and the session it was begun in, and until when it can be
- *  joined. */
-export const SIGN_IN = table(
-  "sign_in",
-  { key: ["ticket"], exportClass: "never" },
-  created((t) => [
-    sql`CREATE TABLE ${t} (ticket TEXT PRIMARY KEY, member TEXT NOT NULL, session TEXT NOT NULL, site TEXT NOT NULL, whose TEXT NOT NULL, until_ms INTEGER NOT NULL)`,
-  ]),
-);
-
-/** Each opening made for a run, by its digest: whose, where, for which run and until when. */
-// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
-export const OPENING = table(
-  "opening",
-  { key: ["opening"], exportClass: "never" },
-  created((t) => [
-    sql`CREATE TABLE ${t} (opening TEXT PRIMARY KEY, member TEXT NOT NULL, site TEXT NOT NULL, whose TEXT NOT NULL, run TEXT NOT NULL, until_ms INTEGER NOT NULL)`,
-  ]),
-);
-
-/** What of a member's browser is to be destroyed and is not yet confirmed to be: one place, or, with no site, the
- *  whole. `due` says when it is next asked for. */
-// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
-export const FORGETTING = table(
-  "forgetting",
-  { key: ["owner", "site", "whose"], exportClass: "never", purge: "exempt" },
-  created((t) => [
-    sql`CREATE TABLE ${t} (owner TEXT NOT NULL, site TEXT NOT NULL, whose TEXT NOT NULL, due INTEGER NOT NULL, tries INTEGER NOT NULL, PRIMARY KEY (owner, site, whose))`,
-    sql`CREATE INDEX ${t}_by_due ON ${t} (due)`,
-  ]),
-);
-
-/** The place each document captured signed in came through, by which its expunging forgets it. */
-// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-export const HELD_PLACE = table(
-  "held_place",
-  { key: ["document", "member", "site", "whose"], exportClass: "never", bundleColumn: "document" },
-  created((t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, member TEXT NOT NULL, site TEXT NOT NULL, whose TEXT NOT NULL, PRIMARY KEY (document, member, site, whose))`,
-  ]),
-);
-
-/** Each fetch a member began in their own browser and has not handed over, by its ticket's digest. */
-// canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
-export const HAND_OVER = table(
-  "hand_over",
-  { key: ["ticket"], exportClass: "never" },
-  created((t) => [
-    sql`CREATE TABLE ${t} (ticket TEXT PRIMARY KEY, address TEXT NOT NULL, member TEXT NOT NULL, began TEXT NOT NULL, until_ms INTEGER NOT NULL)`,
-  ]),
-);
-
 // ---- pages ----
 
 /** Each visit: the page's address, the member, until when, the address it was served from, which tells whether over a
- *  protected connection, the hosts found on the way to it to offer no https, as JSON, and, where an archive served the page, the instant and the address of its copy. */
+ *  protected connection, the addresses on the way to it, itself among them, that came over http, as JSON, and, where an
+ *  archive served the page, the instant of its copy and the address it is a copy of. */
 // canon:y0zxhv — How a fetch is admitted
 export const VISIT = table(
   "visit",
@@ -263,13 +181,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   HOST,
   ALLOWANCE,
   BROWSER,
-  OWNER,
-  LOGIN,
-  SIGN_IN,
-  OPENING,
-  FORGETTING,
-  HELD_PLACE,
-  HAND_OVER,
   VISIT,
   ATTEMPT,
   REACH,

@@ -1,16 +1,17 @@
 // The contract of `intake/fetch`: every request the team's copy makes to an outside host. Whose act a fetch is and what
 // directed it; the pace each host is kept to; one fetch of a public address by whatever route reaches it (the publisher,
-// a Drive export, another public route of the same publisher, a web archive); a page's parts and its rendering; members'
-// own sign-ins at a source; a fetch in a member's own browser. Every request to an outside party leaves by the team's
-// own browser, `fleet/browser`, since one the main program sends itself names the team.
+// a Drive export, another public route of the same publisher, a web archive); a page's parts and its rendering; what
+// asking an address has come to, and what web archives hold of it. Every request to an outside party leaves by the
+// team's own browser, `fleet/browser`, since one the main program sends itself names the team.
 //
 // What a public address is, and the words for what a source answered, are those of `intake/addresses`, passed on here.
 //
 // It keeps no evidence: it answers bytes and what was observed, and the package that captures them hashes, stores and
-// receipts them. What others can check a capture by is `intake/attestations`'. Every refusal is a code with what was
-// tried and what could be done next; the words are the edge's.
+// receipts them. Members' sign-ins are kept by `intake/member-sign-ins`, and what others can check a capture by is
+// `intake/attestations`'. Every refusal is a code with what was tried and what could be done next; the words are the
+// edge's.
 
-import type { Browser, BrowserNotice, MemberSecret, Opening, OwnerName, SignInTicket } from "@civicsmith/fleet-browser";
+import type { Browser, MemberSecret, Opening, Oversight } from "@civicsmith/fleet-browser";
 import type { CapturePlan, Fence } from "@civicsmith/found-html-capture";
 import type {
   AddressCode,
@@ -27,22 +28,10 @@ import type {
   SourceReason,
   Validators,
 } from "@civicsmith/intake-addresses";
-import type {
-  ArgumentsMalformed,
-  CapabilityMissing,
-  ContributeReader,
-  NotASession,
-} from "@civicsmith/kernel-authority";
+import type { ArgumentsMalformed, ContributeReader } from "@civicsmith/kernel-authority";
 import type { Accepted, Branded, Id, Instant, Outcome, Refused, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
-import type {
-  CopyStated,
-  DirectedByNone,
-  DirectingAct,
-  DirectingActKind,
-  Fetch as FetchMade,
-} from "@civicsmith/kernel-provenance";
-import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
+import type { DirectedByNone, DirectingAct, DirectingActKind, Fetch as FetchMade } from "@civicsmith/kernel-provenance";
 import type {
   Actor,
   Clock,
@@ -53,6 +42,7 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
+
 import { fenceOf as fenceOfImpl } from "./src/address.ts";
 import {
   archiveFolder as archiveFolderImpl,
@@ -67,26 +57,13 @@ import {
 } from "./src/attempts.ts";
 import { askAttestor as askAttestorImpl } from "./src/attestor.ts";
 import { keepBrowser as keepBrowserImpl } from "./src/browsers.ts";
+import { cutFetchedAddress as cutFetchedAddressImpl, namesAddress as namesAddressImpl } from "./src/cut.ts";
 import {
-  cutFetchedAddress as cutFetchedAddressImpl,
-  cutHandOvers as cutHandOversImpl,
-  namesAddress as namesAddressImpl,
-} from "./src/cut.ts";
-import {
-  beginOwnBrowserFetch as beginOwnBrowserFetchImpl,
-  beginSourceSignIn as beginSourceSignInImpl,
   FETCH_PACKAGE as FETCH_PACKAGEImpl,
-  forgetSavedPassword as forgetSavedPasswordImpl,
-  giveUpTeamAccount as giveUpTeamAccountImpl,
   hostPaces as hostPacesImpl,
-  judgeOwnBrowserAddress as judgeOwnBrowserAddressImpl,
-  mendSourceSignIns as mendSourceSignInsImpl,
   setHostAppetite as setHostAppetiteImpl,
-  sourceLogins as sourceLoginsImpl,
-  withdrawSourceLogin as withdrawSourceLoginImpl,
 } from "./src/declare.ts";
 import { fetchAddress as fetchAddressImpl, registerOtherRoutes as registerOtherRoutesImpl } from "./src/fetching.ts";
-import { OWN_BROWSER_COSTS as OWN_BROWSER_COSTSImpl, takeHandOver as takeHandOverImpl } from "./src/hand-over.ts";
 import {
   judgeOrder as judgeOrderImpl,
   registerMandateReader as registerMandateReaderImpl,
@@ -97,18 +74,14 @@ import {
   askHost as askHostImpl,
   stateAppetite as stateAppetiteImpl,
 } from "./src/pace.ts";
-import { forgetPlacesOf as forgetPlacesOfImpl, keepDocumentPlace as keepDocumentPlaceImpl } from "./src/places.ts";
 import { FETCH_READINGS as FETCH_READINGSImpl } from "./src/readings.ts";
 import { renderPage as renderPageImpl } from "./src/render.ts";
 import { callService as callServiceImpl, declareService as declareServiceImpl } from "./src/services.ts";
 import {
-  armMemberSignIns as armMemberSignInsImpl,
-  browserOwner as browserOwnerImpl,
-  closeSourceSignIn as closeSourceSignInImpl,
-  forgetMemberSignIns as forgetMemberSignInsImpl,
-  joinSourceSignIn as joinSourceSignInImpl,
-  openSourceSignIn as openSourceSignInImpl,
-} from "./src/sign-ins.ts";
+  loginDirected as loginDirectedImpl,
+  registerMemberPlaces as registerMemberPlacesImpl,
+  signInOversight as signInOversightImpl,
+} from "./src/signed-in.ts";
 import { startFetch as startFetchImpl } from "./src/start.ts";
 import { fetchPart as fetchPartImpl, openVisit as openVisitImpl } from "./src/visits.ts";
 
@@ -203,17 +176,16 @@ export type FetchSettings = {
   readonly fallbackAfterDays?: unknown;
 };
 
-/** What fetch is given at startup: its store handle; its holds on ops and the scheduler; the readers of the contribute
- *  capability, of active members and of whether one contributes, of the team's own hosts and of the locale its
- *  jurisdiction names (`null` for none); the team's own browser, by which every request to an outside party leaves, and
- *  which in a copy that has none answers so; the main program's own network, for the team's own hosts alone; the team's
- *  settings; the clock and the randomness. */
+/** What fetch is given at startup: its store handle; its hold on ops; the readers of the contribute capability, of
+ *  active members and of whether one contributes, of the team's own hosts and of the locale its jurisdiction names
+ *  (`null` for none); the team's own browser, by which every request to an outside party leaves, and which in a copy
+ *  that has none answers so; the main program's own network, for the team's own hosts alone; the team's settings; the
+ *  clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:xy09dq — Signed-in fetches and page rendering run in a browser of the team's own, in a container in its account
 export type FetchStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
-  readonly scheduler: SchedulerHold;
   readonly contribute: ContributeReader;
   readonly activeMember: ActiveMemberReader;
   readonly memberContributes: MemberContributesReader;
@@ -228,11 +200,10 @@ export type FetchStart = {
 
 // ---- binding ----
 
-/** What fetch declares to the store, to ops and to the scheduler: its name, the corpus, its tables, no id kind, and its
- *  dependencies. The tables that keep each host's pace, whose browser is whose and what of one is still to be
- *  destroyed, and the last number given to an attempt are exempt from purge, so that a purge leaves no member's browser
- *  that nobody could destroy, and has no number given twice; that last number leaves for administrators only, so that a
- *  team's copy put back does not give it again. */
+/** What fetch declares to the store and to ops: its name, the corpus, its tables, no id kind, and its dependencies. The
+ *  tables that keep each host's pace and the last number given to an attempt are exempt from purge, so that a purge has
+ *  no number given twice; that last number leaves for administrators only, so that a team's copy put back does not give
+ *  it again. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:pn1b6y — A cool-off survives a purge of the record
 export const FETCH_PACKAGE: PackageDeclaration<CorpusScope> = FETCH_PACKAGEImpl;
@@ -245,25 +216,11 @@ export const FETCH_READINGS: OwnerReadings = FETCH_READINGSImpl;
 /** Fetch's handle, given by the composition root to the packages that fetch. */
 export type Fetching = Branded<object, "Fetching">;
 
-/** Fetch's consumer could not be registered; the detail carries the scheduler's code. */
-export type ConsumerUnregistered = "consumer_unregistered";
+/** Takes what fetch is given; provides every op below; and returns the handle, or refuses. It registers no consumer.
+ *  Called once by the composition root, at startup. */
+export const startFetch: (start: FetchStart) => Outcome<Fetching, OpNotOwned | OpNameTaken> = startFetchImpl;
 
-/** Takes what fetch is given; provides every op below; registers the consumer `forget-sign-ins`, which destroys what is
- *  to be destroyed of a member's browser, trying until that is confirmed; and returns the handle, or refuses. Called
- *  once by the composition root, at startup.
- *
- *  The consumer finds by itself, at every wake asked of it, that a member is no longer active, and destroys their
- *  browser. */
-// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
-// canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
-// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
-// canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
-export const startFetch: (
-  start: FetchStart,
-) => Outcome<Fetching, ConsumerUnregistered | OpNotOwned | OpNameTaken, { readonly schedulerCode?: string }> =
-  startFetchImpl;
-
-// ---- addresses ----
+// ---- the fence round a page ----
 
 /** Takes fetch's handle and returns the fence `found/html-capture` asks of each part a page names: whether the address
  *  is public and none of the team's own hosts. While those hosts cannot be read it passes none. */
@@ -272,22 +229,35 @@ export const fenceOf: (fetching: Fetching) => Fence = fenceOfImpl;
 
 // ---- whose act a fetch is, and what directed it ----
 
+/** What a fetch is for: `read`, where what comes is only read, and nothing of it becomes evidence; or `capture`, where
+ *  it may enter the record. An act may let an address be read that nobody may capture under it. */
+export type FetchPurpose = "read" | "capture";
+
 /** What an act that directs fetches authorizes, as the package that keeps it answers now: the member it is done for;
  *  whether it names that address, asked of the address itself and again of each address a redirect leads to; whether it
  *  only finishes what a member asked for in their own session, which a pause of unattended fetching does not stop (so
  *  it is `true` of another team's case being brought in, and `false` of a watch on its docket, both of the kind
- *  `import`); and
- *  whether that member directed the run to use their sign-in at that place. An address an assistant's run asks for is
- *  covered only where the run's owner found it word for word in what the system fetched during the run, or in a document
- *  of the record that the run read and that is not confidential.
+ *  `import`); and whether that member directed the run to use their sign-in at that place. An address an assistant's
+ *  run asks for is covered only where the run's owner found it word for word in what the system fetched during the run,
+ *  or in a document of the record that the run read and that is not confidential; or, to be read and never captured,
+ *  where the run's member showed it that very address. One that the assistant composed could carry the record's contents
+ *  out, for a page read as for one captured.
+ *
+ *  `covers` is told how the address was reached and what the fetch is for. One that a redirect leads to is judged by a
+ *  request or a sweep as any other. A run covers it while it is open, since the source named it and not the assistant,
+ *  in an answer fetched during the run, unless only a confidential document shows it.
  *
  *  `covers` is asked of an address in both its schemes, and either answer will do, since which of the two a site offers
- *  says nothing of what the act named. Where the fetch is signed in, an address a redirect leads to is given without its
- *  query, which may hold the session's own key, unless it is the very address asked for.
+ *  says nothing of what the act named. Where the fetch is signed in, an address a redirect leads to is given without
+ *  its query, which may hold the session's own key, unless it is the very address asked for.
  *
- *  `variedFrom` is asked of a run alone, about an address it does not cover, in both schemes too: it answers the address
- *  so found that this one was made from, within the few such tries a run has, else `null`. Fetch compares the two
- *  itself (`addressVaried`) and refuses the address where more than a date or a short number was changed.
+ *  `variedFrom` is asked of a run alone, about an address it does not cover, in both schemes too: it answers the
+ *  address so found that this one was made from, within the few such tries a run has, else `null`. Fetch compares the
+ *  two itself (`addressVaried`) and refuses the address where more than a date or a short number was changed.
+ *
+ *  `whyNot` is asked of a run alone, in that run's own call and about the order's own address, in both schemes too,
+ *  where neither lets the fetch be made: it answers why, or `null` where that would tell the caller what they may not
+ *  see.
  *
  *  `directsLogin` is asked of a run alone, at every order it is given for and before its member's page opens the place
  *  for it. It answers `true` only where the run's own member, in a session of theirs that is live at this instant, told
@@ -302,8 +272,9 @@ export const fenceOf: (fetching: Fetching) => Fence = fenceOfImpl;
 // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
 export type Mandate = {
   readonly member: Actor;
-  readonly covers: (address: PublicAddress, reached: "asked" | "by_redirect") => boolean;
+  readonly covers: (address: PublicAddress, reached: "asked" | "by_redirect", purpose: FetchPurpose) => boolean;
   readonly variedFrom?: (address: PublicAddress, reached: "asked" | "by_redirect") => PublicAddress | null;
+  readonly whyNot?: (address: PublicAddress, purpose: FetchPurpose) => NotCoveredWhy | null;
   readonly finishes: boolean;
   readonly directsLogin: (place: SourcePlace) => boolean;
 };
@@ -361,7 +332,8 @@ export type SourcePlace = { readonly site: string; readonly whose: "own" | "team
 /** How a fetch is signed in: the place, and what opens it. In a member's own call that is the secret their page holds
  *  (`memberSecret` of `fleet/browser`), with what they were shown that the source charges, `null` where it states no
  *  charge: fetch opens the place for this one call and closes it when the call's work ends, or its body does. In the
- *  assistant's it is the opening `openSourceSignIn` gave for its run. Neither is ever kept, logged or answered here. */
+ *  assistant's it is the opening `openSourceSignIn` of `intake/member-sign-ins` gave for its run. Neither is ever kept,
+ *  logged or answered here. */
 // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
 export type SignIn =
@@ -371,13 +343,15 @@ export type SignIn =
 /** What is to be fetched, and by what right. With no directing act, the address is one the member named in this very
  *  call. A fetch is signed in only in a member's own call, under no act or under a request of that same member's; or in
  *  the assistant's, under its own run, at the place its member directed it to use (`Mandate.directsLogin`), and then
- *  only where that place states no charge. An address signed in to is fetched over https alone. */
+ *  only where that place states no charge. An address signed in to is fetched over https alone. `purpose` is `capture`
+ *  where it is left out; whoever says `read` captures nothing of what comes. */
 // canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export type Order = {
   readonly address: PublicAddress;
   readonly directedBy: DirectingAct | DirectedByNone;
   readonly signIn: SignIn | null;
+  readonly purpose?: FetchPurpose;
 };
 
 /** The call may direct no such fetch: a stranger's or the operator's; an assistant's, save under the act that is its
@@ -386,60 +360,85 @@ export type Order = {
  *  or is opened by what is the other class's to open it by. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 export type FetchNotCallers = "fetch_not_callers";
+
 /** No act of that id, in force and seen by the call, directs a fetch; the cases are not told apart. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 export type ActNotInForce = "act_not_in_force";
-/** The act does not name that address; or it is a run's, made from an address it found by changing more than a date or a
- *  short number. */
+
+/** The act does not name that address; or it is a run's, made from an address it found by changing more than a date or
+ *  a short number. A reason the caller may be told is answered in its place (`NotCoveredWhy`). */
 // canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
 export type AddressNotCovered = "address_not_covered";
+
+/** Why a run does not cover an address, where its owner lets the caller be told (`Mandate.whyNot`). */
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+export type NotCoveredWhy =
+  /** Its member alone showed it the address: it may read it, and only they capture it. */
+  | "address_undirected"
+  /** A confidential document alone holds it, so asking there could tell its owner who has it: a member decides. */
+  | "address_in_confidence"
+  /** It was made from one the run found, and the run has tried as many such as it may. */
+  | "varied_spent";
+
 /** Unattended fetching is paused, or whether it is cannot be told. */
 // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
 export type UnattendedPaused = "unattended_paused";
+
 /** The member the fetch is for is not an active member, or that cannot be told. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export type MemberGone = "member_gone";
+
 /** The member's browser has never been read, so there is nothing true to present as. It is read at the next of their
- *  acts that `keepBrowser` names: capturing an address, an authored op here, or creating or taking over standing
- *  intent. */
+ *  acts that `keepBrowser` names. */
 // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
 export type BrowserUnread = "browser_unread";
+
 /** The address, or one a redirect leads to, is one of the team's own hosts, or those cannot be read. */
 export type OwnHost = "own_host";
+
 /** The account is the team's, and the caller, or the member the assistant's run is for, does not hold contribute. */
 export type LoginAbsent = "login_absent";
+
 /** The place is another host's, and what is remembered there is an answer to the browser's own sign-in box or a key,
  *  which goes to its one host alone. A sign-in made on a page is never refused so: the source's own cookies say where
  *  they are sent. */
 export type LoginOtherHost = "login_other_host";
+
 /** Nothing is remembered at the place for the member, or it is to be forgotten: they sign in there first. */
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
 export type NotRemembered = "not_remembered";
+
 /** What is remembered was sealed with another secret of the member's: their Civicsmith password was changed, or set
- *  anew, since. `mendSourceSignIns` with the earlier one mends it; without it the member forgets the place and signs in
- *  again. */
+ *  anew, since. `mendSourceSignIns` of `intake/member-sign-ins`, with the earlier one, mends it; without it the member
+ *  forgets the place and signs in again. */
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
 export type SecretOther = "secret_other";
+
 /** The opening ended, or is not of this run, this member and this place: the assistant asks the member's page for
  *  another. A member's own opening may end so too, where the place is forgotten while it is used. */
 export type OpeningOver = "opening_over";
+
 /** The source charges, and the member was not shown the charge the place states. */
 // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 export type ChargeUnshown = "charge_unshown";
+
 /** The fetch is the assistant's, and its member has not directed it to use that sign-in, or their session has ended.
  *  The assistant may ask them. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export type LoginNotDirected = "login_not_directed";
+
 /** The fetch is the assistant's, and the place states a charge: only its member makes this one, in a call of their own,
  *  with the charge shown to them. The assistant may offer them the step. */
 // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 export type ChargeMembersAct = "charge_members_act";
 
-/** Why a fetch is not made at all: nothing was sent, but where an opening ended while it was used. */
+/** Why a fetch is not made at all, or, where an opening ended or a sign-in was forgotten while it was used, no further:
+ *  the answer's `source` says whether anything was asked by then (`SaysAsked`). */
 export type OrderCode =
   | FetchNotCallers
   | ActNotInForce
   | AddressNotCovered
+  | NotCoveredWhy
   | UnattendedPaused
   | MemberGone
   | BrowserUnread
@@ -453,6 +452,69 @@ export type OrderCode =
   | LoginNotDirected
   | ChargeMembersAct;
 
+// ---- the places members are signed in at ----
+
+/** A place where a member is remembered: the place, its site's name in the one form a host's has in a `PublicAddress`;
+ *  and what the source charges, in the words of the member who signed in, or `null`. */
+export type PlaceHeld = { readonly place: SourcePlace; readonly charge: string | null };
+
+/** A place opened for the work of one call: what the browser takes it by; and `end`, called when that work ends, which
+ *  closes what was opened for this call alone, does nothing a second time and never fails. */
+export type PlaceOpened = { readonly opening: Opening; readonly end: () => Promise<void> };
+
+/** What the package that keeps members' sign-ins answers of them, at each fetch made signed in. Fetch judges by it
+ *  whose sign-in the order may use, whether a team's account may be used, and whether the charge was shown.
+ *
+ *  `placeFor` and `standsFor` answer at once, from rows of the corpus, and neither write nor ask the browser, so that
+ *  an order can be judged inside an open transaction (`judgeOrder`). `placeFor` takes a member, a place and the
+ *  address' host, and answers the place as it is held, or that nothing is remembered there, or that what is goes to
+ *  another host alone. `standsFor` answers whether an opening was made for that member, place and run, and has not
+ *  ended.
+ *
+ *  `open` opens the member's place for one call: with their secret, or by the opening their page made for the run,
+ *  which it leaves open. Where it was not known until then how they are known there, it asks the browser, and may
+ *  refuse what `placeFor` let pass. An answer that throws counts as `not_remembered`. */
+// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+export interface MemberPlaces {
+  placeFor(member: Actor, place: SourcePlace, host: string): Outcome<PlaceHeld, NotRemembered | LoginOtherHost>;
+  standsFor(opening: Opening, member: Actor, place: SourcePlace, run: Id<string>): boolean;
+  open(
+    member: Actor,
+    signIn: SignIn,
+    host: string,
+  ): Promise<Outcome<PlaceOpened, NotRemembered | SecretOther | LoginOtherHost | OpeningOver> | BrowserRefusal>;
+}
+
+/** The places members are signed in at are already registered. */
+export type MemberPlacesRegistered = "member_places_registered";
+
+/** Takes fetch's handle and what answers of the places members are signed in at, and registers it; there is one, which
+ *  `intake/member-sign-ins` gives as it starts. Until it is registered nothing is fetched signed in: every such order
+ *  is refused as `not_remembered`. */
+export const registerMemberPlaces: (fetching: Fetching, places: MemberPlaces) => Outcome<true, MemberPlacesRegistered> =
+  registerMemberPlacesImpl;
+
+/** Takes fetch's handle, the context of a member's session, a run and a place as `PlaceHeld` names it, and answers
+ *  whether that run is in force, is the caller's own and was directed by them to use that sign-in
+ *  (`Mandate.directsLogin`), or refuses. It is for the package that opens a place for a run, which asks it each time
+ *  before it does. */
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+export const loginDirected: (
+  fetching: Fetching,
+  ctx: CallContext,
+  run: Id<string>,
+  place: SourcePlace,
+) => Outcome<true, ActNotInForce | FetchNotCallers | LoginNotDirected> = loginDirectedImpl;
+
+/** Takes fetch's handle, and returns what the team's browser asks of each request of a member's sign-in at a source,
+ *  and tells of each answer. The page they sign in on is let go at its host's pace, on an admission of its own; each
+ *  other request, of which only the origin is told, goes unless its host is held; and none goes to a host that is not
+ *  public or is one of the team's own. What a host answers is heard by its pace as any fetch's answer is. */
+// canon:y0zxhv — How a fetch is admitted
+// canon:fta7mj — There is one allowance and one cool-off per host for the whole instance, and admissions are serialized
+export const signInOversight: (fetching: Fetching) => Oversight = signInOversightImpl;
+
 // ---- the team's browser not answering ----
 
 /** The team's browser, by which every request to an outside party leaves, could not carry this one. It is a fact about
@@ -461,8 +523,9 @@ export type OrderCode =
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 // canon:xy09dq — Signed-in fetches and page rendering run in a browser of the team's own, in a container in its account
 export type BrowserDown = "browser_down";
-/** As much is under way in the team's browser as it does at once. No source was asked; `until` says when to ask
- *  again. */
+
+/** As much is under way in the team's browser as it does at once. This request was not sent, though one before it in the
+ *  same fetch may have been (`SaysAsked`); `until` says when to ask again. */
 export type BrowserFull = "browser_full";
 
 /** What is wrong with the browser. `absent` and `not_installed` last until somebody sets it up; `other_build` until the
@@ -494,6 +557,7 @@ export type BrowserRefusal =
 // canon:spy7an — Any other outcome is not a capacity signal and changes nothing in the governor
 // canon:h5w9ba — Cool-off
 export type CoolingOff = "cooling_off";
+
 /** The team's own allowance for the host is spent until the instant given. */
 // canon:kaesh3 — Appetite
 export type AllowanceSpent = "allowance_spent";
@@ -589,14 +653,36 @@ export interface Body {
   stop(): Promise<void>;
 }
 
+// ---- whether the source was asked ----
+
+/** Whether the source was asked anything in this call, by any route, redirect or scheme, whatever the call then came
+ *  to. `yes`: a host answered, or took the request and gave no answer. `perhaps`: a request was let go, and it can't be
+ *  told whether it arrived. `no`: none was let go to the source; `archive` then says whether a web archive was, or may
+ *  have been, asked in its place, which is not the source unless the order's own address is the archive's. `host` and
+ *  `at` are of the first request known to have been asked, else of the first that may have been: the host's name alone,
+ *  never an address, and when it was let go. It is noted as each request goes, and never read from a refusal's code. A
+ *  call that gives no answer, cut off or thrown, says nothing: its caller takes it as `perhaps`, but for a rendering of
+ *  a page that an archive served in the source's place, which asks that archive alone (`renderPage`). */
+// canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+export type SourceAsked =
+  | { readonly asked: "yes" | "perhaps"; readonly host: string; readonly at: Instant }
+  | { readonly asked: "no"; readonly archive: boolean };
+
+/** What every answer of a fetch, a visit's opening, a part or a rendering says beside what it brought or why it brought
+ *  nothing. A body still to be read changes nothing of it: whoever served one was asked already. */
+export type SaysAsked = { readonly source: SourceAsked };
+
 // ---- a fetch ----
 
 /** Served by the publisher at the document's own address, or where its redirects ended. */
 // canon:6hst3j — The team captures directly from the publisher wherever it can; a web archive is a backup
 export type FromPublisher = { readonly route: "publisher" };
+
 /** Served by the publisher through another public route to the same record, such as its open-data interface. */
 // canon:0k1v7p — The public sources of any jurisdiction are reached with no setup by a member or administrator
 export type FromOtherRoute = { readonly route: "other_route"; readonly address: PublicAddress };
+
 /** Served by Google Drive: the OpenDocument export it made of the document as it was asked, or, for a file it did not
  *  convert, the file as uploaded (`format` `null`). */
 // canon:s8x8sk — A Google Drive link keeps the link as the address, and the capture is the OpenDocument export with its hop recorded
@@ -606,6 +692,7 @@ export type FromDrive = {
   readonly address: PublicAddress;
   readonly format: "odt" | "ods" | "odp" | null;
 };
+
 /** Served by a web archive: which one, the address it says it copied and when, the status it recorded, and its digest
  *  as its own claim. Everything here is the archive's statement, with nothing signed. The bytes are asked for as the
  *  archive took them in, without what it adds to show them. An address that is itself an archived copy's is answered so
@@ -651,25 +738,32 @@ export type Unchanged = { readonly answer: "unchanged"; readonly observed: Obser
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 // canon:q547cn — A refused or cooling host is answered to the caller at once, with how long to wait
 export type HostHeld = "host_held";
+
 /** The source refused, or holds nothing there. */
 // canon:jdn93k — A refusal by a source is recorded as a refusal
 export type SourceRefused = "source_refused";
+
 /** The source did not answer, or not with a document. */
 export type SourceFailed = "source_failed";
+
 /** A redirect, or a rendered page's own move, led where the fetch does not go: to an address that is not public, by its
  *  text or by what its host's name leads to; to http, signed in; to one of the team's own hosts; to one the directing
  *  act does not cover; or on past ten redirects. The target is given, as `Observed` keeps addresses, and was not asked;
  *  it is `null` where a page signed in to led to http, which the browser stops without saying where. */
 // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
 export type RedirectRefused = "redirect_refused";
+
 /** The address is a Drive folder, or of a form on Drive not known here. */
 export type DriveNotADocument = "drive_not_a_document";
+
 /** Drive answered with its own page in place of the document. */
 // canon:dy96k0 — A Drive shell, the page and not the export, is refused by name
 export type DriveShell = "drive_shell";
+
 /** The platform allows this invocation no further request over the main program's own network, which only a service of
  *  the team's own is asked over; the same request may be made in a later one. */
 export type RequestsSpent = "requests_spent";
+
 /** The source asks the member to sign in again: it no longer knows the browser kept for them, or led the document to a
  *  page that asks for a password. Nothing was filled in and no other sign-in tried. */
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
@@ -721,7 +815,8 @@ export type Tried = {
 export type NextStep =
   /** Wait: the host may be asked again from the instant given. */
   | { readonly step: "wait"; readonly until: Instant }
-  /** Sign in to the source on its own page (`beginSourceSignIn`), or use a place `sourceLogins` answers this member.
+  /** Sign in to the source on its own page (`beginSourceSignIn` of `intake/member-sign-ins`), or use a place
+   *  its `sourceLogins` answers this member.
    *  The assistant offers it, never signs in, and uses a place only as the member then directs. */
   | { readonly step: "sign_in" }
   /** Fetch it in the member's own browser. */
@@ -805,7 +900,7 @@ export const fetchAddress: (
   ctx: CallContext,
   order: Order,
   bounds: FetchBounds,
-) => Promise<Accepted<Served | Unchanged> | (FetchRefusal & Explained)> = fetchAddressImpl;
+) => Promise<(Accepted<Served | Unchanged> | (FetchRefusal & Explained)) & SaysAsked> = fetchAddressImpl;
 
 /** Takes fetch's handle, the call's context and an order, and judges the order now as `fetchAddress` would in this same
  *  call, answering `true` or the refusal, so that a fetch asked for later can be refused as it is asked for. It asks
@@ -843,9 +938,9 @@ export type VisitOver = "visit_over";
 
 /** Takes fetch's handle, the call's context, the order a page was fetched under and a visit it was given, over or not,
  *  judges the order again, books one admission of the page's host and waits its gap, and returns a visit for taking up
- *  parts still to come, asking the host nothing. The visit given says which serving of the page the parts are of, since
- *  those of an archived page come from its archive. It is known for thirty days; after that, or where it is another
- *  page's or member's, the page is fetched again. */
+ *  parts still to come, asking the host nothing, so its `source` always says `no`. The visit given says which serving
+ *  of the page the parts are of, since those of an archived page come from its archive. It is known for thirty days;
+ *  after that, or where it is another page's or member's, the page is fetched again. */
 // canon:y0zxhv — How a fetch is admitted
 // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
 export const openVisit: (
@@ -853,7 +948,7 @@ export const openVisit: (
   ctx: CallContext,
   order: Order,
   served: Visit,
-) => Promise<Accepted<Visit> | FetchRefusal | Refused<VisitOver>> = openVisitImpl;
+) => Promise<(Accepted<Visit> | FetchRefusal | Refused<VisitOver>) & SaysAsked> = openVisitImpl;
 
 /** The plan has no part left to fetch in this invocation. */
 export type NoPartLeft = "no_part_left";
@@ -896,7 +991,8 @@ export const fetchPart: (
   visit: Visit,
   plan: CapturePlan,
   bounds: Pick<FetchBounds, "mostBytes" | "answerWithinMs">,
-) => Promise<Accepted<PartServed> | FetchRefusal | Refused<VisitOver | NoPartLeft | AddressCode>> = fetchPartImpl;
+) => Promise<(Accepted<PartServed> | FetchRefusal | Refused<VisitOver | NoPartLeft | AddressCode>) & SaysAsked> =
+  fetchPartImpl;
 
 // ---- a page as a visitor saw it ----
 
@@ -976,7 +1072,7 @@ export const renderPage: (
   order: Order,
   visit: Visit,
   take: (load: RenderLoad) => Promise<void>,
-) => Promise<Accepted<Rendered> | FetchRefusal | Refused<VisitOver | RenderEmpty>> = renderPageImpl;
+) => Promise<(Accepted<Rendered> | FetchRefusal | Refused<VisitOver | RenderEmpty>) & SaysAsked> = renderPageImpl;
 
 // ---- reachability ----
 
@@ -1039,7 +1135,9 @@ export type AttemptPosition = Branded<number, "AttemptPosition">;
 /** One route asked for a document: its position; the document's address; the route, so that a copy got another way
  *  counts as a look; how it came out; why, where it brought nothing; where a redirect led, whether it was followed or
  *  refused, as `Observed` keeps addresses; and the instant. One made signed in leaves none, nor does a page's part or
- *  its rendering. */
+ *  its rendering. It names no member, project or act, and stands for everyone who asks there; so what is expunged of
+ *  one of them, an import's words or a request among it, leaves it, and only `cutFetchedAddress` takes an address out,
+ *  from everyone who asks there. */
 // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
 // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
 // canon:jdn93k — A refusal by a source is recorded as a refusal
@@ -1157,343 +1255,6 @@ export const cutFetchedAddress: (
   address: PublicAddress,
   kept: PublicAddress,
 ) => void = cutFetchedAddressImpl;
-
-/** Takes the handle, the caller's open transaction, which it joins, an address and the shorter one it is kept as from
- *  now on, and ends every open hand-over of the longer, which `namesAddress` of `intake/fetch` finds. It is a part of
- *  `cutAddress` of `intake/attestations`, which alone calls it. */
-// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export const cutHandOvers: (fetching: Fetching, tx: Transaction, address: PublicAddress, kept: PublicAddress) => void =
-  cutHandOversImpl;
-
-// ---- a member's own sign-ins ----
-
-/** The statement of what the source charges is longer than 2,000 characters. */
-export type ChargeMalformed = "charge_malformed";
-/** The member was not told everything `fleet/browser` has them told before a sign-in is first kept. */
-// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
-export type NoticesUntold = "notices_untold";
-
-/** How a member is known to a source: by what it set when they signed in on its page; by a name and password given to
- *  the browser's own sign-in box; or by a key in a header. */
-// canon:bm1s5j — The system's own capture works signed in, on a site with a sign-in form on its page included
-export type LoginKind = "page" | "box" | "key";
-
-/** One place of a member's own, as that member alone sees it, and never any part of a sign-in: the place; its kind;
- *  what the source charges, in the words of the member who signed in, or `null`; since when it is remembered and when
- *  it was last used; whether the source has asked for a sign-in since; and whether a name and password are saved, to be
- *  filled in then. */
-// canon:drdgpk — Supply your own source login so a refused capture can succeed
-export type SourceLogin = SourcePlace & {
-  readonly kind: LoginKind;
-  readonly charge: string | null;
-  readonly since: Instant;
-  readonly used: Instant;
-  readonly asksAgain: boolean;
-  readonly saved: boolean;
-};
-
-/** Takes fetch's handle and the context of a member's own session, and returns the name of the browser kept for that
- *  member, or refuses. Their page makes their secret with it (`memberSecret`), so whoever serves that page gives it to
- *  them. It is drawn at random the first time it is asked for, says nothing of who they are, and is another once they
- *  have left and come back. */
-// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
-export const browserOwner: (fetching: Fetching, ctx: CallContext) => Outcome<OwnerName, NotASession> = browserOwnerImpl;
-
-/** Takes a place, the page to sign in on, on the site or on whatever host it signs its visitors in at, or `null` to
- *  give a key; the size of the window it is shown in; the notices the member was told; what the source charges, as they
- *  state it, or `null`; and their secret; and begins a sign-in, answering what joins their page to it and when that
- *  lapses if none does. The member then signs in on the source's own page, by their own hand (`joinSourceSignIn`), and
- *  what that sets is remembered for them alone, presenting as the browser this call came from. One begun earlier in the
- *  same place ends, and what is still to be forgotten there is destroyed first. The charge stands from now on, whatever
- *  comes of it. Admitted to a session of a member who holds contribute, so none is ever begun by the assistant. */
-// canon:bm1s5j — The system's own capture works signed in, on a site with a sign-in form on its page included
-// canon:drdgpk — Supply your own source login so a refused capture can succeed
-// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
-export const beginSourceSignIn: Op<
-  SourcePlace & {
-    readonly page: string | null;
-    readonly window: { readonly width: number; readonly height: number };
-    readonly told: readonly BrowserNotice[];
-    readonly charge: string | null;
-    readonly secret: MemberSecret;
-  },
-  { readonly ticket: SignInTicket; readonly until: Instant },
-  | ArgumentsMalformed
-  | NotASession
-  | CapabilityMissing
-  | HostMalformed
-  | OwnHost
-  | AddressCode
-  | ChargeMalformed
-  | NoticesUntold
-  | SecretOther
-  | BrowserDown
-  | BrowserFull,
-  "authored"
-> = beginSourceSignInImpl;
-
-/** No sign-in of the caller's own is under way by that ticket, in the session it was begun in. */
-export type SignInOver = "sign_in_over";
-
-/** Takes fetch's handle, the context of a member's session, their page's own request for a connection and the ticket it
- *  was opened with, and joins the page to the sign-in, or joins it again: a page that lost its connection, or whose
- *  joining came to its time, asks by the same ticket. It answers the `response` to give the page unchanged, and
- *  `ended`, which settles when this joining is over and never rejects; the caller hands `ended` to its runtime to wait
- *  for, in the storage object and never in a plain Worker, since the requests the source's page makes are ruled on
- *  until then.
- *
- *  The first page is admitted at its host's pace. Each other request of the sign-in is told by its origin alone, and is
- *  let go unless that host is one of the team's own or is held. */
-// canon:y0zxhv — How a fetch is admitted
-// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
-export const joinSourceSignIn: (
-  fetching: Fetching,
-  ctx: CallContext,
-  request: Request,
-  ticket: unknown,
-) => Promise<
-  | Accepted<{ readonly response: Response; readonly ended: Promise<void> }>
-  | Refused<NotASession | SignInOver>
-  | BrowserRefusal
-> = joinSourceSignInImpl;
-
-/** Takes fetch's handle, the context of the run's member's own session, a place of theirs, the run and their secret,
- *  and opens the place for that run, answering what the run carries in its `Order` and until when, or refuses. It is
- *  asked by the package that keeps the run, in a call of the member's open page, when the run meets a source they are
- *  signed in to, and only while their direction to use it is being carried out (`Mandate.directsLogin`); never on a
- *  timer, nor because a page was opened or stays open. The run asks again when it ends, and the member is asked
- *  nothing. Whoever holds the opening keeps it in the run's working memory alone. */
-// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
-// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
-export const openSourceSignIn: (
-  fetching: Fetching,
-  ctx: CallContext,
-  asked: { readonly place: SourcePlace; readonly run: Id<string>; readonly secret: MemberSecret },
-) => Promise<
-  | Accepted<{ readonly opening: Opening; readonly until: Instant }>
-  | Refused<
-      | NotASession
-      | FetchNotCallers
-      | ActNotInForce
-      | LoginAbsent
-      | LoginNotDirected
-      | ChargeMembersAct
-      | NotRemembered
-      | SecretOther
-    >
-  | BrowserRefusal
-> = openSourceSignInImpl;
-
-/** Takes fetch's handle, a member and an opening made for a run of theirs, and ends it, as when the direction it was
- *  made for is done; or, with `null`, ends every opening of theirs and any sign-in under way, as when they sign out.
- *  Where the browser cannot be asked they end by themselves, and none is taken here from now on. */
-// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
-export const closeSourceSignIn: (fetching: Fetching, member: Actor, opening: Opening | null) => Promise<void> =
-  closeSourceSignInImpl;
-
-/** Takes nothing, and answers the places remembered for the caller, those of the team's accounts among them only while
- *  they hold contribute, and none that is to be forgotten. No one is told that another member has any, an administrator
- *  included. It opens none. Admitted to a member's session. */
-// canon:drdgpk — Supply your own source login so a refused capture can succeed
-export const sourceLogins: Op<
-  Record<never, never>,
-  readonly SourceLogin[],
-  ArgumentsMalformed | NotASession | BrowserDown | BrowserFull,
-  "look"
-> = sourceLoginsImpl;
-
-/** Whether what was to be destroyed is destroyed already. Where it is not, the browser could not be asked: it is used
- *  no more from now on, and is asked for again until it is confirmed. The source is told nothing: the member signs out
- *  there if they wish it to forget them too. */
-export type SignInForgotten = { readonly destroyed: boolean };
-
-/** Takes a place, and destroys what is remembered for the caller there, a saved name and password included. One where
- *  nothing is remembered is answered alike. Admitted to a member's session. */
-// canon:drdgpk — Supply your own source login so a refused capture can succeed
-export const withdrawSourceLogin: Op<
-  SourcePlace,
-  SignInForgotten,
-  ArgumentsMalformed | NotASession | HostMalformed,
-  "authored"
-> = withdrawSourceLoginImpl;
-
-/** Takes a site, and has what is remembered of the team's account there destroyed in every member's browser, as when
- *  the team gives the account up. It is not told whose, or how many, there were. A member may sign in there again.
- *  Admitted to a session of a member who holds contribute. */
-// canon:drdgpk — Supply your own source login so a refused capture can succeed
-export const giveUpTeamAccount: Op<
-  { readonly site: string },
-  { readonly site: string },
-  ArgumentsMalformed | NotASession | CapabilityMissing | HostMalformed,
-  "authored"
-> = giveUpTeamAccountImpl;
-
-/** Takes a place, and destroys the name and password saved for the caller there, leaving the sign-in; where that is an
- *  answer to the browser's own box or a key, it is the sign-in, and goes. It is refused where the browser could not be
- *  asked, with nothing changed. Admitted to a member's session. */
-// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
-export const forgetSavedPassword: Op<
-  SourcePlace,
-  SignInForgotten,
-  ArgumentsMalformed | NotASession | HostMalformed | BrowserDown | BrowserFull,
-  "authored"
-> = forgetSavedPasswordImpl;
-
-/** Takes the caller's earlier secret and their present one, and seals what is remembered for them anew under the
- *  second, losing nothing: as they change a password they still know, or when `secret_other` is met later. Done again
- *  it answers alike. Admitted to a member's session. */
-// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
-export const mendSourceSignIns: Op<
-  { readonly from: MemberSecret; readonly to: MemberSecret },
-  { readonly mended: true },
-  ArgumentsMalformed | NotASession | SecretOther | BrowserDown | BrowserFull,
-  "authored"
-> = mendSourceSignInsImpl;
-
-/** Takes fetch's handle, the caller's open transaction, which it joins, and a member who has left the team, and has
- *  their whole browser destroyed: none of it is used from the commit on, and the consumer destroys it, trying until
- *  that is confirmed. Whoever calls it arms the alarm afterwards (`armMemberSignIns`). Where nobody calls it, the
- *  consumer finds by itself, at its next wake, that the member is no longer active. One who comes back is given
- *  another. */
-// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
-// canon:fxd85v — Another package's handle may join a transaction open in the same scope
-export const forgetMemberSignIns: (fetching: Fetching, tx: Transaction, member: Actor) => void =
-  forgetMemberSignInsImpl;
-
-// ---- a fetch in a member's own browser ----
-
-/** What fetching in one's own browser tells others, each shown to the member before they act: */
-// canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
-// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
-export type OwnBrowserCost =
-  /** the source sees the member's own network address, and can tell when they asked; */
-  | "source_sees_your_address"
-  /** the source sees whatever the member's browser is signed in as, and its cookies; */
-  | "source_sees_your_sign_in"
-  /** the record names the member as the one who brought the copy, to everyone who may see the document. */
-  | "record_names_you";
-
-/** Every such cost, in the order shown. */
-// canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
-export const OWN_BROWSER_COSTS: readonly OwnBrowserCost[] = OWN_BROWSER_COSTSImpl;
-
-/** The one-time mark of one fetch a member began in their own browser. It is no credential: it carries no one's name
- *  and lets in no bytes by itself. */
-// canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
-export type HandOverTicket = Branded<string, "HandOverTicket">;
-
-/** The member was not shown every cost. */
-export type CostsUnshown = "costs_unshown";
-
-/** An address as a member's own browser would be sent to it, and whether it is one over http, so that anyone between the
- *  source and the member could change what comes unseen. No scheme is tried here but the one given, since only the
- *  member's browser asks. */
-// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-export type OwnBrowserAddress = { readonly address: PublicAddress; readonly unprotected: boolean };
-
-/** Takes an address, and answers it as `beginOwnBrowserFetch` would take it now, or refuses it with the code that would
- *  meet; it begins nothing, writes nothing and asks the source nothing. It is for the page that receives a copy from a
- *  tool in the member's browser, before it takes any of it. Admitted to every member's session. */
-// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-export const judgeOwnBrowserAddress: Op<
-  { readonly address: string },
-  OwnBrowserAddress,
-  ArgumentsMalformed | AddressCode | OwnHost,
-  "look"
-> = judgeOwnBrowserAddressImpl;
-
-/** Takes an address and the costs the member was shown, and begins one fetch of it in their own browser, answering its
- *  ticket, when that ends, an hour on, and whether the address is unprotected, as `judgeOwnBrowserAddress` does. The interface then opens the address on the member's device, over their own
- *  network, and Civicsmith asks the source nothing. Its effect cannot be taken back once the source is asked. Where a
- *  tool installed in the browser already holds the copy, the page was open and the source asked before this: nothing is
- *  opened, and this begins as the member files the copy. Admitted to a member's session alone, so that none is ever
- *  begun by the assistant or unattended. */
-// canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
-// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
-// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
-export const beginOwnBrowserFetch: Op<
-  { readonly address: PublicAddress; readonly costsShown: readonly OwnBrowserCost[] },
-  OwnBrowserAddress & { readonly ticket: HandOverTicket; readonly until: Instant },
-  ArgumentsMalformed | NotASession | AddressCode | OwnHost | CostsUnshown,
-  "authored"
-> = beginOwnBrowserFetchImpl;
-
-/** How the bytes came from the member's browser into their session: read by Civicsmith's own page, where the source
- *  lets other sites read it; a file the member saved and gave; or read by a tool installed in the browser, which gives
- *  them to Civicsmith's page. */
-export type HandOverMeans = "page" | "saved_file" | "browser_tool";
-
-/** What a hand-over states of the bytes the member brings: the address, the member, when they began and by what means
- *  the bytes came, and whose account the browser was signed in under at the source, as the member says; whether the
- *  address is one over http, so that the connection was unprotected; and what the browser stated of the copy, `null`
- *  where it stated nothing (`kernel/provenance`'s `OwnBrowser` keeps both). That the bytes
- *  are what the address served is the member's statement, bound by nothing: they are received, not fetched, and take
- *  the grade of received material. */
-// canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
-// canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
-// canon:hdyjxk — A received capture's grade is the member's authored letter, bounded by the computed ceiling
-export type HandOver = {
-  readonly address: PublicAddress;
-  readonly member: Actor;
-  readonly began: Instant;
-  readonly means: HandOverMeans;
-  readonly signedInAs: FetchMade["signedInAs"];
-  readonly unprotected: boolean;
-  readonly copy: CopyStated | null;
-};
-
-/** No hand-over of the caller's own is open under that ticket: it is over, was taken, or is another's. */
-export type HandOverAbsent = "hand_over_absent";
-
-/** Takes fetch's handle, the open transaction of the commit that begins the bytes' upload, which it joins, the call's
- *  context, a ticket from outside, the means and the account the member states, and what the browser stated of the copy
- *  (`null`, as where it is not given, for nothing), and spends the ticket, returning what the capture is to record once
- *  the bytes are in; or refuses, before any are sent. It is spent once, in the session of
- *  the member who began it, and only if the commit lands. The upload may outlast the ticket. */
-// canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
-// canon:fxd85v — Another package's handle may join a transaction open in the same scope
-export const takeHandOver: (
-  fetching: Fetching,
-  tx: Transaction,
-  ctx: CallContext,
-  ticket: unknown,
-  means: HandOverMeans,
-  signedInAs: FetchMade["signedInAs"],
-  copy?: CopyStated | null,
-) => Outcome<HandOver, HandOverAbsent> = takeHandOverImpl;
-
-// ---- the places a document came through ----
-
-/** A sign-in a document came through: a member's, at a place; or every one another document came through, such as the
- *  page it is a part of. */
-export type SignedInThrough =
-  { readonly member: Actor; readonly place: SourcePlace } | { readonly document: Id<string> };
-
-/** Takes the handle, the open transaction, which it joins, a document and a sign-in it came through: the one its
- *  arrival stated, which `oweAttestations` of `intake/attestations` passes on here, or another, as where a page's parts
- *  are finished at another place than the page was fetched at; and keeps it with the document, so that its expunging
- *  forgets that place too (`forgetPlacesOf`). One kept already is kept once. To name a site that is no host is a defect
- *  and throws. */
-// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-export const keepDocumentPlace: (
-  fetching: Fetching,
-  tx: Transaction,
-  document: Id<string>,
-  through: SignedInThrough,
-) => void = keepDocumentPlaceImpl;
-
-/** Takes the handle, the open transaction, which it joins, and a document that is expunged, and has what is remembered
- *  for the member at each place it came through destroyed, since the source may keep the document's words there and
- *  nobody else could open it to look: it is used no more from the commit on, and the consumer destroys it
- *  (`armMemberSignIns`). Which sign-ins the document came through is removed in that transaction. It is a part of
- *  `forgetDocument` of `intake/attestations`, which alone calls it. */
-// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-export const forgetPlacesOf: (fetching: Fetching, tx: Transaction, document: Id<string>) => void = forgetPlacesOfImpl;
-
-/** Takes the handle and leaves the alarm armed at the wake this package's consumer wants, returning the instant it is
- *  set for, or `null`. Called once a transaction that `forgetPlacesOf` joined has committed. */
-// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
-export const armMemberSignIns: (fetching: Fetching) => Promise<Instant | null> = armMemberSignInsImpl;
 
 // ---- asking for an attestation ----
 

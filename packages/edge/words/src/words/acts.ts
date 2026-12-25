@@ -69,6 +69,7 @@ export const ACTS = {
     "Sign in at the source",
     "You sign in on the site's own page. What it needs to know you again is kept locked, for you alone.",
   ],
+  own_browser_name: ["Prepare to sign in at a source", "The browser your team keeps for you is made ready."],
   mend_source_sign_ins: ["Keep my sign-ins", "Your sign-ins are locked anew under your new password."],
   request_timestamp: [
     "Get a timestamp",

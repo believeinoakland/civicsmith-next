@@ -41,16 +41,15 @@ As of 25 December 2026 (04:55 UTC), written by Port #15 for Port #16. **This is 
 
 ## Queued, in this order
 
-**At once, side by side:** `w4-norms-contracts` (documents alone); the first pieces of capture (`captured-files`) and of organisations, whose families are both folded; `w3-ai-use-cut`, then `w3-ai-use`; and the day that an order states (2), but for its part in `ui/subjects`. **Once `w3-member-sign-ins` is on `main`:** `w3-fetch-rest`. **Once `p14-subjects-3` is on `main`:** that part in `ui/subjects`, then 3 and 4. What may land meanwhile is said under "Running". Eight workers at once are the most this machine takes.
+**At once, side by side:** `w4-norms-contracts` (documents alone); the first pieces of capture (`captured-files`) and of organisations, whose families are both folded; `w3-ai-use-cut`, then `w3-ai-use`; and the day that an order states (2), but for its part in `ui/subjects`. **Once `w3-member-sign-ins` is on `main`:** `w3-fetch-rest`. **Once `p14-subjects-3` is on `main`:** that part in `ui/subjects`, then 3. What may land meanwhile is said under "Running". Eight workers at once are the most this machine takes.
 
 1. **What is stopped or not begun,** above.
 2. **The day that an order states,** one job. From the lowest up: `found/civil-time` (`n5jmgdzwd`), the calendar's `DueAsk`, `substrate/obligations` (`n1f8brdc2`). It brings back "Hold an order as an obligation" and `statedBy` in `ui/subjects`, which commit 94423917 took out.
 3. **`kernel/instance` lists the deadline rules and the kinds of proceeding** (`n7j9tkp30`), and `ui/subjects` uses it.
-4. **The two flaws of `substrate/money`** (`nh4x3s1bj`, `n15d40k9z`), with `ui/subjects` and `edge/words`: a job of their own, before the next wave.
-5. **Wave 4's pieces,** by [`ORDER.md`](../engineering/slices/splits/ORDER.md): the users move first, but `captured-files` needs none moved. Capture's are written by workers who open no old capture code, neither the branch's nor `main`'s (530). Then waves 5 to 14: contracts may be prepared a wave ahead, on paper, checked blind and folded. A family's contract job takes in what the `*-build.md` designs in `docs/engineering/slices/contracts/` ask of it. Ruling 546's words in `ui/published` go with the docket, wave 10.
-6. **Not in the waves:** each tie of a product to a step (555, partly met: `slice/steps` still holds one tie for each product), before `slice/action` and `slice/assistant` are written; what the designs ask of `slice/guides`; and the six packages without code under 100 KB: `determinations` before wave 14, then `case-signing`, `filings`, `escalation`, `plans`, `assistant`. With `slice/projects`, `app/plane` gives it `lifecycleReader` of `kernel/authority`, which nobody has yet. Before a first case is signed: a copy older than its last publishing.
-7. **The other screens** (493), in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md). `ui/question` waits for `slice/inquiry` (wave 8); the others for their packages.
-8. The installer; the trial installation and its walks (454, 457); the full development release (457); real AIs (459). Nothing is installed while a flaw notice is open (531).
+4. **Wave 4's pieces,** by [`ORDER.md`](../engineering/slices/splits/ORDER.md): the users move first, but `captured-files` needs none moved. Capture's are written by workers who open no old capture code, neither the branch's nor `main`'s (530). Then waves 5 to 14: contracts may be prepared a wave ahead, on paper, checked blind and folded. A family's contract job takes in what the `*-build.md` designs in `docs/engineering/slices/contracts/` ask of it. Ruling 546's words in `ui/published` go with the docket, wave 10.
+5. **Not in the waves:** each tie of a product to a step (555, partly met: `slice/steps` still holds one tie for each product), before `slice/action` and `slice/assistant` are written; what the designs ask of `slice/guides`; and the six packages without code under 100 KB: `determinations` before wave 14, then `case-signing`, `filings`, `escalation`, `plans`, `assistant`. With `slice/projects`, `app/plane` gives it `lifecycleReader` of `kernel/authority`, which nobody has yet. Before a first case is signed: a copy older than its last publishing.
+6. **The other screens** (493), in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md). `ui/question` waits for `slice/inquiry` (wave 8); the others for their packages.
+7. The installer; the trial installation and its walks (454, 457); the full development release (457); real AIs (459). Nothing is installed while a flaw notice is open (531).
 
 Each open flaw found since the waves began stands in [`faults-now.md`](../engineering/slices/port/faults-now.md), section 7, with the job that mends it.
 
@@ -74,8 +73,8 @@ What `ORDER.md` says of 396, 401 and 403 is still a proposal, the session's or B
 
 He can't look a question up by its key: name it by what it asks. Most were decided under 494 and ask whether he agrees. `canon questions` has those still open; these were when this was written:
 
-- **New from Port #15:** an administrator's unused invitation stops working once somebody else becomes an administrator (`q3jr50re4`); who is told, and on whose page, that something about a person was removed for good (`qavfr7w14`); what becomes of an office that a member named when an administrator corrects it (`qkxjbs7xa`).
-- **New from the discussion session:** when a document in a published case must be destroyed, whether it alone goes or the whole edition (`qxfnvpth5`); whether members whose work cites an edition are told when a document is removed from it (`qd8st048v`).
+- **New from Port #15:** who is told, and on whose page, that something about a person was removed for good (`qavfr7w14`); what becomes of an office that a member named when an administrator corrects it (`qkxjbs7xa`).
+- **New from the discussion session:** whether members whose work cites an edition are told when a document is removed from it (`qd8st048v`).
 - **For the packages written anew or split:** an older file of a register refused (`q85w3kpdt`); who may remove all of a follow, and who is told (`qny0exanm`).
 - **For the screens:** which notes about a document's text a member sees when nothing is missing from it (`q3nxh09s0`).
 - **Nothing built:** a judgment whose rule didn't apply (`q6nvarze9`); when a plan's phase starts (`qc5c2wp2h`); whether a response taken back after it was listed stays on the public docket (`q7tgj9am9`); whether a member may take out of a stage what another member put there (`q21epqkh7`).
@@ -91,7 +90,7 @@ In [`workflows/README.md`](../engineering/substrate/workflows/README.md), "The s
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 596 (569 is kept for the answer to `qd8st048v`), given out by the discussion session. The descriptions of 530 and 531 aren't numbered yet |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 609 (569 is kept for the answer to `qd8st048v`), given out by the discussion session. The descriptions up to 540 are numbered |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md), and the pages in `port/owed/` not yet taken in |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How a package is built; how units are run, and the scripts that merge and move imports | [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |

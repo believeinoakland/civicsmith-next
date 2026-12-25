@@ -41,6 +41,7 @@ import {
   type Names,
   note,
   noticed,
+  pager,
   timelineOf,
 } from "./parts.ts";
 import { opens, sourceOn } from "./timeline-forms.ts";
@@ -313,7 +314,7 @@ export const flowKey = (key: string): string => `flow ${key}`;
 /** The flows that the things on the timeline are followed through, each leading to its steps. */
 // canon:1t7tht — An instance is assembled by following one entity
 export function flowsOn(view: TimelineView): ViewPart {
-  const { readings } = view;
+  const { readings, memory, remember } = view;
   const flows = atTimes(readings.flows);
   if (flows === undefined) return null;
   const subjects = atTimes(readings.subjects);
@@ -353,9 +354,12 @@ export function flowsOn(view: TimelineView): ViewPart {
               });
             }),
           ),
-          next === null ? null : note("screen.timeline.flows-more"),
+          pager("flows", memory.turnedFlows, next, (turnedFlows) => remember({ turnedFlows })),
         ),
-      { none: ({ given }) => given.items.length === 0, empty: note("screen.timeline.flows-none") },
+      {
+        none: ({ given }) => given.items.length === 0 && memory.turnedFlows.length === 0,
+        empty: note("screen.timeline.flows-none"),
+      },
     ),
     { means: "screen.timeline.flows-means" },
   );

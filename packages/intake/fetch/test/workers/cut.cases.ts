@@ -9,13 +9,10 @@ import {
   archiveFolder,
   archiveRows,
   attemptsAfter,
-  beginOwnBrowserFetch,
   cutFetchedAddress,
-  cutHandOvers,
   FETCH_PACKAGE,
   fetchAddress,
   keepIndexRows,
-  OWN_BROWSER_COSTS,
   type PublicAddress,
   reachabilityOf,
 } from "../../contract.ts";
@@ -26,10 +23,7 @@ const kept = (w: World): string =>
   JSON.stringify(FETCH_PACKAGE.tables.map((declared) => value(read(w.start.store, sql`SELECT * FROM ${declared}`))));
 
 const cut = (w: World, address: PublicAddress, shorter: PublicAddress): void =>
-  w.inTx((tx) => {
-    cutFetchedAddress(w.fetching, tx, address, shorter);
-    cutHandOvers(w.fetching, tx, address, shorter);
-  });
+  w.inTx((tx) => cutFetchedAddress(w.fetching, tx, address, shorter));
 
 export const Cases = casesObject({
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
@@ -56,10 +50,12 @@ export const Cases = casesObject({
       );
     assert.deepEqual(new Set(await folder("ann")), new Set(listed));
     value(await archiveRows(w.fetching, ann, named(paid), at(START)));
-    // Another address leads there, a member began it in their own browser, and a document is held from it.
+    // Another address leads there, a document is held from it, and an archive's copy was asked for, in capitals.
     w.net.on(PAGE, { status: 302, headers: { location: paid } });
     value(await fetchAddress(w.fetching, ann, named(), bounds()));
-    value(await w.ask(ann, beginOwnBrowserFetch, { address: web(paid), costsShown: OWN_BROWSER_COSTS }));
+    const copy = `https://web.archive.org/web/20260101000000/${paid.replace("paid.example.org", "PAID.example.org")}`;
+    w.net.on(/PAID/, { headers: { "memento-datetime": "Thu, 01 Jan 2026 00:00:00 GMT" }, body: "x" });
+    value(await fetchAddress(w.fetching, ann, named(copy), bounds()));
     w.inTx((tx) => keepIndexRows(w.fetching, tx, id("DOC-2026-0001"), paid));
     const near = "https://paid.example.org/results?b=1&name=jane+doe2";
     w.net.on(near, { body: "x" });
@@ -75,6 +71,7 @@ export const Cases = casesObject({
       attemptsAfter(w.fetching, null, 9).attempts.map(({ address, movedTo }) => [address, movedTo]),
       [
         [PAGE, null],
+        ["https://paid.example.org/results", null],
         [near, null],
         ["https://paid.example.org/results", null],
       ],
@@ -92,12 +89,25 @@ export const Cases = casesObject({
     for (const given of [open, open.replace("http:", "https:")]) {
       w.net.on(open, { body: "x" });
       value(await fetchAddress(w.fetching, ann, named(open), bounds()));
-      value(await w.ask(ann, beginOwnBrowserFetch, { address: web(open), costsShown: OWN_BROWSER_COSTS }));
       cut(w, web(given), web(shorter));
       assert.ok(!kept(w).includes("jane"));
       assert.equal(reachabilityOf(w.fetching, web(open)), null);
       w.clock.advance(HOUR);
     }
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "an address cut back is kept by no visit of a page that it led to": async (state) => {
+    const w = await world(state);
+    const [first, shorter, last] = ["http://a.example.com/", "http://paid.example.com/s", "http://b.example.com/"];
+    const paid = `${shorter}?q=jane+doe`;
+    w.net.on(first, { status: 302, headers: { location: paid } });
+    w.net.on(paid, { status: 302, headers: { location: last } });
+    w.net.on(last, { body: "x" });
+    value(await fetchAddress(w.fetching, await w.as("ann"), named(first), bounds()));
+    assert.ok(kept(w).includes("jane"));
+    cut(w, web(paid), web(shorter));
+    assert.ok(!kept(w).includes("jane"));
   },
 
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows

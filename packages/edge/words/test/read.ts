@@ -78,8 +78,13 @@ export const READ_AS: Readonly<
     capture: ["reviewForRelease"],
     refusal: ["AddressNotCut", "FileNotWaiting"],
   },
+  "intake/captured-files": {
+    refusal: ["DigestMismatch", "FilesUnavailable"],
+  },
   "intake/fetch": {
     fetch: ["Unanswered"],
+  },
+  "intake/member-sign-ins": {
     refusal: ["HandOverAbsent"],
   },
   "kernel/credentials": {
