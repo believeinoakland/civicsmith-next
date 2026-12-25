@@ -41,7 +41,6 @@ import {
   fileSafety,
   fileSafetyDeeperCheckEndedResult,
   fileSafetyNoteResult,
-  fileSafetyNoView,
   fileSafetyOriginalOpensAfter,
   fileSafetySafeCopyWhy,
   fileSafetyThreatReason,
@@ -65,6 +64,7 @@ import {
   reviewPageLinkPartition,
   reviewVerdictBasis,
 } from "./intake-review.ts";
+import { safeViews } from "./intake-safe-views.ts";
 import { sourceParts } from "./intake-source-parts.ts";
 import {
   sources,
@@ -284,11 +284,11 @@ export const VOCABULARIES = {
   "file-safety": fileSafety,
   "file-safety.note-result": fileSafetyNoteResult,
   "file-safety.threat-reason": fileSafetyThreatReason,
-  "file-safety.no-view": fileSafetyNoView,
   "file-safety.safe-copy.why": fileSafetySafeCopyWhy,
   "file-safety.original-opens.after": fileSafetyOriginalOpensAfter,
   "file-safety.deeper-check.ended.result": fileSafetyDeeperCheckEndedResult,
   inbox,
+  "safe-views": safeViews,
   "source-parts": sourceParts,
   sources,
   "sources.consent-doubt.holds": sourcesConsentDoubtHolds,

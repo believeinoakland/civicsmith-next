@@ -22,7 +22,7 @@ import { markAltered } from "./arrivals.ts";
 import { REBUILDING } from "./asked.ts";
 import { type Claimed, claimDue } from "./claims.ts";
 import { askRefused, callWhy, toolNotes } from "./deeper.ts";
-import { derivedPieces, putWhole, wholeOf } from "./derived.ts";
+import { derivedPieces, isPut, putWhole, wholeOf } from "./derived.ts";
 import { askedFile, type FileRow, limitedTo, ownSession, rowOf, targetOf } from "./files.ts";
 import { isUnchecked, judged } from "./judge.ts";
 import { lookBegun, type Noted, note, noteRow, noteShown } from "./notes.ts";
@@ -311,6 +311,13 @@ async function keepCopy(
   const looked = await scanCopy(state, ctx, file.document, { file: made.digest, bytes: made.size }, true);
   state.write(null, (tx) => {
     if (!isStill(tx, claimed)) return;
+    if (!isPut(tx, made.digest)) {
+      runIn(
+        tx,
+        sql`UPDATE ${COPY} SET claim = NULL, due = ${state.now()} WHERE copy_no = ${Number(claimed.row.copy_no)}`,
+      );
+      return;
+    }
     const { keepsBack } = noteCopy(state, tx, ctx, file, looked, true);
     const [to, due] = keepsBack === null ? ["made", looked.asked + WEEK] : ["kept_back", null];
     runIn(

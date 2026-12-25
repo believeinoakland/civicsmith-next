@@ -86,6 +86,22 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
+import {
+  askSafeView as askSafeViewImpl,
+  askWaitingView as askWaitingViewImpl,
+  SAFE_VIEWS_PACKAGE as SAFE_VIEWS_PACKAGEImpl,
+  safeView as safeViewImpl,
+  waitingView as waitingViewImpl,
+} from "./src/declare.ts";
+import { forgetWaiting as forgetWaitingImpl } from "./src/forget.ts";
+import { SAFE_VIEWS_READINGS as SAFE_VIEWS_READINGSImpl } from "./src/readings.ts";
+import {
+  registerWaitingFiles as registerWaitingFilesImpl,
+  safeViewBytes as safeViewBytesImpl,
+  startSafeViews as startSafeViewsImpl,
+  waitingViewBytes as waitingViewBytesImpl,
+} from "./src/start.ts";
+import { VIEW_LIMITS as VIEW_LIMITSImpl } from "./src/values.ts";
 
 // ---- binding ----
 
@@ -96,12 +112,12 @@ import type {
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:3yfz11 — A safe view and a safe copy are never captures, and cases cite the original only
-export declare const SAFE_VIEWS_PACKAGE: PackageDeclaration<CorpusScope>;
+export const SAFE_VIEWS_PACKAGE: PackageDeclaration<CorpusScope> = SAFE_VIEWS_PACKAGEImpl;
 
 /** What this package's exported rows name, for an export: nothing, since it exports none. The composition root
  *  registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const SAFE_VIEWS_READINGS: OwnerReadings;
+export const SAFE_VIEWS_READINGS: OwnerReadings = SAFE_VIEWS_READINGSImpl;
 
 /** This package's handle. The composition root alone has it, for its door and for `intake/inbox`. */
 export type SafeViews = Branded<object, "SafeViews">;
@@ -148,13 +164,13 @@ export type RegistrationRefused = "registration_refused";
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 // canon:8rneb5 — The scanner reads a duplicate of the stored bytes and never changes a capture
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export declare const startSafeViews: (
+export const startSafeViews: (
   start: SafeViewsStart,
 ) => Outcome<
   SafeViews,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startSafeViewsImpl;
 
 // ---- the safe view ----
 
@@ -169,7 +185,7 @@ export type ViewLimits = {
 };
 
 /** The limits, frozen, for the screen that states them. */
-export declare const VIEW_LIMITS: ViewLimits;
+export const VIEW_LIMITS: ViewLimits = VIEW_LIMITSImpl;
 
 /** Why a file has no safe view. */
 export type NoView =
@@ -259,12 +275,12 @@ export type SafeView = { readonly of: Sha256Hex; readonly use: FileUse } & ViewS
 // canon:3yfz11 — A safe view and a safe copy are never captures, and cases cite the original only
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export declare const safeView: Op<
+export const safeView: Op<
   FileAsked & { readonly from: { readonly sheet: string; readonly row: number } | null },
   SafeView,
   ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown | FilesUnavailable,
   "look"
->;
+> = safeViewImpl;
 
 /** Takes a file, and has its view of pages or its picture made, answering how the view stands: one that needs no
  *  making, is made or is being made is answered as it is, and one that was `not_drawn` is tried again. Who asked is not
@@ -274,24 +290,24 @@ export declare const safeView: Op<
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export declare const askSafeView: Op<
+export const askSafeView: Op<
   FileAsked,
   SafeView,
   ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown | FilesUnavailable,
   "authored"
->;
+> = askSafeViewImpl;
 
 /** Takes the handle, the context of a member's call and a file, and hands over its view of pages or its picture, or
  *  refuses. Nothing records it. */
 // canon:mmht2j — Safe view
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export declare const safeViewBytes: (
+export const safeViewBytes: (
   views: SafeViews,
   ctx: CallContext,
   asked: FileAsked,
 ) => Promise<
   Outcome<DerivedOpened, ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown | NotMade | FilesUnavailable>
->;
+> = safeViewBytesImpl;
 
 // ---- the safe view of a file that waits in the inbox ----
 
@@ -323,10 +339,10 @@ export type WaitingFilesRegistered = "waiting_files_registered";
 /** Takes the handle and the reader `intake/inbox` offers (its `waitingFile`), and registers it; there is one. Until
  *  it is, every item is unknown here. */
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
-export declare const registerWaitingFiles: (
+export const registerWaitingFiles: (
   views: SafeViews,
   reader: WaitingFileReader,
-) => Outcome<true, WaitingFilesRegistered>;
+) => Outcome<true, WaitingFilesRegistered> = registerWaitingFilesImpl;
 
 /** The safe view of a file that waits in the inbox: the item, the file, and what the view shows. Nobody has judged the
  *  file, and it is marked as not yet checked. */
@@ -342,12 +358,12 @@ export type WaitingView = { readonly item: Id<string>; readonly of: Sha256Hex } 
 // canon:3yfz11 — A safe view and a safe copy are never captures, and cases cite the original only
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export declare const waitingView: Op<
+export const waitingView: Op<
   { readonly item: string; readonly from: { readonly sheet: string; readonly row: number } | null },
   WaitingView,
   ArgumentsMalformed | NotASession | ItemUnknown | NothingWaits | FilesUnavailable,
   "look"
->;
+> = waitingViewImpl;
 
 /** Takes an inbox item, and has the view of the file that waits with it made, as `askSafeView` does for a document's.
  *  It is drawn by the team's own scanner alone, or here, and the file is sent to no outside tool, whichever are on: its
@@ -358,25 +374,26 @@ export declare const waitingView: Op<
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
 // canon:m3nb22 — A count is a disclosure
-export declare const askWaitingView: Op<
+export const askWaitingView: Op<
   { readonly item: string },
   WaitingView,
   ArgumentsMalformed | NotASession | ItemUnknown | NothingWaits | FilesUnavailable,
   "authored"
->;
+> = askWaitingViewImpl;
 
 /** Takes the handle, the context of a member's call and an inbox item, and hands over the view of pages or the picture
  *  made of the file that waits with it, or refuses. Nothing records it. */
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export declare const waitingViewBytes: (
+export const waitingViewBytes: (
   views: SafeViews,
   ctx: CallContext,
   item: Id<string>,
-) => Promise<Outcome<DerivedOpened, NotASession | ItemUnknown | NothingWaits | NotMade | FilesUnavailable>>;
+) => Promise<Outcome<DerivedOpened, NotASession | ItemUnknown | NothingWaits | NotMade | FilesUnavailable>> =
+  waitingViewBytesImpl;
 
 /** Takes the handle, the open transaction of the package that keeps the inbox, which it joins, and an item whose file
  *  waits no longer, being pulled, cleared or removed, and removes the view made of it, whose bytes are gone at the next
  *  run. Given to `intake/inbox` by the composition root. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export declare const forgetWaiting: (views: SafeViews, tx: Transaction, item: Id<string>) => void;
+export const forgetWaiting: (views: SafeViews, tx: Transaction, item: Id<string>) => void = forgetWaitingImpl;

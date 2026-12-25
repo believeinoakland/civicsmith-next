@@ -121,6 +121,9 @@
       "path": "../../intake/withholding"
     },
     {
+      "path": "../../intake/safe-views"
+    },
+    {
       "path": "../../intake/source-parts"
     },
     {

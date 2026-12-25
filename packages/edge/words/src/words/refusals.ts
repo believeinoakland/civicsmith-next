@@ -14,6 +14,7 @@ import type * as Inbox from "@civicsmith/intake-inbox";
 import type * as Interpretation from "@civicsmith/intake-interpretation";
 import type * as MemberSignIns from "@civicsmith/intake-member-sign-ins";
 import type * as Review from "@civicsmith/intake-review";
+import type * as SafeViews from "@civicsmith/intake-safe-views";
 import type * as SourceParts from "@civicsmith/intake-source-parts";
 import type * as Sources from "@civicsmith/intake-sources";
 import type * as Text from "@civicsmith/intake-text";
@@ -99,6 +100,7 @@ type OfOps =
   | RefusedBy<typeof Interpretation>
   | RefusedBy<typeof MemberSignIns>
   | RefusedBy<typeof Review>
+  | RefusedBy<typeof SafeViews>
   | RefusedBy<typeof SourceParts>
   | RefusedBy<typeof Sources>
   | RefusedBy<typeof Text>
@@ -3120,6 +3122,10 @@ export const OWNERS_REFUSALS = {
   },
   "file-safety": {
     hold_unknown: ["There is no such held file that you can see.", "Go back to the list of held files."],
+    words_malformed: [
+      "The reason is empty, longer than fits here, or begins with a web address.",
+      "Write something, shorten it, or say why before you give the address.",
+    ],
   },
   find: {
     term_malformed: [

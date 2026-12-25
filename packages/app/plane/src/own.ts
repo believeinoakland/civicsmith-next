@@ -26,6 +26,7 @@ import {
 } from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE } from "@civicsmith/intake-member-sign-ins";
 import { REVIEW_PACKAGE, REVIEW_READINGS, type Reviewing, reviewRebuild } from "@civicsmith/intake-review";
+import { SAFE_VIEWS_PACKAGE, SAFE_VIEWS_READINGS } from "@civicsmith/intake-safe-views";
 import { SOURCE_PARTS_PACKAGE, SOURCE_PARTS_READINGS } from "@civicsmith/intake-source-parts";
 import { SOURCES_PACKAGE, SOURCES_READINGS } from "@civicsmith/intake-sources";
 import { TEXT_PACKAGE, TEXT_READINGS, type TextKeeping, textRebuild } from "@civicsmith/intake-text";
@@ -167,6 +168,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   REVIEW_PACKAGE,
   WITHHOLDING_PACKAGE,
   FILE_SAFETY_PACKAGE,
+  SAFE_VIEWS_PACKAGE,
   TEXT_PACKAGE,
   INTERPRETATION_PACKAGE,
   ACQUISITION_PACKAGE,
@@ -247,6 +249,7 @@ export const READINGS: readonly OwnerReadings[] = [
   REVIEW_READINGS,
   WITHHOLDING_READINGS,
   FILE_SAFETY_READINGS,
+  SAFE_VIEWS_READINGS,
   TEXT_READINGS,
   INTERPRETATION_READINGS,
   ACQUISITION_READINGS,

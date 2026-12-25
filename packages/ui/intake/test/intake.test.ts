@@ -9,6 +9,7 @@ import * as gathering from "@civicsmith/intake-gathering";
 import * as inboxOps from "@civicsmith/intake-inbox";
 import * as memberSignIns from "@civicsmith/intake-member-sign-ins";
 import * as review from "@civicsmith/intake-review";
+import * as safeViews from "@civicsmith/intake-safe-views";
 import * as sourceParts from "@civicsmith/intake-source-parts";
 import * as sources from "@civicsmith/intake-sources";
 import * as authority from "@civicsmith/kernel-authority";
@@ -116,6 +117,7 @@ test("each op is asked for by its own name", () => {
   const ops = {
     ...capture,
     ...fileSafety,
+    ...safeViews,
     ...authority,
     ...content,
     ...operations,

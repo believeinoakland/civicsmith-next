@@ -1,5 +1,5 @@
-// File safety's state, which its handle is: what it was given at startup, the slot another package fills, and the work
-// that outlasted its wait. It holds nothing read from storage, so nothing outlives a request.
+// File safety's state, which its handle is: what it was given at startup, and the work that outlasted its wait. It
+// holds nothing read from storage, so nothing outlives a request.
 import type { FileScanner } from "@civicsmith/fleet-file-scanner";
 import { type Instant, type Outcome, parseSha256, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { arm } from "@civicsmith/kernel-scheduler";
@@ -13,7 +13,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { FileSafety, FileSafetyStart, WaitingFileReader } from "../contract.ts";
+import type { FileSafety, FileSafetyStart } from "../contract.ts";
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { must } from "./outcome.ts";
 import { timer } from "./platform.ts";
@@ -37,7 +37,6 @@ export type Waited<T> = { readonly late: false; readonly value: T } | { readonly
 
 export class SafetyState {
   readonly given: FileSafetyStart;
-  readonly slots: { waiting: WaitingFileReader | null } = { waiting: null };
   /** The work that outlasted its wait, by what it is on. It is kept so that it isn't lost, and is joined by whoever
    *  asks for the same meanwhile; should the object end, its claim in storage expires and it is done again. */
   readonly #going = new Map<string, Promise<unknown>>();

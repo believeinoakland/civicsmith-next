@@ -11,8 +11,8 @@ import {
   openOriginal,
   readForUse,
   releaseHold,
-  safeView,
   scannerState,
+  standingHolds,
   startFileSafety,
   takeBackRelease,
   useChangesAfter,
@@ -703,7 +703,7 @@ export const Cases = casesObject({
   "it is not started where an op of its is provided already": async (state, env) => {
     let code = "";
     const before: NonNullable<Parameters<typeof world>[2]>["before"] = (start) => {
-      value(provideOp(start.ops, safeView, async () => ({ ok: false, code: "document_unknown" }), null, null));
+      value(provideOp(start.ops, standingHolds, async () => ({ ok: false, code: "not_a_session" }), null, null));
       const started = startFileSafety(start);
       code = started.ok ? "started" : started.code;
     };

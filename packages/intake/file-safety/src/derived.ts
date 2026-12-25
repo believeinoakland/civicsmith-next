@@ -1,21 +1,10 @@
-// The files this package derives, views and copies: put under their digest, read back in pieces, and removed once
+// The files this package derives, its safe copies: put under their digest, read back in pieces, and removed once
 // nothing names them.
 import { type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import {
-  beginFile,
-  completeFile,
-  deleteFile,
-  type FileHeld,
-  type FilesUnavailable,
-  type FileUpload,
-  putFile,
-  putFilePart,
-  readFile,
-  sql,
-} from "@civicsmith/kernel-store";
+import { deleteFile, type FilesUnavailable, putFile, readFile, sql, type Transaction } from "@civicsmith/kernel-store";
 import { accept, refuse } from "./outcome.ts";
 import { digestOf, putting, runIn, type SafetyState } from "./state.ts";
-import { COPY, DERIVED, VIEW } from "./tables.ts";
+import { COPY, DERIVED } from "./tables.ts";
 
 /** A stream as the scanner's client answers one. */
 export type Streamed = {
@@ -74,68 +63,6 @@ export async function putWhole(state: SafetyState, bytes: Uint8Array): Promise<O
   throw new TypeError(`file safety: a derived file was refused (${put.code})`);
 }
 
-/** Puts a stream whose digest is known, in parts, so that no more than one is held at once. */
-export async function putStream(
-  state: SafetyState,
-  digest: Sha256Hex,
-  stream: Streamed,
-): Promise<Outcome<number, FilesUnavailable | Broken>> {
-  putting(state, digest);
-  const { derived } = state.given;
-  const reader = stream.getReader();
-  let pieces: readonly Uint8Array[] = [];
-  let held = 0;
-  let size = 0;
-  let upload: FileUpload | FileHeld | null = null;
-
-  /** Puts the first so many of the bytes held as the next part. */
-  const put = async (length: number): Promise<FilesUnavailable | Broken | null> => {
-    const whole = joined(pieces, held);
-    pieces = [whole.subarray(length)];
-    held -= length;
-    if (upload === null) {
-      const begun = await beginFile(derived, digest);
-      if (!begun.ok) return begun.code;
-      upload = begun.value;
-    }
-    if (upload === "held") return null;
-    const done: Awaited<ReturnType<typeof putFilePart>> = await putFilePart(derived, upload, whole.subarray(0, length));
-    if (!done.ok) return done.code === "files_unavailable" ? done.code : "broken";
-    upload = done.value;
-    return null;
-  };
-
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (value === undefined || value.length === 0) continue;
-      pieces = [...pieces, value];
-      held += value.length;
-      size += value.length;
-      while (held > PIECE) {
-        const failed = await put(PIECE);
-        if (failed === null) continue;
-        await reader.cancel();
-        return refuse(failed);
-      }
-    }
-  } catch {
-    return refuse("broken");
-  }
-  const isInParts = size > PIECE;
-  if (isInParts && held > 0) {
-    const failed = await put(held);
-    if (failed !== null) return refuse(failed);
-  }
-  // What `put` left is not seen by the compiler, which takes the first value for the last.
-  const last = upload as FileUpload | FileHeld | null;
-  if (last === "held") return accept(size);
-  const whole =
-    last === null ? await putFile(derived, digest, joined(pieces, held)) : await completeFile(derived, last);
-  return whole.ok ? accept(size) : refuse(whole.code === "files_unavailable" ? whole.code : "broken");
-}
-
 /** A file handed over in pieces, ending in an error where one can't be read, so that it is never short. */
 export async function* inPieces(
   size: number,
@@ -156,10 +83,14 @@ export const derivedPieces = (state: SafetyState, digest: Sha256Hex, size: numbe
     return got.value.bytes;
   });
 
+/** Whether a file put is there still, as far as is known: one put while it was being removed may have gone with that. */
+export const isPut = (tx: Transaction, digest: Sha256Hex): boolean =>
+  runIn(tx, sql`SELECT 1 AS put FROM ${DERIVED} WHERE digest = ${digest} AND loose_from > 0`).length > 0;
+
 // ---- removing those nothing names ----
 
 const loose = () =>
-  sql`SELECT digest, loose_from FROM ${DERIVED} d WHERE NOT EXISTS (SELECT 1 FROM ${VIEW} WHERE digest = d.digest) AND NOT EXISTS (SELECT 1 FROM ${COPY} WHERE digest = d.digest) ORDER BY loose_from LIMIT 50`;
+  sql`SELECT digest, loose_from FROM ${DERIVED} d WHERE NOT EXISTS (SELECT 1 FROM ${COPY} WHERE digest = d.digest) ORDER BY loose_from LIMIT 50`;
 
 export function clearDue(state: SafetyState): number | null {
   const [first] = state.rows(loose());
@@ -179,14 +110,15 @@ export async function clearLoose(state: SafetyState, until: number): Promise<boo
       );
       continue;
     }
-    // One that was put again while it was being removed is made again, since its bytes may have gone with it.
+    // One that was put again while it was being removed is made again, since its bytes may have gone with it; one that no
+    // row names yet is marked for whoever put it (`isPut`).
     state.write(null, (tx) => {
-      runIn(tx, sql`UPDATE ${VIEW} SET state = 'asked', digest = NULL, due = ${state.now()} WHERE digest = ${digest}`);
       runIn(
         tx,
         sql`UPDATE ${COPY} SET state = 'waiting', digest = NULL, due = ${state.now()} WHERE digest = ${digest}`,
       );
       runIn(tx, sql`DELETE FROM ${DERIVED} WHERE digest = ${digest} AND loose_from = ${Number(row.loose_from)}`);
+      runIn(tx, sql`UPDATE ${DERIVED} SET loose_from = 0 WHERE digest = ${digest}`);
     });
     did = true;
   }
