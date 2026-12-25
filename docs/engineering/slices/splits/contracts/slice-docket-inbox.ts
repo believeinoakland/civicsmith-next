@@ -1,12 +1,14 @@
 // The contract of `slice/docket-inbox`: what waits before anything is filed on a published case. Here people outside
-// the team send their responses to a case, and here is kept what the assistant takes to be one, each until a member
-// acts on it. Nothing here is on the docket, public or the team's, and nothing here is evidence.
+// the team send their responses to a case, and take them back, and here is kept what the assistant takes to be a
+// response, each until a member acts on it. Nothing here is on the docket, public or the team's, and nothing here is
+// evidence.
 //
-// What is sent lies in `intake/inbox`, as items of the two kinds this package owns; who claimed what, and why an owner
-// set a claim aside, are kept here, and so are suggestions. A filing is `slice/docket`'s, beneath this package: each
-// act here that makes one has it judged there (`foreseeFiling`) and made there (`fileFor`), in the transaction in
-// which this package keeps its own part, and writes nothing of a filing itself. What an owner signs is
-// `slice/docket-signing`'s, of which this package knows nothing.
+// What is sent lies in `intake/inbox`, as items of the three kinds this package owns, and with each item who its
+// sender says they are and by what name: this package holds no second copy of either. Why an owner set a claim aside
+// is kept here, and so are suggestions. A filing is `slice/docket`'s, beneath this package: each act here that makes
+// one has it judged there (`foreseeFiling`) and made there (`fileFor`), in the transaction in which this package keeps
+// its own part, and writes nothing of a filing itself. What an owner signs is `slice/docket-signing`'s, of which this
+// package knows nothing.
 //
 // It lives in the meaning scope. What was sent to a docket is seen by every member, in the inbox; a suggestion by
 // whoever may see its document, and one made in a run over a hidden project by who sees that project alone.
@@ -18,16 +20,27 @@
 // |---|---|---|---|
 // | it waits | `sendToDocket` | anyone, within the bounds | its sender, by the receipt; the case's owners, by a To-do (`DOCKET_ITEMS`) |
 // | it waits, and its file is a document already | `fileSubmission`, refused or stopped before it had filed | whoever may file it | the same To-do stays; the same call goes on, and brings no second document |
+// | found filed already, and recorded with no filing of its own | `fileSubmission`, refused as `filed_already`, of one that claims no standing | whoever may file it | nobody; from somebody else, or as something else, it is still filed from its document (`fileToDocket`) |
 // | filed | `fileSubmission` | any member who holds contribute, one that claims standing as a response of the subject's or a holder's; an owner alone, such a one as anything else | nobody here: how it stands from then on is `slice/docket`'s |
 // | set aside | `setClaimAside`, for one that claims standing | an owner | nobody |
 // | discarded, and returned for some days | `discardItems` and `returnItem` of `intake/inbox`, for one that claims none | as there | nobody |
 // | expunged | `expungeItem` of `intake/inbox` | as there | nobody |
 //
-// Its sender is told of none of these: they look at the docket. **Withdrawn while it waits** is no state of its own.
-// Whoever says that they take back what they sent as the subject, or as a holder, before it is filed, has it filed all
-// the same, by any member, who then records who gave it and that they withdrew it (`recordGiver` and
-// `recordWithdrawal` of `intake/sources`): the docket owes the entry that says so, and never lists the response. Of
-// one that claims no standing the docket says nothing: a member files it or discards it.
+// Its sender is told of none of these: they look at the docket.
+//
+// Rule: what a sender takes back. Whoever sent something here takes it back by its receipt, and a member says it for
+// one who told the team in any other way (`takeBackSubmission`). That waits as an item of its own. From its commit
+// until a member settles it, nothing filed of what was sent may be listed, nor as a receipt (`registerTakingsBack` of
+// `slice/docket`); what is listed already stays.
+//
+// | What was sent | What a member does |
+// |---|---|
+// | one that claims standing, and waits | files it all the same, so that the docket says that one was withdrawn; then as the next row |
+// | one that was filed | says who gave it, and records that they withdrew it as of when they said so (`recordGiver` and `recordWithdrawal` of `intake/sources`). The first is for whoever made its document, and once they have left the team for any member; meanwhile it is held |
+// | one that claims none, and waits | files it or discards it: the docket says nothing of it |
+//
+// Then `settleTakingBack` ends it. A taking back that came as a knock is known to nothing here until a member says it
+// so.
 //
 // Rule: what a refusal tells. Beyond its code each says what it concerns, and nothing that the caller may not see: the
 // item, the document, the suggestion and the filing by their ids; and as facts (`RefusalFact` of `kernel/ops`) which
@@ -103,6 +116,7 @@ import type {
   DemandKindReader,
   DemandKindUnlisted,
   Docket,
+  DocketPageOf,
   DocumentUnknown,
   Filed,
   FiledAlready,
@@ -112,11 +126,11 @@ import type {
   NothingThere,
   NotNamedInCase,
   OwnerDecides,
-  ResponseTold,
+  PositionMalformed,
   SubmissionOther,
   TextMalformed,
 } from "@civicsmith/slice-docket";
-import type { CaseUnknown, EditionUnknown, EntryFrom } from "@civicsmith/slice-public-docket";
+import type { CaseUnknown, EditionUnknown, EntryDay, EntryFrom, PublicDocket } from "@civicsmith/slice-public-docket";
 import type { Publication } from "@civicsmith/slice-publication";
 
 // ---- binding ----
@@ -139,9 +153,9 @@ export type DocketInbox = Branded<object, "DocketInbox">;
 
 /** What the package is given at startup: its store handle; its holds on ops, the scheduler, work, bound with
  *  `RESPONSE_WORK`, and items, bound with `DOCKET_ITEMS`; the handles of the inbox, of capture and withholding, by
- *  which it knows a document held and one expunged, of the published editions, and of the docket; authority's readers
- *  of who holds contribute, who owns a project and whether one is hidden; the kinds of lawful demand; the clock; and
- *  randomness. */
+ *  which it knows a document held and one expunged, of the published editions, of the public docket, for the standing
+ *  given on it, and of the docket; authority's readers of who holds contribute, who owns a project and whether one is
+ *  hidden; the kinds of lawful demand; the clock; and randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type DocketInboxStart = {
   readonly store: PackageStore;
@@ -153,6 +167,7 @@ export type DocketInboxStart = {
   readonly capturing: Capturing;
   readonly withholding: WithholdingActs;
   readonly publication: Publication;
+  readonly publicDocket: PublicDocket;
   readonly docket: Docket;
   readonly contribute: ContributeReader;
   readonly owners: ProjectReader;
@@ -165,22 +180,24 @@ export type DocketInboxStart = {
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what the package is given; binds its two kinds of inbox item; registers its producer of items and its
+/** Takes what the package is given; binds its three kinds of inbox item; registers its producer of items and its
  *  consumer, and with the docket what is called as a filing is expunged (`registerFilingExpunged`), which gives up the
- *  suggestion that filing was taken up from; provides every op below; and returns the handle, or refuses. Called once
- *  by the composition root, at startup, after `slice/docket` has started.
+ *  suggestion that filing was taken up from, and what tells that a sender takes back what they sent
+ *  (`registerTakingsBack`); provides every op below; and returns the handle, or refuses. Called once by the composition
+ *  root, at startup, after `slice/docket` has started.
  *
  *  **Inbox kinds.** `docket_response` is what someone sends who says they are the subject, or hold the subject's
- *  rights, and `docket_submission` what anyone else sends. Both are seen by every member, and the `seen` of both says
- *  so of a member who is away too, whose part of a team's copy is made, as in a session of theirs. A member may discard
- *  the second there (`discardItems` of `intake/inbox`), and never the first, since each response of the subject's has
- *  to be listed: it ends by `fileSubmission`, which files it as theirs for any member and as anything else for an owner
- *  alone, or by `setClaimAside`, an owner's act.
+ *  rights, `docket_submission` what anyone else sends, and `docket_taking_back` that a sender takes one of these back.
+ *  All are seen by every member, and the `seen` of each says so of a member who is away too, whose part of a team's
+ *  copy is made, as in a session of theirs. A member may discard the second there (`discardItems` of `intake/inbox`),
+ *  and never the first, since each response of the subject's has to be listed: it ends by `fileSubmission`, which files
+ *  it as theirs for any member and as anything else for an owner alone, or by `setClaimAside`, an owner's act. Nor the
+ *  third, which ends by `settleTakingBack`.
  *
  *  **Who may call.** Every look admits a member's session, and those that say so the assistant; every authored op
  *  admits a session of a member who holds contribute, or, where it says so, of an owner of the case's project alone,
- *  and never an administrator in an owner's place. `docketDoor` and `sendToDocket` admit a caller with no credential,
- *  and nothing else here does.
+ *  and never an administrator in an owner's place. `docketDoor`, `sendToDocket` and `takeBackSubmission` admit a caller
+ *  with no credential, and nothing else here does.
  *
  *  **Consumer.** `docket-expunged` expunges what was suggested of a document that `intake/withholding` expunged, taken
  *  up or not, on the same ground and by the same member; one that a litigation hold stops it tries again. What a filing
@@ -202,6 +219,57 @@ export declare const startDocketInbox: (
   { readonly package?: string; readonly packageCode?: string }
 >;
 
+// ---- who has standing, and what they are told ----
+
+/** What whoever gives a response to a published case is told before they give it, each a fact of how a docket works:
+ *  - `subject_is_listed`: a response from the subject, or from someone given the subject's rights, is listed;
+ *  - `withdrawal_is_told`: if whoever sent such a response takes it back before it is listed, the docket still says
+ *    that a response came and was withdrawn, and on which day, without their name or anything of its text; but where
+ *    the case names one subject and nobody was granted standing, whoever reads that can tell whose it was;
+ *  - `stays_listed`: whatever is listed stays, though its sender takes it back. */
+// canon:qvby4n — Whoever sends a response is told first that it will be listed, and that taking it back is told of too
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+// canon:f5684r — A consent covers one entry for one audience
+export type ResponseTold = "subject_is_listed" | "withdrawal_is_told" | "stays_listed";
+
+/** Takes a published case and an edition, and answers whom it names that a response can be from as its subject
+ *  (`subjectsNamed` of `slice/docket`), as a help to who files. With it comes what whoever gives a response is told
+ *  before they give it: `docketDoor` tells a sender so, and a member who files a response for somebody learns it here,
+ *  so as to tell them. Admitted to a member's session and to the assistant. */
+// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:qvby4n — Whoever sends a response is told first that it will be listed, and that taking it back is told of too
+export declare const subjectsOf: Op<
+  { readonly case: string; readonly edition: number },
+  { readonly subjects: readonly string[]; readonly told: readonly ResponseTold[] },
+  ArgumentsMalformed | CaseUnknown | EditionUnknown,
+  "look"
+>;
+
+/** Standing the team gave someone: the entry that gave it, by number; to whom, and why; the day; and the entry that
+ *  ended it and its day, or `null`. A response that came before it ended, that day included, keeps the rights it gave,
+ *  whenever it is filed or listed. */
+// canon:t3mrhk — Standing
+// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+export type StandingGiven = {
+  readonly grant: number;
+  readonly holder: string;
+  readonly reason: string;
+  readonly from: EntryDay;
+  readonly ended: { readonly by: number; readonly day: EntryDay } | null;
+};
+
+/** Takes a case, a position (or `null`) and a limit, and answers the standing given on its docket, oldest first, save
+ *  what an entry that a court order withholds gave; what one it withholds ended is ended (`endOfGrant` of
+ *  `slice/public-docket`). */
+// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+export declare const standingOf: Op<
+  { readonly case: string; readonly after: string | null; readonly limit: number },
+  DocketPageOf<StandingGiven>,
+  ArgumentsMalformed | CaseUnknown | PositionMalformed,
+  "look"
+>;
+
 // ---- what somebody outside sends ----
 
 /** Who a sender says they are: the subject the case names; someone the team gave the subject's rights; or anyone else.
@@ -211,7 +279,7 @@ export declare const startDocketInbox: (
 // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
 export type SenderClaims = "subject" | "holder" | "other";
 
-/** The bounds on what is sent to dockets, counted apart from knocks and for each of the two kinds apart: 5 from one
+/** The bounds on what is sent to dockets, counted apart from knocks and for each of the three kinds apart: 5 from one
  *  sender, to whichever case, and 60 in all to one case, in any 60 minutes. So a flood on one docket closes no other.
  *  */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
@@ -222,8 +290,9 @@ export declare const SUBMISSION_BOUNDS: ArrivalBounds;
 export declare const SUBMISSION_BYTES_MAX: 8_388_608;
 
 /** What a sender is told before they send, each a fact of how a docket works. The first of them, `ResponseTold`,
- *  `slice/docket` holds and tells members too: that a response of the subject's is listed; that, taken back before
- *  then, it is still said to have been withdrawn, and when; and that, once listed, it stays. The others:
+ *  members are told too: that a response of the subject's is listed; that, taken back before then, it is still said to
+ *  have been withdrawn, and when; and that, once listed, it stays. The others:
+ *  - `receipt_takes_back`: they take it back by the receipt they are given, so they keep it;
  *  - `listed_whole`: a response is public whole, under the name they give, or not on the docket at all; nothing is
  *    listed in confidence, and nobody shortens it;
  *  - `team_decides`: any other is listed only if the team chooses;
@@ -246,6 +315,7 @@ export declare const SUBMISSION_BYTES_MAX: 8_388_608;
 // canon:qvby4n — Whoever sends a response is told first that it will be listed, and that taking it back is told of too
 export type SenderTold =
   | ResponseTold
+  | "receipt_takes_back"
   | "listed_whole"
   | "team_decides"
   | "only_you_redact"
@@ -256,7 +326,7 @@ export type SenderTold =
   | "not_evidence";
 
 /** Takes a published case, and answers what someone about to respond needs: its editions, those withdrawn, withheld by
- *  an order or deleted included; who the newest one names, as `subjectsOf` of `slice/docket` says; what they are told;
+ *  an order or deleted included; who the newest one names, by `subjectsNamed` of `slice/docket`; what they are told;
  *  the largest file; and the bounds, for one who claims standing and for one who claims none, each with whether it is
  *  in effect for them now. Admitted to a caller with no credential, and to a member's session. It counts as nothing
  *  sent. */
@@ -282,7 +352,8 @@ export declare const docketDoor: Op<
  *  listed under, what they hand over, a file or words, which are kept as a plain text file, and a contact or `null`;
  *  and keeps it in the inbox, answering its receipt. It is material and no act: nothing of it is on the docket, public
  *  or the team's, until a member files it. The name is kept with the item as the sender's own words, and the claim as a
- *  claim. Admitted to a caller with no credential, and to a member's session. */
+ *  claim in what the item is about: neither is record state. Admitted to a caller with no credential, and to a member's
+ *  session. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
 // canon:y34vs4 — Only an authenticated member's act writes record state
@@ -311,17 +382,70 @@ export declare const sendToDocket: Op<
 /** No item of the docket's kinds has that id. */
 export type SubmissionUnknown = "submission_unknown";
 
-/** The item was filed, set aside, discarded or expunged already, or is filed on a document the caller may not see, or
- *  its file stayed behind when the team's copy was put back. */
+/** Takes the receipt of something sent to a docket, what its sender says of taking it back, and a contact or `null`;
+ *  and keeps in the inbox that they take it back, answering when. From that commit nothing filed of it is listed until
+ *  a member settles it (rule: what a sender takes back), so it is held to no more than the receipt, an id that only its
+ *  sender and the members were ever given. It is material and no act: the withdrawal is a member's to record. It is
+ *  taken whatever became of what was sent, and tells nothing of that. Said again while the first waits, it answers the
+ *  first. Admitted to a caller with no credential, and to a session of a member who holds contribute, for a sender who
+ *  told the team otherwise: their words then say how. */
+// canon:jp8djv — A withdrawal waiting in the inbox holds publication
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+// canon:y34vs4 — Only an authenticated member's act writes record state
+export declare const takeBackSubmission: Op<
+  { readonly receipt: string; readonly words: string; readonly contact: string | null },
+  { readonly item: InboxId; readonly received: Instant },
+  | ArgumentsMalformed
+  | CapabilityMissing
+  | SubmissionUnknown
+  | KnockEmpty
+  | KnockTooLarge
+  | WordsMalformed
+  | BoundReached
+  | FilesUnavailable,
+  "authored"
+>;
+
+/** What is taken back claims standing and is not filed yet, or was filed as a response and no withdrawal of it is
+ *  recorded. */
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+export type StillToRecord = "still_to_record";
+
+/** Takes an item by which a sender takes something back, and a reason, and marks it handled, once what it asks is done;
+ *  of what no longer waits and was filed as no response, that it is done is the member's word. From then on whether the
+ *  response was withdrawn goes by what is recorded alone. Admitted to a session of a member who holds contribute. Rung:
+ *  reasoned. */
+// canon:jp8djv — A withdrawal waiting in the inbox holds publication
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
+export declare const settleTakingBack: Op<
+  { readonly item: string; readonly reason: string },
+  { readonly item: InboxId; readonly at: Instant },
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | SubmissionUnknown
+  | SubmissionStanding
+  | StillToRecord
+  | TextMalformed,
+  "authored"
+>;
+
+/** The item was filed, found to be filed already, set aside, settled, discarded or expunged, or is filed on a document
+ *  the caller may not see, or its file stayed behind when the team's copy was put back (one that claims standing is
+ *  then set aside as `file_stayed`). */
 export type SubmissionStanding = "submission_standing";
 
 /** Takes an item somebody sent to the docket, how the member states and weighs its file, and what the filing states;
- *  and files it, answering the filing. What can be judged without a document is judged first (`judgeOutline` of
- *  `slice/docket`). Then the item's file becomes a document, as received, from an unnamed sender known by the item, the
- *  name they gave kept as their own words; then it is judged whole (`foreseeFiling`), and filed (`fileFor`), by the
- *  arrival by which it came, about which nothing is asked; and last the item is marked as recorded in the inbox. Where
- *  that was stopped between any two, the same call again goes on. An item already filed is answered as it was; one
- *  whose filing was taken back is filed again from its document (`fileToDocket` of `slice/docket`).
+ *  and files it, answering the filing. All that the member states is judged first, while it has no document
+ *  (`judgeOutline` of `slice/docket`), since once it has one nobody can discard it. Then the item's file becomes a
+ *  document, as received, from an unnamed sender known by the item, the name they gave kept as their own words; then it
+ *  is judged whole (`foreseeFiling`), and filed (`fileFor`), by the arrival by which it came, about which nothing is
+ *  asked; and last the item is marked as recorded in the inbox. Where that was stopped between any two, the same call
+ *  again goes on. The commit that files it looks again whether it was set aside or filed meanwhile: of two members who
+ *  file one item at once, however each states it, one files it and the other is answered that filing. An item already
+ *  filed is answered as it was; one whose filing was taken back is filed again from its document (`fileToDocket` of
+ *  `slice/docket`).
  *
  *  What is stated is of the case and the edition the item was sent about. One whose sender claims standing is filed by
  *  any member as a response from the subject or a holder; as anything else by an owner alone, the reason saying why the
@@ -358,23 +482,54 @@ export declare const fileSubmission: Op<
 export type NoClaimMade = "no_claim_made";
 
 /** Why something sent as the subject's, or a holder's, is not filed as a response: it is not from them; it is no
- *  response to the case; or the same was sent and filed before. That its sender took it back is no such reason (rule:
- *  what becomes of what somebody sent). */
+ *  response to the case; its file stayed behind when the team's copy was put back, so that it can be neither read nor
+ *  filed, which is taken of such an item alone (`FileThere`), its sender being asked to send it again by the team's own
+ *  means; or the same person sent the same before, and that is filed, neither taken back nor withdrawn by them. The
+ *  same from somebody else, or sent again after a withdrawal, is a response of its own. That its sender took it back is
+ *  no such reason (rule: what a sender takes back). */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
-export type ClaimSetAsideFor = "not_from_them" | "no_response" | "sent_before";
+export type ClaimSetAsideFor = "not_from_them" | "no_response" | "file_stayed" | "sent_before";
+
+/** The item's file didn't stay behind: it is read, and filed or set aside for what it is. */
+export type FileThere = "file_there";
 
 /** Takes an item that claims standing, why it is not a response of theirs, and a reason in the member's words, and
- *  marks it handled without filing it; the words sent stay in the inbox as every handled item's do. Admitted to an
- *  owner of the case's project, since a true response set aside would be one the docket owes and does not show. Rung:
- *  reasoned. */
+ *  marks it handled without filing it, unless it was filed meanwhile; the words sent stay in the inbox as every handled
+ *  item's do. Admitted to an owner of the case's project, since a true response set aside would be one the docket owes
+ *  and does not show. Rung: reasoned. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 export declare const setClaimAside: Op<
   { readonly item: string; readonly because: ClaimSetAsideFor; readonly reason: string },
   { readonly item: InboxId; readonly at: Instant },
-  ArgumentsMalformed | NotASession | SubmissionUnknown | NotAnOwner | NoClaimMade | SubmissionStanding | TextMalformed,
+  | ArgumentsMalformed
+  | NotASession
+  | SubmissionUnknown
+  | NotAnOwner
+  | NoClaimMade
+  | SubmissionStanding
+  | FileThere
+  | TextMalformed,
   "authored"
+>;
+
+/** Takes a case, a position (or `null`) and a limit, and answers the claims on it that owners set aside, newest first:
+ *  the item, for what, why, `null` once that was expunged, by whom and when. It answers them in a team's copy put back
+ *  too, where the item is locked or isn't held. Admitted to a member's session. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:xx89t3 — Every authored act is attributed
+export declare const claimsSetAside: Op<
+  { readonly case: string; readonly after: string | null; readonly limit: number },
+  DocketPageOf<{
+    readonly item: InboxId;
+    readonly because: ClaimSetAsideFor;
+    readonly reason: string | null;
+    readonly by: Actor;
+    readonly at: Instant;
+  }>,
+  ArgumentsMalformed | NotASession | CaseUnknown | PositionMalformed,
+  "look"
 >;
 
 // ---- what the assistant may suggest ----
@@ -451,7 +606,7 @@ export type SuggestionOther = "suggestion_other";
 /** Takes a suggestion, how it is taken up, what the filing states in the member's own statement, and which arrival a
  *  response came by, `null` where the member wasn't asked, and files it, found by the assistant, in the commit in which
  *  the suggestion is taken up. It is judged by `foreseeFiling` of `slice/docket` before, and made by its `fileFor`. A
- *  member who takes up a response for somebody is told what its sender should have been told, by `subjectsOf` there. A
+ *  member who takes up a response for somebody is told what its sender should have been told, by `subjectsOf`. A
  *  summary the machine drafted keeps its mark. Rung: reasoned. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:3r4djs — How responses are found and placed after publication
@@ -475,14 +630,15 @@ export declare const setResponseAside: Op<
 // ---- what members are told ----
 
 /** What an item about something sent to a docket says: that a response waits that says it is the subject's or a
- *  holder's; or that another's does. */
-export type SubmissionWaitsCode = "claimed_response_waits" | "submission_waits";
+ *  holder's; that another's does; or that a sender takes one back. */
+export type SubmissionWaitsCode = "claimed_response_waits" | "submission_waits" | "taking_back_waits";
 
 /** The kind of item this package puts before members, for the composition root to bind to the catalog: a To-do for each
  *  thing sent that waits, to the owners of the case's project as they stand when it is read, and seen by them alone;
- *  any member who holds contribute may file it all the same. It leaves by `fileSubmission`, `setClaimAside` or the
- *  inbox's `discardItems`. What the public docket owes, a filing that waits for an owner among it,
- *  `slice/docket-signing` raises. */
+ *  any member who holds contribute may file it all the same. One of a taking back goes also to the member who made the
+ *  document of what was sent, who alone can say who gave it while they are on the team. It leaves by `fileSubmission`,
+ *  `setClaimAside`, `settleTakingBack` or the inbox's `discardItems`. What the public docket owes, a filing that waits
+ *  for an owner among it, `slice/docket-signing` raises. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
@@ -500,9 +656,10 @@ export type DocketInboxPlace =
 /** Takes what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground, why, by
  *  whom and when; the reason stays, so it repeats nothing of what goes. A claim stays set aside, and a suggestion as it
  *  stood. A suggestion that was taken up goes with the words of its filing (`expungeFromDocket` of `slice/docket`), and
- *  by itself here. Under a litigation hold the confidential ground waits, and the other three go on. Admitted to a
- *  session of a member who holds contribute and may see what is named. It asks for the member's password. Rung:
- *  terminal, and never undone. */
+ *  by itself here. Why a claim was set aside goes though its item is locked, expunged or not held here
+ *  (`claimsSetAside`), and `nothing_there` is said of one only where no such reason is held. Under a litigation hold
+ *  the confidential ground waits, and the other three go on. Admitted to a session of a member who holds contribute and
+ *  may see what is named. It asks for the member's password. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

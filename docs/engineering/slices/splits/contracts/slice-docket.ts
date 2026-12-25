@@ -50,7 +50,7 @@
 // | What is known | May the response be listed? | What the docket owes for one that it owes |
 // |---|---|---|
 // | a withdrawal stands, with its day | no, nor as a receipt (`sender_withdrew`) | that one came and was withdrawn, with that day |
-// | one waits in the inbox until a member records it | not yet, nor as a receipt (`source_protected`) | the response |
+// | one waits in the inbox until a member records it, given by the sender's secret, or of what they sent to the docket by its receipt (`registerTakingsBack`) | not yet, nor as a receipt (`source_protected`) | the response |
 // | each has ended, since its sender agreed anew, or none was made | yes | the response |
 // | nobody has said who gave the arrival, as is usual of what a member uploads; or `not_told` is kept | yes, and wherever it is shown or weighed it is said that a withdrawal couldn't be seen (`senderUntold`) | the response |
 // | no person gave it | yes | the response |
@@ -67,7 +67,7 @@
 // | `to_place`, for an owner | filing or restating it to be public | a member who holds contribute | its entry, for a response from the subject or a holder, a statement of theirs, a disclosure and a court order; else nothing: an owner chooses | being placed, declined, restated or taken back |
 // | `record_only` | filing or restating it so; never what the docket owes | the same | nothing | being restated or taken back |
 // | `placing` | an owner's signature (`entryMoved`) | an owner | as before | the entry's being placed, or stopping, when it stands as before; till then nobody restates it, declines it or takes it back |
-// | `placed`, `received` without its text, `withdrawal_listed` | the public docket's having the entry | an owner's signature | nothing | a later entry that takes that one back: it may then be placed again, and is owed again where it was |
+// | `placed`, `received` without its text, `withdrawal_listed` | the public docket's having the entry, kept here in the commit after (`entryMoved`) | an owner's signature | nothing | a later entry that takes that one back: it may then be placed again, and is owed again where it was |
 // | `declined` | `declineFiling` | an owner | nothing | nothing |
 // | `taken_back` | `takeBackFiling` | who filed it, and of what is owed an owner alone | nothing | nothing; the same may be filed again |
 //
@@ -124,6 +124,7 @@ import type {
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type {
   CaseUnknown,
+  EditionRef,
   EditionUnknown,
   EntryBody,
   EntryCapture,
@@ -199,8 +200,9 @@ export type DocketStart = {
 };
 
 /** Takes what the docket is given; provides every op below; and returns the handle, or refuses. Called once by the
- *  composition root, at startup, before `slice/docket-inbox` and `slice/docket-signing`, which fill its two slots as
- *  they start (`registerFilingExpunged`, `registerPlacings`). It has no consumer, and raises no item.
+ *  composition root, at startup, before `slice/docket-inbox` and `slice/docket-signing`, which fill its three slots as
+ *  they start (`registerFilingExpunged`, `registerTakingsBack`, `registerPlacings`). It has no consumer, and raises no
+ *  item.
  *
  *  **Who may call.** Every look admits a member's session, and those that say so the assistant; every authored op
  *  admits a session of a member who holds contribute, or, where it says so, of an owner of the case's project alone,
@@ -403,6 +405,18 @@ export type NotNamedInCase = "not_named_in_case";
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export type NoStanding = "no_standing";
 
+/** Takes the handle and an edition, and returns whom it names that a response can be from as its subject: each office a
+ *  finding is against, and each person it names, in its own words, once each, but no name that a court order withholds,
+ *  and none of an edition deleted. It is no list of parties: `NotNamedInCase` goes by the whole text. It asks for no
+ *  caller, since a published case is public, so that `slice/docket-inbox` tells a stranger and a member the same by it.
+ *  It waits for nothing. */
+// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export declare const subjectsNamed: (
+  docket: Docket,
+  edition: EditionRef,
+) => Outcome<readonly string[], CaseUnknown | EditionUnknown>;
+
 /** A response or a statement of the subject's, or of someone with the subject's rights, is listed in public, as a court
  *  order is, and never kept to the record alone. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
@@ -555,6 +569,7 @@ export declare const foreseeFiling: (
  *  | the document was put out of use, or a withdrawal of its giver's came in or was recorded | it is filed, and its `bars` say so |
  *  | the document was limited out of the caller's sight, or expunged | `document_unknown` |
  *  | the same was filed | `filed_already` |
+ *  | the item it was sent as was filed, whatever that filing states and from whom | nothing more is filed, and that filing is answered; or `document_unknown`, where the call may not see it |
  *  | an arrival came, or was taken by another filing, or who gave one was stated | the rule is gone by anew (rule: how a response came): what then has to be asked is `arrival_unclear` |
  *  | the edition was withdrawn, deleted or withheld by an order | it is filed, as `NotNamedInCase` says |
  *  | the grant of standing was ended | it stands for what came until that day |
@@ -570,39 +585,42 @@ export declare const fileFor: (
   foreseen: FilingForeseen,
 ) => Outcome<Filed, NotASession | CapabilityMissing | NotFiled>;
 
-/** What may be judged of an outside response before a member has stated it: the case, the edition, what it is and from
- *  whom, and the document, `null` where there is none yet. */
-export type FilingOutline = {
-  readonly case: string;
-  readonly edition: number;
-  readonly kind: Extract<FilingKind, "response" | "statement" | "reaction">;
-  readonly from: AsData<EntryFrom>;
-  readonly document: string | null;
-};
+/** What may be judged of a filing before it can be foreseen: all that a member states of it, while there is no document
+ *  yet; or, of an outside response nobody has stated, the case, the edition, what it is and from whom. With the
+ *  document, `null` where there is none yet. */
+export type FilingOutline = { readonly document: string | null } & (
+  | { readonly states: AsData<FilingStated> }
+  | {
+      readonly case: string;
+      readonly edition: number;
+      readonly kind: Extract<FilingKind, "response" | "statement" | "reaction">;
+      readonly from: AsData<EntryFrom>;
+    }
+);
 
 /** Takes the handle, a call's context and an outline, and returns what `foreseeFiling` would refuse a filing of it
  *  with, as far as an outline tells that, or that it finds nothing: by the same judgment, so that no suggestion is held
- *  that no member could file, and nothing sent becomes a document for a filing that is refused. By which arrival a
- *  response came isn't asked, so one whose sender withdrew it stands in the way of none. It waits for nothing. */
+ *  that no member could file, and nothing sent becomes a document for a filing refused for what it states, its days,
+ *  reason, place, origin and what it stands in place of included. Of one with no document only what that alone can tell
+ *  is left to `foreseeFiling`: that it is filed already, or is a copy that doesn't fit. By which arrival a response
+ *  came isn't asked, so one whose sender withdrew it stands in the way of none. It waits for nothing. */
 // canon:3r4djs — How responses are found and placed after publication
 export declare const judgeOutline: (
   docket: Docket,
   ctx: CallContext,
   outline: FilingOutline,
-) => Outcome<
-  true,
-  CaseUnknown | EditionUnknown | DocumentUnknown | NotNamedInCase | NoStanding | FiledAlready | TextMalformed
->;
+) => Outcome<true, StatedRefused | FiledAlready>;
 
 /** Takes the handle, a call's context and an inbox item, and returns the filing it was first filed as, with how that
- *  stands, or `null` for none; or refuses where that is one the call may not see. By it whoever files what was sent
- *  finds an act already done, and files nothing twice. */
+ *  stands and the day its sender withdrew it, as `FilingShown` has it, or `null` for none; or refuses where that is one
+ *  the call may not see. By it whoever files what was sent finds an act already done; `fileFor` looks again as it
+ *  files. */
 // canon:rmtktn — The consequences of a change are written before the record of the change
 export declare const filingOfItem: (
   docket: Docket,
   ctx: CallContext,
   item: Id<string>,
-) => Outcome<Filed | null, FilingUnknown>;
+) => Outcome<(Filed & { readonly withdrawn: EntryDay | null }) | null, FilingUnknown>;
 
 // ---- a filing as members see it ----
 
@@ -963,58 +981,6 @@ export declare const markPressure: Op<
   "authored"
 >;
 
-// ---- who has standing, and what they are told ----
-
-/** What whoever gives a response to a published case is told before they give it, each a fact of how a docket works:
- *  - `subject_is_listed`: a response from the subject, or from someone given the subject's rights, is listed;
- *  - `withdrawal_is_told`: if whoever sent such a response takes it back before it is listed, the docket still says
- *    that a response came and was withdrawn, and on which day, without their name or anything of its text;
- *  - `stays_listed`: whatever is listed stays, though its sender takes it back. */
-// canon:qvby4n — Whoever sends a response is told first that it will be listed, and that taking it back is told of too
-// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
-// canon:f5684r — A consent covers one entry for one audience
-export type ResponseTold = "subject_is_listed" | "withdrawal_is_told" | "stays_listed";
-
-/** Takes a published case and an edition, and answers whom it names that a response can be from as its subject: each
- *  office a finding is against, and each person it names, in its own words, once each. It is a help to who files, and
- *  no list of parties: `NotNamedInCase` goes by the whole text. A name a court order withholds is not here. With it
- *  comes what whoever gives a response is told before they give it: `docketDoor` of `slice/docket-inbox` tells a sender
- *  so, and a member who files a response for somebody learns it here, so as to tell them. Admitted to a member's
- *  session and to the assistant. */
-// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-// canon:qvby4n — Whoever sends a response is told first that it will be listed, and that taking it back is told of too
-export declare const subjectsOf: Op<
-  { readonly case: string; readonly edition: number },
-  { readonly subjects: readonly string[]; readonly told: readonly ResponseTold[] },
-  ArgumentsMalformed | CaseUnknown | EditionUnknown,
-  "look"
->;
-
-/** Standing the team gave someone: the entry that gave it, by number; to whom, and why; the day; and the entry that
- *  ended it and its day, or `null`. A response that came before it ended, that day included, keeps the rights it gave,
- *  whenever it is filed or listed. */
-// canon:t3mrhk — Standing
-// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
-export type StandingGiven = {
-  readonly grant: number;
-  readonly holder: string;
-  readonly reason: string;
-  readonly from: EntryDay;
-  readonly ended: { readonly by: number; readonly day: EntryDay } | null;
-};
-
-/** Takes a case, a position (or `null`) and a limit, and answers the standing given on its docket, oldest first, save
- *  what an entry that a court order withholds gave; what one it withholds ended is ended (`endOfGrant` of
- *  `slice/public-docket`). */
-// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
-export declare const standingOf: Op<
-  { readonly case: string; readonly after: string | null; readonly limit: number },
-  DocketPageOf<StandingGiven>,
-  ArgumentsMalformed | CaseUnknown | PositionMalformed,
-  "look"
->;
-
 // ---- whether it may be published, for the package that places entries ----
 
 /** What is to be published: a filing, whole, as a receipt, which shows nothing of its document, or, of a response, that
@@ -1120,6 +1086,22 @@ export type MayPublish =
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
 export declare const mayPublish: (docket: Docket, ctx: CallContext, weighed: WeighedToPublish) => MayPublish;
 
+/** Answers whether something waits in the inbox by which the sender of what is named, an arrival or an inbox item,
+ *  takes it back, and which no member has settled yet. It waits for nothing. One that fails, or can't tell, is taken to
+ *  say that something does. */
+// canon:jp8djv — A withdrawal waiting in the inbox holds publication
+export type TakingsBack = (of: { readonly arrival: Id<string> } | { readonly item: Id<string> }) => boolean;
+
+/** What tells of takings back is already registered. */
+export type TakingsBackRegistered = "takings_back_registered";
+
+/** Takes the handle and what tells whether a sender takes back what they sent to the docket, and registers it; there is
+ *  one, `slice/docket-inbox`'s. `mayPublish` asks it, at each asking, of the arrival a response came by, and of the
+ *  item that any other filing was sent as: while it says so, neither the filing nor its receipt may go out
+ *  (`source_protected`). Until it is registered, nothing sent through the inbox may. */
+// canon:jp8djv — A withdrawal waiting in the inbox holds publication
+export declare const registerTakingsBack: (docket: Docket, waits: TakingsBack) => Outcome<true, TakingsBackRegistered>;
+
 /** A filing as it stands now, for the package that writes its entry: what it states, `null` where that was expunged or
  *  the call isn't told it (rule: who sees a filing), the id of a filing it stands in place of that the call may not see
  *  being `null`; the document in force; how it stands, and how it stood when read; whether the docket owes it; and when
@@ -1180,7 +1162,7 @@ export declare const filingsOwed: (
 /** What became of a filing's entry, by the placing's id: an owner signed it, over the filing as `seen` says it stood,
  *  and it goes on; it stopped, so that the filing stands as it did before; or the public docket took it, whole, as a
  *  receipt or as a response withdrawn on a day, under a number, by the owner who signed it, with the session that
- *  delivered it, `null` where it was finished without them. */
+ *  delivered it, whoever finished it. */
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
 export type EntryDid = { readonly placing: Id<"DPLC"> } & (
   | { readonly did: "going_on"; readonly seen: FilingSeen }
@@ -1189,14 +1171,14 @@ export type EntryDid = { readonly placing: Id<"DPLC"> } & (
       readonly did: "placed" | "received";
       readonly entry: number;
       readonly by: Actor;
-      readonly session: SessionId | null;
+      readonly session: SessionId;
     }
   | {
       readonly did: "withdrawal_listed";
       readonly entry: number;
       readonly day: EntryDay;
       readonly by: Actor;
-      readonly session: SessionId | null;
+      readonly session: SessionId;
     }
 );
 
@@ -1217,10 +1199,11 @@ export declare const entryMoved: (
 ) => Outcome<true, FilingUnknown | FilingMoved | FilingSettled>;
 
 /** Stops the entry being placed of a filing whose words are expunged, in the open transaction of that expunging, which
- *  it joins: it takes every word of the filing from what it holds, and says by `entryMoved` that the entry stopped. One
- *  that the public docket has already is not stopped. It is called for every filing whose words are expunged, also one
- *  of which no entry is being placed, so that what is still held of any that stopped goes as well, though another was
- *  placed since. */
+ *  it joins: it takes every word of the filing from what it holds, and every plain digest over any of them, by which
+ *  they could be found by trying, and says by `entryMoved` that the entry stopped. One that the public docket has
+ *  already is not stopped. It is called for every filing whose words are expunged, also one of which no entry is being
+ *  placed, so that what is still held of any that stopped goes as well, though another was placed since. A throw undoes
+ *  the whole act, and nothing is expunged. */
 export type StopsPlacing = (tx: Transaction, filing: FilingId) => void;
 
 /** What stops placings is already registered. */
@@ -1287,8 +1270,9 @@ export declare const registerFilingExpunged: (
  *  case, its edition, its kind and how it stood; and of what it stated only whether it was from the subject, a holder
  *  or another, never the name, the day it came and the arrival it came by, by which a withdrawal of its sender's is
  *  still known, where it was to go, and whether it contested the edition. One not yet settled can then only be stated
- *  anew, taken back or, where it was not kept to the record alone, declined as `expunged`, and one the docket owes is
- *  owed until then, so that no response of the subject's ends without an owner's act. One being placed stops in the
+ *  anew, taken back or, where it was not kept to the record alone, declined as `expunged`, but for a response whose
+ *  sender's withdrawal stands (`declineFiling`), whose entry that says so may still be placed; and one the docket owes
+ *  is owed until then, so that no response of the subject's ends without an owner's act. One being placed stops in the
  *  same commit, unless the public docket has its entry already, and its words are taken from what was to be placed
  *  (`registerPlacings`); the suggestion it was taken up from goes in that commit too (`registerFilingExpunged`). It
  *  reaches the team's record alone, never the public docket, and not the document, which `intake/withholding` expunges:
