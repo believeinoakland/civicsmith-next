@@ -15,7 +15,7 @@ import {
 } from "@civicsmith/intake-file-safety";
 import { registerPurposeWords } from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
-import { newerDocuments, registerContested } from "@civicsmith/intake-review";
+import { heldDocuments, newerDocuments, registerContested } from "@civicsmith/intake-review";
 import { registerTextIndex, textReader } from "@civicsmith/intake-text";
 import { registerRestingReader } from "@civicsmith/intake-withholding";
 import {
@@ -938,6 +938,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     },
   });
   const publishedFiles = value(openFiles(failing, filesOf, "published"));
+  const whole: { ctx: CallContext | null } = { ctx: null };
   const { docket: publicDocket, publication } = startPublishedFamily({
     holds,
     recordOf: (of, types) => value(bindRecordPackage(record, scopes.published, of, types)),
@@ -946,8 +947,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     team: () => here.team,
     displayName: () => "Oakland Team",
     projects: owners,
+    captures: (documents) => {
+      if (whole.ctx === null) throw new Error("the whole object is not started yet");
+      return heldDocuments(reviewing, whole.ctx, documents).map((one) => one?.capture ?? null);
+    },
   });
-  const whole: { ctx: CallContext | null } = { ctx: null };
   const inquiries = value(
     startInquiry({
       store: bound(INQUIRY_PACKAGE),
