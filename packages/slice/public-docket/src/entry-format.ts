@@ -99,7 +99,7 @@ const order: Shape<CourtOrder> = tagged<CourtOrder, "effect">("effect", {
 });
 
 const caseId: Shape<DocketEntry["case"]> = when((value) => parseId(CASE_KIND, value).ok);
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 const ground: Shape<DeletionGround> = tagged<DeletionGround, "is">("is", {
   court_order: object({ is: word("court_order"), order: object({ case: caseId, entry: ordinal }) }),
   unlawful_to_hold: object({ is: word("unlawful_to_hold") }),

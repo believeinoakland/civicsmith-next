@@ -54,22 +54,6 @@ export const clearEdition: typeof Contract.clearEdition = (publication, edition:
     : accept(new Crossing(kernel, "cleared", signed, { signedAct }) as unknown as ClearedEdition);
 };
 
-// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-export const clearEntry: typeof Contract.clearEntry = (
-  publication,
-  entry: VerifiedEntry,
-  delivered: Delivered,
-  given: EntryFacts,
-) => {
-  const kernel = Kernel.of(publication);
-  const { act } = verifiedEntry(kernel, entry);
-  const facts = fittingFacts(act.entry, given);
-  const { judged } = judgeEntry(kernel, act, facts);
-  return typeof judged === "object"
-    ? judged
-    : accept(new Crossing(kernel, "cleared", act, { delivered, facts }) as unknown as ClearedEntry);
-};
-
 // ---- carrying ----
 
 export const filesOwed = (crossing: ClearedEdition | ClearedEntry): readonly OwedFile[] =>
@@ -148,22 +132,5 @@ export const readyEdition: typeof Contract.readyEdition = async (publication, ct
   if (!standing.ok) return standing;
   return accept(
     new Crossing(kernel, "ready", act, { signedAct, sizes: sizes.value, removals }) as unknown as ReadyEdition,
-  );
-};
-
-// canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
-export const readyEntry: typeof Contract.readyEntry = async (publication, ctx, entry) => {
-  const kernel = Kernel.of(publication);
-  const { act, delivered, facts }: Crossing<EntryAct> = clearedEntry(kernel, entry);
-  const removals = removalsOf(
-    kernel,
-    act.owed.map((one) => one.sha256),
-  );
-  const sizes = await sizesOf(kernel, act.owed);
-  if (!sizes.ok) return sizes;
-  const standing = await keyAccepted(kernel, ctx, act.signer, act.key);
-  if (!standing.ok) return standing;
-  return accept(
-    new Crossing(kernel, "ready", act, { delivered, facts, sizes: sizes.value, removals }) as unknown as ReadyEntry,
   );
 };

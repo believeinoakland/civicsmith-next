@@ -237,22 +237,6 @@ const DOCUMENT: Readonly<Record<PlainText<CaseDocument>, boolean>> = {
   title: true,
 };
 
-const ENTRY: Readonly<Record<PlainText<DocketEntry>, boolean>> = {
-  "body.captured.archived": true,
-  "body.captured.origin": true,
-  "body.from.name": true,
-  "body.holder": true,
-  "body.on": false,
-  "body.order.parts[].at": false,
-  "body.order.parts[].path": false,
-  "body.reason": true,
-  "body.received": false,
-  "body.says": true,
-  "body.summary": true,
-  "body.whatChanged[]": true,
-  date: false,
-};
-
 /** Words that are the whole of a field: where, and what they are. */
 export type Said = { readonly at: string; readonly text: string };
 
@@ -263,7 +247,5 @@ const saidIn = (facts: unknown, table: Readonly<Record<string, boolean>>): reado
   [...stringsOf(facts)].filter(({ pattern, text }) => table[pattern] === true && isWords(text));
 
 export const wordsOfDocument = (document: CaseDocument): readonly Said[] => saidIn(document, DOCUMENT);
-export const wordsOfEntry = (entry: DocketEntry): readonly Said[] => saidIn(entry, ENTRY);
-
 /** The digest words are told by: the same words however they are spaced or composed. */
 export const wordsDigest = (text: string): Sha256Hex => sha256(text.normalize("NFC").replace(/\s+/gu, " ").trim());

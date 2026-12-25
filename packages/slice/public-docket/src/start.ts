@@ -1,5 +1,11 @@
-// Starting this package.
-import type { PublicDocket, PublicDocketStart } from "../contract.ts";
+// Starting the docket, and the slot by which the published editions answer it.
+import type * as Contract from "../contract.ts";
+import type { PublicDocket } from "../contract.ts";
+import { Kernel } from "./kernel.ts";
+import { accept, refuse } from "./outcome.ts";
 
-/** Answers publication's own handle, by which publication serves what this package passes on. */
-export const startPublicDocket = ({ publication }: PublicDocketStart): PublicDocket => publication;
+export const startPublicDocket: typeof Contract.startPublicDocket = (start) =>
+  new Kernel(start) as unknown as PublicDocket;
+
+export const registerEditions: typeof Contract.registerEditions = (docket, editions) =>
+  Kernel.of(docket).answerBy(editions) ? accept(true) : refuse("editions_registered");

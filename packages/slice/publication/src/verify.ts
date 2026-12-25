@@ -167,44 +167,8 @@ export const verifyEdition: VerifyEdition = async (publication, ctx, signed: Sig
   return accept(new Crossing(kernel, "verified", act) as unknown as Contract.VerifiedEdition);
 };
 
-type VerifyEntry = typeof Contract.verifyDocketEntry;
-
 /** The project whose case it is, or `null` for a case not published. */
 export function projectOf(kernel: Kernel, of: Id<"CASE">): Id<string> | null {
   const row = kernel.one(sql`SELECT project FROM ${EDITIONS} WHERE case_id = ${of} LIMIT 1`);
   return row === null ? null : (text(row, "project") as Id<string>);
 }
-
-// canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
-// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-export const verifyDocketEntry: VerifyEntry = async (publication, ctx, signed: SignedEntry, signer) => {
-  const kernel = Kernel.of(publication);
-  const read = readDocketEntry(signed.text);
-  if (!read.ok) return read;
-  const entry = read.value;
-  if (kernel.start.team() !== entry.team) return refuse("team_differs");
-  const project = projectOf(kernel, entry.case);
-  if (project === null) return refuse("case_unknown");
-  const whole = written(signed.text);
-  const by = keyOfSignature(signed.signature);
-  if (!by.ok) return refuse("signature_refused", { why: "malformed" });
-  const statement = docketStatement(entry.case, entry.entry, overDigest(whole.sha256));
-  if (!statement.ok) throw new Error("publication: an entry read has no statement to sign");
-  const why = await faultOf(signed.signature, statement.bytes, NS_DOCKET, by.key);
-  if (why !== null) return refuse("signature_refused", { why });
-  const standing = await keyAccepted(kernel, ctx, signer, by.key);
-  if (!standing.ok) return standing;
-  if (!kernel.owns(signer, project)) return refuse("signer_not_owner");
-  const captured = "captured" in entry.body ? entry.body.captured : null;
-  const act: EntryAct = {
-    is: "entry",
-    text: whole,
-    signature: signed.signature,
-    key: by.key,
-    signer,
-    entry,
-    project,
-    owed: captured?.carried === true ? [{ sha256: fileOf(captured), as: "captured_copy" }] : [],
-  };
-  return accept(new Crossing(kernel, "verified", act) as unknown as Contract.VerifiedEntry);
-};
