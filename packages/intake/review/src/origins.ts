@@ -1,12 +1,12 @@
 // The origin system a document comes from: what members declared, and what its addresses name.
-import { addressServings, type InformationId, WORDS_MAX } from "@civicsmith/intake-capture";
+import { addressServings, type InformationId } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { actRefused, add, addressIn, isSeen, isSession, State } from "./state.ts";
+import { actRefused, add, isSeen, isSession, mayBeSaid, State } from "./state.ts";
 import { ORIGIN } from "./tables.ts";
-import { accept, isWords, refuse } from "./values.ts";
+import { accept, refuse } from "./values.ts";
 
 const declarationsOf = (state: State, document: string): readonly C.OriginDeclared[] =>
   state.rows(sql`SELECT * FROM ${ORIGIN} WHERE document = ${document} ORDER BY n DESC`).map((row) => ({
@@ -47,8 +47,7 @@ export async function declareRun(
     if (refused !== null) return refuse(refused);
     if (!isSeen(state, ctx, document)) return refuse("document_unknown");
     if (!state.given.systemKnown(system)) return refuse("system_unknown");
-    if (!isWords(reason, WORDS_MAX) || addressIn(state, ctx, document, reason) === "cut")
-      return refuse("words_malformed");
+    if (!mayBeSaid(state, ctx, document, reason)) return refuse("words_malformed");
     add(tx, ORIGIN, document, { system, by_actor: ctx.caller, at: state.instant(), reason });
     return accept({ document, system });
   });

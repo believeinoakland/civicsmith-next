@@ -24,6 +24,7 @@ import {
   ACCOUNT_WORDS,
   ASIDE_ACT,
   BESIDE,
+  BROUGHT_IN,
   COMPANION,
   FOLDER,
   FURNITURE,
@@ -67,27 +68,28 @@ export const fitLinks: typeof C.fitLinks = (handle, open, ctx, documents, within
   }
 };
 
-/** What members and machines said of the document leaves a tombstone. What is only worked out goes by itself, and so does
- *  a verdict of another page that was given on it. An act on a match of another document in hand with this one is that
- *  document's, as its edge is, and stays with it: nobody is told of it, since nobody sees this one any more. */
+/** What members and machines said of the document leaves a tombstone. What is only worked out goes by itself. An act on a
+ *  match of another document in hand with this one is that document's, as its edge is, and a verdict of another page that
+ *  was given on this one is that page's: each stays, with this one's bare id, and nobody is told of it, since nobody sees
+ *  this one any more. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:59fezs — Verdicts are dated and appended, never overwritten
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const forgetReviewed: typeof C.forgetReviewed = (handle, open, document, ground, by, hold) => {
   const state = State.of(handle);
   const tx = state.join(open);
   const elsewhere = runIn(
     tx,
-    sql`SELECT DISTINCT document, n FROM ${VERDICT_RESTS} WHERE held = ${document} AND document <> ${document}`,
+    sql`SELECT DISTINCT document FROM ${VERDICT_RESTS} WHERE held = ${document} AND document <> ${document}`,
   );
-  for (const { document: page = null, n = null } of elsewhere) {
-    for (const table of [VERDICT, VERDICT_RESTS])
-      runIn(tx, sql`DELETE FROM ${table} WHERE document = ${page} AND n = ${n}`);
-    judgeLater(state, tx, "page", String(page));
-  }
+  runIn(tx, sql`UPDATE ${VERDICT_RESTS} SET capture = NULL WHERE held = ${document} AND document <> ${document}`);
+  for (const { document: page } of elsewhere) judgeLater(state, tx, "page", String(page));
   const said = [
     ASIDE_ACT,
     MATCH_ACT,
     RELEASED_TOGETHER,
     ORIGIN,
+    BROUGHT_IN,
     ACCOUNT,
     ACCOUNT_WORDS,
     FURNITURE,
@@ -108,6 +110,7 @@ export const forgetReviewed: typeof C.forgetReviewed = (handle, open, document, 
 const SAID = [
   [ASIDE_ACT, "reason"],
   [ORIGIN, "reason"],
+  [BROUGHT_IN, "reason"],
   [FURNITURE, "reason"],
   [RELEASED_TOGETHER, "alike"],
 ] as const;

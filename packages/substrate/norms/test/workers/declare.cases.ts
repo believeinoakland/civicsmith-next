@@ -123,7 +123,11 @@ export const Cases = casesObject({
       const cited = await wrote(w, declareNorm, declaration([], { held: { state: "cited", citedBy: page(doc, 2) } }));
       assert.deepEqual(cited.held, { state: "cited", citedBy: page(doc, 2) });
       assert.deepEqual(cited.passages, []);
-      const search = { places: ["the clerk's website", page(doc, 0)], request: "PRR-14", answer: page(doc, 1) };
+      const search = {
+        places: ["the clerk's website", "https://clerk.example.gov/", "(https://law.example.gov/)", page(doc, 0)],
+        request: "PRR-14",
+        answer: page(doc, 1),
+      };
       const absent = await wrote(w, declareNorm, declaration([], { held: { state: "not_found", search } }));
       assert.deepEqual(absent.held, { state: "not_found", search });
     },
@@ -375,6 +379,11 @@ export const Cases = casesObject({
       [{ issuer: { name: " " } }, [toldPart("field", "issuer_name")]],
       [notFound({ places: [" "] }), [toldPart("field", "search_place")]],
       [notFound({ request: "" }), [toldPart("field", "search_request")]],
+      // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+      [notFound({ places: ["https://db.example.com/?q=jane doe"] }), [toldPart("field", "search_place")]],
+      [notFound({ places: ["(https://db.example.com/jane-doe)"] }), [toldPart("field", "search_place")]],
+      [notFound({ places: ["db.example.com/jane-doe"] }), [toldPart("field", "search_place")]],
+      [notFound({ request: "https://db.example.com/?q=jane doe" }), [toldPart("field", "search_request")]],
     ];
     for (const [over, facts] of texts)
       refusedTelling(

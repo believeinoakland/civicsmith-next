@@ -1645,7 +1645,7 @@ export const REFUSALS = {
     "Ask how far the copy is, and take the pages it names.",
   ],
   sources_unready: [
-    "What is held of your team's sources can't all be locked for a complete copy yet.",
+    "What is held of your team's sources, and words that may name who gave something, can't all be locked for a complete copy yet.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working. A reduced copy can still be taken.",
   ],
   team_unrecorded: [
@@ -3058,6 +3058,14 @@ export const REFUSALS = {
   ...OUTSIDE_REFUSALS,
 } satisfies Readonly<Record<OfOps | OfTheDoor | OfOthers, RefusalPair>>;
 
+/** A text about a norm, refused by the norms' core, by a package that passes the core's refusal on, or by such a package
+ *  of a text of its own. It names every cause of the core's, since the same code of such a package stands for both, though
+ *  a text of the package's own may be refused for fewer. */
+const NORM_TEXT_MALFORMED = [
+  "The text is empty, longer than fits, has more lines than it may, is a reason that begins with a web address, or says where you looked by more of an address than its site.",
+  "Write something, shorten it, or put a word of your own before the address. Nothing is ever cut off for you.",
+] as const satisfies RefusalPair;
+
 /** The codes by which a package means something else than the others do, by its folder's name. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export const OWNERS_REFUSALS = {
@@ -3174,6 +3182,12 @@ export const OWNERS_REFUSALS = {
       "Write something, shorten it, or say why before you give the address.",
     ],
   },
+  judgments: {
+    text_malformed: NORM_TEXT_MALFORMED,
+  },
+  law: {
+    text_malformed: NORM_TEXT_MALFORMED,
+  },
   looks: {
     part_unknown: ["That is not a part of the list of places nobody has looked.", "Choose one of the parts offered."],
   },
@@ -3182,10 +3196,12 @@ export const OWNERS_REFUSALS = {
   },
   "norm-binding": {
     fact_unknown: ["There is no such fact about a rule that you can see.", "Open the rule to see its facts."],
+    text_malformed: NORM_TEXT_MALFORMED,
   },
   norms: {
     set_unknown: ["There is no such set.", "Choose one of the sets offered."],
     fact_unknown: ["There is no such fact about a rule that you can see.", "Open the rule to see its facts."],
+    text_malformed: NORM_TEXT_MALFORMED,
   },
   obligations: {
     matter_unknown: ["There is no such proceeding or document that you can see.", "Choose it again."],
@@ -3200,10 +3216,7 @@ export const OWNERS_REFUSALS = {
     fact_unknown: ["There is no such fact about this person that you can see.", "Open the person's page."],
   },
   policies: {
-    text_malformed: [
-      "The text is empty, longer than fits, has more lines than it may, or is a reason for opening a policy to the team that begins with a web address.",
-      "Write something, shorten it, or say why before you give the address. Nothing is ever cut off for you.",
-    ],
+    text_malformed: NORM_TEXT_MALFORMED,
   },
   "public-docket": {
     entry_unknown: [
@@ -3249,6 +3262,9 @@ export const OWNERS_REFUSALS = {
       "Write something, shorten it, put it on a single line, or say why before you give the address.",
     ],
   },
+  standards: {
+    text_malformed: NORM_TEXT_MALFORMED,
+  },
   ties: {
     not_the_author: ["Only the member who made this connection, or an administrator, can do that.", "Ask that member."],
     proposal_set_aside: [
@@ -3283,6 +3299,8 @@ export const OWNERS_REFUSALS = {
   inquiry: OwnRefusals<typeof Inquiry>;
   "interest-checks": OwnRefusals<typeof InterestChecks>;
   interpretation: OwnRefusals<typeof Interpretation>;
+  judgments: OwnRefusals<typeof Judgments>;
+  law: OwnRefusals<typeof Law>;
   looks: OwnRefusals<typeof Looks>;
   money: OwnRefusals<typeof Money>;
   "norm-binding": OwnRefusals<typeof NormBinding>;
@@ -3294,6 +3312,7 @@ export const OWNERS_REFUSALS = {
   "public-docket": OwnRefusals<typeof PublicDocket>;
   registers: OwnRefusals<typeof Registers>;
   review: OwnRefusals<typeof Review>;
+  standards: OwnRefusals<typeof Standards>;
   ties: OwnRefusals<typeof Ties>;
   withholding: OwnRefusals<typeof Withholding>;
 };

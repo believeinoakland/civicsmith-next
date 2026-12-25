@@ -54,7 +54,7 @@ const FORMATS: Readonly<Record<RenderingFormat, Format>> = {
 
 /** What no rendering holds of any record, whether or not the record holds it: where people live and how they are reached, and
  *  what was bought in the document's own words. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 const NEVER_RENDERED = ["person_contact", "person_locality", "purchase_in_words"];
 
 /** Where a part begins: its number, which of its format's lists it reads first, and the record it reads after. */
