@@ -342,10 +342,11 @@ export type SignIn =
   | { readonly place: SourcePlace; readonly opening: Opening };
 
 /** What is to be fetched, and by what right. With no directing act, the address is one the member named in this very
- *  call. A fetch is signed in only in a member's own call, under no act or under a request of that same member's; or in
- *  the assistant's, under its own run, at the place its member directed it to use (`Mandate.directsLogin`), and then
- *  only where that place states no charge. An address signed in to is fetched over https alone. `purpose` is `capture`
- *  where it is left out; whoever says `read` captures nothing of what comes. */
+ *  call; `archiveFolder` alone, which asks no source, takes one from the scheduler too, as it says. A fetch is signed in
+ *  only in a member's own call, under no act or under a request of that same member's; or in the assistant's, under its
+ *  own run, at the place its member directed it to use (`Mandate.directsLogin`), and then only where that place states
+ *  no charge. An address signed in to is fetched over https alone. `purpose` is `capture` where it is left out; whoever
+ *  says `read` captures nothing of what comes. */
 // canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export type Order = {
@@ -356,9 +357,9 @@ export type Order = {
 };
 
 /** The call may direct no such fetch: a stranger's or the operator's; an assistant's, save under the act that is its
- *  own run; the scheduler's with no act; one made for a member who is away; or a fetch signed in that is the
- *  scheduler's, is under a sweep, something followed or an import, is a member's under a run, is under another member's request,
- *  or is opened by what is the other class's to open it by. */
+ *  own run; the scheduler's with no act, save what `archiveFolder` takes; one made for a member who is away; or a fetch
+ *  signed in that is the scheduler's, is under a sweep, something followed or an import, is a member's under a run, is
+ *  under another member's request, or is opened by what is the other class's to open it by. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 export type FetchNotCallers = "fetch_not_callers";
 
@@ -1228,7 +1229,19 @@ export const archiveRows: (
 /** Takes fetch's handle, the call's context, the order for an address a document is held from, and an instant, and
  *  returns the addresses the web archives' index lists in that address' own folder up to then, each by its first copy
  *  there: not the address itself, nor any in a folder under it. It reads, keeps and answers as `archiveRows` does, and
- *  fetches none of them. */
+ *  fetches none of them.
+ *
+ *  It alone takes the scheduler's order under no act, unsigned, and only for a held document's own address, the one
+ *  `keepIndexRows` was given: a document that a member captured in their own call has no act that its folder could later
+ *  be read under. No machine directs a fetch by that. What the record holds directs the asking, whatever the caller
+ *  says, and any other address is refused; only the archive is asked, never a source; and nothing it lists is fetched.
+ *  So it is no fetch that must present as a member: nobody asked for it, and it brings nothing from a source. It names no
+ *  one and presents no browser, as `askAttestor` does, and goes on when whoever captured the document has left. A pause
+ *  of unattended fetching stops it. */
+// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+// canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
 // canon:0jk819 — The frontier has two sources: derived and authored
 // canon:d06ah1 — An archive's index record is an immutable historical fact, never fetched again for an answer the record holds
 export const archiveFolder: (
@@ -1241,7 +1254,9 @@ export const archiveFolder: (
 
 /** Takes fetch's handle, the open transaction, which it joins, a document and an address it came at, and keeps what the
  *  archives' index says of that address with the document, what is read of it later too, so that those rows leave in an
- *  export with it. It is a part of `oweAttestations` of `intake/attestations`, which alone calls it. */
+ *  export with it. The address leaves with them, so that a copy put back goes on in the same way. The address is the document's own, its receipt's locator, and not the one it was fetched from where a
+ *  redirect or an archive led elsewhere; `archiveFolder` is asked by the same. It is a part of `oweAttestations` of
+ *  `intake/attestations`, which alone calls it. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export const keepIndexRows: (fetching: Fetching, tx: Transaction, document: Id<string>, address: string) => void =
   keepIndexRowsImpl;
