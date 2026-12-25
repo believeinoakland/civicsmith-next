@@ -474,6 +474,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   standing_unknown: ["slice/standing"],
   street_address_in_text: ["substrate/entities", "substrate/money", "substrate/organisations"],
   suggestion_unknown: ["intake/capture", "slice/docket", "slice/inquiry"],
+  task_anothers: ["kernel/provenance", "ui/feed"],
   term_malformed: ["kernel/credentials", "kernel/members"],
   text_malformed: [
     "slice/case-drafts",

@@ -26,6 +26,8 @@
 19. **A task whose holder left, or may no longer see its subject, is nobody's at once,** and anybody who sees it may handle it until it is routed again.
 20. **By which project a task was routed is told only to whoever sees that project** (`s801ga`); to others the history says that it was given out and to whom, without why. *Against:* they can tell that something is out of their sight, which the item says as well.
 
+21. **Whose an authority task is, provenance asks the feed** (`registerTaskJudge`), in `determineAuthority` and its preview (`xpv23x`). The feed registers the judge itself as it starts. *Against:* an act of a package below turns on one above, through one more slot. *Instead of:* an act of the feed around provenance's, which would leave the first open to all.
+
 ## What a person would meet that the canon does not state
 
 **Decided by the session**
