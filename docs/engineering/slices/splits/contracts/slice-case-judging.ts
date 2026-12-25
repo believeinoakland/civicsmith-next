@@ -42,8 +42,9 @@ export type SentenceUnsupported = "sentence_unsupported";
  *  so never named: a name of one ordinary capitalized word that opens a sentence; a small count written in words; and a
  *  day of the week. An amount is also borne out by the same number with no unit beside it, and a percentage by a value
  *  that stands alone as a whole text, in the same number or as a share of one. A figure is held with its sign; one that
- *  is said to have fallen or to be lacking, as in `fell by 5%`, or that stands alone in parentheses, is borne out by the
- *  same figure with a minus sign or without. */
+ *  stands alone in parentheses, or beside which a word of a closed list of English ones says that it fell or is lacking,
+ *  as in `fell by 5%`, is borne out by the same figure with a minus sign or without. A word not on the list says
+ *  nothing of a figure, so the member writes the minus sign. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type SentenceFactNotCited = "sentence_fact_not_cited";
 /** The sentence says other than the record holds: the claim of a finding it cites, by itself or by a leg that rests on
