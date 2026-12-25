@@ -28,6 +28,27 @@ import type {
   RangeMalformed,
   Transaction,
 } from "@civicsmith/kernel-store";
+import { CAPTURED_FILES_PACKAGE as CAPTURED_FILES_PACKAGEImpl } from "./src/declare.ts";
+import { filesTaken as filesTakenImpl } from "./src/feed.ts";
+import { keptFiles as keptFilesImpl, rawFiles as rawFilesImpl } from "./src/keep.ts";
+import { CAPTURE_LIMITS as CAPTURE_LIMITSImpl } from "./src/kinds.ts";
+import {
+  letFilesGo as letFilesGoImpl,
+  nameFile as nameFileImpl,
+  namingOf as namingOfImpl,
+  waitsOutside as waitsOutsideImpl,
+  whyOutOfUse as whyOutOfUseImpl,
+} from "./src/naming.ts";
+import {
+  CAPTURED_FILES_READINGS as CAPTURED_FILES_READINGSImpl,
+  capturedFilesRebuild as capturedFilesRebuildImpl,
+} from "./src/readings.ts";
+import {
+  armFiles as armFilesImpl,
+  fileHold as fileHoldImpl,
+  registerFileUse as registerFileUseImpl,
+  startCapturedFiles as startCapturedFilesImpl,
+} from "./src/start.ts";
 
 // ---- binding ----
 
@@ -38,12 +59,12 @@ import type {
  *  `intake/capture` is exported for administrators only. Nothing here says who a source is. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const CAPTURED_FILES_PACKAGE: PackageDeclaration<CorpusScope>;
+export const CAPTURED_FILES_PACKAGE: PackageDeclaration<CorpusScope> = CAPTURED_FILES_PACKAGEImpl;
 
 /** What this package's exported rows name, for an export: each file a document names, as a captured file. The
  *  composition root registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const CAPTURED_FILES_READINGS: OwnerReadings;
+export const CAPTURED_FILES_READINGS: OwnerReadings = CAPTURED_FILES_READINGSImpl;
 
 /** This package's handle, given by the composition root to `intake/file-safety`; the four packages of the keeping rule
  *  are given the hold in its place (`fileHold`). */
@@ -54,7 +75,7 @@ export type FileHold = Branded<object, "FileHold">;
  *  `intake/review` and `intake/withholding`, and to no other: whoever has it can read a file that is out of use, and
  *  says by it which files are kept. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export declare const fileHold: (keeping: FileKeeping) => FileHold;
+export const fileHold: (keeping: FileKeeping) => FileHold = fileHoldImpl;
 
 /** Takes the handle, and returns what this package does over its own tables once a team's copy is put back. Every file
  *  a document names is told of again (`filesArrived` of `intake/capture`), as it was before; one whose bytes had not
@@ -64,7 +85,7 @@ export declare const fileHold: (keeping: FileKeeping) => FileHold;
  *  root registers it with the package that puts a copy back, before that of `intake/capture`. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
-export declare const capturedFilesRebuild: (keeping: FileKeeping) => OwnerRebuild;
+export const capturedFilesRebuild: (keeping: FileKeeping) => OwnerRebuild = capturedFilesRebuildImpl;
 
 /** What this package is given at startup: its store handle; the captured files, which no other package is given; its
  *  hold on the scheduler; and the clock. */
@@ -105,15 +126,15 @@ export type FilesUnstartable = "files_unstartable";
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
-export declare const startCapturedFiles: (
+export const startCapturedFiles: (
   start: CapturedFilesStart,
-) => Outcome<FileKeeping, FilesUnstartable, { readonly schedulerCode?: string }>;
+) => Outcome<FileKeeping, FilesUnstartable, { readonly schedulerCode?: string }> = startCapturedFilesImpl;
 
 /** Takes the hold, and leaves the alarm armed at what this package's consumers want, and at once where a file was taken
  *  in since the last firing, so that whoever judges files finds it. It is a part of `armCapture` of `intake/capture`,
  *  which alone calls it. By the keeping rule. */
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
-export declare const armFiles: (hold: FileHold) => Promise<void>;
+export const armFiles: (hold: FileHold) => Promise<void> = armFilesImpl;
 
 // ---- what a file is ----
 
@@ -130,7 +151,8 @@ export type SizedKind = "pdf" | "text" | "sheet" | "image" | "archive" | "other"
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 export type OverLimit = `over_limit_${SizedKind}`;
 
-/** The team's files could not be reached. Nothing was kept, and the act may be made again. */
+/** The team's files could not be reached, or the same bytes were just being cleared. Nothing was kept, and the act may
+ *  be made again. */
 export type FilesUnavailable = "files_unavailable";
 
 /** The largest file of each kind that is taken in, in bytes, from `found/runtime-limits`: a file is judged by the
@@ -152,7 +174,7 @@ export type CaptureLimits = Readonly<Record<SizedKind, number>> & {
 
 /** The limits, frozen, for the screen that states them before a file is added. */
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
-export declare const CAPTURE_LIMITS: CaptureLimits;
+export const CAPTURE_LIMITS: CaptureLimits = CAPTURE_LIMITSImpl;
 
 /** A position in a feed of this package's, or of one of the four that name files here, read back only by the feed that
  *  gave it. Positions only increase. */
@@ -171,7 +193,8 @@ export type DigestMismatch = "digest_mismatch";
  *  use (`uses_unreadable`). */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-export declare const registerFileUse: (keeping: FileKeeping, reader: UseReader) => Outcome<true, UseReaderRegistered>;
+export const registerFileUse: (keeping: FileKeeping, reader: UseReader) => Outcome<true, UseReaderRegistered> =
+  registerFileUseImpl;
 
 /** One file the record took in: the position; when, from which it is said to be waiting; its digest and size; what it
  *  is: a document's capture, a part of a page, or a redacted copy that waits; the document it belongs to; the name and
@@ -203,11 +226,11 @@ export type FileArrived = {
  *  `filesArrived` of `intake/capture` answers whoever judges files or waits for them. */
 // canon:57kkxv — An upload is one capture under the digest of the whole file
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
-export declare const filesTaken: (
+export const filesTaken: (
   hold: FileHold,
   after: CaptureFeedPosition | null,
   limit: number,
-) => { readonly files: readonly FileArrived[]; readonly next: CaptureFeedPosition | null };
+) => { readonly files: readonly FileArrived[]; readonly next: CaptureFeedPosition | null } = filesTakenImpl;
 
 /** The captured files as they are, whether or not they may be used. It is the one way their bytes leave these packages
  *  (`keptFiles`). `size` answers a file's size, and `read` a range of its bytes, of any file the record took in and of
@@ -233,7 +256,7 @@ export type FileAbsent = "file_absent";
  *  released. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:3mddxr — Only a clear verdict releases a captured document to acquisition
-export declare const rawFiles: (keeping: FileKeeping) => RawFiles;
+export const rawFiles: (keeping: FileKeeping) => RawFiles = rawFilesImpl;
 
 // ---- keeping a file, and what names it ----
 
@@ -273,7 +296,7 @@ export type KeptFiles = RawFiles & {
   ) => Promise<Outcome<FileKept, DigestMismatch | FilesUnavailable>>;
   /** Begins a file that comes in parts, over any number of calls: its digest and its size, each `null` where not known
    *  yet. */
-  readonly begin: (is: Sha256Hex | null, bytes: number | null) => Promise<Outcome<FileBegun, FilesUnavailable>>;
+  readonly begin: (is: Sha256Hex | null, bytes: number | null) => Promise<FileBegun>;
   /** Adds the part at a place from 0, each but the last of 5 MiB or more (`FILE_PART_MIN` of `kernel/store`), and
    *  answers how many parts are held and their bytes together. The part last held may be given again and changes
    *  nothing; any other but the next is not kept, and `null` is answered. Refused as over a limit, the file is
@@ -287,18 +310,20 @@ export type KeptFiles = RawFiles & {
   readonly held: (begun: FileBegun) => { readonly parts: number; readonly bytes: number } | null;
   /** Makes the whole of the parts, and answers it; or `null` where one call's time doesn't do, which only a file begun
    *  without its digest may need: it is then asked again. The whole is read back afterward (`startCapturedFiles`).
-   *  Refused, the file is dropped, but where the files could not be reached. */
+   *  Refused, the file is dropped, but where the files could not be reached. It is `file_absent` where the file begun was
+   *  dropped before, or its whole was cleared since it was finished. */
   readonly finish: (
     begun: FileBegun,
-  ) => Promise<Outcome<FileKept | null, OverLimit | DigestMismatch | FilesUnavailable>>;
-  /** Drops the parts of a file not finished. One that nobody drops goes eight days after its last part. */
-  readonly drop: (begun: FileBegun) => void;
+  ) => Promise<Outcome<FileKept | null, FileAbsent | OverLimit | DigestMismatch | FilesUnavailable>>;
+  /** Drops the parts of a file not finished, and wakes the alarm for them. One that nobody drops goes eight days after
+   *  its last part. */
+  readonly drop: (begun: FileBegun) => Promise<void>;
   /** What a file held is, `null` for one that is not. */
   readonly known: (capture: Sha256Hex) => FileKept | null;
 };
 /** Takes the hold, and returns the files, by the keeping rule. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export declare const keptFiles: (hold: FileHold) => KeptFiles;
+export const keptFiles: (hold: FileHold) => KeptFiles = keptFilesImpl;
 
 /** What names a file: a document whose capture it is, or that holds it as an entry of its archive, as a part of its
  *  page, or as a redacted copy of it that waits, each but an entry with the name and the media type it came with, and
@@ -337,12 +362,12 @@ export type FileNaming =
  *  nothing is ever filed without its bytes, and the act, undone whole, may be made again. */
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
-export declare const nameFile: (hold: FileHold, tx: Transaction, capture: Sha256Hex, named: FileNaming) => void;
+export const nameFile: (hold: FileHold, tx: Transaction, capture: Sha256Hex, named: FileNaming) => void = nameFileImpl;
 /** Takes the hold, the open transaction, what names files, and the files, `null` for every one it names so, and lets
  *  them go, by the keeping rule: one that nothing names any longer is cleared as `startCapturedFiles` says. Of waiting
  *  copies the one named is let go, or with `null` every one of the document. To let go what is not named so changes
  *  nothing. */
-export declare const letFilesGo: (
+export const letFilesGo: (
   hold: FileHold,
   tx: Transaction,
   named:
@@ -351,19 +376,21 @@ export declare const letFilesGo: (
     | { readonly work: string }
     | "outside",
   captures: readonly Sha256Hex[] | null,
-) => void;
+) => void = letFilesGoImpl;
 /** Takes the hold, a document and a page's part or a waiting copy that it names, and answers why that file is out of
  *  use, `null` where it is in use, as `registerFileUse`'s reader says at this very moment. Of a document's own capture
  *  the record says it. By the keeping rule. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export declare const whyOutOfUse: (hold: FileHold, document: Id<string>, capture: Sha256Hex) => HeldFrom | null;
+export const whyOutOfUse: (hold: FileHold, document: Id<string>, capture: Sha256Hex) => HeldFrom | null =
+  whyOutOfUseImpl;
 /** Takes the hold and a digest, and returns every document that names that file and as what, each once. By the
  *  keeping rule: who may be told of one is `holdersOf` of `intake/capture`. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-export declare const namingOf: (
+export const namingOf: (
   hold: FileHold,
   capture: Sha256Hex,
-) => readonly { readonly document: Id<string>; readonly as: Exclude<FileNaming["as"], "work" | "outside"> }[];
+) => readonly { readonly document: Id<string>; readonly as: Exclude<FileNaming["as"], "work" | "outside"> }[] =
+  namingOfImpl;
 /** Takes the hold and a digest, and answers whether a file of those bytes waits outside the record (`waitingFiles` of
  *  `intake/capture`). By the keeping rule. */
-export declare const waitsOutside: (hold: FileHold, capture: Sha256Hex) => boolean;
+export const waitsOutside: (hold: FileHold, capture: Sha256Hex) => boolean = waitsOutsideImpl;
