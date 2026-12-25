@@ -1,8 +1,8 @@
 // A candidate as a question: opened with both sides as its legs, explored one respect at a time, and concluded with
 // what the conflict turned out to be, the resolution landing with the conclusion or not at all.
 import type { ArgumentsMalformed, CapabilityMissing, NotASession, PositionCode } from "@civicsmith/kernel-authority";
-import type { Id } from "@civicsmith/kernel-grammar";
-import { type CallContext, call } from "@civicsmith/kernel-ops";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
@@ -76,7 +76,7 @@ function legsOpened(
   around: C.SideName,
 ) {
   const { state, ctx } = eyes;
-  const bases = basesHeld(state.given.inquiries, ctx, question, null, 1);
+  const bases = basesHeld(state.given.reading, ctx, question, null, 1);
   const legs = bases.ok ? (bases.value.items[0]?.legs ?? []) : [];
   const keyOf = (name: C.SideName): LegKey => {
     const role = name === around ? "supports" : "cuts_against";
@@ -96,6 +96,7 @@ export async function takeUpRun(
   state: ContradictionState,
   ctx: CallContext,
   args: Taking,
+  isAgain = false,
 ): Answer<Opened, TakeRefused> {
   type Fit = { readonly one: Candidate; readonly eyes: Eyes; readonly taken: QuestionId | null };
   const judge = (): Judged<Fit, TakeRefused> => {
@@ -135,7 +136,7 @@ export async function takeUpRun(
   if (!ready.ok) {
     if (ready.code === "not_a_session" || ready.code === "capability_missing") return refuse(ready.code);
     if (isPosition(ready.code)) return refuse(ready.code);
-    return refuseOf("side_uncitable", sidesAt(ready.items));
+    return refuseOf("side_uncitable", sidesRefused(ready));
   }
 
   const done = state.transact(ctx, (tx): Judged<Opened, TakeRefused> => {
@@ -160,8 +161,7 @@ export async function takeUpRun(
       if (code === "subject_unknown" || code === "person_unacknowledged") return refuseOf(code, items);
       if (code === "text_malformed" || code === "not_a_session" || code === "capability_missing" || isPosition(code))
         return refuse(code);
-      const moved = NAMES.filter((name) => items.some((item) => Object.values(targets[name]).includes(item)));
-      return refuseOf("side_uncitable", moved);
+      return refuse("side_uncitable");
     }
     const { question } = opened.value;
     const named = legsOpened(new Eyes(state, ctx), question, targets, around);
@@ -173,14 +173,21 @@ export async function takeUpRun(
     openToAll(tx, one);
     return accept({ question, already: false });
   });
+  if (!done.ok && done.code === "side_uncitable") {
+    // What a leg names moved since the legs were made ready: only making them ready tells which side it is.
+    if (isAgain) throw new TypeError("contradiction: legs twice made ready were refused as the question opened");
+    return takeUpRun(state, ctx, args, true);
+  }
   if (done.ok) await arm(state.given.scheduler);
   return done;
 }
 const isPosition = (code: string): code is PositionCode =>
   ["project_absent", "not_a_participant", "not_joined", "not_an_owner"].includes(code);
-/** The sides legs stand for, by their places in the order given. */
-const sidesAt = (items: readonly string[] | undefined): readonly string[] =>
-  (items ?? []).map((place) => (place === "1" ? "b" : "a"));
+/** The sides whose legs were refused, each leg told by its place in the order given: as a fact, or among the items. */
+const sidesRefused = ({ items = [], facts = [] }: OffendingItems): readonly string[] => {
+  const told = facts.flatMap(({ name, value }) => (name === "place" ? [String(value)] : []));
+  return (told.length > 0 ? told : items).map((place) => (place === "1" ? "b" : "a"));
+};
 
 // ---- a question opened of a candidate ----
 
@@ -279,6 +286,8 @@ type Concluding = {
   readonly version: string;
   readonly falsifier: { readonly stated: string } | { readonly none: true };
   readonly drafted: DraftMark | null;
+  readonly acknowledged?: readonly string[];
+  readonly limited?: boolean;
   readonly turnedOut: C.TurnedOut;
 };
 
@@ -391,7 +400,7 @@ function turnedRead(
 }
 
 type Conclusion = Extract<ReturnType<typeof concludeFor>, { readonly ok: true }>["value"];
-type ConcludeCode = Extract<ReturnType<typeof concludeFor>, { readonly ok: false }>["code"];
+type ConcludeCode = Extract<ReturnType<typeof concludeFor>, { readonly ok: false }>["code"] | "person_unacknowledged";
 
 // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
 // canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion
@@ -408,6 +417,7 @@ export async function concludeRun(
   if (refused !== null) return refuse(refused);
   const first = ofQuestion(new Eyes(state, ctx), args.question);
   if (first === null) return refuse("not_a_contradiction");
+  const { turnedOut, ...concluding } = args;
   // The version may be the member's own and not accepted yet, so its legs are read by the op that reads any.
   const { ops } = state.given;
   const read = await call(ops, ctx, readVersion, { question: first.question, version: args.version });
@@ -418,19 +428,19 @@ export async function concludeRun(
     const of = ofQuestion(new Eyes(state, ctx), args.question);
     if (of === null) return refuse("not_a_contradiction");
     // A version that is not there is told of before what its legs show.
-    const turned = read.ok ? turnedRead(of, args.turnedOut, held) : null;
+    const turned = read.ok ? turnedRead(of, turnedOut, held) : null;
     if (turned?.ok === false) return turned;
-    const concluded = concludeFor(state.given.opener, tx, ctx, {
-      question: of.question,
-      seen: args.seen,
-      version: args.version,
-      falsifier: args.falsifier,
-      drafted: args.drafted,
-    });
+    const asked = { ...concluding, question: of.question };
+    const concluded: Outcome<Conclusion, ConcludeCode, OffendingItems> = concludeFor(
+      state.given.opener,
+      tx,
+      ctx,
+      asked,
+    );
     if (!concluded.ok) {
-      const { code, items = [] } = concluded;
+      const { ok: _, code, ...why } = concluded;
       if (code === "question_unknown" || code === "concluded_elsewhere") return refuse("not_a_contradiction");
-      return refuseOf(code, items);
+      return refuse(code, why);
     }
     if (turned === null) throw new TypeError("contradiction: a question was concluded on a version it does not have");
     const { said, wrote, shownBy } = turned.value;
@@ -447,8 +457,8 @@ export async function concludeRun(
     return accept({ candidate: of.one.id, ...concluded.value });
   });
   if (!done.ok) return done;
-  if (args.turnedOut.kind === "differ")
-    for (const name of new Set(args.turnedOut.wrongSubject))
+  if (turnedOut.kind === "differ")
+    for (const name of new Set(turnedOut.wrongSubject))
       await reportSubject(state, ctx, first.one, name, done.value.conclusion.claim);
   await arm(state.given.scheduler);
   return done;

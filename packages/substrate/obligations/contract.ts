@@ -149,7 +149,7 @@ export const OBLIGATIONS_PACKAGE: PackageDeclaration<MeaningScope> = OBLIGATIONS
 export const OBLIGATIONS_READINGS: OwnerReadings = OBLIGATIONS_READINGSImpl;
 
 /** Obligations' handle: given by the composition root to the packages that depend on obligations
- *  (`substrate/analysis`, `substrate/datasets`, `substrate/patterns`, the slices), and through which the slots below are filled. */
+ *  (`substrate/datasets`, the slices), and through which the slots below are filled. */
 export type Obligations = Branded<object, "Obligations">;
 
 /** What obligations is given at startup: its store handle; its holds on ops, the dimension registry, the record, the
@@ -1462,9 +1462,9 @@ export type HeldUse = {
 
 /** Takes the handle, the call's context, an office (or `null` for every one), the inclusive local days (each `null` for
  *  open) and a limit (at most 5,000), and answers the held uses of powers the call may see, oldest first, those placed
- *  nowhere last and answered whatever the days, as `usesOfPower` does, with whether more were held. A use is answered
- *  once for its power and its act, though events linked apart were since merged. Read by `substrate/datasets` when a
- *  member freezes them into a table, and by `substrate/patterns`. */
+ *  nowhere last and answered whatever the days, as `usesOfPower` does, with whether more were held. An act is one use
+ *  of a power, though events since merged were each linked to it. Read by `substrate/datasets` when a member freezes
+ *  them into a table, and by `substrate/patterns`. */
 // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
 export const heldUses: (
   obligations: Obligations,

@@ -799,7 +799,7 @@ export const attestFigure: Op<
 
 /** One row of a bound table, as `substrate/datasets` gives it, unchecked: the row's key (the decimal form of the row number its
  *  sheet gave it, as every `row` below is), and the fact's fields its adopted column roles give, each as the table
- *  holds it, a cell held undetermined being left out: `amount`, `currency`, `kind`, `phase`, `stage`, `basis` and `period` (a day, an EDTF band, or a fiscal
+ *  holds it, a cell held undetermined left out: `amount`, `currency`, `kind`, `phase`, `stage`, `basis` and `period` (a day, an EDTF band, or a fiscal
  *  year's label), and `payer` and `payee` (each the identifier as written) with `payerSpace` and `payeeSpace` (the
  *  identifier space its column resolves through); and, where the binding names a side's fund, `payerFund` or
  *  `payeeFund` (the fund's identifier as written) with `payerFundSpace` or `payeeFundSpace`, resolved as a party is. */

@@ -27,6 +27,7 @@ export class Cells {
         cached: c.text,
         cachedKind: c.kind,
         cachedStored: c.stored,
+        cachedAsText: c.text !== null && c.asText,
         volatile: isVolatile(c.formula),
         array: c.array,
       });

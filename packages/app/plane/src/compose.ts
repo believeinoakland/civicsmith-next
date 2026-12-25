@@ -346,7 +346,14 @@ import {
   registerPartyReader,
   startContracts,
 } from "@civicsmith/substrate-contracts";
-import { bindingResolver, rosterSource } from "@civicsmith/substrate-datasets";
+import {
+  bindingResolver,
+  DATASETS_PACKAGE,
+  registerHypothesisTest as datasetsHypotheses,
+  datasetsResting,
+  rosterSource,
+  startDatasets,
+} from "@civicsmith/substrate-datasets";
 import {
   ENTITIES_PACKAGE,
   entitiesResting,
@@ -419,6 +426,7 @@ import {
   startOrganisations,
   TIE_ITEMS,
 } from "@civicsmith/substrate-organisations";
+import { PATTERNS_PACKAGE, startPatterns } from "@civicsmith/substrate-patterns";
 import {
   PEOPLE_PACKAGE,
   peopleOutside,
@@ -1052,13 +1060,23 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       contracts,
     }),
   );
+  const datasets = kept(
+    startDatasets({
+      ...holds(DATASETS_PACKAGE),
+      ...common,
+      record: recordOf(DATASETS_PACKAGE),
+      time,
+      obligations,
+      captures: captureReader(safety),
+    }),
+  );
   const analysis = kept(
     startAnalysis({
       ...dimensional(ANALYSIS_PACKAGE, ANALYSIS_WORK_KINDS),
       ...common,
+      datasets,
       time,
       money,
-      organisations,
       obligations,
       norms,
       bindings,
@@ -1067,6 +1085,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),
     }),
   );
+  kept(startPatterns({ ...holds(PATTERNS_PACKAGE), ...common, record: recordOf(PATTERNS_PACKAGE), time, obligations }));
 
   // ---- the slices ----
 
@@ -1202,6 +1221,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       dimension: dimensionOf(CONTRADICTION_PACKAGE),
       opener: kept(bindQuestionOpener(citing, CONTRADICTION_PACKAGE.name)),
       inquiries,
+      reading,
+      citing,
       contents,
       withholding,
       text,
@@ -1293,7 +1314,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       record: recordOf(IMPORT_PACKAGE),
       items: itemsOf(IMPORT_PACKAGE, IMPORT_ITEMS),
       operating,
-      inquiries,
+      reading,
       bias,
       publication,
       team,
@@ -1457,6 +1478,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [JUDGMENTS_PACKAGE.name]: proceedingsResting(judgments),
     [CONTRACTS_PACKAGE.name]: contractsResting(contracts, wholeNow),
     [OBLIGATIONS_PACKAGE.name]: dutiesResting(obligations, wholeNow),
+    [DATASETS_PACKAGE.name]: datasetsResting(datasets, common.hidden, stands),
     [ANALYSIS_PACKAGE.name]: analysesResting(analysis, common.hidden, stands),
     [PUBLICATION_PACKAGE.name]: casesResting(publication, digests),
     [OPERATIONS_PACKAGE.name]: actsResting(operating),
@@ -1485,6 +1507,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => moneyHypotheses(money, isHypothesis),
     () => organisationsHypotheses(organisations, isHypothesis),
     () => obligationsHypotheses(obligations, isHypothesis),
+    () => datasetsHypotheses(datasets, isHypothesis),
     () => analysisHypotheses(analysis, isHypothesis),
     () => registerOverlapKinds(ties, [...overlapKinds(organisations), ...Object.values(eventKinds(time).roles)]),
     () => registerGoverningLines(calendar, [lineKinds(organisations).lines.part_of]),
@@ -1497,11 +1520,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerMoneyReader(contracts, contractMoneyReader(money)),
     () => registerLineReader(money, lineReader(organisations)),
     () => moneyPositions(money, position),
-    () => registerBindingResolver(money, bindingResolver(analysis)),
+    () => registerBindingResolver(money, bindingResolver(datasets)),
     () => organisationsPositions(organisations, position),
     () => checksPositions(checks, position),
     () => registerBindingReader(people, bindingReader(obligations)),
-    () => registerRosterSource(organisations, "analysis", rosterSource(analysis)),
+    () => registerRosterSource(organisations, "datasets", rosterSource(datasets)),
     () => registerSourceReader(people, sourceReader(sources)),
     () => registerCommitmentsReader(bindings, commitmentsReader(obligations)),
     () => registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)),

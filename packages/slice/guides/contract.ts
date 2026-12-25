@@ -747,9 +747,11 @@ export type GuideWordsExpungedPosition = Branded<number, "GuideWordsExpungedPosi
 /** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 200 count, and
  *  returns the acts that expunged words here while a litigation hold covered them, or could not be asked, in order, each
  *  once however many texts it took, for the package that keeps the holds, which alone can tell the hold's placer and the
- *  administrators: the project of a proposal from a run over one, `null` for what belongs to none; the ground, by whom
- *  and when; and never of which guide or proposal. `next` is the position to read the next page after (the one given,
- *  when none is returned). Internal: it applies no sight. */
+ *  administrators: the project of a proposal from a run over one, `null` for what belongs to none; what the hold was
+ *  asked of (`over`: that project, or `null` for the whole store, where any hold in the team covers it), by which its
+ *  placers are found; the ground, by whom and when; and never of which guide or proposal. `next` is the position to
+ *  read after: the one given where nothing followed, so that the end is never read as the start. Internal: it applies
+ *  no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const guideWordsExpungedUnderHold: (
   guides: Guides,
@@ -759,6 +761,7 @@ export const guideWordsExpungedUnderHold: (
   readonly expunged: readonly {
     readonly position: GuideWordsExpungedPosition;
     readonly project: Id<string> | null;
+    readonly over: Id<string> | null;
     readonly ground: ExpungeGround["ground"];
     readonly by: Actor;
     readonly at: Instant;

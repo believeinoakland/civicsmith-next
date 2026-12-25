@@ -210,6 +210,14 @@ export const Cases = casesObject({
         heldUses(w.obligations, w.ctx.ann, { office: "ENT-2026-nothing" as never, from: null, to: null, limit: 1 }),
         "entity_unknown",
       );
+      // Events that were each linked to one power, once merged, are one use of it.
+      const again = await event(w, "waiver", "2026-02-10");
+      value(await link(w, p.held, again.id));
+      const all = { office: null, from: null, to: null, limit: 2 };
+      assert.equal(value(heldUses(w.obligations, w.ctx.ann, all)).more, true);
+      await wrote(w, mergeEvents, { keep: a.id, absorb: again.id, reason: "One waiver." });
+      const merged = value(heldUses(w.obligations, w.ctx.ann, all));
+      assert.deepEqual([merged.uses.map((u) => u.event), merged.more], [[b.id, a.id], false]);
     },
 
   // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
@@ -232,7 +240,6 @@ export const Cases = casesObject({
         const walked = value(neighbours(w.reader, w.ctx.ann, OBLIGATIONS_PACKAGE.name, ask)).items;
         return [page.items.map((one) => [one.event, one.linked]), uses, walked.map((one) => one.to)];
       };
-      assert.deepEqual(uses(), [{ power: p.held, office: p.clerk, event: second.id, kind: "waiver" }]);
       assert.deepEqual(await stands(), [[[second.id, true]], 1, [second.id]]);
       value(await link(w, p.held, first.id, false));
       assert.deepEqual([uses(), await stands()], [[], [[[second.id, false]], 0, []]]);

@@ -284,7 +284,7 @@ export type RosterEntry = {
   readonly person: EntityId | null;
 };
 
-/** A table's key as `substrate/analysis` holds it: the fingerprint of its canonical bytes, its only identity. Held
+/** A table's key as `substrate/datasets` holds it: the fingerprint of its canonical bytes, its only identity. Held
  *  opaque here. */
 export type TableKey = Sha256Hex;
 
@@ -311,7 +311,7 @@ export type RosterSource = (ctx: CallContext, ask: RosterAsk) => Outcome<readonl
 export type SourceNameTaken = "source_name_taken";
 
 /** Takes the handle, a source's name and the source, and adds it to what `staffingAt` reads; one per name. Filled at
- *  startup by the composition root with `substrate/analysis`' roster tables, which organisations imports not. Until
+ *  startup by the composition root with `substrate/datasets`' roster tables, which organisations imports not. Until
  *  one is filled, staffing says the payroll is held as a table, not read. */
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so

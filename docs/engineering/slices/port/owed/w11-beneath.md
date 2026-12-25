@@ -7,7 +7,8 @@ Three finished packages, opened once: four reads added, and two promises of cale
 - `substrate/money`: `detectorNoticedBy`, of [`w11-understanding-contracts.md`](w11-understanding-contracts.md), "One job beneath".
 - `substrate/obligations`: `obligationsChangedAfter` and `overdueNow`, of the same.
 - `substrate/calendar`: `progressionsHolding`, of the same; and "Admitted to the scheduler's class too" of `readInstance` and `instancesFor`, of [`w12-projects-contracts.md`](w12-projects-contracts.md), "One job beneath". Neither op admitted that class before; both do now, and a member is shown nothing else.
-- The flaws `np2vnhkmn` (`substrate/money`: the comments name `substrate/datasets`, which holds the tables and bindings) and `ntwnz7hm8` (`substrate/obligations`: a use of a power is one, though the events linked were since merged; so in `usesOfPower`, `linkUse`, a power's count of uses and the exploration too).
+- What `ntwnz7hm8` left (`substrate/obligations`, `heldUses`, mended by 648): events linked to a power and since merged are one use in `usesOfPower`, `linkUse`, a power's count of uses and the exploration too, as is an event that a match names.
+- `substrate/obligations` `reviseObligation`: one that another act overtakes while its passages are asked for is judged again as the obligation then stands, where it threw or revised one withdrawn.
 
 ## Owed by others
 
@@ -18,6 +19,6 @@ Three finished packages, opened once: four reads added, and two promises of cale
 
 ## Must act
 
-- `substrate/money` * -> none: `detectorNoticedBy` is new, and nobody uses it yet; the other comments name `substrate/datasets` where they named analysis, and promise the same.
-- `substrate/obligations` * -> none: `overdueNow`, `obligationsChangedAfter` and their types are new, and nobody uses them yet; `heldUses` answers one use where it answered two, which `substrate/datasets` and `substrate/patterns` make of it already; the other comments name who reads the item.
+- `substrate/money` * -> none: `detectorNoticedBy` is new, and nobody uses it yet; no other item is changed. What 648 changed there, comments that name `substrate/datasets` and what it gives, asks nothing of anybody either.
+- `substrate/obligations` * -> none: `overdueNow`, `obligationsChangedAfter` and their types are new, and nobody uses them yet; no other item is changed. What 648 changed there, the comments of `Obligations` and `heldUses`, asks nothing of anybody either.
 - `substrate/calendar` * -> none: `progressionsHolding` is new; `readInstance` and `instancesFor` admit one class more, and `slice/projects`, for whose piece `project-gaps` it is, has no code.

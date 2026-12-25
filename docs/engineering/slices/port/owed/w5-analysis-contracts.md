@@ -1,6 +1,6 @@
 # `w5-analysis-contracts`: the contracts of `substrate/datasets`, `substrate/analysis` and `substrate/patterns`, on paper
 
-The papers are [`substrate-datasets.ts`](../../splits/contracts/substrate-datasets.ts), [`substrate-analysis.ts`](../../splits/contracts/substrate-analysis.ts) and [`substrate-patterns.ts`](../../splits/contracts/substrate-patterns.ts), made from the contract as pull request 396 has it with what `main` changed since. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers are [`substrate-datasets.ts`](../../../../../packages/substrate/datasets/contract.ts), [`substrate-analysis.ts`](../../../../../packages/substrate/analysis/contract.ts) and [`substrate-patterns.ts`](../../../../../packages/substrate/patterns/contract.ts), made from the contract as pull request 396 has it with what `main` changed since. They are the packages' contracts now: see [`w5-analysis.md`](w5-analysis.md). Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound | Bound, before what this unit adds |
 |---|---|---|---|

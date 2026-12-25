@@ -25,7 +25,7 @@ import {
   type Judged,
 } from "./acting.ts";
 import { isUntaken, makeQuestion, subjectsRead, warned } from "./asking.ts";
-import { hiddenIn, standingNow } from "./citing.ts";
+import { hiddenIn, isHunchHere, standingNow } from "./citing.ts";
 import { drawingOn } from "./drawings.ts";
 import { uncitableAgain } from "./judge.ts";
 import { PARTS_MAX, TEXT_MAX } from "./limits.ts";
@@ -68,8 +68,10 @@ export type ConcludeCodes =
   | C.ClaimMissing
   | C.VersionLegless
   | C.LegUncitable
+  | C.HunchUncleared
   | FalsifierUnaccounted
   | FalsifierMalformed
+  | C.QuestionOver
   | C.TextMalformed;
 
 /** Which package alone concludes a question, `null` where any member does. */
@@ -109,6 +111,8 @@ export function concludeIn(
   if (held.state !== "accepted" && !isOwn(ctx, version)) return refuse("version_not_accepted");
   if (version.claim === null) return refuse("claim_missing");
   if (version.legs.length === 0) return refuse("version_legless");
+  // canon:crekvg — Clearing a hunch means the case still holds without it
+  if (version.legs.some((leg) => !leg.hunch && isHunchHere(question, leg.target))) return refuse("hunch_uncleared");
   if (held.state !== "accepted") {
     const again = uncitableAgain(state, ctx, question, version.name, version.legs);
     if (!again.ok) return again;
@@ -134,7 +138,7 @@ export function concludeIn(
   const versions = { ...extras.versions, [version.name]: accepted };
   const next = { ...question, state: "concluded" as const, extras: { ...extras, versions, conclusion } };
   const made = writeQuestion(state, tx, ctx, question, next);
-  if (!made.ok) return refuse("text_malformed");
+  if (!made.ok) return refuse("question_over");
   if (accepted !== held) {
     keepAct(state, tx, ctx, question.id, { did: "version_moved", version: version.name });
     tell(state, tx, question.id, "version", version.name);

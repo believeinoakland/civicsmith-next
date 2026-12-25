@@ -218,7 +218,7 @@ export async function linkRun(
 }
 
 /** The held uses of powers the call may see, of an office or of every one, oldest first, with whether more were
- *  held: what a member freezes into a table. */
+ *  held: what a member freezes into a table. Events merged into one are one use of the power, though each was linked. */
 // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
 export function heldUsesRead(
   state: ObligationsState,
