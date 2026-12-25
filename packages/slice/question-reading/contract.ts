@@ -131,18 +131,32 @@ import {
   INQUIRY_PAGE_MAX as INQUIRY_PAGE_MAXImpl,
   NAMING_MAX as NAMING_MAXImpl,
   QUESTION_READING_PACKAGE as QUESTION_READING_PACKAGEImpl,
+  questionHistory as questionHistoryImpl,
+  questions as questionsImpl,
+  questionsNaming as questionsNamingImpl,
+  readQuestion as readQuestionImpl,
+  restingOn as restingOnImpl,
   strengthOf as strengthOfImpl,
   whatIf as whatIfImpl,
 } from "./src/declare.ts";
+import { INQUIRY_FIND_FIELDS as INQUIRY_FIND_FIELDSImpl } from "./src/find.ts";
+import { flagOf as flagOfImpl, settleFlag as settleFlagImpl } from "./src/flag.ts";
 import {
   citableStill as citableStillImpl,
   judgeLeg as judgeLegImpl,
   lettersJudged as lettersJudgedImpl,
 } from "./src/judge.ts";
-import { later } from "./src/later.ts";
+import { questionReadingRebuild as questionReadingRebuildImpl } from "./src/letters.ts";
+import { purposeWordsReader as purposeWordsReaderImpl, questionCheck as questionCheckImpl } from "./src/listed.ts";
 import { QUESTION_READING_READINGS as QUESTION_READING_READINGSImpl } from "./src/readings.ts";
+import {
+  basesHeld as basesHeldImpl,
+  citedReader as citedReaderImpl,
+  restingReader as restingReaderImpl,
+} from "./src/resting.ts";
 import { legRead as legReadImpl } from "./src/show.ts";
 import {
+  registerAcceptedFindings as registerAcceptedFindingsImpl,
   registerSuggestedVersions as registerSuggestedVersionsImpl,
   startQuestionReading as startQuestionReadingImpl,
 } from "./src/start.ts";
@@ -171,7 +185,8 @@ export type QuestionReading = Branded<object, "QuestionReading">;
  *  the randomness; and the scheduler's own context, admitted by the composition root once the whole Durable Object is
  *  started. That context sees the whole record, so that the letters of one question are the same whoever reads it;
  *  nothing is written under it but those kept for a search, and what is read under it is shown to nobody who may not
- *  see it. Ties and organisations are reached through ops alone. */
+ *  see it. Connections and a body's lines are read through the registry of dimensions, since the ops of ties and
+ *  organisations refuse that context. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type QuestionReadingStart = {
   readonly store: PackageStore;
@@ -241,7 +256,7 @@ export const startQuestionReading: (
  *  out; until it has, a search answers them as undetermined. The composition root registers it with the package that
  *  puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export const questionReadingRebuild: (reading: QuestionReading) => OwnerRebuild = later("questionReadingRebuild");
+export const questionReadingRebuild: (reading: QuestionReading) => OwnerRebuild = questionReadingRebuildImpl;
 
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. */
@@ -910,7 +925,7 @@ export type QuestionListed = {
  *  where there is none or the caller may not learn of it; the requirement it asks about, `null` likewise; the mark of a
  *  machine's draft on its words; its live basis; whether anyone has said how its legs belong together, and who did
  *  last; its own conclusion; why it was set aside, `null` once expunged, by whom and when, `by` being `null` where the
- *  system deferred it; the questions it was divided into; its waits; the documents captured for it that somebody set
+ *  system deferred it, whose reason is the code `NobodyActed` of `slice/inquiry`; the questions it was divided into; its waits; the documents captured for it that somebody set
  *  aside, whose asker may restore them; the editions it is published in; the hunches it holds; and those that were
  *  cleared, newest first. A hunch on what the caller may not see is in neither list. */
 // canon:vcecev — Question
@@ -942,7 +957,7 @@ export const readQuestion: Op<
   QuestionShown,
   ArgumentsMalformed | QuestionUnknown,
   "look"
-> = later("readQuestion");
+> = readQuestionImpl;
 
 /** Takes states or `null` for any, a subject or `null`, a project or `null`, with whether what is asked for is the
  *  questions it draws on or those asked in it, a position (or `null`) and a limit, and answers the questions that meet
@@ -960,7 +975,7 @@ export const questions: Op<
   InquiryPage<QuestionListed>,
   ArgumentsMalformed | PositionMalformed,
   "look"
-> = later("questions");
+> = questionsImpl;
 
 /** The most subjects `questionsNaming` is asked of at once. */
 export const NAMING_MAX: 200 = NAMING_MAXImpl;
@@ -975,7 +990,7 @@ export const questionsNaming: Op<
   readonly { readonly questions: number; readonly more: boolean; readonly newest: Instant | null }[],
   ArgumentsMalformed,
   "look"
-> = later("questionsNaming");
+> = questionsNamingImpl;
 
 /** One act in a question's history: what was done; by whom, `null` for the system; when; why, `null` where the act
  *  asks for no reason or it was expunged; whether words, a reason or a name that stood here were expunged since
@@ -1008,7 +1023,7 @@ export const questionHistory: Op<
   InquiryPage<QuestionAct>,
   ArgumentsMalformed | QuestionUnknown | PositionMalformed,
   "look"
-> = later("questionHistory");
+> = questionHistoryImpl;
 
 /** A question's leg that rests on something asked about: the question; the version, `null` for its live basis; the leg;
  *  and whether it still counts as resting there, which one withdrawn, or in a version that is not accepted, does not. */
@@ -1028,7 +1043,7 @@ export const restingOn: Op<
   InquiryPage<RestingLeg>,
   ArgumentsMalformed | PositionMalformed,
   "look"
-> = later("restingOn");
+> = restingOnImpl;
 
 /** The fields a search may ask of a question: its `state`; who it is `asked_by`; when it was `asked`; whether it is
  *  `surfaced` by the machine; whether it has a `claim`; how many `legs` it has that the call may see; and its
@@ -1038,7 +1053,7 @@ export const restingOn: Op<
  *  and the claims and descriptions of its versions, never a note. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:xndp3h — Strength is derived, never stated
-export const INQUIRY_FIND_FIELDS: readonly FindField[] = later("INQUIRY_FIND_FIELDS");
+export const INQUIRY_FIND_FIELDS: readonly FindField[] = INQUIRY_FIND_FIELDSImpl;
 
 // ---- for the packages above ----
 
@@ -1077,7 +1092,7 @@ export const basesHeld: (
   question: Id<string>,
   after: string | null,
   limit: number,
-) => Outcome<InquiryPage<BasisHeld>, QuestionUnknown | PositionMalformed> = later("basesHeld");
+) => Outcome<InquiryPage<BasisHeld>, QuestionUnknown | PositionMalformed> = basesHeldImpl;
 
 /** What a reading of a finding's strength is asked for: the question, and its version, `null` for the live basis; the
  *  version each question beneath is read at, where the asker's own choice differs from the question's own conclusion,
@@ -1171,7 +1186,7 @@ export const flagOf: (
   reading: QuestionReading,
   ctx: CallContext,
   question: Id<string>,
-) => Outcome<QuestionFlag | null, QuestionUnknown> = later("flagOf");
+) => Outcome<QuestionFlag | null, QuestionUnknown> = flagOfImpl;
 /** The question carries no flag any longer, or another event came under it since it was read. */
 // canon:343836 — A write over a stale base is never silently applied
 export type FlagMoved = "flag_moved";
@@ -1189,7 +1204,7 @@ export const settleFlag: (
   question: Id<string>,
   stamp: string,
   reevaluation: string,
-) => Outcome<true, QuestionUnknown | FlagMoved | NotASession | CapabilityMissing> = later("settleFlag");
+) => Outcome<true, QuestionUnknown | FlagMoved | NotASession | CapabilityMissing> = settleFlagImpl;
 
 // ---- the slots, and the readers others ask for ----
 
@@ -1216,22 +1231,22 @@ export type AcceptedFindingsRegistered = "accepted_findings_registered";
 export const registerAcceptedFindings: (
   reading: QuestionReading,
   reader: AcceptedFindingReader,
-) => Outcome<true, AcceptedFindingsRegistered> = later("registerAcceptedFindings");
+) => Outcome<true, AcceptedFindingsRegistered> = registerAcceptedFindingsImpl;
 
 /** Takes the handle, and returns the reader `slice/content` asks whether a leg cites a passage (`registerCited`): of the
  *  legs of live bases and of versions not rejected, on questions the call may see. */
 // canon:m3nb22 — A count is a disclosure
-export const citedReader: (reading: QuestionReading) => CitedReader = later("citedReader");
+export const citedReader: (reading: QuestionReading) => CitedReader = citedReaderImpl;
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to some
  *  projects (`registerRestingReader`): the questions seen by somebody outside those projects that a member tied to one
  *  of them, by which their passages earn a connection. A leg is an edge of the record, which reads it for itself; what
  *  the machine only suggested rests on nothing. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const restingReader: (reading: QuestionReading) => RestingReader = later("restingReader");
+export const restingReader: (reading: QuestionReading) => RestingReader = restingReaderImpl;
 /** Takes the handle, and returns the reader `intake/interpretation` asks for a question's words
  *  (`registerPurposeWords`), which answers `null` for a project: the composition root joins it with
  *  `slice/projects`'. */
-export const purposeWordsReader: (reading: QuestionReading) => PurposeWordsReader = later("purposeWordsReader");
+export const purposeWordsReader: (reading: QuestionReading) => PurposeWordsReader = purposeWordsReaderImpl;
 /** Takes the handle, and returns the check `kernel/credentials` asks before a run over a question
  *  (`registerQuestionCheck`): whether the member may see it, and it is not limited to a project. A run over a question
  *  consults no project, so work on a limited one is a run over its project. For a run that explores it answers too in
@@ -1239,4 +1254,4 @@ export const purposeWordsReader: (reading: QuestionReading) => PurposeWordsReade
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 // canon:388sqf — A run's context kind must match the item it names
 // canon:74htc9 — Starting a run over a question never depends on a project the member cannot see
-export const questionCheck: (reading: QuestionReading) => QuestionCheck = later("questionCheck");
+export const questionCheck: (reading: QuestionReading) => QuestionCheck = questionCheckImpl;

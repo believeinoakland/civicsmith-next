@@ -18,13 +18,21 @@
 //   a chain, and what of it a call may see                   `chainRead` (`chain.ts`)
 //   the strength a call is given of a chain                  `strengthShown` (`strength.ts`)
 //   what of a leg a call is shown                            `basisShown` (`show.ts`)
+//   what is said of a question in a list and on its page     `listed`, `questionRun` (`listed.ts`)
+//   a page of what a call may see, over a read of all        `pageThrough` (`listed.ts`)
+//   what was done to a question, and to its documents        `historyRun` (`history.ts`)
+//   when the live basis was last written, and by whom        `basisWritten` (`history.ts`)
+//   which legs the call may see on a thing                   `legsOn` (`resting.ts`)
+//   which legs an event under the flag reaches               `isReached` (`flag.ts`)
+//   the letters kept for a search                            `lettersKept` (`letters.ts`), worked out by `walk`
 //
 // What goes through states here. A question's, a version's and a hunch's are `slice/question-keeping`'s.
 //
 //   the letters kept for a search   what moves them                                      they stand then
 //   none                            the question is asked; a copy is put back            owed
 //   stood                           it changes or is flagged, or what it rests on does   owed; the old are answered
-//   owed                            the consumer works them out                          stood
+//   owed                            the consumer works them out                          stood; what rests on it is owed
+//                                                                                          its own, a page at a time
 //   any                             the question is purged                               none
 //
 //   a condition of a leg            what moves it                                        it is told

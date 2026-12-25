@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import type { GradeLetter, Id } from "@civicsmith/kernel-grammar";
-import { compositionDigest, DEPTH_BOUND, type FrozenStrength, type LegTarget } from "@civicsmith/slice-basis";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { DEPTH_BOUND, type LegTarget } from "@civicsmith/slice-basis";
 import { attestText, contentNamed, recordObservation } from "@civicsmith/slice-content";
 import { receiveDrawings } from "@civicsmith/slice-inquiry";
-import type { HeldLeg, HeldQuestion, HeldVersion } from "@civicsmith/slice-question-keeping";
+import type { HeldLeg, HeldVersion } from "@civicsmith/slice-question-keeping";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { declareNorm } from "@civicsmith/substrate-norms";
@@ -14,114 +14,23 @@ import {
   chainOf,
   conclusionRead,
   drawingsOf,
-  type LegToJudge,
   registerSuggestedVersions,
   type StrengthShown,
   strengthOf,
   whatIf,
 } from "../../contract.ts";
-import { State } from "../../src/state.ts";
 import { at, type CallerName, DUES, MINE, TIPS, value } from "./callers.ts";
 import { para, using } from "./support.ts";
 import { world } from "./world.ts";
 
 const LEASE = "The Board met on Monday.\n\nAcme Dredging signed the lease.\n\nNothing else was done.\n";
-const frozen = (letter: GradeLetter): FrozenStrength => {
-  const graded = { state: "graded", letter, sourceWithheld: false } as const;
-  return { capture: graded, connection: graded, testimony: { state: "unrated", letter: null } };
-};
 const begin = async (state: DurableObjectState, env: Parameters<typeof world>[1]) => {
   const w = await world(state, env);
   const t = using(w);
-  // Another team's findings stand for legs of any letter, since what a leg earns is shown elsewhere.
-  State.of(w.reading).accepted = (target) => ({
-    inForce: true,
-    since: at(0),
-    strength: frozen(target.finding.at(-1) as GradeLetter),
-    claim: "The lease was void.",
-  });
-  let papers = 0;
-  /** A leg that is worth a letter on capture and on connection; of one limited, only those in the project may see it. */
-  async function worth(
-    question: string,
-    letter: GradeLetter,
-    more: Partial<HeldLeg> = {},
-    limited: Id<string> | null = null,
-  ): Promise<HeldLeg> {
-    papers += 1;
-    const imported = await t.read(`Their case ${papers}.\n`);
-    if (limited !== null) await t.limit(imported, [limited]);
-    const target: LegTarget = { kind: "imported_finding", imported, edition: 1, finding: `F-${letter}` };
-    const leg = { ...t.cites(target), role: more.role ?? "supports" } as LegToJudge;
-    return await t.cited(question, leg, more, limited !== null);
-  }
+  t.accepting();
   const strength = (who: CallerName, question: string, version: string | null = null): Promise<StrengthShown> =>
     t.done(who, strengthOf, { question, version, asPublished: false });
-  /** Puts legs into sets of reasons, by the places they were cited in. */
-  async function group(question: string, sets: Readonly<Record<string, readonly HeldLeg[]>>): Promise<void> {
-    const { live } = await t.held(question);
-    const of = (leg: HeldLeg) =>
-      Object.keys(sets).find((label) => sets[label]?.some((one) => one.leg === leg.leg)) ?? null;
-    const when = at(w.clock.now());
-    await t.write(
-      question,
-      {
-        live: {
-          legs: live.legs.map((leg) => ({ ...leg, ground: of(leg) })),
-          grounds: Object.keys(sets).map((label) => ({
-            label,
-            assertedBy: "ann",
-            at: when,
-            statement: null,
-            drafted: null,
-          })),
-        },
-        structure: { by: "ann" as never, at: when },
-      },
-      { did: "legs_grouped" },
-    );
-  }
-  /** Concludes a question on what its live basis holds now. */
-  async function conclude(question: string, name: string, claim: string): Promise<HeldQuestion> {
-    const held = await t.held(question);
-    const when = at(w.clock.now());
-    const frame = {
-      ...held.live,
-      name,
-      description: "As it stands.",
-      claim,
-      derivedFrom: null,
-      by: { by: "member", member: "ann" },
-      at: when,
-      regrouped: null,
-    } as const;
-    const version = {
-      ...frame,
-      digest: compositionDigest(frame as never),
-      state: "considering",
-      moved: null,
-      hidden: false,
-      drafted: null,
-      legLeftBehind: false,
-      suggested: null,
-    } as const satisfies HeldVersion;
-    const conclusion = {
-      version: name,
-      digest: version.digest,
-      claim,
-      falsifier: { stated: "A later vote." },
-      drafted: null,
-      applied: [],
-      lens: { project: null, lens: { inForce: false } },
-      by: "ann" as never,
-      at: when,
-      adopted: true,
-    } as never as NonNullable<HeldQuestion["conclusion"]>;
-    await t.write(question, { versions: [...held.versions, version] }, { did: "version_written" });
-    await t.write(question, { state: "concluded", conclusion }, { did: "concluded" });
-    return await t.held(question);
-  }
-  return { w, ...t, worth, strength, group, conclude };
+  return { w, ...t, strength };
 };
 
 export const Cases = casesObject({

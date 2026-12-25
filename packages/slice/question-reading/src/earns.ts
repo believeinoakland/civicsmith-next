@@ -3,15 +3,21 @@
 
 import { type Extent, extentRelation } from "@civicsmith/found-passages";
 import { gradeOf } from "@civicsmith/intake-capture";
-import type { Grade } from "@civicsmith/kernel-dimension";
+import {
+  type Grade,
+  NEIGHBOURS_PAGE_MAX,
+  type NeighboursCursor,
+  type NeighboursPage,
+  neighbours,
+  type Relationship,
+} from "@civicsmith/kernel-dimension";
 import { type GradeLetter, type Id, parseId } from "@civicsmith/kernel-grammar";
-import { call } from "@civicsmith/kernel-ops";
 import type { Bound, BoundKind, LegTarget } from "@civicsmith/slice-basis";
 import { type Content, earnedBy, OBSERVATION_ID, portionEarns } from "@civicsmith/slice-content";
 import type { Subject } from "@civicsmith/slice-question-keeping";
 import { type CitedPassage, mentionsOf } from "@civicsmith/substrate-entities";
 import { type OccurrenceRead, occurrenceAt } from "@civicsmith/substrate-obligations";
-import { type Connection, connectionsOf } from "@civicsmith/substrate-ties";
+import { TIES_PACKAGE } from "@civicsmith/substrate-ties";
 import type * as C from "../contract.ts";
 import { type Now, nowOf, type OccurrenceNow } from "./now.ts";
 import type { State } from "./state.ts";
@@ -182,7 +188,6 @@ async function occurrenceRead(
 // ---- a passage's connection to what the question is about ----
 
 const MENTIONS = 500;
-const CONNECTIONS = 500;
 
 /** What a passage's connection to the question was earned through: for each subject, what it gave. The strongest
  *  established is the edge's bound; with none established, one that can't be told leaves it untold. */
@@ -256,17 +261,11 @@ async function byConnection(
   });
   const all = look.connections.get(piece.document) ?? connectionsRead(look.state, piece.document);
   look.connections.set(piece.document, all);
-  // A theme a document may belong to is a guess, and joins nothing.
-  const { found, cut } = await all;
-  const joining = found.filter(
-    (one) => (one.from === subject.document || one.to === subject.document) && one.kind !== "theme_hunch",
-  );
+  const { found, allFound } = all;
   let best: GradeLetter | null = null;
   let outside = false;
-  let untoldOne = cut;
-  for (const one of joining) {
-    // They come strongest first, and a passage earns no more than the connection has.
-    if (best !== null && (one.grade.letter === null || !stronger(one.grade.letter, best))) continue;
+  let untoldOne = !allFound;
+  for (const one of found.filter(({ from, to }) => from === subject.document || to === subject.document)) {
     const earns = orNull(await portionEarns(given.contents, whole, piece, one.id));
     if (earns?.state === "outside") outside = true;
     else if (earns?.state !== "within" || earns.grade.letter === null) untoldOne = true;
@@ -275,23 +274,24 @@ async function byConnection(
   if (best !== null) return told("established", best);
   return told(untoldOne ? "undetermined" : outside ? "outside_the_passage" : "none_held");
 }
-/** Every connection of a document, and whether some were cut from what derives them, so that one may be missing. */
-async function connectionsRead(
+/** Every connection of a document, and whether all of them are here. They are read of the dimension that keeps them, as a
+ *  body's lines are, since the ops of ties refuse the call that sees the whole record. That read leaves out what a
+ *  theme's machine only guesses. */
+function connectionsRead(
   state: State,
-  document: Id<string>,
-): Promise<{ readonly found: readonly Connection[]; readonly cut: boolean }> {
-  const found: Connection[] = [];
-  let cut = false;
-  for (let after: string | null = null; ; ) {
-    const page: Awaited<ReturnType<typeof connectionsPage>> = await connectionsPage(state, document, after);
-    // An observation is no end of a connection.
-    if (!page.ok && page.code === "end_unknown") return { found, cut };
-    const { items, next, truncated } = must(page, "a document's connections");
-    found.push(...items);
-    cut ||= truncated;
-    if (next === null) return { found, cut };
-    after = next;
+  node: Id<string>,
+): { readonly found: readonly Relationship[]; readonly allFound: boolean } {
+  const found: Relationship[] = [];
+  let allFound = true;
+  for (let after: NeighboursCursor | null = null; ; ) {
+    const ask = { node, kinds: null, at: null, after, limit: NEIGHBOURS_PAGE_MAX };
+    const page: NeighboursPage = must(
+      neighbours(state.given.dimensions, state.whole, TIES_PACKAGE.name, ask),
+      "a document's connections",
+    );
+    found.push(...page.items);
+    allFound &&= page.hub === null;
+    if (page.next === null) return { found, allFound };
+    after = page.next;
   }
 }
-const connectionsPage = (state: State, of: Id<string>, after: string | null) =>
-  call(state.given.ops, state.whole, connectionsOf, { of, after, limit: CONNECTIONS });

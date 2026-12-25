@@ -42,5 +42,5 @@ export async function drawingsRun(
     next: last !== undefined && page.length < placed.length ? positionAt(state, list, last.place) : null,
   });
 }
-const readsThinking = (ctx: CallContext, project: Id<string>): boolean =>
+export const readsThinking = (ctx: CallContext, project: Id<string>): boolean =>
   ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);

@@ -9,28 +9,36 @@ import {
   putUploadPart,
   UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-gathering";
-import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { type GradeLetter, type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { type Answer, call, type Nature, type Op } from "@civicsmith/kernel-ops";
 import { restrictBundles } from "@civicsmith/kernel-record";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { transact } from "@civicsmith/kernel-store";
-import type { LegTarget } from "@civicsmith/slice-basis";
+import { compositionDigest, type FrozenStrength, type LegTarget } from "@civicsmith/slice-basis";
 import {
   type HeldAct,
   type HeldLeg,
   type HeldNext,
   type HeldOpening,
   type HeldQuestion,
+  type HeldVersion,
   heldQuestion,
   openHeld,
   QUESTION_KEEPING_PACKAGE,
   writeHeld,
 } from "@civicsmith/slice-question-keeping";
-import { citableStill, judgeLeg, type LegShown, type LegToJudge, legRead } from "../../contract.ts";
-import { bytesOf, type CallerName, value } from "./callers.ts";
+import {
+  citableStill,
+  judgeLeg,
+  type LegShown,
+  type LegToJudge,
+  legRead,
+  registerAcceptedFindings,
+} from "../../contract.ts";
+import { at, bytesOf, type CallerName, value } from "./callers.ts";
 import type { World } from "./world.ts";
 
-const statedOf = (bytes: Uint8Array, address: string): FileStated => ({
+const statedOf = (bytes: Uint8Array, address: string, question: Id<string> | null): FileStated => ({
   sha256: sha256(bytes),
   bytes: bytes.length,
   name: "letter.txt",
@@ -39,7 +47,7 @@ const statedOf = (bytes: Uint8Array, address: string): FileStated => ({
   evidence: "document",
   letter: "B",
   weighing: { classification: "fact", criticality: "supporting" },
-  purpose: { question: null, project: null },
+  purpose: { question, project: null },
   limitedTo: null,
 });
 const BY = { component: QUESTION_KEEPING_PACKAGE.name, version: "1.0.0" };
@@ -47,6 +55,10 @@ const BY = { component: QUESTION_KEEPING_PACKAGE.name, version: "1.0.0" };
 export const para = (n: number): JsonValue => ({ kind: "doc-para", ref: `¶${n + 1}`, para: n });
 export type More = Partial<Pick<HeldLeg, "hunch" | "note" | "stated" | "role" | "ground">>;
 
+const frozen = (letter: GradeLetter): FrozenStrength => {
+  const graded = { state: "graded", letter, sourceWithheld: false } as const;
+  return { capture: graded, connection: graded, testimony: { state: "unrated", letter: null } };
+};
 export function using(w: World) {
   const { clock } = w;
   /** Each request is its own in production: a case lets the object commit between two. */
@@ -90,10 +102,14 @@ export function using(w: World) {
     }
     if (clock.now() < until) clock.advance(until - clock.now());
   }
-  /** A text a member brought in, that came from an address, scanned and read. */
-  async function read(text: string, address = "https://port.example.org/letter"): Promise<Id<string>> {
+  /** A text a member brought in, for a question or for none, that came from an address, scanned and read. */
+  async function read(
+    text: string,
+    address = "https://port.example.org/letter",
+    question: Id<string> | null = null,
+  ): Promise<Id<string>> {
     const body = bytesOf(text);
-    const { upload } = await done("ann", beginUpload, statedOf(body, address));
+    const { upload } = await done("ann", beginUpload, statedOf(body, address, question));
     for (let i = 0; i * UPLOAD_PART_BYTES < body.length; i += 1) {
       const bytes = body.slice(i * UPLOAD_PART_BYTES, (i + 1) * UPLOAD_PART_BYTES);
       await done("ann", putUploadPart, { upload, index: i, bytes });
@@ -121,28 +137,56 @@ export function using(w: World) {
 
   const held = async (question: string, who: CallerName = "ann"): Promise<HeldQuestion> =>
     value(heldQuestion(w.held, await w.as(who), question));
+  const opening = (over: Partial<HeldOpening> & Pick<HeldOpening, "words">): HeldOpening => ({
+    drafted: null,
+    about: [],
+    requirement: null,
+    acknowledged: [],
+    project: null,
+    legs: [],
+    surfaced: null,
+    opened: null,
+    dividedFrom: null,
+    ...over,
+  });
+  async function opened(who: CallerName, over: Parameters<typeof opening>[0]): Promise<HeldQuestion> {
+    const ctx = await w.as(who);
+    return value(
+      transact(w.keepingStore, { producedBy: BY, actor: ctx.caller }, (tx) =>
+        openHeld(w.writing, tx, ctx, opening(over)),
+      ),
+    ).question;
+  }
   /** Asks a question, in a project or none. */
-  async function asked(
+  const asked = (
     words: string,
     about: HeldOpening["about"] = [],
     project: Id<string> | null = null,
-  ): Promise<HeldQuestion> {
+  ): Promise<HeldQuestion> => opened("ann", { words, about, project });
+  /** A question the machine raises over the team's record, as nobody has asked it. */
+  const surfaced = (words: string, about: HeldOpening["about"]): Promise<HeldQuestion> =>
+    opened("team", { words, about, surfaced: { instances: [], why: "Two papers disagree." } });
+  /** Divides a question into parts, each with the leg of its place, and answers them. */
+  async function divided(question: string, words: readonly string[]): Promise<readonly HeldQuestion["id"][]> {
+    clock.advance(1000);
     const ctx = await w.as("ann");
-    const opening: HeldOpening = {
-      words,
-      drafted: null,
-      about,
-      requirement: null,
-      acknowledged: [],
-      project,
-      legs: [],
-      surfaced: null,
-      opened: null,
-      dividedFrom: null,
-    };
+    const parent = value(heldQuestion(w.held, ctx, question));
     return value(
-      transact(w.keepingStore, { producedBy: BY, actor: ctx.caller }, (tx) => openHeld(w.writing, tx, ctx, opening)),
-    ).question;
+      transact(w.keepingStore, { producedBy: BY, actor: ctx.caller }, (tx) => {
+        const taken = words.map((_, place) => parent.live.legs.slice(place, place + 1));
+        const parts = words.map((one, place) => {
+          const part = opening({ words: one, dividedFrom: parent, legs: taken[place] ?? [] });
+          return value(openHeld(w.writing, tx, ctx, part)).question.id;
+        });
+        const dividedInto = parts.map((part, place) => ({
+          question: part,
+          legs: (taken[place] ?? []).map((leg) => leg.leg),
+        }));
+        const act = { did: "divided", said: { reason: "They are two." }, acknowledged: [] } as const;
+        const done = writeHeld(w.writing, tx, ctx, parent, { state: "divided", dividedInto }, act);
+        return done.ok ? { ok: true as const, value: parts } : done;
+      }),
+    );
   }
   async function write(question: string, next: HeldNext, act: Partial<HeldAct> & Pick<HeldAct, "did">) {
     clock.advance(1000);
@@ -195,5 +239,115 @@ export function using(w: World) {
   }
   const shown = async (question: string, leg: HeldLeg, who: CallerName = "ann"): Promise<LegShown> =>
     legRead(w.reading, await w.as(who), await held(question, who), null, leg.leg);
-  return { ask, done, settle, pass, read, limit, held, asked, write, judged, cites, cited, shown };
+  /** Lets another team's findings stand for legs of any letter, where what a leg earns is shown elsewhere. */
+  function accepting(): void {
+    value(
+      registerAcceptedFindings(w.reading, (target) => ({
+        inForce: true,
+        since: at(0),
+        strength: frozen(target.finding.at(-1) as GradeLetter),
+        claim: "The lease was void.",
+      })),
+    );
+  }
+  let papers = 0;
+  /** A leg that is worth a letter on capture and on connection; of one limited, only those in the project may see it. */
+  async function worth(
+    question: string,
+    letter: GradeLetter,
+    more: Partial<HeldLeg> = {},
+    limited: Id<string> | null = null,
+  ): Promise<HeldLeg> {
+    papers += 1;
+    const imported = await read(`Their case ${papers}.\n`);
+    if (limited !== null) await limit(imported, [limited]);
+    const target: LegTarget = { kind: "imported_finding", imported, edition: 1, finding: `F-${letter}` };
+    const leg = { ...cites(target), role: more.role ?? "supports" } as LegToJudge;
+    return await cited(question, leg, more, limited !== null);
+  }
+  /** Puts legs into sets of reasons, by the places they were cited in. */
+  async function group(question: string, sets: Readonly<Record<string, readonly HeldLeg[]>>): Promise<void> {
+    const { live } = await held(question);
+    const of = (leg: HeldLeg) =>
+      Object.keys(sets).find((label) => sets[label]?.some((one) => one.leg === leg.leg)) ?? null;
+    const when = at(w.clock.now());
+    await write(
+      question,
+      {
+        live: {
+          legs: live.legs.map((leg) => ({ ...leg, ground: of(leg) })),
+          grounds: Object.keys(sets).map((label) => ({
+            label,
+            assertedBy: "ann",
+            at: when,
+            statement: null,
+            drafted: null,
+          })),
+        },
+        structure: { by: "ann" as never, at: when },
+      },
+      { did: "legs_grouped" },
+    );
+  }
+  /** Concludes a question on what its live basis holds now. */
+  async function conclude(question: string, name: string, claim: string): Promise<HeldQuestion> {
+    const before = await held(question);
+    const when = at(w.clock.now());
+    const frame = {
+      ...before.live,
+      name,
+      description: "As it stands.",
+      claim,
+      derivedFrom: null,
+      by: { by: "member", member: "ann" },
+      at: when,
+      regrouped: null,
+    } as const;
+    const version = {
+      ...frame,
+      digest: compositionDigest(frame as never),
+      state: "considering",
+      moved: null,
+      hidden: false,
+      drafted: null,
+      legLeftBehind: false,
+      suggested: null,
+    } as const satisfies HeldVersion;
+    const conclusion = {
+      version: name,
+      digest: version.digest,
+      claim,
+      falsifier: { stated: "A later vote." },
+      drafted: null,
+      applied: [],
+      lens: { project: null, lens: { inForce: false } },
+      by: "ann" as never,
+      at: when,
+      adopted: true,
+    } as never as NonNullable<HeldQuestion["conclusion"]>;
+    await write(question, { versions: [...before.versions, version] }, { did: "version_written" });
+    await write(question, { state: "concluded", conclusion }, { did: "concluded" });
+    return await held(question);
+  }
+  return {
+    ask,
+    done,
+    settle,
+    pass,
+    read,
+    limit,
+    held,
+    asked,
+    surfaced,
+    divided,
+    write,
+    judged,
+    cites,
+    cited,
+    shown,
+    accepting,
+    worth,
+    group,
+    conclude,
+  };
 }

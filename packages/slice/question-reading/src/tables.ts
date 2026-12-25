@@ -32,12 +32,13 @@ export const LETTERS = table(
   ],
   "question",
 );
-/** The questions whose letters are to be worked out anew, and since when each has waited. A row goes in the transaction
- *  that writes its letters. */
+/** The questions whose letters are to be worked out anew: since when each has waited; what work over it serves, `NULL`
+ *  until that is asked; whether its letters are worked out already; how many findings up from it what rests on it is
+ *  owed its letters too; and how far through the legs on it that has come. A row goes once nothing of it is left. */
 export const OWED = table(
   "owed",
   (t) => [
-    sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, since TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, since TEXT NOT NULL, serves INTEGER, worked_out INTEGER NOT NULL, up INTEGER NOT NULL, place INTEGER)`,
     sql`CREATE INDEX ${t}_by_since ON ${t} (since, question)`,
   ],
   "question",

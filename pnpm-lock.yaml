@@ -6636,6 +6636,9 @@ importers:
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
+      '@civicsmith/found-query':
+        specifier: workspace:*
+        version: link:../../found/query
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../../intake/capture
