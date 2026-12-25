@@ -29,6 +29,7 @@ import {
   projectJoined,
   type ReasonMalformed,
   reviseAct,
+  reviseActUnseen,
   type StandingAct,
   setGoing,
   type WatchId,
@@ -42,6 +43,7 @@ import type {
   VersionUnknown,
   Watch,
   WatchBasis,
+  WatchUnseen,
 } from "../contract.ts";
 import { isClosed, isPublic } from "./address.ts";
 import { keepAsking } from "./asking.ts";
@@ -241,8 +243,9 @@ export function askWatch(
     // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
     if (before.basis === "investigation" || from !== null) {
       const said: WatchFields = before.basis === "investigation" ? { ...before, basis: "asked" } : before;
-      const change = { fields: said as unknown as JsonValue, version: null, from, behind: "as_it_was" } as const;
-      must(reviseAct(state.hold("watch"), tx, ctx, watch, change), NONE_LEFT);
+      // The caller may not see what it is judged against, and it is that watch all the same which they asked for.
+      const change = { fields: said as unknown as JsonValue, from };
+      must(reviseActUnseen(state.hold("watch"), tx, ctx, watch, change), NONE_LEFT);
     }
     return { watch, stood: true };
   }
@@ -256,13 +259,16 @@ export async function watchDocument(
   state: OperationsState,
   ctx: CallContext,
   asked: WatchAsked,
-): Promise<Outcome<{ readonly watch: Watch; readonly stood: boolean }, AskedCode>> {
+): Promise<Outcome<{ readonly watch: Watch | WatchUnseen; readonly stood: boolean }, AskedCode>> {
   const watched = judgeAsked(state, ctx, asked, true);
   if (!watched.ok) return watched;
   keepBrowser(state.given.fetching, ctx);
   const done = state.write(ctx.caller, (tx) => askWatch(state, tx, ctx, asked, watched.value, null));
   await state.arm();
-  return accept({ watch: watchNow(state, ctx, done.watch), stood: done.stood });
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  const seen = seenAsking(state, ctx, done.watch, "watch");
+  const unseen: WatchUnseen = { watch: null, address: watched.value.address, against: null };
+  return accept({ watch: seen === null ? unseen : watchOf(state, ctx, seen), stood: done.stood });
 }
 
 // ---- changing one ----

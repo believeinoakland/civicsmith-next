@@ -6,7 +6,7 @@
 import { listSource, sendToService } from "@civicsmith/dist-ai-list";
 import { PASS_MARKS } from "@civicsmith/found-ai-gate";
 import { localDay } from "@civicsmith/found-civil-time";
-import { type ProfileId } from "@civicsmith/found-jurisdictions";
+import { type ProfileId, publicRegisters } from "@civicsmith/found-jurisdictions";
 import { partLocks } from "@civicsmith/found-part-locks";
 import {
   ACQUISITION_ITEMS,
@@ -1468,8 +1468,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       contents,
       following,
       entities,
-      // No profile lists a register yet, so a team brings in those its members name.
-      listed: () => ({ registers: [], limits: [] }),
+      // No profile lists a register yet, so a team brings in those its members name, under the limits its profiles state.
+      listed: (view) => ({ registers: [], limits: publicRegisters(view).limits }),
     }),
   );
   const importing = kept(

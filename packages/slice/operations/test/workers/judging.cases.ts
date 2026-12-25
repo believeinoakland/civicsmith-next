@@ -6,7 +6,7 @@ import { CAPTURE_LIMITS } from "@civicsmith/intake-capture";
 import { heldDocument } from "@civicsmith/intake-review";
 import { stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { checkNow, type Look, looksFor, newsAfter, resumeRequest, takeVersion, watchDocument } from "../../contract.ts";
+import { checkNow, type Look, looksFor, newsAfter, resumeRequest, takeVersion } from "../../contract.ts";
 import { looks, plant, watchOf } from "./acts.ts";
 import { halfScanned } from "./scans.ts";
 import {
@@ -569,11 +569,7 @@ export const Cases = casesObject({
   "a look over the team's own allowance for a host says so": async (state, env) => {
     const w = await world(state, env, { appetite: 1 });
     const document = await w.fetched("ann", MINUTES, text(40));
-    const { watch } = await w
-      .done("ann", watchDocument, {
-        ...{ document, project: null, page: "as_served", archiveSave: "declined", until: null },
-      })
-      .then((made) => made.watch);
+    const { watch } = await watchOf(w, "ann", document);
     const found: Look["found"][] = [];
     for (let n = 0; n < 4; n += 1)
       found.push(...(await w.done("ann", checkNow, { act: watch })).looks.map((one) => one.found));
