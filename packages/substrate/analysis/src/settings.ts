@@ -1,97 +1,185 @@
-// What an evaluation reads besides its inputs, kept as data beside the calculation it was read for: the days that were
-// not working days, the identifier spaces a join ran through, and which inputs are people. Someone who has the inputs
-// and these can compute the results again; for a join, with a program holding that version of its space.
-import { type Bindings, type Figure, type Recipe, type TableInput } from "@civicsmith/found-calc";
-import { bounds, type Jurisdiction, span, type Weekday } from "@civicsmith/found-civil-time";
+// What an evaluation reads besides its inputs, and what of its inputs may change after it: how an identifier is read in
+// its space; the settings kept with a calculation, so that it can be made again as it was; and the rows kept of an input
+// whose own may change.
+import type { EvaluateOptions, Figure, Recipe, TableField, TableInput } from "@civicsmith/found-calc";
+import { isCalendarDate, type Jurisdiction, span, type Weekday } from "@civicsmith/found-civil-time";
 import { recognize } from "@civicsmith/found-id-spaces";
-import { canonicalJson, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import type { AsJson } from "@civicsmith/substrate-entities";
-import type { EvaluationSettings } from "../contract.ts";
-import { isObject } from "./shapes.ts";
+import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { append, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { ComputedRow, EvaluationSettings } from "../contract.ts";
+import { must } from "./outcome.ts";
+import { isObject, json, text } from "./shapes.ts";
+import type { AnalysisState } from "./state.ts";
+import type { Rests } from "./stated.ts";
+import { COMPUTED_ROW } from "./tables.ts";
 
-/** The settings as kept with a calculation: those a case states, and the threshold's figure as it was computed over. */
-export type HeldSettings = EvaluationSettings & { readonly threshold: AsJson<Figure> | null };
-
-/** What a calculation that read nothing besides its inputs keeps: a workbook's formulas are another engine's. */
-export const NO_SETTINGS: HeldSettings = { people: [], businessDays: null, spaces: [], threshold: null };
-
-/** The key two written identifiers of a space share where they are one: the form, the kind of enactment named before a
- *  number (`null` where none is, which is a kind of its own) and the normal form; or `null` for one the active
- *  profiles do not recognize. */
-// canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
-export function identifierKey(jurisdiction: Jurisdiction, space: string, value: string): string | null {
-  const known = recognize(jurisdiction, space as Parameters<typeof recognize>[1], value);
-  return known === null ? null : canonicalJson([known.form, known.kind ?? null, known.normal]);
-}
-
-/** A space's version: the digest of what the active profiles say of it, so another reading of it has another. */
-const versionOf = (jurisdiction: Jurisdiction, space: string): Sha256Hex => {
-  const { spaces } = jurisdiction.view;
-  return sha256(canonicalJson((isObject(spaces) ? (spaces[space] ?? null) : null) as JsonValue));
+/** What is kept of an evaluation beside its results: its settings; the threshold's figure, which its norm may state
+ *  otherwise later (`null` for no threshold); the documents that norm's text is in, by which a calculation measured
+ *  against it is seen (absent where it was made before they were kept); for a target's reading, what the answer whether
+ *  it binds the body rests on, by which it is seen too; and the fields of each input whose rows are kept, by its
+ *  name. */
+export type EvaluationRead = {
+  readonly settings: EvaluationSettings;
+  readonly threshold: Figure | null;
+  readonly normText?: readonly string[];
+  readonly binding?: Rests;
+  readonly fields: Readonly<Record<string, readonly TableField[]>>;
 };
 
-/** The years the dates of the tables given fall in, every table read, since a step's table is drawn from them. */
-function yearsOf(bindings: Bindings): readonly number[] {
-  const years = new Set<number>();
-  for (const table of Object.values(bindings).filter((one): one is TableInput => "fields" in one)) {
-    const dated = table.fields.filter((field) => field.type === "date" || field.type === "datetime");
-    if (dated.length === 0 || !Array.isArray(table.rows)) continue;
-    for (const row of table.rows as readonly { readonly [field: string]: JsonValue }[])
-      for (const { name } of dated) {
-        const cell = row[name];
-        if (typeof cell !== "string") continue;
-        const day = cell.split("T")[0] as string;
-        const covers = bounds({ value: day, precision: day.length === 10 ? "day" : "edtf", zone: "UTC" });
-        if ("refused" in covers) continue;
-        for (const end of [covers.earliest, covers.latest]) if (end !== null) years.add(new Date(end).getUTCFullYear());
-      }
-  }
-  const [first, last] = [Math.min(...years), Math.max(...years)];
-  return years.size === 0 ? [] : Array.from({ length: last - first + 1 }, (_, i) => first + i);
+/** An input whose rows are kept as computed over. */
+export type Kept = { readonly name: string; readonly table: TableInput };
+
+/** How many of an input's rows one row here keeps, which holds it far under the most one may. */
+const RUN = 200;
+
+// ---- identifiers ----
+
+/** The reader of identifiers a join through a space is given: a value's form and normal form, so that two forms of one
+ *  space never meet unless a crosswalk joins them; or `null` where the value is none of the space's, or is the number
+ *  of an enactment whose kind isn't named. */
+// canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+// canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
+export const identifierReader =
+  (jurisdiction: Jurisdiction): NonNullable<EvaluateOptions["resolveId"]> =>
+  (space, value) => {
+    const read = recognize(jurisdiction, space as Parameters<typeof recognize>[1], value);
+    if (read === null || read.kind === null) return null;
+    return canonicalJson([read.form, read.kind ?? "", read.normal]);
+  };
+
+/** The profiles a section of the view was read from, as its facts name them. */
+function profilesOf(value: unknown, out: Set<string> = new Set()): Set<string> {
+  if (Array.isArray(value)) for (const one of value) profilesOf(one, out);
+  else if (isObject(value))
+    for (const [key, one] of Object.entries(value)) {
+      if (key === "profile" && typeof one === "string") out.add(one);
+      else profilesOf(one, out);
+    }
+  return out;
 }
 
-/** The days that were not working days in every year from the first date the tables hold to the last, as the evaluation
- *  counted them; a year whose closures the profiles do not settle is named with why, and counts nothing. */
-// canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
-function businessDaysOf(bindings: Bindings, jurisdiction: Jurisdiction): EvaluationSettings["businessDays"] {
+/** A space as the profiles stand: which of them say anything of it, and the digest of what they say. */
+function spaceRead(jurisdiction: Jurisdiction, space: string): EvaluationSettings["spaces"][number] {
+  const { spaces, profiles } = jurisdiction.view;
+  const said = isObject(spaces) && Object.hasOwn(spaces, space) ? (spaces[space] as JsonValue) : null;
+  const from = profilesOf(said);
+  return { space, profiles: profiles.filter((one) => from.has(one)), version: sha256(canonicalJson(said)) };
+}
+
+// ---- business days ----
+
+/** The years the date cells of the tables fall in, the first and the last; `null` with none. */
+function yearsOf(tables: readonly TableInput[]): readonly [first: number, last: number] | null {
+  let years: readonly [number, number] | null = null;
+  for (const { fields, rows } of tables)
+    for (const row of rows as readonly ComputedRow[])
+      for (const { name, type } of fields) {
+        if (type !== "date" && type !== "datetime") continue;
+        const day = String(row[name] ?? "")
+          .trim()
+          .slice(0, 10);
+        if (!isCalendarDate(day)) continue;
+        const year = Number(day.slice(0, 4));
+        years = years === null ? [year, year] : [Math.min(years[0], year), Math.max(years[1], year)];
+      }
+  return years;
+}
+
+/** The days that were not working days in the years the tables' dates fall in, each as `found/civil-time` counts it:
+ *  a year is counted whole, from the day before it, since a count leaves out the day it starts on. */
+function businessDays(
+  jurisdiction: Jurisdiction,
+  tables: readonly TableInput[],
+): NonNullable<EvaluationSettings["businessDays"]> {
   const { weekend } = jurisdiction.view;
-  const days = isObject(weekend) && Array.isArray(weekend.days) ? (weekend.days as readonly Weekday[]) : null;
-  const years = yearsOf(bindings);
+  const years = yearsOf(tables);
   const closures: { readonly day: string; readonly name: string | null }[] = [];
   const unsettled: { readonly year: number; readonly why: string }[] = [];
-  const lastDay = (year: number) => ({
+  const endOf = (year: number) => ({
     value: `${String(year).padStart(4, "0")}-12-31`,
     precision: "day" as const,
     zone: "UTC",
   });
-  for (const year of years) {
-    const read = span(lastDay(year - 1), lastDay(year), { unit: "business days", jurisdiction });
-    if ("undetermined" in read) unsettled.push({ year, why: read.code });
-    else if ("refused" in read) unsettled.push({ year, why: read.refused });
-    else
-      for (const skipped of read.trace.skipped)
-        if (skipped.why === "closure") closures.push({ day: skipped.day, name: skipped.name });
-  }
-  return { office: null, weekend: days, from: years[0] ?? null, to: years.at(-1) ?? null, closures, unsettled };
+  if (years !== null)
+    for (let year = years[0]; year <= years[1]; year++) {
+      const counted = span(endOf(year - 1), endOf(year), { unit: "business days", jurisdiction });
+      if ("refused" in counted) unsettled.push({ year, why: counted.refused });
+      else if ("undetermined" in counted) unsettled.push({ year, why: counted.why.code });
+      else
+        for (const skipped of counted.trace.skipped)
+          if (skipped.why === "closure") closures.push({ day: skipped.day, name: skipped.name });
+    }
+  return {
+    office: null,
+    weekend: isObject(weekend) && Array.isArray(weekend.days) ? (weekend.days as readonly Weekday[]) : null,
+    from: years?.[0] ?? null,
+    to: years?.[1] ?? null,
+    closures,
+    unsettled,
+  };
 }
 
-/** The settings an evaluation of the recipe over the bindings read, each only where a step reads it. */
+// ---- the settings ----
+
+/** The inputs whose rows a step's or an input's are, by name. */
+function inputsUnder(recipe: Recipe, name: string): readonly string[] {
+  const step = recipe.steps.find((one) => one.as === name);
+  if (step === undefined) return [name];
+  if (step.op === "join") return [...inputsUnder(recipe, step.left), ...inputsUnder(recipe, step.right)];
+  return "from" in step ? inputsUnder(recipe, step.from) : [];
+}
+
+/** What evaluating the recipe read besides its inputs, each only where a step read it. */
+// canon:fp4kz9 — What the case file holds
 export function settingsOf(
   recipe: Recipe,
-  bindings: Bindings,
+  tables: ReadonlyMap<string, TableInput>,
   people: readonly string[],
   jurisdiction: Jurisdiction,
 ): EvaluationSettings {
-  const spaces = recipe.steps.flatMap((one) => (one.op === "join" && one.space !== undefined ? [one.space] : []));
+  const sorted = new Set(recipe.steps.flatMap((one) => (one.op === "sort" ? inputsUnder(recipe, one.from) : [])));
+  const counted = new Set(
+    recipe.steps.flatMap((one) =>
+      one.op === "span" && one.unit === "business days" ? inputsUnder(recipe, one.from) : [],
+    ),
+  );
+  const counts = recipe.steps.some((one) => one.op === "span" && one.unit === "business days");
+  const spaces = new Set(
+    recipe.steps.flatMap((one) => (one.op === "join" && one.space !== undefined ? [one.space] : [])),
+  );
   return {
-    people,
-    businessDays: recipe.steps.some((one) => one.op === "span" && one.unit === "business days")
-      ? businessDaysOf(bindings, jurisdiction)
+    people: people.filter((name) => sorted.has(name)),
+    businessDays: counts
+      ? businessDays(
+          jurisdiction,
+          [...tables].flatMap(([name, one]) => (counted.has(name) ? [one] : [])),
+        )
       : null,
-    spaces: [...new Set(spaces)].map((space) => ({
-      space,
-      profiles: jurisdiction.view.profiles,
-      version: versionOf(jurisdiction, space),
-    })),
+    spaces: [...spaces].map((space) => spaceRead(jurisdiction, space)),
   };
 }
+
+// ---- the rows kept ----
+
+/** Keeps the rows of a calculation's inputs that may change, in the transaction that makes it. */
+export function keepRows(tx: Transaction, calculation: string, kept: readonly Kept[]): void {
+  for (const { name, table } of kept) {
+    const rows = table.rows as readonly ComputedRow[];
+    for (let seq = 0; seq * RUN < rows.length; seq++)
+      must(
+        append(tx, COMPUTED_ROW, {
+          calculation,
+          input: name,
+          seq,
+          rows: JSON.stringify(rows.slice(seq * RUN, (seq + 1) * RUN)),
+        }),
+        "an input's rows",
+      );
+  }
+}
+
+/** The rows kept of a calculation's input, in order. */
+export const keptRows = (state: AnalysisState, calculation: string, input: string): readonly ComputedRow[] =>
+  state
+    .rows(sql`SELECT rows FROM ${COMPUTED_ROW} WHERE calculation = ${calculation} AND input = ${input} ORDER BY seq`)
+    .flatMap((row) => json<readonly ComputedRow[]>(text(row.rows)));

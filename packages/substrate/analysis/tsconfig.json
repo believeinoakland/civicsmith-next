@@ -55,6 +55,9 @@
       "path": "../../kernel/work"
     },
     {
+      "path": "../datasets"
+    },
+    {
       "path": "../entities"
     },
     {
@@ -68,9 +71,6 @@
     },
     {
       "path": "../obligations"
-    },
-    {
-      "path": "../organisations"
     },
     {
       "path": "../policies"

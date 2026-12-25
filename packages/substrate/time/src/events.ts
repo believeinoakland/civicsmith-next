@@ -716,11 +716,21 @@ function statedSeen(
  *  too. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
-export function kindSeen(state: TimeState, ctx: CallContext, id: EventId, tx: Transaction | null = null): EventKind {
+export const kindSeen = (state: TimeState, ctx: CallContext, id: EventId, tx: Transaction | null = null): EventKind =>
+  kindStated(state, ctx, id, tx).kind;
+
+/** An event's kind as `kindSeen` reads it, and the attestation that states it. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function kindStated(
+  state: TimeState,
+  ctx: CallContext,
+  id: EventId,
+  tx: Transaction | null = null,
+): Pick<Event, "kind" | "kindBy"> {
   const [stated] = statedSeen(state, ctx, id, "kind", tx);
-  if (stated !== undefined) return json<EventKind>(stated.value);
+  if (stated !== undefined) return { kind: json<EventKind>(stated.value), kindBy: stated.by };
   const [row] = rowsIn(state, tx, sql`SELECT kind FROM ${EVENT} WHERE id = ${id}`);
-  return text(row?.kind) as EventKind;
+  return { kind: text(row?.kind) as EventKind, kindBy: null };
 }
 
 /** The standing events of the kinds asked (all where `null`) linked to a target through an attestation the call may
@@ -1025,7 +1035,7 @@ export function eventView(
   ];
   return {
     id,
-    kind: kindSeen(state, ctx, id),
+    ...kindStated(state, ctx, id),
     ...statusSeen(state, ctx, id, place.when),
     when: place.when,
     where: where === undefined ? null : json<Where>(where.value),

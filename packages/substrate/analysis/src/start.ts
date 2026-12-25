@@ -1,5 +1,5 @@
 // Starting analysis: the calculation registered as a row kind with `kernel/record`, and as a record type and to a
-// search with `kernel/dimension`, its three consumers with `kernel/scheduler`, every op provided, and its handle made.
+// search with `kernel/dimension`, its one consumer with `kernel/scheduler`, every op provided, and its handle made.
 import { registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -23,15 +23,11 @@ import {
   stalenessConsumer,
   trialRun,
 } from "./calculations.ts";
-import { declareTableRun, readTableRun, tableValidOnRun } from "./datasets.ts";
 import * as D from "./declare.ts";
 import { CALCULATION_TYPE, findDeclaration } from "./find.ts";
-import { adoptBindingRun, ingestConsumer, readIngestRun, writeMoneyRun } from "./ingest.ts";
 import { calculationRow } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
-import { patternResultsRun, patternsConsumer, patternsRun, recordGateRun, switchPatternRun } from "./patterns.ts";
-import { acceptProposalRun, openAnalysisProposalsRun, proposeRun, setAsideAnalysisProposalRun } from "./proposals.ts";
-import { freezeSetRun, freezeUsesRun, recordDrawRun, recordVisitRun, spotCheckRun } from "./sets.ts";
+import { acceptProposalRun, openAnalysisProposalsRun, proposeRun, setAsideProposalRun } from "./proposals.ts";
 import { AnalysisState } from "./state.ts";
 import {
   addWorkbookRun,
@@ -52,7 +48,7 @@ type Run = (
 
 /** Takes what analysis is given and starts it. A calculation is a row kind whose resolver answers it only to a call
  *  that may see it whole, so a leg citing one resolves only for who may see every input it names. Each handler marks
- *  analysis as serving, closing its slot, and runs its op's parser first. */
+ *  analysis as serving, closing its slots, and runs its op's parser first. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:49gm19 — A calculation adds no new scale, and its grade is on the capture axis
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -74,10 +70,8 @@ export function startAnalysis(
     find: findDeclaration(state),
   });
   if (!registered.ok) return refuse("registration_refused", { kernel: "dimension", kernelCode: registered.code });
-  for (const consumer of [patternsConsumer(state), ingestConsumer(state), stalenessConsumer(state)]) {
-    const added = registerConsumer(state.scheduler, consumer);
-    if (!added.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: added.code });
-  }
+  const added = registerConsumer(state.scheduler, stalenessConsumer(state));
+  if (!added.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: added.code });
   const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored" | "propose">(
     op: Op<A, T, C, N>,
     run: Run,
@@ -90,27 +84,12 @@ export function startAnalysis(
       null,
     );
   const provisions = [
-    provide(D.declareTable, declareTableRun),
-    provide(D.readTable, readTableRun),
-    provide(D.tableValidOn, tableValidOnRun),
-    provide(D.adoptBinding, adoptBindingRun),
-    provide(D.writeMoneyFromTable, writeMoneyRun),
-    provide(D.readMoneyIngest, readIngestRun),
     provide(D.createCalculation, createRun),
     provide(D.trialEvaluation, trialRun),
     provide(D.acceptCalculation, acceptRun),
     provide(D.readCalculation, readRun),
     provide(D.calculationsOf, calculationsOfRun),
     provide(D.exportCalculation, exportRun),
-    provide(D.freezeSet, freezeSetRun),
-    provide(D.recordDraw, recordDrawRun),
-    provide(D.recordVisit, recordVisitRun),
-    provide(D.spotCheck, spotCheckRun),
-    provide(D.freezeUses, freezeUsesRun),
-    provide(D.patterns, (state) => patternsRun(state)),
-    provide(D.recordPatternGate, recordGateRun),
-    provide(D.switchPattern, switchPatternRun),
-    provide(D.patternResults, patternResultsRun),
     provide(D.addWorkbook, addWorkbookRun),
     provide(D.bindWorkbookInput, bindRun),
     provide(D.unbindWorkbookInput, unbindRun),
@@ -122,7 +101,7 @@ export function startAnalysis(
     provide(D.proposeToAnalysis, proposeRun),
     provide(D.openAnalysisProposals, openAnalysisProposalsRun),
     provide(D.acceptAnalysisProposal, acceptProposalRun),
-    provide(D.setAsideAnalysisProposal, setAsideAnalysisProposalRun),
+    provide(D.setAsideAnalysisProposal, setAsideProposalRun),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;

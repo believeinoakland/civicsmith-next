@@ -261,18 +261,18 @@ export type PositionReader = (
 export const registerPositionReader: (money: Money, reader: PositionReader) => Outcome<true, SlotClosed> =
   registerPositionReaderImpl;
 
-/** A table's key as `substrate/analysis` holds it: the fingerprint of its canonical bytes, its only identity. Held
+/** A table's key as `substrate/datasets` holds it: the fingerprint of its canonical bytes, its only identity. Held
  *  opaque here. */
 export type TableKey = Sha256Hex;
 
-/** A binding's key as `substrate/analysis` holds it: the fingerprint of its table and the roles adopted together, its
+/** A binding's key as `substrate/datasets` holds it: the fingerprint of its table and the roles adopted together, its
  *  only identity. Held opaque here. */
 export type BindingKey = Sha256Hex;
 
 /** A binding of a table's columns to money's fields that a member adopted: the binding's key, the table's key, the
- *  passage of the captured document the table was read from, the member who adopted it and when. Analysis's own
+ *  passage of the captured document the table was read from, the member who adopted it and when. Datasets' own
  *  record, held opaque here but for the passage: no new fact is written from a table whose document is not in use, and
- *  a search finds the table's facts by it, and shows them only to a call that sees that document. Absent, analysis names
+ *  a search finds the table's facts by it, and shows them only to a call that sees that document. Absent, datasets names
  *  none; a search by document then misses those facts, and each says that its document's use is undetermined
  *  (`FactSource`). */
 export type AdoptedBinding = {
@@ -283,9 +283,9 @@ export type AdoptedBinding = {
   readonly at: Instant;
 };
 
-/** Analysis's read of how a table is bound: takes the call's context, a table's key and a binding's key, and answers
+/** Datasets' read of how a table is bound: takes the call's context, a table's key and a binding's key, and answers
  *  the binding a member adopted, or `null` when none of that key is adopted for that table the call may see; or
- *  refuses with analysis's own code. The binding only proves a member adopted it: a fact's source stays the table's
+ *  refuses with datasets' own code. The binding only proves a member adopted it: a fact's source stays the table's
  *  row. */
 export type BindingResolver = (
   ctx: CallContext,
@@ -294,7 +294,7 @@ export type BindingResolver = (
 ) => Outcome<AdoptedBinding | null, ForeignCode>;
 
 /** Takes the handle and the resolver, and registers it; there is one. Filled once at startup by the composition root
- *  with `substrate/analysis`' resolver. Until it is filled, no fact whose source is a table's row is written or seen. */
+ *  with `substrate/datasets`' resolver. Until it is filled, no fact whose source is a table's row is written or seen. */
 // canon:9t1783 — A money fact's source is never a calculation
 // canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends
 export const registerBindingResolver: (money: Money, resolver: BindingResolver) => Outcome<true, SlotClosed> =
@@ -796,9 +796,9 @@ export const attestFigure: Op<
   "authored"
 > = attestFigureImpl;
 
-/** One row of a bound table, as `substrate/analysis` gives it, unchecked: the row's key (the decimal form of the row number its
- *  sheet gave it, as every `row` below is), and the fact's fields its adopted column roles give, each as written in
- *  the row: `amount`, `currency`, `kind`, `phase`, `stage`, `basis` and `period` (a day, an EDTF band, or a fiscal
+/** One row of a bound table, as `substrate/datasets` gives it, unchecked: the row's key (the decimal form of the row number its
+ *  sheet gave it, as every `row` below is), and the fact's fields its adopted column roles give, each as the table
+ *  holds it, a cell held undetermined left out: `amount`, `currency`, `kind`, `phase`, `stage`, `basis` and `period` (a day, an EDTF band, or a fiscal
  *  year's label), and `payer` and `payee` (each the identifier as written) with `payerSpace` and `payeeSpace` (the
  *  identifier space its column resolves through); and, where the binding names a side's fund, `payerFund` or
  *  `payeeFund` (the fund's identifier as written) with `payerFundSpace` or `payeeFundSpace`, resolved as a party is. */
@@ -832,7 +832,7 @@ export type RowsOver = "rows_over";
 
 /** Takes a table, the binding a member adopted for it and its rows (at most 500), and writes a fact from each row whose
  *  payer and payee each resolve through an identifier, citing its row, attributed to the machine and marked
- *  machine-written; a row already written is listed with its held fact. Called by `substrate/analysis` at a member's
+ *  machine-written; a row already written is listed with its held fact. Called by `substrate/datasets` at a member's
  *  request, never on its own; reading a financial document writes nothing by itself. It carries no rung, on the ground
  *  of machinery. */
 // canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends
