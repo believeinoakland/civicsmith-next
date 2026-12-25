@@ -152,6 +152,7 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
       phase,
       stage: phase === "actual" ? stage : null,
       adjusts: chosen("adjusts"),
+      standing: null,
       basis,
       period: { period: span, fiscal: label === "" ? null : { label, body: body.chosen?.id ?? null } },
       debtPart: kind === "debt" ? chosen("debt") : null,

@@ -602,8 +602,10 @@ export type StandingAsked = {
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
 
-/** A reason, a label, a standing's words or words as written are blank or past their limit, or a detector's label,
- *  denominator or derivation uses a word no result says; the detail names it. */
+/** A reason, a label, a standing's words or words as written are blank or past their limit; a member's reason, which is
+ *  kept for good, begins with a web address; or a detector's label, denominator or derivation uses a word no result
+ *  says. The detail names it. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 
 /** A party's words hold what reads as a telephone number or a street address (`found/jurisdictions`' `contactFinder`),
@@ -1182,12 +1184,13 @@ export declare const setsIncluding: (
   facts: readonly Id<string>[],
 ) => readonly { readonly set: MoneySetId; readonly facts: readonly MoneyFactId[] }[];
 
-/** Takes the handle, and answers a text that is another once anything here has moved that a pattern over facts may turn
- *  on: a fact recorded or withdrawn, an act on a fact in a set, what was said of facts that may be one figure, or a
- *  fiscal year by which a held fact's period is placed. It says nothing else, and two texts have no order. Read before
- *  a run and kept with it, it tells afterward whether another run is due; what moves during one brings on the next. */
+/** Takes the handle and a function that gives the scheduler's own context, by which a body's names are read, and answers
+ *  a text that is another once anything here has moved that a pattern over facts may turn on: a fact recorded or
+ *  withdrawn, an act on a fact in a set, what was said of facts that may be one figure, or a fiscal year by which a held
+ *  fact's period is placed. It says nothing else, and two texts have no order. Read before a run and kept with it, it
+ *  tells afterward whether another run is due; what moves during one brings on the next. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
-export declare const moneyMoved: (money: Money) => string;
+export declare const moneyMoved: (money: Money, whole: () => CallContext) => string;
 
 /** Takes the handle and what an act was given, and judges by the hypothesis test registered here that no text in it, at
  *  any depth, is a hypothesis's id; the detail of `hypothesis_cited` names it (`items`). For `substrate/money-sums`, so
@@ -1451,12 +1454,13 @@ export type MoneyProposal =
 
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
  *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
- *  sent twice is held twice. */
+ *  sent twice is held twice. An inclusion's reason that a member gives here, or in an edit of a proposal they take up,
+ *  is refused as `text_malformed` where it begins with a web address; the assistant's own is taken. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export declare const proposeToMoney: Op<
   Proposed<MoneyProposal>,
   { readonly proposal: WorkProposalId },
-  ArgumentsMalformed | ContactInText | CitationRefused | SetUnknown | FactUnknown,
+  ArgumentsMalformed | TextMalformed | ContactInText | CitationRefused | SetUnknown | FactUnknown,
   "propose"
 >;
 
@@ -1516,6 +1520,6 @@ export declare const acceptMoneyProposal: Op<
 export declare const setAsideMoneyProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 >;

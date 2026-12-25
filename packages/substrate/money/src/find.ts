@@ -1,5 +1,5 @@
 // What money answers to a search: its standing facts, oldest recorded first, each as the call's sight allows.
-import { decimalText, type Figure, parseDecimal, relate } from "@civicsmith/found-calc";
+import { decimalText, type Figure, figureStandings, parseDecimal, relate } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { type Holding, instantHeld, keysHeld, validDuring } from "@civicsmith/found-query";
 import {
@@ -30,6 +30,7 @@ import {
 import { concernsSeen, factSeen, figureOf, partiesGrade, passageUnder, readingGrade, withdrawnOf } from "./facts.ts";
 import { rowNow, validityOf } from "./period.ts";
 import { json, text, textOrNull } from "./shapes.ts";
+import { standingOf } from "./standing.ts";
 import type { MoneyState } from "./state.ts";
 import { FACT } from "./tables.ts";
 
@@ -45,6 +46,7 @@ export const MONEY_FIND_FIELDS: readonly FindField[] = Object.freeze([
   findField("phase", "closed", { values: PHASES }),
   findField("stage", "closed", { values: STAGES }),
   findField("basis", "closed", { values: BASES }),
+  findField("standing", "closed", { values: figureStandings }),
   findField("debt_part", "closed", { values: DEBT_PARTS }),
   findField("balance_class", "closed", { values: BALANCE_CLASSES }),
   findField("method", "closed", { values: METHODS }),
@@ -120,6 +122,7 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
   };
   const cites = () =>
     under === null ? [] : [{ document: under.document as Id<string>, extent: under.extent as never }];
+  const standing = () => standingOf(state, ctx, row).standing;
   const valid = () => validityOf(period as DateTime | null);
   return {
     place: { at: text(row.made_at), id },
@@ -136,6 +139,8 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
           return amountHolding(figure);
         case "basis":
           return row.basis === "undetermined" ? { holds: "undetermined" } : keysHeld(text(row.basis));
+        case "standing":
+          return standing() === "undetermined" ? { holds: "undetermined" } : keysHeld(standing());
         case "currency":
         case "kind":
         case "phase":
@@ -174,6 +179,7 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
           phase: text(row.phase),
           stage: partIn(textOrNull(row.stage)),
           basis: row.basis === "undetermined" ? null : text(row.basis),
+          standing: standing() === "undetermined" ? null : standing(),
           debt_part: partIn(textOrNull(row.debt_part)),
           balance_class: partIn(textOrNull(row.balance_class)),
           fiscal_label: fiscal?.label,

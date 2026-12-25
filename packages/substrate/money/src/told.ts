@@ -15,10 +15,7 @@ export type Field =
   | "balance_class"
   | "basis"
   | "buys"
-  | "check"
   | "debt_part"
-  | "denominator"
-  | "derivation"
   | "figure"
   | "fiscal_body"
   | "fiscal_label"
@@ -37,21 +34,20 @@ export type Field =
   | "purpose"
   | "quantity"
   | "reason"
-  | "share"
-  | "stage";
+  | "stage"
+  | "standing"
+  | "standing_passage"
+  | "standing_words";
 
 /** What money itself finds wrong, where the packages beneath read what was given. */
 export type Fault =
   | "body_year_unstated"
   | "currency_missing"
-  | "input_unstated"
   | "label_other_time"
   | "label_outside_year"
   | "label_yearless"
   | "not_money"
   | "not_a_quantity"
-  | "not_a_share"
-  | "output_no_share"
   | "period_unstated"
   | "team_zone_unstated"
   | "year_unstated"
@@ -61,6 +57,8 @@ export type Fault =
 export const tells = (...facts: readonly RefusalFact[]): OffendingItems => ({ facts });
 
 export const field = (code: Field): RefusalFact => ({ name: "field", code });
+/** One thing in which two facts differ, by the code of what it is. */
+export const axis = (code: string): RefusalFact => ({ name: "axis", code });
 export const fault = (code: Fault): RefusalFact => ({ name: "reason", code });
 export const calcFault = (code: string): RefusalFact => ({ name: "reason", code, owner: CALC });
 export const timeFault = (code: string): RefusalFact => ({ name: "reason", code, owner: CIVIL_TIME });

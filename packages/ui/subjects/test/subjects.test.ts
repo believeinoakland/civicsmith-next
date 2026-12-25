@@ -1742,7 +1742,7 @@ test("the amounts of a contract chosen in the form are never drawn as those of t
   const memory = { ...moneyTrail.memory, form: "checks" as const, whom } as typeof moneyTrail.memory;
   const asks = moneyTrail.asks({ subject: "ENT-1", within: null, secret: null }, memory, null, null, () => NOW);
   const { checks, chosenChecks } = JSON.parse(JSON.stringify(asks));
-  assert.deepEqual([checks.request.args, chosenChecks.request.args], [{ contract: "ENT-1" }, { contract: "ENT-9" }]);
+  assert.deepEqual([checks.request.args.contract, chosenChecks.request.args.contract], ["ENT-1", "ENT-9"]);
 });
 
 // canon:dnfzmn — Funds and accounts are entities with scheme identifiers; a party held only as written joins nothing

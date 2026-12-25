@@ -2,6 +2,7 @@
 // Pure: nothing here reads storage, the clock or the profiles.
 import { readExtent } from "@civicsmith/found-passages";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 
 /** The most characters a reason, a derivation or a denominator holds. */
@@ -30,6 +31,14 @@ export function memberText(value: unknown, max = PROSE_MAX): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed.length === 0 || trimmed.length > max ? null : trimmed;
+}
+
+/** A member's own reason, as `memberText` reads it, or `null` too where it begins with a web address: it is kept for good,
+ *  and nothing can cut it later. Every reason a member gives is read by this. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function memberReason(value: unknown): string | null {
+  const reason = memberText(value);
+  return reason === null || beginsWithAddress(reason) ? null : reason;
 }
 
 /** A value from outside as plain JSON, or `undefined` where it holds anything JSON cannot or nests too deep. */
@@ -65,16 +74,18 @@ export function idText(value: unknown): string | null {
   return /^[^\s\p{C}]+$/u.test(value) ? value : null;
 }
 
-/** Every string a value from outside holds, keys included: what the hypothesis test is asked about. */
-export function stringsIn(value: unknown, out: string[] = [], depth = 0): string[] {
-  if (depth > DEPTH_MAX) return out;
-  if (typeof value === "string") out.push(value);
-  else if (Array.isArray(value)) for (const item of value) stringsIn(item, out, depth + 1);
-  else if (isObject(value))
-    for (const [key, item] of Object.entries(value)) {
-      out.push(key);
-      stringsIn(item, out, depth + 1);
-    }
+/** Every string a value from outside holds at any depth, keys included, in the order they stand: what the hypothesis test
+ *  is asked about. */
+export function stringsIn(value: unknown): readonly string[] {
+  const out: string[] = [];
+  const left: unknown[] = [value];
+  while (left.length > 0) {
+    const one = left.pop();
+    if (typeof one === "string") out.push(one);
+    const held = Array.isArray(one) ? one : isObject(one) ? Object.entries(one).flat() : [];
+    // One by one, since a list may hold more than one call takes.
+    for (let at = held.length - 1; at >= 0; at--) left.push(held[at]);
+  }
   return out;
 }
 

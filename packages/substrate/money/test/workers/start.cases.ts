@@ -1,36 +1,31 @@
 // Starting money, its slots and what it registers with the kernel.
 import assert from "node:assert/strict";
 import { dimensions } from "@civicsmith/kernel-dimension";
-import { registry } from "@civicsmith/kernel-scheduler";
 import { append, bindPackage, declareTable, openStore, parseStoreName, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   factsChangedAfter,
   flowKind,
+  hypothesisNamed,
   MONEY_PACKAGE,
   readFact,
   recordFact,
   registerBindingResolver,
   registerHypothesisTest,
   registerLineReader,
-  registerPositionReader,
   startMoney,
 } from "../../contract.ts";
 import { act, actor, document, factArgs, refusedWith, value, world } from "./support.ts";
 
 export const Cases = casesObject({
-  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
   // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
-  "money registers its flow kind graded and evidenced with a hub bound of 1,000, and its detectors' consumer": async (
-    s,
-  ) => {
+  "money registers its flow kind graded and evidenced with a hub bound of 1,000": async (s) => {
     const w = await world(s);
     const entry = dimensions(w.reader).find((one) => one.owner === "@civicsmith/substrate-money");
     assert.deepEqual(entry?.relationshipKinds, [
       { name: flowKind(w.money), graded: true, hubBound: 1000, class: "evidenced" },
     ]);
     assert.equal(flowKind(w.money), "money_flow");
-    assert.ok(registry(w.scheduler).some((one) => one.name === "money-detectors"));
   },
 
   "a second start over the same holds is refused, naming the kernel and its code": async (s) => {
@@ -55,7 +50,6 @@ export const Cases = casesObject({
       hypothesisTest: false,
       lineReader: false,
       bindingResolver: false,
-      positionReader: false,
     });
     await act(fresh, readFact, { fact: "MNY-2026-0001" });
     refusedWith(
@@ -70,10 +64,6 @@ export const Cases = casesObject({
       registerBindingResolver(fresh.money, () => ({ ok: true, value: null })),
       "slot_closed",
     );
-    refusedWith(
-      registerPositionReader(fresh.money, () => null),
-      "slot_closed",
-    );
   },
 
   // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
@@ -81,6 +71,14 @@ export const Cases = casesObject({
     const w = await world(s, { hypothesisTest: false });
     const doc = document(w);
     refusedWith(await act(w, recordFact, factArgs(doc)), "hypotheses_unreadable");
+  },
+
+  // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
+  "a hypothesis is found among however many texts an act was given": async (s) => {
+    const w = await world(s);
+    w.hypotheses.add("HYP-2026-0001");
+    const given = [...Array.from({ length: 200_000 }, () => "x"), "HYP-2026-0001"];
+    refusedWith(hypothesisNamed(w.money, given), "hypothesis_cited");
   },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
@@ -100,7 +98,7 @@ export const Cases = casesObject({
           .exec(`SELECT name FROM sqlite_master WHERE type = '${type}' AND name LIKE '%money%\\_${end}' ESCAPE '\\'`)
           .toArray()
           .map((one) => String(one.name));
-      const added = ["fact_by_made", "fact_by_position", "fact_by_withdrawn_position", "detector_result_by_found"];
+      const added = ["fact_by_made", "fact_by_position", "fact_by_withdrawn_position"];
       const held = ["fact"].map((end) => named("table", end)[0] ?? assert.fail(`no table ${end}`));
       for (const table of held) {
         const columns = db
