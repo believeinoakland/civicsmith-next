@@ -491,7 +491,7 @@ export const Cases = casesObject({
       assert.deepEqual(normHeld(w.norms, dated.id, "2026-06-30"), {
         kind: "policy",
         declaredBy: w.ctx.ann.caller,
-        documents: [open, hidden].sort(),
+        documents: [hidden, open],
         supersededBy: next.id,
         ended: false,
       });

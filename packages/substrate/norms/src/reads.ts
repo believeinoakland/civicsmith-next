@@ -46,10 +46,11 @@ function ofNorm<T>(
 export const normOf = (norms: C.Norms, ctx: CallContext, norm: C.NormId): Outcome<C.Norm, C.NormUnknown> =>
   ofNorm(norms, ctx, norm, (state, row) => normFrom(state, ctx, row));
 
-/** The documents of the passages given that the call may see, each once and in id order. */
+/** The documents of the passages given that the call may see, each once and in the order of the passages. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-const documentsOf = (state: NormsState, ctx: Asker, text: readonly CitedPassage[]): readonly DocumentId[] =>
-  [...new Set(text.map((one) => one.document).filter((one) => state.sees(ctx, one)))].sort();
+const documentsOf = (state: NormsState, ctx: Asker, text: readonly CitedPassage[]): readonly DocumentId[] => [
+  ...new Set(text.map((one) => one.document).filter((one) => state.sees(ctx, one))),
+];
 
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -64,7 +65,7 @@ export const normDocuments = (
     if (held.state === "cited")
       return held.citedBy !== null && state.sees(ctx, held.citedBy.document) ? [held.citedBy.document] : [];
     const told = ctx.class === "scheduler" || textReadable(state, ctx, text(row.kind), json(row.detail));
-    return told ? documentsOf(state, ctx, held.text) : [];
+    return told ? [...documentsOf(state, ctx, held.text)].sort() : [];
   });
 
 export function normHeld(norms: C.Norms, norm: unknown, date: string): C.NormHeld | null {
