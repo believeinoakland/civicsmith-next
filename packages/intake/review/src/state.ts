@@ -86,6 +86,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EdgeKind, heldAndVisible } from "@civicsmith/kernel-record";
 import {
   append,
+  joinTransaction,
   parseActor,
   type Row,
   read,
@@ -129,6 +130,10 @@ export class State {
   /** Runs the work as one transaction, attributed to the caller; a refusal it returns undoes it. */
   transact<R extends Outcome<unknown, string, object>>(ctx: CallContext | null, work: (tx: Transaction) => R): R {
     return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ctx?.caller ?? ITSELF }, work) as R;
+  }
+  /** The transaction of another package, joined with this one's handle: only so are this package's tables reached. */
+  join(open: Transaction): Transaction {
+    return joinTransaction(open, this.given.store);
   }
   kept(name: string): string | null {
     const [row] = this.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${name}`);

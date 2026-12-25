@@ -378,8 +378,9 @@ export type PageOverBound = "page_over_bound";
 
 /** The page as it looked: a copy made from it, labeled as one, under its own digest, with no script and no live link.
  *  Each part it shows is named by the digest of a held file. Made again of the same page and the same held parts, as in
- *  a team's copy put back, it is the same bytes under the same digest, whatever `made` says. It is never evidence, and
- *  nothing cites it. */
+ *  a team's copy put back, it is the same bytes under the same digest, whatever `made` says. `unavailable` counts the
+ *  places of the copy that show nothing, since the part they name isn't held or is out of use. It is never evidence,
+ *  and nothing cites it. */
 // canon:vvhtje — Render companion
 // canon:ydwpgt — The render companion is derived, labeled and separately hashed, with its scripts removed
 // canon:08b9zg — No live link survives in a render companion, and no address is lost
@@ -545,7 +546,8 @@ export const linksOf: Op<
 export type LinkUnknown = "link_unknown";
 
 /** Takes a page's document and a link's place, and answers every verdict given on it, oldest first, leaving out one
- *  that rests on a capture the caller may not see; or why the page's links can't be told, as `linksOf` does. Admitted to a member's session and to the assistant. */
+ *  that rests on a capture the caller may not see; or why the page's links can't be told, as `linksOf` does. Admitted
+ *  to a member's session and to the assistant. */
 // canon:59fezs — Verdicts are dated and appended, never overwritten
 export const linkVerdicts: Op<
   { readonly document: string; readonly index: number },

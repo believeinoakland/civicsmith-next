@@ -536,9 +536,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     useJudged(capturing, [outcome.document]);
     return outcome.document;
   };
-  /** One transaction of this package's, in a member's call. */
+  /** One transaction of a package above in a member's call, as `intake/withholding` has it open: what it calls here must
+   *  join it to reach this package's tables. */
   const acting = <R extends Outcome<unknown, string>>(ctx: CallContext, work: (tx: Transaction) => R): R =>
-    transact(given.store, written(REVIEW_PACKAGE.name, ctx.caller as string as Who), work as never) as R;
+    transact(readings.store, written(READINGS.name, ctx.caller as string as Who), work as never) as R;
   const sign = async (who: Who, message: Uint8Array) => {
     const key = await newKey();
     keys.set(who, key.key);
@@ -681,7 +682,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       const ctx = await as("ann");
       const ground = { ground: "unlawful_to_hold" } as const;
       value(
-        await askHold(given.store, { form: "bundle", bundle: document }, (hold) =>
+        await askHold(readings.store, { form: "bundle", bundle: document }, (hold) =>
           acting(ctx, (tx) => {
             forgetGathered(gathering, tx, document, ground, ctx.caller, hold);
             forgetReviewed(reviewing, tx, document, ground, ctx.caller, hold);
@@ -697,7 +698,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       const ctx = await as("ann");
       const [arrived] = arrivalsOf(capturing, document);
       value(
-        await askHold(given.store, { form: "whole" }, (hold) =>
+        await askHold(readings.store, { form: "whole" }, (hold) =>
           acting(ctx, (tx) => {
             const at = arrived?.at ?? assert.fail("it never arrived");
             const cut = cutArrivals(captureHold(capturing), tx, ctx, hold, document, at, kept);

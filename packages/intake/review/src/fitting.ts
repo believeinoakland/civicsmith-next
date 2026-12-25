@@ -29,8 +29,9 @@ import { must } from "./values.ts";
 
 /** A page that the call doesn't see is left to the consumer: the record writes no edge of what a call may not see. */
 // canon:vw1p27 — A link the source made is kept apart from a citation a member makes
-export const fitLinks: typeof C.fitLinks = (handle, tx, ctx, documents, within) => {
+export const fitLinks: typeof C.fitLinks = (handle, open, ctx, documents, within) => {
   const state = State.of(handle);
+  const tx = state.join(open);
   const { captureHold: hold, record, linksTo } = state.given;
   const fitted = new Set<string>(documents);
   const limits = (document: string) =>
@@ -51,8 +52,9 @@ export const fitLinks: typeof C.fitLinks = (handle, tx, ctx, documents, within) 
 /** What members and machines said of the document leaves a tombstone. What is only worked out goes by itself, and a
  *  verdict of another page that was given on the document with it. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export const forgetReviewed: typeof C.forgetReviewed = (handle, tx, document, ground, by, hold) => {
+export const forgetReviewed: typeof C.forgetReviewed = (handle, open, document, ground, by, hold) => {
   const state = State.of(handle);
+  const tx = state.join(open);
   const elsewhere = runIn(
     tx,
     sql`SELECT DISTINCT document, n FROM ${VERDICT_RESTS} WHERE held = ${document} AND document <> ${document}`,
@@ -122,8 +124,9 @@ function cutWords(tx: Transaction, document: string, cut: AddressShortened, by: 
 /** The page's copy and links are made anew, since an address that they resolved against the page's own holds what was
  *  cut from it; one written whole on the page is the page's words, and is read again as it stands. What is worked out
  *  is made again, so nothing of it that a hold covers is lost. */
-export const cutReviewed: typeof C.cutReviewed = (handle, tx, ctx, cut, hold) => {
+export const cutReviewed: typeof C.cutReviewed = (handle, open, ctx, cut, hold) => {
   const state = State.of(handle);
+  const tx = state.join(open);
   const address = normalizeAddress(cut.address);
   for (const { document } of runIn(tx, sql`SELECT DISTINCT document FROM ${LINK} WHERE compared = ${address}`))
     fitVerdicts(state, tx, String(document));
