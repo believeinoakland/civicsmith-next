@@ -1,6 +1,7 @@
 // A copy taken by another release: an earlier one's rows are brought forward by their owners, and a later one's, or
 // tables this Civicsmith cannot fill, are refused by name; and tables rebuilt from others are rebuilt in their order.
 import assert from "node:assert/strict";
+import { SOURCE_PARTS_READINGS } from "@civicsmith/intake-source-parts";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import {
   type OwnerReadings,
@@ -293,7 +294,7 @@ export const Cases = casesObject({
     const whole = value(
       await verifyExport({
         copy: copyOf(copy),
-        readings: [EXPORT_READINGS, RESTORE_READINGS],
+        readings: [SOURCE_PARTS_READINGS, EXPORT_READINGS, RESTORE_READINGS],
         expects: null,
         fingerprint: fingerprintOf(copy),
       }),

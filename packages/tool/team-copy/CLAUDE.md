@@ -32,4 +32,4 @@ What an answer names becomes part of a name in the folder only once it is a scop
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/ops` (an op's name), `kernel/store` (types, and a package's name), `kernel/credentials` (types), `slice/export`, `slice/restore`. No third-party dependency at run time. For the tests only: `@civicsmith/workers-test` and `@cloudflare/workers-types` (the version that tool pins): the cases run the program in workerd against the real export and restore (harvest map §6 item 262).
+`kernel/grammar`, `kernel/ops` (an op's name), `kernel/store` (types, and a package's name), `kernel/credentials` (types), `slice/export`, `slice/restore`. No third-party dependency at run time. For the tests only: `intake/source-parts`, `found/part-locks`, `kernel/notice` and `kernel/scheduler`, with which restore is started; and `@civicsmith/workers-test` and `@cloudflare/workers-types` (the version that tool pins): the cases run the program in workerd against the real export and restore (harvest map §6 item 262).

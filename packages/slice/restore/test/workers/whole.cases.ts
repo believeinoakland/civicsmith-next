@@ -75,6 +75,7 @@ const GIVEN_AGAIN = [
 const ASKED_AGAIN = ["corpus__intake_fetch__allowance"];
 /** What tells of the export and of the restoration themselves. */
 const ITS_OWN = [
+  "corpus__intake_source_parts__put_back",
   "head__slice_export__log",
   "head__slice_restore__log",
   "head__slice_restore__part",

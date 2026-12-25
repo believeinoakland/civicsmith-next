@@ -23,8 +23,10 @@ export const RESTORE_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   tables: TABLES,
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([
+    named("intake-source-parts"),
     named("kernel-credentials"),
     named("kernel-grammar"),
+    named("kernel-notice"),
     named("kernel-ops"),
     named("kernel-store"),
     named("slice-export"),

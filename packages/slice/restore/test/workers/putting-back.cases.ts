@@ -1,6 +1,7 @@
 // A team's copy put back: what the new copy holds is what the old one did, whatever breaks off on the way; nothing is
 // written before the whole of it is checked; and what never travels comes back empty, and is said to.
 import assert from "node:assert/strict";
+import { sourcePartStanding } from "@civicsmith/intake-source-parts";
 import type { Id } from "@civicsmith/kernel-grammar";
 import {
   allocateId,
@@ -223,6 +224,42 @@ export const Cases = casesObject({
       TRAVELLING.map((of) => rowsOf(w, of)),
       before,
     );
+  },
+
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "members are told of a reduced copy put back, once, though completing it was stopped after they were": async (
+    s,
+    env,
+  ) => {
+    // Time passes as the copy is taken, so that when it was begun is no other of its instants.
+    const passing = testClock();
+    const old = await world(s, env, {
+      name: "told",
+      clock: { ...passing, now: () => (passing.advance(1), passing.now()) },
+    });
+    await fill(old);
+    const copy = await taken(old);
+    await emptied(s);
+    const clock = testClock(Date.UTC(2027, 0, 4));
+    // Restore reads its clock as it writes that the copy is completed, after it told of the copy.
+    const restoresBy = { now: () => assert.fail("stopped") };
+    const stopping = new Giver(copy, await world(s, env, { name: "told-new", clock, restoresBy }));
+    await assert.rejects(stopping.all(), /stopped/);
+    clock.advance(60_000);
+    const w = await world(s, env, { name: "told-new", clock });
+    assert.equal(restorationUnderway(w.restoring), true);
+    await new Giver(copy, w).complete();
+    assert.deepEqual((await looked(w, sourcePartStanding, {}, "member")).copies, [
+      {
+        copy: copy.manifest.export,
+        kind: "reduced",
+        taken: copy.manifest.began,
+        putBack: "2027-01-04T00:00:00.000Z",
+        kept: false,
+        opened: null,
+      },
+    ]);
   },
 
   "administrators read each restoration their record has been through, those of the copies before it among them":
