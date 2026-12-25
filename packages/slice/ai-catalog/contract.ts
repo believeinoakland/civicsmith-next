@@ -1,8 +1,9 @@
 // The contract of `slice/ai-catalog`: which AIs there are, and which may be used. The signed list of AIs that this copy
 // holds, and its reader; the AIs an owner allows and the checks required of them, those a team writes itself among
-// them; a team's own AI and its tests; and what is kept away from all AI. It calls no AI, and no key ever comes here.
-// No provider is named here or in the code behind it: whatever is true of one provider, its plans, prices, terms and
-// way of signing in, is data in the signed list, each fact with the page it was read on and the day.
+// them; a team's own AI, what the team's gateway is told of it, and its tests; and what is kept away from all AI. It
+// calls no AI, and no key ever comes here. No provider is named here or in the code behind it: whatever is true of one
+// provider, its plans, prices, terms and way of signing in, is data in the signed list, each fact with the page it was
+// read on and the day.
 //
 // Whose accounts there are, and how each is connected and set, is `slice/ai-accounts`'s; which account serves a piece
 // of work, and what it took, `slice/ai-use`'s. The three keep their tables in one store, so one transaction may span
@@ -25,7 +26,14 @@ import type {
   TestMalformed,
   Unsealed,
 } from "@civicsmith/fleet-ai-tester";
-import type { GatewayProvider, GiveForm, KeyDoorId, KeyholderLimit, ProviderId } from "@civicsmith/fleet-keyholder";
+import type {
+  GatewayProvider,
+  GiveForm,
+  KeyDoorId,
+  Keyholder,
+  KeyholderLimit,
+  ProviderId,
+} from "@civicsmith/fleet-keyholder";
 import type { ProgramId, ProviderWords } from "@civicsmith/fleet-provider-programs";
 import type { AiPart, NotRated, PartResult, PassMarks } from "@civicsmith/found-ai-gate";
 import type {
@@ -227,7 +235,7 @@ export type UnattendedBy = Unattended & { readonly ways: readonly ConnectWay[] }
  *  `fleet/keyholder`), stated only where a way is a key the gateway holds (`key`, `key_at_gateway`): a key its owner
  *  keeps (`reference`) is added by the store that has it, and passes no door. By a key at the gateway a plan with a
  *  door serves only an AI whose adapter is one of the door's forms. The plan of a team's own AI, which no list holds,
- *  has an `OwnDoor` there where `OwnAi.gateway` names one.
+ *  has an `OwnDoor` there once the gateway knows it (`OwnAi.atGateway`).
  *
  *  `unattended` says for each of its ways, once, whether its provider lets it do work nobody is there for. No list
  *  leaves it out. It is judged again before each list, as terms are read again, and `AccountsForWork` of `slice/ai-use`
@@ -498,11 +506,13 @@ export type SendToService = (
 ) => Promise<boolean>;
 
 /** What reaches outside this package, each given by the composition root. One left `null` is not there in this copy:
- *  what needs it says so, by its own code or state, and everything else works. `tester` is the client of
- *  `fleet/ai-tester`, the locked container that tests a team's own AI. */
+ *  what needs it says so, by its own code or state, and everything else works. `gateway` is the keyholder's client, by
+ *  which the team's gateway is told of a team's own AI; `tester` is the client of `fleet/ai-tester`, the locked
+ *  container that tests one. */
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
 export type AiCatalogReach = {
   readonly fetchList: ListSource | null;
+  readonly gateway: Pick<Keyholder, "tellGateway" | "forgetAtGateway"> | null;
   readonly tester: AiTester | null;
   readonly send: SendToService | null;
 };
@@ -553,8 +563,9 @@ export type AiCatalogStart = {
  *  (`AccountsOnPlans`). Otherwise the last list goes on serving.
  *
  *  `ai-catalog-upkeep` finishes what an act began and could not end: it reads tests that are running, and asks again
- *  for the end of one that was stopped while the tester was out of reach. Each is found from the rows as they stand,
- *  and repeated or cut short leaves the same state. Called once, at startup. */
+ *  for the end of one that was stopped while the tester was out of reach; and it has the gateway told of an AI that is
+ *  `to_be_told`, and what is `to_be_taken_away` taken away, as `AtGateway` says. Each is found from the rows as they
+ *  stand, and repeated or cut short leaves the same state. Called once, at startup. */
 // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
 // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
@@ -756,7 +767,7 @@ export const keptFromAi: Op<
 // ---- who receives what is sent ----
 
 /** Who receives what is sent: the provider, and the host that serves the AI, which may be one and the same. A team's
- *  own AI has ids of its own for both, new ones whenever its host or address changes. */
+ *  own AI has ids of its own for both, new ones whenever its host changes. */
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
 export type Recipient = { readonly provider: AiProviderId; readonly host: AiProviderId };
 
@@ -838,13 +849,49 @@ export type UseTotals = {
 
 // ---- a team's own AI that is not listed ----
 
-/** An AI a team brings itself: its name; its address; `gateway`, the custom provider that the team's gateway was told of
- *  for the host of that address, by the gateway's name for it (`custom-` and its slug), without which the gateway can
- *  add no key to a call to it, `null` where there is none; the model asked for; the adapter that speaks to it; who hosts
- *  it and who made it, in the administrator's words; the recipient members are told of, which `host` names to them;
- *  what the administrator states of each check and of its prices; and its test, `null` until one finished: the
- *  newest test and its day, and each part by the newest test that could rate it, at the marks in force now. It is used
- *  only for the parts it passed, under every check and choice a listed one is, and says that the team tested it. */
+/** What the team's gateway knows of a team's own AI. It adds a pasted key only to the calls of a provider it knows, so
+ *  an account takes such a key only while this is `told` or `typed`. Each state, and what moves it on:
+ *
+ *  - `not_needed`: the AI takes no pasted key. It stays so.
+ *  - `to_be_told`: as the AI was added, at `since`, a name was drawn and kept for it, and the keyholder is asked to
+ *    tell the gateway of its address by that name. Done, this is `told`; that it cannot be done makes it `to_be_typed`.
+ *    An act cut short, or a keyholder or Cloudflare that does not answer, leaves it so, and `ai-catalog-upkeep` asks
+ *    again by the same name, so that no second is made.
+ *  - `told`: the gateway knows it as `gateway`, until the AI is removed.
+ *  - `to_be_typed`: Civicsmith cannot tell the gateway, `because` the team declined the permission or took it back;
+ *    this copy has no keyholder, or one given no leave to the gateway (`not_installed`); Cloudflare refused, or the
+ *    keyholder takes the address for none that is public (`refused`); somebody changed there what was told; or the AI
+ *    came with a team's copy put back (`put_back`), which carries nothing of what another Civicsmith told a gateway. It
+ *    asks no more. An administrator makes the custom provider in Cloudflare's dashboard, for the scheme and host of the
+ *    address alone and gives its name (`saveOwnAi`): `typed`.
+ *  - `typed`: the gateway knows it as `gateway` by an administrator's word, which nothing here checks. Another name
+ *    given corrects it, and an account connected by a key is then `refused` until its key is entered again.
+ *
+ *  Each AI is told by a name of its own, so of two at one host each has its door, and removing one leaves the other's.
+ *  Once the AI is removed, what was told, or may have been, is `to_be_taken_away`, whatever the state since: also where
+ *  an ask was left unanswered before another was refused, and where what stands there is `changed_there`. It is taken
+ *  away only once the keys of the accounts removed with it are out (`AccountsOnPlans.keysGone`), and no ask to tell of
+ *  it can still arrive: none made in the last five minutes is out, or was left unanswered by the keyholder or by
+ *  Cloudflare (`tellGateway` of `fleet/keyholder`). `removeOwnAi` says how that ends. Only an administrator's adding or
+ *  removing an AI sets any of this off. */
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+// canon:jg6v82 — Test an AI that isn't listed
+export type AtGateway =
+  | { readonly state: "not_needed" }
+  | { readonly state: "to_be_told"; readonly since: Instant }
+  | {
+      readonly state: "to_be_typed";
+      readonly because: "declined" | "not_installed" | "refused" | "changed_there" | "put_back";
+    }
+  | { readonly state: "told" | "typed"; readonly gateway: GatewayProvider };
+
+/** An AI a team brings itself: its name; its address; whether it takes a pasted key, which the gateway holds and adds
+ *  to each call; what the gateway knows of it, without which it adds none; the model asked for; the adapter that speaks
+ *  to it; who hosts it and who made it, in the administrator's words; the recipient members are told of, which `host`
+ *  names to them; what the administrator states of each check and of its prices; and its test, `null` until one
+ *  finished: the newest test and its day, and each part by the newest test that could rate it, at the marks in force
+ *  now. It is used only for the parts it passed, under every check and choice a listed one is, and says that the team
+ *  tested it. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
 export type OwnAi = {
@@ -852,7 +899,8 @@ export type OwnAi = {
   readonly plan: AiPlanId;
   readonly name: string;
   readonly address: string;
-  readonly gateway: GatewayProvider | null;
+  readonly takesKey: boolean;
+  readonly atGateway: AtGateway;
   readonly model: string;
   readonly adapter: string;
   readonly host: string;
@@ -869,29 +917,69 @@ export type OwnAi = {
 
 /** The address is not a public `https` one. */
 export type AddressRefused = "address_refused";
+/** The AI was added with another address, and an address is never changed: another is added as another AI. */
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+export type AddressFixed = "address_fixed";
+/** Whether the AI takes a pasted key is settled as it is added: it is added again as the other. */
+export type KeyUseFixed = "key_use_fixed";
+/** The name cannot be an administrator's for the AI at the gateway: it has not a custom provider's form there,
+ *  `custom-` and its slug; it is one that Civicsmith makes, for an AI or a listed plan's door; or the AI is not
+ *  `to_be_typed` or `typed`: it takes no pasted key, or Civicsmith told the gateway of it or is about to, as of every
+ *  new one that takes a key. */
+export type GatewayNameRefused = "gateway_name_refused";
+
 /** This copy speaks through no adapter of that name. */
 export type AdapterUnknown = "adapter_unknown";
 
-/** Takes an AI the team brings, a new one or one it brought before, and saves it with a plan of its own, by which an
- *  account is connected as any other's is. The plan is paid by use; has the AI's name; is connected in every way but a
- *  provider's sign-in, `built_in` standing for an address that asks for no key, and by a key at the gateway (`key`,
- *  `key_at_gateway`) only where `gateway` names its provider there; and knows money by the prices stated,
- *  or not at all where none are. One a provider said it no longer serves is offered again. What its result rested on
- *  having changed, its result is gone; its host or address having changed, its recipient is a new one, so members are
- *  told again. An administrator's act. */
+/** Takes an AI the team brings, a new one (`ai` is `null`) or one it brought before, and saves it with a plan of its
+ *  own, by which an account is connected as any other's is. The plan is paid by use; has the AI's name; is connected in
+ *  every way but a provider's sign-in, `built_in` standing for an address that asks for no key, and by a key at the
+ *  gateway (`key`, `key_at_gateway`) only once the gateway knows it (`AtGateway`), so no account takes a key before;
+ *  and knows money by the prices stated, or not at all where none are. One a provider said it no longer serves is
+ *  offered again. What its result rested on having changed, its result is gone; its host having changed, its recipient
+ *  is a new one, so members are told again.
+ *
+ *  Its address, and whether it takes a pasted key, are settled as it is added: another address is another AI, whose key
+ *  is entered again, so Civicsmith never sends a stored key to another address; which address a name typed by an
+ *  administrator stands for is their word (`AtGateway`). Adding one that takes a pasted key has the gateway told of it,
+ *  and gives no name. `gateway` is the name of a custom provider that an administrator made there by hand, for an AI
+ *  saved before that is `to_be_typed` or `typed`; `null` leaves what the gateway knows as it stands. An administrator's
+ *  act. */
 // canon:jg6v82 — Test an AI that isn't listed
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
 export const saveOwnAi: Op<
-  { readonly ai: AiId | null; readonly own: Omit<OwnAi, "ai" | "plan" | "recipient" | "result"> },
+  {
+    readonly ai: AiId | null;
+    readonly own: Omit<OwnAi, "ai" | "plan" | "recipient" | "result" | "atGateway"> & {
+      readonly gateway: GatewayProvider | null;
+    };
+  },
   OwnAi,
-  ArgumentsMalformed | NotASession | NotAnAdministrator | AiUnknown | NameMalformed | AddressRefused | AdapterUnknown,
+  | ArgumentsMalformed
+  | NotASession
+  | NotAnAdministrator
+  | AiUnknown
+  | NameMalformed
+  | AddressRefused
+  | AddressFixed
+  | KeyUseFixed
+  | GatewayNameRefused
+  | AdapterUnknown,
   "authored"
 > = OPS.saveOwnAi.op;
 
 /** Takes an AI the team brought and removes it with the accounts on its plan, whoever's they are, as `removeAccount` of
- *  `slice/ai-accounts` would; each one's owners are told. An administrator's act. */
+ *  `slice/ai-accounts` would; each one's owners are told. What Civicsmith told the gateway of it, or may have, is then
+ *  taken away there (`atGateway`): `gone`; `to_be_taken_away`, while it must wait (`AtGateway`) or the keyholder or
+ *  Cloudflare does not answer, and `ai-catalog-upkeep` goes on with it; or `left`, now or later, where the permission
+ *  is gone, this copy has no keyholder any more or one without leave to the gateway, Cloudflare refused, or the keys
+ *  are not out a day after the removal. What is `left` is not tried again, and administrators are told once what to
+ *  delete by hand. It is `nothing` where nothing can have been told, and a name an administrator gave is left alone. An
+ *  administrator's act. */
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
 export const removeOwnAi: Op<
   { readonly ai: AiId },
-  { readonly ai: AiId },
+  { readonly ai: AiId; readonly atGateway: "nothing" | "gone" | "to_be_taken_away" | "left" },
   ArgumentsMalformed | NotASession | NotAnAdministrator | AiUnknown,
   "authored"
 > = OPS.removeOwnAi.op;
@@ -1091,6 +1179,13 @@ export type AskedAi = {
     | null;
 };
 
+/** What administrators have to do by hand at the gateway: for a team's own AI that is `to_be_typed` (`AtGateway`), make
+ *  the custom provider and give its `name`; or delete what Civicsmith made, or may have, for one since removed and
+ *  could not take away, by the gateway's name for it. */
+export type GatewayByHand =
+  | { readonly needs: "name"; readonly ai: AiId }
+  | { readonly needs: "left"; readonly gateway: GatewayProvider; readonly aiName: string };
+
 /** The catalog as it stands at one instant (rule: asked within). Every part of it answers at once, so that whoever
  *  judges by it and then writes awaits nothing between. It is not kept past an await. */
 export type CatalogNow = {
@@ -1130,6 +1225,8 @@ export type CatalogNow = {
   readonly retestsOffSince: Instant | null;
   /** The team's tests that found something or failed, the oldest first. */
   readonly testsOver: readonly AiTestId[];
+  /** What an administrator has to do at the gateway by hand. */
+  readonly atGateway: readonly GatewayByHand[];
 };
 
 /** Where a page of an owner's changes begins: at the newest; at those made no later than an instant; or right after one
@@ -1184,22 +1281,30 @@ export const catalogHeld: (root: AiCatalogRoot) => CatalogHeld = catalogHeldImpl
  *  - `listTaken`, as a list is taken, with its plans: an account that may be lent no more has its loans ended, and the
  *    team is given the built-in AI's account where it is to have one.
  *  - `planGone`, as a team's own AI is removed: every account on its plan is removed with it, whoever's.
+ *  - `doorChanged`, as an administrator corrects a name they gave at the gateway: every account on the plan whose key
+ *    the gateway holds, or is to be given, is `refused` until its key is entered again.
  *  - `settled`, once such a transaction has landed, with the call that made it, `null` where none did: what the
- *    accounts presented is done away with, now or, where whoever keeps it does not answer, later. */
+ *    accounts presented is done away with, now or, where whoever keeps it does not answer, later.
+ *  - `keysGone`, at any time after `planGone`: whether no key of an account that was on the plan is left at the
+ *    gateway, and no form is still open by which one could come. It answers at once, by what the accounts' own rows
+ *    say. */
 export type AccountsOnPlans = {
   readonly listTaken: (tx: Transaction, plans: readonly ListedPlan[]) => void;
   readonly planGone: (
     tx: Transaction,
     gone: { readonly plan: AiPlanId; readonly aiName: string; readonly by: Actor },
   ) => void;
+  readonly doorChanged: (tx: Transaction, changed: { readonly plan: AiPlanId; readonly by: Actor }) => void;
   readonly settled: (ctx: CallContext | null) => Promise<void>;
+  readonly keysGone: (plan: AiPlanId) => boolean;
 };
 
 /** The accounts are registered already. */
 export type AccountsRegistered = "accounts_registered";
 
 /** Takes the hold and what the accounts do in this package's acts, and registers it, once, as `slice/ai-accounts`
- *  starts. Until then no list is taken in place of the one held, and an act that would reach accounts throws. */
+ *  starts. Until then no list is taken in place of the one held, nothing is taken away at the gateway, and an act that
+ *  would reach accounts throws. */
 export const registerAccountsOnPlans: (
   root: AiCatalogRoot,
   accounts: AccountsOnPlans,

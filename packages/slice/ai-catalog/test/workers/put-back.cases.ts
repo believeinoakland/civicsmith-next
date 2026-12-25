@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, takeCopy } from "@civicsmith/workers-test/copies";
-import { AI_CATALOG_PACKAGE, allowAis, keepFromAi, requireCheck } from "../../contract.ts";
+import { AI_CATALOG_PACKAGE, allowAis, keepFromAi, type OwnAi, requireCheck, saveOwnAi } from "../../contract.ts";
 import { LARGE } from "./lists.ts";
-import { world } from "./support.ts";
+import { STATED } from "./stated.ts";
+import { DAY, world } from "./support.ts";
 
 const BY = AI_CATALOG_PACKAGE.name;
 
@@ -35,5 +36,22 @@ export const Cases = casesObject({
       putBack(kernelStore, w.store, BY, copy);
       assert.deepEqual(w.kept(), kept);
       assert.ok(!differing(state, copy).includes("head/slice-ai-catalog/project_setting"));
+    },
+
+  // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  "a team's own AI in a copy put back waits for its name at the gateway, and what the earlier Civicsmith told is not touched":
+    async (state) => {
+      const old = await world(state);
+      const { ai, atGateway } = await old.done(old.fay, saveOwnAi, { ai: null, own: STATED });
+      assert.equal(atGateway.state, "told");
+      const copy = takeCopy(kernelStore, state, old.store, BY);
+      await state.storage.deleteAll();
+      const w = await world(state, { session: "nobody can sign in yet" });
+      putBack(kernelStore, w.store, BY, copy);
+      const now = w.held.now().ai(ai) as OwnAi;
+      assert.deepEqual(now.atGateway, { state: "to_be_typed", because: "put_back" });
+      assert.deepEqual(w.held.now().atGateway, [{ needs: "name", ai }]);
+      await w.fire(DAY);
+      assert.deepEqual([w.gateway.told, w.gateway.forgotten], [[], []]);
     },
 });

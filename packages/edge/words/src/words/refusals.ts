@@ -947,6 +947,18 @@ export const REFUSALS = {
     "Choose one of the providers offered.",
   ],
   address_refused: ["That is not a public, secure (https) address.", "Check the address with the provider."],
+  address_fixed: [
+    "The address of an AI that was added can't be changed, so that its key never goes to another address.",
+    "Add the other address as another AI, and enter its key again.",
+  ],
+  key_use_fixed: [
+    "Whether an AI takes a key is settled when it is added, and can't be changed.",
+    "Add it again as another AI.",
+  ],
+  gateway_name_refused: [
+    "That can't be the name you gave this AI at your hosting provider, or Civicsmith gives it one itself.",
+    "Copy the name you made there, which begins with custom-, or leave it out if none is asked for.",
+  ],
   ai_unknown: ["There is no such AI on the list, or among those your team added.", "Choose one from the list."],
   ais_mismatched: [
     "The plan does not reach one of these AIs, one is named twice, or none is named.",

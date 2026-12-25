@@ -2,7 +2,7 @@
 // and the results sent or kept.
 import { instructionsFor } from "@civicsmith/fleet-agent";
 import type { AiTester, Disclosure, Started, TestState } from "@civicsmith/fleet-ai-tester";
-import type { KeyholderLimit } from "@civicsmith/fleet-keyholder";
+import { type GatewayProvider, type KeyholderLimit, keyDoors } from "@civicsmith/fleet-keyholder";
 import { type AiPart, drawSet, FULL_SET, readMeasure, sizeOf } from "@civicsmith/found-ai-gate";
 import type { NotAnAdministrator, NotASession } from "@civicsmith/kernel-authority";
 import type { PasswordWrong, SignInPaused } from "@civicsmith/kernel-credentials";
@@ -18,6 +18,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { acquireClaim, type Row, releaseClaim, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { isDrawn, putToBeTakenAway, putToBeTold, takeAway, tellGateway } from "./at-gateway.ts";
 import { Catalog, type OwnMeasured, type OwnStated, partsOf } from "./catalog.ts";
 import { dropAnswersOf } from "./checks.ts";
 import { AI_TEST_ID } from "./declare.ts";
@@ -57,18 +58,37 @@ function isPublicAddress(given: string): boolean {
   );
 }
 
+/** Whether a name can be one that an administrator gave a custom provider at the gateway: in the form it has there, and
+ *  none that Civicsmith makes. */
+const isGivenByHand = (gateway: string): boolean =>
+  /^custom-[a-z0-9_-]{1,93}$/.test(gateway) && !isDrawn(gateway) && !keyDoors.some((door) => door.gateway === gateway);
+
 /** What a test's result rests on: change it, and the result says nothing of the AI any more. */
 const restsOn = ({ address, model, adapter, host }: OwnStated): string =>
   sha256(canonicalJson({ address, model, adapter, host }));
 
 // ---- what an administrator states ----
 
+type SaveCode =
+  | Admin
+  | C.AiUnknown
+  | C.NameMalformed
+  | C.AddressRefused
+  | C.AddressFixed
+  | C.KeyUseFixed
+  | C.GatewayNameRefused
+  | C.AdapterUnknown;
+
 // canon:jg6v82 — Test an AI that isn't listed
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
 export async function saveOwnAi(
   state: AiState,
   ctx: CallContext,
-  { ai, own }: { readonly ai: C.AiId | null; readonly own: OwnStated },
-): Answer<C.OwnAi, Admin | C.AiUnknown | C.NameMalformed | C.AddressRefused | C.AdapterUnknown> {
+  {
+    ai,
+    own: { gateway, ...own },
+  }: { readonly ai: C.AiId | null; readonly own: OwnStated & { readonly gateway: GatewayProvider | null } },
+): Answer<C.OwnAi, SaveCode> {
   const no = notAdministrator(ctx);
   if (no !== null) return refuse(no);
   const row = ai === null ? null : ownRow(state, ai);
@@ -76,30 +96,48 @@ export async function saveOwnAi(
   const name = nameFrom(own.name);
   if (name === null) return refuse("name_malformed");
   if (!isPublicAddress(own.address)) return refuse("address_refused");
+  const before = row === null ? null : json<OwnStated>(row.own);
+  if (before !== null && before.address !== own.address) return refuse("address_fixed");
+  if (before !== null && before.takesKey !== own.takesKey) return refuse("key_use_fixed");
+  const known = ai === null ? null : ownNow(state, ai).atGateway;
+  if (gateway !== null && !((known?.state === "to_be_typed" || known?.state === "typed") && isGivenByHand(gateway)))
+    return refuse("gateway_name_refused");
   if (!state.given.adapters.some((adapter) => adapter.name === own.adapter)) return refuse("adapter_unknown");
   const stated: OwnStated = { ...own, name };
-  const before = row === null ? null : json<OwnStated>(row.own);
-  const isSame = before !== null && before.host === stated.host && before.address === stated.address;
+  const isCorrected = gateway !== null && known?.state === "typed" && known.gateway !== gateway;
+  const { accounts } = state;
+  if (isCorrected && accounts === null)
+    throw new TypeError("ai-catalog: a name at the gateway was corrected before the accounts were registered");
   // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
   const recipient =
-    isSame && row !== null
+    row !== null && before?.host === stated.host
       ? String(row.recipient)
       : JSON.stringify({ provider: state.draw("own-provider"), host: state.draw("own-host") });
   const isTestedAs = before !== null && restsOn(before) === restsOn(stated);
   const result = isTestedAs ? (row?.result ?? null) : null;
   const id = ai ?? (state.draw("own") as C.AiId);
+  const isToBeTold = ai === null && stated.takesKey;
   state.write(ctx.caller, (put) => {
     put(
       sql`INSERT INTO ${OWN_AI} (ai, plan, own, recipient, result, saved_at) VALUES (${id}, ${state.draw("own-plan")}, ${JSON.stringify(stated)}, ${recipient}, NULL, ${state.now()})
-        ON CONFLICT (ai) DO UPDATE SET own = excluded.own, recipient = excluded.recipient, result = ${result}`,
+        ON CONFLICT (ai) DO UPDATE SET own = excluded.own, recipient = excluded.recipient, result = ${result}, typed = COALESCE(${gateway}, typed)`,
     );
+    if (isToBeTold) putToBeTold(state, put, id);
+    if (isCorrected && row !== null) accounts?.doorChanged(put.tx, { plan: row.plan as C.AiPlanId, by: ctx.caller });
     // canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
     if (!isTestedAs) dropAnswersOf(put, id);
     // No list says when its host serves the model again: an administrator does, by saving it.
     put(sql`DELETE FROM ${GONE_MODEL} WHERE ai = ${id}`);
     putChange(state, put, TEAM, ctx.caller, "own_ai_saved", { ai: id, name });
   });
-  return accept(ownNow(state, id));
+  if (isCorrected) await accounts?.settled(ctx);
+  if (isToBeTold) {
+    // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+    await arm(state.given.scheduler);
+    await tellGateway(state, id);
+  }
+  // Another administrator may have removed it while the rest was waited for.
+  return ownRow(state, id) === null ? refuse("ai_unknown") : accept(ownNow(state, id));
 }
 
 const ownRow = (state: AiState, ai: string): Row | null =>
@@ -111,11 +149,15 @@ function ownNow(state: AiState, id: C.AiId): C.OwnAi {
   return own.ai;
 }
 
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
 export async function removeOwnAi(
   state: AiState,
   ctx: CallContext,
   { ai }: { readonly ai: C.AiId },
-): Answer<{ readonly ai: C.AiId }, Admin | C.AiUnknown> {
+): Answer<
+  { readonly ai: C.AiId; readonly atGateway: "nothing" | "gone" | "to_be_taken_away" | "left" },
+  Admin | C.AiUnknown
+> {
   const no = notAdministrator(ctx);
   if (no !== null) return refuse(no);
   const row = ownRow(state, ai);
@@ -126,17 +168,21 @@ export async function removeOwnAi(
   const running = state.rows(
     sql`SELECT test FROM ${OWN_AI_TEST} WHERE ai = ${ai} AND state IN (${"running"}, ${"stopping"})`,
   );
-  state.write(ctx.caller, (put) => {
+  const told = state.write(ctx.caller, (put) => {
     put(sql`UPDATE ${OWN_AI} SET removed_at = ${state.now()} WHERE ai = ${ai}`);
     put(sql`UPDATE ${OWN_AI_TEST} SET state = ${"stopping"} WHERE ai = ${ai} AND state = ${"running"}`);
     dropAnswersOf(put, ai);
     accounts.planGone(put.tx, { plan: row.plan as C.AiPlanId, aiName: name, by: ctx.caller });
     putChange(state, put, TEAM, ctx.caller, "own_ai_removed", { ai, name });
+    return putToBeTakenAway(state, put, ai);
   });
-  await accounts.settled(ctx);
+  // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+  await Promise.all([accounts.settled(ctx), arm(state.given.scheduler)]);
   for (const { test } of running) await followTest(state, test as C.AiTestId);
+  // The keys of the accounts are taken out first, as far as they can be now.
+  const atGateway = told === null ? "nothing" : await takeAway(state, told);
   await arm(state.given.scheduler);
-  return accept({ ai });
+  return accept({ ai, atGateway });
 }
 
 // ---- testing it ----

@@ -1,10 +1,12 @@
 // The AIs there are: the list held and the team's own, read afresh for each call as one catalog; and taking a list.
+import type { GatewayProvider } from "@civicsmith/fleet-keyholder";
 import { type AiPart, type Measure, type PassMarks, partResultsApart } from "@civicsmith/found-ai-gate";
 import { NS_AI_LIST, verifySshsig } from "@civicsmith/found-signatures";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { atGatewayOf, rowsAtGateway } from "./at-gateway.ts";
 import { DAY_MS } from "./days.ts";
 import { readAiList } from "./list.ts";
 import { mark, setMark } from "./marks.ts";
@@ -121,7 +123,7 @@ function ownView(state: AiState, entry: C.OwnAi): AiView {
 }
 
 /** What an administrator stated of an AI, as its row keeps it. */
-export type OwnStated = Omit<C.OwnAi, "ai" | "plan" | "recipient" | "result">;
+export type OwnStated = Omit<C.OwnAi, "ai" | "plan" | "recipient" | "result" | "atGateway">;
 
 /** What tests measured of a team's own AI: the newest of them and its day, and of each part the newest that could rate
  *  it, by whatever marks, or else the newest there is. */
@@ -139,10 +141,14 @@ export const partsOf = (tried: OwnMeasured["tried"], marks: PassMarks): NonNulla
     marks,
   );
 
-/** The ways of a team's own AI's plan: the gateway adds a key only for a provider it was told of. */
-// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
-const ownWays = ({ gateway }: C.OwnAi): readonly C.ConnectWay[] =>
-  gateway === null
+/** The gateway's name for a team's own AI, `null` while it knows none. */
+const knownAs = ({ atGateway }: C.OwnAi): GatewayProvider | null =>
+  atGateway.state === "told" || atGateway.state === "typed" ? atGateway.gateway : null;
+
+/** The ways of a team's own AI's plan: the gateway adds a key only for a provider it knows. */
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+const ownWays = (own: C.OwnAi): readonly C.ConnectWay[] =>
+  knownAs(own) === null
     ? ["federated", "reference", "built_in"]
     : ["key", "key_at_gateway", "federated", "reference", "built_in"];
 
@@ -152,7 +158,7 @@ const UNREAD_TERMS: C.Unattended = Object.freeze({ answer: "not_clear", because:
 /** The plan of a team's own AI: paid by use, by the prices stated where any are. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
-const ownPlan = (own: C.OwnAi, saved: Instant): C.ListedPlan => ({
+const ownPlan = (own: C.OwnAi, saved: Instant, gateway = knownAs(own)): C.ListedPlan => ({
   plan: own.plan,
   provider: own.recipient.provider,
   name: { und: own.name },
@@ -164,7 +170,7 @@ const ownPlan = (own: C.OwnAi, saved: Instant): C.ListedPlan => ({
   freeEachDay: null,
   trainsOnContent: null,
   terms: [],
-  ...(own.gateway === null ? {} : { keyDoor: { gateway: own.gateway } }),
+  ...(gateway === null ? {} : { keyDoor: { gateway } }),
   unattended: [{ ...UNREAD_TERMS, ways: ownWays(own) }],
   standing: { standing: "listed", from: saved, because: null },
 });
@@ -192,10 +198,13 @@ export class Catalog {
     this.#warned = held === null ? {} : json(held.warned);
     this.fetched = held === null ? null : textOrNull<Instant>(held.fetched_at);
     this.newerUnread = held !== null && Number(held.newer_unread) === 1;
+    const told = rowsAtGateway(state);
     this.own = state.rows(sql`SELECT * FROM ${OWN_AI} WHERE removed_at IS NULL ORDER BY saved_at, ai`).map((row) => {
       const measured = jsonOrNull<OwnMeasured>(row.result);
+      const stated = json<OwnStated>(row.own);
       const ai: C.OwnAi = {
-        ...json<OwnStated>(row.own),
+        ...stated,
+        atGateway: atGatewayOf(stated.takesKey, textOrNull(row.typed), told.get(String(row.ai)) ?? null),
         ai: row.ai as C.AiId,
         plan: row.plan as C.AiPlanId,
         recipient: json(row.recipient),

@@ -20,6 +20,8 @@ import {
   chooseAssistant,
   confirmKeyEntered,
   connectAccount,
+  type KeyStore,
+  markAttentionSeen,
   ownersAi,
   reconnectAccount,
 } from "../../contract.ts";
@@ -38,7 +40,8 @@ const fact = <T>(value: T) => ({
 const STATED = {
   name: "Our own",
   address: "https://ai.oakland-watch.org/v1",
-  gateway: "custom-ours" as GatewayProvider,
+  takesKey: true,
+  gateway: null as GatewayProvider | null,
   model: "local-7",
   adapter: "south",
   host: "Oakland Watch",
@@ -122,7 +125,8 @@ export const Cases = casesObject({
     );
     // The gateway adds the key by its own name for who serves the AI, which goes with each step.
     // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
-    assert.deepEqual(chosen.door, { gateway: STATED.gateway });
+    assert.ok(own.atGateway.state === "told");
+    assert.deepEqual(chosen.door, { gateway: own.atGateway.gateway });
     refusedWith(await w.choose(w.fay, w.asked("fay", { part: "draft" })), "no_ai_offered");
     const { plans, providers } = await w.look(w.fay, aiCatalog, { project: null });
     assert.ok(plans.some((plan) => plan.plan === own.plan && plan.money === "priced"));
@@ -139,15 +143,11 @@ export const Cases = casesObject({
     refusedWith(await w.choose(w.fay, w.asked("fay")), "no_ai_offered");
   },
 
-  // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
-  "one the gateway has no name for is connected by no key there, and an account that was serves nothing": async (
-    state,
-  ) => {
+  // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  "no account is connected by a key before the gateway knows its address, and any other way it is": async (state) => {
     const w = await world(state);
+    w.ownAis.tells = "gateway-unavailable";
     const own = await saved(w);
-    const { account } = await w.account(w.fay, { kind: "team" }, { plan: own.plan, told: [own.recipient] });
-    const { hold } = value(await w.seam.chooseToTest(await w.admit(w.fay), account));
-    await saved(w, { gateway: null }, own.ai);
     const connect = (given: object) =>
       w.act(w.fay, connectAccount, {
         ...{ owner: { kind: "team" }, plan: own.plan, name: "Again", password: PASSWORD, told: [], limitsTold: LIMITS },
@@ -155,19 +155,119 @@ export const Cases = casesObject({
       });
     for (const way of ["key", "key_at_gateway"]) refusedWith(await connect({ way }), "way_not_offered", way);
     value(await connect({ way: "built_in" }));
-    refusedWith(await w.seam.credential(await w.admit(w.fay), hold, true), "no_ai_offered");
-    const refusal = refusedWith(await w.seam.chooseToTest(await w.admit(w.fay), account), "no_ai_offered");
-    assert.ok(JSON.stringify(refusal.notOffered).includes("way_ended"));
+    w.ownAis.tells = "ok";
+    await w.fire(15 * MINUTE);
+    value(await connect({ way: "key" }));
   },
 
+  // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  "an administrator is asked for its name at the gateway, and a corrected one has each key given for it entered again":
+    async (state) => {
+      const w = await world(state);
+      const ann = await w.member("ann");
+      w.ownAis.tells = "gateway-not-granted";
+      const own = await saved(w);
+      assert.deepEqual(await w.look(w.fay, aiAttention, {}), [{ about: "gateway_name", ai: own.ai }]);
+      assert.deepEqual(await w.look(ann, aiAttention, {}), []);
+      const named = (gateway: string) => saved(w, { gateway: gateway as GatewayProvider }, own.ai);
+      await named("custom-ours");
+      assert.deepEqual(await w.look(w.fay, aiAttention, {}), []);
+
+      const on = { plan: own.plan, told: [] };
+      const { account } = await w.account(w.fay, { kind: "team" }, on);
+      const keyless = await w.account(w.fay, { kind: "team" }, { ...on, given: { way: "built_in" } });
+      const { account: due } = await w.done(ann, connectAccount, {
+        ...{ owner: { kind: "own" }, name: "Ann's", password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS },
+        ...on,
+      });
+      const test = async (of = account) => w.seam.chooseToTest(await w.admit(w.fay), of);
+      const { hold, door } = value(await test());
+      assert.deepEqual(door, { gateway: "custom-ours" });
+      await named("custom-others");
+      assert.equal(w.keys.size, 0);
+      refusedWith(await test(), "not_connected");
+      // A step under way was given the door there was.
+      refusedWith(await w.seam.credential(await w.admit(w.fay), hold, true), "no_ai_offered");
+      value(await test(keyless.account));
+      const since = at(w.now());
+      assert.deepEqual(await w.look(w.fay, aiAttention, {}), [{ about: "reconnect", account, since }]);
+      assert.deepEqual(await w.look(ann, aiAttention, {}), [{ about: "reconnect", account: due.account, since }]);
+      // A key sent by the form that was open goes by the name there was, and connects nothing.
+      w.keys.set(due.keyDue as string, "k");
+      refusedWith(await w.act(ann, confirmKeyEntered, { account: due.account }), "key_not_found");
+
+      const again = { account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
+      const { account: entered } = await w.done(w.fay, reconnectAccount, again);
+      w.keys.set(entered.keyDue as string, "k");
+      await w.done(w.fay, confirmKeyEntered, { account });
+      assert.deepEqual(value(await test()).door, { gateway: "custom-others" });
+    },
+
+  // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  "no key is waited for by a form made as its name at the gateway was being corrected": async (state) => {
+    const meanwhile = { does: async () => {} };
+    const keys: KeyStore = {
+      form: async (place) => {
+        await meanwhile.does();
+        const form = { action: "https://keys.example.org/give", ticket: place, ticketField: "t", givenField: "g" };
+        return { ok: true, value: { form, lapses: at(Date.UTC(2026, 11, 23)) } };
+      },
+      held: async () => false,
+      remove: async () => ({ ok: true, value: true }),
+    };
+    const w = await world(state, { reach: { keys } });
+    w.ownAis.tells = "gateway-not-granted";
+    const own = await saved(w);
+    const named = (gateway: string) => saved(w, { gateway: gateway as GatewayProvider }, own.ai);
+    await named("custom-ours");
+    const { account } = await w.account(
+      w.fay,
+      { kind: "team" },
+      { plan: own.plan, told: [], given: { way: "built_in" } },
+    );
+    const given = { password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
+    meanwhile.does = async () => void (await named("custom-others"));
+    refusedWith(await w.act(w.fay, reconnectAccount, { account, ...given }), "key_store_unavailable");
+    meanwhile.does = async () => void (await named("custom-ours"));
+    const connect = { owner: { kind: "team" }, plan: own.plan, name: "Again", told: [], ...given } as const;
+    refusedWith(await w.act(w.fay, connectAccount, connect), "key_store_unavailable");
+  },
+
+  // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  "removed, it goes from the gateway once no key of its accounts is left or can still come, and what is left there is told once":
+    async (state) => {
+      const w = await world(state);
+      const ann = await w.member("ann");
+      const own = await saved(w);
+      const { account } = await w.account(ann, { kind: "own" }, { plan: own.plan, told: [] });
+      const again = { account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
+      const { account: due } = await w.done(ann, reconnectAccount, again);
+      assert.equal((await w.done(w.fay, removeOwnAi, { ai: own.ai })).atGateway, "to_be_taken_away");
+      // The form open for it still brings one.
+      w.keys.set(due.keyDue as string, "k");
+      await w.fire(15 * MINUTE);
+      assert.deepEqual(w.ownAis.forgotten, []);
+      for (let turn = 0; turn < 3; turn++) await w.fire(15 * MINUTE);
+      assert.equal(w.keys.size, 0);
+      assert.ok(own.atGateway.state === "told");
+      assert.deepEqual(w.ownAis.forgotten, [own.atGateway.gateway]);
+
+      const two = await saved(w);
+      w.ownAis.forgets = "gateway-not-granted";
+      assert.equal((await w.done(w.fay, removeOwnAi, { ai: two.ai })).atGateway, "left");
+      const [left] = await w.look(w.fay, aiAttention, {});
+      assert.ok(left?.about === "left_at_gateway" && two.atGateway.state === "told");
+      assert.deepEqual([left.gateway, left.aiName], [two.atGateway.gateway, STATED.name]);
+      await w.done(w.fay, markAttentionSeen, { items: [left.item] });
+      assert.deepEqual(await w.look(w.fay, aiAttention, {}), []);
+    },
+
   // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
-  "a member agrees to the recipient of an AI there is, and to none that its changed address took away": async (
-    state,
-  ) => {
+  "a member agrees to the recipient of an AI there is, and to none that its changed host took away": async (state) => {
     const w = await world(state);
     const own = await saved(w);
     assert.deepEqual(await w.done(w.fay, agreeToRecipient, own.recipient), own.recipient);
-    await saved(w, { address: "https://two.oakland-watch.org/" }, own.ai);
+    await saved(w, { host: "Another host" }, own.ai);
     refusedWith(await w.act(w.fay, agreeToRecipient, own.recipient), "arguments_malformed");
   },
 
