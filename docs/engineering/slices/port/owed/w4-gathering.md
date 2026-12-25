@@ -28,6 +28,7 @@ Written whole on `claude/w4-gathering`, by four writers one after another. Two c
 - `intake/gathering` `GATHERING_ITEMS` (`z23afj`): the comment says that an item offers `heldDocument` of `intake/review`. That package stands above this one, which can't name its op, so the item names the document as its subject and offers nothing beside it; `retryCaptureRequest` is offered where it fits. Recommended: the comment says that the item names the document, which a screen opens by `heldDocument`. Technical.
 - `intake/gathering` `admitImported`, `admitRegisterPart`: no code says that the name given is one `intake/capture` won't take (`words_malformed`). It is told as `observation_malformed`. Recommended: say so in the comments. Technical.
 - `intake/fetch` `RenderLoad`: of what a browser loaded for a page that an archive served, it doesn't say when the archive took each. Such a part, made a document, states the page's own instant as the archive's. Recommended: `archivedAt` beside `address`. Technical.
+- `intake/capture` `judgeFiling`: it takes an address that the receipt then refuses, so `fileDocument` throws ("an arrival had no receipt (observation_malformed)"), after the file was fetched. Seen with `https://city.example.org/share?u=https%3A%2F%2Fother.example.org%3Fof%3Dhttps%3A%2F%2Fa.example.org%26via%3D%40city`, before this package refused such an address itself, as `kernel/provenance` does. Nothing here meets it now. Recommended: `judgeFiling` judges an address as the receipt will. Technical.
 
 ## The contract, changed after the first check
 
