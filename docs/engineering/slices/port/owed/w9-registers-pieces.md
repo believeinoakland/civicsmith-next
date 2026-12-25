@@ -36,4 +36,4 @@ A case left: where the better file is one that only a hidden project's reading f
 ## Must act
 
 - `slice/registers` * -> none: the packages that use the two are brought into step as the family lands.
-- `slice/register-imports` * -> none: the same.
+- `slice/register-imports` * -> none: its users too are brought into step as the family lands.
