@@ -7,11 +7,14 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { type CitedPassage, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
 import type {
   AccountingPeriod,
+  FactLabel,
   FactRead,
   FactSource,
   MoneyFact,
   MoneyFactId,
+  Party,
   Reconciled,
+  SideLabel,
   Summable,
 } from "../contract.ts";
 import {
@@ -19,15 +22,16 @@ import {
   oneOf,
   PHASES,
   parseFactArgs,
+  parseFactLabelsOf,
   parseFactsFromPassage,
   parseMoneyOf,
   parseReconcile,
   parseSummable,
 } from "./declare.ts";
-import { factSeen, factView, seenRow, withdrawnOf } from "./facts.ts";
+import { factSeen, factView, figureOf, seenRow, withdrawnOf } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isUndetermined, readPeriod, rowNow, rowUndetermined, spanOf } from "./period.ts";
-import { idText, json, LIST_MAX, pageLimit, passage, text } from "./shapes.ts";
+import { idText, json, LIST_MAX, pageLimit, passage, text, textOrNull } from "./shapes.ts";
 import type { MoneyState } from "./state.ts";
 import { reconciled, summableOf } from "./sums.ts";
 import { CONCERN, FACT } from "./tables.ts";
@@ -199,6 +203,49 @@ export async function summableRun(
   if (args.value.facts.length === 0) return refuse("arguments_malformed");
   const rows = namedRows(state, ctx, args.value.facts, true);
   return rows.ok ? accept(summableOf(rows.value)) : rows;
+}
+
+/** One side as a short name says it. */
+function sideLabel(party: Party): SideLabel {
+  if (!party.stated) return { stated: false };
+  const entity = party.entity ?? party.fund ?? party.account;
+  if (entity !== null) return { stated: true, entity };
+  // A side that names no entity was refused unless it holds one of these.
+  return { stated: true, asWritten: party.asWritten ?? party.identifier?.value ?? "" };
+}
+
+/** What a short name of each fact named is made of, or `null` for an id of none the call may see. */
+// canon:m6svhy — A money fact follows its source's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export async function factLabelsOfRun(
+  state: MoneyState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<readonly { readonly id: string; readonly label: FactLabel | null }[], "arguments_malformed"> {
+  const args = parseFactLabelsOf(given);
+  if (!args.ok) return args;
+  if (args.value.ids.length > LIST_MAX) return refuse("arguments_malformed");
+  return accept(
+    args.value.ids.map((id) => {
+      const row = seenRow(state, ctx, id);
+      if (row === null) return { id, label: null };
+      return {
+        id,
+        label: {
+          // Every figure is held with the text it was read from.
+          figure: figureOf(row).asRead ?? "",
+          currency: text(row.currency),
+          kind: text(row.kind) as FactLabel["kind"],
+          phase: text(row.phase) as FactLabel["phase"],
+          stage: textOrNull(row.stage) as FactLabel["stage"],
+          payer: sideLabel(json<Party>(row.payer)),
+          payee: sideLabel(json<Party>(row.payee)),
+          period: json<AccountingPeriod>(row.period),
+          withdrawn: withdrawnOf(state, text(row.id)) !== null,
+        },
+      };
+    }),
+  );
 }
 
 /** Two facts set side by side. */
