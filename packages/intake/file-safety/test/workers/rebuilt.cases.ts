@@ -10,8 +10,8 @@ import * as kernelStore from "@civicsmith/kernel-store";
 import { putFile, readFile } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
-import { readForUse } from "../../contract.ts";
-import { foundAs, PAGE, value, type World, world } from "./support.ts";
+import { judgeBytes, readForUse, soundSince } from "../../contract.ts";
+import { at, foundAs, PAGE, value, type World, world } from "./support.ts";
 
 const BY = "@civicsmith/slice-restore";
 
@@ -53,6 +53,12 @@ export const Cases = casesObject({
     await old.settle();
     const read = await pageRead(old, page);
     assert.equal(read.parts[0]?.heldFrom, null);
+    // One whose bytes were others as the copy was taken, and are its own where that is put back.
+    const mended = await old.scanned("ann", "altered as the copy was taken");
+    const { raw } = old.start;
+    Object.assign(old.start, { raw: { ...raw, size: async () => ({ ok: true, value: 1 }) } });
+    await judgeBytes(old.safety, await old.as("ann"), mended, null, at(old.clock.now()));
+    Object.assign(old.start, { raw });
     const late = await old.bring("ann", "brought as the copy was taken");
     assert.equal(await old.why(late), "awaiting_scan");
     const [badly, wasSeal] = [await old.why(bad), sha256("a seal")];
@@ -82,7 +88,9 @@ export const Cases = casesObject({
     assert.equal(new TextDecoder().decode(value(await readMinutes()).bytes), "the minutes");
     assert.equal(await w.why(bad), badly);
     assert.equal(await w.why(late), "awaiting_scan");
+    assert.equal(await w.why(mended), "file_altered");
     assert.equal(w.scanner.calls.length, 0, "nothing is scanned yet");
+    const putBackAt = at(w.clock.now());
     await arm(w.start.scheduler);
     await w.settle();
 
@@ -92,8 +100,10 @@ export const Cases = casesObject({
         (targets as readonly { readonly digest: string }[]).map(({ digest }) => digest),
       );
     assert.deepEqual([...new Set(scanned)].sort(), digests.sort(), "each is scanned here, whatever was found before");
-    for (const document of [page, minutes, late]) assert.equal(await w.why(document), null);
+    for (const document of [page, minutes, late, mended]) assert.equal(await w.why(document), null);
     assert.equal(await w.why(bad), badly);
+    assert.ok((soundSince(w.safety, mended, null) ?? "") >= putBackAt, "what was read of it before is of other bytes");
+    assert.equal(soundSince(w.safety, minutes, null), null);
     assert.equal((await w.use("ann", page, wasSeal)).use, "released");
     const { bytes } = value(await readMinutes());
     assert.equal(new TextDecoder().decode(bytes), "the minutes");
