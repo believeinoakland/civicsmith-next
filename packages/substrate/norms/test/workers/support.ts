@@ -51,6 +51,7 @@ import {
   bindRecordPackage,
   createRecord,
   declareBundleType,
+  deleteBundle,
   heldAndVisible,
   type Promoted,
   promote,
@@ -201,11 +202,14 @@ export function jurisdiction(...profiles: Profile[]): Jurisdiction {
 
 /** The project Ann sees and Bo does not; Ada owns it. */
 export const PROJECT_A = "PRJ-2026-0001" as Id<string>;
+/** Another project, which Dee alone sees beside Ann's. */
+export const PROJECT_B = "PRJ-2026-0002" as Id<string>;
 
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-1" as SessionId },
   bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: "s-2" as SessionId },
   ada: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
+  dee: { caller: actor("dee"), class: "interface", actsFor: actor("dee"), session: "s-4" as SessionId },
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("bo"), session: null },
@@ -216,11 +220,12 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   ann: { projects: [PROJECT_A], skeleton: [], administers: false },
   bo: { projects: [], skeleton: [], administers: false },
   ada: { projects: [PROJECT_A], skeleton: [], administers: true },
+  dee: { projects: [PROJECT_A, PROJECT_B], skeleton: [], administers: false },
   cy: { projects: [], skeleton: [], administers: false },
 };
 
 export type Contexts = Readonly<
-  Record<"ann" | "bo" | "ada" | "sessionless" | "away" | "assistant" | "scheduler", CallContext>
+  Record<"ann" | "bo" | "ada" | "dee" | "sessionless" | "away" | "assistant" | "scheduler", CallContext>
 >;
 
 // ---- the test layers ----
@@ -569,6 +574,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ann: value(await admitCaller(ops, "ann")),
     bo: value(await admitCaller(ops, "bo")),
     ada: value(await admitCaller(ops, "ada")),
+    dee: value(await admitCaller(ops, "dee")),
     sessionless: value(await admitCaller(ops, "sessionless")),
     away: value(await admitCaller(ops, "away")),
     assistant: value(await admitCaller(ops, "assistant")),
@@ -649,6 +655,17 @@ function documentText(
 }
 
 let captures = 0;
+
+/** Removes a captured document from the live record by a gated deletion, as Ann. */
+export function removed(w: World, document: string): void {
+  const bundle = document as Id<string>;
+  const base = value(readBundle(w.intake.hold, w.ctx.ann, bundle)).version;
+  value(
+    transact(w.intake.store, attribution(), (tx) =>
+      deleteBundle(w.intake.hold, tx, w.ctx.ann, { bundle, base, reason: "It was filed in error." }),
+    ),
+  );
+}
 
 /** A captured document, created by intake as Ann, or as the context given (its sight restricted to the projects given, if any); with
  *  `receivedAt`, its bytes registered and a receipt of them recorded at that instant. */
