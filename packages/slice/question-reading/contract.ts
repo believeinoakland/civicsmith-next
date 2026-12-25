@@ -149,6 +149,7 @@ import {
 } from "./src/judge.ts";
 import { questionReadingRebuild as questionReadingRebuildImpl } from "./src/letters.ts";
 import { purposeWordsReader as purposeWordsReaderImpl, questionCheck as questionCheckImpl } from "./src/listed.ts";
+import { originsMark as originsMarkImpl } from "./src/marks.ts";
 import { QUESTION_READING_READINGS as QUESTION_READING_READINGSImpl } from "./src/readings.ts";
 import {
   basesHeld as basesHeldImpl,
@@ -1175,6 +1176,20 @@ export const chainOf: (
   ctx: CallContext,
   asked: ChainAsked,
 ) => Promise<Outcome<Chain, QuestionUnknown | VersionUnknown>> = chainOfImpl;
+
+/** Takes the handle, a question and a version, with the version each question beneath is read at (`stands`, as
+ *  `ChainAsked` has it), and answers at once a mark of which of its legs share an origin, opaque; `null` where that
+ *  can't be told: where the question or the version isn't held, or it, or a finding its sets of reasons are compared
+ *  by, has a leg on an occurrence, which must be waited for. It is another once its sets of reasons share an origin
+ *  otherwise than they did, or other legs are independent evidence beside each other, as `chainOf` finds both; it is
+ *  the same while neither is so, whatever else changed, and the first again once such a change is undone. Internal: it
+ *  applies no sight, and is told to nobody. */
+// canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
+// canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
+export const originsMark: (
+  reading: QuestionReading,
+  asked: Pick<ChainAsked, "question" | "stands"> & { readonly version: string },
+) => string | null = originsMarkImpl;
 
 // ---- the record's flag on a question ----
 

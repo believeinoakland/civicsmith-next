@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { DAY } from "@civicsmith/clock";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { type DetermineAuthorityArgs, determineAuthority } from "@civicsmith/kernel-provenance";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import type { HeldLeg } from "@civicsmith/slice-question-keeping";
@@ -14,7 +15,7 @@ import { assertConnection, connectionsOf, deriveThrough } from "@civicsmith/subs
 import { holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { nextEntry, paperOf, placeEntry, publishCase, soundCase } from "@civicsmith/world-published/publishers";
-import { chainOf, flagOf, readQuestion, strengthOf } from "../../contract.ts";
+import { chainOf, flagOf, originsMark, readQuestion, strengthOf } from "../../contract.ts";
 import { nowOf, raisedOn, weightOf } from "../../src/now.ts";
 import { State } from "../../src/state.ts";
 import { actor, at, bytesOf, DUES, MINE, TIPS, value } from "./callers.ts";
@@ -427,4 +428,51 @@ export const Cases = casesObject({
     const page = await t.done("bo", readQuestion, { question: parent.id });
     assert.deepEqual([page.state, page.dividedInto], ["divided", parts]);
   },
+
+  // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
+  "the mark of what a version's legs share moves as they come to share an origin, is the first again once they don't, and can't be told over an occurrence":
+    async (state, env) => {
+      const t = await begin(state, env);
+      const paper = async (text: string, name: string) => {
+        const document = await t.fetched(text, `https://${name}.example.org/minutes`);
+        const issued = (outcome: DetermineAuthorityArgs["outcome"]) =>
+          t.done("ann", determineAuthority, { capture: sha256(bytesOf(text)), document, outcome });
+        await issued({ status: "undetermined", otherOrigins: [] });
+        return { document, issued };
+      };
+      const port = await paper("The Board approved the lease.\n", "port");
+      const city = await paper("The lease was approved.\n", "city");
+      const beneath = await t.asked("Was it approved?");
+      const above = await t.asked("Is the lease good?");
+      await t.cited(beneath.id, t.cites({ document: city.document, place: null }));
+      await t.account(beneath.id, "Then", "It was approved.");
+      const one = await t.cited(above.id, t.cites({ document: port.document, place: null }));
+      const two = await t.cited(above.id, t.cites({ kind: "inquiry", inquiry: beneath.id }));
+      await t.group(above.id, { One: [one], Two: [two] });
+      await t.account(above.id, "First", "It is good.");
+      const stands = new Map<Id<string>, string>([[beneath.id, "Then"]]);
+      const mark = (version = "First") => originsMark(t.w.reading, { question: above.id, version, stands });
+      const first = mark();
+      assert.notEqual(first, null);
+      // The question beneath leans on the same paper now, but not in the version it is read at.
+      await t.cited(beneath.id, t.cites({ document: port.document, place: null }));
+      const issuer = { status: "determined", issuer: "Port of Oakland" } as const;
+      await port.issued(issuer);
+      assert.equal(mark(), first);
+      await city.issued(issuer);
+      assert.notEqual(mark(), first);
+      await city.issued({ status: "undetermined", otherOrigins: [] });
+      assert.equal(mark(), first);
+
+      const clerk = await t.entity("office", "The Port Clerk");
+      const trigger = { kind: "date", date: day("2026-12-20") };
+      const { obligation } = await t.done(
+        "ann",
+        declareObligation,
+        duty(await rule(t), clerk, trigger, { basis: "window", date: day("2027-01-05") }) as never,
+      );
+      await t.cited(above.id, t.cites(await occurrenceOf(t, obligation)));
+      await t.account(above.id, "Second", "It is good.");
+      assert.deepEqual([mark("Second"), mark("Third"), mark()], [null, null, first]);
+    },
 });

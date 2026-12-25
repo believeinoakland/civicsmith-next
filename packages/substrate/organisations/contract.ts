@@ -161,6 +161,7 @@ import {
   seededOffice as seededOfficeImpl,
   tieAttestation as tieAttestationImpl,
   tiesConcerning as tiesConcerningImpl,
+  tiesMark as tiesMarkImpl,
 } from "./src/handle.ts";
 import { registerTieItems as registerTieItemsImpl, TIE_ITEMS as TIE_ITEMSImpl } from "./src/items.ts";
 import { linesListed as linesListedImpl } from "./src/listed.ts";
@@ -1351,6 +1352,15 @@ export const tieDisclosuresOf: Op<
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export const disclosedTies: Op<{ readonly project: string }, readonly DisclosedTie[], ArgumentsMalformed, "look"> =
   disclosedTiesImpl;
+
+/** Takes the handle and a project, and answers at once a mark of the ties disclosed to it, opaque: another once one was
+ *  disclosed, or a disclosed tie was corrected, withdrawn or expunged, and the same while none was. It is never again
+ *  one it was before, not even where a tie disclosed since was expunged. Ties leave with no copy, so in a team's copy
+ *  put back it is another where any had been disclosed, and else the same. By it a package above that rests on what
+ *  `disclosedTies` told knows that it may tell otherwise. Internal: it applies no sight, and is told to nobody. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export const tiesMark: (organisations: Organisations, project: Id<string>) => string = tiesMarkImpl;
 
 /** What the machine noticed matching a member's declared tie against a project, reaching that member and
  *  administrators as "Noticed", the machine's, a hypothesis, never a "conflict": the project; the tie and its member;

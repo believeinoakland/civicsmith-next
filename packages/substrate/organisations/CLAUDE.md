@@ -50,7 +50,7 @@ To a search organisations answers its standing lines, by `ORGANISATIONS_FIND_FIE
 
 **A refusal** tells its caller which argument it is about in `facts` (`aboutField`) or `items`; `kernel/ops` passes nothing else on.
 
-Export classes, by table: members' declared ties are kept apart from every other line (`member_tie` and its withdrawals, beside `line`), and none of these rows leaves; so a read of a line by its id goes to both tables (`lineRow`). Nor do the ties' disclosures, what was noticed of them and the items' keys. The ties' attestations, and what is kept of a line removed, go to administrators only; the rest are exported. `ORGANISATIONS_READINGS` (`src/readings.ts`) states what the rows that leave name: nothing. A table added is stated there. `linesListed` lists by id, for an export's rendering, from the table whose rows leave alone.
+Export classes, by table: members' declared ties are kept apart from every other line (`member_tie` and its withdrawals, beside `line`), and none of these rows leaves; so a read of a line by its id goes to both tables (`lineRow`). Nor do the ties' disclosures, the marks of those disclosed to each project (`ties_mark`), what was noticed of them and the items' keys. The ties' attestations, and what is kept of a line removed, go to administrators only; the rest are exported. `ORGANISATIONS_READINGS` (`src/readings.ts`) states what the rows that leave name: nothing. A table added is stated there. `linesListed` lists by id, for an export's rendering, from the table whose rows leave alone.
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
 

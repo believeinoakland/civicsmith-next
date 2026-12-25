@@ -15,6 +15,7 @@
 //   which findings a finding comes to rest on                `walk` (`walk.ts`)
 //   which legs are independent evidence beside each other    `independentWithin` (`origins.ts`)
 //   whether sets of reasons share an origin                  `originsWithin` (`origins.ts`)
+//   the mark of both, read at once                           `originsMark` (`marks.ts`)
 //   a chain, and what of it a call may see                   `chainRead` (`chain.ts`)
 //   the strength a call is given of a chain                  `strengthShown` (`strength.ts`)
 //   which findings and legs of a chain a call may see        `sightOf` (`show.ts`)

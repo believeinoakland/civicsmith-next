@@ -131,6 +131,7 @@ import {
   registerHypothesisTest as registerHypothesisTestImpl,
   registerSuggestionsReader as registerSuggestionsReaderImpl,
   staleSince as staleSinceImpl,
+  standingMark as standingMarkImpl,
 } from "./src/handle.ts";
 import { ANALYSIS_READINGS as ANALYSIS_READINGSImpl } from "./src/readings.ts";
 import {
@@ -938,6 +939,16 @@ export const staleSince: (
   { readonly items: readonly Staled[]; readonly next: StalePosition | null },
   ArgumentsMalformed | PositionMalformed
 > = staleSinceImpl;
+
+/** Takes the handle and a calculation, and answers at once a mark of how it stands, opaque: another once its method
+ *  note, a check of it or a binding changed, or an input was found to read otherwise, and the same while none did;
+ *  `null` for one not held. A check is a second member's or a recompute, one kept with a workbook's acceptance among
+ *  them. An input is found to read otherwise by the hourly pass that `staleSince` tells of, whoever may see the cause,
+ *  and again where that lifts its mark; until the pass `calculationForCase` alone says so. What was done and undone
+ *  since, a binding withdrawn or a mark lifted, leaves it another than it was at first. Internal: it applies no sight,
+ *  and is told to nobody. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export const standingMark: (analysis: Analysis, calculation: CalculationId) => string | null = standingMarkImpl;
 
 // ---- workbooks ----
 

@@ -29,7 +29,7 @@ import { OBSERVATION_ID, observationsNamed } from "@civicsmith/slice-content";
 import { calculationForCase, gradeFactsOf } from "@civicsmith/substrate-analysis";
 import type { Norm } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import type { LegRead } from "./legs.ts";
+import type { LegTraced } from "./legs.ts";
 import type { State } from "./state.ts";
 import { must, orNull } from "./values.ts";
 import type { Walked } from "./walk.ts";
@@ -59,7 +59,7 @@ const NOTHING: Taken = { from: [], documents: [], whole: false, spoken: false, u
 
 /** What a leg comes from. Who issued a document is a name alone, by which nobody can tell what body that one is part of
  *  or acts for, so of a leg that rests on a document the list is never whole, but for a law's own text. */
-function takenFrom(state: State, leg: LegRead): Taken {
+function takenFrom(state: State, leg: LegTraced): Taken {
   const { target } = leg.held;
   const { now } = leg.earns;
   switch (now.kind) {
@@ -112,7 +112,7 @@ function takenFrom(state: State, leg: LegRead): Taken {
   }
 }
 /** The documents that held text was graded by. */
-const textOf = (leg: LegRead): readonly Id<string>[] => leg.earns.rows.filter((row) => row !== leg.earns.startedBy);
+const textOf = (leg: LegTraced): readonly Id<string>[] => leg.earns.rows.filter((row) => row !== leg.earns.startedBy);
 
 /** A member's own account: their word, and that of whoever they tell it from, whom a name as written doesn't settle. */
 function accountOf(state: State, observation: Id<string>): Taken {
@@ -286,7 +286,7 @@ function joined(taken: Taken, documents: ReadonlyMap<string, DocumentFrom>): Ups
     beneath: taken.beneath,
   };
 }
-function upstream(state: State, legs: readonly LegRead[]): readonly Upstream[] {
+function upstream(state: State, legs: readonly LegTraced[]): readonly Upstream[] {
   const taken = legs.map((leg) => takenFrom(state, leg));
   const documents = documentsFrom(state, new Set(taken.flatMap((one) => one.documents)));
   return taken.map((one) => joined(one, documents));
@@ -310,7 +310,7 @@ const EVIDENCE: Readonly<Record<OriginKind, EvidenceSourceKind | null>> = {
 /** For each leg of a basis, the places of those that are independent evidence beside it. Where a person stands behind
  *  each of two legs and the record can't name one of them, they may be one person. */
 // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
-export function independentWithin(state: State, legs: readonly LegRead[]): ReturnType<typeof independentLegs> {
+export function independentWithin(state: State, legs: readonly LegTraced[]): ReturnType<typeof independentLegs> {
   const all = upstream(state, legs);
   const sources = all.map((one) =>
     one.from.flatMap(({ kind, ref, undetermined }): readonly EvidenceSource[] => {
@@ -332,7 +332,8 @@ export function independentWithin(state: State, legs: readonly LegRead[]): Retur
 // ---- whether sets of reasons share an origin ----
 
 const NOT_ASKED: C.OriginsShown = Object.freeze({ state: "not_asked", shared: Object.freeze([]) });
-const counts = ({ held }: LegRead): boolean => held.role === "supports" && !held.hunch;
+/** Whether a leg is one of those that a set of reasons is judged by. */
+export const counts = ({ held }: Pick<LegTraced, "held">): boolean => held.role === "supports" && !held.hunch;
 const keyOf = ({ kind, ref }: Origin): string => JSON.stringify([kind, ref]);
 
 /** Whether the sets of reasons of one finding of a walk share an origin, of those the call may see a leg of, a leg on a
@@ -343,7 +344,7 @@ const keyOf = ({ kind, ref }: Origin): string => JSON.stringify([kind, ref]);
 export function originsWithin(
   state: State,
   ctx: CallContext,
-  walked: Walked,
+  walked: Pick<Walked<{ readonly legs: readonly LegTraced[] }>, "findings">,
   finding: string,
   seen: ReadonlyMap<string, readonly boolean[]>,
 ): C.OriginsShown {
@@ -364,7 +365,7 @@ export function originsWithin(
   const of = new Map(all.map((leg, place) => [leg, read[place] as Upstream]));
 
   type Within = { readonly from: From[]; whole: boolean; readonly told: Set<string> };
-  const collect = (within: Within, leg: LegRead, sees: boolean, passed: ReadonlySet<string>): void => {
+  const collect = (within: Within, leg: LegTraced, sees: boolean, passed: ReadonlySet<string>): void => {
     const up = of.get(leg) as Upstream;
     within.from.push(...up.from);
     for (const one of up.from)
