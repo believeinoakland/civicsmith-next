@@ -15,7 +15,7 @@ import { copy, deepFreeze, get } from "./held.ts";
 import { addressingKey } from "./legislative.ts";
 import { idSpaces, languageWordKinds, vocabularyKeys } from "./lists.ts";
 import { townFacts, townNames } from "./localities.ts";
-import { limitTogether, registerLists } from "./registers.ts";
+import { registerLists } from "./registers.ts";
 import { validate } from "./validate.ts";
 
 // A deadline's fields that hold one value under its rule and what it applies to; its citations are joined instead.
@@ -988,6 +988,13 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
   if (has("public_registers")) {
     view.public_registers = {};
     for (const { name, key } of registerLists) {
+      if (name === "limits") {
+        // A limit is held as each profile states it, never withheld: the reader tells what they say of one together.
+        const v: Raw[] = [];
+        for (const p of profiles) union(v, p.public_registers?.limits, p.id);
+        if (v.length > 0) view.public_registers.limits = strip(v);
+        continue;
+      }
       const byKey = new Map<Raw, Raw>();
       for (const p of profiles)
         for (const e of p.public_registers?.[name] || []) {
@@ -996,10 +1003,7 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
         }
       const kept: Raw[] = [];
       for (const [k, given] of byKey) {
-        // A limit is held as each profile states it, never withheld: a notice is not lost by being told twice over.
-        if (name === "limits")
-          kept.push(...limitTogether(given.map((g: Raw) => g.value)).map((e) => ({ ...keep(given), ...e })));
-        else if (agree(given)) kept.push(keep(given));
+        if (agree(given)) kept.push(keep(given));
         else conflict(`public_registers.${name}[${k}]`, given);
       }
       if (byKey.size > 0) view.public_registers[name] = kept;

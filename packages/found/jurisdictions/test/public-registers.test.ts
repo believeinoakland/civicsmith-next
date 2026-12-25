@@ -1,7 +1,7 @@
 // What the profiles say of public registers: the limits on their use, and the words their files are named with.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { publicRegisters } from "../contract.ts";
+import { federalLimitBasis, publicRegisters } from "../contract.ts";
 import { combine, get, validate } from "./support.ts";
 
 const limit = {
@@ -47,6 +47,8 @@ test("the federal limit on campaign finance reports is known by the Commission's
   const other = { ...alike, law: `Another; ${federal.law}`, words: "Nor for asking.", hosts: ["copies.example"] };
   const { view } = viewOf(town("one", { limits: [limit, other] }), town("two", { limits: [alike] }));
   const { basis: _, ...told } = limit;
+  for (const source of ["uscode.house.gov/us/usc/t52/s30111", "title11-vol1-sec104-15.xml", "fecgov/openFEC/"])
+    assert.ok(federalLimitBasis.includes(source), source);
   assert.deepEqual(publicRegisters(view).limits, [
     {
       ...federal,
@@ -56,6 +58,27 @@ test("the federal limit on campaign finance reports is known by the Commission's
     },
     told,
   ]);
+});
+
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+test("what a profile says of the federal limit in words of its own is told whole, without telling the law's words twice", () => {
+  const [federal] = publicRegisters(viewOf().view).limits;
+  assert.ok(federal);
+  const law = federal.words;
+  const beside = (...stated: object[]) => {
+    const towns = stated.map((one, at) => town(`town-${at}`, { limits: [{ ...federal, basis: "TEST", ...one }] }));
+    const { limits } = publicRegisters(viewOf(...towns).view);
+    assert.equal(limits.length, 1);
+    return limits[0];
+  };
+  const worded = (...words: string[]) => beside(...words.map((one) => ({ words: one })))?.words;
+  assert.equal(worded(law, `${law} Extra.`), `${law} Extra.`);
+  assert.equal(worded(`${law} One.`, `${law} Two.`), `${law} One. Two.`);
+  assert.equal(worded(`One. ${law}`, `${law} Two.`), `One. ${law} Two.`);
+  const around = `Civil penalties apply to whoever ignores this: ${law} Ask the Commission first.`;
+  assert.equal(worded(around), around);
+  assert.equal(worded("Nor for asking.", around), `Nor for asking. ${around}`);
+  assert.deepEqual(beside({ headings: federal.headings.map((one) => one.toUpperCase()) }), federal);
 });
 
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
