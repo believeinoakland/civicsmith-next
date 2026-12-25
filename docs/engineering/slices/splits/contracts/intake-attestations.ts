@@ -299,7 +299,9 @@ export type ArrivalStated = { readonly givenByPerson: boolean; readonly place: S
  *  person's, since that one may never be shown.
  *
  *  A document fetched signed in is kept with the place it came through, so that its expunging forgets that place
- *  (`forgetDocument`). To state none of one the caller itself fetched signed in is a defect and throws.
+ *  (`forgetDocument`). To state none of one the caller itself fetched signed in is a defect and throws. A document
+ *  fetched from an address is kept with what the web archives' index says of that address (`keepIndexRows` of
+ *  `intake/fetch`), in this transaction too, so whoever captures keeps neither itself.
  *
  *  It asks no one, so a slow service delays no capture. The consumer then asks, only over a capture provenance answers
  *  a receipt of; where every service asked failed it asks again an hour and a day later, and then leaves it as failed.

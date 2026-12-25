@@ -452,6 +452,7 @@ export declare const keepDocumentPlace: (
 /** Takes the handle, the open transaction, which it joins, and a document that is expunged, and has what is remembered
  *  for the member at each place it came through destroyed, since the source may keep the document's words there and
  *  nobody else could open it to look: it is used no more from the commit on, and the consumer destroys it
- *  (`armMemberSignIns`). It is a part of `forgetDocument` of `intake/attestations`, which alone calls it. */
+ *  (`armMemberSignIns`). Which sign-ins the document came through is removed in that transaction. It is a part of
+ *  `forgetDocument` of `intake/attestations`, which alone calls it. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export declare const forgetPlacesOf: (signIns: MemberSignIns, tx: Transaction, document: Id<string>) => void;

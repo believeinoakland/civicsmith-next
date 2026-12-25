@@ -196,8 +196,10 @@ export type FetchPurpose = "read" | "capture";
  *  only finishes what a member asked for in their own session, which a pause of unattended fetching does not stop (so
  *  it is `true` of another team's case being brought in, and `false` of a watch on its docket, both of the kind
  *  `import`); and whether that member directed the run to use their sign-in at that place. An address an assistant's
- *  run asks to capture is covered only where the run's owner found it word for word in what the system fetched during
- *  the run, or in a document of the record that the run read and that is not confidential.
+ *  run asks for is covered only where the run's owner found it word for word in what the system fetched during the run,
+ *  or in a document of the record that the run read and that is not confidential; or, to be read and never captured,
+ *  where the run's member showed it that very address. One that the assistant composed could carry the record's contents
+ *  out, for a page read as for one captured.
  *
  *  `covers` is told how the address was reached and what the fetch is for. One that a redirect leads to is judged by a
  *  request or a sweep as any other. A run covers it while it is open, since the source named it and not the assistant,
@@ -1182,7 +1184,7 @@ export declare const archiveFolder: (
 
 /** Takes fetch's handle, the open transaction, which it joins, a document and an address it came at, and keeps what the
  *  archives' index says of that address with the document, what is read of it later too, so that those rows leave in an
- *  export with it. */
+ *  export with it. It is a part of `oweAttestations` of `intake/attestations`, which alone calls it. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export declare const keepIndexRows: (
   fetching: Fetching,
@@ -1192,7 +1194,8 @@ export declare const keepIndexRows: (
 ) => void;
 
 /** Takes fetch's handle, the open transaction, which it joins, and a document that is expunged, and removes the index
- *  rows kept with it. */
+ *  rows kept with it and which addresses it came at, so that nothing read of one later is kept with it again. It is a
+ *  part of `forgetDocument` of `intake/attestations`, which alone calls it. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export declare const forgetIndexRows: (fetching: Fetching, tx: Transaction, document: Id<string>) => void;
 
@@ -1223,8 +1226,8 @@ export declare const cutFetchedAddress: (
 export type ArchiveSaveChoice = "ask" | "declined" | "team_setting";
 
 /** What is asked of a service that attests: of one of the timestamp authorities `found/signatures` lists, a timestamp,
- *  by that package's own request, which holds a digest and nothing else; or of the public archive, to copy an
- *  address. */
+ *  by that package's own request, which holds a digest and a number drawn at random for this one asking, and nothing
+ *  else of the team, the member or the document; or of the public archive, to copy an address. */
 export type AttestorAsked =
   | { readonly of: "authority"; readonly authority: string; readonly request: Uint8Array }
   | { readonly of: "archive"; readonly address: PublicAddress };
@@ -1232,7 +1235,8 @@ export type AttestorAsked =
 /** What asking one came to. `answered`: the status; an authority's answer whole, `null` where it broke off or is over 1
  *  MiB, and for the archive; and the address of the copy the archive names, where that is of the address asked and was
  *  made within an hour of the asking, else `null`. `not_reached`: no answer came. `held`: the service is held by its
- *  host's pace, or the team's browser could not carry the request, until then; it is no attempt. */
+ *  host's pace, or the team's browser could not carry the request or stopped before an authority's answer was read
+ *  whole, until then; it is no attempt, and never told as an answer that broke off. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 export type AttestorAnswer =
   | {
