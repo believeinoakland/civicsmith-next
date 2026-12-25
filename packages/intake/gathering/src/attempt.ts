@@ -17,7 +17,7 @@ import {
   type SignIn,
   type Visit,
 } from "@civicsmith/intake-fetch";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DirectingActKind } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
@@ -25,7 +25,7 @@ import type * as C from "../contract.ts";
 import { fromOf, takeIn, whole } from "./body.ts";
 import { servedBefore } from "./looked.ts";
 import { type Attempted, type Came, LARGEST, nothing, refusedBy } from "./nothing.ts";
-import { isShell, type LoadKept, markupOf, type PartFile } from "./pages.ts";
+import { isShell, type LoadKept, markupOf, type PartFile, type ServedAs } from "./pages.ts";
 import { type Held, hostOf, isSame, type Request, type Shown, type Source } from "./requests.ts";
 import type { State } from "./state.ts";
 import { PAGE } from "./tables.ts";
@@ -42,7 +42,7 @@ export type Call = {
 };
 
 /** How long the wait for an answer to begin is: in a call somebody waits on, and in any other. */
-const BEGINS = { short: 8_000, long: 60_000 } as const;
+export const BEGINS = { short: 8_000, long: 60_000 } as const;
 /** At how many, one after another, the source's failures or our own stops end a request. */
 export const TIMES = 3;
 /** Whether this failure, or this stop, is the last: one asked for signed in is not tried again by itself. A stop was
@@ -222,7 +222,7 @@ async function rendered(
   const { fetching, fileHold } = state.given;
   const files = keptFiles(fileHold);
   const order = orderOf(r, call);
-  const loads: LoadKept[] = [];
+  const loads: Omit<LoadKept, "as">[] = [];
   let isUnreachable = false;
   const keep = async (bytes: Uint8Array): Promise<FileKept | null> => {
     const kept = await files.keep(
@@ -261,7 +261,7 @@ async function rendered(
   if (file === null)
     return { came: { came: "nothing", said: nothing("application_shell", { reason: "render_empty" }) }, source };
   return {
-    came: { came: "ready", held: { ...page, held: "ready", shown: shownAs(value, page, file, loads) } },
+    came: { came: "ready", held: { ...page, held: "ready", shown: shownAs(value, page, file, loads, state.instant()) } },
     source,
   };
 }
@@ -270,8 +270,34 @@ function shownAs(
   { servedFrom, hostAlone, otherOrigins, unprotected, made, ended }: Rendered,
   { source, file: served }: Extract<Held, { readonly held: "page" }>,
   file: FileKept,
-  loads: readonly LoadKept[],
+  loads: readonly Omit<LoadKept, "as">[],
+  at: Instant,
 ): Shown {
-  const as = { ...partOf(served, source.observed.mediaType), address: normalizeAddress(baseOf(source)) };
-  return { servedFrom, hostAlone, otherOrigins, unprotected, made, file, kept: { ended, served: as, loads } };
+  const page = {
+    ...partOf(served, source.observed.mediaType),
+    address: normalizeAddress(baseOf(source)),
+    as: servedAs(source),
+  };
+  // What the browser loaded is told of by its address alone. An archive's page is built of that archive's copies, each
+  // the nearest to the page's own instant, which is all that is known of when it took them.
+  const loaded = loads.map((load) => {
+    const servedBy = source.through.route === "archive" ? page.as.servedBy : hostOf(load.address);
+    const as = { ...page.as, retrievedFrom: load.address, servedBy, servedAt: at, unprotected, transport: null };
+    return { ...load, as };
+  });
+  return { servedFrom, hostAlone, otherOrigins, unprotected, made, file, kept: { ended, served: page, loads: loaded } };
+}
+/** How a file that a source, or an archive, served was served, as a page's part says it. */
+export function servedAs({ through, observed, made }: Source): ServedAs {
+  const { sent, presented, redirects, servedFrom, status, headers, at } = observed;
+  const isArchived = through.route === "archive";
+  return {
+    retrievedFrom: made.retrievedFrom,
+    servedBy: isArchived ? through.archive : observed.servedBy,
+    servedAt: at,
+    archivedAt: isArchived ? through.archivedAt : null,
+    signedIn: made.signedInAs !== null,
+    unprotected: observed.unprotected,
+    transport: { through, sent, presented, redirects, servedFrom, status, headers, at },
+  };
 }

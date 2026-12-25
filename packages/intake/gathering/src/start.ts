@@ -2,6 +2,7 @@
 import { registerFollowsFiling, registerWake } from "@civicsmith/intake-capture";
 import { registerMandateReader } from "@civicsmith/intake-fetch";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerActReader } from "@civicsmith/kernel-provenance";
 import { arm, registerConsumer } from "@civicsmith/kernel-scheduler";
@@ -11,6 +12,8 @@ import * as A from "./asking.ts";
 import { consumersOf } from "./consumers.ts";
 import * as D from "./declare.ts";
 import { entriesRun } from "./entries.ts";
+import { producers } from "./items.ts";
+import { ownRun, partsRun } from "./parts.ts";
 import { mandateOf, seenBy } from "./readers.ts";
 import { follows } from "./slot.ts";
 import { State } from "./state.ts";
@@ -31,6 +34,7 @@ export const startGathering: typeof C.startGathering = (start) => {
     ["intake/fetch", () => registerMandateReader(start.fetching, "request", mandate)],
     ["kernel/provenance", () => registerActReader(start.provenance, "request", seen)],
     ["slice/looks", () => registerAuthority(start.looks, "request", seen)],
+    ...producers(state).map((one) => ["kernel/notice", () => registerItemProducer(start.items, one)] as const),
     ...consumersOf(state).map(
       (consumer) => ["kernel/scheduler", () => registerConsumer(start.scheduler, consumer)] as const,
     ),
@@ -73,6 +77,8 @@ export const startGathering: typeof C.startGathering = (start) => {
     provide(D.openUploads, PARSE.openUploads, U.openRun),
     provide(D.abandonUpload, PARSE.abandonUpload, U.abandonRun),
     provide(D.recordUncaptured, PARSE.recordUncaptured, U.uncapturedRun),
+    provide(D.partsOf, PARSE.partsOf, partsRun),
+    provide(D.fileOnItsOwn, PARSE.fileOnItsOwn, ownRun),
     provide(D.archiveEntries, PARSE.archiveEntries, entriesRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);

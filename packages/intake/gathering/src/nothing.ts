@@ -75,7 +75,7 @@ export const LARGEST = (["pdf", "text", "sheet", "image", "archive", "other"] sa
 );
 
 /** How long a browser that is down is left before it is asked again. */
-const BROWSER_WAITS = 15 * 60_000;
+export const BROWSER_WAITS = 15 * 60_000;
 
 /** What a browser that carried nothing comes to: a wait, but where it stopped at the very work. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source

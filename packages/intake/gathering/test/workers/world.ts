@@ -29,7 +29,7 @@ import {
   startMemberSignIns,
 } from "@civicsmith/intake-member-sign-ins";
 import { type Id, type Instant, type JsonValue, type Outcome, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
-import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
+import { bindItemPackage, createItemCatalog, itemReader, readItems } from "@civicsmith/kernel-notice";
 import {
   admitCaller,
   bindOpsPackage,
@@ -79,10 +79,14 @@ import {
 } from "@civicsmith/kernel-store";
 import { LOOKS_PACKAGE, type Look, registerAuthority, startLooks, subjectsLooked } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { GATHERING_PACKAGE, type LargeArchives, registerRunReader, startGathering } from "../../contract.ts";
-
-import { wholeness } from "../../src/pages.ts";
-import { State } from "../../src/state.ts";
+import {
+  GATHERING_ITEMS,
+  GATHERING_PACKAGE,
+  type LargeArchives,
+  registerRunReader,
+  startGathering,
+  wholenessOf,
+} from "../../contract.ts";
 
 export const DAY = 24 * 60 * 60_000;
 export const TIPS = "PROJ-2026-aaaaaaaaaaaaaaaa" as Id<string>;
@@ -345,10 +349,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
   // ---- the package ----
 
   const given = holds(GATHERING_PACKAGE);
+  const catalog = createItemCatalog();
   const gathering = value(
     startGathering({
       ...given,
-      items: value(bindItemPackage(createItemCatalog(), GATHERING_PACKAGE.name, [])),
+      items: value(bindItemPackage(catalog, GATHERING_PACKAGE.name, GATHERING_ITEMS)),
       provenance,
       fetching,
       signIns,
@@ -388,6 +393,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
     const got = answer.value as unknown;
     return { ok: true, value: (op.description.nature === "authored" ? (got as { written: T }).written : got) as T };
   }
+  const as = async (who: Who) => value(await admitCaller(ops, who));
   const settle = async (): Promise<void> => {
     for (let i = 0; i < 100; i += 1) {
       const report = await fire(scheduler);
@@ -406,7 +412,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
     provenance,
     pages,
     /** How whole a page is, as its filing would say it now. */
-    whole: (document: string) => [wholeness(State.of(gathering).rows, document)],
+    whole: (document: string) => wholenessOf(gathering, [document as Id<string>]),
     sent,
     stands,
     acts,
@@ -438,6 +444,16 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
       return value(await openSourceSignIn(signIns, value(await admitCaller(ops, "ann")), asked)).opening;
     },
     active,
+    /** What a member is told: the code of each item's summary and detail, with what it is about. */
+    items: async (who: Who) => {
+      const { producers } = value(await readItems(itemReader(catalog), await as(who), 50, new Promise(() => {})));
+      return producers.flatMap((one) => {
+        assert.ok("items" in one, JSON.stringify(one));
+        return one.items;
+      });
+    },
+    capturingHold: captureHold(capturing),
+    store,
     ask,
     done: async <A, T extends JsonValue, C extends string, N extends Nature>(who: Who, op: Op<A, T, C, N>, args: A) =>
       value(await ask(who, op, args)),
@@ -446,7 +462,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
       op: Op<A, T, C, N>,
       args: A,
     ) => codeOf(await ask(who, op, args)),
-    as: async (who: Who) => value(await admitCaller(ops, who)),
+    as,
     now: () => new Date(now).toISOString() as Instant,
     settle,
     pass: async (milliseconds: number): Promise<void> => {

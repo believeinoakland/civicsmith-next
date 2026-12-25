@@ -23,7 +23,7 @@ const seesProject = ({ sight }: CallContext, project: string): boolean =>
 /** What a capture is for, each half where the call may see it. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:ceh9dm — A question the viewer may not see is withheld whole from the list
-const purposeSeen = (state: State, ctx: CallContext, { question, project }: Purpose): Purpose => ({
+export const purposeSeen = (state: State, ctx: CallContext, { question, project }: Purpose): Purpose => ({
   question: question !== null && sees(state, ctx, question) ? question : null,
   project: project !== null && seesProject(ctx, project) ? project : null,
 });
@@ -41,7 +41,7 @@ const isPaused = (r: Request, left: ReadonlySet<string>): boolean =>
   r.state === "paused" || (r.by === "member" && r.member !== null && left.has(r.member));
 
 /** Whether a call may be told of another's paused request: where it sees either half of its purpose, or it had none. */
-function isSeenPaused(state: State, ctx: CallContext, r: Request): boolean {
+export function isSeenPaused(state: State, ctx: CallContext, r: Request): boolean {
   const { question, project } = purposeSeen(state, ctx, r.purpose);
   return (r.purpose.question === null && r.purpose.project === null) || question !== null || project !== null;
 }

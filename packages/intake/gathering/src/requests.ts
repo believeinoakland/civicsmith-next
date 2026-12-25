@@ -1,7 +1,7 @@
 // A request to capture an address: its row as a value, and how it is written and moved on. Its states are the table in
 // the head of `state.ts`; `come` alone changes one.
 import { normalizeAddress } from "@civicsmith/found-html-capture";
-import type { AlreadyHeld, CopyServed, InformationId, Purpose, Weighing } from "@civicsmith/intake-capture";
+import type { AlreadyHeld, ArrivalId, CopyServed, InformationId, Purpose, Weighing } from "@civicsmith/intake-capture";
 import { type FileBegun, type FileKept, letFilesGo, nameFile } from "@civicsmith/intake-captured-files";
 import type {
   ArchiveSaveChoice,
@@ -90,6 +90,10 @@ export type Request = {
   ended: number | null;
   looks: readonly LookOwed[];
   toldByItem: boolean;
+  /** The arrival of its document that it made. */
+  arrival: ArrivalId | null;
+  /** Whether it was ever signed in, though its place is another now or none. */
+  readonly wasSigned: boolean;
 };
 
 const parsed = <T>(value: unknown): T | null => (value === null ? null : JSON.parse(String(value)));
@@ -135,6 +139,8 @@ function requestFrom(row: Row): Request {
     ended: row.ended === null ? null : Number(row.ended),
     looks: parsed(row.looks) ?? [],
     toldByItem: Number(row.told_by_item) === 1,
+    arrival: row.arrival,
+    wasSigned: Number(row.was_signed) === 1,
   } as unknown as Request;
 }
 /** The requests a statement over their table finds. */
@@ -191,7 +197,8 @@ export function write(tx: Transaction, r: Request): void {
       browser = ${r.browser}, failures = ${r.failures}, stops = ${r.stops}, may_have_asked = ${r.mayHaveAsked ? 1 : 0},
       attempted = ${r.attempted}, file = ${json(r.held)}, visit = ${r.visit}, document = ${r.document}, confirmed = ${r.confirmed},
       served = ${json(r.served)}, refusal = ${json(r.refusal)}, ended = ${r.ended},
-      looks = ${r.looks.length === 0 ? null : json(r.looks)}, told_by_item = ${r.toldByItem ? 1 : 0} WHERE request = ${r.request}`,
+      looks = ${r.looks.length === 0 ? null : json(r.looks)}, told_by_item = ${r.toldByItem ? 1 : 0},
+      arrival = ${r.arrival}, was_signed = ${r.wasSigned || r.place !== null ? 1 : 0} WHERE request = ${r.request}`,
   );
 }
 

@@ -207,6 +207,8 @@ export const PARSE = {
   ),
   withdrawCaptureRequest: parser<ArgsOf<typeof C.withdrawCaptureRequest>>(REQUESTED),
   takeOverCaptureRequest: parser<ArgsOf<typeof C.takeOverCaptureRequest>>(REQUESTED),
+  partsOf: parser<ArgsOf<typeof C.partsOf>>(record({ document: text, after: orNull(text), limit: number })),
+  fileOnItsOwn: parser<ArgsOf<typeof C.fileOnItsOwn>>(record({ page: text, part: digest, weighing: WEIGHING })),
   archiveEntries: parser<ArgsOf<typeof C.archiveEntries>>(
     record({ document: text, state: orNull(oneOf(...ENTRY_STATES)), after: orNull(text), limit: number }),
   ),
@@ -228,6 +230,16 @@ export const archiveEntries: typeof C.archiveEntries = look("archive_entries", P
     limit: LIMIT,
   }),
 });
+
+export const partsOf: typeof C.partsOf = look("parts_of", PARSE.partsOf, {
+  purpose: "Lists the parts of a captured page, such as its pictures, and says which are held and why the others are not.",
+  args: shapes.record("Which page.", {
+    document: shapes.text("The page's document id."),
+    after: AFTER,
+    limit: LIMIT,
+  }),
+});
+export const fileOnItsOwn: typeof C.fileOnItsOwn = act("file_on_its_own", PARSE.fileOnItsOwn);
 
 export const captureAddress: typeof C.captureAddress = act("capture_address", PARSE.captureAddress, true);
 export const askForCapture: typeof C.askForCapture = act("ask_for_capture", PARSE.askForCapture, true);

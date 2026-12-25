@@ -4,7 +4,9 @@ import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { soundArchives } from "./archives.ts";
+import { partsToCome } from "./bringing.ts";
 import { owedLooks } from "./looked.ts";
+import { unreadPages } from "./reading.ts";
 import type { State } from "./state.ts";
 import { openArchives } from "./unpack.ts";
 import { staleUploads } from "./uploads.ts";
@@ -18,7 +20,7 @@ export type Work = {
   readonly run: (state: State, ctx: CallContext) => Promise<boolean>;
 };
 /** What each consumer does, in the order it does it. */
-const CONTINUE: readonly Work[] = [passing, turns, owedLooks, staleUploads];
+const CONTINUE: readonly Work[] = [passing, unreadPages, turns, partsToCome, owedLooks, staleUploads];
 const UNPACK: readonly Work[] = [soundArchives, openArchives];
 
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start

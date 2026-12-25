@@ -22,10 +22,10 @@ const strong = (etag: string | null): string | null => (etag?.startsWith('"') ==
 export const fromOf = (held: Held | null) =>
   held?.held === "parts" && held.etag !== null && !held.all ? { offset: held.bytes, etag: held.etag } : null;
 
-async function* once(bytes: Uint8Array): AsyncIterable<Uint8Array> {
+export async function* once(bytes: Uint8Array): AsyncIterable<Uint8Array> {
   yield bytes;
 }
-function joined(pieces: readonly Uint8Array[], size: number): Uint8Array {
+export function joined(pieces: readonly Uint8Array[], size: number): Uint8Array {
   const all = new Uint8Array(size);
   let at = 0;
   for (const piece of pieces) {

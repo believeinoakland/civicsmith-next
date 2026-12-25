@@ -146,9 +146,11 @@ import {
   CAPTURE_REQUEST_ID as CAPTURE_REQUEST_IDImpl,
   captureAddress as captureAddressImpl,
   captureRequests as captureRequestsImpl,
+  fileOnItsOwn as fileOnItsOwnImpl,
   finishUpload as finishUploadImpl,
   GATHERING_PACKAGE as GATHERING_PACKAGEImpl,
   openUploads as openUploadsImpl,
+  partsOf as partsOfImpl,
   putUploadPart as putUploadPartImpl,
   recordUncaptured as recordUncapturedImpl,
   requestCapture as requestCaptureImpl,
@@ -158,7 +160,10 @@ import {
   withdrawCaptureRequest as withdrawCaptureRequestImpl,
 } from "./src/declare.ts";
 import { filesInArchive as filesInArchiveImpl } from "./src/entries.ts";
-import { later } from "./src/later.ts";
+import { cutGathered as cutGatheredImpl, forgetGathered as forgetGatheredImpl } from "./src/forgetting.ts";
+import { GATHERING_ITEMS as GATHERING_ITEMSImpl } from "./src/items.ts";
+import { pageParts as pagePartsImpl, wholenessOf as wholenessOfImpl } from "./src/parts.ts";
+import { GATHERING_READINGS as GATHERING_READINGSImpl, gatheringRebuild as gatheringRebuildImpl } from "./src/readings.ts";
 import {
   registerNamedRequests as registerNamedRequestsImpl,
   registerRunReader as registerRunReaderImpl,
@@ -188,7 +193,7 @@ export const GATHERING_PACKAGE: PackageDeclaration<CorpusScope> = GATHERING_PACK
 /** What this package's exported rows name, for an export: each file a page or an archive holds, as a captured file. The
  *  composition root registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export const GATHERING_READINGS: OwnerReadings = later("GATHERING_READINGS");
+export const GATHERING_READINGS: OwnerReadings = GATHERING_READINGSImpl;
 
 /** This package's handle, given by the composition root to the packages that bring documents in or ask how that
  *  stands. */
@@ -201,7 +206,7 @@ export type Gathering = Branded<object, "Gathering">;
  *  (`Completeness.partsNotHeld` of `intake/capture`); each is told of by itself (`partsOf`) once the page is read. The
  *  rebuild arms no alarm. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export const gatheringRebuild: (gathering: Gathering) => OwnerRebuild = later("gatheringRebuild");
+export const gatheringRebuild: (gathering: Gathering) => OwnerRebuild = gatheringRebuildImpl;
 
 /** What reads an archive that needs more memory than the main program has: the fleet's archive worker, and the key a
  *  captured file is held under in the team's bucket, by its digest, composed by the composition root (`kernel/store`'s
@@ -1166,7 +1171,7 @@ export const partsOf: Op<
   CapturePage<PagePart>,
   ArgumentsMalformed | DocumentUnknown | PositionMalformed,
   "look"
-> = later("partsOf");
+> = partsOfImpl;
 
 /** The page holds no such part. */
 export type PartUnknown = "part_unknown";
@@ -1188,19 +1193,19 @@ export const fileOnItsOwn: Op<
   | AddressNotPublic
   | FilesUnavailable,
   "authored"
-> = later("fileOnItsOwn");
+> = fileOnItsOwnImpl;
 
 /** Takes the handle and at most 200 documents, more being a defect that throws, and returns how whole each page is now,
  *  in the order given, `null` for one that is no page. It is the one answer of it, for `intake/review`. Internal: it
  *  applies no sight. */
 // canon:61jach — A rendered capture's completeness is stated apart from its grade
 export const wholenessOf: (gathering: Gathering, documents: readonly Id<string>[]) => readonly (Completeness | null)[] =
-  later("wholenessOf");
+  wholenessOfImpl;
 /** Takes the handle and a page's document, and returns every part it names, in the page's order, as `partsOf` answers
  *  them, or `null` for what is no page, or one not read for its parts yet. It is for `intake/review`, which makes the
  *  page as it looked. When a part comes to a page later, the page is marked due there (`markDue` of `intake/capture`).
  *  Internal: it applies no sight, so `PagePart.document` is told whatever that is limited to. */
-export const pageParts: (gathering: Gathering, document: Id<string>) => readonly PagePart[] | null = later("pageParts");
+export const pageParts: (gathering: Gathering, document: Id<string>) => readonly PagePart[] | null = pagePartsImpl;
 
 // ---- an archive's files ----
 
@@ -1327,7 +1332,7 @@ export const forgetGathered: (
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
-) => void = later("forgetGathered");
+) => void = forgetGatheredImpl;
 /** Takes the handle, the open transaction, which it joins, the context of the member's own call, an address cut back as
  *  `cutArrivals` of `intake/capture` answered it, and what the litigation hold's check answered of the whole store, and
  *  cuts it here too: each request of that address that is that member's, or was signed in, or of which that cannot be
@@ -1341,7 +1346,7 @@ export const cutGathered: (
   ctx: CallContext,
   cut: AddressShortened,
   hold: HoldAnswer,
-) => void = later("cutGathered");
+) => void = cutGatheredImpl;
 
 // ---- what members are told ----
 
@@ -1370,4 +1375,4 @@ export type RequestPausedCode = "asker_left";
 // canon:j59hcx — A capture's grade note is shown whole, once, when the capture completes
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export const GATHERING_ITEMS: readonly [ItemKind<CaptureEndedCode>, ItemKind<RequestPausedCode>] =
-  later("GATHERING_ITEMS");
+  GATHERING_ITEMSImpl;
