@@ -1075,7 +1075,7 @@ export type ExpungedPlace =
   | { readonly at: "note"; readonly leg: string }
   | { readonly at: "ground"; readonly label: string };
 /** The question holds nothing at a place named, or the call may not see it; facts name each: the `version`, `wait`,
- *  `leg` or `ground`, or the `place` that has no name. */
+ *  `leg` or `ground`, or the `part` that has no name. */
 export type NothingThere = "nothing_there";
 /** The question is not divided, so its words, notes and sets of reasons can still be changed: they are first, and
  *  this act then removes what they were. Facts name each, as `NothingThere` does. */

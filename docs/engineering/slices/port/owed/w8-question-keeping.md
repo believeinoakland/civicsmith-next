@@ -4,6 +4,7 @@
 
 - `slice/question-keeping`, the six points under "Owes" of [`w8-inquiry-contracts.md`](w8-inquiry-contracts.md): all built. That the record has no history of what a purge cleared was tried on a copy put back, and holds there before the word `purged` is written and after.
 - `tools/template`: its world binds its opener by `openerOf` of `@civicsmith/world/slice-inquiry`, and names `slice/citing`'s own item no more.
+- `substrate/organisations` (`nr7qaed77`): `startOrganisations` states the names its lines have in the registry (`line_` and the kind, `line_holds_` and the capacity) and that they are kept, since `personsHeld` tells a post from a schooling by them.
 
 ## Owed by others
 
@@ -12,7 +13,6 @@
 - `slice/citing`, before the family lands: `expungeFromQuestion` of its paper says that a name "is not given again"; one clause more says when it is: "a name that no version held was derived from goes with its version, and may be given again", as `HeldQuestion` now has it. `d5kpaf` lets nothing of the content stay, and a name is a member's words.
 - `slice/action`, then `slice/litigation-holds`: the reader of a question's focus answers `focus_unknown` in a copy put back that no longer knows which project the question was asked in. So a confidential expunging of it, and its purge, are refused there, as `5qbxm3` and `6v3f9w` count what can't be told as covered. *Recommendation:* the check of holds answers that none stands where the focus is unknown and the team has no hold at all; otherwise such a question can never be expunged as confidential in that copy.
 - `slice/inquiry` and `slice/citing`, before the family lands: every op of theirs that writes by `writeHeld` or `expungeHeld` gets the code `question_earlier` too, which this package now answers for a question in an earlier form. Its words are in `edge/words`, where `OfOthers` of `refusals.ts` names it until an op lists it.
-- `substrate/organisations` (`nr7qaed77`): its contract doesn't state the names its lines have in the registry (`line_` and the kind, `line_holds_` and the capacity), by which `personsHeld` tells a post from a schooling. A name that is unknown there counts as no public role, so the member is warned once too often rather than never. One sentence at `startOrganisations` states them.
 
 ## Owes
 
@@ -26,7 +26,8 @@
 - Its words are in `edge/words`: refusals, states and what was done read as `slice/inquiry`'s (`READ_AS` of `test/read.ts`). As the family lands, `Met` of `slice-inquiry.ts` takes those types from whoever still answers them. What a refusal tells of a text or a place names `slice/question-keeping` as the code's owner, so whoever passes it on adds no words.
 - `next` of `legsNaming` and `questionsFrom` is `null` on the last page. `heldChangesAfter` gives back the position it was given where nothing is new, as `movesAfter` does, so a reader keeps `next` as it is. In `actsHeld` a page goes on from the last line's `place`.
 - `heldQuestion` answers `askedIn`, and `setIn` of a wait, as `null` to a call that may not learn of the project. `questionsFrom` asks by the project itself, and applies no sight.
-- A question in an earlier form (`focus`, `problem`, `published`, or with accounts written before each had its number here) is read and refuses every act (`QuestionEarlier`), so a member asks it again. Nothing in this repository writes one; only an old record brought in could.
+- A question in an earlier form (`focus`, `problem`, `published`, or with accounts written before each had its number here) is read and refuses every act (`QuestionEarlier`), so a member asks it again. Nothing in this repository writes one; only an old record brought in could. Asked of Bob as `qjpmgrm8r`, on `5w4jtp`; his answer governs.
+- `NothingThere` and `ChangedFirst` tell a place that has no name by the fact `part`, not `place`: that fact says which entry of a list, counted from 0, and has those words in `edge/words`.
 - A division is judged by its parts as they are held: each has a leg, `dividedInto` names exactly the live legs of each, and every live leg of the divided question is with one of them, those the member may not see too (`leg_unplaced` of `slice/citing`). A wait is given back as it was set but for its day, its look and its end. A claim's statements and lens are the team's. Anything else throws.
 - A question the machine raises joins only one that no package opened.
 - Changed in the contract since the paper: `QuestionEarlier`, among the codes of `writeHeld` and `expungeHeld`; what `writeHeld` throws at, as above; which question `openHeld` joins; that `settleHeldFlag` tells of what wasn't told yet; `QuestionKeepingStart` takes `stands` and `everyProject`, and `obligations` and `analysis` no more, since only the root's reader tells of an event or another row; and the comments say which tables never leave, what a divided question still takes, that an entity has no edge, when a name goes with its version, what `targetLimit` answers where it can't be told, and that the reader of the focus can refuse.
@@ -44,3 +45,4 @@
 
 - `slice/question-keeping` * -> none: nobody uses it yet.
 - `edge/words` * -> none: no item of its contract changed; `question_earlier` has its words.
+- `substrate/organisations` `startOrganisations` -> none: it says what its code already does.

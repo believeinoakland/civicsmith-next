@@ -63,12 +63,12 @@ function judged(state: State, ctx: CallContext, question: C.HeldQuestion, place:
       };
     case "surfaced_why":
       return {
-        fact: { name: "place", code: place.at, owner: PACKAGE_NAME },
+        fact: { name: "part", code: place.at, owner: PACKAGE_NAME },
         holds: whyOf(question) !== null,
         changedFirst: false,
       };
     case "words":
-      return { fact: { name: "place", code: place.at, owner: PACKAGE_NAME }, holds: true, changedFirst: !closed };
+      return { fact: { name: "part", code: place.at, owner: PACKAGE_NAME }, holds: true, changedFirst: !closed };
     case "note": {
       const legs = [...question.live.legs, ...[...question.withdrawn, ...question.cleared].map(({ leg }) => leg)];
       const holds = legs.some(
