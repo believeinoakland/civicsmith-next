@@ -3247,9 +3247,6 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
-      '@civicsmith/intake-capture':
-        specifier: workspace:*
-        version: link:../../intake/capture
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
@@ -3323,6 +3320,9 @@ importers:
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../intake/fetch
@@ -3410,6 +3410,9 @@ importers:
       '@civicsmith/world-analysis':
         specifier: workspace:*
         version: link:../../../tools/world-analysis
+      '@civicsmith/world-capture':
+        specifier: workspace:*
+        version: link:../../../tools/world-capture
       '@civicsmith/world-norms':
         specifier: workspace:*
         version: link:../../../tools/world-norms
@@ -6105,9 +6108,6 @@ importers:
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations
-      '@civicsmith/intake-capture':
-        specifier: workspace:*
-        version: link:../../intake/capture
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../intake/fetch
@@ -6123,9 +6123,6 @@ importers:
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../../intake/review
-      '@civicsmith/intake-withholding':
-        specifier: workspace:*
-        version: link:../../intake/withholding
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
@@ -6225,6 +6222,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-capture':
+        specifier: workspace:*
+        version: link:../../../tools/world-capture
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -6409,9 +6409,6 @@ importers:
       '@civicsmith/found-html-capture':
         specifier: workspace:*
         version: link:../../found/html-capture
-      '@civicsmith/intake-capture':
-        specifier: workspace:*
-        version: link:../../intake/capture
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
@@ -6479,6 +6476,9 @@ importers:
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../intake/fetch
@@ -6554,6 +6554,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-capture':
+        specifier: workspace:*
+        version: link:../../../tools/world-capture
       '@civicsmith/world-norms':
         specifier: workspace:*
         version: link:../../../tools/world-norms

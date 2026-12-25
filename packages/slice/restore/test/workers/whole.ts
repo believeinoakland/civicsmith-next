@@ -1,21 +1,12 @@
 // Every merged package that keeps tables, bound over one store as the composition root would, each that rebuilds some of
 // its own started, with a row or more of each written by its own acts where a call here can make one; and export and
-// restore over them all. Of intake, capture is started and holds a page somebody gave; fetch is started, and no address
-// answers it; file safety's tables are bound alone, so every file here is in use without a scan. Sources and
-// acquisition are not among them.
+// restore over them all. Of intake, capture and the packages that share its work are started, and hold a page somebody
+// gave; fetch is started, and no address answers it; file safety's tables are bound alone, so every file here is in use
+// without a scan. Sources and acquisition are not among them.
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type ProfileId } from "@civicsmith/found-jurisdictions";
 import { ATTESTATIONS_PACKAGE, ATTESTATIONS_READINGS, startAttestations } from "@civicsmith/intake-attestations";
-import {
-  CAPTURE_PACKAGE,
-  CAPTURE_READINGS,
-  type Capturing,
-  captureRebuild,
-  INFORMATION,
-  registerFileUse,
-  startCapture,
-} from "@civicsmith/intake-capture";
 import {
   FETCH_PACKAGE,
   FETCH_READINGS,
@@ -26,8 +17,7 @@ import {
 import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
 import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
-import { newerDocuments } from "@civicsmith/intake-review";
-import { CAPTURE_ITEMS } from "@civicsmith/intake-withholding";
+import { newerDocuments, type Reviewing } from "@civicsmith/intake-review";
 import {
   AUTHORITY_PACKAGE,
   AUTHORITY_READINGS,
@@ -214,6 +204,12 @@ import {
   timeRebuild,
 } from "@civicsmith/substrate-time";
 import {
+  CAPTURE_FAMILY,
+  CAPTURE_FAMILY_READINGS,
+  captureFamilyRebuilds,
+  startCaptureFamily,
+} from "@civicsmith/world-capture";
+import {
   RESTORE_PACKAGE,
   RESTORE_READINGS,
   registerOwnerRebuild,
@@ -300,7 +296,7 @@ export type Whole = Omit<World, "ctx" | "probe"> & {
     readonly publication: PackageStore;
   };
   readonly provenance: ReturnType<typeof provenanceOf>;
-  readonly capturing: Capturing;
+  readonly reviewing: Reviewing;
 };
 const provenanceOf = (...given: Parameters<typeof startProvenance>) => value(startProvenance(...given));
 
@@ -519,39 +515,38 @@ export async function whole(
       randomness,
     }),
   );
-  const capturing = value(
-    startCapture({
-      ...bound(CAPTURE_PACKAGE),
-      files: files.captured,
-      derived: value(openFiles(env.FILES, name, "derived", CAPTURE_PACKAGE.name)),
-      record: recordOf(CAPTURE_PACKAGE, [INFORMATION as never]),
-      scheduler: value(bindSchedulerPackage(scheduler, CAPTURE_PACKAGE)),
-      items: value(bindItemPackage(items, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
-      provenance,
-      fetching,
-      attesting,
-      signIns,
-      looks,
-      linksTo: value(
-        registerEdgeKind(recordOf(TIES_PACKAGE) as never, "links_to", "the source of one links to the other"),
-      ),
-      contribute,
-      activeMember: active,
-      joined: () => true,
-      owners: (project) => ownersOf(project),
-      everyProject: everyProjectReader(root),
-      systemOf: () => null,
-      systemKnown: () => true,
-      demandKnown: () => false,
-      redactor: null,
-      forgetters: [],
-      resting: [],
-      clock,
-      randomness,
-    }),
-  );
-  value(registerFileUse(capturing, () => ({ use: "released" })));
-  value(registerNewerDocumentsReader(record, newerDocuments(capturing)));
+  const family = startCaptureFamily({
+    holds: (of) => ({ ...bound(of), scheduler: value(bindSchedulerPackage(scheduler, of)) }),
+    recordOf: (of, types) => recordOf(of, types as readonly never[]),
+    itemsOf: (of, kinds) => value(bindItemPackage(items, of.name, kinds)),
+    derivedOf: (of) => value(openFiles(env.FILES, name, "derived", of.name)),
+    captured: files.captured,
+    provenance,
+    fetching,
+    attesting,
+    signIns,
+    looks,
+    linksTo: value(
+      registerEdgeKind(recordOf(TIES_PACKAGE) as never, "links_to", "the source of one links to the other"),
+    ),
+    contribute,
+    activeMember: active,
+    joined: () => true,
+    owners: (project) => ownersOf(project),
+    everyProject: everyProjectReader(root),
+    systemOf: () => null,
+    systemKnown: () => true,
+    demandKnown: () => false,
+    redactor: null,
+    largeArchives: null,
+    forgetters: [],
+    resting: [],
+    clock,
+    randomness,
+  });
+  const { reviewing } = family;
+  value(family.registerFileUse(() => ({ use: "released" })));
+  value(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
   const published = bound(PUBLICATION_PACKAGE);
   const publication = value(
     startPublication({
@@ -601,7 +596,7 @@ export async function whole(
     publicReadRebuild(door),
     NETWORK_REBUILD,
     publicationRebuild(publication),
-    captureRebuild(capturing),
+    ...captureFamilyRebuilds(family),
     looksRebuild(looks),
     guidesRebuild(guides),
     biasRebuild(bias),
@@ -643,7 +638,7 @@ export async function whole(
     PROVENANCE_READINGS,
     FETCH_READINGS,
     ATTESTATIONS_READINGS,
-    CAPTURE_READINGS,
+    ...CAPTURE_FAMILY_READINGS,
     ENTITIES_READINGS,
     TIME_READINGS,
     BIAS_READINGS,
@@ -676,7 +671,7 @@ export async function whole(
         BIAS_PACKAGE,
         GUIDES_PACKAGE,
         LOOKS_PACKAGE,
-        CAPTURE_PACKAGE,
+        ...CAPTURE_FAMILY,
         EXPORT_PACKAGE,
         RESTORE_PACKAGE,
       ].map((declared) => declared.name),
@@ -703,7 +698,7 @@ export async function whole(
     installed: () => void value(installClaim(members.root, ONE_TIME)),
     stores: { docs, notes, publication: published.store },
     provenance,
-    capturing,
+    reviewing,
   };
 }
 
@@ -881,7 +876,7 @@ function edition(w: Whole, project: string, document: string, capture: Sha256Hex
   });
 }
 
-/** A page somebody handed over, brought in through capture's own ops; answers its document. */
+/** A page somebody handed over, brought in through gathering's ops; answers its document. */
 async function given(w: Whole, ctx: CallContext): Promise<string> {
   const text =
     '<!doctype html><title>Minutes</title><p>The board met.</p><a href="https://port.example.gov/">the port</a>';
