@@ -228,7 +228,7 @@ export const Cases = casesObject({
     assert.equal(told?.lastReached, null);
     w.pages.set(MINUTES, { status: 403 });
     const { looks: made } = await w.done("ann", checkNow, { act: watch });
-    assert.ok(made[0]?.found.found === "refused");
+    assert.ok(made[0]?.found.found === "refused", JSON.stringify([made, w.asked]));
     assert.equal(made[0].found.status, 403);
   },
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict

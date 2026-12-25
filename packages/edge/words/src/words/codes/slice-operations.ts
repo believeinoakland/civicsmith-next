@@ -46,7 +46,8 @@ type Met = Codes<
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
 const ELSEWHERE = {
-  capture: ["browser_stopped", "capture_stopped", "format_not_taken"],
+  capture: ["browser_stopped", "capture_stopped"],
+  gathering: ["format_not_taken"],
   refusal: [
     "address_not_covered",
     "own_host",

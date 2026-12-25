@@ -45,6 +45,9 @@ const look = async (w: World, act: string, who: CallerName = "ann"): Promise<Loo
   await w.settle();
   return (await looks(w, who, act))[0] ?? assert.fail("no look was written");
 };
+/** Whether a web archive was asked for a copy at the address. */
+const isArchiveAsked = (w: World): boolean =>
+  w.asked.some((one) => one.includes("web.archive.org") && decodeURIComponent(one).includes(MINUTES.slice(8)));
 const moved = async (w: World) => (await w.items("ann")).filter(({ kind }) => String(kind.name) === "source_moved");
 const news = (w: World) => newsAfter(w.operating, null, 100).news.map((one) => one.news);
 
@@ -146,6 +149,63 @@ export const Cases = casesObject({
       const served = await look(w, watch);
       assert.deepEqual([served.route, served.flagged, served.document], ["publisher", true, older?.document]);
     },
+  // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
+  // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+  "a source that went back is told where an archive alone shows it, and only that copy is said to be the archive's":
+    async (state, env) => {
+      const w = await world(state, env);
+      const first = await w.fetched("ann", MINUTES, text(40));
+      const second = await w.fetched("ann", MINUTES, text(55));
+      const { watch } = await watchOf(w, "ann", second);
+      w.pages.set(MINUTES, { status: 403 });
+      for (let n = 0; n < 2; n += 1) await look(w, watch);
+      // The team's browser is down as the archive is asked, so the capture goes on by itself and ends later.
+      w.here.isArchiveReached = false;
+      const taken = w.clock.now();
+      w.archive(MINUTES, text(40), taken);
+      await look(w, watch);
+      await look(w, watch);
+      w.here.isArchiveReached = true;
+      await w.pass(2 * HOUR);
+      const back = (await looks(w, "ann", watch)).find((one) => one.document === first);
+      assert.deepEqual(
+        [back?.route, back?.found.found, back?.flagged, back?.isNew],
+        ["archive", "changed", true, false],
+      );
+      assert.deepEqual(await Promise.all([first, second].map((one) => status(w, one))), [null, "modified"]);
+      assert.deepEqual(news(w), ["changed"]);
+    },
+  // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
+  "a source that changes again is told again where an archive alone showed that it had gone back": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", MINUTES, text(40));
+    const { watch } = await watchOf(w, "ann", document);
+    await w.settle();
+    serve(w, text(55));
+    assert.equal((await look(w, watch)).flagged, true);
+    // Before that change was met, the archive's copy says nothing of it.
+    w.pages.set(MINUTES, { status: 403 });
+    w.archive(MINUTES, text(40), START + 1);
+    for (let n = 0; n < 3; n += 1) await look(w, watch);
+    await w.pass(HOUR);
+    const [older] = await looks(w, "ann", watch);
+    assert.deepEqual([older?.route, older?.found.found], ["archive", "unchanged"]);
+    serve(w, text(55));
+    assert.equal((await look(w, watch)).flagged, false);
+
+    const back = w.clock.now();
+    w.pages.set(MINUTES, { status: 403 });
+    w.archive(MINUTES, text(40), back);
+    for (let n = 0; n < 3; n += 1) await look(w, watch);
+    await w.pass(3 * DAY);
+    const met = (await looks(w, "ann", watch)).find((one) => one.route === "archive");
+    assert.deepEqual([met?.found.found, met?.at !== older?.at], ["unchanged", true]);
+    serve(w, text(55));
+    assert.equal((await look(w, watch)).flagged, true);
+  },
   // canon:m3nb22 — A count is a disclosure
   // canon:2x4bv8 — Why the evidence is shared and the thinking is not
   // canon:4wqggq — A captured page that is only an application shell is "looked, indeterminate", never present
@@ -195,7 +255,8 @@ export const Cases = casesObject({
       w.pages.set(MINUTES, answer);
       await w.pass(HOUR);
       await w.done("ann", checkNow, { act: watch });
-      await w.pass(3 * HOUR);
+      // The team's browser is asked for a shell three times, the last a day after the second.
+      await w.pass(DAY + 3 * HOUR);
       assert.equal((await looks(w, "ann", watch))[0]?.found.found, found);
       w.pages.set(MINUTES, { status: 404 });
       await w.pass(2 * DAY);
@@ -258,6 +319,27 @@ export const Cases = casesObject({
     assert.ok(then.found.found === "removed" && then.found.confirmed && then.found.first === first.at);
   },
   // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  "a copy of the team's that stops at an address each time is no failure of its source": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", MINUTES, text(40));
+    const { watch } = await watchOf(w, "ann", document);
+    await w.settle();
+    w.pages.set(MINUTES, { status: 403 });
+    await look(w, watch);
+    w.pages.set(MINUTES, "never ends");
+    await w.done("ann", checkNow, { act: watch });
+    await w.pass(3 * DAY);
+    const [stopped] = await looks(w, "ann", watch);
+    assert.deepEqual([stopped?.found, stopped?.flagged], [{ found: "indeterminate", why: "capture_stopped" }, false]);
+    w.pages.set(MINUTES, { status: 403 });
+    await look(w, watch);
+    assert.ok(!isArchiveAsked(w), "two failures so far");
+    await w.pass(HOUR);
+    await look(w, watch);
+    await w.settle();
+    assert.ok(isArchiveAsked(w), "and now three");
+  },
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
   "a browser of the team's that stops at an address each time says nothing of its source": async (state, env) => {
     const w = await world(state, env);
     const document = await w.fetched("ann", MINUTES, text(40));
@@ -274,13 +356,11 @@ export const Cases = casesObject({
     assert.equal(await status(w, document), "unchanged", "as the first look had it");
     w.pages.set(MINUTES, { status: 403 });
     await look(w, watch);
-    const isArchiveAsked = () =>
-      w.asked.some((one) => one.includes("web.archive.org") && decodeURIComponent(one).includes(MINUTES.slice(8)));
-    assert.ok(!isArchiveAsked(), "two failures so far");
+    assert.ok(!isArchiveAsked(w), "two failures so far");
     await w.pass(HOUR);
     await look(w, watch);
     await w.settle();
-    assert.ok(isArchiveAsked(), "and now three");
+    assert.ok(isArchiveAsked(w), "and now three");
   },
   // canon:k02as2 — A shell's match never reads "unchanged"
   "a page that only a browser shows marks the document unwatchable where it is its own source": async (state, env) => {

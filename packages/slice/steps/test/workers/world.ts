@@ -561,7 +561,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
   // The cases limit a document by the record alone, through capture's own holds.
   const [captureStore, captureRecord] = [bound(CAPTURE_PACKAGE), corpus(CAPTURE_PACKAGE, [INFORMATION])];
-  const { capturing, gathering, reviewing, withholding, rawFiles, waitingFiles } = startCaptureFamily({
+  const { keeping, capturing, gathering, reviewing, withholding, rawFiles, waitingFiles } = startCaptureFamily({
     holds: (of) => ({
       store: of === CAPTURE_PACKAGE ? captureStore : bound(of),
       ops: holdOf(of),
@@ -623,6 +623,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       store: bound(FILE_SAFETY_PACKAGE),
       capturing,
       withholding,
+      keeping,
       raw: rawFiles,
       derived: value(openFiles(bucket, filesOf, "derived", FILE_SAFETY_PACKAGE.name)),
       keyOf: (files, digest) =>

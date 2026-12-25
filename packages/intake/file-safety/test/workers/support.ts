@@ -424,7 +424,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const bucket = timeless(env.FILES);
   const filesOf = filesName(state, options.newFiles);
   const captured = value(openFiles(bucket, filesOf, "captured"));
-  const { capturing, reviewing, withholding, rawFiles } = startCaptureFamily({
+  const family = startCaptureFamily({
     holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
     recordOf: (of, types) => recordHold(of, types),
     itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, kinds)),
@@ -454,6 +454,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     clock,
     randomness,
   });
+  const { keeping, capturing, reviewing, withholding, rawFiles } = family;
+
   value(registerConfidentialReader(members.root, heldInConfidence(withholding)));
   value(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
 
@@ -462,6 +464,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     store: stores.safety,
     capturing,
     withholding,
+    keeping,
     raw: rawFiles,
     derived,
     keyOf: (files, digest) =>
@@ -621,6 +624,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     state,
     store,
     stores,
+    family,
     clock,
     net,
     scanner,

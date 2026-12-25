@@ -166,7 +166,7 @@ export async function startedByRun(
     if (asked.unread !== null) miss(asked.unread);
     if (asked.item === null) continue;
     const trigger = itemTrigger(asked.item);
-    if (afterWithdrawal(trigger, textOrNull(held.row.withdrawn_at))) continue;
+    if (afterWithdrawal(state, ctx, fieldsOf(held), trigger, null, textOrNull(held.row.withdrawn_at))) continue;
     const derived = derivedOf(state, ctx, held, trigger, null, asOf);
     derived.unread.forEach(miss);
     started.push({

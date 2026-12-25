@@ -1,85 +1,65 @@
 // The words of `intake/capture`'s codes.
 
 import type * as Capture from "@civicsmith/intake-capture";
-import type * as Gathering from "@civicsmith/intake-gathering";
-import type * as Review from "@civicsmith/intake-review";
-import type * as Withholding from "@civicsmith/intake-withholding";
-import { type At, type Codes, type Elsewhere, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
+import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
-  | Gathering.PageAs
+  | Capture.InformationState
   | Capture.Classification
   | Capture.Criticality
-  | At<Capture.Captured, "outcome">
-  | At<Capture.GradeNote, "owed">
   | Capture.GradeBasis
   | Capture.GapToA
-  | At<Capture.Completeness, "rendered">
+  | At<Capture.GradeNote, "owed">
   | Capture.AddressCutBack
+  | Capture.PartNotHeld
+  | Capture.PageUnreadable
+  | At<Capture.Completeness, "rendered">
+  | At<Capture.Captured, "outcome">
   | At<Capture.AlreadyHeld, "outcome">
   | At<Capture.AlreadyHeld, "confirmed">
-  | At<Gathering.GoingOn, "outcome">
-  | At<Gathering.GoingOn, "doing">
-  | At<Gathering.NotCaptured, "outcome">
-  | At<Gathering.NotCaptured, "why">
-  | Gathering.BrowserStopped
-  | Gathering.CaptureStopped
-  | Gathering.FormatNotTaken
-  | Gathering.RequestState
-  | Withholding.NotLimited
-  | Withholding.CannotHold
-  | Capture.InformationState
+  | Capture.BrowserStopped
+  | Capture.CaptureStopped
   | At<Capture.SourceStatus, "status">
   | Capture.RemovalClass
-  | At<Withholding.Redaction, "made">
-  | At<Review.AddressVersion, "by">
-  | At<Gathering.EntryState, "what">
-  | At<Gathering.ArchiveWaits, "why">
-  | Review.LinkVerdict
-  | Review.GradeTooLow
-  | Review.NeverInABatch
-  | Review.AttestationsUnverified
-  | Review.ReleaseCaution
-  | Withholding.ShownElsewhere
-  | At<Withholding.MayOpen, "ask">
-  | At<Review.AsideAct, "act">
+  | At<Capture.CopySaid, "made">
+  | At<Capture.DocumentCourse, "did">
+  | At<Capture.DocumentCourse, "because">
 >;
-
-/** What nobody meets, each with why (`UnmetWhy`). */
-const UNMET = {
-  nobody: "shape",
-} as const satisfies Unworded<Met>;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
 const ELSEWHERE = {
-  fetch: ["private_address"],
-  looks: ["application_shell"],
-  refusal: [
-    "over_limit_text",
-    "over_limit_archive",
-    "over_limit_pdf",
-    "over_limit_image",
-    "over_limit_sheet",
-    "over_limit_other",
-    "files_unavailable",
+  "html-capture": [
+    "source_refused",
+    "fetch_failed",
+    "too_large",
+    "cap_reached",
+    "budget_exhausted",
+    "deferred",
+    "platform_limit",
+    "refused_scheme",
+    "unresolvable",
+    "refused_locator",
+    "page_too_large",
+    "too_many_references",
+    "too_many_links",
+    "third_party",
+    "outside_the_document",
+    "collapsed_srcset_family",
   ],
+  fetch: ["failed", "blocked", "still_open"],
 } as const satisfies Elsewhere<Met>;
 
-export const capture = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
+export const capture = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(
   {
-    as_served: "As its source sent it",
-    as_seen: "As a browser shows it",
+    collected: "Collected",
+    verified: "Released for use",
+    retired: "Retired",
     fact: "Fact",
     analysis: "Analysis",
     judgment: "Judgment",
     crucial: "Crucial",
     supporting: "Supporting",
-    captured: "Captured",
-    timestamp: "a timestamp",
-    day_end_timestamp: "the timestamp at the end of the day",
-    archive_save: "a copy in a web archive",
-    signed_receipt: "a signed receipt",
     fetched: "because it was fetched from its source",
     archived: "because it was fetched from a web archive",
     member: "because a member brought it in",
@@ -91,41 +71,22 @@ export const capture = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     register_part: "because it is what was kept of a public register's file",
     cited_only: "because only a citation of it is held",
     no_replayable_archive: "No way of capturing here reaches grade A, which takes an archive anybody can play back.",
+    timestamp: "a timestamp",
+    day_end_timestamp: "the timestamp at the end of the day",
+    archive_save: "a copy in a web archive",
+    signed_receipt: "a signed receipt",
+    address_cut_back: "Its address was shortened, so it can't be asked for again.",
+    page_unreadable: "The page that names it can't be read, so what it names isn't known.",
     settled: "The page had finished loading.",
     settled_with_open_requests: "The page had settled, with some parts still loading.",
     timed_out: "The page never finished loading.",
-    address_cut_back: "Its address was shortened, so it can't be asked for again.",
+    captured: "Captured",
     already_held: "Your team already holds it.",
     same_bytes: "The file is the same, byte for byte.",
     said_unchanged: "Its source says that it has not changed.",
-    going_on: "Under way",
-    fetching: "Being fetched",
-    keeping: "Being kept",
-    rendering: "Being opened in a browser",
-    waiting: "Waiting",
-    needs_login: "Needs a sign-in",
-    not_captured: "Not captured",
-    host_held: "This site is being left alone for a while.",
-    source_refused: "Its source refused it.",
-    source_failed: "Its source did not answer, or not with a document.",
-    redirect_refused: "The address led somewhere Civicsmith does not go.",
-    drive_not_a_document: "This is a folder on Google Drive, or no document.",
-    drive_shell: "Google Drive showed its own page in place of the document.",
     browser_stopped: "Your team's browser stopped three times on this page, so it was given up.",
     capture_stopped:
       "Civicsmith stopped three times while working on this address, so it was given up. Its source may well have answered.",
-    format_not_taken: "The file is of a kind that was not asked for.",
-    working: "Under way",
-    refused: "Nothing was brought in",
-    expired: "Run out",
-    paused: "Paused",
-    withdrawn: "Withdrawn",
-    not_limited: "The whole team can see it.",
-    cannot_hold:
-      "This member can't hold it: it is you, or they are not active, or have not joined every project it is limited to.",
-    collected: "Collected",
-    verified: "Released for use",
-    retired: "Retired",
     unchanged: "Unchanged at its source",
     modified: "Changed at its source",
     removed: "Gone from its source",
@@ -142,121 +103,11 @@ export const capture = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     other: "Something else",
     here: "Made in Civicsmith",
     by_member: "Made by a member",
-    publisher: "from its publisher",
-    archive: "from a web archive",
-    stated: "the address is only stated",
-    no_address: "with no address",
-    folder: "A folder",
-    link: "A link to another file",
-    special: "Something that is not a file",
-    not_opened: "It has not been opened yet.",
-    needs_memory: "It waits until there is room to open it.",
-    contemporaneous: "The version the page pointed at",
-    superseded: "A later version than the page pointed at",
-    undetermined: "Undetermined",
-    grade_too_low: "Its grade is below B.",
-    never_in_a_batch: "It is crucial or contested, so it is released by itself, never together with others.",
-    attestations_unverified: "It is crucial or contested, and you did not confirm what members have vouched for.",
-    neither_co_attested_nor_corroborated: "Nobody else has vouched for it, and nothing else supports it.",
-    never_weighed: "Nobody has said how much rests on it.",
-    page_incomplete: "Some parts of the page are missing.",
-    shell: "Only the frame of the page was captured, without its text.",
-    refuse: "Make no copy if it does",
-    allow: "Leave it standing there",
-    set_aside: "Set aside",
-    restored: "Taken up again",
+    weighed: "How much rests on it was said.",
+    graded: "Its grade became another.",
+    second_sighting: "because a better copy of it came",
+    part_unprotected: "because a part of its page came over a connection that is not protected",
+    released: "Released for use",
   },
   ELSEWHERE,
 );
-
-export const captureAskedByBy = vocabulary<Codes<At<Gathering.AskedBy, "by">>>()({
-  member: "A member",
-  run: "The assistant, during a task",
-  act: "A request, a watch or a regular search",
-});
-
-export const captureArrivalSignedInAs = vocabulary<Codes<At<Gathering.Arrival, "signedInAs">>>()({
-  member: "With a member's own account",
-  team: "With the team's account",
-});
-
-export const captureFurnitureBasis = vocabulary<Codes<At<Review.Furniture, "basis">>>()({
-  pages: "because it stands on many pages alike",
-  place: "by where it stands",
-  member: "because a member said so",
-});
-
-export const captureArrivalCame = vocabulary<Codes<At<Gathering.Arrival, "came">>>()({
-  in_person: "Handed over or picked up in person",
-  own_browser: "Captured in a member's own browser",
-  given: "Given by a person",
-});
-
-export const captureOpeningTells = vocabulary<Codes<Withholding.OpeningTells>>()({
-  name: "the name of the file",
-  note: "the words its sender wrote with it",
-  container: "the archive it came in",
-  custody: "through whose hands it went",
-  giver: "who gave it",
-  receiver: "who received it",
-  setting: "the device it was made with, or where it was obtained",
-  accounts: "what members signed about how it was captured",
-  reasons: "the reasons members gave for what they did with it",
-  releases: "who released it when it was held back, and why",
-  files: "the files inside it",
-});
-
-export const captureRemovalPlaceAt = vocabulary<Codes<At<Withholding.RemovalPlace, "at">>>()({
-  page: "A page",
-  extent: "A passage",
-  area: "An area",
-  metadata: "What the file says about itself",
-});
-
-export const captureEntryStateEntry = vocabulary<
-  Codes<At<Gathering.EntryState, "entry">>,
-  Record<never, never>,
-  { capture: readonly ["waiting"] }
->()(
-  {
-    already_held: "Your team already holds it.",
-    filed: "Filed as a document of its own",
-    not_filed: "Not filed",
-    no_file: "Not a file",
-  },
-  { capture: ["waiting"] },
-);
-
-export const capturePageLinkPartition = vocabulary<Codes<At<Review.PageLink, "partition">>>()({
-  refused: "To an address Civicsmith does not go to",
-  deferred: "Left for later",
-  inside: "On this page",
-  alongside: "On the same site",
-});
-
-export const capturePagePartKind = vocabulary<
-  Codes<At<Gathering.PagePart, "kind">>,
-  Record<never, never>,
-  { "html-capture": readonly ["image", "font", "media", "stylesheet", "css-asset", "icon", "script"] }
->()(
-  {
-    other: "A part of the page",
-    served_page: "The page as sent",
-  },
-  { "html-capture": ["image", "font", "media", "stylesheet", "css-asset", "icon", "script"] },
-);
-
-export const captureVerdictBasis = vocabulary<Codes<Review.VerdictBasis>>()({
-  archive: "by a web archive",
-  timestamp: "by a timestamp",
-  watched: "because the address was watched all that time",
-  both_sides: "because copies from before and after are the same",
-});
-
-export const captureNotInAbatch = vocabulary<Codes<Review.NotInABatch>>()({
-  crucial: "It is crucial.",
-  contested: "It is contested.",
-  contested_unread: "It can't be told whether it is contested.",
-});
-
-export const captureUnmet: Readonly<Record<string, UnmetWhy>> = UNMET;

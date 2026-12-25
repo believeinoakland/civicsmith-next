@@ -47,7 +47,7 @@ function versionShown(view: DocumentView, one: Version, own: Version | undefined
     when: line(
       together(said("screen.document.served"), space, moment(at)),
       last === at ? null : together(said("screen.document.last-seen"), space, moment(last)),
-      said(codeWord("capture", by)),
+      said(codeWord("review", by)),
     ),
     what: here ? said("screen.document.this-copy") : documentAt(document, "screen.document.open-copy"),
     says: together(
@@ -134,7 +134,7 @@ function watching(
       : field({
           name: "watch-page",
           label: "screen.document.watch-page",
-          takes: { one: HOW.map((value) => ({ value, words: said(codeWord("capture", value)) })) },
+          takes: { one: HOW.map((value) => ({ value, words: said(codeWord("gathering", value)) })) },
           choices: "plain",
         }),
     field({

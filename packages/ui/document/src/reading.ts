@@ -294,7 +294,7 @@ function whichCopy({ address, memory, remember }: DocumentView, versions: Versio
     takes: {
       one: others.map(({ document, at, by }) => ({
         value: document,
-        words: line(moment(at), said(codeWord("capture", by))),
+        words: line(moment(at), said(codeWord("review", by))),
       })),
     },
     choices: "menu",

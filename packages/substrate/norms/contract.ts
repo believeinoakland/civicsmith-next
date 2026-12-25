@@ -1318,8 +1318,8 @@ export const inForceAt: Op<
  *  to some projects, by no edge of the record: each norm seen outside those projects whose text, bounds, detail, or any
  *  standing fact the core holds of it names a passage of one of them, or an event that goes with them. A norm is known
  *  by its citation, so it never goes with a document. What was withdrawn, and what a machine only proposed, rests on
- *  nothing. The composition root gives the reader to `intake/capture`'s `registerRestingReader`, and names this package
- *  among `CaptureStart.resting`. */
+ *  nothing. The composition root gives the reader to `intake/withholding`'s `registerRestingReader`, and names this
+ *  package among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const normsResting: (norms: Norms) => RestingReader = normsRestingImpl;
 
