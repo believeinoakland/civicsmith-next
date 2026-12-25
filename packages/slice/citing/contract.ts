@@ -726,6 +726,7 @@ export const suggestVersion: Op<
   | ArgumentsMalformed
   | QuestionUnknown
   | QuestionDivided
+  | QuestionEarlier
   | VersionUnknown
   | VersionNameRefused
   | VersionLegless

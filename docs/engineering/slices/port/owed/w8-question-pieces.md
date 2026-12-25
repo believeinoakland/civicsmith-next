@@ -4,7 +4,7 @@ The three are their packages' contracts now, with every item bound to `later` of
 
 ## Changed from the papers
 
-- `slice/inquiry`, `slice/citing`: `question_earlier` (`QuestionEarlier` of `slice/question-keeping`) among the codes of every act on a question; also of `acceptSuggestedVersion`, `acceptSuggestedForTeam`, `setAsideSuggestedVersion` and `acceptOwnVersion`. `slice/inquiry` passes the type on. `openFor`, `concludeFor` and `handBack` don't have it: a question that a package opened was made by `openHeld`, so it is never in an earlier form, and there the code is a defect that throws.
+- `slice/inquiry`, `slice/citing`: `question_earlier` (`QuestionEarlier` of `slice/question-keeping`) among the codes of every act on a question; also of `suggestVersion`, since nobody could take such an account up, `acceptSuggestedVersion`, `acceptSuggestedForTeam`, `setAsideSuggestedVersion` and `acceptOwnVersion`. `5w4jtp` asks it of every act (`n4c4rdb09`, `n7w107zx6`). `slice/inquiry` passes the type on. `openFor`, `concludeFor` and `handBack` don't have it: a question that a package opened was made by `openHeld`, so it is never in an earlier form, and there the code is a defect that throws.
 - `slice/inquiry`, `makeTeamQuestion`: refuses `question_divided`, and says that each part is opened by itself.
 - `slice/inquiry`, `Drawing`, `receiveDrawings`, `drawingsWillBeTold`, `drawingsAllTold`: they name `slice/project-stances`; the last says that called again it changes nothing. The heads of all three contracts name it likewise, as `8r795h` does (`npgfr9p8z`).
 - `slice/question-reading`, `LegConditionCode`: `text_cleared`, with the words `main` has. Its instant is `Content.earlierSince`, as for `read_again`.
@@ -24,7 +24,7 @@ Looked at, and as the papers have them: `outOfUseSince`; `interpretCited`, `read
 - `tools/world-questions`, `app/plane`, in the landing: `text` goes to `startQuestionReading` too; both have it for `startCiting`.
 - `edge/words`, in the landing: `text_cleared` stays, under the package that now tells it, for a leg's condition and for an item about a cited passage; `question_earlier` leaves `OfOthers`.
 - `slice/projects`, at its job: `conclude` refuses `question_earlier`, which `acceptOwnVersion` answers.
-- `ui/subjects` and whoever draws a leg's passage first: `readInPart` beside it.
+- Whichever screen first draws a leg by `LegShown`, or a part by `NarrowerPart`: `readInPart` beside it. None on `main` does; `ui/document` and `ui/find` show a passage by what `slice/content` answers, which says it already.
 
 ## Must act
 
