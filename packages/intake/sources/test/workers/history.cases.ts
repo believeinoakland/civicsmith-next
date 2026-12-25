@@ -1,11 +1,11 @@
 // What is known of a source: its entries and who sees each, what stands, how far it is known, who read what, and what is
 // flagged where that changes.
 import assert from "node:assert/strict";
+import { discardItems } from "@civicsmith/intake-inbox";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   consents,
   detailReads,
-  discardItems,
   givenBy,
   readDetail,
   recordConsent,

@@ -647,8 +647,9 @@ export type StepLookId = Branded<string, "StepLookId">;
  *  call may see. The earlier look stays as it was. A look a run made for the step is here too (`recordRunLook`), its
  *  note `null`.
  *
- *  Once the log has the look the step keeps no copy of it: it is answered as the log answers it to the call, its words
- *  `null` where they were expunged there, and is left out where the log withholds it. */
+ *  Once the log has the look the step keeps no copy of it: it is answered as the log answers it to the call, and is left
+ *  out where the log withholds it. Its words, or an address, read `null` there once they are gone for good, and, with
+ *  `withheld`, only while the document they were taken from is out of use: such a one is never said to be expunged. */
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
 // canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
 // canon:e67qcz — Absence is recorded
@@ -669,16 +670,26 @@ export type StepLook = {
 export type Product = { readonly record: Id<string> } | { readonly piece: PieceNamed } | { readonly lead: LeadId };
 /** A product named as an op is given it, unchecked. */
 export type ProductAsked = { readonly record: string } | { readonly piece: PieceAsked } | { readonly lead: string };
-/** A product of a step: what it is; the act that tied it; who did, `null` for the system; when; and whether a member
- *  tied it by hand, as with a chance find, or the act that made it said which step it was for. */
+/** How a tie of a product was made: by a member's own hand, as with a chance find; or by the act that brought it, a run
+ *  or a reply to an action, which said which step it was for. */
+export type TieMade = "by_hand" | "by_act";
+/** One tie of a product to a step: the act on the step that made it, as its history has it; who did, `null` for the
+ *  system; when; and how. Which run or reply brought the product is named to nobody. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export type ProductTie = {
+  readonly tied: StepActId;
+  readonly by: Actor | null;
+  readonly at: Instant;
+  readonly made: TieMade;
+};
+/** A product of a step: what it is, and every tie that stands, the oldest first. A step has a product once, however
+ *  many tied it, for as long as one tie stands. A member has one tie by hand for a thing, and each act that brought it
+ *  one of its own. */
 // canon:hc236e — A chance find needs no step, and a document that came without one shows who brought it and from where
 export type ProductShown = {
   readonly found: "product";
-  readonly tied: StepActId;
   readonly product: Product;
-  readonly by: Actor | null;
-  readonly at: Instant;
-  readonly byHand: boolean;
+  readonly ties: readonly ProductTie[];
 };
 
 /** The look is dated before the step was planned: what somebody looked for before is no look of the step's. */
@@ -725,10 +736,9 @@ export const recordStepLook: Op<
 /** Nothing is held under that name that the call may see. */
 export type ProductUnknown = "product_unknown";
 /** Takes a step somebody has started and something the record holds, and ties it to the step as what the step brought,
- *  or as a chance find that helped it. It makes nothing evidence: a member cites it, or it stays what it is. What is
- *  tied already is answered as it stands. Where only what an act brought had tied it, the member's tie is kept beside
- *  that, with the history saying so, and stands by itself once the act is withdrawn (`productWithdrawn`). Rung:
- *  reversible. */
+ *  or as a chance find that helped it. It makes nothing evidence: a member cites it, or it stays what it is. What
+ *  another member or an act has tied already gets the caller's tie beside theirs, and what the caller has tied by hand
+ *  already is answered as it stands. Rung: reversible. */
 // canon:hc236e — A chance find needs no step, and a document that came without one shows who brought it and from where
 // canon:g46wna — A step is not an action, and it is never evidence or a leg
 export const tieProduct: Op<
@@ -737,24 +747,23 @@ export const tieProduct: Op<
   ActRefused | StepNotStarted | ProductUnknown,
   "authored"
 > = tieProductImpl;
-/** The step has no such product that the call may see. */
+/** The caller has made no such tie by hand on the step that stands, or may not see what it ties; all alike. */
 export type ProductNotTied = "product_not_tied";
-/** The act that made it said which step it was for, so the tie says where it came from, and only that act's own package
- *  takes it back (`productWithdrawn`). */
-// canon:5awp35 — Why a document is held is read from the record, never written separately
-export type TieRecorded = "tie_recorded";
-/** Takes a step and the act that tied a product to it by hand, and unties it. The product stays in the record. Rung:
- *  reversible. */
+/** Takes a step and a tie the caller made by hand (`ProductTie.tied`), and takes it back, whoever and whatever else has
+ *  tied the same product. The product stays the step's by the ties that are left, and leaves it with the last; it stays
+ *  in the record either way. Another member's tie is theirs to take back, and an act's its package's
+ *  (`productWithdrawn`). Rung: reversible. */
 // canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
+// canon:5awp35 — Why a document is held is read from the record, never written separately
 export const untieProduct: Op<
   { readonly step: string; readonly tied: string },
   { readonly untied: true },
-  ActRefused | ProductNotTied | TieRecorded,
+  ActRefused | ProductNotTied,
   "authored"
 > = untieProductImpl;
 
-/** Takes a step, a position (or `null`) and a limit, and answers its looks and its products, the oldest first. What the
- *  call may not see is left out, uncounted. */
+/** Takes a step, a position (or `null`) and a limit, and answers its looks and its products, the oldest first, a
+ *  product where it was first tied. What the call may not see is left out, uncounted. */
 // canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
 // canon:tqbqjb — Everything a step finds is already in the record as data, and a step keeps no purpose of its own
 // canon:m3nb22 — A count is a disclosure
@@ -979,14 +988,15 @@ export const steps: Op<
 
 /** What an act on a step said or changed, beside its words: an outcome as judged, `null` for "not yet judged"; a day
  *  set, `null` for none; a cost added or taken off, by the act that added it; what is awaited, by the act that set the
- *  wait, and, for one that ended it, whether it came; a product tied or untied; or a look, or what answered it. */
+ *  wait, and, for one that ended it, whether it came; a product tied or untied, with the act that made that tie and how
+ *  it was made; or a look, or what answered it. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export type StepActSaid =
   | { readonly outcome: StepOutcome | null }
   | { readonly day: string | null }
   | { readonly cost: StepActId; readonly amount: string; readonly currency: string }
   | { readonly wait: StepActId; readonly awaited: Awaited; readonly came: boolean | null }
-  | { readonly product: Product }
+  | { readonly product: Product; readonly tie: StepActId; readonly made: TieMade }
   | { readonly look: StepLookId };
 /** One act in a step's history: its id; what was done; by whom, `null` for the system; when; what they wrote, or
  *  `null`; the question it concerns, or `null`; and what else it said, `null` for an act that says no more. */
@@ -1020,10 +1030,10 @@ export type StepAct = {
   readonly question: QuestionId | null;
   readonly said: StepActSaid | null;
 };
-/** Takes a step, a position (or `null`) and a limit, and answers what was done to it, the newest first. An act about a
- *  question, a find or something awaited that the call may not see, or that is no longer there, is left out, and so is
- *  an expunging of what any such act wrote. A reminder, and an owner's message or its expunging, are no act on the
- *  step. */
+/** Takes a step, a position (or `null`) and a limit, and answers what was done to it, the newest first: of its products
+ *  every tie made and every tie withdrawn, one that leaves the product tied by others too. An act about a question, a
+ *  find or something awaited that the call may not see, or that is no longer there, is left out, and so is an expunging
+ *  of what any such act wrote. A reminder, and an owner's message or its expunging, are no act on the step. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:m3nb22 — A count is a disclosure
 export const stepHistory: Op<
@@ -1339,12 +1349,11 @@ export const runLeft: (steps: Steps, run: RunId, how: RunLeft) => void = runLeft
  *  an action's correspondence. No read names it. */
 export type BroughtBy = RunId | Id<string>;
 /** Takes the handle, the context of the act that brought something in, a step somebody has started, what was brought and
- *  what brought it, and ties it as what that act made for the step; or refuses. Given again it answers the same, so it
- *  is repeated after an interruption. What is tied already keeps its tie, with who made it and when, and is from then on
- *  this act's too: one a member had made by hand counts as made by the act (`byHand` is `false`), so it is not untied by
- *  hand, until the act is withdrawn (`productWithdrawn`). It is for `slice/assistant`, for what a run brought, and for
- *  `slice/action`, for what came back to a records request a step needed. It throws in a call made for a member who is
- *  away. */
+ *  what brought it, and ties it as what that act made for the step; or refuses. Given again it ties nothing more, and
+ *  answers the product as it stands, so it is repeated after an interruption. What is tied already keeps its ties, and
+ *  has this act's beside them until the act is withdrawn (`productWithdrawn`). It is for `slice/assistant`, for what a
+ *  run brought, and for `slice/action`, for what came back to a records request a step needed. It throws in a call made
+ *  for a member who is away. */
 // canon:5awp35 — Why a document is held is read from the record, never written separately
 // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -1359,11 +1368,9 @@ export const recordProduct: (
  *  they were given to `recordProduct`, and withdraws that act's tie, as where a reply was recorded by mistake. It is for
  *  the package whose act tied it, and for no other.
  *
- *  What another act brought to the step too stays tied until the last of them is withdrawn. What a member had tied by
- *  hand too, before any act or after, is then tied by hand (`byHand` is `true`), under that member's own act, by whom and
- *  when it was, and may be untied.
- *  Anything else is the step's product no longer, and the history says who withdrew it, `null` for the system, beside
- *  the act that had tied it; where a tie stays, the history says nothing. The product itself stays in the record.
+ *  The ties of other acts and of members stay as they are, and so does the product while there is one. With the last it
+ *  leaves the step. The history says who withdrew the tie, `null` for the system, beside the act that had made it. The
+ *  product itself stays in the record.
  *
  *  Neither a step that has ended nor a step or a product the call may no longer see is any hindrance. It answers nothing,
  *  and so tells of nothing: where there is no such step or no such tie, it changes nothing and is done, so it is
@@ -1399,10 +1406,9 @@ export type StepChanged = {
 };
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what was done since, in
  *  order, and `next`, the position to read after: the one given where nothing followed, so that the end is never read
- *  as the start. It is for `slice/projects`, whose milestones wait for steps, and for whoever counts the weeks in which a
- *  project's members worked. Internal: it applies no sight, and names hidden projects; a project or a question purged
- *  since is named no more. */
-// canon:a796a9 — A step is done when it has ended, and a member may take a stuck item off a milestone, on the record
+ *  as the start. It is for `slice/projects`, which says when a project's work went quiet, and for whoever counts the
+ *  weeks in which a project's members worked. Internal: it applies no sight, and names hidden projects; a project or a
+ *  question purged since is named no more. */
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export const stepsChangedAfter: (
@@ -1472,9 +1478,8 @@ export const stepReader: (steps: Steps) => ActReader = stepReaderImpl;
 
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to some
  *  projects (`registerRestingReader`): the steps seen by somebody outside those projects to which a member tied one of
- *  the documents, or a piece of one, by hand, as what helped them, whether or not an act brought it to the step too
- *  (`ProductShown.byHand` is `false` then), since the member's tie outlasts the act's. A tie that only an act made says
- *  where the document came from, and rests on nothing. */
+ *  the documents, or a piece of one, by hand, as what helped them, for as long as one such tie stands. A tie that an act
+ *  made says where the document came from, and rests on nothing. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const restingReader: (steps: Steps) => RestingReader = restingReaderImpl;
 

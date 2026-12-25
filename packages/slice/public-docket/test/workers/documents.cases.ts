@@ -84,7 +84,7 @@ const covering = (carried = true): EntryBody =>
 async function recorded(state: DurableObjectState): Promise<World> {
   const w = await world(state);
   w.now.bytes.set(REPORT, PLAIN).set(TWIN, PLAIN).set(OTHER, file("another report")).set(ZIPPED, ARCHIVE);
-  w.now.archives.set(PLAIN, [ARCHIVE]);
+  w.now.archives.set(PLAIN, [ZIPPED]);
   return w;
 }
 
@@ -288,7 +288,7 @@ export const Cases = casesObject({
       const by = { case: ONE, entry: await place(w, ONE, order("seal", [part])) };
       assert.equal(withholdArchives(w.docket), false);
       isWithheld(null);
-      w.now.archives.set(PLAIN, [ARCHIVE]);
+      w.now.archives.set(PLAIN, [ZIPPED]);
       w.editions.moves.length = 0;
       assert.equal(withholdArchives(w.docket), true);
       isWithheld(by);
@@ -303,6 +303,30 @@ export const Cases = casesObject({
       isWithheld(null);
       assert.ok(moved().some(([, of, effect]) => of === TWO && effect === "unseal"));
     },
+
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  // canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
+  "an archive that the team removed since is still known to hold what was cut from it": async (state) => {
+    const w = await recorded(state);
+    const [other, outer] = [file("another report"), file("the outer archive")];
+    const OUTER = id<string>("INFO-2026-0042-outer");
+    w.now.bytes.set(OUTER, outer);
+    w.now.archives.set(other, [ZIPPED]).set(ARCHIVE, [OUTER]);
+    // The archive is carried with another document cut from it, and no act states it as one of its own.
+    publish(w, TWO, { documents: [{ document: OTHER, material: other, files: [ARCHIVE] }] });
+    w.publishing((tx) => keepBytes(w.docket, tx, [{ document: OTHER, material: other, sealed: false }]));
+    w.now.bytes.delete(ZIPPED);
+    w.now.archives.delete(ARCHIVE);
+
+    publish(w, ONE, { documents: [{ document: REPORT, material: PLAIN }] });
+    const by = { case: ONE, entry: await place(w, ONE, order("seal", [{ part: "material", material: PLAIN }])) };
+    assert.deepEqual(orderOverFiles(w.docket, [ARCHIVE]), { file: ARCHIVE, by });
+    for (const archive of [ARCHIVE, outer])
+      assert.deepEqual(
+        barsOver(w.docket, carrying(archive)).map((one) => ({ ...one })),
+        [{ ok: false, code: "material_under_order", file: archive, order: by }],
+      );
+  },
 
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
   // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice

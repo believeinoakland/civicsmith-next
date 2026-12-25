@@ -27,21 +27,7 @@ import { textChain, textChainConfidence } from "./found-text-chain.ts";
 import { acquisition, acquisitionBesideItemOf, acquisitionReadingTakenTaken } from "./intake-acquisition.ts";
 import { addresses } from "./intake-addresses.ts";
 import { attestations, attestationsFailedOutcome } from "./intake-attestations.ts";
-import {
-  capture,
-  captureArrivalCame,
-  captureArrivalSignedInAs,
-  captureAskedByBy,
-  captureEntryStateEntry,
-  captureFurnitureBasis,
-  captureNotInAbatch,
-  captureOpeningTells,
-  capturePageLinkPartition,
-  capturePagePartKind,
-  captureRemovalPlaceAt,
-  captureUnmet,
-  captureVerdictBasis,
-} from "./intake-capture.ts";
+import { capture } from "./intake-capture.ts";
 import {
   fetch,
   fetchAppetiteSource,
@@ -59,15 +45,39 @@ import {
   fileSafetySafeCopyWhy,
   fileSafetyThreatReason,
 } from "./intake-file-safety.ts";
+import {
+  gathering,
+  gatheringArrivalCame,
+  gatheringArrivalSignedInAs,
+  gatheringAskedByBy,
+  gatheringEntryStateEntry,
+  gatheringPagePartKind,
+} from "./intake-gathering.ts";
+import { inbox } from "./intake-inbox.ts";
 import { memberSignIns, memberSignInsLoginKind } from "./intake-member-sign-ins.ts";
 import {
+  review,
+  reviewFurnitureBasis,
+  reviewNotInAbatch,
+  reviewOriginBy,
+  reviewPageLinkPartition,
+  reviewVerdictBasis,
+} from "./intake-review.ts";
+import {
   sources,
+  sourcesConsentDoubtHolds,
   sourcesConsentEntryGives,
   sourcesShownBasis,
   sourcesShownGenuineBy,
   sourcesShownIs,
   sourcesSourceEntryDetail,
 } from "./intake-sources.ts";
+import {
+  withholding,
+  withholdingOpeningTells,
+  withholdingRemovalPlaceAt,
+  withholdingUnmet,
+} from "./intake-withholding.ts";
 import { credentials } from "./kernel-credentials.ts";
 import { dimension } from "./kernel-dimension.ts";
 import { grammar } from "./kernel-grammar.ts";
@@ -182,6 +192,7 @@ import { webSearch } from "./slice-web-search.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
 import { calendar, calendarStageReadingState } from "./substrate-calendar.ts";
 import { contracts, contractsPeriodBoundStated } from "./substrate-contracts.ts";
+import { datasets } from "./substrate-datasets.ts";
 import { entities } from "./substrate-entities.ts";
 import { interestChecks } from "./substrate-interest-checks.ts";
 import { judgments, judgmentsTreatment } from "./substrate-judgments.ts";
@@ -234,17 +245,21 @@ export const VOCABULARIES = {
   attestations,
   "attestations.attestation-failed.outcome": attestationsFailedOutcome,
   capture,
-  "capture.asked-by.by": captureAskedByBy,
-  "capture.arrival.signed-in-as": captureArrivalSignedInAs,
-  "capture.furniture.basis": captureFurnitureBasis,
-  "capture.arrival.came": captureArrivalCame,
-  "capture.opening-tells": captureOpeningTells,
-  "capture.removal-place.at": captureRemovalPlaceAt,
-  "capture.entry-state.entry": captureEntryStateEntry,
-  "capture.page-link.partition": capturePageLinkPartition,
-  "capture.page-part.kind": capturePagePartKind,
-  "capture.verdict-basis": captureVerdictBasis,
-  "capture.not-in-abatch": captureNotInAbatch,
+  gathering,
+  "gathering.asked-by.by": gatheringAskedByBy,
+  "gathering.arrival.came": gatheringArrivalCame,
+  "gathering.arrival.signed-in-as": gatheringArrivalSignedInAs,
+  "gathering.page-part.kind": gatheringPagePartKind,
+  "gathering.entry-state.entry": gatheringEntryStateEntry,
+  review,
+  "review.origin.by": reviewOriginBy,
+  "review.furniture.basis": reviewFurnitureBasis,
+  "review.page-link.partition": reviewPageLinkPartition,
+  "review.verdict-basis": reviewVerdictBasis,
+  "review.not-in-abatch": reviewNotInAbatch,
+  withholding,
+  "withholding.opening-tells": withholdingOpeningTells,
+  "withholding.removal-place.at": withholdingRemovalPlaceAt,
   addresses,
   fetch,
   "fetch.appetite-source": fetchAppetiteSource,
@@ -261,7 +276,9 @@ export const VOCABULARIES = {
   "file-safety.safe-copy.why": fileSafetySafeCopyWhy,
   "file-safety.original-opens.after": fileSafetyOriginalOpensAfter,
   "file-safety.deeper-check.ended.result": fileSafetyDeeperCheckEndedResult,
+  inbox,
   sources,
+  "sources.consent-doubt.holds": sourcesConsentDoubtHolds,
   "sources.source-entry.detail": sourcesSourceEntryDetail,
   "sources.consent-entry.gives": sourcesConsentEntryGives,
   "sources.shown.basis": sourcesShownBasis,
@@ -372,6 +389,7 @@ export const VOCABULARIES = {
   analysis,
   "analysis.lint-kind": analysisLintKind,
   "analysis.target-reading.definition": analysisTargetReadingDefinition,
+  datasets,
   calendar,
   "calendar.stage-reading.state": calendarStageReadingState,
   contracts,
@@ -413,7 +431,7 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "found/calc": calcUnmet,
   "found/formats-container": formatsContainerUnmet,
   "found/passages": passagesUnmet,
-  "intake/capture": captureUnmet,
+  "intake/withholding": withholdingUnmet,
   "kernel/provenance": provenanceUnmet,
   "kernel/store": storeUnmet,
   "slice/ai-catalog": aiCatalogUnmet,

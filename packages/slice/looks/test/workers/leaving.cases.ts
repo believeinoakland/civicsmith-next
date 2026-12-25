@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import {
   append as appendRow,
+  askHold,
   bindPackage,
   closeRestoration,
   type ExportedTombstone,
@@ -26,7 +27,9 @@ import {
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   answeredAfter,
+  carryLook,
   expungeWords,
+  forgetLookWords,
   type LeadId,
   LOOKS_PACKAGE,
   leadsLeftOut,
@@ -40,15 +43,21 @@ import {
   shareLead,
 } from "../../contract.ts";
 import {
+  absent,
   actor,
   ask,
+  byScheduler,
   type CallerName,
+  capture,
   id,
   instant,
+  inTx,
   logged,
   MINUTE,
   OPENED,
   refusedWith,
+  rowsHeld,
+  STEPS,
   searched,
   show,
   TIPS,
@@ -251,6 +260,26 @@ export const Cases = casesObject({
     logged(w, searched(w, { state: "partial" }), "run1");
     assert.deepEqual(answeredAfter(w.looks, null, 10).answered, []);
   },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "in a copy put back a look handed over is recorded without the words of a document expunged before, though none were held then":
+    async (s) => {
+      const old = await world(s);
+      const { document } = capture(old, "complaint");
+      value(
+        await askHold(old.intakeStore, { form: "whole" }, (hold) =>
+          inTx(old, (tx) =>
+            forgetLookWords(old.looks, tx, document, { ground: "unlawful_to_hold" }, old.ctx.ann.caller, hold),
+          ),
+        ),
+      );
+      const w = await putBack(s, leaving(old));
+      rebuild(w);
+      const subject = { kind: "reference", reference: "Jane Roe", document } as const;
+      const given = absent(w, { level: "meaning", authority: { kind: "extraction", document }, subject });
+      value(carryLook(w.looks, STEPS, "m-1", byScheduler(w), given));
+      assert.ok(!rowsHeld(s).includes("Jane Roe"));
+    },
 
   // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
   // canon:1ddnn4 — Counts of a member's leads and of indeterminate-marker reads are not published; the log's tallies are taken through the viewer's sight

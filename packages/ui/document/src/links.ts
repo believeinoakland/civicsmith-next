@@ -56,9 +56,9 @@ const verdictSays = ({ verdict, basis, at }: Verdict): View =>
   together(
     verdict === "undetermined"
       ? undetermined(said("screen.document.version-untold"))
-      : strong(said(codeWord("capture", verdict))),
+      : strong(said(codeWord("review", verdict))),
     space,
-    line(...(basis === null ? [] : [said(codeWord("capture.verdict-basis", basis))]), moment(at)),
+    line(...(basis === null ? [] : [said(codeWord("review.verdict-basis", basis))]), moment(at)),
   );
 
 const furniture = ({ furniture: { furniture: is } }: Link): View | null =>

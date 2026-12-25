@@ -1,6 +1,7 @@
 // What the cases share: ops called by a caller named, as another package would; questions asked, and drafts written; and
 // time let pass, with what falls due run on the way.
 import assert from "node:assert/strict";
+import { SECOND } from "@civicsmith/clock";
 import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
 import { discardItems, inbox, inboxItem } from "@civicsmith/intake-inbox";
 import { expungeDocument as expungeDocumentOp } from "@civicsmith/intake-withholding";
@@ -15,10 +16,9 @@ import { readQuestion as readQuestionOp } from "@civicsmith/slice-question-readi
 import { createEntity } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { SECOND } from "./time.ts";
 import { type CallerName, type Options, PREPARING, TIPS, value, world as wire } from "./world.ts";
 
-export * from "./time.ts";
+export * from "@civicsmith/clock";
 export { actor, type CallerName, DUES, id, MINE, TIPS, value } from "./world.ts";
 export type { CasesEnv };
 

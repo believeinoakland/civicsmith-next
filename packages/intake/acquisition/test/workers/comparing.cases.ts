@@ -129,11 +129,8 @@ export const Cases = casesObject({
     const plain = await w.done("ann", compareCaptures, { before, after });
     assert.notEqual(plain.type, "ecourt_roa");
     // As a fetch signed in for them records it, and the hand-over from their own browser.
-    const arrivals = w.state.storage.sql
-      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%intake_capture%_arrival'")
-      .one();
     for (const arrived of ["came = 'fetched', signed_in = 1", "came = 'own_browser', signed_in = 0"]) {
-      w.state.storage.sql.exec(`UPDATE "${String(arrivals.name)}" SET ${arrived}`);
+      w.state.storage.sql.exec(`UPDATE corpus__intake_capture__arrival SET ${arrived}`);
       const change = await w.done("ann", compareCaptures, { before, after });
       assert.deepEqual([change.type, change.why], ["ecourt_roa", "type_assessed"]);
       assert.deepEqual(

@@ -182,6 +182,27 @@ export const Cases = casesObject({
       value(await read(w, id, old));
     },
 
+  // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+  "what fell due while its obligation stood is still derived after the withdrawal, though its vote was still to come":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Selectboard");
+      const trigger = { kind: "event", eventKind: "vote", entity: council };
+      const due = { basis: "dependency", lead: 3, why: "posted three days before the vote" };
+      const id = await declared(w, fields(council, await norm(w), { trigger, due }));
+      for (const vote of ["2026-03-22", "2026-04-22"]) await event(w, "vote", vote, [council]);
+      at(w, "2026-03-20T16:00:00Z");
+      const ask = { obligation: id, asOf: "2026-03-20T16:00:00Z", from: null, to: "2026-04-30" };
+      const [missed, next] = (await looked(w, occurrencesOf, ask)).occurrences.map((one) => one.key);
+      await wrote(w, withdrawObligation, { obligation: id, reason: "It was repealed." });
+      assert.deepEqual(
+        (await looked(w, occurrencesOf, ask)).occurrences.map((one) => [one.key, one.state]),
+        [[missed, "overdue"]],
+      );
+      value(await read(w, id, missed ?? ""));
+      refusedWith(await read(w, id, next ?? ""), "occurrence_unknown");
+    },
+
   // canon:m9j4zm — An occurrence is matched to the events that discharge or miss it
   "a member matches this month's occurrence of a recurrence, whose expansion stops at 24 months": async (s) => {
     const w = await world(s);

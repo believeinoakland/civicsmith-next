@@ -162,7 +162,7 @@ export const Cases = casesObject({
     const second = w.editionIn(await w.bring(theirs.casePage()));
     assert.equal(second.edition, 2);
     // The question that rests on the older one is flagged, by the record's own cascade.
-    assert.ok(flagOf(w.inquiries, await w.as("ann"), question as never) !== null);
+    assert.ok(flagOf(w.reading, await w.as("ann"), question as never) !== null);
     const raised = async () => (await w.findings(at))[0]?.acceptance?.raised.map((move) => move.happened);
     assert.deepEqual(await raised(), ["new_edition"]);
     assert.equal(w.accepted(ref)?.inForce, true);

@@ -1,7 +1,7 @@
 // The record of a copy: its fingerprint, each time it came in and who gave it, what the member who captured it signed, and
 // the parts of a page as it was captured.
 
-import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
+import { codeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
 import {
   act,
@@ -219,7 +219,7 @@ const accountRow = (account: Reads["accounts"][number], index: number): RowParts
   mark: withIcon("signed"),
   words: said({ key: "screen.document.signed-account", values: { member: account.by } }),
   beneath: [moment(account.at), identifier(shortened(account.key))],
-  says: written(account.words),
+  says: account.words === null ? said("screen.document.account-stayed-behind") : written(account.words),
 });
 
 /** How whole a page is: what is held of its parts and what is not, and how its opening ended. */
@@ -248,12 +248,7 @@ function pageWhole({ page }: HeldDocument): View | null {
   );
 }
 type NotHeld = NonNullable<Reads["parts"]["items"][number]["why"]>;
-const partWhy = (why: NotHeld): View => {
-  const word = ["found-html-capture", "intake-capture", "intake-fetch"]
-    .map((owner) => foreignCodeWord(`@civicsmith/${owner}` as never, why))
-    .find((one) => one !== null);
-  return word === undefined ? identifier(why) : said(word);
-};
+const partWhy = (why: NotHeld): View => said(codeWord("capture", why));
 
 function partRow(
   view: DocumentView,
@@ -265,7 +260,7 @@ function partRow(
     mark: withIcon(held === null ? "nobody" : "document"),
     words: identifier(address),
     beneath: [
-      said(codeWord("capture.page-part.kind", kind)),
+      said(codeWord("gathering.page-part.kind", kind)),
       held === null ? null : sizeOf(held.bytes),
       why === null ? null : partWhy(why),
       reused ? said("screen.document.part-reused") : null,

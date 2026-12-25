@@ -1,7 +1,6 @@
 // A team's copy put back into an empty store with files of its own, over the real capture: every file is scanned there,
 // each document comes into use or stays out of it as its files are found, and what is in use reads as it did.
 import assert from "node:assert/strict";
-import { captureRebuild } from "@civicsmith/intake-capture";
 import { partsOf } from "@civicsmith/intake-gathering";
 import { companionOf, digestsOf, linksOf } from "@civicsmith/intake-review";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
@@ -10,6 +9,7 @@ import * as kernelStore from "@civicsmith/kernel-store";
 import { putFile, readFile } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
+import { captureFamilyRebuilds } from "@civicsmith/world-capture";
 import { judgeBytes, readForUse, soundSince } from "../../contract.ts";
 import { at, foundAs, PAGE, value, type World, world } from "./support.ts";
 
@@ -66,7 +66,7 @@ export const Cases = casesObject({
 
     const copy = takeCopy(kernelStore, state, old.store, BY);
     const digests = [
-      ...new Set((copy.rows["corpus/intake-capture/held_file"] ?? []).map((row) => String(row.capture))),
+      ...new Set((copy.rows["corpus/intake-captured-files/named"] ?? []).map((row) => String(row.capture))),
     ];
     const files = await Promise.all(
       digests.map(async (digest) => {
@@ -80,7 +80,7 @@ export const Cases = casesObject({
     w.scanner.say("clamav", "bad", foundAs("Win.Test"));
     putBack(kernelStore, w.store, BY, copy);
     for (const [digest, bytes] of files) value(await putFile(w.captured, digest, bytes));
-    rebuilt(captureRebuild(w.capturing));
+    for (const each of captureFamilyRebuilds(w.family)) rebuilt(each);
     // What was found in the earlier copy stands until each is scanned here; what was never scanned waits.
     const ann = await w.as("ann");
     const readMinutes = () => readForUse(w.safety, ann, minutes, null, { offset: 0, length: 100 });

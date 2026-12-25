@@ -304,17 +304,17 @@ test("a formula's kept value is given by its kind, and one no program computed i
   ]);
   const { formulas } = await book(one(records));
   assert.deepEqual(
-    formulas.map((f) => [f.cached, f.cachedKind, f.cachedStored]),
+    formulas.map((f) => [f.cached, f.cachedKind, f.cachedStored, f.cachedAsText]),
     [
-      ["words!", null, null],
-      ["TRUE", "boolean", "1"],
-      ["#VALUE!", "error", "#VALUE!"],
-      ["", null, null],
-      [null, null, null],
-      [null, null, null],
-      ["", null, null],
-      ["\u{1F600}", null, null],
-      ["kept", null, null],
+      ["words!", null, null, true],
+      ["TRUE", "boolean", "1", false],
+      ["#VALUE!", "error", "#VALUE!", false],
+      ["", null, null, true],
+      [null, null, null, false],
+      [null, null, null, false],
+      ["", null, null, true],
+      ["\u{1F600}", null, null, true],
+      ["kept", null, null, true],
     ],
   );
   assert.equal(formulas.at(-1)?.formula, "7");

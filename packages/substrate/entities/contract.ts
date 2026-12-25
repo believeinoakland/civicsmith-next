@@ -159,7 +159,7 @@ export type UncheckedBound = {
 
 /** On a fact that cites a passage: `unchecked` is present exactly where the record could not tell, when the passage was
  *  first cited, whether it lies inside its document, and is the bound it could not check. Such a citation is admitted.
- *  Absent, the passage was found inside, or the fact shows none. `kernel/record`'s `readPassage` answers how the
+ *  Absent, the passage was found inside, or the fact shows none. `kernel/passages`' `readPassage` answers how the
  *  passage stands now. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export type Unchecked = { readonly unchecked?: UncheckedBound };
@@ -198,8 +198,8 @@ export type DocumentUse = (
 export type PassageJudgeRegistered = "passage_judge_registered";
 
 /** Takes the handle, the judge and what answers a document's use, and registers them; there is one of each. Filled once
- *  at startup by the composition root with `kernel/record`'s `readPassage`, asked of the live version, and the `inUse`
- *  and `heldFor` its `heldAndVisible` answers, which entities does not import. Every op that cites a passage asks them
+ *  at startup by the composition root with `kernel/passages`' `readPassage`, asked of the live version, and the `inUse`
+ *  and `heldFor` that `heldAndVisible` of `kernel/record` answers, which entities does not import. Every op that cites a passage asks them
  *  first; until they are filled, each refuses `passages_unreadable`, and an act citing none is done. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export const registerPassageJudge: (
@@ -817,8 +817,8 @@ export const entityKinds: (entities: Entities) => {
  *  entity a standing scheme identifier of which was read from one, by its. The registry is everybody's, so either is seen
  *  still once the document is not, without what shows it. A reference, its resolution, a member's testimony to it and a
  *  report that it is wrong are of one document alone and are read only with it, so they go with it and are not told; and
- *  what was withdrawn rests on nothing. It applies no sight. The composition root gives the reader to `intake/capture`'s
- *  `registerRestingReader`, and names this package among `CaptureStart.resting`. */
+ *  what was withdrawn rests on nothing. It applies no sight. The composition root gives the reader to
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const entitiesResting: (entities: Entities) => (documents: readonly Id<string>[]) => readonly Id<string>[] =

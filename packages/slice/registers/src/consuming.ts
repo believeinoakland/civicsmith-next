@@ -47,7 +47,7 @@ async function goOnAll(state: RegistersState, ctx: CallContext): Promise<boolean
     const reading = Number(row.reading);
     // A count is its maker's alone, so it ends where they left.
     if (row.import === null && state.given.activeMember(String(row.as_member) as Actor) !== true) {
-      state.write(null, (tx) => cutReading(state, tx, reading, { why: "member_gone" } as never));
+      state.write(null, (tx) => cutReading(state, tx, ctx, reading, { why: "member_gone" } as never));
       did = true;
       continue;
     }
@@ -72,7 +72,7 @@ function upkeepNext(state: RegistersState): number | null {
   return sooner(hasUpkeep(state) ? state.reached(UPKEPT) + DAY : null, ends, looseDue(state));
 }
 
-async function keepUp(state: RegistersState): Promise<boolean> {
+async function keepUp(state: RegistersState, ctx: CallContext): Promise<boolean> {
   const until = state.now() + RUN_MS;
   let did = await barGone(state);
   // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
@@ -94,7 +94,7 @@ async function keepUp(state: RegistersState): Promise<boolean> {
       sql`DELETE FROM ${PLAN} WHERE made_ms <= ${state.now() - PLAN_KEPT} RETURNING reading`,
     )) {
       const reading = numberOrNull(row.reading);
-      if (reading !== null) forgetCount(state, tx, reading);
+      if (reading !== null) forgetCount(state, tx, ctx, reading);
     }
     for (const { register } of runIn(tx, sql`SELECT register FROM ${KNOWN} WHERE described IS NOT NULL`)) {
       const now = describe(state, String(register));
@@ -141,7 +141,7 @@ export function consumersOf(state: RegistersState): readonly ConsumerSpec[] {
     consumer(
       "register-upkeep",
       () => upkeepNext(state),
-      () => keepUp(state),
+      (ctx) => keepUp(state, ctx),
     ),
   ];
 }

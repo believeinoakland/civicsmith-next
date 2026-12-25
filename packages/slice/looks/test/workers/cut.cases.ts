@@ -37,6 +37,7 @@ import {
   MINUTE,
   present,
   refusedWith,
+  rowsHeld,
   STEPS,
   show,
   TIPS,
@@ -60,14 +61,6 @@ const markOf = (w: World, look: LookId): string => {
   const { subject } = reading(w, look);
   return subject.kind === "cut_address" ? subject.was : assert.fail("the address was not cut");
 };
-/** Every row of looks' own tables, as one text. */
-const rowsHeld = ({ storage: { sql } }: DurableObjectState): string =>
-  JSON.stringify(
-    [...sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%looks%'")].map(({ name }) => [
-      ...sql.exec(`SELECT * FROM "${String(name)}"`),
-    ]),
-  );
-
 async function sweeping(s: DurableObjectState, holds?: HoldCheck): Promise<World> {
   const w = await world(s, holds === undefined ? {} : { holds });
   show(w, "sweep SWP-1", "ann", "scheduler");

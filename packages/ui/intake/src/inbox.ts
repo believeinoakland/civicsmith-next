@@ -134,7 +134,7 @@ function handled(
     done === null
       ? null
       : together(
-          said(codeWord("sources", done.act)),
+          said(codeWord("inbox", done.act)),
           called(", "),
           "member" in done.by
             ? said({ key: "screen.inbox.by", values: { member: done.by.member } })
@@ -144,7 +144,7 @@ function handled(
         ),
     // canon:xs06z7 — A gatekeeper that dismisses obvious spam and flooding is optional, and its work is labeled as machine work
     done !== null && "gatekeeper" in done.by
-      ? together(origin({ by: "machine" }), space, said(codeWord("sources", done.by.gatekeeper)))
+      ? together(origin({ by: "machine" }), space, said(codeWord("inbox", done.by.gatekeeper)))
       : null,
     done?.reason ? written(done.reason) : null,
     expunged === null
@@ -175,7 +175,7 @@ function itemRow(item: InboxItem, standings: Standings): RowParts & { readonly k
       item.words === null ? null : [called(" · "), written(item.words)],
     ),
     beneath: [
-      waits ? tag("screen.inbox.new", { as: "strong" }) : tag(codeWord("sources", item.status), { as: "faint" }),
+      waits ? tag("screen.inbox.new", { as: "strong" }) : tag(codeWord("inbox", item.status), { as: "faint" }),
       moment(item.received),
       item.file === null ? null : sizeOf(item.file.bytes),
       // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
@@ -223,7 +223,7 @@ function listed({ readings, memory, remember }: Inbox): View {
         takes: {
           one: [
             { value: "all", words: said("screen.inbox.show-all") },
-            ...SHOWN.map((value) => ({ value, words: said(codeWord("sources", value)) })),
+            ...SHOWN.map((value) => ({ value, words: said(codeWord("inbox", value)) })),
           ],
         },
         choices: "menu",
@@ -467,7 +467,7 @@ function what({ readings }: Inbox): View {
       paragraph(
         item.status === "new"
           ? tag("screen.inbox.new", { as: "strong" })
-          : tag(codeWord("sources", item.status), { as: "faint" }),
+          : tag(codeWord("inbox", item.status), { as: "faint" }),
       ),
       facts([
         ["screen.inbox.received", moment(item.received)],

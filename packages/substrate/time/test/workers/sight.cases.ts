@@ -309,6 +309,29 @@ export const Cases = casesObject({
   },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+  "an event says by which attestation its kind is read, as the call may see it": async (s) => {
+    const w = await world(s);
+    const secret = await datedFact(w, document(w, true), "2026-12-01");
+    const absorb = await event(w, "hearing");
+    const keep = await wrote(w, holdEvent, {
+      kind: "vote",
+      status: "scheduled",
+      attestation: { datedFact: secret.id, passage: null },
+      where: null,
+      concerns: [],
+      within: null,
+    });
+    await wrote(w, mergeEvents, { keep: keep.id, absorb: absorb.id, reason: "One meeting." });
+    const read = async (ctx = w.ctx.ann) => {
+      const { kind, kindBy } = value(await act(w, readEvent, { event: keep.id }, ctx));
+      return [kind, kindBy];
+    };
+    assert.deepEqual(await read(), ["vote", keep.attestations[0]?.id]);
+    assert.deepEqual(await read(w.ctx.bo), ["hearing", absorb.attestations[0]?.id]);
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a status and a where read as the latest the call may see states them, through a merge and a split": async (s) => {
     const w = await world(s);
     const secret = await datedFact(w, document(w, true), "2026-12-01");

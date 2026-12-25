@@ -1,15 +1,17 @@
-// What one call may see of the inbox and of sources, and the same rows as they stand whoever looks. Every read and act
+// What one call may see of sources and of what they gave, and the same rows as they stand whoever looks. Every read and act
 // asks a `View`, so that what a refusal, a count or a rung rests on is what its caller sees; what other packages are told
 // without sight, and what is flagged, asks the view of everything.
 import { INFORMATION, INFORMATION_ID } from "@civicsmith/intake-capture";
+import type { SourceId } from "@civicsmith/intake-inbox";
+import { type ItemKnown, itemSeen, itemsKnown, type Sender, senderOf } from "@civicsmith/intake-inbox";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHistory, heldAndVisible } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { SourceId, Sources } from "../contract.ts";
+import type { Sources } from "../contract.ts";
 import { idOf, SourcesState } from "./state.ts";
-import { CONSENT, CONTENT, DETAIL, ENTRY, GIVER, ITEM, KNOWING, LEARNED_FROM, READER, SOURCE } from "./tables.ts";
-import { isSet, textOrNull } from "./values.ts";
+import { CONSENT, DETAIL, ENTRY, GIVER, KNOWING, LEARNED_FROM, READER } from "./tables.ts";
+import { textOrNull } from "./values.ts";
 
 /** Whether the call is a member's own signed-in session, the member active now. */
 // canon:y34vs4 — Only an authenticated member's act writes record state
@@ -26,7 +28,7 @@ export function seesHeld(state: SourcesState, ctx: CallContext, document: string
 /** One thing a source gave: a knock, by its item, and the document it became; or an arrival a member states they
  *  gave. */
 export type Given = {
-  readonly item: Row | null;
+  readonly item: ItemKnown | null;
   readonly document: string | null;
   readonly arrived: string | null;
   readonly at: string;
@@ -35,25 +37,46 @@ export type Given = {
 /** What an entry was learned from where all that every member could see of the source had been cleared by then. */
 export const OPENLY = "openly";
 
-/** The statements that govern now: the latest of each arrival. */
+/** The item a call names, whoever may see it, or `null`. */
+export const itemOf = (state: SourcesState, item: string): ItemKnown | null =>
+  itemsKnown(state.given.inbox, { item: item as Id<string> })[0] ?? null;
+
+/** The items whose file became a document, whoever may see them. */
+export const itemsOfDocument = (state: SourcesState, document: string): readonly ItemKnown[] =>
+  itemsKnown(state.given.inbox, { document: document as Id<string> });
+
+/** The item whose file came in by an arrival, whoever may see it, or `null`. */
+export const itemOfArrival = (state: SourcesState, arrival: string): ItemKnown | null =>
+  itemsKnown(state.given.inbox, { arrival: arrival as Id<string> })[0] ?? null;
+
+/** That a source is held, with their pseudonym, or `null`: the inbox alone keeps it. */
+export const senderHeld = (state: SourcesState, source: string): Sender | null =>
+  senderOf(state.given.inbox, source as Id<string>);
+
+/** The statements that govern now: of each arrival the one made last, whichever was written first. */
 export const governing = (state: SourcesState, of: { readonly source: string } | { readonly document: string }) =>
   "source" in of
-    ? state.rows(
-        sql`SELECT * FROM ${GIVER} g WHERE g.source = ${of.source} AND NOT EXISTS (SELECT 1 FROM ${GIVER} l WHERE l.document = g.document AND l.arrived = g.arrived AND l.brought_by IS g.brought_by AND l.write_order > g.write_order) ORDER BY g.write_order`,
-      )
+    ? state
+        .rows(
+          sql`SELECT * FROM ${GIVER} g WHERE g.source = ${of.source} AND NOT EXISTS (SELECT 1 FROM ${GIVER} l WHERE l.arrival = g.arrival AND (l.at > g.at OR (l.at = g.at AND l.seq > g.seq))) ORDER BY g.at, g.seq`,
+        )
+        // Whatever was stated of a knock's arrival while the knock wasn't known here, its sender gave it.
+        // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
+        .filter(({ arrival }) => itemOfArrival(state, String(arrival))?.kind !== "knock")
     : state.rows(
-        sql`SELECT * FROM ${GIVER} g WHERE g.document = ${of.document} AND NOT EXISTS (SELECT 1 FROM ${GIVER} l WHERE l.document = g.document AND l.arrived = g.arrived AND l.brought_by IS g.brought_by AND l.write_order > g.write_order) ORDER BY g.write_order`,
+        sql`SELECT * FROM ${GIVER} g WHERE g.document = ${of.document} AND NOT EXISTS (SELECT 1 FROM ${GIVER} l WHERE l.arrival = g.arrival AND (l.at > g.at OR (l.at = g.at AND l.seq > g.seq))) ORDER BY g.at, g.seq`,
       );
 
-/** Everything a source gave that is held still, whoever may see it, the first first. */
+/** Everything a source gave that is held still, whoever may see it, the first first: what came with the same secret
+ *  under another id too. */
 export function givenOf(state: SourcesState, source: string): readonly Given[] {
-  const knocks = state
-    .rows(sql`SELECT * FROM ${ITEM} WHERE source = ${source} AND kind = 'knock' ORDER BY seq`)
+  const knocks = itemsKnown(state.given.inbox, { source: source as Id<string> })
+    .filter(({ kind }) => kind === "knock")
     .map((item) => ({
       item,
-      document: textOrNull(item.document),
-      arrived: textOrNull(item.arrived),
-      at: String(item.received),
+      document: item.filed?.document ?? null,
+      arrived: item.filed?.arrived ?? null,
+      at: item.received,
     }));
   const stated = governing(state, { source }).map((row) => ({
     item: null,
@@ -64,17 +87,8 @@ export function givenOf(state: SourcesState, source: string): readonly Given[] {
   return [...knocks, ...stated].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
 }
 
-export const sourceRow = (state: SourcesState, source: string): Row | null =>
-  state.row(sql`SELECT * FROM ${SOURCE} WHERE source = ${source}`);
-
-export const itemRow = (state: SourcesState, item: string): Row | null =>
-  state.row(sql`SELECT * FROM ${ITEM} WHERE item = ${item}`);
-
 export const entryRow = (state: SourcesState, entry: string): Row | null =>
   state.row(sql`SELECT * FROM ${ENTRY} WHERE entry = ${entry}`);
-
-export const contentOf = (state: SourcesState, item: string): Row | null =>
-  state.row(sql`SELECT * FROM ${CONTENT} WHERE item = ${item}`);
 
 export class View {
   readonly state: SourcesState;
@@ -108,32 +122,10 @@ export class View {
     });
   }
 
-  /** Whether the call sees a project in full. */
-  project(project: string): boolean {
-    const projects = this.ctx?.sight.projects ?? "all";
-    return projects === "all" || projects.includes(project as Id<string>);
-  }
-
   // canon:zs2kg2 — Inbox
-  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
-  item(row: Row): boolean {
+  item({ item }: Pick<ItemKnown, "item">): boolean {
     const { ctx, state } = this;
-    if (ctx === null) return true;
-    const document = textOrNull(row.document);
-    if (document !== null && !this.document(document)) return false;
-    if (row.kind === "knock") return true;
-    return this.#once(`item ${row.item}`, () => {
-      if (row.kind === "answer") {
-        const entry = textOrNull(row.answer_entry);
-        return this.source(String(row.source)) && (entry === null || this.entryOf(entry));
-      }
-      const kind = state.kinds.get(String(row.kind));
-      try {
-        return kind?.seen(ctx, String(row.about)) === true;
-      } catch {
-        return false;
-      }
-    });
+    return ctx === null || this.#once(`item ${item}`, () => itemSeen(state.given.inbox, ctx, item));
   }
 
   /** Whether the call may see that a source is held. */
@@ -141,9 +133,9 @@ export class View {
   source(source: string): boolean {
     const { ctx, state } = this;
     return this.#once(`source ${source}`, () => {
-      const row = sourceRow(state, source);
-      if (row === null) return false;
-      if (ctx === null || isSet(row.gave_openly)) return true;
+      const sender = senderHeld(state, source);
+      if (sender === null) return false;
+      if (ctx === null || sender.openly) return true;
       const by = ctx.caller;
       const named = state.row(
         sql`SELECT 1 AS named FROM ${ENTRY} e WHERE e.source = ${source} AND (e.by_member = ${by} OR EXISTS (SELECT 1 FROM ${READER} r WHERE r.entry = e.entry AND r.member = ${by})) UNION ALL SELECT 1 FROM ${CONSENT} WHERE source = ${source} AND by_member = ${by} UNION ALL SELECT 1 FROM ${GIVER} WHERE source = ${source} AND by_member = ${by} UNION ALL SELECT 1 FROM ${KNOWING} WHERE source = ${source} AND by_member = ${by} LIMIT 1`,
@@ -162,7 +154,7 @@ export class View {
   }
 
   /** Whether the call may see an entry. What it was learned from is seen as it is now: an item cleared since was one
-   *  every member could see. */
+   *  every member could see. One put back whose reader saw it otherwise names nothing it was learned from. */
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
   entry(row: Row): boolean {
@@ -187,7 +179,7 @@ export class View {
   #learned(given: string): boolean {
     if (given === OPENLY) return true;
     if (!given.startsWith("INBX-")) return this.document(given);
-    const item = itemRow(this.state, given);
+    const item = itemOf(this.state, given);
     return item === null || this.item(item);
   }
 

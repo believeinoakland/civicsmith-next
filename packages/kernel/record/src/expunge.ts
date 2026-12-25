@@ -26,6 +26,7 @@ import type {
   HistoryExpunging,
   RecordHold,
   TypeNotOwned,
+  VersionCut,
   VersionKey,
   VersionLive,
   VersionUnknown,
@@ -42,7 +43,7 @@ import {
   versionRows,
   visible,
 } from "./rows.ts";
-import { ADDRESSINGS, ANNOTATIONS, TEXTS, VERSIONS } from "./tables.ts";
+import { ADDRESSINGS, ANNOTATIONS, FEED, TEXTS, VERSIONS } from "./tables.ts";
 import { writeReach, writerReader } from "./write.ts";
 
 const digestsOf = (versions: readonly VersionRow[], held: HeldFile["held"]): Set<Sha256Hex> =>
@@ -54,6 +55,27 @@ const holdsRows = (reach: Reach, table: TableDeclaration, bundle: string): boole
 /** The grounds on which something in the published scope may be removed, which are the store's own (`expunge`). */
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 const DELETES_EDITIONS: readonly ExpungeGround["ground"][] = ["court_order", "unlawful_to_hold"];
+
+/** Whether the caller may expunge on that ground of a bundle of the hold's package, live or deleted, before any hold is
+ *  weighed. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+export function expungeable(
+  hold: Hold,
+  reach: Reach,
+  ctx: CallContext,
+  bundle: Id<string>,
+  { ground }: ExpungeGround,
+): Outcome<true, BundleUnknown | TypeNotOwned | ExpungingUnauthored | EditionsStand> {
+  const type = bundleRow(reach, bundle)?.type ?? deletedType(reach, bundle);
+  if (type === null || !visible(ctx.sight, reach.project, restrictionOf(reach, bundle))) {
+    return refuse("bundle_unknown");
+  }
+  if (hold.typeOf(type) === null) return refuse("type_not_owned");
+  if (ctx.class !== "interface") return refuse("expunging_unauthored");
+  if (reach.scope === "published" && !DELETES_EDITIONS.includes(ground)) return refuse("editions_stand");
+  return accept(true);
+}
 
 /** One removal: a table of the record's and the key of the rows to go. */
 type Removal = readonly [TableDeclaration, Row];
@@ -83,14 +105,9 @@ export function expungeHistory(
 > {
   const hold = Hold.of(given);
   const reach = writeReach(hold, tx, ctx);
+  const admitted = expungeable(hold, reach, ctx, bundle, ground);
+  if (!admitted.ok) return admitted;
   const live = bundleRow(reach, bundle);
-  const type = live?.type ?? deletedType(reach, bundle);
-  if (type === null || !visible(ctx.sight, reach.project, restrictionOf(reach, bundle))) {
-    return refuse("bundle_unknown");
-  }
-  if (hold.typeOf(type) === null) return refuse("type_not_owned");
-  if (ctx.class !== "interface") return refuse("expunging_unauthored");
-  if (reach.scope === "published" && !DELETES_EDITIONS.includes(ground.ground)) return refuse("editions_stand");
   const held = versionRows(reach, bundle, writerReader(hold.kernel));
   if (asked !== "every") {
     const unknown = asked.find((version) => !held.some((one) => one.version === version));
@@ -126,7 +143,7 @@ export function expungeHistory(
   return accept(Object.freeze({ landed: "history_expunged", bundle, largeFiles: Object.freeze(largeFiles) }));
 }
 
-function expungeRows(
+export function expungeRows(
   reach: Reach,
   table: TableDeclaration,
   key: Row,
@@ -147,14 +164,39 @@ const TOMBSTONES_PAGE = 1000;
 
 /** What expunging removed of the bundle's history where the reach is, oldest first. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export function expungedOf(reach: Reach, bundle: Id<string>): readonly ExpungedEntry[] {
-  const found: ExpungedEntry[] = [];
+export const expungedOf = (reach: Reach, bundle: Id<string>): readonly ExpungedEntry[] =>
+  Object.freeze(tombstonesOf(reach, VERSIONS, { bundle }).map(entryOf));
+
+/** Each version of the bundle of which a note was cut, oldest cut first. A cut names the version alone, a removal its
+ *  bundle too, so neither is taken for the other, in an export either (`RECORD_READINGS`). The versions are looked up
+ *  one by one, from the feed, which names those removed since as well, and only where the bundle's texts were once all
+ *  taken away, as each cut does. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function cutsOf(reach: Reach, bundle: Id<string>): readonly VersionCut[] {
+  if (!tombstonesOf(reach, TEXTS, { bundle }).some(({ key }) => key.sha256 === undefined)) return Object.freeze([]);
+  const versions = query(
+    reach,
+    sql`SELECT DISTINCT version FROM ${FEED} WHERE bundle = ${bundle} AND project IS ${reach.project} ORDER BY position`,
+  ).map((row) => String(row.version) as VersionKey);
+  return Object.freeze(
+    versions
+      .flatMap((version) =>
+        tombstonesOf(reach, VERSIONS, { version })
+          .filter(({ key }) => key.bundle === undefined)
+          .map(({ by, at }): VersionCut => Object.freeze({ version, by, at })),
+      )
+      .sort((one, other) => (one.at < other.at ? -1 : one.at > other.at ? 1 : 0)),
+  );
+}
+
+function tombstonesOf(reach: Reach, table: TableDeclaration, key: Row): readonly Tombstone[] {
+  const found: Tombstone[] = [];
   let after = 0;
   for (;;) {
-    const page = tombstonesFor(reach.store, VERSIONS, { bundle }, after, TOMBSTONES_PAGE);
+    const page = tombstonesFor(reach.store, table, key, after, TOMBSTONES_PAGE);
     if (!page.ok) throw new Error(`record: its own tombstones are refused (${page.code})`);
-    if (page.value.tombstones.length === 0) return Object.freeze(found);
-    found.push(...page.value.tombstones.map(entryOf));
+    if (page.value.tombstones.length === 0) return found;
+    found.push(...page.value.tombstones);
     after = page.value.next;
   }
 }

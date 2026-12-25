@@ -228,13 +228,18 @@ export const guideWordsExpungedUnderHold: typeof C.guideWordsExpungedUnderHold =
     .rows(
       sql`SELECT * FROM ${UNDER_HOLD} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${Math.min(limit, PAGE_MAX)}`,
     )
-    .map((row) => ({
-      position: Number(row.position) as C.GuideWordsExpungedPosition,
-      project: row.project === null ? null : (String(row.project) as Id<string>),
-      ground: String(row.ground) as ExpungeGround["ground"],
-      by: String(row.by) as Actor,
-      at: String(row.at) as Instant,
-      hold: String(row.hold) as "in_place" | "unknown",
-    }));
+    .map((row) => {
+      const project = row.project === null ? null : (String(row.project) as Id<string>);
+      return {
+        position: Number(row.position) as C.GuideWordsExpungedPosition,
+        project,
+        // The hold was asked of the project, and of the whole store for what belongs to none (`covering`).
+        over: project,
+        ground: String(row.ground) as ExpungeGround["ground"],
+        by: String(row.by) as Actor,
+        at: String(row.at) as Instant,
+        hold: String(row.hold) as "in_place" | "unknown",
+      };
+    });
   return { expunged, next: expunged.at(-1)?.position ?? after };
 };

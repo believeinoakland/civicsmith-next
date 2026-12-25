@@ -4,20 +4,7 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { Nature, Op } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as contract from "../../contract.ts";
-import {
-  at,
-  type CallerName,
-  DAY,
-  id,
-  kept,
-  refusedWith,
-  SECRET,
-  STATED,
-  TIPS,
-  WORDS,
-  type World,
-  world,
-} from "./support.ts";
+import { at, type CallerName, DAY, kept, refusedWith, SECRET, TIPS, WORDS, type World, world } from "./support.ts";
 
 type AnyOp = Op<unknown, JsonValue, string, Nature>;
 const NAME = { kind: "name", value: "Rosa Diaz" } as const;
@@ -38,10 +25,6 @@ async function acts(w: World) {
   const paged = { after: null, limit: 9 };
   const item = { item: receipt, reason: "x" };
   const looks: readonly (readonly [unknown, unknown])[] = [
-    [contract.inbox, { kind: null, status: null, order: "received", descending: false, ...paged }],
-    [contract.inboxItem, { item: receipt }],
-    [contract.knocksTurnedAway, {}],
-    [contract.gatekeeper, {}],
     [contract.source, { source }],
     [contract.givenBy, { source, ...paged }],
     [contract.sourcesOf, { document }],
@@ -53,12 +36,8 @@ async function acts(w: World) {
     [contract.paidMarks, { document }],
     [contract.readDetail, { source, entry }],
     [contract.readConsentEvidence, { source, consent: "none" }],
-    [contract.setGatekeeper, { on: true }],
   ];
   const acting: readonly (readonly [unknown, unknown])[] = [
-    [contract.pullItem, { item: receipt, stated: STATED, reason: "x" }],
-    [contract.discardItems, { items: [receipt], reason: "x" }],
-    [contract.returnItem, item],
     [contract.recordAnswer, item],
     [contract.recordGiver, { document, arrived: given, giver: "someone_new", reason: "x" }],
     [contract.sayKnowsSource, { source, knows: true }],
@@ -81,7 +60,6 @@ async function acts(w: World) {
     [contract.recordConsent, { source, to: PSEUDONYM, given, evidence: WORDS }],
     [contract.recordWithdrawal, { source, of: "everything", given, evidence: WORDS }],
     [contract.markPaidResult, { document, arrived: given, service: "Lookup", keep: null }],
-    [contract.expungeItem, { item: receipt, ground: UNLAWFUL, reason: "x" }],
     [contract.expungeDetail, { source, entry, ground: UNLAWFUL, reason: "x" }],
   ];
   return { looks, acting, receipt, source, document, entry };
@@ -89,6 +67,11 @@ async function acts(w: World) {
 const ask = (w: World, who: CallerName, [op, args]: readonly [unknown, unknown]) => w.ask(who, op as AnyOp, args);
 
 export const Cases = casesObject({
+  "sources starts once, since the inbox takes one owner of a source's answers": async (state, env) => {
+    const w = await world(state, env);
+    refusedWith(contract.startSources(w.start), "inbox_kind_taken");
+  },
+
   // canon:zy2aav — A stored detail names who may read it, and every read is logged
   // canon:y34vs4 — Only an authenticated member's act writes record state
   "every op is a member's own session's: no machine, no member away, none who has left, and none who may not act":
@@ -131,11 +114,7 @@ export const Cases = casesObject({
     ] as const) {
       const given = at(w.clock.now());
       const each: readonly (readonly [unknown, unknown, string])[] = [
-        [contract.inboxItem, { item }, "item_unknown"],
-        [contract.pullItem, { item, stated: STATED, reason }, "item_unknown"],
-        [contract.returnItem, { item, reason }, "item_unknown"],
         [contract.recordAnswer, { item, reason }, "item_unknown"],
-        [contract.expungeItem, { item, ground: UNLAWFUL, reason }, "item_unknown"],
         [contract.source, { source }, "source_unknown"],
         [contract.givenBy, { source, ...paged }, "source_unknown"],
         [contract.sayKnowsSource, { source, knows: true }, "source_unknown"],
@@ -279,7 +258,6 @@ export const Cases = casesObject({
       [{ ground: "lawful_demand", demandKind: "", demand: "no. 7" }, "ground_incomplete"],
       [{ ground: "lawful_demand", demandKind: "a_polite_letter", demand: "no. 7" }, "demand_kind_unlisted"],
     ] as const) {
-      refusedWith(await w.ask("ann", contract.expungeItem, { item: receipt, ground, reason: "x" }), code);
       refusedWith(await w.ask("ann", contract.expungeDetail, { source, entry, ground, reason: "x" }), code);
     }
     refusedWith(
@@ -305,25 +283,5 @@ export const Cases = casesObject({
         );
     }
     assert.equal(kept(w), before);
-  },
-
-  // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
-  "sources does not start without a key of its own, nor twice, and names whose registration was refused": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    for (const secretKey of [undefined, null, 7, "", "thirty-one characters, no more.."])
-      if (typeof secretKey !== "string" || secretKey.length < 32)
-        refusedWith(contract.startSources({ ...w.start, secretKey }), "secret_key_malformed");
-    const again = contract.startSources(w.start);
-    assert.deepEqual(again, {
-      ok: false,
-      code: "registration_refused",
-      package: "@civicsmith/intake-capture",
-      packageCode: "paid_reader_registered",
-    });
-    assert.throws(() => contract.sameGiver({} as never, [id("INFO-none")]));
-    assert.throws(() => contract.boundOfKind({} as never, {} as never, null));
   },
 });

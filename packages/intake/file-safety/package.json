@@ -17,6 +17,7 @@
     "@civicsmith/found-images": "workspace:*",
     "@civicsmith/found-runtime-limits": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
+    "@civicsmith/intake-captured-files": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/intake-gathering": "workspace:*",
     "@civicsmith/intake-withholding": "workspace:*",
