@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { arrivalsOf, CAPTURE_PACKAGE, INFORMATION, startCapture } from "@civicsmith/intake-capture";
+import { arrivalsOf } from "@civicsmith/intake-capture";
 import {
   beginUpload,
   captureAddress,
@@ -8,10 +8,11 @@ import {
   putUploadPart,
 } from "@civicsmith/intake-gathering";
 import { newerDocuments } from "@civicsmith/intake-review";
-import { CAPTURE_ITEMS, limitToProjects } from "@civicsmith/intake-withholding";
+import { limitToProjects } from "@civicsmith/intake-withholding";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { registerNewerDocumentsReader } from "@civicsmith/kernel-passages";
 import { linksTo } from "@civicsmith/substrate-ties";
+import { startCaptureFamily } from "@civicsmith/world-capture";
 import { attestingOf } from "./intake-attestations.ts";
 import { fetchingOf, pagesOf } from "./intake-fetch.ts";
 import { signInsOf } from "./intake-member-sign-ins.ts";
@@ -20,44 +21,49 @@ import { looksOf } from "./slice-looks.ts";
 import { tiesOf } from "./substrate-ties.ts";
 import { bytesOf, id, packageName, starter, value, type Who, type World } from "./world.ts";
 
-/** Capture, with everything it rests on. An expunging it does ends once file safety, acquisition and content have each
- *  given the document up, so a test of one starts content. What a package registers of its own things that rest on
- *  documents, it registers with this handle: the world is told of the package by `resting` first. */
-export const capturingOf = starter("intake-capture", (w) => {
-  const own = w.holds(CAPTURE_PACKAGE);
-  const capturing = value(
-    startCapture({
-      store: own.store,
-      files: w.files("captured"),
-      derived: w.files("derived", CAPTURE_PACKAGE.name),
-      ops: own.ops,
-      record: own.record([INFORMATION]),
-      scheduler: own.scheduler,
-      items: own.items(CAPTURE_ITEMS),
-      provenance: provenanceOf(w),
-      fetching: fetchingOf(w),
-      attesting: attestingOf(w),
-      signIns: signInsOf(w),
-      looks: looksOf(w),
-      linksTo: linksTo(tiesOf(w)),
-      contribute: w.authority.contribute,
-      activeMember: w.authority.activeMember,
-      joined: w.authority.joined,
-      owners: w.authority.owners,
-      everyProject: w.authority.everyProject as never,
-      systemOf: () => null,
-      systemKnown: () => true,
-      demandKnown: w.demandKnown,
-      redactor: null,
-      forgetters: ["intake-file-safety", "intake-acquisition", "slice-content"].map(packageName),
-      resting: w.resting,
-      clock: w.clock,
-      randomness: w.randomness,
-    }),
-  );
-  value(registerNewerDocumentsReader(w.recordKernel, newerDocuments(capturing)));
-  return capturing;
+/** Capture and the packages that share its work, with everything they rest on, and what a world takes of the captured
+ *  files. An expunging ends once file safety, acquisition and content have each given the document up, so a test of one
+ *  starts content. */
+export const captureFamilyOf = starter("intake-capture", (w) => {
+  const family = startCaptureFamily({
+    holds: (of) => w.holds(of),
+    recordOf: (of, types) => w.holds(of).record(types),
+    itemsOf: (of, kinds) => w.holds(of).items(kinds),
+    derivedOf: (of) => w.files("derived", of.name),
+    captured: w.files("captured"),
+    provenance: provenanceOf(w),
+    fetching: fetchingOf(w),
+    attesting: attestingOf(w),
+    signIns: signInsOf(w),
+    looks: looksOf(w),
+    linksTo: linksTo(tiesOf(w)),
+    contribute: w.authority.contribute,
+    activeMember: w.authority.activeMember,
+    joined: w.authority.joined,
+    owners: w.authority.owners,
+    everyProject: w.authority.everyProject as never,
+    systemOf: () => null,
+    systemKnown: () => true,
+    demandKnown: w.demandKnown,
+    redactor: null,
+    largeArchives: null,
+    forgetters: ["intake-file-safety", "intake-acquisition", "slice-content"].map(packageName),
+    resting: w.resting,
+    clock: w.clock,
+    randomness: w.randomness,
+  });
+  value(registerNewerDocumentsReader(w.recordKernel, newerDocuments(family.reviewing)));
+  return family;
 });
+/** The document, its files, its arrivals and its grade. */
+export const capturingOf = (w: World) => captureFamilyOf(w).capturing;
+/** How documents are brought in. */
+export const gatheringOf = (w: World) => captureFamilyOf(w).gathering;
+/** A held copy read over, and released. */
+export const reviewingOf = (w: World) => captureFamilyOf(w).reviewing;
+/** What limits a document, and what takes it away. What a package registers of its own things that rest on documents, it
+ *  registers with this handle: the world is told of the package by `resting` first. */
+export const withholdingOf = (w: World) => captureFamilyOf(w).withholding;
 
 /** How a file is stated when nothing else is said of it: a fact, given by a clerk, of letter B. */
 const stated = (bytes: Uint8Array): FileStated => ({

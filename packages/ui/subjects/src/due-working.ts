@@ -25,7 +25,7 @@ import { dateShown, gapless, wordFor } from "./parts.ts";
 export type DueTold = AsJson<DueDate>;
 type Settled = Extract<DueTold, { readonly due: unknown }>;
 type Dated = Exclude<Settled["due"], { readonly candidates: unknown }>;
-type RuleTold = Extract<Settled, { readonly basisKind: "rule" }>;
+type RuleTold = Exclude<Extract<Settled, { readonly basisKind: "rule" }>, { readonly statedBy: unknown }>;
 type Trace = RuleTold["trace"];
 type Counted = Pick<Trace, "skipped" | "roll">;
 type Reason = Extract<DueTold, { readonly undetermined: true }>["why"];
@@ -192,23 +192,22 @@ export function dueSaid(due: Settled["due"], notes: Trace["notes"]): View {
   return together(undetermined(said(why)), gapless, ...days);
 }
 
-/** What sets it, in words: only a rule is a deadline the law sets. */
+/** What sets it, in words: only a rule is a deadline the law sets; and a stated day is told as whose it
+ *  is, by the words for `StatedBy` alone. */
 // canon:fgdedr — Only a rule may be called a deadline the law sets
 // canon:9080e6 — The member sees the due date's basis
-export const basisSaid = (kind: DueTold["basisKind"]): View =>
+export const basisSaid = (told: DueTold): View =>
   said(
-    kind === "rule"
-      ? "screen.due-date.set-by-law"
-      : kind === "commitment"
-        ? "screen.due-date.set-by-commitment"
-        : kind === "dependency"
-          ? "screen.due-date.set-by-dependency"
-          : "screen.due-date.set-by-window",
+    "statedBy" in told
+      ? codeWord("civil-time", told.statedBy)
+      : told.basisKind === "rule"
+        ? "screen.due-date.set-by-law"
+        : "screen.due-date.set-by-dependency",
   );
 
 /** How it was worked out, whichever way it was; `cited` is the passage that states a stated day. */
 export function workedOut(told: DueTold, cited: ViewPart = null): View {
-  const basis = basisSaid(told.basisKind);
+  const basis = basisSaid(told);
   if ("nothingOwed" in told) return together(basis, layout("note", said(codeWord("calendar", told.nothingOwed))));
   if ("undetermined" in told)
     return together(
@@ -230,7 +229,7 @@ export function workedOut(told: DueTold, cited: ViewPart = null): View {
       { numbered: true },
     );
   // canon:f1g411 — Every due date carries its basis kind from the start
-  if (told.basisKind !== "rule")
+  if (told.basisKind !== "rule" || "statedBy" in told)
     return list(
       [basis, cited === null ? null : together(said("screen.due-date.stated-in"), gapless, cited), due].filter(
         (one) => one !== null,

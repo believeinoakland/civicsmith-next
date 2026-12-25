@@ -9,6 +9,7 @@
       "tools/template/**",
       "tools/workers-test/**",
       "tools/world/**",
+      "tools/world-capture/**",
       "tools/world-norms/**"
     ]
   },

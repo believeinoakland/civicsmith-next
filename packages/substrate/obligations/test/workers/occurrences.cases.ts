@@ -487,6 +487,59 @@ export const Cases = casesObject({
     assert.deepEqual(one.derivation.sourceInForce, { source: "dependency", heldAs: "dependency" });
   },
 
+  // canon:f1g411 — Every due date carries its basis kind from the start
+  // canon:fgdedr — Only a rule may be called a deadline the law sets
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a day an order states is due as law's, with its citation and nothing counted, and one a report recommends as the report's":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const order = await norm(w, { kind: "court", citation: "In re Harbour, 2025" });
+      const cites = page(captured(w), 3);
+      const court = { source: { kind: "court", norm: order.id, path: null } };
+      const law = { basis: "rule", statedBy: "law", norm: null, cites };
+      const read = async (over: Record<string, unknown>) => {
+        const id = await declared(w, fields(clerk, order, over));
+        const all = await occurrences(w, id);
+        return [...all.occurrences, ...all.undated][0] as Occurrence;
+      };
+      const told = ({ due, derivation, state }: Occurrence) => {
+        const { trace, ...answer } = due as unknown as Record<string, unknown>;
+        const { runtime: _, ...steps } = (trace ?? {}) as Record<string, unknown>;
+        const { basis, lawSet, statedBy, dueDate } = derivation;
+        return { answer, steps, derived: [basis, lawSet, statedBy, dueDate?.value ?? null], state };
+      };
+      const day1 = day("2026-02-20");
+      assert.deepEqual(told(await read({ ...court, due: { ...law, date: day1 } })), {
+        answer: { due: day1, basisKind: "rule", lawSet: true, statedBy: "law" },
+        steps: { basisKind: "rule", statedBy: "law", date: day1, citation: cites },
+        derived: ["rule", true, "law", "2026-02-20"],
+        state: "overdue",
+      });
+      const recommended = {
+        source: { kind: "recommendation", cites, by: null },
+        due: { basis: "commitment", statedBy: "report", date: null, cites },
+      };
+      const own = day("2026-02-02");
+      assert.deepEqual(told(await read(recommended)), {
+        answer: { due: own, basisKind: "commitment", lawSet: false, statedBy: "report" },
+        steps: { basisKind: "commitment", statedBy: "report", date: own, citation: cites },
+        derived: ["commitment", false, "report", "2026-02-02"],
+        state: "overdue",
+      });
+      // Where the day is that of an event, the event put off or canceled leaves none, and it is still the order's.
+      const hearing = await event(w, "hearing", "2026-02-10", [clerk]);
+      const trigger = { kind: "event", eventKind: "hearing", entity: clerk };
+      for (const [status, state] of [
+        ["postponed", "undetermined"],
+        ["canceled", "discharged"],
+      ] as const) {
+        await wrote(w, setStatus, { event: hearing.id, status, attestation: said });
+        const off = told(await read({ ...court, trigger, due: { ...law, date: null } }));
+        assert.deepEqual([off.derived, off.state], [["rule", true, "law", null], state]);
+      }
+    },
+
   "a recurrence derives an occurrence per instance, each with its own key; a window's own date its commitment's":
     async (s) => {
       const w = await world(s);

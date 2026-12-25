@@ -1,11 +1,11 @@
-// What the accounts answer to their use: the one door by which `use/` reaches them.
+// What this package answers to `slice/ai-use`, writing in that one's own transaction.
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
+import type { AccountsHeld, AccountToPay, KeptFromServing, WorkToPay } from "../contract.ts";
 import { accountToSet } from "./access.ts";
 import { type Account, healthOf, heldAccount, isWarningAccepted, lineOf, liveAccount } from "./account.ts";
 import { unitOf } from "./amounts.ts";
-import type { AccountsHeld, AccountToPay, KeptFromServing, WorkToPay } from "./between.ts";
 import { ruledOutOn } from "./catalog.ts";
 import { freeOn, isMeasurable } from "./limits.ts";
 import { isLentFor, loanTo, settleLoans } from "./loans.ts";
@@ -81,7 +81,7 @@ function isTold(state: AiState, member: Actor | null, payer: C.AccountOwner, to:
   );
 }
 
-export const accountsHeld = (state: AiState): AccountsHeld =>
+export const heldOf = (state: AiState): AccountsHeld =>
   Object.freeze({
     ready: () => settleLoans(state),
     mayPay: (work) => sequenceFor(state, work).map((held) => toPay(state, held, work)),

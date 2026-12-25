@@ -16,13 +16,9 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type { OwnerGiven } from "@civicsmith/slice-ai-catalog";
-import type { AccountOwner, AiAccountsStart } from "../contract.ts";
+import type { AccountOwner } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
-import type { Running } from "./running.ts";
 import type { AiState } from "./state.ts";
-
-/** A state by which `kernel/authority` is asked of projects and of members. */
-export type Asking = Running & { readonly given: Pick<AiAccountsStart, "ops" | "joined" | "hidden"> };
 
 /** An owner as the tables name one. */
 export type OwnerKey = "team" | `project:${string}` | `member:${string}`;
@@ -44,12 +40,12 @@ export const isSession = (ctx: CallContext): boolean => ctx.class === "interface
 /** Whether a call is by a session whose member is active still: they may be deactivated while an act of theirs waits,
  *  and what it then connected would count as connected since they left. */
 // canon:szpcqh — A member is never deleted
-export const isActiveSession = (state: Running, ctx: CallContext): boolean =>
+export const isActiveSession = (state: AiState, ctx: CallContext): boolean =>
   isSession(ctx) && memberOf(state, ctx.caller).active;
 
 /** Whether a member may own an account now, and when their latest deactivation was. */
 // canon:szpcqh — A member is never deleted
-export function memberOf(state: Running, member: Actor): { readonly active: boolean; readonly left: string | null } {
+export function memberOf(state: AiState, member: Actor): { readonly active: boolean; readonly left: string | null } {
   const row = state.row(sql`SELECT active, deactivated_at FROM ${MEMBERS_EXPOSURE} WHERE member = ${member}`);
   return {
     active: row !== null && Number(row.active) === 1,
@@ -61,7 +57,7 @@ export function memberOf(state: Running, member: Actor): { readonly active: bool
 // canon:4f53bk — Sight is asked before position
 // canon:m8v6tg — A refusal never names a project the caller cannot see
 export async function placeIn(
-  state: Asking,
+  state: AiState,
   ctx: CallContext,
   project: ProjectId,
 ): Promise<Outcome<"joined" | "owner", ProjectAbsent | NotAParticipant | NotJoined>> {
@@ -77,7 +73,7 @@ export async function placeIn(
 
 /** The code that refuses a caller with no session, or no place in the project named, or `null`. */
 export async function notPlaced(
-  state: Asking,
+  state: AiState,
   ctx: CallContext,
   project: ProjectId | null,
 ): Promise<NotASession | PositionCode | null> {
@@ -119,4 +115,4 @@ export function ownersNow(state: AiState, owner: AccountOwner): readonly Actor[]
 }
 
 /** Whether a project is, or must be taken to be, hidden. */
-export const isHidden = (state: Asking, project: ProjectId): boolean => state.given.hidden(project)?.hidden !== false;
+export const isHidden = (state: AiState, project: ProjectId): boolean => state.given.hidden(project)?.hidden !== false;
