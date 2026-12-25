@@ -1502,7 +1502,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...OPERATIONS_TEAM_TEXTS,
   ] as readonly TeamText[])
     kept(registerTeamText(finding, text));
-  kept(registerMarks(finding, marksReader(following)));
+  // `marksReader` doesn't tell yet of a note expunged, by whom and on what ground.
+  const marks = marksReader(following);
+  kept(
+    registerMarks(finding, {
+      marked: marks.marked,
+      marksOf: (ctx, ids) =>
+        marks.marksOf(ctx, ids)?.map(({ watched, flagged }) => ({
+          watched,
+          flagged: flagged === null ? null : { ...flagged, expunged: null },
+        })) ?? null,
+    }),
+  );
 
   // ---- a copy taken, and a copy put back ----
 

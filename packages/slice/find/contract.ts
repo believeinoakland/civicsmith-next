@@ -873,12 +873,23 @@ export const VALUES_MAX: 100 = VALUES_MAXImpl;
 
 // ---- browse ----
 
-/** A watch the caller themselves set, and a flag for a second look, with who raised it, when and their words. The first
- *  is told to nobody else in any way; the second to whoever sees the item. */
+/** A watch the caller themselves set, and an open flag for a second look, with who raised it, when and their note. The
+ *  first is told to nobody else in any way; the second to whoever sees the item. `flagged` is `null` for none. Of a note
+ *  expunged `note` is `null` and `expunged` says by whom, when and on what ground; of any other `expunged` is `null`.
+ *
+ *  A flag whose note is expunged stands as any other: what it is on is listed, narrowed to and counted the same. A note
+ *  is shown here and nowhere looked in: no search finds a thing by its words, held or expunged. */
 // canon:25nyjs — A watch mark is read back only to the member who set it
+// canon:2aj7dr — A flag for a second look is seen by everyone who may see the item, and any of them who contributes clears it
+// canon:2fvj3r — Expunging
 export type Marks = {
   readonly watched: boolean;
-  readonly flagged: { readonly by: Actor; readonly at: Instant; readonly note: string } | null;
+  readonly flagged: {
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly note: string | null;
+    readonly expunged: { readonly by: Actor; readonly at: Instant; readonly ground: ExpungeGround["ground"] } | null;
+  } | null;
 };
 
 /** One thing held, as the browse lists it: what it is, `document`, `subject` or an item's type; its id; its name,
@@ -1360,7 +1371,7 @@ export type MarksReader = {
 };
 /** A marks reader is already registered. */
 export type MarksReaderRegistered = "marks_reader_registered";
-/** Takes the handle and the reader `slice/following` offers, and registers it; there is one. Until it is, what is
+/** Takes the handle and the reader `slice/watches` offers, and registers it; there is one. Until it is, what is
  *  watched or flagged cannot be asked for, and a listed thing's marks are `null`. */
 // canon:r36beb — "Find in this", and browse
 export const registerMarks: (finding: Finding, reader: MarksReader) => Outcome<true, MarksReaderRegistered> =
