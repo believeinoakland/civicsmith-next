@@ -12,7 +12,7 @@ import {
   type Figure,
   figureReading,
   type Hashing,
-  methodVersion,
+  type MethodVersion,
   parseDecimal,
   type Ratio,
   type Recipe,
@@ -268,6 +268,9 @@ function judgeThreshold(
 
 // ---- the recipe ----
 
+/** The method version of the recipes composed here: the one that has every step they take, whatever newer one there is. */
+const COMPOSED_IN: MethodVersion = "bio-calc/1";
+
 /** A step of the closed grammar, named. */
 const step = (one: Step): Step => one;
 
@@ -283,7 +286,7 @@ function defaultRecipe(
   const isTable = (name: string) => "fields" in (bound.get(name)?.bound ?? {});
   const declared = inputs.map(({ name }) => ({ name, kind: isTable(name) ? ("table" as const) : ("figure" as const) }));
   const recipe = (steps: readonly Step[], output: string): Recipe => ({
-    method: methodVersion,
+    method: COMPOSED_IN,
     inputs: declared,
     steps,
     output,
@@ -364,7 +367,7 @@ function budgetRecipe(
     return typeof first?.basis === "string" ? first.basis : "";
   };
   return {
-    method: methodVersion,
+    method: COMPOSED_IN,
     inputs: [
       { name: "adopted", kind: "table" },
       { name: "actual", kind: "table" },
@@ -627,7 +630,7 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
       grade: weakest(graded.map((one) => one.grade)),
       parties: weakestParties(graded.map((one) => one.parties)),
       inputs: graded,
-      method: methodVersion,
+      method: recipe.method,
     },
     resultKey: resultKey(recipe, hashes, HASHING) as Sha256Hex,
     refs: [...new Set([...bound.values()].flatMap((one) => one.refs))],

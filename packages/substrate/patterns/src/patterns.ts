@@ -1,14 +1,7 @@
 // The machine's patterns: shipped as data, each a recipe in the closed grammar with its denominator and derivation,
 // run by the consumer `patterns` within its budget into their own results, held apart from every fact; gated
 // by an administrator's recorded false-alarm rate and switched per project by a member taking part.
-import {
-  compareDecimals,
-  evaluate,
-  methodVersion,
-  parseDecimal,
-  type Recipe,
-  type TableInput,
-} from "@civicsmith/found-calc";
+import { compareDecimals, evaluate, parseDecimal, type Recipe, type TableInput } from "@civicsmith/found-calc";
 import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -88,7 +81,7 @@ const SHIPPED: readonly Shipped[] = [
       denominator: "held_uses_counted",
       derivation: "share_of_uses_of_kind_waiver",
       recipe: {
-        method: methodVersion,
+        method: "bio-calc/1",
         inputs: [{ name: "uses", kind: "table" }],
         steps: [
           { as: "waivers", op: "select", from: "uses", where: [{ field: "kind", test: "eq", value: "waiver" }] },

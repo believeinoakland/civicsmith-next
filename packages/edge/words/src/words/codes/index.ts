@@ -9,7 +9,7 @@ import { fileScanner, fileScannerTargetCode, fileScannerUnmet } from "./fleet-fi
 import { keyholder, keyholderUnmet } from "./fleet-keyholder.ts";
 import { sheetWorker } from "./fleet-sheet-worker.ts";
 import { aiGate } from "./found-ai-gate.ts";
-import { calc, calcUnmet } from "./found-calc.ts";
+import { calc, calcStanding, calcUnmet } from "./found-calc.ts";
 import { civilTime, civilTimePeriodUnit } from "./found-civil-time.ts";
 import { formats } from "./found-formats.ts";
 import { formatsContainer, formatsContainerUnmet } from "./found-formats-container.ts";
@@ -226,6 +226,7 @@ export const VOCABULARIES = {
   "sheet-worker": sheetWorker,
   "ai-gate": aiGate,
   calc,
+  "calc.standing": calcStanding,
   "civil-time": civilTime,
   "civil-time.period-unit": civilTimePeriodUnit,
   formats,
