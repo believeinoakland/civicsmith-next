@@ -19,6 +19,7 @@ import {
   deleted,
   document,
   entity,
+  hiddenEvent,
   line,
   onPage,
   PROJECT_A,
@@ -144,6 +145,23 @@ export const Cases = casesObject({
       const stands = peopleOutside(w.people)(limited(doc));
       assert.deepEqual(resting(w, doc), [left]);
       assert.deepEqual([beside, left, already].map(stands), ["goes", "goes", "hidden"]);
+    },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a claim that a line's event hides already is not left behind as the line's own document goes, expunged or held":
+    async (s) => {
+      const w = await world(s);
+      const [doc, elsewhere] = [document(w), document(w)];
+      const { pat, patricia, office } = await records(w);
+      const event = await hiddenEvent(w, "appointment", "2020-01-01");
+      const a = await line(w, pat, office, { ...from(doc), ...since(event.id) });
+      const b = await line(w, patricia, office, from(elsewhere));
+      await claim(w, pat, patricia, {
+        corroborated: { a: onPage(elsewhere), b: onPage(elsewhere, 2), fact: { a, b } },
+      });
+      assert.deepEqual(resting(w, doc), []);
+      await wrote(w, expunge, { item: { line: a }, ground: { ground: "unlawful_to_hold" } });
+      assert.deepEqual(resting(w, doc), []);
     },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

@@ -17,6 +17,7 @@ import {
   peopleExpungedUnderHold,
   recordPersonFact,
   removedOfPerson,
+  withdrawIdentityClaim,
 } from "../../contract.ts";
 import {
   act,
@@ -86,6 +87,30 @@ export const Cases = casesObject({
       deleted(w, hidden);
       assert.deepEqual([await seen(w.ctx.ann), await seen(w.ctx.bo)], before);
     },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a claim naming a line its maker may not see, held or expunged, stands for them as one naming no line": async (s) => {
+    const w = await world(s);
+    const [open, hidden] = [document(w), document(w, true)];
+    const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
+    const office = await entity(w, "office", "Town Clerk");
+    const basis = { passage: onPage(hidden) };
+    const [held, gone] = [await line(w, pat, office, { basis }), await line(w, pat, office, { basis })];
+    const b = await line(w, kim, office);
+    await wrote(w, expunge, { item: { line: gone }, ground: UNLAWFUL });
+    for (const a of [held, gone, "LIN-2026-unknown"]) {
+      const corroborated = { a: onPage(open), b: onPage(open, 2), fact: { a, b } };
+      const asked = { a: pat, b: kim, kind: "same_as", basis: { corroborated }, grade: "C", note: "One clerk." };
+      const { id } = await wrote(w, claimIdentity, asked, w.ctx.bo);
+      const cluster = await looked<unknown, IdentityCluster, string>(w, identityOf, { person: pat }, w.ctx.bo);
+      assert.deepEqual(
+        cluster.claims.map((one) => one.id),
+        [id],
+        a,
+      );
+      await wrote(w, withdrawIdentityClaim, { claim: id, reason: "Read wrongly." }, w.ctx.bo);
+    }
+  },
 
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
   // canon:p80hn5 — A fact from a public document follows that document's visibility

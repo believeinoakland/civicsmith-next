@@ -20,7 +20,8 @@ const table = (
   must(declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn, migrations }), `the table ${name}`);
 
 /** Every identity claim, in the order made (`seq`; its id is opaque): its two records, kind, basis and grade (as JSON),
- *  note, derived validity (as JSON), who made it and when, and its withdrawal. */
+ *  note, derived validity (as JSON), the documents it cites and the lines it rests on (as JSON), who made it and when,
+ *  and its withdrawal. */
 // canon:fr0bs2 — Identity claim
 // canon:dk21v7 — Identity claims link records and never merge them
 export const IDENTITY_CLAIM = table(
@@ -29,7 +30,7 @@ export const IDENTITY_CLAIM = table(
   "mutable",
   ["id"],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, a TEXT NOT NULL, b TEXT NOT NULL, kind TEXT NOT NULL, basis TEXT NOT NULL, grade TEXT NOT NULL, note TEXT NOT NULL, valid TEXT NOT NULL, documents TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, a TEXT NOT NULL, b TEXT NOT NULL, kind TEXT NOT NULL, basis TEXT NOT NULL, grade TEXT NOT NULL, note TEXT NOT NULL, valid TEXT NOT NULL, documents TEXT NOT NULL, lines TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_a ON ${t} (a)`,
     sql`CREATE INDEX ${t}_by_b ON ${t} (b)`,
     sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,

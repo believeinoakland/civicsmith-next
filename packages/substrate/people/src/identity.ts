@@ -103,18 +103,29 @@ const documentsOf = (basis: ClaimBasis): readonly string[] =>
 /** The kinds of line a corroborating fact is: a post, or a license or filer number held as a credential. */
 const CORROBORATING: readonly LineKind[] = ["holds", "credentialed_by"];
 
-/** Whether two lines corroborate a name: each standing and seen, one from each record, of one corroborating kind to
- *  one entity, and each holding at its own passage's document's date. What civil time does not settle does not. */
+/** The lines a basis names that the call may see. One it may not see is as one not held: the claim never rests on it, so
+ *  neither its grade nor who sees it later tells the member that the line is there. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const linesSeen = (state: PeopleState, ctx: CallContext, basis: ClaimBasis): readonly string[] =>
+  "corroborated" in basis
+    ? [basis.corroborated.fact.a, basis.corroborated.fact.b].filter((line) => lineSeen(state, ctx, line))
+    : [];
+
+/** Whether two lines corroborate a name: each standing and among those the claim rests on, one from each record, of one
+ *  corroborating kind to one entity, and each holding at its own passage's document's date. What civil time does not
+ *  settle does not. */
 // canon:ff5qgg — What earns an identity claim's grade
 async function corroborates(
   state: PeopleState,
   ctx: CallContext,
   basis: Extract<ClaimBasis, { corroborated: unknown }>["corroborated"],
+  lines: readonly string[],
   a: EntityId,
   b: EntityId,
 ): Promise<boolean> {
   // A member's declared tie leads from the member, and so from neither record.
   const seen = async (id: string, from: EntityId): Promise<Line | null> => {
+    if (!lines.includes(id)) return null;
     const read = await call(state.ops, ctx, readLine, { line: id });
     if (!read.ok) return null;
     const line = read.value;
@@ -141,6 +152,7 @@ async function earned(
   state: PeopleState,
   ctx: CallContext,
   basis: ClaimBasis,
+  lines: readonly string[],
   a: EntityId,
   b: EntityId,
 ): Promise<"A" | "B" | "C" | "D"> {
@@ -150,7 +162,7 @@ async function earned(
       entityAt(state, ctx, id)?.identifiers.some((one) => one.space === space && one.value === value.trim()) ?? false;
     return holds(a) && holds(b) ? "A" : "D";
   }
-  if ("corroborated" in basis) return (await corroborates(state, ctx, basis.corroborated, a, b)) ? "B" : "C";
+  if ("corroborated" in basis) return (await corroborates(state, ctx, basis.corroborated, lines, a, b)) ? "B" : "C";
   if ("name" in basis) return "C";
   return "D";
 }
@@ -193,12 +205,9 @@ export function claimOf(row: Row): IdentityClaim {
   };
 }
 
-/** What a claim rests on: the documents its basis cites, and the lines it names as corroborating it, which earned its
- *  grade. */
+/** What a claim rests on: the documents its basis cites, and the lines it names that its maker could see. */
 export function claimRests(row: Row): { readonly documents: readonly string[]; readonly lines: readonly string[] } {
-  const basis = json<ClaimBasis>(row.basis);
-  const lines = "corroborated" in basis ? [basis.corroborated.fact.a, basis.corroborated.fact.b] : [];
-  return { documents: json<string[]>(row.documents), lines };
+  return { documents: json<string[]>(row.documents), lines: json<string[]>(row.lines) };
 }
 
 /** Whether the call may see a claim: everything it rests on, a line since expunged by what it was seen by. */
@@ -262,7 +271,8 @@ export async function claimIdentityRun(
   if (!cited.ok) return cited;
   const basis = cited.value;
   const documents = documentsOf(basis);
-  const earns = await earned(state, ctx, basis, a.id, b.id);
+  const lines = linesSeen(state, ctx, basis);
+  const earns = await earned(state, ctx, basis, lines, a.id, b.id);
   // The letter asked is the member's, and is refused where it is above what the basis earns, never lowered to it.
   const grade: Grade = letter === "D" ? testimony(ctx.caller) : connection(letter);
   if (gradeRank(grade) > gradeRank(connection(earns))) return refuse("grade_above_basis", { earns });
@@ -296,7 +306,7 @@ export async function claimIdentityRun(
     const id = must(allocateId(tx, IDENTITY_CLAIM_ID, state.year(), null), "a claim's id") as IdentityClaimId;
     runIn(
       tx,
-      sql`INSERT INTO ${IDENTITY_CLAIM} (id, a, b, kind, basis, grade, note, valid, documents, author, made_at) VALUES (${id}, ${a.id}, ${b.id}, ${kind}, ${JSON.stringify(basis)}, ${JSON.stringify(grade)}, ${note}, ${JSON.stringify(valid)}, ${JSON.stringify(documents)}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${IDENTITY_CLAIM} (id, a, b, kind, basis, grade, note, valid, documents, lines, author, made_at) VALUES (${id}, ${a.id}, ${b.id}, ${kind}, ${JSON.stringify(basis)}, ${JSON.stringify(grade)}, ${note}, ${JSON.stringify(valid)}, ${JSON.stringify(documents)}, ${JSON.stringify(lines)}, ${ctx.caller}, ${state.now()})`,
     );
     return accept(claimOf(runIn(tx, sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE id = ${id}`)[0] as Row));
   });

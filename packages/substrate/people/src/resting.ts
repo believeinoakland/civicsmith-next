@@ -48,16 +48,19 @@ class Outside {
   }
 
   /** What a line that a claim names adds to how the claim stands: how the line does. One since expunged is not itself
-   *  left behind, so it adds something only while it hides the claim. */
+   *  left behind, so it adds something only while it hides the claim. One that part of what it is seen by hides already
+   *  adds each part, so that the claim it hides counts for nothing though another part goes. */
   #line(line: string): readonly StandsOutside[] {
     const by = lineSeenBy(this.#state.organisations, line as Id<string>);
     if (by === null) return [];
     if (by.purged) return ["hidden"];
-    const stands = outsideTogether([
+    const on = [
       ...by.documents.map((document) => (by.held ? this.#document(document) : this.#whenHeld(document))),
       ...by.events.map((event) => this.#event(event)),
-    ]);
-    return by.held || stands === "hidden" || stands === "goes" ? [stands] : [];
+    ];
+    if (on.includes("hidden")) return on;
+    const stands = outsideTogether(on);
+    return by.held || stands === "goes" ? [stands] : [];
   }
 
   /** An identity claim: each document it cites, and each line that corroborates it. */

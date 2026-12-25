@@ -52,12 +52,12 @@ export const sawAll = (state: PeopleState, ctx: CallContext, by: SeenBy): boolea
   by.documents.every((document) => seenWhenHeld(state, ctx, document)) &&
   by.events.every((event) => eventSeen(state, ctx, event));
 
-/** Whether the call may see a line that a claim names, held or since expunged. What names no line hides nothing. */
+/** Whether the call may see a line that a claim names, held or since expunged; never what is no line. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function lineSeen(state: PeopleState, ctx: CallContext, line: string): boolean {
   const by = lineSeenBy(state.organisations, line as Id<string>);
-  if (by === null) return true;
+  if (by === null) return false;
   if (!by.held) return sawAll(state, ctx, by);
   return by.documents.every((one) => state.sees(ctx, one)) && by.events.every((one) => eventSeen(state, ctx, one));
 }
