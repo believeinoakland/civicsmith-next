@@ -30,4 +30,4 @@ The prompt, where N is your number and one more, and D your depth and one more:
 
 The prompt for Port #16, which Bob starts in the Civicsmith environment:
 
-> You are Port #16, the porting session of the Civicsmith re-architecture, at depth 10. Port #15 worked before you, on this account, and has stopped; send it nothing. Everything you need is in believeinoakland/civicsmith-next. Read docs/harvest/NEXT-SESSION-PROMPT.md on main and follow it from its first step.
+> You are Port #16, the porting session of the Civicsmith re-architecture, at depth 10. Port #15 worked before you, on this account, is landing its last two units, which the handoff names, and starts nothing new; send it nothing. Everything you need is in believeinoakland/civicsmith-next. Read docs/harvest/NEXT-SESSION-PROMPT.md on main and follow it from its first step.
