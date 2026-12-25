@@ -406,9 +406,11 @@ export type FileBeingKept = "file_being_kept";
  *  goes that nobody had. Dated otherwise, or a member's date taken back, it takes the place that its date now gives it,
  *  or none. Said to cover something else, it leaves its data for that other. What each does to the rows, the tables at
  *  `RowStanding` say; where they are many `register-rows` moves them, in parts, each row in one commit. A page named
- *  for a standing is one the whole team may read. Admitted to a session of a member who holds contribute. */
+ *  for a standing is one the whole team may read. Nothing cuts a reason given here later, so one that begins with a web
+ *  address is refused (`reason_malformed`). Admitted to a session of a member who holds contribute. */
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
 // canon:jfhj0y — A register file whose own date isn't known is dated by a member with a reason, or stands out of order
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const settleFile: Op<
   { readonly file: string; readonly said: FileSettled; readonly reason: string | null },
   SourceFile,

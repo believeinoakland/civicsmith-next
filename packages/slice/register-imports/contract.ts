@@ -730,11 +730,11 @@ export type PeriodUnconfirmed = "period_unconfirmed";
 
 /** Takes a plan of the caller's; what the file of each of its parts covers, as the member confirms it; and a reason for
  *  bringing in a file where a better one is held (`PlanFile.better`), `null` for none given, which refuses nothing, and
- *  can be given later (`settleFile`); and begins what the plan says, answering the import, which goes on by itself. An
- *  import of the same register, parts and filter for the same project or for the team is one: where it stands already,
- *  it is answered with `stood`, and read again, unless a reading of it is under way, which goes on as its last with no
- *  second begun. One whose watching a member ended, or whose last day has passed, is not watched again by this, as the
- *  plan said: `setWatched` does that.
+ *  can be given later (`settleFile`), and which is refused where it begins with a web address, as there; and begins
+ *  what the plan says, answering the import, which goes on by itself. An import of the same register, parts and filter
+ *  for the same project or for the team is one: where it stands already, it is answered with `stood`, and read again,
+ *  unless a reading of it is under way, which goes on as its last with no second begun. One whose watching a member
+ *  ended, or whose last day has passed, is not watched again by this, as the plan said: `setWatched` does that.
  *
  *  What a project brings in anew is its stated interest, so it is watched wherever it can be (`NotWatched`), which the
  *  plan said; `setWatched` ends that. Admitted to a session of a member who holds contribute and, for a project, has
@@ -743,6 +743,7 @@ export type PeriodUnconfirmed = "period_unconfirmed";
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
 // canon:9vkpjy — Every act on a project checks the actor's own position
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const importRegister: Op<
   {
     readonly plan: string;
@@ -1281,8 +1282,9 @@ export const acceptForRegisters: Op<
   "authored"
 > = later("acceptForRegisters");
 
-/** Takes a proposal and a reason (or `null`), and sets it aside. Admitted to a session of a member who holds contribute
- *  and sees it. */
+/** Takes a proposal and a reason (or `null`), and sets it aside. A reason that begins with a web address is refused.
+ *  Admitted to a session of a member who holds contribute and sees it. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const declineForRegisters: Op<
   SettingAside,
   ProposalSetAside,
