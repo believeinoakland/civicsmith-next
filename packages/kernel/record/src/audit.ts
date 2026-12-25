@@ -1,21 +1,12 @@
 // The minimal audit pass: every gate check and every audit check that applies, over a page of held bundles, writing
 // nothing.
-import { type Id, type Outcome, readDocument } from "@civicsmith/kernel-grammar";
+import { type Id, readDocument } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type {
-  AuditCheckSpec,
-  AuditFinding,
-  BytesProbe,
-  CheckId,
-  CheckMalformed,
-  CheckTaken,
-  RecordHold,
-  RecordKernel,
-  ScopesEmpty,
-} from "../contract.ts";
-import { addCheck, applies, findingOf, runGate } from "./checks.ts";
+import type { AuditFinding, BytesProbe, RecordKernel } from "../contract.ts";
+import { findingOf, runGate } from "./checks.ts";
 import { TEAM_WIDE } from "./edges.ts";
 import { Kernel } from "./kernel.ts";
+import { OWN_CHECKS } from "./own-checks.ts";
 import {
   bundleRows,
   DOCUMENT,
@@ -30,14 +21,6 @@ import {
 } from "./rows.ts";
 import { BUNDLES } from "./tables.ts";
 import { ownContext, readerFor, subjectOf, textReader, writerReader } from "./write.ts";
-
-// canon:cne6jn — What the audit finds on the record reaches members as a Noticed item
-export function registerAuditCheck<C extends string>(
-  hold: RecordHold,
-  check: AuditCheckSpec<C>,
-): Outcome<CheckId, CheckMalformed | CheckTaken | ScopesEmpty> {
-  return addCheck(hold, check, { form: "audit", judge: check.judge });
-}
 
 // The places the audit reads, in order: each team-wide scope a package is bound in, then each project given.
 function placesOf(kernel: Kernel, projects: readonly Id<string>[]): readonly Reach[] {
@@ -64,7 +47,6 @@ export async function auditPage(
   limit: number,
 ): Promise<{ readonly findings: readonly AuditFinding[]; readonly next: number | null }> {
   const kernel = Kernel.of(record);
-  kernel.serve();
   let skip = Number.isSafeInteger(after) && after > 0 ? after : 0;
   let left = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, 200) : 0;
   let position = skip;
@@ -142,9 +124,13 @@ async function auditOne(
     ctx,
   );
   const found = [...runGate(kernel, reach.scope, subject, reader, own)];
-  for (const entry of kernel.catalog) {
-    if (entry.judge.form !== "audit" || !applies(entry, subject.stamp, reach.scope)) continue;
-    const judged = await entry.judge.judge(subject, reader([reach.scope, ...entry.readsAcross]), probe);
+  for (const entry of OWN_CHECKS) {
+    if (entry.runs !== "audit") continue;
+    for (const one of await entry.judge(subject, probe)) found.push(findingOf(entry, one));
+  }
+  for (const entry of kernel.declared.checks(subject.stamp, reach.scope)) {
+    if (entry.runs !== "audit") continue;
+    const judged = await entry.judge(subject, reader([reach.scope, ...entry.readsAcross]), probe);
     for (const one of judged) found.push(findingOf(entry, one));
   }
   const restrictedTo = shownTo(sight, restriction);

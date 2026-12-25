@@ -30,18 +30,6 @@ export class TypeValue {
     if (value instanceof TypeValue) return value;
     throw new TypeError("record: a bundle type is made only by declareBundleType");
   }
-
-  /** The schema of that version, or `undefined` when the type declares none. */
-  schema(version: number): TypeSchema | undefined {
-    return this.schemas.find((schema) => schema.version === version);
-  }
-
-  /** The newest schema the type declares. */
-  get latest(): TypeSchema {
-    const last = this.schemas.at(-1);
-    if (last === undefined) throw new TypeError("record: a bundle type declares a schema");
-    return last;
-  }
 }
 
 type GivenMachine = {

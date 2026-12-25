@@ -35,7 +35,7 @@ export function deleteBundle(
   const reach = writeReach(hold, tx, ctx);
   const live = liveOf(hold, reach, ctx, deletion.bundle);
   if (live === null) return refuse("bundle_unknown");
-  if (!hold.pkg.types.has(live.row.type)) return refuse("type_not_owned");
+  if (hold.typeOf(live.row.type) === null) return refuse("type_not_owned");
   if (deletion.base !== live.row.version) return refuse("base_stale", { live: live.row.version });
   if (!isReason(deletion.reason)) return refuse("reason_missing");
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
