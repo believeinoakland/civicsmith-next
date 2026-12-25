@@ -149,11 +149,18 @@ import type {
 import type { Entities } from "@civicsmith/substrate-entities";
 import {
   CITING_PACKAGE as CITING_PACKAGEImpl,
+  changeLeg as changeLegImpl,
+  citeLeg as citeLegImpl,
+  clearHunch as clearHunchImpl,
+  groupLegs as groupLegsImpl,
   LEGS_MAX as LEGS_MAXImpl,
+  restoreLeg as restoreLegImpl,
   VERSIONS_MAX as VERSIONS_MAXImpl,
+  withdrawLeg as withdrawLegImpl,
 } from "./src/declare.ts";
 import { later } from "./src/later.ts";
 import { CITING_READINGS as CITING_READINGSImpl } from "./src/readings.ts";
+import { startCiting as startCitingImpl } from "./src/start.ts";
 
 // ---- passed on from `slice/question-keeping` ----
 
@@ -246,7 +253,7 @@ export const startCiting: (
   Citing,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startCiting");
+> = startCitingImpl;
 
 /** Takes the handle, and returns what this package does over its own tables once a team's copy is put back: every
  *  part a leg cites, in a live basis or a version that counts, is owed to `intake/interpretation` again, since what
@@ -343,7 +350,7 @@ export const citeLeg: Op<
   | LegsOver
   | TextMalformed,
   "authored"
-> = later("citeLeg");
+> = citeLegImpl;
 
 /** Taking the leg out would leave a set of reasons with no supporting leg; the member groups the legs anew first. */
 export type GroundLeftEmpty = "ground_left_empty";
@@ -358,7 +365,7 @@ export const withdrawLeg: Op<
   QuestionWritten,
   ActRefused | QuestionDivided | InPublishedCase | LegUnknown | GroundLeftEmpty | TextMalformed,
   "authored"
-> = later("withdrawLeg");
+> = withdrawLegImpl;
 
 /** Takes a question, a leg withdrawn from it, the role it is to have, whether something limited is cited knowingly,
  *  and why, and puts it back as a leg this member cites now, judged as a new one is, in no set of reasons. One
@@ -377,7 +384,7 @@ export const restoreLeg: Op<
   QuestionWritten & { readonly leg: LegShown },
   ActRefused | QuestionDivided | LegUnknown | TargetRefused | LettersRefused | LegHeld | LegsOver | TextMalformed,
   "authored"
-> = later("restoreLeg");
+> = restoreLegImpl;
 
 /** The leg was changed since the member read it, or was last changed in the very instant of this act, so that which
  *  of the two came first cannot be told. Asked again, the second is judged as any. */
@@ -419,7 +426,7 @@ export const changeLeg: Op<
   | HeldUnmarked
   | TextMalformed,
   "authored"
-> = later("changeLeg");
+> = changeLegImpl;
 /** The question holds what the leg names as a hunch, or withdrew it as one never cleared, and it is to be one no
  *  longer: it is held as a hunch, and `clearHunch` says how it is cleared. Or a version to be accepted or concluded
  *  on has such a leg as none, being older than the hunch: another is written from it (`writeVersion`), in which it
@@ -468,7 +475,7 @@ export const clearHunch: Op<
   | HunchUnevidenced
   | TextMalformed,
   "authored"
-> = later("clearHunch");
+> = clearHunchImpl;
 
 // ---- sets of reasons ----
 
@@ -504,7 +511,7 @@ export const groupLegs: Op<
   | RegroupingUnexplained
   | TextMalformed,
   "authored"
-> = later("groupLegs");
+> = groupLegsImpl;
 
 // ---- accounts of the support ----
 

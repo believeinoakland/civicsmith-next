@@ -42,7 +42,13 @@ Rules a change must keep:
 
 ## How it is built
 
-Not written yet. The declaration, the bounds and the readings stand in `src/declare.ts`, `src/tables.ts` and `src/readings.ts`, and no table does. Every other item is bound to `later` of `src/later.ts`, which throws once it is called: whoever writes an item binds it to its code, and the last takes `src/later.ts` away.
+- `src/states.ts` has each thing that goes through states once, as data; the head of `src/state.ts` says where each fact is answered.
+- `course` of `src/state.ts` is the one course of every act: it reads and judges, and may wait; then in the transaction it reads again, judges again and writes once. `writeIn` is its part within the transaction, for an act that joins another package's. An act gives its judging, its writing, and the codes by which `writeHeld`'s refusals reach its member; a refusal it gives no code to is a defect and throws.
+- `carry` of `src/carry.ts` alone makes a leg that an act writes. Grouping changes a leg's set and nothing else of it, so it doesn't pass there.
+- The passages to be interpreted and the pairings of newer copies are written in the commit that writes the question (`owe`, `rekeyed`).
+- `test/workers/world.ts` starts everything beneath by hand, since the shared starters of the family rest on this package.
+
+Not all is written yet: every item still bound to `later` of `src/later.ts` throws once it is called, and the last writer takes that file away. `CITING_READINGS` names no table yet.
 
 ## Dependencies
 
