@@ -333,9 +333,9 @@ export type SideShown = {
 export type PairingKey =
   "opposite_roles" | "same_subject" | "same_passage" | "same_entity" | "same_question" | "same_payment";
 
-/** What a key joined two sides by: the key; the question, entity or passage it joined them through; and, where the key
- *  is `opposite_roles`, the role of each side on that question, `null` for any other key. It is all that whoever
- *  judges them is shown beside the sides, and a member is shown it too. */
+/** What a key joined two sides by: the key; what it joined them through; and, for `opposite_roles` alone, the role of
+ *  each side on that question. It is all that whoever judges them is shown beside the sides, and a member is shown it
+ *  too. */
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
 // canon:qtt0qv — The judgment sees only the two sides and their immediate context
 export type JoinedBy = {
@@ -349,9 +349,12 @@ export type JoinedBy = {
 /** What a passage or a rule does for the claim of the question it is a leg of. */
 export type SideRole = "supports" | "cuts_against";
 
-/** A judgment that two assertions are no conflict: which; who gave it, the machine or a member by name; why; when; and
- *  the id by which its words may be expunged, which no other op answers to. It is told here, beside the pair, and never
- *  as a conflict. A member who thinks otherwise says so with `flagCandidate` of `slice/contradiction-acts`. */
+/** A judgment that two assertions are no conflict: which; who gave it, the machine or a member; why; when;
+ *  whether more stood at a side's place than was read, or may have (`readInPart`), and then it settles nothing: one
+ *  given once all is read stands before it; and the id by which its words may be expunged, which no other op answers
+ *  to. It is told here, beside the pair, and never as a conflict. A member who thinks otherwise says so with
+ *  `flagCandidate` of `slice/contradiction-acts`. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:n6qh7z — A candidate labeled precision or unrelated is never shown as a tension, and is counted
 // canon:xx89t3 — Every authored act is attributed
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -361,6 +364,7 @@ export type JudgedNoConflict = {
   readonly by: "machine" | { readonly member: Actor };
   readonly reason: string | null;
   readonly at: Instant;
+  readonly readInPart: boolean;
 };
 
 /** What pairs or candidates are asked for: those with a side that is, or is of, a question, a document, a norm or a
@@ -379,7 +383,7 @@ export type AboutAsked =
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type AboutUnknown = "about_unknown";
 
-/** What a judgment says of a pair, a closed list. `world`: the sources say what cannot both be so, or the team's claim
+/** What a judgment says of a pair. `world`: the sources say what cannot both be so, or the team's claim
  *  and a source do. `record`: two things the team holds cannot both be so. `precision`: one fact at two precisions, or
  *  in two states by what its sources say, as a preliminary count and the final one, which is no conflict. `unrelated`:
  *  they are not about the same matter. `undetermined`: it cannot be told, and that is never forced into one of the
@@ -403,8 +407,7 @@ export type JudgmentLabel = "world" | "record" | "precision" | "unrelated" | "un
 // canon:n6qh7z — A candidate labeled precision or unrelated is never shown as a tension, and is counted
 export type Weight = "lead" | "duty" | "plurality";
 
-/** Where a candidate stands: what each state is; in brackets, the mark it then puts on its sides (`SideMark`); and what
- *  brings and ends it. An act marked * is kept for `slice/contradiction-acts` (`keepAct`, `takenUpAs`), and told in the
+/** Where a candidate stands: each state; in brackets, its mark on the sides (`SideMark`); and what brings and ends it. An act marked * is kept for `slice/contradiction-acts` (`keepAct`, `takenUpAs`), and told in the
  *  same commit (`contradictionsChangedAfter`).
  *  - no candidate, nor a pair, unless a member flags them: two amounts for one payment (`same_payment`) that differ,
  *    where their sources give them different standings, or a member said in `substrate/money` that they are two
@@ -435,9 +438,8 @@ export type Weight = "lead" | "duty" | "plurality";
  *  divided decides nothing, so a duty waits again. One the call may not see is passed over: to that call the candidate
  *  stands as if nobody had taken it up.
  *
- *  That a side is no longer held as it was compared changes none of this, and nothing else that happens to a side does,
- *  but that a candidate a side of which was expunged or purged is removed: a duty leaves only by a member's act that
- *  resolves it. Where the team has moved on from a side, that act is one step (`sayOneIsWrong` of
+ *  Nothing that happens to a side changes any of this, as that it is no longer held as it was compared, but an
+ *  expunging or a purge, which removes the candidate: a duty leaves only by a member's act that resolves it. Where the team has moved on from a side, that act is one step (`sayOneIsWrong` of
  *  `slice/contradiction-acts`). */
 // canon:y69pab — A candidate is append-only
 // canon:gmrm05 — A difference stated with evidence resolves in one act; without it, the candidate is explained, not yet shown

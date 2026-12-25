@@ -232,8 +232,8 @@ export type Pair = JoinedBy & {
  *  `nothing_to_join`: the record holds nothing of the kind to bring together, which says that it is sparse there, and
  *  never that it agrees; `told_apart`: only pairs it set aside so; `not_formed`: only pairs that want a date or a
  *  kind; `awaiting_test`: pairs, of a key in `KEYS_AWAITING_TEST`; `not_judged`: pairs, of which some have been judged
- *  by nobody; `none_in_conflict`: pairs, each judged, and none said to conflict; `not_run`. A call with no recognized
- *  viewer is refused before it is answered. */
+ *  by nobody, or only on text read in part; `none_in_conflict`: pairs, each judged on all that stands at its two
+ *  places, and none said to conflict; `not_run`. A call with no recognized viewer is refused before it is answered. */
 // canon:6yqdpr — "No candidates" is never printed bare
 // canon:hsjr9n — Pairing is bounded, and the bound and whether it truncated are stated
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
@@ -278,13 +278,16 @@ export declare const pairsToCompare: Op<
 
 /** A pair as whoever judges it is shown it, and nothing more: the key, both sides' words, the date and the kind of each
  *  one's document, how settled its source says it is, and the role of each where the key is `opposite_roles`; and what
- *  the key joined them through, in words: the question asked, the entity's name or the passage both rest on. */
+ *  the key joined them through, in words: the question asked, the entity's name or the passage both rest on, `null` where
+ *  its words can't be given; and `throughInPart` says that more stands at that passage's place than was read, or may. */
 // canon:qtt0qv — The judgment sees only the two sides and their immediate context
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type PairToJudge = {
   readonly key: PairingKey;
   readonly a: JudgedSide;
   readonly b: JudgedSide;
-  readonly through: string;
+  readonly through: string | null;
+  readonly throughInPart?: true;
 };
 /** One side of it. What is not stated is left out, and never filled; and `inPart` says that more stands at its place
  *  than was read, or may, so that its silence says nothing. */

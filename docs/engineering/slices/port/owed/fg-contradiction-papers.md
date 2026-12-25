@@ -6,15 +6,15 @@ The papers: [`slice-contradiction.ts`](../../splits/contracts/slice-contradictio
 
 | Paper | Before | Now | Now, bound to its code | At most |
 |---|---|---|---|---|
-| `slice-contradiction.ts` | 87,256 | 87,050 | 89,416 | 89,849 |
-| `slice-contradiction-acts.ts` | 55,585 | 57,786 | 60,393 | 60,552 |
+| `slice-contradiction.ts` | 87,256 | 87,159 | 89,525 | 89,958 |
+| `slice-contradiction-acts.ts` | 55,585 | 58,082 | 60,689 | 60,848 |
 
 "Bound" is worked out by script, since no code is there to bind: one source file for every three items. "At most" has the ops in one file, as in every package, and each other item in a file of its own.
 
 - *Up,* where they are used: `RESPECTS`, which only the acts there refuse by, and `contradictionOf`, which answers of a question opened there. No code calls `contradictionOf` yet; `RESPECTS` is read by one test of `ui/document`.
 - *Not declared again:* `OwnMatterReader` comes from `kernel/authority` and `DemandKindReader` from `slice/inquiry`, which have the same types.
 
-150 bytes are left at the worst. The next promise brings the drawing's reserve, the conflicts with an unseen record, as a third package.
+42 bytes are left at the worst. The next promise brings the drawing's reserve, the conflicts with an unseen record, as a third package.
 
 ## Met
 
@@ -41,6 +41,7 @@ From [`rulings-figures.md`](rulings-figures.md), "figures (714)", on paper:
   `undetermined` is not another standing than `final`: it tells nothing apart. Dates alone don't either while nobody has said that the two are one: a body that says one amount in March and another in October may be the finding that is looked for (`66gtrm`). What the call may not see of a standing, a date or a member's word counts as not there, so two callers may be answered differently. A member may flag any two.
 - **How many were set aside so is told:** `KeyReport.toldApart`, and `told_apart` where nothing else was found. `nothing_to_join` keeps its one meaning, that the record is sparse there (`6yqdpr`).
 - **Two passages (`same_entity`)** are a pair as they were, whatever the standing of their documents: a document may hold much beside the figure, and nobody says of passages that they are one. Whoever judges is told both standings (`JudgedSide.standing`). One fact in two states by what its sources say is judged `precision`, and a lead that turns out to be so is dismissed as `same_fact`, which no longer says that the judgment was wrong: what tells it may have come later. `candidates` counts both under `precision`.
+- **What `main` promised after the papers were written** (`w6-after.md`, "Owes"): `JudgedNoConflict.readInPart`, that a judgment on text read in part leaves its pair `not_judged`, and `through` as `null` and `throughInPart` of `PairToJudge`. The lower paper lost some words said twice for it.
 - The notices `n0fcppb25`, `nc85fdcgd` and `nqn2wz9ev` (`slice/contradiction`), `n0e5zrm71` and `n7vyqv7ex` (`slice/contradiction-acts`): their words are in the papers. The code closes them.
 
 ## Owed by others
@@ -61,7 +62,7 @@ From [`rulings-figures.md`](rulings-figures.md), "figures (714)", on paper:
 ## Owes
 
 - Before the landing, `FigureStanding`, `statesOf`, a money fact's standing and `reconcile` are looked up on `main` once more, and any other name or meaning is followed.
-- Changed for the rule: `SideShown`, `PairingKey`, `JudgmentLabel`, `CandidateState`, `Respect`, `RespectFact`, `Resolution`, `DismissedAs`, `Unstated`, `candidates`; in the upper `KeyReport`, `PairToJudge`, `JudgedSide`, `TurnedOut`, `LegShowsNothing`, `EvidenceAsked`.
+- Changed for the rule: `SideShown`, `PairingKey`, `JudgmentLabel`, `CandidateState`, `Respect`, `RespectFact`, `Resolution`, `DismissedAs`, `Unstated`, `candidates`; for `main`'s later promises `JudgedNoConflict`, and in the upper `KeyReport` and `PairToJudge`; for the rule in the upper `KeyReport`, `PairToJudge`, `JudgedSide`, `TurnedOut`, `LegShowsNothing`, `EvidenceAsked`.
 - Changed for room alone, and promising the same. Each thing left out is said where the brackets say:
   - `startContradiction`: that a question is handed back (`questionsToHandBack`), and to whom the root gives two readers (at each); `contradictionsChangedAfter`, which package the feed is for (the head); `SideMark`, that no mark is written on a side (the head); `CandidateShown`, what opens a recommendation (`RecommendationShown`); `contradictionOf`, that it is a promise (its type); `CandidateState`, that it is worked out at each reading (the head) and what says which sides are held (`CandidateShown`).
   - `ActRefused`, private: its four codes stand in `expungeFromCandidate`, the only act that used it.
@@ -72,7 +73,7 @@ From [`rulings-figures.md`](rulings-figures.md), "figures (714)", on paper:
 What the prompt of each unit must now say otherwise. For all three: read this page and `rulings-figures.md` (714).
 
 - `w9-contradiction`:
-  - The lower paper has 150 bytes left at the worst: nothing is added without the cut, and it is measured again once bound. Two checkers, halves parting at "the marks on a side" (47 and 40 KB); written in two, parting there too.
+  - The lower paper has 42 bytes left at the worst: nothing is added without the cut, and it is measured again once bound. Two checkers, halves parting at "the marks on a side" (47 and 40 KB); written in two, parting there too.
   - It waits for `found/calc`, `substrate/money` and `substrate/money-sums` with their part of the rule, and not for `intake/interpretation`: a passage's standing reads `not_read` until then, and that one place is named in the account.
   - Its manifest and declaration get `found/calc` (a type) and `substrate/money-sums`, whose op it calls.
   - Notices closed by its code, besides those named in `w9-contradiction-contracts.md`: `n0fcppb25`, `nqn2wz9ev`, and `nc85fdcgd` with the upper.
@@ -91,7 +92,7 @@ What the prompt of each unit must now say otherwise. For all three: read this pa
 
 ## Asked of Bob
 
-Decided meanwhile as the papers have it. Neither has an open question on its entry. Whoever lands this raises both.
+Decided meanwhile as the papers have it. Both are in the viewer: `qe501ws1r` on `n8e337`, `q1z0fh8w7` on `m3g05t`.
 
 1. On `n8e337`. *When do two different amounts for one payment count as a possible contradiction?* Say one document gives a preliminary amount and another the final one, or two documents simply give different amounts.
    - (a) Not where the sources themselves say that one is preliminary and the other final, nor where a member said that they are two payments, or one that was updated later. Otherwise the two are put side by side, and a member decides. *Costs:* two final amounts from different days are still put before a member when they may be one updated later. And two amounts of different standing are never put before anybody, though nobody has said that they are one: a preliminary amount misread as 12,040 for 1,204, or a real disagreement behind the two, shows only in a count of what was set aside. A member who sees both can still raise them.
