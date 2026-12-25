@@ -47,6 +47,8 @@ export const DOCUMENT = table("document", (t) => [
  *    was made from had then. Of a file cut from an archive, and of a page's part, `kept` has every way in on which its
  *    letter may rest (`Way`), as they were at the filing, as a change to that document made them, or as it was removed;
  *    they are read once that one is held no more. So it is with `from_copy`.
+ *  - `depth` is in how many archives, one in another, the file lies by the chain of its own receipt, `null` without one.
+ *    That chain stays as it was built, whatever becomes of an archive.
  *  - `page_at` is which arrival of its page a part came with. `said` is a digest of all that is
  *    stated of it.
  *  - `public` says that it was fetched, or is said to have been published; `given` that a person gave it. Of one made
@@ -57,7 +59,7 @@ export const DOCUMENT = table("document", (t) => [
 export const ARRIVAL = table(
   "arrival",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, arrival TEXT NOT NULL UNIQUE, document TEXT NOT NULL, at TEXT NOT NULL, own_receipt INTEGER NOT NULL, receipt_at TEXT, came TEXT NOT NULL, route TEXT NOT NULL, confirmed TEXT NOT NULL, caller TEXT NOT NULL, by_actor TEXT, asked TEXT, name TEXT, media_type TEXT, address TEXT, normal TEXT, address_cut INTEGER NOT NULL DEFAULT 0, served_by TEXT, served_at TEXT, directed TEXT, signed_in INTEGER, from_document TEXT, from_copy INTEGER, page_at TEXT, letter TEXT, letter_by TEXT, kept TEXT, unprotected INTEGER NOT NULL, fetched INTEGER NOT NULL, public INTEGER NOT NULL, given INTEGER NOT NULL, said TEXT NOT NULL, transport TEXT, copy_said TEXT, root_arrival TEXT, root_address TEXT, root_by TEXT, root_signed_in INTEGER, UNIQUE (document, at))`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, arrival TEXT NOT NULL UNIQUE, document TEXT NOT NULL, at TEXT NOT NULL, own_receipt INTEGER NOT NULL, receipt_at TEXT, came TEXT NOT NULL, route TEXT NOT NULL, confirmed TEXT NOT NULL, caller TEXT NOT NULL, by_actor TEXT, asked TEXT, name TEXT, media_type TEXT, address TEXT, normal TEXT, address_cut INTEGER NOT NULL DEFAULT 0, served_by TEXT, served_at TEXT, directed TEXT, signed_in INTEGER, from_document TEXT, from_copy INTEGER, depth INTEGER, page_at TEXT, letter TEXT, letter_by TEXT, kept TEXT, unprotected INTEGER NOT NULL, fetched INTEGER NOT NULL, public INTEGER NOT NULL, given INTEGER NOT NULL, said TEXT NOT NULL, transport TEXT, copy_said TEXT, root_arrival TEXT, root_address TEXT, root_by TEXT, root_signed_in INTEGER, UNIQUE (document, at))`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document, n)`,
     sql`CREATE INDEX ${t}_by_address ON ${t} (normal) WHERE normal IS NOT NULL`,
     sql`CREATE INDEX ${t}_by_source ON ${t} (from_document) WHERE from_document IS NOT NULL`,

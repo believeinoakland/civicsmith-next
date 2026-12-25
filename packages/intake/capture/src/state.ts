@@ -43,6 +43,8 @@
 // - whether a file of its own is in use, where no call asks: the reader that `intake/captured-files` holds.
 // - which arrivals a call is told of: `kernel/provenance`, by whether it shows their receipt (`isReceiptSeen` of `grade.ts`);
 //   and which bettered letters: `isSightingTold`, by those.
+// - in how many archives a file lies: `depth` of its arrivals, as the chain of each receipt was built (`depthOf` of
+//   `filing.ts`), and never what holds the file now.
 // - what order a position shown to a member stands for: `placeRead`, one numbering for every list here.
 // - its weighing: the last row of `course` that has one. What it was captured for: `purpose`.
 // - how whole a page is: `intake/gathering`, through the slot after a filing.

@@ -1443,7 +1443,8 @@ export const recordSourceStatus: (
 
 /** Answers whether one arrival of a document, by the member who brought it and its instant, was a result of a paid or
  *  account-gated service, as that member marked it, or `null` when that cannot be told, which lowers that arrival too.
- *  A fetch the system made signed in by nobody is public by what it is, and is never asked about; a file from a
+ *  It is asked of an arrival that a purge took as well: there `null` lowers it only where it came signed in, or that
+ *  isn't known. A fetch the system made signed in by nobody is public by what it is, and is never asked about; a file from a
  *  member's own browser is asked about, signed in or not. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:eamk94 — A paid-service result is capped one rank below a public capture of the same page
