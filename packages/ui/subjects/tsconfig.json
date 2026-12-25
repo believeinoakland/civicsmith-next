@@ -14,6 +14,9 @@
       "path": "../../intake/capture"
     },
     {
+      "path": "../../intake/review"
+    },
+    {
       "path": "../../kernel/dimension"
     },
     {
@@ -21,6 +24,9 @@
     },
     {
       "path": "../../slice/find"
+    },
+    {
+      "path": "../../slice/follow-readings"
     },
     {
       "path": "../../slice/following"
@@ -38,6 +44,9 @@
       "path": "../../substrate/judgments"
     },
     {
+      "path": "../../substrate/norm-binding"
+    },
+    {
       "path": "../../substrate/norms"
     },
     {
@@ -45,6 +54,9 @@
     },
     {
       "path": "../../substrate/organisations"
+    },
+    {
+      "path": "../../substrate/people"
     },
     {
       "path": "../../substrate/ties"

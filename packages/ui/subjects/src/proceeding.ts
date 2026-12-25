@@ -2,7 +2,8 @@
 // beside what the team did, its decisions, and what they require of whom by when.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
-import type { Follow, RowCounts } from "@civicsmith/slice-following";
+import type { RowCounts } from "@civicsmith/slice-follow-readings";
+import type { Follow } from "@civicsmith/slice-following";
 import type { StandingAnswer } from "@civicsmith/substrate-judgments";
 import type { TimelineItem } from "@civicsmith/substrate-time";
 import {

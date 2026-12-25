@@ -1,7 +1,7 @@
 // The Timeline: what happened to the things its address names, in order, theirs and the team's in two lanes; one of them
 // followed through a flow of steps; or such a flow by itself.
 
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { Timeline } from "@civicsmith/substrate-time";
 import {
   type Ask,

@@ -10,6 +10,7 @@ import type * as judgments from "@civicsmith/substrate-judgments";
 import type * as norms from "@civicsmith/substrate-norms";
 import type * as obligations from "@civicsmith/substrate-obligations";
 import type * as organisations from "@civicsmith/substrate-organisations";
+import type * as people from "@civicsmith/substrate-people";
 import type * as ties from "@civicsmith/substrate-ties";
 import type * as time from "@civicsmith/substrate-time";
 import type * as traverse from "@civicsmith/substrate-traverse";
@@ -36,20 +37,17 @@ type Owned = Pick<
 > &
   Pick<
     typeof organisations,
+    "expunge" | "holderAt" | "linesOf" | "recordLine" | "staffingAt" | "structureAt" | "withdrawLine"
+  > &
+  Pick<
+    typeof people,
     | "claimIdentity"
-    | "expunge"
-    | "holderAt"
     | "identityOf"
-    | "linesOf"
     | "personAt"
     | "personFactsOf"
-    | "recordLine"
     | "recordPersonFact"
     | "samePersonCandidates"
-    | "staffingAt"
-    | "structureAt"
     | "withdrawIdentityClaim"
-    | "withdrawLine"
     | "withdrawPersonFact"
   > &
   Pick<typeof ties, "deriveThrough"> &

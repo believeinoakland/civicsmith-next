@@ -11,6 +11,7 @@ import * as judgments from "@civicsmith/substrate-judgments";
 import * as norms from "@civicsmith/substrate-norms";
 import * as obligations from "@civicsmith/substrate-obligations";
 import * as organisations from "@civicsmith/substrate-organisations";
+import * as personActs from "@civicsmith/substrate-people";
 import * as ties from "@civicsmith/substrate-ties";
 import * as time from "@civicsmith/substrate-time";
 import * as traverse from "@civicsmith/substrate-traverse";
@@ -168,6 +169,7 @@ test("each op is asked for by its own name", () => {
     ...traverse,
     ...entities,
     ...organisations,
+    ...personActs,
   };
   assert.deepEqual(misnamed(OPS, ops as unknown as Parameters<typeof misnamed>[1]), []);
 });

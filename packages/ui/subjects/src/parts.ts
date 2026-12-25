@@ -2,7 +2,7 @@
 // a document, a grade, a period and what something rests on are shown.
 
 import { codeWord, findWord, type WordKey } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import type {
   CitedPassage,

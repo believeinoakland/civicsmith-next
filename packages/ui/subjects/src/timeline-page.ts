@@ -2,7 +2,7 @@
 // event is told.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { Definition, Instance } from "@civicsmith/substrate-calendar";
 import type { Entity, EntityKind, Page } from "@civicsmith/substrate-entities";

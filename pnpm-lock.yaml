@@ -286,6 +286,9 @@ importers:
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../../substrate/organisations
+      '@civicsmith/substrate-people':
+        specifier: workspace:*
+        version: link:../../substrate/people
       '@civicsmith/substrate-policies':
         specifier: workspace:*
         version: link:../../substrate/policies
@@ -943,6 +946,9 @@ importers:
       '@civicsmith/slice-understanding':
         specifier: workspace:*
         version: link:../../slice/understanding
+      '@civicsmith/substrate-people':
+        specifier: workspace:*
+        version: link:../../substrate/people
       '@types/node':
         specifier: ^22
         version: 22.20.8
@@ -4104,6 +4110,9 @@ importers:
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../../substrate/organisations
+      '@civicsmith/substrate-people':
+        specifier: workspace:*
+        version: link:../../substrate/people
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time
@@ -6465,6 +6474,9 @@ importers:
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@civicsmith/substrate-people':
+        specifier: workspace:*
+        version: link:../people
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../traverse
@@ -7006,6 +7018,9 @@ importers:
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
+      '@civicsmith/substrate-people':
+        specifier: workspace:*
+        version: link:../people
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../traverse
@@ -7085,6 +7100,16 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/substrate/people:
+    dependencies:
+      '@civicsmith/substrate-organisations':
+        specifier: workspace:*
+        version: link:../organisations
+    devDependencies:
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -7864,6 +7889,9 @@ importers:
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../../substrate/organisations
+      '@civicsmith/substrate-people':
+        specifier: workspace:*
+        version: link:../../substrate/people
       '@civicsmith/substrate-ties':
         specifier: workspace:*
         version: link:../../substrate/ties
@@ -7949,9 +7977,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
-      '@civicsmith/substrate-organisations':
+      '@civicsmith/substrate-people':
         specifier: workspace:*
-        version: link:../../substrate/organisations
+        version: link:../../substrate/people
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell
@@ -8213,6 +8241,9 @@ importers:
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../../intake/capture
+      '@civicsmith/intake-review':
+        specifier: workspace:*
+        version: link:../../intake/review
       '@civicsmith/kernel-dimension':
         specifier: workspace:*
         version: link:../../kernel/dimension
@@ -8222,6 +8253,9 @@ importers:
       '@civicsmith/slice-find':
         specifier: workspace:*
         version: link:../../slice/find
+      '@civicsmith/slice-follow-readings':
+        specifier: workspace:*
+        version: link:../../slice/follow-readings
       '@civicsmith/slice-following':
         specifier: workspace:*
         version: link:../../slice/following
@@ -8237,6 +8271,9 @@ importers:
       '@civicsmith/substrate-judgments':
         specifier: workspace:*
         version: link:../../substrate/judgments
+      '@civicsmith/substrate-norm-binding':
+        specifier: workspace:*
+        version: link:../../substrate/norm-binding
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms
@@ -8246,6 +8283,9 @@ importers:
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../../substrate/organisations
+      '@civicsmith/substrate-people':
+        specifier: workspace:*
+        version: link:../../substrate/people
       '@civicsmith/substrate-ties':
         specifier: workspace:*
         version: link:../../substrate/ties
@@ -8549,6 +8589,9 @@ importers:
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../packages/substrate/norms
+      '@civicsmith/substrate-people':
+        specifier: workspace:*
+        version: link:../../packages/substrate/people
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../packages/substrate/time

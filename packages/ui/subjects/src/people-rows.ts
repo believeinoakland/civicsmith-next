@@ -3,7 +3,8 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { ConcernedDocument, Entity, Page } from "@civicsmith/substrate-entities";
-import type { HolderAt, Line, PersonAt, Structure } from "@civicsmith/substrate-organisations";
+import type { HolderAt, Line, Structure } from "@civicsmith/substrate-organisations";
+import type { PersonAt } from "@civicsmith/substrate-people";
 import {
   type Ask,
   called,

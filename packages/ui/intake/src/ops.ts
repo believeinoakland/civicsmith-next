@@ -17,7 +17,7 @@ import type * as questionReading from "@civicsmith/slice-question-reading";
 import type * as standingActs from "@civicsmith/slice-standing-acts";
 import type * as sweeps from "@civicsmith/slice-sweeps";
 import type * as entities from "@civicsmith/substrate-entities";
-import type * as organisations from "@civicsmith/substrate-organisations";
+import type * as people from "@civicsmith/substrate-people";
 import { opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<
@@ -114,7 +114,7 @@ type Owned = Pick<
   Pick<typeof following, "follows" | "stopFollow" | "takeOverFollow"> &
   Pick<typeof followReadings, "readFollowNow"> &
   Pick<typeof entities, "entitiesByAlias"> &
-  Pick<typeof organisations, "linkSourceToPerson">;
+  Pick<typeof people, "linkSourceToPerson">;
 
 /** An op under each name its owner's contract has it by. */
 export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {

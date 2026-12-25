@@ -10,7 +10,8 @@ import type {
   ProceedingRead,
   StandingAnswer,
 } from "@civicsmith/substrate-judgments";
-import type { Norm, NormRead } from "@civicsmith/substrate-norms";
+import type { NormRead } from "@civicsmith/substrate-norm-binding";
+import type { Norm } from "@civicsmith/substrate-norms";
 import type { Arising, ObligationName, Occurrences } from "@civicsmith/substrate-obligations";
 import type { Timeline } from "@civicsmith/substrate-time";
 import { type Phrase, press, type ScreenView, type View } from "@civicsmith/ui-shell";

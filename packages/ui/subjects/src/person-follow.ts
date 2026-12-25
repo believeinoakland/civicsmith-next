@@ -1,7 +1,8 @@
 // Following a register's answer for one number of theirs, or a public body's own records; and what is followed already.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { Follow, FollowSettings } from "@civicsmith/slice-following";
+import type { FollowSettings } from "@civicsmith/slice-follow-readings";
+import type { Follow } from "@civicsmith/slice-following";
 import type { Register } from "@civicsmith/slice-registers";
 import {
   act,

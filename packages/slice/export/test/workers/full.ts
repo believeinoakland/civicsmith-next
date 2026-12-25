@@ -79,11 +79,11 @@ import {
   ORGANISATIONS_READINGS,
   ORGANISATIONS_WORK_KINDS,
   recordLine,
-  recordPersonFact,
   registerHypothesisTest,
   registerPositionReader,
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
+import { recordPersonFact } from "@civicsmith/substrate-people";
 import {
   holdEvent,
   recordDatedFacts,
@@ -257,6 +257,7 @@ export async function fullWorld(
     time,
     money,
     organisations,
+    people: organisations,
     clock,
   };
   const exporting = value(startExport(start));

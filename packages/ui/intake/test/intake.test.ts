@@ -20,7 +20,7 @@ import * as questionReading from "@civicsmith/slice-question-reading";
 import * as standingActs from "@civicsmith/slice-standing-acts";
 import * as sweeps from "@civicsmith/slice-sweeps";
 import * as entities from "@civicsmith/substrate-entities";
-import * as organisations from "@civicsmith/substrate-organisations";
+import * as people from "@civicsmith/substrate-people";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
 import { add } from "../src/add.ts";
 import { archive } from "../src/archive.ts";
@@ -119,7 +119,7 @@ test("each op is asked for by its own name", () => {
     ...following,
     ...looks,
     ...entities,
-    ...organisations,
+    ...people,
     ...gathering,
     ...review,
     ...attestations,
