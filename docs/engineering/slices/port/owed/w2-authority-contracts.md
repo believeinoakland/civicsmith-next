@@ -12,7 +12,7 @@ On paper, for the units that move the code to make true:
 - `kernel/authority`: "A reader of who holds the hosting account": `hostingHolder`.
 - `kernel/authority`: "A list of the caller's own projects, with their names": `ownProjects`.
 - `kernel/authority`: "A list of the members, by handle, for one who doesn't administer": `membersByHandle`.
-- `kernel/authority`: "Tell a member whether their cover and handle are published together, and what their cover is; and since when somebody is a member": `membership`, but for the cover, which `0mywrp` keeps from them until the two are published together. Whether a member is shown their own is asked of Bob (question `qdsff45df`, on `0mywrp`); if he says yes, `memberFacts` and `ownFacts` give it to that member's own session, and nothing else changes.
+- `kernel/authority`: "Tell a member whether their cover and handle are published together, and what their cover is; and since when somebody is a member": `membership`, but for the cover, which `0mywrp` keeps from them until the two are published together. Bob has said yes to showing a member their own (item 543): `memberFacts` and `ownFacts` give it to that member's own session, and nothing else changes. The paper's comments on `MemberFacts`, `memberFacts` and `ownFacts` don't say so yet.
 - `slice/projects`, C3 of `projects-build.md`: `lifecycleReader`.
 
 ## Owed by others
