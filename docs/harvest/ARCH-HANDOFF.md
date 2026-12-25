@@ -1,6 +1,6 @@
 # The discussion session: handoff
 
-As of 25 December 2026, 10:52 UTC, kept by Arch #12. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, in [`HANDOFF.md`](HANDOFF.md).
+As of 25 December 2026, 11:18 UTC, kept by Arch #12. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, in [`HANDOFF.md`](HANDOFF.md).
 
 ## Where things stand
 
@@ -24,14 +24,16 @@ As of 25 December 2026, 10:52 UTC, kept by Arch #12. One page, replaced whole ea
   - *To apply either:* `canon fold <file> --as architect --by "<session>"`; on the landing's branch `canon package-keys <folder>` for each docket package it has; rename the file without `-WAITS`; record the fold's id and the new keys in the next item. `wp95fe` is publication's to narrow. `slice/docket-signing` gets a new key: a fold can't bring the retired `7j5xwa` back.
 - **Wave 11,** the contracts of `slice/understanding`, `slice/reevaluation` (`we8618`) and `slice/aspirations` (`h8rsqy`) on `main` and folded (625, item [660](rulings/660.md); `cwfawj4b0`); none of the code. Neither new package has a folder yet. `pvj60k` isn't reworded, as in wave 9.
 - **Wave 12,** the contracts of `slice/projects`, `slice/project-stances` (`9hk1d7`) and `slice/project-journal` (`a0xz54`) on `main` and folded (637, item [674](rulings/674.md); `cv8v5801m`); none of the code. Neither new package has a folder yet. What the code waits for is in `port/owed/w12-projects-contracts.md`. `8q1yq0` isn't reworded: it waits for `q45jh8qfz`.
-- **Waves 13 and 14:** no contracts on `main` yet.
+- **Wave 13,** the contracts of `slice/case-preparation`, `slice/case-evidence` (`54g6gd`) and `slice/case-checks` (`1jgapv`) on `main` and folded (643, item [678](rulings/678.md); `c2g5c6cdq`); none of the code. Neither new package has a folder yet. First come three reads beneath: `tiesMark`, `standingMark` and `originsMark`. What else the code waits for is in `port/owed/w13-case-preparation-contracts.md`.
+- **Wave 14,** the contracts of `slice/action`, `slice/action-keeping` (`tcra4d`), `slice/litigation-holds` (`6pgw5k`) and `slice/action-dates` (`3gmqax`) on `main` and folded (644, item [679](rulings/679.md); `cn509yswz`); none of the code. No new package has a folder yet. `slice/determinations` comes first; what else the code waits for is in `port/owed/w14-action-contracts.md`. `zvg7vw` and `0ww3af` aren't reworded: they wait for `qp7mzrje5` and `qg9sc2vbh`. `8tgk19` is retired with the code of `slice/litigation-holds`.
+- **Every wave's contracts are on paper now,** and every fold for them is applied but the two of the docket (wave 10). What is left of the split packages is code. `intake/file-safety` is drawn in three (642, `splits/file-safety.md`), and nothing is built from it until Bob has answered `qy191a3bt`.
 - **Known flaws:** [`port/faults-now.md`](../engineering/slices/port/faults-now.md), each with its notice (531 to 533).
-- **Folding for the port:** the porting session, since 25 December, 04:50 UTC, Port #16 (`session_01RAN5ekKRevu9zWPZcPXaUn`), tells the discussion session when a family's contracts are on `main`; one worker folds it by the words in `port/owed/w<N>-*-contracts.md` (they win over `splits/wave<N>-canon.md`), one fold a family, before its first piece lands. The folds of waves 2 and 3 are the model: `docs/canon-index/population/rulings/fold-529-*`. The same worker numbers the units' decisions from their pull requests' descriptions.
+- **Folding for the port:** the porting session, since 25 December, 04:50 UTC, Port #16 (`session_01RAN5ekKRevu9zWPZcPXaUn`), tells the discussion session when a family's contracts are on `main`; one worker folds it by the words in `port/owed/w<N>-*-contracts.md` (they win over `splits/wave<N>-canon.md`), one fold a family, before its first piece lands. The folds of waves 12 to 14 are the model: `docs/canon-index/population/rulings/fold-529-*`. No family is left to fold, but for the docket's two that wait and `intake/file-safety`, should Bob agree to its split. The keys a page gives are compared with those its papers cite before a fold. The same worker numbers the units' decisions from their pull requests' descriptions.
 
 ## To do first
 
 1. Look for newer answers: `canon questions answered`, by the time of the answer, against the items. The last recorded are of 25 December, 04:53 UTC (items [606](rulings/606.md) and [607](rulings/607.md)). Some 15 older ones there were judged on 24 December to need nothing.
-2. Next free item: 680. The decisions of every porting pull request merged up to 638 are numbered (581, 607, 610 and 618 hold none). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
+2. Next free item: 680. The decisions of every porting pull request merged up to 644 are numbered (581, 607, 610, 618 and 642 hold none). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
 
 ## With Bob
 
@@ -71,6 +73,9 @@ As of 25 December 2026, 10:52 UTC, kept by Arch #12. One page, replaced whole ea
   - `qe286610v`: what may be kept of a removed link between a source and a person, so that an older copy doesn't bring it back (item [670](rulings/670.md) (2))
   - `qvhv3ar27`: how somebody who responded to a published case takes it back before it is listed (item [661](rulings/661.md) (3))
   - `qr39crbmr`: may any member who may change a duty take back a quoted answer of an office (item [671](rulings/671.md))
+  - `qy191a3bt`: may the package that decides whether a captured file is safe to use be divided in three, as drawn (642)
+  - `qp7mzrje5`: when a reply prompted a litigation hold, how much of the action that holds the reply is kept too (item [679](rulings/679.md) (8))
+  - `qg9sc2vbh`: does releasing a litigation hold ask for the member's password again (item [679](rulings/679.md) (8))
   - `q45jh8qfz`: is work that only a project's members may see brought into a project begun from it (item [674](rulings/674.md) (11))
 - **Approved, waiting for his word to start:** measuring the folding once, on some 40 rulings (527).
 - **Not decided:** one reading across all packages, for what can't be undone, before a first team uses Civicsmith; whether a design may propose simpler rules to him where one rule makes dozens of cases; `canon notices --below` as a part of `ci` (531).
