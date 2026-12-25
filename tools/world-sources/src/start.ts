@@ -55,7 +55,6 @@ export type SourcesFamilyGiven = {
   readonly capture: Pick<CaptureFamily, "capturing" | "gathering" | "withholding" | "waitingFiles">;
   /** Removes the safe view of a file that waited; does nothing in a world that makes none. */
   readonly forgetWaiting: WaitingForgetter;
-  /** Asked still, though neither takes it: it goes with the next change of the worlds. */
   readonly provenance: Provenance;
   /** The key knockers' secrets are digested under, at least 32 characters. */
   readonly secretKey: string;
@@ -81,7 +80,7 @@ function made<T>(started: { readonly ok: true; readonly value: T } | { readonly 
 
 /** Starts the two over what a world gives, in the order the composition root starts them. The team's day is UTC's. */
 export function startSourcesFamily(given: SourcesFamilyGiven): SourcesFamily {
-  const { holds, recordOf, itemsOf, capture, forgetWaiting, provenance: _, secretKey, ...rest } = given;
+  const { holds, recordOf, itemsOf, capture, forgetWaiting, provenance, secretKey, ...rest } = given;
   const { capturing, gathering, withholding, waitingFiles } = capture;
   const inbox = made(
     startInbox({
@@ -103,6 +102,7 @@ export function startSourcesFamily(given: SourcesFamilyGiven): SourcesFamily {
       ...holds(SOURCES.of),
       inbox,
       record: recordOf(SOURCES.of, SOURCES.bundles),
+      provenance,
       items: itemsOf(SOURCES.of, SOURCES.items),
       capturing,
       withholding,

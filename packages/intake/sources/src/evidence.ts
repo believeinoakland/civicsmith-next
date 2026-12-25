@@ -2,6 +2,7 @@
 import { arrivalsOf } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { isCutBack } from "@civicsmith/kernel-provenance";
 import type { EvidenceRead, PublicAt, SourceEvidence } from "../contract.ts";
 import { originOf } from "./origin.ts";
 import type { SourcesState } from "./state.ts";
@@ -19,11 +20,13 @@ export function isEvidence(view: View, ctx: CallContext, { words, cites }: Sourc
   return item !== null && !item.gone && view.item(item);
 }
 
-/** Whether the record fetched a document as the public can, and no arrival of it was a person's, or may have been: to
- *  cite what a source handed in, for their own name, would tie them to it. */
+/** Whether the record fetched a document as the public can, and no arrival of it was a person's, or may have been, one
+ *  in a document that is limited (`arrivalsUntold` of `intake/capture`) among them: to cite what a source handed in, for
+ *  their own name, would tie them to it. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 function isOnlyPublic(state: SourcesState, document: string): boolean {
-  const { origins, arrivals } = originOf(state, document);
+  const { origins } = originOf(state, document);
+  const { arrivals } = originOf(state, document, { untold: true });
   return (
     arrivals.every(({ gave }) => gave === "no_one") &&
     [document, ...origins].some((one) =>
@@ -50,6 +53,16 @@ export const stillPublic = (state: SourcesState, at: PublicAt): boolean =>
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const withAddresses = (kept: string, cut: (text: string) => string): string =>
   JSON.stringify(JSON.parse(kept), (_, part: unknown) => (typeof part === "string" ? cut(part) : part));
+
+/** Of a text as two parts say it, the one of which an address was cut back in either, where the text is that alone. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function cutInEither(one: string, other: string): string {
+  const [here, there] = [one.trim(), other.trim()];
+  return here !== there && isAddressAlone(here) && isAddressAlone(there) && isCutBack(here, there) ? other : one;
+}
+
+/** Whether a text may be an address and nothing more. */
+export const isAddressAlone = (text: string): boolean => text !== "" && !/\s/.test(text.trim());
 
 /** Evidence as it is kept: as it was recorded; or, from a part of a team's copy, as that part's reader was told it, who
  *  may not have seen what it cites. */

@@ -24,7 +24,7 @@ export const SOURCES_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze(
     [
-      ...["grammar", "store", "ops", "record", "scheduler", "notice", "authority"].map(
+      ...["grammar", "store", "ops", "record", "scheduler", "notice", "authority", "provenance"].map(
         (kernel) => `@civicsmith/kernel-${kernel}`,
       ),
       "@civicsmith/intake-inbox",

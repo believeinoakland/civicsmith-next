@@ -101,7 +101,7 @@ function followSightings(state: SourcesState): boolean {
     const made = changed.flatMap(({ document }) => originsOf(state, document));
     const given = changed
       .map(({ document }) => document)
-      .filter((document) => originOf(state, document).arrivals.some(({ gave }) => gave !== "no_one"));
+      .filter((document) => originOf(state, document, { untold: true }).arrivals.some(({ gave }) => gave !== "no_one"));
     const learned = changed.flatMap(({ document }) => givenByThoseLearnedOf(state, document));
     state.write(null, (tx) => {
       keepMade(tx, made);

@@ -104,7 +104,7 @@ function remembered(state: SourcesState, document: string): readonly Behind[] {
     arrival: String(row.arrival),
     at: String(row.arrived) as Instant,
     broughtBy: textOrNull(row.brought_by),
-    throughInbox: false,
+    throughInbox: isSet(row.pulled),
     ...gaveAs(state, String(row.arrival), null),
     item: null,
   }));

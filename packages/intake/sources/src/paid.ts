@@ -14,6 +14,7 @@ import { heldDocument } from "@civicsmith/intake-review";
 import { type AddressKept, type AddressNotCut, cutPaidAddress } from "@civicsmith/intake-withholding";
 import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { isSameAddress, receiptsOf } from "@civicsmith/kernel-provenance";
 import {
   type Actor,
   askHold,
@@ -84,7 +85,7 @@ export async function markPaidResult(
   if (service !== null && !within(service, SERVICE_MAX)) return refuse("words_malformed");
   if (service === null) return keep === null ? takeBack(state, ctx, document, own) : refuse("address_not_cut");
 
-  const address = await addressOf(state, ctx, document);
+  const address = await addressOf(state, ctx, document, own);
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   const kept = await askHold(state.given.store, { form: "whole" }, (hold) =>
     state.commit(ctx.caller, (tx) => {
@@ -126,11 +127,22 @@ function mark(
   });
 }
 
-/** The address capture keeps of a document the call was found to see. */
-async function addressOf(state: SourcesState, ctx: CallContext, document: string): Promise<string | null> {
+/** The address kept of one arrival of a document the call was found to see, by its receipt, `null` for one of none: the
+ *  same bytes may have come at another address, which is the document's. */
+async function addressOf(
+  state: SourcesState,
+  ctx: CallContext,
+  document: string,
+  arrival: Arrived,
+): Promise<string | null> {
   const held = await call(state.given.ops, ctx, heldDocument, { document });
   if (!held.ok) throw new TypeError(`sources: a document that is seen was not answered (${held.code})`);
-  return held.value.address;
+  if (held.value.capture === null) return held.value.address;
+  const receipt = receiptsOf(state.given.provenance, ctx, held.value.capture).find(
+    (one) => one.document === document && one.at === arrival.at,
+  );
+  const origin = receipt?.hops.at(-1)?.asserts.locator;
+  return origin?.locator === "address" ? origin.address : null;
 }
 
 /** Cuts the address where a member gave it here, as evidence, a public citation, a reason or what shows a document
@@ -139,7 +151,7 @@ async function addressOf(state: SourcesState, ctx: CallContext, document: string
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 function cutCited(state: SourcesState, tx: Transaction, address: string, kept: string): void {
   cutInReasons(state.given.inbox, tx, address, kept);
-  const isIt = (text: unknown): boolean => typeof text === "string" && text.trim() === address;
+  const isIt = (text: unknown): boolean => typeof text === "string" && isSameAddress(text, address);
   const cutJson = (value: unknown): SqlValue =>
     value === null ? null : withAddresses(String(value), (text) => (isIt(text) ? kept : text));
   const told = new Set<string>();
@@ -148,7 +160,6 @@ function cutCited(state: SourcesState, tx: Transaction, address: string, kept: s
     runIn(tx, statement);
     times += 1;
   };
-  // Rows that hold the address are found by the engine, and judged here, since its `trim` leaves a line break.
   for (const row of state.rows(sql`SELECT d.*, e.source FROM ${DETAIL} d JOIN ${ENTRY} e ON e.entry = d.entry`)) {
     const [evidence, publicAt] = [cutJson(row.evidence), cutJson(row.public_at)];
     if (publicAt !== row.public_at) for (const each of documentsOf(state, String(row.source))) told.add(each);
@@ -162,11 +173,11 @@ function cutCited(state: SourcesState, tx: Transaction, address: string, kept: s
     if (evidence !== row.evidence)
       change(sql`UPDATE ${CONSENT_EVIDENCE} SET evidence = ${evidence} WHERE consent = ${row.consent ?? null}`);
   }
-  for (const row of state.rows(sql`SELECT seq, reason FROM ${GIVER} WHERE instr(reason, ${address}) > 0`))
+  for (const row of state.rows(sql`SELECT seq, reason FROM ${GIVER} WHERE reason IS NOT NULL`))
     if (isIt(row.reason)) change(sql`UPDATE ${GIVER} SET reason = ${kept} WHERE seq = ${row.seq ?? null}`);
-  for (const row of state.rows(sql`SELECT rowid AS at_row, reason FROM ${DOUBT} WHERE instr(reason, ${address}) > 0`))
+  for (const row of state.rows(sql`SELECT rowid AS at_row, reason FROM ${DOUBT} WHERE reason IS NOT NULL`))
     if (isIt(row.reason)) change(sql`UPDATE ${DOUBT} SET reason = ${kept} WHERE rowid = ${row.at_row ?? null}`);
-  for (const row of state.rows(sql`SELECT position, reason FROM ${REMOVED} WHERE instr(reason, ${address}) > 0`))
+  for (const row of state.rows(sql`SELECT position, reason FROM ${REMOVED} WHERE reason IS NOT NULL`))
     if (isIt(row.reason)) change(sql`UPDATE ${REMOVED} SET reason = ${kept} WHERE position = ${row.position ?? null}`);
   for (const column of ["who", "how", "reason"] as const)
     for (const row of state.rows(
@@ -202,7 +213,7 @@ async function takeBack(
   return accept({
     document: idOf<"INFO">(document),
     mark: null,
-    address: await addressOf(state, ctx, document),
+    address: await addressOf(state, ctx, document, arrival),
     wholeElsewhere: isSet(before?.whole),
   });
 }

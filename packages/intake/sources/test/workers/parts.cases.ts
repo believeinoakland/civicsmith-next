@@ -2,6 +2,7 @@
 // opened one after another.
 import assert from "node:assert/strict";
 import { arrivalsOf } from "@civicsmith/intake-capture";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { LockedRow } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -308,14 +309,150 @@ export const Cases = casesObject({
       const further = await moved(back);
       assert.equal(further.opens(parts.ann) + further.opens(later.ann), 0);
       assert.equal(kept(further).includes("Rosa Diaz"), false);
-      assert.deepEqual(detailsExpungedUnderHold(further.sources, null, 9).expunged, []);
+      // Whoever keeps the holds has read on, of another, before the part comes that says that one stood.
+      const another = await further.disclosed("bo", one, { readers: ["bo"], revealed: role("a spy") });
+      further.here.hold = true;
+      await further.done("bo", expungeDetail, { source: one, entry: another.entry, ground, reason: "it was taken" });
+      const { next } = detailsExpungedUnderHold(further.sources, null, 9);
       assert.equal(further.opens(later.cy), 0);
-      const under = detailsExpungedUnderHold(further.sources, null, 9).expunged;
+      const under = detailsExpungedUnderHold(further.sources, next, 9).expunged;
       assert.deepEqual(
         under.map(({ by, hold }) => [by, hold]),
         [["cy", "in_place"]],
       );
     },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "a detail expunged in the copy between comes back with no part, and a hold keeps one that a closed part holds":
+    async (state, env) => {
+      const w = await world(state, env);
+      const one = await w.sourceBy((await w.knocked("a memo", { secret: { own: SECRET } })).receipt);
+      const publicly = { knownTo: "public", publicAt: { address: "https://news.example.com/staff" } };
+      const { entry } = await w.disclosed("ann", one, publicly);
+      const parts = { ann: await w.part("ann"), cy: await w.part("cy") };
+      const between = await moved(w);
+      assert.equal(between.opens(parts.cy), 0);
+      const of = { source: one, entry, reason: "it was taken" } as const;
+      const confidential = { ...of, ground: { ground: "confidential" } } as const;
+      const other = await between.disclosed("bo", one, { readers: ["bo"] });
+      const later = { cy: await between.part("cy") };
+      assert.equal(JSON.stringify(later.cy.sources).includes("Rosa Diaz"), true);
+
+      const next = await moved(between);
+      const without = later.cy.sources.filter(({ table }) => table !== "detail");
+      assert.equal(next.opens({ ...later.cy, sources: without }), 0);
+      for (const [hold, code] of [
+        [true, "hold_in_place"],
+        [null, "hold_unknown"],
+      ] as const) {
+        next.here.hold = hold;
+        refusedWith(await next.ask("cy", expungeDetail, confidential), code);
+      }
+      next.here.hold = false;
+      await next.done("cy", expungeDetail, confidential);
+      await next.done("cy", expungeDetail, { ...confidential, entry: other.entry });
+      const { sources: last } = await next.part("adm");
+      assert.deepEqual(
+        last.filter(({ table }) => table === "gone").map(({ row }) => JSON.stringify(row).includes(entry)),
+        [false, false],
+      );
+      // As the part of one who sees neither the source nor the entry by then.
+      const marks = { inbox: [], sources: last.filter(({ table }) => table === "gone") };
+      const copy = next.copy();
+      for (const order of [
+        [parts.cy, marks],
+        [marks, parts.cy],
+        [marks, parts.ann],
+      ]) {
+        const back = await moved(next, copy);
+        for (const part of order) assert.equal(back.opens(part), 0);
+        assert.equal(kept(back).includes("Rosa Diaz"), false);
+      }
+    },
+
+  // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
+  // canon:k6sc1p — A source's identity is a ladder
+  "an entry that confirms a claim its member doesn't see counts as it did, and later as the source consents": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const one = await w.sourceBy((await w.knocked("a memo", { secret: { own: SECRET } })).receipt);
+    await w.given("bo", await w.bring("bo", "a letter", { limitedTo: [TIPS] }), { source: one });
+    const revealing = { how: "hostile", claimedBy: "the chair", claimedOn: "2026-12-01" };
+    const claim = await w.disclosed("bo", one, { revealing, readers: ["bo"] });
+    const to = { confirm: claim.entry };
+    await w.done("bo", recordConsent, { source: one, to, given: at(w.clock.now()), evidence: WORDS });
+    await w.disclosed("bo", one, { confirms: claim.entry, readers: ["bo", "cy"] });
+    const told = async (from: World) => {
+      const { rung, history } = await from.done("cy", source, { source: one });
+      return [rung, history.map(({ confirmed, confirms }) => [confirmed, confirms])];
+    };
+    const early = await w.part("cy");
+    assert.deepEqual(await told(w), ["known_to_team", [[true, null]]]);
+    w.clock.advance(MINUTE);
+    await w.done("bo", recordWithdrawal, { source: one, of: to, given: at(w.clock.now()), evidence: WORDS });
+    const before = await told(w);
+    assert.deepEqual(before, ["unknown", [[false, null]]]);
+    const late = { cy: await w.part("cy"), bo: await w.part("bo") };
+    assert.equal(JSON.stringify(late.cy).includes(claim.entry), false);
+    const back = await moved(w);
+    assert.equal(back.opens(late.cy) + back.opens(early), 0);
+    assert.deepEqual(await told(back), before);
+    assert.equal(back.opens(late.bo), 0);
+    assert.deepEqual(await told(back), before);
+    back.clock.advance(MINUTE);
+    await back.done("bo", recordConsent, { source: one, to, given: at(back.clock.now()), evidence: WORDS });
+    assert.deepEqual(await told(back), ["known_to_team", [[true, null]]]);
+  },
+
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  "of a document since expunged a part says who gave it, and neither who said so nor why": async (state, env) => {
+    const w = await world(state, env);
+    const letter = await w.bring("ann", "a letter");
+    const one = (await w.given("ann", letter, "someone_new")) ?? "";
+    w.clock.advance(MINUTE);
+    await w.done("ann", recordWithdrawal, { source: one, of: "everything", given: at(w.clock.now()), evidence: WORDS });
+    const [arrival] = value(arrivalsGiven(w.sources, await w.as("ann"), id(letter))).arrivals;
+    const of = { document: id(letter), arrival: id(arrival?.arrival ?? ""), given: null };
+    await w.done("ann", expungeDocument, { document: letter, ground: { ground: "unlawful_to_hold" }, reason: "found" });
+    await w.settle();
+    const part = await w.part("cy");
+    assert.deepEqual(
+      part.sources.filter(({ table }) => table === "giver").map(({ row }) => [row.source, row.by_member, row.reason]),
+      [[one, null, null]],
+    );
+    const back = await moved(w);
+    assert.equal(back.opens(part), 0);
+    assert.equal(value(withdrawnOf(back.sources, await back.as("cy"), of, "public")).withdrawn, "stands");
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "an address that one part has cut is cut whichever part is opened first": async (state, env) => {
+    const w = await world(state, env);
+    const PAGE = "https://people.example.com/search?name=Rosa+Diaz";
+    const one = await w.sourceBy((await w.knocked("a memo", { secret: { own: SECRET } })).receipt);
+    const page = await w.browsed("ann", PAGE, "a page", "member");
+    const cites = { address: PAGE };
+    await w.disclosed("ann", one, { revealed: role("a clerk"), evidence: { words: PAGE, cites } });
+    await w.disclosed("ann", one, { revealed: role("a judge"), knownTo: "public", publicAt: cites });
+    const early = await w.part("ann");
+    const [arrival] = arrivalsOf(w.capturing, id(page));
+    w.clock.advance(MINUTE);
+    const marked = { document: page, arrived: arrival?.at ?? at(0), service: "Lookup", keep: null };
+    await w.done("ann", markPaidResult, marked);
+    const late = await w.part("ann");
+    const copy = w.copy();
+    for (const order of [
+      [early, late],
+      [late, early],
+    ]) {
+      const back = await moved(w, copy);
+      for (const part of order) assert.equal(back.opens(part), 0);
+      assert.equal(kept(back).includes("Rosa"), false);
+    }
+  },
 
   // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
   // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text

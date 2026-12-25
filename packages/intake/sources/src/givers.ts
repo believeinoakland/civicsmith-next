@@ -18,7 +18,7 @@ import { pageAfter } from "./pages.ts";
 import { idOf, runIn, type SourcesState } from "./state.ts";
 import { GIVER } from "./tables.ts";
 import { tell } from "./telling.ts";
-import { msOf, textOrNull } from "./values.ts";
+import { bit, msOf, textOrNull } from "./values.ts";
 import { seesHeld, View } from "./view.ts";
 
 type Stated = {
@@ -66,7 +66,7 @@ export function recordGiver(
     const before = typeof arrival.gave === "object" ? arrival.gave.by : null;
     runIn(
       tx,
-      sql`INSERT INTO ${GIVER} (statement, document, arrival, arrived, brought_by, source, by_member, at, reason) VALUES (${state.drawn()}, ${document}, ${arrival.arrival}, ${arrival.at}, ${broughtBy}, ${given}, ${ctx.caller}, ${state.instant()}, ${reason})`,
+      sql`INSERT INTO ${GIVER} (statement, document, arrival, arrived, brought_by, pulled, source, by_member, at, reason) VALUES (${state.drawn()}, ${document}, ${arrival.arrival}, ${arrival.at}, ${broughtBy}, ${bit(arrival.throughInbox)}, ${given}, ${ctx.caller}, ${state.instant()}, ${reason})`,
     );
     // A document that comes to stand on someone known, or ceases to, is better or less well sourced than it was.
     const known = [given, before].some((one) => one !== null && isKnown(rungOnAll(state, one)));

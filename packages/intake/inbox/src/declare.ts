@@ -26,7 +26,7 @@ export const INBOX_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   idKinds: Object.freeze([INBOX_ID, SOURCE_ID]),
   dependsOn: Object.freeze(
     [
-      ...["grammar", "store", "ops", "record", "scheduler", "notice", "authority"].map(
+      ...["grammar", "store", "ops", "record", "scheduler", "notice", "authority", "provenance"].map(
         (kernel) => `@civicsmith/kernel-${kernel}`,
       ),
       "@civicsmith/intake-captured-files",

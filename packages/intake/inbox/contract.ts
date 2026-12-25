@@ -270,7 +270,7 @@ export const startInbox: (
 /** Takes the handle, and returns what this package offers of its tables that leave locked (rule: a copy put back), for
  *  the composition root to register with `intake/source-parts` before that of `intake/sources`. A member's part holds
  *  each item they may see, with what `inboxItem` would answer them of it in a session of their own, what became of it,
- *  and its sender; each other sender whom they may see, as they would an answer of theirs of everything
+ *  what `ItemKnown` and `ItemFiled` say of it, and its sender; each other sender whom they may see, as they would an answer of theirs of everything
  *  (`bindAnswers`), one whom a member stated among them; and of each sender the digest of their secret, which tells
  *  nothing without the key (`InboxStart.secretKey`). It is asked with the context of a member who is away, and the
  *  owner of each kind answers for them alike (`InboxKindSpec.seen`); while the kind `answer` isn't bound, it throws.
@@ -278,10 +278,12 @@ export const startInbox: (
  *  back, an item or a sender that is held already stays, and takes what the part says more of it, but for what was done,
  *  expunged or cut back here.
  *
- *  Nothing in a part says that there was anything which its member may not see. So where an item was expunged, or
- *  cleared, and its member may no longer see it by then, their part doesn't say so; and an earlier copy's part, carried
- *  on still closed, in which it stands whole because they could see it then, brings it back with it, unless the item's
- *  document was expunged. */
+ *  Nothing in a part says that there was anything which its member may not see, but for one thing: each says of every
+ *  item expunged by itself that one was, by a digest of its id, which tells nobody more who never had the id. So an
+ *  earlier copy's part, carried on still closed, brings back nothing of it, though its member could see it then and
+ *  sees it no longer; it comes back, empty, with a part that says how it was expunged. Of an item of another package's
+ *  kind that was cleared, and that its member no longer sees, their part doesn't say so, and such an earlier part
+ *  brings it back. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
 export const inboxLocked: (inbox: Inbox) => OwnerLocked<CallContext> = inboxLockedImpl;
@@ -592,8 +594,8 @@ export type ItemStanding = "item_standing";
 /** Why the gatekeeper discarded an item. */
 // canon:xs06z7 — A gatekeeper that dismisses obvious spam and flooding is optional, and its work is labeled as machine work
 export type GatekeeperReason =
-  /** An earlier knock that every member may see, waiting or discarded and still kept, is of the same bytes, and this
-   *  one says nothing new: it has no note, or the same one. */
+  /** An earlier knock that every member may see, waiting or discarded and still kept with its file, is of the same
+   *  bytes, and this one says nothing new: it has no note, or the same one. */
   // canon:m3nb22 — A count is a disclosure
   | "same_again"
   /** It is words alone, and they are nothing but web addresses, ten or more. One link, or a few, may be a tip. */

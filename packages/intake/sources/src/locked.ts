@@ -1,4 +1,6 @@
 // What leaves the team locked, of sources: what of it one member's part of a copy holds.
+import { arrivalsOf } from "@civicsmith/intake-capture";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type LockedRow,
@@ -26,14 +28,15 @@ import {
   DOUBT,
   ENTRY,
   GIVER,
+  GONE,
   KNOWING,
   LEARNED_FROM,
   READER,
   READING,
   REMOVED,
 } from "./tables.ts";
-import { written } from "./values.ts";
-import { itemOf, OPENLY, View } from "./view.ts";
+import { bit, written } from "./values.ts";
+import { governing, itemOf, OPENLY, View } from "./view.ts";
 
 /** Rows of a table as a part has them, each under the values of its table's key. */
 const locked = (table: TableDeclaration, rows: readonly Row[]): readonly LockedRow[] =>
@@ -64,7 +67,11 @@ class Part {
         sql`SELECT source FROM ${ENTRY} UNION SELECT source FROM ${GIVER} UNION SELECT source FROM ${CONSENT} UNION SELECT source FROM ${KNOWING} UNION SELECT source FROM ${ASKED} ORDER BY source`,
       )
       .flatMap(({ source }) => (source !== null && this.#view.source(String(source)) ? [String(source)] : []));
-    return [...sources.flatMap((source) => this.#ofSource(source)), ...locked(GIVER, this.#givers())];
+    return [
+      ...sources.flatMap((source) => this.#ofSource(source)),
+      ...locked(GIVER, this.#givers()),
+      ...locked(GONE, this.#state.rows(sql`SELECT mark FROM ${GONE} ORDER BY mark`)),
+    ];
   }
 
   #ofSource(source: string): readonly LockedRow[] {
@@ -75,17 +82,20 @@ class Part {
       stood: written(isHeldBack ? [] : opens),
       judged: state.instant(),
     });
-    const entries = new History(this.#view, source).entries.map(({ row }) => row);
+    const seen = new History(this.#view, source).entries;
+    const entries = seen.map(({ row }) => row);
     const consents = state
       .rows(sql`SELECT * FROM ${CONSENT} WHERE source = ${source} ORDER BY recorded, seq`)
       .filter((row) => seesConsent(this.#view, row));
     return [
       ...locked(
         ENTRY,
-        entries.map(({ seq: _, supersedes, confirms, ...row }) => ({
+        seen.map(({ row: { seq: _, supersedes, confirms, ...row }, confirmed }) => ({
           ...row,
           supersedes: this.#seen(supersedes),
           confirms: this.#seen(confirms),
+          confirmed: bit(confirmed),
+          judged: state.instant(),
         })),
       ),
       ...entries.flatMap((row) => this.#ofEntry(row, all, judged)),
@@ -204,24 +214,34 @@ class Part {
     const isRead = held !== null && readsConsent(this.#view, row);
     const doubts = state.rows(sql`SELECT * FROM ${DOUBT} WHERE consent = ${consent} ORDER BY since, withdrawal`);
     return [
-      ...locked(CONSENT, [row.gives === "consent" ? { ...told, ...judged(opens) } : told]),
+      ...locked(CONSENT, [
+        row.gives === "consent" ? { ...told, ...judged(opens) } : { ...told, judged: state.instant() },
+      ]),
       ...locked(CONSENT_EVIDENCE, isRead ? [{ consent, evidence: this.#evidence(held.evidence) }] : []),
       ...locked(DOUBT, doubts),
     ];
   }
 
-  /** Every statement of who gave an arrival of a document the member may see, or could see last, but for one that names a
-   *  source they may not; and who brought it, where that was they. */
+  /** Every statement of who gave an arrival of a document the member may see, but for one that names a source they may
+   *  not; and who brought it, where that was they. Of a document since expunged that they could see last, the one that
+   *  governs alone, without who made it or why: no statement of such a document is read any more. */
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
   #givers(): readonly Row[] {
-    return this.#state
-      .rows(sql`SELECT * FROM ${GIVER} ORDER BY at, seq`)
-      .filter(({ document, source }) => {
-        return this.#view.document(String(document)) && (source === null || this.#view.source(String(source)));
-      })
-      .map(({ seq: _, opened, brought_by, ...told }) => ({
-        ...told,
-        brought_by: brought_by === this.#ctx.caller ? this.#ctx.caller : null,
-      }));
+    const state = this.#state;
+    return state.rows(sql`SELECT DISTINCT document FROM ${GIVER} ORDER BY document`).flatMap(({ document }) => {
+      const of = String(document);
+      if (!this.#view.document(of)) return [];
+      const isGone = arrivalsOf(state.given.capturing, of as Id<string>).length === 0;
+      const stated = isGone
+        ? governing(state, { document: of }).map((row) => ({ ...row, by_member: null, reason: null }))
+        : state.rows(sql`SELECT * FROM ${GIVER} WHERE document = ${of} ORDER BY at, seq`);
+      return stated
+        .filter(({ source }: Row) => source === null || this.#view.source(String(source)))
+        .map(
+          ({ seq: _, opened, brought_by, ...told }: Row) =>
+            ({ ...told, brought_by: brought_by === this.#ctx.caller ? this.#ctx.caller : null }) as Row,
+        );
+    });
   }
 }
 
@@ -233,11 +253,13 @@ function seenLocked(state: SourcesState, ctx: CallContext): readonly LockedRow[]
   return new Part(state, ctx).rows();
 }
 
-/** How many details were removed for good, and how many texts had an address cut: neither is ever taken back, so it only
- *  grows. */
+/** How many details were removed for good, here or as a part says, and how many texts had an address cut: none is ever
+ *  taken back, so it only grows. */
 const goneFor = (state: SourcesState): number =>
   Number(
-    state.row(sql`SELECT (SELECT count(*) FROM ${REMOVED}) + (SELECT coalesce(sum(times), 0) FROM ${CUT}) AS n`)?.n,
+    state.row(
+      sql`SELECT (SELECT count(*) FROM ${REMOVED}) + (SELECT count(*) FROM ${GONE} WHERE own = 0) + (SELECT coalesce(sum(times), 0) FROM ${CUT}) AS n`,
+    )?.n,
   );
 
 export function sourcesLocked(sources: Sources): OwnerLocked<CallContext> {

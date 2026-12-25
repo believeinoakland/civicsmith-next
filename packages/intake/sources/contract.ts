@@ -98,6 +98,7 @@ import type {
 import type { Branded, Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { Provenance } from "@civicsmith/kernel-provenance";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -164,8 +165,8 @@ import { sourceReader as sourceReaderImpl } from "./src/view.ts";
  *  tables, no id kind and its dependencies. Every table is exempt from purge. What is held of a source leaves locked
  *  (rule: a copy put back), and `kernel/store` keeps back the mark of what was expunged there. Paid marks travel in
  *  every copy, and so do that a document was shown genuine, by what, by whom and when, what each document was made
- *  from and since when each Civicsmith held the record; the words that show it genuine, and why a member said so, stay behind in every copy. What is still to be told,
- *  the addresses cut back and the places read to never leave. */
+ *  from and since when each Civicsmith held the record; the words that show it genuine, and why a member said so, stay
+ *  behind in every copy. What is still to be told, the addresses cut back and the places read to never leave. */
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
@@ -185,15 +186,16 @@ export type LocalDayReader = (at: Instant) => string;
 
 /** What sources is given at startup: its store handle; the handle of `intake/inbox`, by which it alone takes and
  *  records a source's answers; its holds on ops, the record, the scheduler and the catalog of what is put before
- *  members, bound with `WITHDRAWAL_ITEMS`; the handles of `intake/capture` and `intake/withholding`; the readers of the
- *  contribute capability and of active members; whether an active jurisdiction profile lists a kind of lawful demand;
- *  the team's local day of an instant; the clock and the randomness. */
+ *  members, bound with `WITHDRAWAL_ITEMS`; the handles of `kernel/provenance`, `intake/capture` and
+ *  `intake/withholding`; the readers of the contribute capability and of active members; whether an active jurisdiction
+ *  profile lists a kind of lawful demand; the team's local day of an instant; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type SourcesStart = {
   readonly store: PackageStore;
   readonly inbox: Inbox;
   readonly ops: PackageOps;
   readonly record: RecordHold;
+  readonly provenance: Provenance;
   readonly scheduler: SchedulerHold;
   readonly items: ItemHold;
   readonly capturing: Capturing;
@@ -237,11 +239,12 @@ export const startSources: (
  *  the composition root to register with `intake/source-parts` after that of `intake/inbox`. A member's part holds of
  *  each source they may see what `source`, `consents`, `giversStated` and `detailReads` would answer them in a session
  *  of their own, with what only readers are told where they are one, their own word on whether they know the source,
- *  and each question put to the source (`askConsent`) about what they see; and neither that anything was left out nor
- *  what. It is asked with the context of a member who is away. What two parts hold of one thing is put back as both say
- *  it together, but for what was expunged or cut back here. A statement of who gave an arrival governs by when it was
- *  made, one made here meanwhile among them; but a knock's sender is its giver for good, whatever was stated here
- *  meanwhile. */
+ *  and each question put to the source (`askConsent`) about what they see; who gave a document since expunged, not who
+ *  said so or why; and not that anything was left out, but, by a mark that names nothing, that a detail not only its
+ *  readers saw was expunged. It is asked with the context of a member who is away. What two parts hold of one thing is
+ *  put back as both say it together, but for what was expunged or cut back here. A statement of who gave an arrival
+ *  governs by when it was made, one made here meanwhile among them; but a knock's sender is its giver for good,
+ *  whatever was stated here meanwhile. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 export const sourcesLocked: (sources: Sources) => OwnerLocked<CallContext> = sourcesLockedImpl;
@@ -673,9 +676,10 @@ export type EvidenceRead = {
 
 /** Takes a source and an entry of its history, and answers what only its readers are told: the detail, `null` where
  *  none is stored; for a link, the other source; the evidence, what it cites reading `not_seen` where the reader may
- *  not see it and `gone` where it is no longer held; and, for a hostile claim, who made it and when. The reading is
- *  logged in the same commit, and where it cannot be, nothing is answered. A read, whose record is an observation and
- *  no act on the source. Admitted to a session of an active member named to read it. */
+ *  not see it and `gone` where it is no longer held; and, for a hostile claim, who made it and when; all `null` where
+ *  the entry says `held` and a part still closed holds them (rule: a copy put back). The reading is logged in the same
+ *  commit, and where it cannot be, nothing is answered. A read, whose record is an observation and no act on the source.
+ *  Admitted to a session of an active member named to read it. */
 // canon:zy2aav — A stored detail names who may read it, and every read is logged
 // canon:97pwfh — The team may record that a detail is known without storing it
 // canon:22hhnv — A disclosure says what, how and to whom, with evidence
@@ -836,10 +840,10 @@ export const consents: Op<
 export type ConsentUnknown = "consent_unknown";
 
 /** Takes a source and a consent or withdrawal of theirs, and answers the evidence it rests on, `null` for one that came
- *  by their secret, which is its evidence, and for one since expunged. It is told to whoever may read the entry it is
- *  about; and, for one about the pseudonym or about everything, to whoever recorded it. The reading is logged as
- *  `readDetail`'s is, and where it cannot be, nothing is answered. Admitted to a session of an active member who may
- *  read it. */
+ *  by their secret, which is its evidence, for one since expunged, and for one in a part still closed. It is told to
+ *  whoever may read the entry it is about; and, for one about the pseudonym or about everything, to whoever recorded
+ *  it. The reading is logged as `readDetail`'s is, and where it cannot be, nothing is answered. Admitted to a session
+ *  of an active member who may read it. */
 // canon:zy2aav — A stored detail names who may read it, and every read is logged
 // canon:f5684r — A consent covers one entry for one audience
 export const readConsentEvidence: Op<

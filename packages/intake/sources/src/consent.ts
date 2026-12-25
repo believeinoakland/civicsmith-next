@@ -137,7 +137,10 @@ export function answerAsSource(
   const given = recognized(state, answering);
   const taken = takeAnswer(state.answers, ctx, given);
   if (!taken.ok) return taken;
-  return given.length > 0 ? taken : refuse("answer_unrecognized");
+  if (given.length === 0) return refuse("answer_unrecognized");
+  // What it says stands in the inbox alone, and speaks of a source all the same.
+  state.begin();
+  return taken;
 }
 
 // ---- recording ----
@@ -167,6 +170,7 @@ function record(state: SourcesState, tx: Transaction, ctx: CallContext, given: R
         sql`INSERT INTO ${CONSENT_EVIDENCE} (consent, evidence) VALUES (${consent}, ${written(given.evidence)})`,
       );
   });
+  if (given.gives === "withdrawal") judgeDoubts(state, tx);
   return consent;
 }
 
@@ -210,8 +214,6 @@ export function recordAnswer(
   const { source, to, first, last, opened } = answer;
   const isConsent = answer.answer === "consent";
   if (isConsent && barred(new History(view, source), to) !== null) return refuse("entry_unknown");
-  // One sent again since its part was opened is no earlier withdrawal: its day comes after all that was recorded.
-  const cameToLight = !isConsent && opened !== null && msOf(last) <= msOf(opened);
   const recorded = state.commit(ctx.caller, (tx): Outcome<ConsentId, ItemStanding> => {
     const marked = recordAnswerItem(state.answers, tx, ctx, item as Id<string>, reason);
     if (!marked.ok) return marked;
@@ -222,9 +224,8 @@ export function recordAnswer(
       given: last,
       first,
       evidence: null,
-      opened: cameToLight ? opened : null,
+      opened: isConsent ? null : opened,
     });
-    if (cameToLight) judgeDoubts(state, tx);
     return accept(consent);
   });
   return recorded.ok ? accept(toldById(state, ctx, recorded.value)) : recorded;

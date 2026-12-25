@@ -13,7 +13,7 @@ import { PACKAGE_NAME } from "./names.ts";
 import { toldByDocuments } from "./notices.ts";
 import { putBack } from "./put-back.ts";
 import { InboxState } from "./state.ts";
-import { CLEARED, CONTENT, CUT, ITEM, REMOVED, SOURCE } from "./tables.ts";
+import { CLEARED, CONTENT, CUT, GONE, ITEM, REMOVED, SOURCE } from "./tables.ts";
 import { bit, dayOf, isSet, json, written } from "./values.ts";
 import { answersSeen, itemRow, View } from "./view.ts";
 
@@ -77,15 +77,16 @@ function seenLocked(state: InboxState, ctx: CallContext): readonly LockedRow[] {
     ),
     ...locked(CONTENT, "item", contents),
     ...locked(REMOVED, "removal", removalsFor(state, ctx, view)),
+    ...locked(GONE, "mark", state.rows(sql`SELECT mark FROM ${GONE} ORDER BY mark`)),
   ];
 }
 
-/** How many items were emptied for good, with their document or alone, and how many reasons had an address cut: neither
- *  is ever taken back, so it only grows. */
+/** How many items were emptied for good, with their document or alone, here or as a part says, and how many reasons had an
+ *  address cut: none is ever taken back, so it only grows. */
 const goneFor = (state: InboxState): number =>
   Number(
     state.row(
-      sql`SELECT (SELECT count(*) FROM ${ITEM} WHERE expunged IS NOT NULL) + (SELECT coalesce(sum(times), 0) FROM ${CUT}) AS n`,
+      sql`SELECT (SELECT count(*) FROM ${ITEM} WHERE expunged IS NOT NULL) + (SELECT count(*) FROM ${GONE} WHERE own = 0) + (SELECT coalesce(sum(times), 0) FROM ${CUT}) AS n`,
     )?.n,
   );
 

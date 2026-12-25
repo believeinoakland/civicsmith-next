@@ -19,6 +19,7 @@ import type { Sources, SourcesStart } from "../contract.ts";
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { accept, must } from "./outcome.ts";
 import { BEGUN, PLACE } from "./tables.ts";
+import { msOf } from "./values.ts";
 
 export class SourcesState {
   readonly given: SourcesStart;
@@ -77,9 +78,15 @@ export class SourcesState {
   }
 
   /** Runs the work as one transaction, attributed to the member whose act it is or to sources itself; a refusal the
-   *  work answers undoes it. */
+   *  work answers undoes it. The first says since when this Civicsmith has held the record. */
   commit<T, C extends string>(actor: Actor | null, work: (tx: Transaction) => Outcome<T, C>): Outcome<T, C> {
-    return transact(this.given.store, { producedBy: PRODUCED_BY, actor: actor ?? ITSELF }, work);
+    return transact(this.given.store, { producedBy: PRODUCED_BY, actor: actor ?? ITSELF }, (tx) => {
+      if (this.place("begun") === null) {
+        runIn(tx, sql`INSERT INTO ${BEGUN} (at) VALUES (${this.instant()}) ON CONFLICT (at) DO NOTHING`);
+        setPlace(tx, "begun", 1);
+      }
+      return work(tx);
+    });
   }
 
   /** Runs work that refuses nothing as one transaction. */
@@ -96,15 +103,22 @@ export class SourcesState {
     return held === null ? null : Number(held.value);
   }
 
-  /** Since when this Civicsmith has held the record, written once, as soon as sources does anything here: never at the
-   *  start, since a copy is put back only where nothing that travels was written. */
+  /** Has it said since when this Civicsmith has held the record, where nothing of sources was written yet: never at the
+   *  start, nor for what was refused, since a copy is put back only where nothing that travels was written. */
   // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
   begin(): void {
-    if (this.place("begun") !== null) return;
-    this.write(null, (tx) => {
-      runIn(tx, sql`INSERT INTO ${BEGUN} (at) VALUES (${this.instant()}) ON CONFLICT (at) DO NOTHING`);
-      setPlace(tx, "begun", 1);
-    });
+    if (this.place("begun") === null) this.write(null, () => undefined);
+  }
+
+  /** Whether a team's copy was put back here and nothing says yet since when this Civicsmith has held it. */
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  isMoved(): boolean {
+    return this.place("begun") === null && this.row(sql`SELECT at FROM ${BEGUN} LIMIT 1`) !== null;
+  }
+
+  /** Which of the Civicsmiths that have held the record held it at an instant, by how many had begun to. */
+  heldBy(at: unknown): number {
+    return this.rows(sql`SELECT at FROM ${BEGUN}`).filter((begun) => msOf(String(begun.at)) <= msOf(String(at))).length;
   }
 
   /** Has the alarm set for the work sources now owes. */

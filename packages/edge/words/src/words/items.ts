@@ -99,9 +99,9 @@ export const ITEMS = {
     },
   },
   removed_file_held: {
-    name: "A file removed elsewhere is still in the inbox",
+    name: "A file removed elsewhere is still held here",
     says: {
-      removed_elsewhere: "The same file was removed elsewhere in your team's record, and is still held in the inbox.",
+      removed_elsewhere: "The same file was removed elsewhere, and is still held here, in your team's record or in its inbox.",
       unlawful_to_hold: "It was removed because it is unlawful to hold.",
       confidential: "It was removed because it was given in confidence.",
       court_order: "It was removed because a court ordered it.",

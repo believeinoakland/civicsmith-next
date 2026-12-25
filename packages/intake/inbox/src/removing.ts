@@ -1,6 +1,6 @@
 // Removing for good what an item holds, and what is told of it while something else still holds the bytes.
 import { holdersOf } from "@civicsmith/intake-capture";
-import type { Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
@@ -28,7 +28,7 @@ import { sayChanged } from "./feed.ts";
 import { stopWaiting } from "./inbox.ts";
 import { accept, refuse } from "./outcome.ts";
 import { InboxState, idOf, runIn } from "./state.ts";
-import { CONTENT, ITEM, REMOVED } from "./tables.ts";
+import { CONTENT, GONE, ITEM, REMOVED } from "./tables.ts";
 import { feedLimit, json, textOrNull, written } from "./values.ts";
 import { contentOf, itemRow, seesHeld, View } from "./view.ts";
 
@@ -82,9 +82,12 @@ export function writeRemoval(
   );
 }
 
-/** Has an item say what was removed of it, by whom and when. */
+/** Has an item say what was removed of it, by whom and when, and no longer that it was addresses alone. */
 export const markRemoved = (tx: Transaction, item: string, removed: Removed): void =>
-  void runIn(tx, sql`UPDATE ${ITEM} SET expunged = ${written(removed)}, clears_ms = NULL WHERE item = ${item}`);
+  void runIn(
+    tx,
+    sql`UPDATE ${ITEM} SET expunged = ${written(removed)}, links_only = 0, clears_ms = NULL WHERE item = ${item}`,
+  );
 
 /** The items whose file is still held for them and is of the bytes given. */
 export const itemsHolding = (state: InboxState, capture: string): readonly string[] =>
@@ -119,6 +122,7 @@ export async function expungeItem(
       const of = { ground, by: ctx.caller, at: state.instant() };
       markRemoved(tx, item, of);
       writeRemoval(state, tx, { ...of, was: { item }, hold: stoodOver(hold), reason, capture });
+      runIn(tx, sql`INSERT INTO ${GONE} (mark, own) VALUES (${sha256(item)}, 1) ON CONFLICT (mark) DO NOTHING`);
       sayChanged(tx, item);
       return removed;
     });

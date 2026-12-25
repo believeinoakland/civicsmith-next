@@ -16,6 +16,7 @@ import {
   itemsKnown,
   makeSender,
   pullItem,
+  recordAnswerItem,
   returnItem,
   type SourceId,
   senderBySecret,
@@ -250,14 +251,119 @@ export const Cases = casesObject({
     assert.deepEqual(await told(back), before);
     assert.equal(back.putBack(parts.ann), 0);
     assert.deepEqual(expungedUnderHold(back.inbox, null, 9).expunged, []);
+    // Whoever keeps the holds has read on, of another, before the part comes that says that one stood.
+    back.here.hold = true;
+    await remove(back, (await back.knocked("a scrap")).receipt);
+    const { next } = expungedUnderHold(back.inbox, null, 9);
     assert.equal(back.putBack(parts.bo), 0);
     assert.equal(back.putBack(parts.cy), 0);
     assert.deepEqual(
-      expungedUnderHold(back.inbox, null, 9).expunged.map(({ ground, by, hold }) => [ground, by, hold]),
+      expungedUnderHold(back.inbox, next, 9).expunged.map(({ ground, by, hold }) => [ground, by, hold]),
       [["court_order", "bo", "in_place"]],
     );
     assert.deepEqual(await told(back), before);
     assert.equal(itemsKnown(back.inbox, { item: receipt })[0]?.gone, true);
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "no part brings back an item expunged in the copy between, though its member could see it once and is told no more":
+    async (state, env) => {
+      const w = await world(state, env);
+      const links = Array.from({ length: 12 }, (_, at) => `https://a${at}.example.com/x`).join("\n");
+      const { receipt } = await w.knocked(links, { note: "from my desk", contact: "ask for Sam" });
+      const document = await w.pulled("bo", receipt);
+      const { w: between, parts } = await moved(w, ["bo", "cy"]);
+      assert.equal(between.putBack(parts.bo), 0);
+      await between.limited("bo", document, [TIPS]);
+      await remove(between, receipt);
+      const later = { bo: await between.part("bo"), cy: await between.part("cy") };
+      const row = later.bo.find(({ table }) => table === "item")?.row;
+      assert.deepEqual([row?.item, row?.links_only], [receipt, 0], "nothing says what it was");
+      // Cy, who sees it no longer, learns that one was, and neither which nor whose act it was.
+      assert.deepEqual(
+        later.cy.map(({ table, row }) => [table, JSON.stringify(row).includes(receipt)]),
+        [
+          ["source", false],
+          ["gone", false],
+        ],
+      );
+      const copy = between.copy();
+      for (const order of [
+        [parts.cy, later.cy, later.bo],
+        [later.bo, parts.cy, later.cy],
+        [later.cy, later.bo, parts.cy],
+      ]) {
+        const { w: further } = await moved(between, [], {}, copy);
+        for (const part of order) {
+          assert.equal(further.putBack(part), 0);
+          if (part !== order[0]) assert.equal(kept(further).includes("from my desk"), false);
+        }
+        const { status, words, expunged } = await further.itemOf("bo", receipt);
+        assert.deepEqual([status, words, expunged?.by], ["expunged", null, "bo"]);
+      }
+    },
+
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "a later copy's part undoes neither an expunging here nor a withdrawal sent here since, and a cut in it holds":
+    async (state, env) => {
+      const w = await world(state, env);
+      const PAGE = "https://people.example.com/search?name=Rosa+Diaz";
+      const { receipt } = await w.knocked("a memo", { secret: { own: SECRET } });
+      const source = (await w.sourceBy(receipt)) as SourceId;
+      const withdrawal = { source, to: "everything", answer: "withdraw" } as const;
+      value(takeAnswer(w.answers, await w.as("operator"), [withdrawal]));
+      const item = answersHeld(w.answers, null)[0]?.item ?? assert.fail("none waits");
+      const [set, reason] = [(await w.knocked("a scrap")).receipt, (await w.knocked("a list")).receipt];
+      await discard(w, set);
+      const { w: between, parts } = await moved(w, ["ann"]);
+      assert.equal(between.putBack(parts.ann), 0);
+      await discard(between, reason, PAGE);
+      const early = await between.part("ann");
+      between.clock.advance(MINUTE);
+      const ctx = await between.as("ann");
+      between.write((tx) => {
+        value(recordAnswerItem(between.answers, tx, ctx, item, "read"));
+        cutInReasons(between.inbox, tx, PAGE, "https://people.example.com/search");
+      });
+      await between.wait(6 * DAY + 23 * 60 * MINUTE);
+      const { w: back, parts: late } = await moved(between, ["bo"]);
+      assert.equal(back.putBack(early), 0);
+      await remove(back, set);
+      value(takeAnswer(back.answers, await back.as("operator"), [withdrawal]));
+      const counted = inboxLocked(back.inbox).expungings();
+      const cleared = {
+        item: set,
+        kind: "knock",
+        about: null,
+        source: null,
+        answer_to: null,
+        at: at(back.clock.now()),
+      };
+      const sender = early.find(({ key }) => key === set)?.row.source ?? null;
+      const more = { table: "cleared", key: set, row: { ...cleared, source: sender } };
+      assert.equal(back.putBack([...late.bo.filter(({ key }) => key !== set), more]), 0);
+      assert.equal(inboxLocked(back.inbox).expungings(), counted);
+      assert.equal((await back.itemOf("ann", set)).status, "expunged");
+      assert.deepEqual(
+        answersHeld(back.answers, null).map((one) => [one.item, one.waits]),
+        [[item, true]],
+      );
+      assert.equal(kept(back).includes("Rosa"), false);
+    },
+
+  // canon:xs06z7 — A gatekeeper that dismisses obvious spam and flooding is optional, and its work is labeled as machine work
+  "the gatekeeper leaves a file alone whose like stayed behind in a team's copy": async (state, env) => {
+    const w = await world(state, env);
+    await w.knocked("the only one there is");
+    const { w: back, parts } = await moved(w, ["ann"]);
+    assert.equal(back.putBack(parts.ann), 0);
+    await back.done("adm", setGatekeeper, { on: true });
+    const { receipt } = await back.knocked("the only one there is");
+    await back.settle();
+    assert.equal((await back.itemOf("ann", receipt)).status, "new");
   },
 
   // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom

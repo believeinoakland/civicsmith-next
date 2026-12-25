@@ -1,12 +1,13 @@
 // What an opened part of a team's copy puts back of sources, beside what is held here. One of its rows that can't be read
 // is left out and counted. What is held afterwards is the same however often, and in whatever order, parts are opened.
 import { arrivalNamed } from "@civicsmith/intake-capture";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
+import { isCutBack } from "@civicsmith/kernel-provenance";
 import type { LockedRow, Row, SqlValue, Statement, TableDeclaration, Transaction } from "@civicsmith/kernel-store";
 import { sql } from "@civicsmith/kernel-store";
 import type { PublicAt } from "../contract.ts";
 import { judgeDoubts } from "./doubts.ts";
-import { type EvidenceKept, withAddresses } from "./evidence.ts";
+import { cutInEither, type EvidenceKept, isAddressAlone, withAddresses } from "./evidence.ts";
 import { isKnown, rungOnAll } from "./history.ts";
 import * as R from "./part-rows.ts";
 import { add, runIn, type SourcesState } from "./state.ts";
@@ -20,6 +21,7 @@ import {
   DOUBT,
   ENTRY,
   GIVER,
+  GONE,
   KNOWING,
   LEARNED_FROM,
   READER,
@@ -27,7 +29,7 @@ import {
   REMOVED,
 } from "./tables.ts";
 import { documentsOf, tell } from "./telling.ts";
-import { json, jsonOrNull, msOf } from "./values.ts";
+import { json, jsonOrNull, msOf, written } from "./values.ts";
 import { governing, itemOf, senderHeld } from "./view.ts";
 
 /** One putting back: the instant the part was opened, and the sources of whom it brought anything new. */
@@ -60,10 +62,9 @@ const isHeldSource = ({ state }: Putting, source: SqlValue | undefined): boolean
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 function cutAsHere(tx: Transaction, text: string): string {
   const address = text.trim();
-  if (!/^https?:\/\/\S+$/i.test(address)) return text;
-  const cut = one(
-    tx,
-    sql`SELECT kept FROM ${CUT} WHERE substr(${address}, 1, length(kept)) = kept ORDER BY length(kept) LIMIT 1`,
+  if (!isAddressAlone(address)) return text;
+  const cut = runIn(tx, sql`SELECT kept FROM ${CUT} ORDER BY length(kept)`).find(({ kept }) =>
+    isCutBack(address, String(kept)),
   );
   return cut === undefined || cut.kept === address ? text : String(cut.kept);
 }
@@ -71,6 +72,17 @@ const wordsCut = (tx: Transaction, words: SqlValue | undefined): string | null =
   typeof words === "string" ? cutAsHere(tx, words) : null;
 const jsonCut = (tx: Transaction, kept: SqlValue | undefined): string | null =>
   typeof kept === "string" ? withAddresses(kept, (text) => cutAsHere(tx, text)) : null;
+
+/** A reason as two parts say it together. */
+const reasonOf = (here: SqlValue | undefined, row: string | null): string | null =>
+  typeof here !== "string" || row === null ? (typeof here === "string" ? here : row) : cutInEither(here, row);
+
+/** What was cited, as two parts say it together: an address as short as either has it. */
+const citedOf = <T>(here: T, row: T): T => {
+  const [one, other] = [here, row] as readonly { readonly address?: string }[];
+  if (typeof one?.address !== "string" || typeof other?.address !== "string") return here;
+  return { ...here, address: cutInEither(one.address, other.address) };
+};
 
 /** What a consent or a citation opens here of what the part says it opened: nothing where the part came along, closed,
  *  with a later copy than its own, since what was said against it there is known to nobody here. */
@@ -80,7 +92,8 @@ function opens(tx: Transaction, { stood, judged }: Row): string {
   return since.length > 1 ? "[]" : String(stood);
 }
 
-/** Whether a part was made after the one that brought what is held of a row: it then says what that opens. */
+/** Whether a part was made after the one that brought what is held of a row: it then says what that opens, and whether
+ *  an entry counts. */
 const isLater = (row: Row, here: Row): boolean =>
   here.judged !== null && msOf(String(row.judged)) > msOf(String(here.judged));
 
@@ -96,17 +109,18 @@ const putEntry: Put = (putting, row) => {
     touched.add(source);
     runIn(
       tx,
-      sql`INSERT INTO ${ENTRY} (entry, source, at, by_member, kind, attribute, how, known_to, stored, supersedes, confirms) VALUES (${row.entry ?? null}, ${source}, ${row.at ?? null}, ${row.by_member ?? null}, ${row.kind ?? null}, ${row.attribute ?? null}, ${row.how ?? null}, ${row.known_to ?? null}, ${row.stored ?? null}, ${row.supersedes ?? null}, ${row.confirms ?? null})`,
+      sql`INSERT INTO ${ENTRY} (entry, source, at, by_member, kind, attribute, how, known_to, stored, supersedes, confirms, confirmed, judged) VALUES (${row.entry ?? null}, ${source}, ${row.at ?? null}, ${row.by_member ?? null}, ${row.kind ?? null}, ${row.attribute ?? null}, ${row.how ?? null}, ${row.known_to ?? null}, ${row.stored ?? null}, ${row.supersedes ?? null}, ${row.confirms ?? null}, ${row.confirmed ?? null}, ${row.judged ?? null})`,
     );
     return true;
   }
   if (!isSame(here, row, FIXED_IN_ENTRY)) return false;
   const [supersedes, confirms] = [here.supersedes ?? row.supersedes ?? null, here.confirms ?? row.confirms ?? null];
-  if (supersedes !== here.supersedes || confirms !== here.confirms) {
+  const { confirmed, judged } = isLater(row, here) ? row : here;
+  if (supersedes !== here.supersedes || confirms !== here.confirms || judged !== here.judged) {
     touched.add(source);
     runIn(
       tx,
-      sql`UPDATE ${ENTRY} SET supersedes = ${supersedes}, confirms = ${confirms} WHERE entry = ${row.entry ?? null}`,
+      sql`UPDATE ${ENTRY} SET supersedes = ${supersedes}, confirms = ${confirms}, confirmed = ${confirmed ?? null}, judged = ${judged ?? null} WHERE entry = ${row.entry ?? null}`,
     );
   }
   return true;
@@ -122,14 +136,33 @@ const putRemoval: Put = ({ tx, touched }, row) => {
   const here = one(tx, sql`SELECT * FROM ${REMOVED} WHERE removal = ${row.removal ?? null}`);
   if (here !== undefined && !isSame(here, row, ["entry", "ground", "by_member", "at"])) return false;
   if (here === undefined) touched.add(String(entry.source));
+  const hold = here?.hold ?? row.hold ?? null;
+  // One whose hold is learned only now takes a new place, so that whoever has read on is told of it
+  // (`detailsExpungedUnderHold`).
+  if (here !== undefined && here.hold !== hold)
+    runIn(tx, sql`DELETE FROM ${REMOVED} WHERE removal = ${row.removal ?? null}`);
   runIn(
     tx,
-    sql`INSERT INTO ${REMOVED} (removal, entry, ground, by_member, at, hold, reason) VALUES (${row.removal ?? null}, ${row.entry ?? null}, ${row.ground ?? null}, ${row.by_member ?? null}, ${row.at ?? null}, ${row.hold ?? null}, ${wordsCut(tx, row.reason)}) ON CONFLICT (removal) DO UPDATE SET hold = coalesce(hold, excluded.hold), reason = coalesce(reason, excluded.reason)`,
+    sql`INSERT INTO ${REMOVED} (removal, entry, ground, by_member, at, hold, reason) VALUES (${row.removal ?? null}, ${row.entry ?? null}, ${row.ground ?? null}, ${row.by_member ?? null}, ${row.at ?? null}, ${hold}, ${reasonOf(here?.reason, wordsCut(tx, row.reason))}) ON CONFLICT (removal) DO UPDATE SET reason = excluded.reason`,
   );
   runIn(tx, sql`DELETE FROM ${DETAIL} WHERE entry = ${row.entry ?? null}`);
   for (const consent of runIn(tx, sql`SELECT * FROM ${CONSENT} WHERE entry = ${row.entry ?? null}`))
     if (isEvidenceGone(tx, consent))
       runIn(tx, sql`DELETE FROM ${CONSENT_EVIDENCE} WHERE consent = ${consent.consent ?? null}`);
+  return true;
+};
+
+/** Keeps that a detail was expunged of which its member is told no more, and takes out what another part brought of
+ *  it. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+const putGone: Put = ({ tx, touched }, { mark }) => {
+  if (one(tx, sql`SELECT 1 FROM ${GONE} WHERE mark = ${mark ?? null}`) !== undefined) return true;
+  runIn(tx, sql`INSERT INTO ${GONE} (mark, own) VALUES (${mark ?? null}, 0)`);
+  const held = runIn(tx, sql`SELECT d.entry, e.source FROM ${DETAIL} d JOIN ${ENTRY} e ON e.entry = d.entry`);
+  for (const { entry, source } of held.filter((each) => sha256(String(each.entry)) === mark)) {
+    touched.add(String(source));
+    runIn(tx, sql`DELETE FROM ${DETAIL} WHERE entry = ${entry ?? null}`);
+  }
   return true;
 };
 
@@ -143,7 +176,9 @@ const isEvidenceGone = (tx: Transaction, { entry, recorded }: Row): boolean =>
 /** Evidence as two parts say it together: the words are the same, and what they cite is told by whichever knew it. */
 function evidenceOf(here: SqlValue | undefined, row: string | null): string | null {
   if (typeof here !== "string" || row === null) return typeof here === "string" ? here : row;
-  return json<EvidenceKept>(here).cites === "not_seen" ? row : here;
+  const [one, other] = [json<EvidenceKept>(here), json<EvidenceKept>(row)];
+  const cites = one.cites === "not_seen" ? other.cites : citedOf(one.cites, other.cites);
+  return written({ words: cutInEither(one.words, other.words), cites });
 }
 
 /** Puts back a detail, unless it was removed: what only a reader's part has is put to what another's brought. */
@@ -151,13 +186,15 @@ function evidenceOf(here: SqlValue | undefined, row: string | null): string | nu
 const putDetail: Put = ({ tx, touched }, row) => {
   const entry = entryHere(tx, row.entry);
   if (entry === undefined) return false;
-  if (one(tx, sql`SELECT 1 FROM ${REMOVED} WHERE entry = ${row.entry ?? null}`) !== undefined) return true;
+  const gone = sql`SELECT 1 FROM ${REMOVED} WHERE entry = ${row.entry ?? null} UNION ALL SELECT 1 FROM ${GONE} WHERE mark = ${sha256(String(row.entry))}`;
+  if (one(tx, gone) !== undefined) return true;
   const here = one(tx, sql`SELECT * FROM ${DETAIL} WHERE entry = ${row.entry ?? null}`);
   const [evidence, publicAt] = [jsonCut(tx, row.evidence), jsonCut(tx, row.public_at)];
   const governs = here === undefined || isLater(row, here);
   const isKept = (column: string) => here?.[column] ?? row[column] ?? null;
-  const where = governs ? publicAt : (here.public_at ?? null);
-  const at = jsonOrNull<PublicAt>(where);
+  const [mine, theirs] = [jsonOrNull<PublicAt>(here?.public_at), jsonOrNull<PublicAt>(publicAt)];
+  const at = governs ? citedOf(theirs, mine) : citedOf(mine, theirs);
+  const where = at === null ? null : written(at);
   const now = {
     value: isKept("value"),
     link_to: isKept("link_to"),
@@ -215,18 +252,17 @@ const putGiver: Put = (putting, row) => {
   if (arrivalNamed(state.given.capturing, String(row.arrival) as Id<string>)?.document !== row.document) return false;
   const here = one(tx, sql`SELECT * FROM ${GIVER} WHERE statement = ${row.statement ?? null}`);
   if (here !== undefined) {
-    if (!isSame(here, row, ["document", "arrival", "arrived", "source", "by_member", "at"])) return false;
-    if (here.brought_by === null && row.brought_by !== null)
-      runIn(
-        tx,
-        sql`UPDATE ${GIVER} SET brought_by = ${row.brought_by ?? null} WHERE statement = ${row.statement ?? null}`,
-      );
+    if (!isSame(here, row, ["document", "arrival", "arrived", "pulled", "source", "at"])) return false;
+    runIn(
+      tx,
+      sql`UPDATE ${GIVER} SET brought_by = ${here.brought_by ?? row.brought_by ?? null}, by_member = ${here.by_member ?? row.by_member ?? null}, reason = ${reasonOf(here.reason, wordsCut(tx, row.reason))} WHERE statement = ${row.statement ?? null}`,
+    );
     return true;
   }
   if (typeof row.source === "string") touched.add(row.source);
   runIn(
     tx,
-    sql`INSERT INTO ${GIVER} (statement, document, arrival, arrived, brought_by, source, by_member, at, reason, opened) VALUES (${row.statement ?? null}, ${row.document ?? null}, ${row.arrival ?? null}, ${row.arrived ?? null}, ${row.brought_by ?? null}, ${row.source ?? null}, ${row.by_member ?? null}, ${row.at ?? null}, ${wordsCut(tx, row.reason)}, ${opened})`,
+    sql`INSERT INTO ${GIVER} (statement, document, arrival, arrived, brought_by, pulled, source, by_member, at, reason, opened) VALUES (${row.statement ?? null}, ${row.document ?? null}, ${row.arrival ?? null}, ${row.arrived ?? null}, ${row.brought_by ?? null}, ${row.pulled ?? null}, ${row.source ?? null}, ${row.by_member ?? null}, ${row.at ?? null}, ${wordsCut(tx, row.reason)}, ${opened})`,
   );
   return true;
 };
@@ -275,11 +311,11 @@ const putConsent: Put = (putting, row) => {
     return true;
   }
   if (!isSame(here, row, FIXED_IN_CONSENT)) return false;
-  if (isConsent && isLater(row, here)) {
-    touched.add(String(row.source));
+  if (isLater(row, here)) {
+    if (isConsent) touched.add(String(row.source));
     runIn(
       tx,
-      sql`UPDATE ${CONSENT} SET stood = ${opens(tx, row)}, judged = ${row.judged ?? null} WHERE consent = ${row.consent ?? null}`,
+      sql`UPDATE ${CONSENT} SET stood = ${isConsent ? opens(tx, row) : null}, judged = ${row.judged ?? null} WHERE consent = ${row.consent ?? null}`,
     );
   }
   return true;
@@ -309,11 +345,14 @@ const putDoubt: Put = ({ tx, touched }, row) => {
     here === undefined || here.holds === null || (row.holds !== null && msOf(String(row.at)) < msOf(String(here.at)));
   const said = isSaid ? row : here;
   const since = here !== undefined && msOf(String(here.since)) <= msOf(String(row.since)) ? here.since : row.since;
-  if (here !== undefined && here.since === since && here.at === said.at) return true;
+  const both = here !== undefined && here.at === row.at;
+  const reason = both ? reasonOf(here.reason, wordsCut(tx, row.reason)) : wordsCut(tx, said.reason);
+  if (here !== undefined && isSame(here, { since, at: said.at ?? null, reason } as Row, ["since", "at", "reason"]))
+    return true;
   touched.add(String(consent.source));
   runIn(
     tx,
-    sql`INSERT INTO ${DOUBT} (consent, withdrawal, given, since, holds, by_member, at, reason) VALUES (${row.consent ?? null}, ${row.withdrawal ?? null}, ${row.given ?? null}, ${since ?? null}, ${said.holds ?? null}, ${said.by_member ?? null}, ${said.at ?? null}, ${wordsCut(tx, said.reason)}) ON CONFLICT (consent, withdrawal) DO UPDATE SET since = excluded.since, holds = excluded.holds, by_member = excluded.by_member, at = excluded.at, reason = excluded.reason`,
+    sql`INSERT INTO ${DOUBT} (consent, withdrawal, given, since, holds, by_member, at, reason) VALUES (${row.consent ?? null}, ${row.withdrawal ?? null}, ${row.given ?? null}, ${since ?? null}, ${said.holds ?? null}, ${said.by_member ?? null}, ${said.at ?? null}, ${reason}) ON CONFLICT (consent, withdrawal) DO UPDATE SET since = excluded.since, holds = excluded.holds, by_member = excluded.by_member, at = excluded.at, reason = excluded.reason`,
   );
   return true;
 };
@@ -329,6 +368,7 @@ const putReading: Put = ({ tx }, row) => {
 const EACH: readonly (readonly [TableDeclaration, (row: Row) => boolean, Put])[] = [
   [ENTRY, R.isEntry, putEntry],
   [REMOVED, R.isRemoval, putRemoval],
+  [GONE, R.isGone, putGone],
   [DETAIL, R.isDetail, putDetail],
   [READER, R.isReader, putReader],
   [LEARNED_FROM, R.isLearnedFrom, putLearnedFrom],
@@ -355,14 +395,13 @@ const giversNow = (state: SourcesState, documents: ReadonlySet<string>): Readonl
     [...documents].map((document) => [document, governing(state, { document }).map(({ source }) => String(source))]),
   );
 
-/** Writes what a part holds beside what is held here, judges which consents recorded here what came to light puts in
- *  doubt, and says of the documents of every source it brought anything of that what stands behind them changed. It
- *  answers how many of the rows couldn't be read. */
+/** Writes what a part holds beside what is held here, judges which consents what came to light puts in doubt, and says
+ *  of the documents of every source it brought anything of that what stands behind them changed. It answers how many of
+ *  the rows couldn't be read. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:vgf406 — A source's firmer identity reaches the findings on their material as a notice to re-evaluate
 export function putBack(state: SourcesState, rows: readonly LockedRow[], opened: Instant): number {
-  state.begin();
   const ofTable = ({ name }: TableDeclaration): readonly Row[] =>
     rows.filter(({ table }) => table === name).map(({ row }) => row);
   const sources = new Set(rows.flatMap(({ row }) => [row.source, row.link_to].filter((each) => each != null)));

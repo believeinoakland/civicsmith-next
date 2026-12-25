@@ -38,10 +38,12 @@ const LOCKED = "leaves_locked";
 
 // ---- sources ----
 
-/** Each entry of a source's history, without what only its readers are told. */
+/** Each entry of a source's history, without what only its readers are told. `confirmed` and `judged` are of one from a
+ *  part alone: whether it counted as the team's where the part was made, and when that was, since a part doesn't say
+ *  that an entry confirms a claim its member doesn't see. */
 // canon:gd690k — A source is held as a dated, attributed history of disclosures
 export const ENTRY = table("entry", "mutable", LOCKED, ["entry"], (t) => [
-  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, entry TEXT NOT NULL UNIQUE, source TEXT NOT NULL, at TEXT NOT NULL, by_member TEXT NOT NULL, kind TEXT NOT NULL, attribute TEXT, how TEXT NOT NULL, known_to TEXT NOT NULL, stored INTEGER NOT NULL, supersedes TEXT, confirms TEXT)`,
+  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, entry TEXT NOT NULL UNIQUE, source TEXT NOT NULL, at TEXT NOT NULL, by_member TEXT NOT NULL, kind TEXT NOT NULL, attribute TEXT, how TEXT NOT NULL, known_to TEXT NOT NULL, stored INTEGER NOT NULL, supersedes TEXT, confirms TEXT, confirmed INTEGER, judged TEXT)`,
   sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
 ]);
 
@@ -69,9 +71,11 @@ export const LEARNED_FROM = table("learned_from", "append-only", LOCKED, ["entry
 ]);
 
 /** Every statement of who gave one arrival, by the arrival's name; the one made last governs. Its document, its
- *  instant and who brought it stand beside the name, which alone doesn't tell them once the document is expunged. */
+ *  instant, who brought it and whether it came through the inbox (`pulled`) stand beside the name, which alone doesn't
+ *  tell them once the document is expunged. One of a document that was expunged says in a part neither who made it nor
+ *  why, which nobody is told any more. */
 export const GIVER = table("giver", "mutable", LOCKED, ["statement"], (t) => [
-  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, statement TEXT NOT NULL UNIQUE, document TEXT NOT NULL, arrival TEXT NOT NULL, arrived TEXT NOT NULL, brought_by TEXT, source TEXT, by_member TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL, opened TEXT)`,
+  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, statement TEXT NOT NULL UNIQUE, document TEXT NOT NULL, arrival TEXT NOT NULL, arrived TEXT NOT NULL, brought_by TEXT, pulled INTEGER NOT NULL, source TEXT, by_member TEXT, at TEXT NOT NULL, reason TEXT, opened TEXT)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   sql`CREATE INDEX ${t}_by_arrival ON ${t} (arrival)`,
   sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
@@ -109,7 +113,7 @@ export const ASKED = table("asked", "mutable", LOCKED, ["ask"], (t) => [
  *  `null` for none); when it was given, and first where it was sent more than once, apart from when it was recorded.
  *  `opened` says of a withdrawal that waited in a part too when that part was opened. `stood` is, for a consent from a
  *  part alone, what it opened where the part was made, a list of audiences and, for a claim, `"confirm"`; and `judged`,
- *  when that was, by which a later part governs over an earlier one. */
+ *  of a withdrawal too, when that was, by which a later part governs over an earlier one. */
 // canon:f5684r — A consent covers one entry for one audience
 export const CONSENT = table("consent", "mutable", LOCKED, ["consent"], (t) => [
   sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, consent TEXT NOT NULL UNIQUE, source TEXT NOT NULL, given_of TEXT NOT NULL, entry TEXT, gives TEXT NOT NULL, given TEXT NOT NULL, given_ms INTEGER NOT NULL, first TEXT NOT NULL, recorded TEXT NOT NULL, by_member TEXT NOT NULL, by_secret INTEGER NOT NULL, opened TEXT, stood TEXT, judged TEXT)`,
@@ -151,6 +155,15 @@ export const PAID = table("paid", "append-only", "exported", ["mark"], (t) => [
 export const REMOVED = table("removed", "mutable", LOCKED, ["removal"], (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, removal TEXT NOT NULL UNIQUE, entry TEXT NOT NULL, ground TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL, hold TEXT, reason TEXT)`,
   sql`CREATE INDEX ${t}_by_entry ON ${t} (entry)`,
+]);
+
+/** Each detail expunged that some who are not its readers could see, by a digest of its entry's id alone: every part
+ *  holds these, so that an earlier copy's part brings none of it, though its member sees the entry no longer. `own` says
+ *  that it was expunged here. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:m3nb22 — A count is a disclosure
+export const GONE = table("gone", "mutable", LOCKED, ["mark"], (t) => [
+  sql`CREATE TABLE ${t} (mark TEXT PRIMARY KEY, own INTEGER NOT NULL)`,
 ]);
 
 /** Each address a longer one was cut back to here, and how many places were rewritten by it. The longer is kept
@@ -207,6 +220,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   READING,
   PAID,
   REMOVED,
+  GONE,
   CUT,
   BEGUN,
   TELLING,

@@ -71,7 +71,7 @@ function letGo(state: SourcesState, tx: Transaction, source: Id<"SRC">): void {
 
 /** Whether there is anything to follow or to tell. */
 const isDue = (state: SourcesState): boolean =>
-  goneNext(state, 1).length > 0 || itemsNext(state, 1).length > 0 || hasTelling(state);
+  state.isMoved() || goneNext(state, 1).length > 0 || itemsNext(state, 1).length > 0 || hasTelling(state);
 
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first

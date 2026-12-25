@@ -432,10 +432,11 @@ function spamOf(tx: Transaction, row: Row): GatekeeperReason | null {
   const [content] = runIn(tx, sql`SELECT * FROM ${CONTENT} WHERE item = ${String(row.item)}`);
   if (content === undefined || row.act !== null || isSet(row.secret) || content.contact !== null) return null;
   if (isSet(row.links_only)) return "only_addresses";
-  // One pulled may be hidden from some who see this one, so only those every member sees are compared.
+  // One pulled may be hidden from some who see this one, so only those every member sees are compared; and of one whose
+  // file stayed behind in a team's copy, this may bring the only file there is.
   const [again] = runIn(
     tx,
-    sql`SELECT i.item FROM ${ITEM} i JOIN ${CONTENT} c ON c.item = i.item WHERE i.kind = 'knock' AND i.state IN ('new', 'discarded') AND (i.received_ms < ${Number(row.received_ms)} OR (i.received_ms = ${Number(row.received_ms)} AND i.seq < ${Number(row.seq)})) AND c.capture = ${String(content.capture)} AND (${content.words ?? null} IS NULL OR c.words IS ${content.words ?? null}) LIMIT 1`,
+    sql`SELECT i.item FROM ${ITEM} i JOIN ${CONTENT} c ON c.item = i.item WHERE i.kind = 'knock' AND i.state IN ('new', 'discarded') AND (i.received_ms < ${Number(row.received_ms)} OR (i.received_ms = ${Number(row.received_ms)} AND i.seq < ${Number(row.seq)})) AND c.capture = ${String(content.capture)} AND c.waits = 1 AND (${content.words ?? null} IS NULL OR c.words IS ${content.words ?? null}) LIMIT 1`,
   );
   return again === undefined ? null : "same_again";
 }

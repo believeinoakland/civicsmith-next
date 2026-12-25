@@ -447,6 +447,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     inbox: inboxHandle,
     ops: holds.sources,
     record: sourcesRecord,
+    provenance,
     scheduler: value(bindSchedulerPackage(scheduler, SOURCES_PACKAGE)),
     items: value(bindItemPackage(catalog, SOURCES_PACKAGE.name, [...WITHDRAWAL_ITEMS])),
     // The team's day begins eight hours after UTC's.

@@ -2,7 +2,7 @@
 // form, and no other.
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { SOURCE_ID } from "@civicsmith/intake-inbox";
-import { type IdKind, parseId, parseInstant } from "@civicsmith/kernel-grammar";
+import { type IdKind, parseId, parseInstant, parseSha256 } from "@civicsmith/kernel-grammar";
 import { parseActor, type Row, type SqlValue } from "@civicsmith/kernel-store";
 import type { ConsentEntry, PublicAt } from "../contract.ts";
 import { entryIn, spelled } from "./consent.ts";
@@ -77,6 +77,8 @@ export const isEntry = (row: Row): boolean =>
     stored: flag,
     supersedes: none(drawn),
     confirms: none(drawn),
+    confirmed: flag,
+    judged: instant,
   }) &&
   (row.attribute !== null) === (row.kind === "attribute") &&
   (row.kind !== "mistaken" || row.supersedes !== null);
@@ -100,11 +102,12 @@ export const isGiver = (row: Row): boolean =>
     arrival: text,
     arrived: instant,
     brought_by: none(actor),
+    pulled: flag,
     source: none(source),
-    by_member: actor,
+    by_member: none(actor),
     at: instant,
-    reason: text,
-  });
+    reason: none(text),
+  }) && (row.by_member === null) === (row.reason === null);
 
 export const isKnowing = (row: Row): boolean =>
   holds(row, { statement: drawn, source, by_member: actor, knows: flag, at: instant });
@@ -126,13 +129,14 @@ const CONSENT_CHECKS = {
   recorded: instant,
   by_member: actor,
   by_secret: flag,
+  judged: instant,
 } satisfies Readonly<Record<string, Check>>;
 
 export const isConsent = (row: Row): boolean =>
   holds(
     row,
     row.gives === "consent"
-      ? { ...CONSENT_CHECKS, gives: text, stood, judged: instant }
+      ? { ...CONSENT_CHECKS, gives: text, stood }
       : { ...CONSENT_CHECKS, gives: word("withdrawal") },
   ) && isAbout(row, "given_of");
 
@@ -159,6 +163,9 @@ export const isReading = (row: Row): boolean =>
     by_member: actor,
     at: instant,
   }) && (row.entry === null) !== (row.consent === null);
+
+/** The digest of an expunged detail's entry (`GONE`). */
+export const isGone = (row: Row): boolean => holds(row, { mark: (value) => parseSha256(value).ok });
 
 export const isRemoval = (row: Row): boolean =>
   holds(

@@ -58,8 +58,9 @@ export class Consents {
   // canon:f5684r — A consent covers one entry for one audience
   // canon:jp8djv — A withdrawal waiting in the inbox holds publication
   // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
-  stands(to: ConsentTo): boolean {
+  stands(to: ConsentTo, since: "ever" | "here" = "ever"): boolean {
     return this.rows.some((row) => {
+      if (since === "here" && row.opened !== null) return false;
       const of = json<ConsentEntry["of"]>(row.given_of);
       return (
         row.gives === "consent" && of !== "everything" && covers(of, to) && opened(row, to) && !this.#isOver(row, of)
@@ -67,16 +68,29 @@ export class Consents {
     });
   }
 
+  /** Whether a consent has ended, by a member's word or by a withdrawal given at its instant or later, those passed over
+   *  that only came to light after it was recorded. */
+  isEnded(row: Row, isPassedOver: (withdrawal: Row) => boolean): boolean {
+    const of = json<ConsentTo>(row.given_of);
+    return this.rows.some((other) => {
+      if (this.#doubts.get(String(row.consent))?.get(String(other.consent)) === "withdrawal") return true;
+      return this.#ends(other, row, of) && !isPassedOver(other);
+    });
+  }
+
+  /** Whether a row is a withdrawal, given at a consent's instant or later, of what that is to. */
+  #ends(other: Row, consent: Row, of: ConsentTo): boolean {
+    if (other.gives !== "withdrawal" || this.isAfter(consent, other)) return false;
+    const taken = json<ConsentEntry["of"]>(other.given_of);
+    return taken === "everything" || ends(taken, of);
+  }
+
   /** Whether a withdrawal ends a consent, or puts it in doubt: one given at its instant or later, unless a member said
    *  that the consent holds against it; and any it is in doubt against, until one says so. */
   #isOver(row: Row, of: ConsentTo): boolean {
     const against = this.#doubts.get(String(row.consent));
     if ([...(against?.values() ?? [])].some((holds) => holds !== "consent")) return true;
-    return this.rows.some((other) => {
-      if (other.gives !== "withdrawal" || this.isAfter(row, other)) return false;
-      const taken = json<ConsentEntry["of"]>(other.given_of);
-      return taken === "everything" || ends(taken, of);
-    });
+    return this.rows.some((other) => this.#ends(other, row, of));
   }
 
   /** Whether a consent counts as given after a withdrawal: by their instants, or as a member said. */
@@ -182,11 +196,13 @@ export class History {
   }
 
   /** Whether an entry counts as the team's: a hostile claim never does, and one confirming a claim only while the source
-   *  consents to that. */
+   *  consents to that. One that didn't where it was put back from does by a consent recorded here alone. */
   // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
   #confirmed(row: Row): boolean {
     if (row.how === "hostile") return false;
-    return row.confirms === null || this.consents.stands({ confirm: String(row.confirms) as EntryId });
+    const wasNot = row.confirmed === 0;
+    if (row.confirms === null) return !wasNot;
+    return this.consents.stands({ confirm: String(row.confirms) as EntryId }, wasNot ? "here" : "ever");
   }
 
   find(entry: string): Standing | null {

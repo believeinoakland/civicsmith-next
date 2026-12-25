@@ -2,6 +2,7 @@
 import type { ArrivalId } from "@civicsmith/intake-capture";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { isCutBack, isSameAddress } from "@civicsmith/kernel-provenance";
 import { type Actor, type Row, type SqlValue, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Inbox, InboxKindName, ItemKnown, SourceId } from "../contract.ts";
 import { withSame } from "./senders.ts";
@@ -67,15 +68,14 @@ export function itemSeen(inbox: Inbox, ctx: CallContext, item: Id<string>): bool
 export function cutInReasons(inbox: Inbox, tx: Transaction, address: string, kept: string): void {
   if (address === kept) return;
   const own = InboxState.of(inbox).joined(tx);
-  // Rows that hold the address are found by the engine, and judged here, since its `trim` leaves a line break.
-  const isIt = (reason: SqlValue | undefined): boolean => typeof reason === "string" && reason.trim() === address;
+  const isIt = (reason: SqlValue | undefined): boolean => typeof reason === "string" && isSameAddress(reason, address);
   let times = 0;
-  for (const row of runIn(own, sql`SELECT item, act_reason FROM ${ITEM} WHERE instr(act_reason, ${address}) > 0`)) {
+  for (const row of runIn(own, sql`SELECT item, act_reason FROM ${ITEM} WHERE act_reason IS NOT NULL`)) {
     if (!isIt(row.act_reason)) continue;
     runIn(own, sql`UPDATE ${ITEM} SET act_reason = ${kept} WHERE item = ${String(row.item)}`);
     times += 1;
   }
-  for (const row of runIn(own, sql`SELECT removal, reason FROM ${REMOVED} WHERE instr(reason, ${address}) > 0`)) {
+  for (const row of runIn(own, sql`SELECT removal, reason FROM ${REMOVED} WHERE reason IS NOT NULL`)) {
     if (!isIt(row.reason)) continue;
     runIn(own, sql`UPDATE ${REMOVED} SET reason = ${kept} WHERE removal = ${String(row.removal)}`);
     times += 1;
@@ -95,10 +95,20 @@ export function cutInReasons(inbox: Inbox, tx: Transaction, address: string, kep
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export function cutAsHere(tx: Transaction, reason: string | null): string | null {
   const address = reason?.trim() ?? "";
-  if (!/^https?:\/\/\S+$/i.test(address)) return reason;
-  const [cut] = runIn(
-    tx,
-    sql`SELECT kept FROM ${CUT} WHERE substr(${address}, 1, length(kept)) = kept ORDER BY length(kept) LIMIT 1`,
+  if (!isAddressAlone(address)) return reason;
+  const cut = runIn(tx, sql`SELECT kept FROM ${CUT} ORDER BY length(kept)`).find(({ kept }) =>
+    isCutBack(address, String(kept)),
   );
   return cut === undefined || cut.kept === address ? reason : String(cut.kept);
+}
+
+/** Whether a text may be an address and nothing more. */
+const isAddressAlone = (text: string): boolean => text !== "" && !/\s/.test(text);
+
+/** A reason as two parts say it together: the one there is, or that of which an address was cut back in either. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function reasonOf(here: string | null, other: string | null): string | null {
+  if (here === null || other === null) return here ?? other;
+  const [one, two] = [here.trim(), other.trim()];
+  return one !== two && isAddressAlone(one) && isAddressAlone(two) && isCutBack(one, two) ? other : here;
 }

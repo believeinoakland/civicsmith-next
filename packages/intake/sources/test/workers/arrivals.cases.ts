@@ -10,6 +10,7 @@ import {
   type ArrivalGiven,
   arrivalsGiven,
   attributionsChanged,
+  mayBeShown,
   recordAnswer,
   recordConsent,
   recordGiver,
@@ -436,6 +437,22 @@ export const Cases = casesObject({
     assert.deepEqual(await told(letter, "cy"), [[open(false)], false]);
     assert.deepEqual(await each(w, letter, names), ["none", "stands"]);
   },
+
+  // canon:yt47r5 — A detail about a source is shown only by consent or if already public
+  "a page the record fetched is no public proof once a person handed the same bytes in, in a limited archive too":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { source: one } = await person(w, "one");
+      const page = await w.fetched("ann", "https://records.example.gov/staff", "staff list");
+      const publicAt = { document: page };
+      const cited = { knownTo: "public", publicAt, readers: ["ann"] };
+      await w.disclosed("ann", one, cited);
+      const shown = async () => (await w.done("ann", mayBeShown, { source: one, audience: "public" })).length;
+      assert.equal(await shown(), 1);
+      await packed(w, "ann", "one.txt", "staff list", { limitedTo: [TIPS] });
+      assert.equal(await shown(), 0);
+      await assert.rejects(w.disclosed("ann", one, cited), /evidence_missing/);
+    },
 
   // canon:d5fzkw — Source and disclosure
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

@@ -585,11 +585,16 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
 /** Takes a team's copy with the parts of the members named, and puts the copy back in a new store over the emptied object,
  *  where every part is closed still. */
-export async function moved<Who extends CallerName>(w: World, members: readonly Who[], options: Options = {}) {
+export async function moved<Who extends CallerName>(
+  w: World,
+  members: readonly Who[],
+  options: Options = {},
+  given: ReturnType<World["copy"]> | null = null,
+) {
   const parts = Object.fromEntries(
     await Promise.all(members.map(async (who) => [who, await w.part(who)] as const)),
   ) as Readonly<Record<Who, readonly LockedRow[]>>;
-  const copy = w.copy();
+  const copy = given ?? w.copy();
   await w.state.storage.deleteAll();
   const again = await world(w.state, w.env, { startedAt: w.clock.now() + DAY, ...options });
   putBack(storeContract, again.store, "@civicsmith/slice-restore", copy);

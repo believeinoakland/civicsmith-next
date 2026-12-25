@@ -53,7 +53,7 @@ type Held = { readonly holder: Holder; readonly removals: readonly Row[] };
  *  tells itself of what its own removals left in documents. */
 function heldStill(state: InboxState): readonly Held[] {
   const each = new Map<string, { readonly holder: Holder; readonly removals: Row[] }>();
-  for (const removed of state.rows(sql`SELECT * FROM ${REMOVED} WHERE capture IS NOT NULL ORDER BY position`)) {
+  for (const removed of state.rows(sql`SELECT * FROM ${REMOVED} WHERE capture IS NOT NULL ORDER BY at, position`)) {
     const capture = String(removed.capture) as Sha256Hex;
     const items = itemsHolding(state, capture).map((id): Holder => ({ is: "inbox_item", id }));
     const documents =

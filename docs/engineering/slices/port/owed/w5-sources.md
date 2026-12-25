@@ -1,6 +1,6 @@
 # `w5-sources`: the code of `intake/inbox` and `intake/sources`, by their papers
 
-Pull request 406's changes to `intake/sources` came in first; then the code was cut along the papers, which leave `splits/contracts/`. The contracts measure 70,092 and 89,600 bytes; the second stands at the line where it would be cut again, and the givers are that cut. It builds on `claude/w4-capture-family`, whose contracts it takes capture by, and lands after it.
+Pull request 406's changes to `intake/sources` came in first; then the code was cut along the papers, which leave `splits/contracts/`. The contracts measure 70,375 and 89,995 bytes; the second stands at the line where it would be cut again, and the givers are that cut.
 
 ## Met
 
@@ -18,6 +18,10 @@ Mended on the way, in `intake/sources`:
 - An entry seen here whose detail only a closed part holds could not be expunged, and the part then brought it back. It is expunged, and the part brings none of it.
 - `SourceEntry.expunged` told the removal whose row came first, and tells the one made first.
 - A withdrawal of an entry not known here counts as one of a name (`withdrawnOf`), as it does for a consent in doubt.
+- The address of a paid result is that of its capturer's own arrival, by its receipt, and not the document's, which may be where another fetched the same bytes in public.
+- A public citation of a document is none where a person gave its bytes in a limited one (`arrivalsUntold`).
+
+Mended on the way, in both: a text is an address and nothing more, and an address one cut back, by the rule of `kernel/provenance` (`isSameAddress`, `isCutBack`), in every spelling it names.
 
 Otherwise than the pages have it:
 
@@ -25,6 +29,11 @@ Otherwise than the pages have it:
 - `intake/sources`, `consent` and `detail` have `judged` beside `stood`: of two parts the one made later says what a consent opens, whichever is opened first.
 - `intake/sources`, `asked` and `consent` are mutable, as `entry`, `detail`, `giver`, `consent_evidence`, `doubt` and `removed` are, since the rows of two parts are put together.
 - `intake/sources`, a detail's row goes, without the evidence, to a member who is no reader where its public citation opens it, and else to no such member: the contracts' page names the evidence alone, and the value of a detail is told to its readers.
+- `intake/sources`, `entry` has `confirmed` and `judged`: a part can't say that an entry confirms a claim its member doesn't see, and says whether it counted.
+- `intake/sources`, a withdrawal has `judged` too: by it, and by `begun`, a consent from the copy between is in doubt where no part says that the withdrawal was known there.
+- `intake/sources`, `giver` has `pulled`; and of an expunged document a part holds the statement that governs alone, without who made it or why.
+- A table more in each, `gone`, `leaves_locked`: a digest of the id of each item expunged by itself, and of each entry whose expunged detail not only its readers could see. Every part holds every one, so that no part of an earlier copy brings one back to whoever sees it no longer. What it tells is how many there were (`inboxLocked`, `sourcesLocked`); whether that is right is for Bob to say, and is raised at the landing.
+- `intake/sources` takes `provenance` again, for an arrival's own address. Every world gives it to `startSourcesFamily` already.
 - `intake/sources`, a part's row of a question doesn't say who asked it, but to them: no read tells it.
 - `edge/words`: a vocabulary `inbox` stands beside `sources`, with the codes that are the inbox's.
 
@@ -40,8 +49,7 @@ Otherwise than the pages have it:
 - `slice/docket`, `slice/case-drafts`: the `seen` of their kinds of item for a member who is away, and the comments that name `intake/sources` for the inbox (`discardItems`, `expungeItem`): with `claude/w5-source-parts`.
 - `slice/docket`, in wave 10: `withdrawnOf` answers `{ withdrawn, day }`, as the contracts' page has it.
 - `slice/case-preparation`, `slice/publication`: `Attribution.genuine` may be without its words (`GenuineKept`): a case that relies on it asks for the statement again.
-- `ui/intake`, at its next job: `ConsentEntry.doubts` with `settleConsent`; `InboxItem.fileStayed`; that what shows a document genuine may be without its words. The rest that the screens say of parts comes with `intake/source-parts`. Until then a doubt is told in the queue alone.
-- The worlds of `slice/case-drafts`, `contradiction`, `docket`, `import`, `inquiry`, `steps` and `tools/world`: `startSourcesFamily` needs `provenance` no more. Their next change drops it, and the last takes the field out of `tools/world-sources`. It blocks nothing.
+- `ui/intake`, at its next job: `ConsentEntry.doubts` with `settleConsent`; `InboxItem.fileStayed`; that what shows a document genuine may be without its words; that an entry which reads `held` and answers no detail has it in a part still closed (`readDetail`). The rest that the screens say of parts comes with `intake/source-parts`. Until then a doubt is told in the queue alone.
 
 ## For the canon
 
@@ -51,11 +59,13 @@ Nothing beyond "For the canon" of [`w5-sources-contracts.md`](w5-sources-contrac
 
 - `intake/sources` `startSources`, `SourcesStart` -> none: `app/plane` and `tools/world-sources`, which start it, give what it takes here.
 - `intake/sources` `withdrawnOf`, `arrivalsGiven` -> none: they are new, and `slice/docket` takes them as it is written in wave 10.
+- `intake/sources` `readDetail`, `readConsentEvidence` -> none: they answered `null` so already, where a part is still closed, and now say so; what the screen is to say is owed above, before a complete copy can be made.
 - `intake/sources` `Attribution`, `GenuineStated`, `ConsentEntry` -> none: the words of what shows a document genuine may be `null`, and `doubts` is a new field; whoever reads them compiles, and what the screens and a case are to do is owed above, before a complete copy can be made.
 - `intake/sources` * -> none: the other items promise what they did; what a copy put back makes of each is new, and no complete copy can be made yet.
 - `intake/inbox` `startInbox`, `InboxStart` -> none: `app/plane` and `tools/world-sources`, which start it, give what it takes here.
 - `intake/inbox` * -> none: its users take each item by this name already, and it promises what it did as `intake/sources`' own; the other items are for `intake/sources`, which takes them here.
+- `intake/inbox` `GatekeeperReason`, `inboxLocked` -> none: the gatekeeper leaves alone what it would have discarded wrongly, and `intake/source-parts`, which takes the other, has no code yet.
 - `intake/capture` * -> none: three comments name `intake/inbox` for what is now its.
 - `intake/withholding` * -> none: two comments, the same.
 - `intake/file-safety` * -> none: three comments, the same.
-- `edge/words` * -> none: the codes of the inbox stand in a vocabulary `inbox`, which `ui/intake`, the only screen that says them, takes here.
+- `edge/words` * -> none: the codes of the inbox stand in a vocabulary `inbox`, which `ui/intake`, the only screen that says them, takes here; and the words of a removed file still held fit a document too.

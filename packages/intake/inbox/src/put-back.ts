@@ -11,6 +11,7 @@ import {
   parseInstant,
   parseSha256,
   type Sha256Hex,
+  sha256,
 } from "@civicsmith/kernel-grammar";
 import {
   type LockedRow,
@@ -27,13 +28,13 @@ import { spelled } from "./answers.ts";
 import { type Cleared, clearItem, keepCleared } from "./cleared.ts";
 import { sayChanged, sayGone } from "./feed.ts";
 import { DISCARDS_KEPT_DAYS, stopWaiting } from "./inbox.ts";
-import { cutAsHere } from "./known.ts";
+import { cutAsHere, reasonOf } from "./known.ts";
 import { INBOX_ID, SOURCE_ID } from "./names.ts";
 import { must } from "./outcome.ts";
 import { markRemoved, removedOf } from "./removing.ts";
 import { gaveOpenly } from "./senders.ts";
 import { type InboxState, runIn } from "./state.ts";
-import { CLEARED, CONTENT, ITEM, REMOVED, SOURCE } from "./tables.ts";
+import { CLEARED, CONTENT, GONE, ITEM, REMOVED, SOURCE } from "./tables.ts";
 import { DAY, isSet, json, msOf } from "./values.ts";
 
 // ---- a part's rows, read ----
@@ -181,6 +182,8 @@ const isRemoval = (row: Row): boolean =>
         },
       );
 
+const isMark = (row: Row): boolean => holds(row, { mark: digest });
+
 // ---- putting back ----
 
 /** One putting back: what it is of and the instant the part was opened. */
@@ -216,12 +219,15 @@ const itemHere = ({ tx }: Putting, item: string): Row | undefined =>
 const isCleared = ({ tx }: Putting, item: string): boolean =>
   runIn(tx, sql`SELECT 1 AS cleared FROM ${CLEARED} WHERE item = ${item}`).length > 0;
 
-/** Puts back that an item was cleared: one held here goes, unless something was done with it since. */
+/** Puts back that an item was cleared: one held here goes, unless something was done with it since or it was
+ *  expunged, of which its tombstone stays. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
 function putCleared(putting: Putting, row: Row): boolean {
   const { state, tx } = putting;
   const one = row as Cleared;
   const here = itemHere(putting, one.item);
-  if (here !== undefined && (here.document !== null || lastAct(here) > msOf(one.at))) return true;
+  const isKept = (row: Row): boolean => row.expunged !== null || row.document !== null || lastAct(row) > msOf(one.at);
+  if (here !== undefined && isKept(here)) return true;
   keepCleared(tx, one);
   if (here !== undefined) clearItem(state, tx, here);
   return true;
@@ -252,16 +258,22 @@ const firstRemoval = (one: SqlValue, here: SqlValue): SqlValue => {
   return msOf(json<Removed>(one).at) < msOf(json<Removed>(here).at) ? one : here;
 };
 
-/** What is held of an item and what a part says of it, as both say it together. */
+/** What is held of an item and what a part says of it, as both say it together. A withdrawal sent again after it was
+ *  recorded, by what either says, waits again. */
+// canon:jp8djv — A withdrawal waiting in the inbox holds publication
 function together(tx: Transaction, one: Row, here: Row): More {
-  const done = governs(one, here)
-    ? { ...picked(one, DONE), act_reason: cutAsHere(tx, one.act_reason as string | null) }
-    : picked(here, DONE);
-  const answered = here.answered_at !== null && msOf(String(one.answered_at)) > msOf(String(here.answered_at));
+  const theirs = { ...picked(one, DONE), act_reason: cutAsHere(tx, one.act_reason as string | null) };
+  const done: Row = governs(one, here) ? theirs : picked(here, DONE);
+  const isOneAct = one.act_at !== null && one.act_at === here.act_at;
+  const isAnswered = here.answered_at !== null && msOf(String(one.answered_at)) > msOf(String(here.answered_at));
+  const answered = (isAnswered ? one : here).answered_at ?? null;
+  const isAgain = done.state === "recorded" && answered !== null && msOf(String(answered)) > lastAct(done);
   return {
     ...done,
+    ...(isOneAct ? { act_reason: reasonOf(here.act_reason as string | null, theirs.act_reason) } : {}),
+    ...(isAgain ? { ...picked({}, DONE), state: "new" } : {}),
     ...picked(here.document === null ? one : here, FILED),
-    answered_at: (answered ? one : here).answered_at ?? null,
+    answered_at: answered,
     project: here.project ?? one.project ?? null,
     expunged: firstRemoval(one.expunged ?? null, here.expunged ?? null),
   } as More;
@@ -286,11 +298,35 @@ function goneHere({ state, tx }: Putting, item: string, { document, arrival }: M
 /** What an item is, which no part says otherwise of one that is held here. */
 const FIXED = ["kind", "received", "source", "about", "answer", "answer_to", "secret", "fingerprint"] as const;
 
-/** Puts an item back, or puts what a part says of it to what is held here. One that was cleared here stays so. */
+/** Whether an item is known, by its mark alone, to have been expunged. */
+const isMarked = ({ tx }: Putting, item: string): boolean =>
+  runIn(tx, sql`SELECT 1 AS marked FROM ${GONE} WHERE mark = ${sha256(item)}`).length > 0;
+
+/** Keeps that an item was expunged of which its member is told no more, and takes out one that an earlier copy's part
+ *  brought whole: it comes back, empty, with a part that says how it was expunged. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+function putMark(putting: Putting, { mark }: Row): boolean {
+  const { state, tx } = putting;
+  if (runIn(tx, sql`SELECT 1 FROM ${GONE} WHERE mark = ${mark ?? null}`).length > 0) return true;
+  runIn(tx, sql`INSERT INTO ${GONE} (mark, own) VALUES (${mark ?? null}, 0)`);
+  for (const { item } of runIn(tx, sql`SELECT item FROM ${ITEM} WHERE expunged IS NULL AND opened IS NOT NULL`)) {
+    if (sha256(String(item)) !== mark) continue;
+    sayChanged(tx, String(item));
+    stopWaiting(state, tx, runIn(tx, sql`SELECT * FROM ${CONTENT} WHERE item = ${item ?? null}`)[0] ?? null);
+    runIn(tx, sql`DELETE FROM ${CONTENT} WHERE item = ${item ?? null}`);
+    runIn(tx, sql`DELETE FROM ${ITEM} WHERE item = ${item ?? null}`);
+  }
+  return true;
+}
+
+/** Puts an item back, or puts what a part says of it to what is held here. One that was cleared here stays so, unless
+ *  the part says that it was expunged. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 function putItem(putting: Putting, one: Row): boolean {
   const { state, tx, opened } = putting;
   const item = String(one.item);
+  if (one.expunged === null && itemHere(putting, item) === undefined && isMarked(putting, item)) return true;
+  if (one.expunged !== null) runIn(tx, sql`DELETE FROM ${CLEARED} WHERE item = ${item}`);
   if (isCleared(putting, item)) {
     // Every member could see a knock that was cleared, whose sender may be back by this part alone.
     if (one.kind === "knock" && gaveOpenly(tx, String(one.source))) sayGone(tx, item, String(one.source));
@@ -320,7 +356,7 @@ function putItem(putting: Putting, one: Row): boolean {
         : null;
     runIn(
       tx,
-      sql`UPDATE ${ITEM} SET state = ${now.state}, act = ${now.act}, act_by = ${now.act_by}, act_gatekeeper = ${now.act_gatekeeper}, act_at = ${now.act_at}, act_reason = ${now.act_reason}, document = ${now.document}, arrived = ${now.arrived}, arrival = ${now.arrival}, filed_by = ${now.filed_by}, held_already = ${now.held_already}, answered_at = ${now.answered_at}, project = ${now.project}, expunged = ${now.expunged}, clears_ms = ${clears} WHERE item = ${item}`,
+      sql`UPDATE ${ITEM} SET state = ${now.state}, act = ${now.act}, act_by = ${now.act_by}, act_gatekeeper = ${now.act_gatekeeper}, act_at = ${now.act_at}, act_reason = ${now.act_reason}, document = ${now.document}, arrived = ${now.arrived}, arrival = ${now.arrival}, filed_by = ${now.filed_by}, held_already = ${now.held_already}, answered_at = ${now.answered_at}, project = ${now.project}, expunged = ${now.expunged}, links_only = ${now.expunged === null ? (here.links_only ?? 0) : 0}, clears_ms = ${clears} WHERE item = ${item}`,
     );
     sayChanged(tx, item);
   }
@@ -346,7 +382,7 @@ function putContent(putting: Putting, one: Row): boolean {
   const { tx } = putting;
   const item = String(one.item);
   const here = itemHere(putting, item);
-  if (here === undefined) return isCleared(putting, item);
+  if (here === undefined) return isCleared(putting, item) || isMarked(putting, item);
   if (here.expunged !== null) return true;
   runIn(
     tx,
@@ -363,13 +399,18 @@ function putRemoval(putting: Putting, one: Row): boolean {
   const removal = String(one.removal);
   const [here] = runIn(tx, sql`SELECT * FROM ${REMOVED} WHERE removal = ${removal}`);
   const full = one.item === undefined && here !== undefined ? here : one;
-  const reason = here?.reason ?? cutAsHere(tx, (one.reason as string | undefined) ?? null);
+  const theirs = cutAsHere(tx, (one.reason as string | undefined) ?? null);
+  const reason = reasonOf((here?.reason as string | null | undefined) ?? null, theirs);
+  const hold = here?.hold ?? one.hold ?? null;
+  // One whose hold is learned only now takes a new place, so that whoever has read on is told of it
+  // (`expungedUnderHold`).
+  if (here !== undefined && here.hold !== hold) runIn(tx, sql`DELETE FROM ${REMOVED} WHERE removal = ${removal}`);
   // The digest is kept only while something holds the bytes, by which its holders are told.
   const isHeld = one.capture != null && holdersOf(state.given.capturing, one.capture as Sha256Hex).length > 0;
   const capture = here?.capture ?? (isHeld ? one.capture : null) ?? null;
   runIn(
     tx,
-    sql`INSERT INTO ${REMOVED} (removal, was, item, ground, by_member, at, hold, reason, capture) VALUES (${removal}, 'item', ${full.item ?? null}, ${full.ground ?? null}, ${full.by_member ?? null}, ${full.at ?? null}, ${here?.hold ?? one.hold ?? null}, ${reason}, ${capture}) ON CONFLICT (removal) DO UPDATE SET item = excluded.item, ground = excluded.ground, by_member = excluded.by_member, at = excluded.at, hold = excluded.hold, reason = excluded.reason, capture = excluded.capture`,
+    sql`INSERT INTO ${REMOVED} (removal, was, item, ground, by_member, at, hold, reason, capture) VALUES (${removal}, 'item', ${full.item ?? null}, ${full.ground ?? null}, ${full.by_member ?? null}, ${full.at ?? null}, ${hold}, ${reason}, ${capture}) ON CONFLICT (removal) DO UPDATE SET item = excluded.item, ground = excluded.ground, by_member = excluded.by_member, at = excluded.at, reason = excluded.reason, capture = excluded.capture`,
   );
   if (one.item !== undefined && itemHere(putting, String(one.item)) !== undefined)
     empty(state, tx, String(one.item), removedOf(one));
@@ -386,6 +427,7 @@ export function putBack(state: InboxState, rows: readonly LockedRow[], opened: I
     const each: readonly (readonly [TableDeclaration, (row: Row) => boolean, (on: Putting, row: Row) => boolean])[] = [
       [SOURCE, isSender, putSender],
       [CLEARED, isClearing, putCleared],
+      [GONE, isMark, putMark],
       [ITEM, isItem, putItem],
       [CONTENT, isContent, putContent],
       [REMOVED, isRemoval, putRemoval],

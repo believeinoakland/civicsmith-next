@@ -959,6 +959,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...common,
       inbox,
       record: recordOf(SOURCES_PACKAGE),
+      provenance,
       items: itemsOf(SOURCES_PACKAGE, WITHDRAWAL_ITEMS),
       capturing,
       withholding,

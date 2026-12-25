@@ -1,6 +1,6 @@
 // Removing for good what a detail of a source and the evidence of it hold.
 import type { EntryId, SourceExpunged, SourceFeedPosition } from "@civicsmith/intake-inbox";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import { type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
@@ -16,10 +16,10 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type { EntryUnknown, Sources, SourceUnknown } from "../contract.ts";
-import { History, removedOf } from "./history.ts";
+import { detailRow, History, removedOf } from "./history.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idOf, runIn, SourcesState } from "./state.ts";
-import { CONSENT, CONSENT_EVIDENCE, DETAIL, REMOVED } from "./tables.ts";
+import { CONSENT, CONSENT_EVIDENCE, DETAIL, GONE, REMOVED } from "./tables.ts";
 import { documentsOf, tell } from "./telling.ts";
 import { feedLimit, json, written } from "./values.ts";
 import { View } from "./view.ts";
@@ -77,6 +77,11 @@ export async function expungeDetail(
     // What isn't here and was never removed is in a part of a team's copy still closed, which then brings none of it.
     if (held.length === 0 && state.row(sql`SELECT 1 FROM ${REMOVED} WHERE entry = ${entry}`) !== null)
       return refuse("entry_unknown");
+    // Of what isn't here the store is asked nothing, so the hold is judged here as it judges it.
+    if (held.length === 0 && ground.ground === "confidential" && hold.stands !== false)
+      return refuse(hold.stands === null ? "hold_unknown" : "hold_in_place");
+    // A detail no public citation opened is in no part but its readers', who see the entry for good.
+    const isOthers = detailRow(state, entry)?.public_at !== null;
     return state.commit(ctx.caller, (tx): Outcome<true, Refusals> => {
       for (const { table, key } of held) {
         const removed = remove(tx, table, key, ground, ctx.caller, hold);
@@ -86,6 +91,8 @@ export async function expungeDetail(
         tx,
         sql`INSERT INTO ${REMOVED} (removal, entry, ground, by_member, at, hold, reason) VALUES (${state.drawn()}, ${entry}, ${written(ground)}, ${ctx.caller}, ${state.instant()}, ${stoodOver(hold)}, ${reason})`,
       );
+      if (isOthers)
+        runIn(tx, sql`INSERT INTO ${GONE} (mark, own) VALUES (${sha256(entry)}, 1) ON CONFLICT (mark) DO NOTHING`);
       tell(tx, documentsOf(state, source), false);
       return accept(true);
     });

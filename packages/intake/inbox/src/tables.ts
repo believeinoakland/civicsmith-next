@@ -111,6 +111,14 @@ export const CLEARED = table("cleared", LOCKED, ["item"], (t) => [
   sql`CREATE TABLE ${t} (item TEXT PRIMARY KEY, kind TEXT NOT NULL, about TEXT, source TEXT, answer_to TEXT, at TEXT NOT NULL)`,
 ]);
 
+/** Each item expunged by itself, by a digest of its id alone: every part holds these, so that an earlier copy's part
+ *  brings none of it, though its member may see the item no longer. `own` says that it was expunged here. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:m3nb22 — A count is a disclosure
+export const GONE = table("gone", LOCKED, ["mark"], (t) => [
+  sql`CREATE TABLE ${t} (mark TEXT PRIMARY KEY, own INTEGER NOT NULL)`,
+]);
+
 /** Each address a longer one was cut back to here, and how many reasons were rewritten by it. The longer is kept
  *  nowhere. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
@@ -140,6 +148,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   SOURCE,
   REMOVED,
   CLEARED,
+  GONE,
   CUT,
   CHANGED,
   PLACE,

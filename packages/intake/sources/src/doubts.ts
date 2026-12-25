@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ConsentDoubt, ConsentEntry, ConsentId, NotInDoubt } from "../contract.ts";
 import { changing } from "./disclose.ts";
-import { ends } from "./history.ts";
+import { Consents, ends } from "./history.ts";
 import { accept, refuse } from "./outcome.ts";
 import { runIn, type SourcesState } from "./state.ts";
 import { CONSENT, DOUBT, GIVER } from "./tables.ts";
@@ -25,7 +25,8 @@ function isOfNaming(state: SourcesState, of: ConsentTo): boolean {
 }
 
 /** Who else a withdrawal of a source reaches: whoever presented the same secret, and whoever was stated here as the
- *  giver of what an opened part says this source gave, until a member states that giver again. */
+ *  giver of what an opened part says this source gave, until a member states that giver again. Of what came with parts,
+ *  the statement made last alone says who gave it there. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 function alsoReached(state: SourcesState, source: string): ReadonlySet<string> {
   const others = new Set<string>(senderHeld(state, source)?.same);
@@ -40,7 +41,7 @@ function alsoReached(state: SourcesState, source: string): ReadonlySet<string> {
   for (const { item } of givenOf(state, source))
     if (item?.source === source && item.filed !== null) add(statedHere(item.filed.arrival));
   for (const { arrival, opened } of state.rows(
-    sql`SELECT arrival, opened FROM ${GIVER} WHERE source = ${source} AND opened IS NOT NULL`,
+    sql`SELECT g.arrival, g.opened FROM ${GIVER} g WHERE g.source = ${source} AND g.opened IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${GIVER} l WHERE l.arrival = g.arrival AND l.opened IS NOT NULL AND (l.at > g.at OR (l.at = g.at AND l.seq > g.seq)))`,
   )) {
     const here = statedHere(String(arrival));
     if (here !== null && msOf(String(here.at)) <= msOf(String(opened))) add(here);
@@ -48,30 +49,66 @@ function alsoReached(state: SourcesState, source: string): ReadonlySet<string> {
   return others;
 }
 
-/** The consents recorded here, before a withdrawal came to light, that it reaches. */
+/** Whether a withdrawal came to light only after a consent was recorded: with a part opened here since; or, for a
+ *  consent from a later copy's part that opened something there, with one of a copy before the Civicsmith it was
+ *  recorded in, where no part says that the withdrawal was known. One sent again here, once its part was opened, ends
+ *  its own source's consents by its day. */
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+function isNews(state: SourcesState, withdrawal: Row, consent: Row): boolean {
+  const { opened, given, judged, first } = withdrawal;
+  if (opened === null) return false;
+  if (withdrawal.source === consent.source && msOf(String(given)) > msOf(String(opened))) return false;
+  if (consent.opened === null) return msOf(String(consent.recorded)) <= msOf(String(opened));
+  return consent.stood !== "[]" && state.heldBy(consent.recorded) > state.heldBy(judged ?? first);
+}
+
+/** The consents recorded before a withdrawal came to light that it reaches, but for those another has ended. */
 function reached(state: SourcesState, withdrawal: Row): readonly Row[] {
   const taken = json<Of>(withdrawal.given_of);
-  const recordedHere = (source: string): readonly (readonly [Row, ConsentTo])[] =>
-    state
-      .rows(sql`SELECT * FROM ${CONSENT} WHERE source = ${source} AND gives = 'consent' AND opened IS NULL`)
-      .filter(({ recorded }) => msOf(String(recorded)) <= msOf(String(withdrawal.opened)))
+  const recordedBefore = (source: string): readonly (readonly [Row, ConsentTo])[] => {
+    const all = new Consents(state, source);
+    return all.rows
+      .filter((row) => row.gives === "consent" && isNews(state, withdrawal, row))
+      .filter((row) => !all.isEnded(row, (other) => isNews(state, other, row)))
       .map((row) => [row, json<ConsentTo>(row.given_of)]);
-  const own = recordedHere(String(withdrawal.source)).filter(([, of]) => taken === "everything" || ends(taken, of));
+  };
+  const own = recordedBefore(String(withdrawal.source)).filter(([, of]) => taken === "everything" || ends(taken, of));
   const others =
     taken === "everything" || isOfNaming(state, taken)
       ? [...alsoReached(state, String(withdrawal.source))]
-          .flatMap(recordedHere)
+          .flatMap(recordedBefore)
           .filter(([, of]) => isOfNaming(state, of))
       : [];
   return [...own, ...others].map(([row]) => row);
 }
 
-/** Puts in doubt each consent recorded here that a withdrawal which came to light reaches, and tells of what its source
- *  gave. A doubt there is already, or was, stays as it is, so it may be judged again whenever more comes to light. */
+/** Takes back each doubt that asks nothing any more and that nobody has settled: where another withdrawal has ended the
+ *  consent; and, of one raised here, where a later copy's part says that the withdrawal was known where the consent was
+ *  recorded. `here` is this Civicsmith among those that have held the record (`heldBy`). */
+function dropDoubts(state: SourcesState, tx: Transaction, here: number): void {
+  for (const row of state.rows(
+    sql`SELECT c.*, d.withdrawal, d.since FROM ${DOUBT} d JOIN ${CONSENT} c ON c.consent = d.consent WHERE d.holds IS NULL`,
+  )) {
+    const withdrawal = state.row(sql`SELECT * FROM ${CONSENT} WHERE consent = ${row.withdrawal ?? null}`);
+    const wasKnown = withdrawal !== null && state.heldBy(row.since) >= here && !isNews(state, withdrawal, row);
+    const isOver = new Consents(state, String(row.source)).isEnded(row, (other) => isNews(state, other, row));
+    if (!wasKnown && !isOver) continue;
+    changing(state, tx, String(row.source), () =>
+      runIn(
+        tx,
+        sql`DELETE FROM ${DOUBT} WHERE consent = ${row.consent ?? null} AND withdrawal = ${row.withdrawal ?? null}`,
+      ),
+    );
+  }
+}
+
+/** Puts in doubt each consent that a withdrawal which came to light reaches, and tells of what its source gave. A doubt
+ *  there is already, or was, stays as it is, so it may be judged again whenever more comes to light or is recorded. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 // canon:f5684r — A consent covers one entry for one audience
 export function judgeDoubts(state: SourcesState, tx: Transaction): void {
   const since = state.instant();
+  dropDoubts(state, tx, state.heldBy(since));
   for (const withdrawal of state.rows(
     sql`SELECT * FROM ${CONSENT} WHERE gives = 'withdrawal' AND opened IS NOT NULL ORDER BY seq`,
   )) {

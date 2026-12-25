@@ -208,6 +208,33 @@ export const Cases = casesObject({
   },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "the address cut is the one its capturer's own copy came at, not where another fetched the same bytes": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const one = await w.sourceBy((await w.knocked("a memo")).receipt);
+    const OPEN = "https://court.example.org/filing";
+    const document = await w.fetched("cy", OPEN, "a page");
+    w.clock.advance(HOUR);
+    assert.equal(await w.browsed("ann", PAGE, "a page", "member"), document);
+    const cited = await Promise.all(
+      [OPEN, PAGE].map((address) => w.disclosed("ann", one, { evidence: { words: "there", cites: { address } } })),
+    );
+    const own = arrivalsOf(w.capturing, id(document)).find(({ by }) => by === "ann");
+    const evidenceOf = async () =>
+      Promise.all(
+        cited.map(async ({ entry }) => (await w.done("ann", readDetail, { source: one, entry })).evidence?.cites),
+      );
+    // Cut a second time it is known by what the first left.
+    for (const keep of ["https://people.example.com/search/rosa", "https://people.example.com/search"]) {
+      const { address } = value(await mark(w, document, { arrived: own?.at, keep }));
+      assert.equal(address, keep);
+      assert.deepEqual(await evidenceOf(), [{ address: OPEN }, { address: keep }]);
+    }
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   "the feed names each document whose attribution an address cut back changed, and no other": async (state, env) => {
     const w = await world(state, env);
     const document = await w.fetched("ann", PAGE, "Rosa Diaz, 41");
