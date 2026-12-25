@@ -1542,6 +1542,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **676** [Find tells a flag's expunged note before `slice/watches` does](rulings/676.md). 25 December, a session, under Bob's delegation
 - **677** [`slice/question-reading` and `slice/citing` are started before their code moves, and tests start inquiry's family by one starter](rulings/677.md). 25 December, a session, under Bob's delegation
 - **678** [`slice/case-preparation` is divided into three: `slice/case-evidence`, `slice/case-checks` and `slice/case-preparation`](rulings/678.md). 25 December, a session, under Bob's delegation
+- **679** [`slice/action` is divided into four: `slice/action-keeping`, `slice/action`, `slice/litigation-holds` and `slice/action-dates`](rulings/679.md). 25 December, a session, under Bob's delegation
+- **680** [`substrate/analysis` is three packages in code: `substrate/datasets`, `substrate/analysis` and `substrate/patterns`](rulings/680.md). 25 December, a session, under Bob's delegation
+- **681** [The users of inquiry's family take the handle of the package each item will come from, and a conclusion on what became a hunch is refused already](rulings/681.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

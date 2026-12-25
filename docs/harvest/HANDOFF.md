@@ -118,7 +118,7 @@ In [`workflows/README.md`](../engineering/substrate/workflows/README.md), "The s
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 679 (569 is kept for the answer to `qd8st048v`), given out by the discussion session. The descriptions of every pull request merged up to 638 are numbered (607, 610 and 618 hold no decision of their own) |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 682 (569 is kept for the answer to `qd8st048v`), given out by the discussion session. The descriptions of every pull request merged up to 649 are numbered (607, 610, 618 and 642 hold no decision of their own) |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md), and the pages in `port/owed/` not yet taken in |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How a package is built; how units are run | [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |

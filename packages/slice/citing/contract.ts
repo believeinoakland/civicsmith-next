@@ -157,7 +157,7 @@ export { applyStatement, statementsBearing } from "@civicsmith/slice-inquiry";
 
 // ---- concluding outside any project ----
 
-export type { ClaimMissing, ConcludedElsewhere, VersionNotAccepted } from "@civicsmith/slice-inquiry";
+export type { ClaimMissing, ConcludedElsewhere, QuestionOver, VersionNotAccepted } from "@civicsmith/slice-inquiry";
 export { concludeQuestion } from "@civicsmith/slice-inquiry";
 
 // ---- setting aside, and dividing ----

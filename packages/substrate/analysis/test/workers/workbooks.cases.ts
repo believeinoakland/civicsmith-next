@@ -1,7 +1,6 @@
 // Workbooks: held from a capture as a calculation, bound to their sources, recomputed by the worker's engine or
 // recorded not recomputed here, linted, noted and checked; none of it a gate.
 import assert from "node:assert/strict";
-import { crc32, inflateRawSync } from "node:zlib";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -27,12 +26,14 @@ import {
   capture,
   captured,
   column,
+  erring,
   fireOnce,
   later,
   looked,
   PROJECT_A,
   page,
   refusedWith,
+  remade,
   spreadsheet,
   table,
   value,
@@ -45,23 +46,25 @@ import {
 /** A small model: two inputs, their total, a rate written into a formula, an error left in a cell, and a constant
  *  below a total's range. */
 const BOOK = () =>
-  spreadsheet([
-    {
-      name: "Model",
-      rows: [
-        [{ number: "100" }, { formula: "SUM(A1:A2)", cached: { number: "300" } }],
-        [{ number: "200" }, { formula: "A1*1.05", cached: { number: "105" } }],
-        [{ number: "7" }, { text: "#DIV/0!" }],
-        [null, { formula: "NOW()", cached: { number: "46000" } }],
-      ],
-    },
-  ]);
+  erring(
+    spreadsheet([
+      {
+        name: "Model",
+        rows: [
+          [{ number: "100" }, { formula: "SUM(A1:A2)", cached: { number: "300" } }],
+          [{ number: "200" }, { formula: "A1*1.05", cached: { number: "105" } }],
+          [{ number: "7" }, { text: "#DIV/0!" }],
+          [null, { formula: "NOW()", cached: { number: "46000" } }],
+        ],
+      },
+    ]),
+  );
 
 /** A fake worker answering each formula cell from the map given, by address, or that it cannot compute it. */
 function worker(
   values: Readonly<Record<string, string | null>>,
   refuse: string | null = null,
-  of: { readonly doubted?: string; readonly volatile?: string } = {},
+  of: { readonly doubted?: string; readonly volatile?: string; readonly kind?: EngineCell["kind"] } = {},
 ): SheetEngine & { readonly asked: string[] } {
   const engine = { name: "test-engine", version: "1.0", agreement: null };
   const asked: string[] = [];
@@ -74,6 +77,7 @@ function worker(
         sheet: "Model",
         cell,
         value: v,
+        kind: v === null ? null : (of.kind ?? "number"),
         cannotCompute: v === null ? ("function_unsupported" as ForeignCode) : null,
         doubt: cell === of.doubted ? ("function_unsupported" as ForeignCode) : null,
         volatile: cell === of.volatile,
@@ -83,38 +87,62 @@ function worker(
   };
 }
 
-/** The spreadsheet with its one cell format made a date's. The writer has no dates, so its stylesheet is changed in
- *  place, at the same length, and the part's checksum with it. */
-function dated(bytes: Uint8Array): Uint8Array {
-  const latin1 = new TextDecoder("latin1");
-  const before = latin1.decode(bytes);
-  const start = before.indexOf("xl/styles.xml<?xml") + "xl/styles.xml".length;
-  const end = before.indexOf("</styleSheet>", start) + "</styleSheet>".length;
-  const styles = before
-    .slice(start, end)
-    .replace('"Calibri"', '"Calibr"')
-    .replace(/(<cellXfs.*?)numFmtId="0"/, '$1numFmtId="14"');
-  assert.equal(styles.length, end - start);
-  const part = new TextEncoder().encode(styles);
-  const out = bytes.slice();
-  out.set(part, start);
-  const view = new DataView(out.buffer);
-  view.setUint32(start - "xl/styles.xml".length - 16, crc32(part), true);
-  view.setUint32(before.lastIndexOf("xl/styles.xml") - 30, crc32(part), true);
+/** The spreadsheet with its one cell format made a date's. */
+const dated = (bytes: Uint8Array): Uint8Array =>
+  remade(bytes, "xl/styles.xml", "styleSheet", (styles) =>
+    styles.replace('"Calibri"', '"Calibr"').replace(/(<cellXfs.*?)numFmtId="0"/, '$1numFmtId="14"'),
+  );
+
+/** The spreadsheet with its one cached text given the cell type said. */
+const typed = (bytes: Uint8Array, type: "e" | "str" | "d" | "n"): Uint8Array =>
+  remade(bytes, "xl/worksheets/sheet1.xml", "worksheet", (sheet) => {
+    assert.ok(sheet.includes('t="str"'));
+    return sheet.replace('t="str"', `t="${type}"`.padEnd('t="str"'.length));
+  });
+
+/** The spreadsheet with its second row hidden, whose one cell holds 5.0000000000, made 5 to make room. */
+const secondHidden = (bytes: Uint8Array): Uint8Array =>
+  remade(bytes, "xl/worksheets/sheet1.xml", "worksheet", (sheet) =>
+    sheet.replace('<row r="2">', '<row r="2" hidden="1">').replace("5.0000000000", "5"),
+  );
+
+/** An XLS whose sheet Model holds 7 in A1, and in B1 a formula of a token no reader can write out, its value cached. */
+function unreadFormula(): Uint8Array {
+  const u16 = (...all: number[]) => all.flatMap((n) => [n & 255, (n >> 8) & 255]);
+  const u32 = (...all: number[]) => all.flatMap((n) => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]);
+  const f64 = (n: number) => [...new Uint8Array(new Float64Array([n]).buffer)];
+  const ascii = (text: string) => [...text].map((c) => c.charCodeAt(0));
+  const record = (type: number, data: readonly number[]) => [...u16(type, data.length), ...data];
+  const begin = (kind: number) => record(0x809, [...u16(0x600, kind, 0x0dbb, 0x07cc), ...u32(0, 6)]);
+  const end = record(0x0a, []);
+  const globals = (sheetAt: number) => [
+    ...begin(0x05),
+    ...record(0x85, [...u32(sheetAt), 0, 0, 5, 0, ...ascii("Model")]),
+    ...end,
+  ];
+  const tokens = [0x7f, 1, 2];
+  const formula = [...u16(0, 1, 0), ...f64(14), ...u16(0), ...u32(0), ...u16(tokens.length), ...tokens];
+  const sheet = [...begin(0x10), ...record(0x203, [...u16(0, 0, 0), ...f64(7)]), ...record(0x06, formula), ...end];
+  const stream = [...globals(globals(0).length), ...sheet];
+  // The compound file: a header, one sector of its allocation table, one of its directory, and the stream's eight, the
+  // fewest a stream outside the small one may have.
+  const [free, last, table, sectors] = [-1, -2, -3, 8];
+  const out = new Uint8Array(512 * (3 + sectors));
+  out.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+  out.set([...u16(0x3e, 3, 0xfffe, 9, 6), 0, 0, 0, 0, 0, 0, ...u32(0, 1, 1, 0, 4096, last, 0, last, 0)], 24);
+  out.set(u32(0, ...Array(108).fill(free)), 76);
+  const chain = Array.from({ length: sectors }, (_, i) => (i === sectors - 1 ? last : i + 3));
+  out.set(u32(table, last, ...chain, ...Array(126 - sectors).fill(free)), 512);
+  const entry = (at: number, name: string, type: number, child: number, start: number, size: number) => {
+    out.set(u16(...ascii(name)), at);
+    out.set([...u16((name.length + 1) * 2), type, 1, ...u32(free, free, child)], at + 64);
+    out.set(u32(start, size), at + 116);
+  };
+  entry(1024, "Root Entry", 5, 1, last, 0);
+  entry(1152, "Workbook", 2, free, 2, sectors * 512);
+  out.set(stream, 1536);
   return out;
 }
-
-/** An XLS, as Excel 97 kept one: numbers in A1 and A2, and in B1 a formula of a pivot table's token, which
- *  `found/formats` cannot write out. Its test support made it. */
-const UNREAD = () =>
-  new Uint8Array(
-    inflateRawSync(
-      Buffer.from(
-        "u3Be8MHCjVIPGdCAHQMzw7//nAxsSGKMDAwMTDCOAIQPwv/+//8PEmJmYGD4PwqGFODkEGBgYGNFiftWBl4GTTCLlcE3PyU1h4uBgQGiUABFITMTHwo/0oGNQQaaKKCpxAFCszFIyDJCdTAi6ZBx4GIYBQMIYHkalodHwcgCQQz5DPkMJQwKDK4MeQwlDEUMlSTpF2NgZYSVJYwk6DsApcMZ8hmKGLIZksDuyCbZ/UIMTIzI5Rmx+lqpGIbk2M8wSOwH5XsY/jtaHY44AAA=",
-        "base64",
-      ),
-    ),
-  );
 
 /** Holds the model as a workbook, as Ann; answers the calculation. */
 const added = async (w: World, bytes = BOOK(), restricted = false) =>
@@ -155,8 +183,66 @@ export const Cases = casesObject({
     );
     assert.deepEqual(book.grade.grade, { scale: "capture", letter: null });
     refusedWith(await act(w, exportCalculation, { calculation: id }), "export_refused");
-    const accepted = await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." });
-    assert.equal(accepted.calculation, id);
+  },
+
+  // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
+  "a text that reads as an error is no error value, and a cell the file types as an error is one": async (s) => {
+    const w = await world(s);
+    const book = spreadsheet([
+      { name: "Model", rows: [[{ text: "#N/A" }, { formula: "A1", cached: { text: "#N/A" } }]] },
+    ]);
+    const errors = async (bytes: Uint8Array) =>
+      (await looked(w, readWorkbook, { calculation: await added(w, bytes) })).lint.map((one) => [one.kind, one.cell]);
+    assert.deepEqual(await errors(book), []);
+    assert.deepEqual(await errors(typed(book, "e")), [["error_value", "B1"]]);
+  },
+
+  // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
+  "a number stored as text is linted, and an identifier that a number would not keep is not": async (s) => {
+    const w = await world(s);
+    const texts = ["7", "-1.5", "0", "00123", "123456789012345", "1234567890123456", "Clerk"];
+    const id = await added(
+      w,
+      spreadsheet([{ name: "Model", rows: [...texts.map((text) => [{ text }]), [{ number: "8" }]] }]),
+    );
+    assert.deepEqual(
+      (await looked(w, readWorkbook, { calculation: id })).lint.map((one) => [one.kind, one.cell]),
+      ["A1", "A2", "A3", "A5"].map((cell) => ["number_as_text", cell]),
+    );
+  },
+
+  "a workbook whose cells and findings are longer than a row may be is held and read whole": async (s) => {
+    const w = await world(s);
+    const rows = Array.from({ length: 40_000 }, (_, i) => [{ text: `${i + 1}` }]);
+    const id = await added(w, spreadsheet([{ name: "Model", rows: [...rows, [{ text: "\u{1F600}".repeat(9) }]] }]));
+    const { lint } = await looked(w, readWorkbook, { calculation: id });
+    assert.deepEqual([lint.length, lint.at(-1)?.cell], [40_000, "A40000"]);
+    const noted = { kind: "number_as_text", sheet: "Model", cell: "A39999", note: "They are counts." };
+    assert.equal((await wrote(w, noteLint, { calculation: id, ...noted })).notes.length, 1);
+  },
+
+  // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a formula that could not be read is linted, and what it may read is undetermined until it is bound": async (s) => {
+    const w = await world(s);
+    const id = await added(w, unreadFormula());
+    const book = async () => looked(w, readWorkbook, { calculation: id });
+    const { lint, grade } = await book();
+    assert.deepEqual(lint, [{ kind: "formula_unread", sheet: "Model", cell: "B1", notes: [] }]);
+    const undetermined = { scale: "capture", letter: null };
+    const formulas = { name: "formulas", grade: undetermined, why: "engine_unmeasured", parties: null };
+    assert.deepEqual(grade.inputs, [
+      { name: "unread", grade: undetermined, why: "formula_unread", parties: null },
+      formulas,
+    ]);
+    const noted = { calculation: id, kind: "formula_unread", sheet: "Model", cell: "B1", note: "It doubles A1." };
+    assert.equal((await wrote(w, noteLint, noted)).notes[0]?.note, "It doubles A1.");
+    const source = { figure: { value: "7", sign: "+", precision: "exact" }, cites: page(captured(w)) };
+    await wrote(w, bindWorkbookInput, { calculation: id, sheet: "Model", range: "A1", source });
+    assert.deepEqual(
+      (await book()).grade.inputs.map((one) => one.why),
+      ["derivation_cap", "engine_unmeasured"],
+    );
   },
 
   // canon:88xr2y — A live cloud spreadsheet is never an engine
@@ -242,12 +328,14 @@ export const Cases = casesObject({
       act(
         w,
         bindWorkbookInput,
-        { calculation: id, sheet: "Model", range: "C1", source: { table: t.key, range: "B2" }, ...over },
+        { calculation: id, sheet: "Model", range: "A4", source: { table: t.key, range: "B2" }, ...over },
         ctx,
       );
     refusedWith(await bind({ range: "B1" }), "range_refused");
     refusedWith(await bind({ range: "A2:A3" }), "range_refused");
     refusedWith(await bind({ sheet: "Other" }), "range_refused");
+    refusedWith(await bind({ range: "A4:A9999999" }), "range_refused");
+    refusedWith(await bind({ range: "A4:A4:A4" }), "range_refused");
     refusedWith(await bind({ source: { table: t.key, range: "Z9" } }), "range_refused");
     refusedWith(await bind({ source: { table: sha256("none"), range: "B2" } }), "table_unknown");
     refusedWith(
@@ -286,6 +374,79 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:w8nq59 — A binding ties a rectangle of input cells to a source, and a range holding formulas cannot be bound
+  "of two bindings of the same cells made at once, one stands and the other is refused": async (s) => {
+    const w = await world(s);
+    const id = await added(w);
+    const source = { figure: { value: "7", sign: "+", precision: "exact" }, cites: page(captured(w)) };
+    const bind = () => act(w, bindWorkbookInput, { calculation: id, sheet: "Model", range: "A3", source });
+    const both = await Promise.all([bind(), bind()]);
+    assert.deepEqual(both.map((one) => (one.ok ? "bound" : one.code)).sort(), ["bound", "range_refused"]);
+    assert.equal((await looked(w, readWorkbook, { calculation: id })).bindings.length, 1);
+  },
+
+  // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
+  "a range that stops short of its data is linted in a row or a column, whatever the function that reads it": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const n = (number: string) => ({ number });
+    const read = (formula: string) => ({ formula, cached: n("1") });
+    const rows = [
+      [n("1"), n("2"), n("3"), read("SUM(A1:B1)"), read("SUM(A1:C1)")],
+      [n("4"), n("5"), n("6"), read("AVERAGE(A1:A2)"), read("1+MAX(Model!B1:C2)")],
+      [n("7"), n("8"), { text: "note" }, read("MAX(A1:A3)"), read("MAX(C1:C2)")],
+    ];
+    const id = await added(w, spreadsheet([{ name: "Model", rows }]));
+    const { lint } = await looked(w, readWorkbook, { calculation: id });
+    assert.deepEqual(
+      lint.filter((one) => one.kind === "range_short").map((one) => one.cell),
+      ["D1", "D2", "E2"],
+    );
+    // A label that reads as a figure is no number, and a number kept as text is one.
+    const below = ["2019-2020", "5%", "about 5", "00123", "7"].map((label, i) => ({
+      name: `S${i}`,
+      rows: [[n("1"), read("SUM(A1:A2)")], [n("2")], [{ text: label }]],
+    }));
+    const labeled = await looked(w, readWorkbook, { calculation: await added(w, spreadsheet(below)) });
+    assert.deepEqual(
+      labeled.lint.filter((one) => one.kind === "range_short").map((one) => one.sheet),
+      ["S4"],
+    );
+  },
+
+  // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+  "a large workbook whose every row is summed is held and read in a moment": async (s) => {
+    const w = await world(s);
+    const five = ["1", "2", "3", "4", "5"].map((number) => ({ number }));
+    const rows = Array.from({ length: 20_000 }, (_, i) => [
+      ...five,
+      { formula: `SUM(A${i + 1}:E${i + 1})`, cached: { number: "15" } },
+    ]);
+    const id = await added(w, spreadsheet([{ name: "Model", rows }]));
+    const { lint, grade } = await looked(w, readWorkbook, { calculation: id });
+    assert.deepEqual([lint, grade.inputs.map((one) => one.name)], [[], ["unbound", "formulas"]]);
+  },
+
+  // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+  "a workbook is not held in a project its member left while the file was read": async (s) => {
+    const w = await world(s);
+    const address = capture(w, spreadsheet([{ name: "Model", rows: [[{ number: "1" }]] }]));
+    const held = w.fakes.captures.get(address);
+    if (held === undefined) assert.fail("the capture is held");
+    w.fakes.captures.set(address, {
+      ...held,
+      get bytes() {
+        w.fakes.positions.set(`ann ${PROJECT_A}`, "invited");
+        return held.bytes;
+      },
+    });
+    refusedWith(
+      await act(w, addWorkbook, { capture: address, question: "q", period: YEAR, focus: PROJECT_A }),
+      "focus_refused",
+    );
+  },
+
   // canon:9gak8a — Without the spreadsheet worker, the instance answers that the workbook is not recomputed here, and why
   // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
   // canon:3xh66w — A workbook is recomputed only by a member's act, never on a read
@@ -297,6 +458,7 @@ export const Cases = casesObject({
       [none.outcome, none.why, none.engine],
       ["not_recomputed_here", { why: "no_worker", code: null }, null],
     );
+    assert.deepEqual([none.counts.volatile, none.volatile.length], [1, 1]);
     const refusing = await world(s, { sheets: worker({}, "workbook_unsupported") });
     const other = await added(refusing);
     const refused = await wrote(refusing, recomputeWorkbook, { calculation: other });
@@ -323,7 +485,7 @@ export const Cases = casesObject({
     const one = await wrote(agreeing, recomputeWorkbook, { calculation: await added(agreeing) });
     assert.deepEqual(
       [one.outcome, one.counts],
-      ["agrees", { agree: 2, differ: 0, cannotCompute: 0, volatile: 1, staleCache: 0 }],
+      ["agrees", { agree: 2, differ: 0, cannotCompute: 0, volatile: 1, staleCache: 0, uncached: 0 }],
     );
     assert.equal(one.engine?.name, "test-engine");
     assert.deepEqual(one.volatile, [{ sheet: "Model", cell: "B4" }]);
@@ -379,6 +541,108 @@ export const Cases = casesObject({
       const w = await world(s, { sheets: worker({ A1: value }) });
       assert.equal((await wrote(w, recomputeWorkbook, { calculation: await added(w, bytes) })).outcome, outcome);
     }
+  },
+
+  // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
+  // canon:7maxag — Agreement is agreement between two engines, never called accuracy
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "text agrees only exactly, a cell with no cached value is counted apart, and no agreement is said where none was found":
+    async (s) => {
+      const found = async (
+        cached: { readonly text: string } | { readonly number: string } | null,
+        formula = "1+1",
+        text = false,
+      ) => {
+        const w = await world(s, { sheets: worker({ A1: "7" }, null, text ? { kind: "text" } : {}) });
+        const id = await added(w, spreadsheet([{ name: "Model", rows: [[{ formula, cached }]] }]));
+        const { outcome, counts } = await wrote(w, recomputeWorkbook, { calculation: id });
+        return [outcome, counts.agree, counts.differ, counts.uncached];
+      };
+      assert.deepEqual(await found({ number: "7" }), ["agrees", 1, 0, 0]);
+      assert.deepEqual(await found({ text: "7" }), ["differs", 0, 1, 0]);
+      assert.deepEqual(await found({ text: "7" }, "1+1", true), ["agrees", 1, 0, 0]);
+      assert.deepEqual(await found({ number: "7" }, "1+1", true), ["differs", 0, 1, 0]);
+      assert.deepEqual(await found(null), ["partial", 0, 0, 1]);
+      assert.deepEqual(await found({ number: "7" }, "NOW()"), ["partial", 0, 0, 0]);
+    },
+
+  // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
+  // canon:pm595q — A cell whose cached value is an error while the engine gives a value is a stale cache, not a disagreement
+  "a cached value is compared as the kind the file types it: an error, a text like one, a date in words, a bare decimal":
+    async (s) => {
+      for (const [cached, type, computed, kind, outcome, staleCache] of [
+        ["#N/A", "e", "7", "number", "partial", 1],
+        ["#N/A", "e", "#N/A", "text", "partial", 1],
+        ["#N/A", "e", "#N/A", "error", "agrees", 0],
+        ["#N/A", "str", "7", "number", "differs", 0],
+        ["#N/A", "str", "#N/A", "error", "differs", 0],
+        ["2024-05-01", "d", "45413", "number", "agrees", 0],
+        ["2024-05-01T12:00:00", "d", "45413.5", "number", "agrees", 0],
+        ["2024-05-01", "d", "45414", "number", "differs", 0],
+        // The day a time at another offset falls on is not told, so nothing is compared with it.
+        ["2024-05-01T12:00:00+02:00", "d", "45413.5", "number", "partial", 0],
+        [".5", "n", "0.5", "number", "agrees", 0],
+      ] as const) {
+        const w = await world(s, { sheets: worker({ A1: computed }, null, { kind }) });
+        const book = spreadsheet([{ name: "Model", rows: [[{ formula: "1+1", cached: { text: cached } }]] }]);
+        const made = await wrote(w, recomputeWorkbook, { calculation: await added(w, typed(book, type)) });
+        assert.deepEqual([made.outcome, made.counts.staleCache], [outcome, staleCache], `${cached} as ${type}`);
+      }
+    },
+
+  // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
+  // canon:2r71bh — Nothing about a workbook is a gate
+  "a workbook is worked out again as it is accepted, and accepted whatever that finds, which is kept and answered":
+    async (s) => {
+      const accept = async (sheets: SheetEngine | null, before: (w: World, id: string) => void = () => {}) => {
+        const w = await world(s, { sheets });
+        const id = await added(w);
+        before(w, id);
+        const { recompute } = await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." });
+        const { status, accepted } = await looked(w, readCalculation, { calculation: id });
+        assert.equal(accepted?.by, "ann");
+        assert.deepEqual((await looked(w, readWorkbook, { calculation: id })).recomputes, [recompute]);
+        return { status, ...recompute };
+      };
+      const differs = await accept(worker({ B1: "300", B2: "106" }));
+      assert.deepEqual(
+        [differs.status, differs.outcome, differs.differing],
+        ["differs", "differs", [{ sheet: "Model", cell: "B2", cached: "105", computed: "106" }]],
+      );
+      const agrees = await accept(worker({ B1: "300", B2: "105" }));
+      assert.deepEqual([agrees.status, agrees.outcome, agrees.differing], ["agrees", "agrees", []]);
+      const without = await accept(null);
+      assert.deepEqual(
+        [without.status, without.outcome, without.why],
+        ["unchecked", "not_recomputed_here", { why: "no_worker", code: null }],
+      );
+      const unread = await accept(worker({}), (w) => w.fakes.captures.clear());
+      assert.deepEqual(
+        [unread.outcome, unread.why],
+        ["not_recomputed_here", { why: "file_unread", code: "capture_unknown" }],
+      );
+    },
+
+  // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
+  "a workbook another member accepts while the engine works is accepted once, with one recompute": async (s) => {
+    const working = worker({ B1: "300", B2: "105" });
+    let meanwhile: (() => Promise<unknown>) | null = null;
+    const w = await world(s, {
+      sheets: {
+        recompute: async (digest) => {
+          const run = meanwhile;
+          meanwhile = null;
+          await run?.();
+          return working.recompute(digest);
+        },
+      },
+    });
+    const id = await added(w);
+    const given = { calculation: id, reason: "It is so." };
+    meanwhile = () => wrote(w, acceptCalculation, given, w.ctx.ada);
+    refusedWith(await act(w, acceptCalculation, given), "already_accepted");
+    assert.equal((await looked(w, readCalculation, { calculation: id })).accepted?.by, "ada");
+    assert.equal((await looked(w, readWorkbook, { calculation: id })).recomputes.length, 1);
   },
 
   // canon:zwwx4j — A method note states purpose, sources, steps and limitations, each required, and every note is kept
@@ -522,32 +786,23 @@ export const Cases = casesObject({
     assert.deepEqual(await lint(footed("11")), ["C3"]);
   },
 
+  // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
   // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  "a formula that could not be read is found by lint, and what it may read is undetermined": async (s) => {
-    const w = await world(s);
-    const id = await added(w, UNREAD());
-    const book = await looked(w, readWorkbook, { calculation: id });
-    assert.deepEqual(
-      book.lint.map((one) => [one.kind, one.sheet, one.cell]),
-      [["formula_unread", "Model", "B1"]],
-    );
-    assert.deepEqual(
-      book.grade.inputs.map((one) => [one.name, one.grade.letter, one.why]),
-      [
-        ["unread", null, "formula_unread"],
-        ["formulas", null, "engine_unmeasured"],
-      ],
-    );
-    const noted = await wrote(w, noteLint, {
-      calculation: id,
-      kind: "formula_unread",
-      sheet: "Model",
-      cell: "B1",
-      note: "A pivot table's.",
-    });
-    assert.equal(noted.notes.length, 1);
-  },
+  "a constant read through whole columns or rows is an unbound input, and only one a formula reads is linted as hidden":
+    async (s) => {
+      const w = await world(s);
+      const read = async (formula: string) => {
+        const bytes = spreadsheet([
+          { name: "Model", rows: [[null, { formula, cached: { number: "5" } }], [{ number: "5.0000000000" }]] },
+        ]);
+        const { grade, lint } = await looked(w, readWorkbook, { calculation: await added(w, secondHidden(bytes)) });
+        return [grade.inputs.map((one) => one.name), lint.map((one) => [one.kind, one.cell])];
+      };
+      const input = [["unbound", "formulas"], [["hidden_input", "A2"]]];
+      assert.deepEqual(await read("SUM(A:A)"), input);
+      assert.deepEqual(await read("SUM($2:$3)"), input);
+      assert.deepEqual(await read("SUM(C:C)"), [["formulas"], []]);
+    },
 
   // canon:h1yv81 — A table over its size bound is refused, naming its size and the bound
   "a workbook over its bound of cells is refused": async (s) => {

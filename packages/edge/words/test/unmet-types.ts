@@ -1337,8 +1337,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["RunApart", "RunNotDoing", "StepChanged"],
   },
   "substrate/analysis": {
-    between_packages: ["CalculationStale", "CaptureOver"],
-    starting: ["RegistrationRefused", "SlotClosed"],
+    between_packages: ["CalculationStale", "EngineCell"],
+    starting: ["RegistrationRefused"],
   },
   "substrate/calendar": {
     starting: ["RegistrationRefused", "SlotClosed"],
@@ -1348,6 +1348,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "substrate/contracts": {
     starting: ["RegistrationRefused"],
     between_packages: ["MoneyReaderClosed", "PartyReaderClosed"],
+  },
+  "substrate/datasets": {
+    between_packages: ["CaptureOver", "CountedGradeWhy", "DrawStanding"],
+    starting: ["RegistrationRefused", "SlotClosed"],
   },
   "substrate/entities": {
     starting: ["KindsUnregistered", "PassageJudgeRegistered"],
@@ -1389,6 +1393,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
     between_packages: ["ExpungedDespiteHold", "LineExpunged", "SignatoriesUnread"],
     shape: ["BoundAsked", "proceedingLinks"],
+  },
+  "substrate/patterns": {
+    starting: ["RegistrationRefused"],
   },
   "substrate/people": {
     starting: ["RegistrationRefused", "SlotClosed"],

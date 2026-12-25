@@ -352,11 +352,11 @@ export const Cases = casesObject({
     ]);
     const { expunged, next } = told();
     assert.deepEqual(
-      expunged.map(({ project, ground, by, hold }) => [project, ground, by, hold]),
+      expunged.map(({ project, over, ground, by, hold }) => [project, over, ground, by, hold]),
       [
-        [null, "court_order", "ann", "in_place"],
-        [TIPS, "lawful_demand", "ann", "in_place"],
-        [null, "unlawful_to_hold", "bo", "unknown"],
+        [null, null, "court_order", "ann", "in_place"],
+        [TIPS, TIPS, "lawful_demand", "ann", "in_place"],
+        [null, null, "unlawful_to_hold", "bo", "unknown"],
       ],
     );
     assert.deepEqual(guideWordsExpungedUnderHold(w.guides, next, 10), { expunged: [], next });

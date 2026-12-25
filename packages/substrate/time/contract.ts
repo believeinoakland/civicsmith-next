@@ -662,8 +662,9 @@ export type EventRelation = {
  *
  *  Its kind, status and where are the latest an attestation the call may see states, and each attests the kind that
  *  whoever added it read: a status only hidden attestations state is `null`, undetermined, and such a where reads as not
- *  known. `statusBy` is the attestation its status is read from, `null` with it, so what is derived from a status is
- *  shown only to who may see it stated; after a split it may be one the other event holds. */
+ *  known. `kindBy` and `statusBy` are the attestations its kind and its status are read from, so what is derived from
+ *  either is shown only to who may see it stated; after a split each may be one the other event holds. `kindBy` is
+ *  `null` where no attestation the call sees states the kind and it reads as held; `statusBy`, with its status. */
 // canon:gg86z4 — Event
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
@@ -673,6 +674,7 @@ export type EventRelation = {
 export type Event = {
   readonly id: EventId;
   readonly kind: EventKind;
+  readonly kindBy: AttestationId | null;
   readonly status: EventStatus | null;
   readonly statusBy: AttestationId | null;
   readonly putOff: boolean;
