@@ -64,18 +64,24 @@ const rangeStep = (range: RangeAt, encrypted: boolean): Reading["at"] =>
 
 // ---- pages read ----
 
-/** Why a page is unread, or `null` where it is read or has nothing on it. `given` is why the PDF worker, where it was
- *  asked, gave no text of it. */
-function unreadOf(
-  page: LadderPage,
-  ocr: boolean,
-  given: PdfWorkerAnswer["pages"][number]["unread"] = null,
-): PageUnread | null {
+/** Why the PDF worker, where it was asked, gave no text of a page: what it said of the page, or how it failed on it. */
+type NotGiven = PdfWorkerAnswer["pages"][number]["unread"] | ReturnType<typeof unreadBy<"pdf-worker-failed">>;
+
+/** Whether characters are on a page of text that nobody decoded, for which the PDF worker is asked. */
+const lacksText = (page: LadderPage): boolean =>
+  page.undetermined.some(isUndecoded) && picturePages([page]).length === 0;
+
+/** Why a page is unread, or `null` where it is read or has nothing on it. One that the PDF worker failed on, or was not
+ *  given the file for, is unread whatever text it has: the worker has not found that it can't read the rest. */
+function unreadOf(page: LadderPage, ocr: boolean, given: NotGiven = null): PageUnread | null {
+  // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  if ((given === "file-unavailable" || given === "pdf-worker-failed") && lacksText(page)) return given;
   // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
   if (picturePages([page]).length > 0) return ocr ? "not-reached" : "no-ocr-worker";
   if (glyphs(page.text) > 0) return null;
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-  if (given === "page-over-bound") return given;
+  if (given === "page-over-bound" || (given === "reader-ended" && lacksText(page))) return given;
   if (page.undetermined.some((mark) => mark.reason === "page-unreadable")) return "page-unreadable";
   if (page.undetermined.some(isUndecoded)) return "undecoded";
   return null;
@@ -283,7 +289,7 @@ function halved(
       at: rangeStep({ from: at.from, count: Math.floor(at.count / 2), failing: at.from + at.count }, encrypted),
     };
   // The PDF worker is a program apart, which a later try may find well; this program would fail again.
-  const unread = unreadBy(answer, encrypted ? "worker-failed" : "page-unreadable");
+  const unread = unreadBy(answer, encrypted ? "pdf-worker-failed" : "page-unreadable");
   if (encrypted ? reading.n === 0 : reading.pageCount === null)
     return at.from > 0 || reading.pageCount === 1
       ? refusedWhole(reading, failedWhy(answer))
@@ -385,6 +391,10 @@ const withUndecoded = (
   });
 };
 
+/** The PDF worker's code for a page it gave no text of, or that it left the page out of its answer. */
+const codeSaid = (said: ReadonlyMap<number, string | null>, page: number): string | null =>
+  said.has(page) ? (said.get(page) ?? null) : "page-not-answered";
+
 /** Lands the range in hand, with what the PDF worker gave of it, or its failure; `noPdfWorker` where the range needed it
  *  and none is installed. */
 function landHand(
@@ -398,28 +408,26 @@ function landHand(
   const given = answer?.ok ? answer.pages.filter(({ page }) => asked.has(page)) : [];
   const merged = answer?.ok ? mergePdfWorker(hand.pages, given) : null;
   const won = new Set(merged?.tier2);
-  const refused = new Map(given.map(({ page, unread }) => [page, unread]));
-  // A worker that was not given the file has not found that it can't read what tier 1 left, and a later one may.
-  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
-  const isOwed = (page: LadderPage): boolean =>
-    answer?.ok === false &&
-    answer.unavailable === true &&
-    page.undetermined.some(isUndecoded) &&
-    picturePages([page]).length === 0;
+  const said = new Map(given.map(({ page, unread }) => [page, unread]));
+  const notGiven = (page: number): NotGiven => {
+    if (answer === null) return null;
+    if (!answer.ok) return unreadBy(answer, "pdf-worker-failed");
+    const why = said.get(page);
+    return why === undefined ? "pdf-worker-failed" : why;
+  };
   return landPages(
     reading,
     {
       pages: withUndecoded(merged?.pages ?? hand.pages, given, (page) => won.has(page)),
       tier2: answer?.ok ? { pages: won, build: answer.build } : null,
       regions: hand.regions,
-      unread: (page) =>
-        isOwed(page) ? "file-unavailable" : unreadOf(page, reading.told.workers.ocr, refused.get(page.page)),
+      unread: (page) => unreadOf(page, reading.told.workers.ocr, notGiven(page.page)),
       // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
       refusal: ({ page, undetermined }) =>
-        answer === null || won.has(page) || (refused.get(page) !== "page-over-bound" && !undetermined.some(isUndecoded))
+        answer === null || won.has(page) || (said.get(page) !== "page-over-bound" && !undetermined.some(isUndecoded))
           ? null
           : answer.ok
-            ? (refused.get(page) ?? null)
+            ? codeSaid(said, page)
             : answer.code,
       noPdfWorker,
       notes: hand.notes,
@@ -435,7 +443,11 @@ export async function takePdfWorker(
 ): Promise<Reading> {
   if (!answer.ok && answer.again) return reading;
   // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
-  if (at.hand !== null) return landHand(reading, at, at.hand, answer);
+  if (at.hand !== null)
+    // Which of several pages ended the worker nobody can tell, and the others may be read without it.
+    return !answer.ok && answer.ended && !answer.unavailable && at.count > 1
+      ? halved(reading, at, answer)
+      : landHand(reading, at, at.hand, answer);
   return takeEncrypted(reading, at, answer);
 }
 
@@ -488,11 +500,11 @@ function takeEncrypted(
       regions: null,
       unread: ({ page, text }) => {
         if (glyphs(text) > 0) return null;
-        if (!whys.has(page)) return "worker-failed";
+        if (!whys.has(page)) return "pdf-worker-failed";
         const why = whys.get(page);
         return why === "page-unreadable" || why === "page-over-bound" ? why : "encrypted";
       },
-      refusal: ({ page }) => (whys.has(page) ? (whys.get(page) ?? null) : "page-not-answered"),
+      refusal: ({ page }) => codeSaid(whys, page),
     },
     onwards(reading, at.from + at.count, at.failing, true),
   );

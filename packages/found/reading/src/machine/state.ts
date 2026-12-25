@@ -94,6 +94,13 @@ export interface Hand {
   readonly regions: readonly (readonly Rect[] | null)[] | null;
 }
 
+/** What a model gave of the pages asked of it, waiting for the model's calibration: each page's text, a blank one left
+ *  out. */
+export interface ReadTranscript {
+  readonly pages: readonly { readonly page: number; readonly text: string }[];
+  readonly way: Extract<Way, { readonly by: "model" }>;
+}
+
 /** A page an engine read, waiting for its engine's calibration. */
 export interface ReadPicture {
   readonly page: number;
@@ -131,7 +138,7 @@ export type At =
   /** `hand` is `null` for an encrypted document, of which only the PDF worker reads anything. */
   | ({ readonly at: "pdf-worker"; readonly hand: Hand | null } & RangeAt)
   | { readonly at: "pictures" }
-  | { readonly at: "calibration"; readonly read: ReadPicture }
+  | { readonly at: "calibration"; readonly read: ReadPicture | ReadTranscript }
   | { readonly at: "transcriber" }
   | { readonly at: "finished"; readonly finished: StoredFinished };
 
@@ -219,8 +226,12 @@ export interface Reading {
   /** The pictures to be read, in the order they are asked for. */
   readonly pictures: readonly OpenPicture[];
   readonly engine: { readonly name: string; readonly version: string } | null;
-  /** The engine's calibration, `null` until it is asked for. */
-  readonly calibration: { readonly answer: CalibrationAnswer["calibration"] } | null;
+  /** The calibration of each engine or model asked about so far, by its name and version; `null` for one with none. */
+  readonly calibrations: readonly {
+    readonly engine: string;
+    readonly version: string;
+    readonly live: CalibrationAnswer["calibration"];
+  }[];
   readonly digested: Digested | null;
   /** The earlier reading's digest, where it stands if this reading gives a recognizer nothing. */
   readonly heldDigest: Digested | null;
@@ -328,7 +339,7 @@ export function classifiableOf(
 
 // The form of the state. It changes with any change to what a reading keeps or to how a document is cut into pieces,
 // so a state stored under an earlier form is refused, never read as this one.
-const FORM = "reading-state/6";
+const FORM = "reading-state/7";
 
 /** The state as it is stored: the reading in one text, behind a checksum over it and the capture it is of. The checksum
  *  finds a mistake, so that nothing read back need be checked field by field; it is no signature. */

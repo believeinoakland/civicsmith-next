@@ -168,17 +168,26 @@ export function writeContent(
   lookAtContent(state, tx, ctx, reading.document, content.held, cutAt);
 }
 
-/** Whether a whole reading made again has less of the document than the one held, for the file was not given for all of
- *  it: a page with less text than it had, or the rest of a document that was read to its end. */
-function gaveLess(state: AcquisitionState, held: ReadingRow, now: ReadingRow, { cut }: FinishedReading): boolean {
-  if (cut?.why === "reader-failed" && cut.code === "source-unreadable" && held.left?.rest !== true) return true;
+/** Why a whole reading made again has less of the document than the one held, the file not given for all of it or the
+ *  PDF worker having failed: a page with less text than it had, or the rest of a document that was read to its end.
+ *  `null` where it has no less. */
+function gaveLess(
+  state: AcquisitionState,
+  held: ReadingRow,
+  now: ReadingRow,
+  { cut }: FinishedReading,
+): "file-unavailable" | "pdf-worker-failed" | null {
+  if (cut?.why === "reader-failed" && cut.code === "source-unreadable" && held.left?.rest !== true)
+    return "file-unavailable";
   const pages = state.rows(
     sql`SELECT n.record AS now, h.record AS held FROM ${PAGE} n JOIN ${PAGE} h ON h.page = n.page AND h.reading = ${held.reading} WHERE n.reading = ${now.reading}`,
   );
-  return pages.some((row) => {
+  for (const row of pages) {
     const { unread, glyphs } = json<PageRecord>(row.now);
-    return unread === "file-unavailable" && json<PageRecord>(row.held).glyphs > glyphs;
-  });
+    if ((unread === "file-unavailable" || unread === "pdf-worker-failed") && json<PageRecord>(row.held).glyphs > glyphs)
+      return unread;
+  }
+  return null;
 }
 
 /** Ends a first reading, or a whole one made again: it becomes the document's, and the one held gives way in one step. */
@@ -195,7 +204,9 @@ export async function endWhole(
   const reading = readingRow(state, work.reading);
   if (row === null || reading === null) return;
   const stands = currentReading(state, work.document);
-  if (stands?.state === "held" && stands.reading !== reading.reading && gaveLess(state, stands, reading, finished)) {
+  const less =
+    stands?.state === "held" && stands.reading !== reading.reading ? gaveLess(state, stands, reading, finished) : null;
+  if (less !== null) {
     // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
     const producers = finished.provenance.producers.map(({ producer }) => producer);
     state.write(null, (tx) => {
@@ -203,7 +214,7 @@ export async function endWhole(
       clearReading(state, tx, work.document, reading.reading);
       runIn(
         tx,
-        sql`UPDATE ${READING} SET state = 'failed', ended = ${state.instant()}, why = ${written({ why: "reader-failed", code: "file-unavailable" })}, counts = ${written({ written: 0, skipped: 0, owed: 0, failed: 0 })}, words = ${written({ read: 0, total: null })}, producers = ${written(producers)}, chain = NULL WHERE reading = ${reading.reading}`,
+        sql`UPDATE ${READING} SET state = 'failed', ended = ${state.instant()}, why = ${written({ why: "reader-failed", code: less })}, counts = ${written({ written: 0, skipped: 0, owed: 0, failed: 0 })}, words = ${written({ read: 0, total: null })}, producers = ${written(producers)}, chain = NULL WHERE reading = ${reading.reading}`,
       );
       endFailed(state, tx, ctx, work, reading.reading);
     });

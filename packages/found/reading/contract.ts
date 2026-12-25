@@ -81,16 +81,22 @@ export interface PageProducer {
 
 /** Why a page has no text, or why the text held of it is not all it shows: a page number beside a picture unread; the
  *  part a held reading has of a page an engine or a model transcribed; or what tier 1 gave of a page that needed the
- *  PDF worker, which was not given the file (`file-unavailable`). */
+ *  PDF worker, which was not given the file (`file-unavailable`) or failed on it (`pdf-worker-failed`). */
 export type PageUnread =
   /** It is a picture, no OCR worker is installed, and nothing is claimed of its text. */
   // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
   | "no-ocr-worker"
   /** It is a picture, or holds one and no text, that the OCR worker has not been asked for. */
   | "not-reached"
-  /** The OCR worker, or the PDF worker for a page of an encrypted document, could not be reached, failed, or did not
-   *  answer for it; a later try may read it. */
+  /** The OCR worker could not be reached, failed, or did not answer for it; a later try may read it. */
   | "worker-failed"
+  /** The PDF worker was asked for it, for all of its text in an encrypted document and else for what tier 1 left
+   *  undecoded, and could not be reached, failed or refused the file, by the code in the page's `refusal`, or did not
+   *  answer for the page. A later try, or a later worker, may read it, or better what tier 1 gave of it, which stands
+   *  meanwhile. A page that alone ends the worker at every try is no such page (`reader-ended`), nor is one too large
+   *  for it (`page-over-bound`): both are settled. */
+  // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
+  | "pdf-worker-failed"
   /** The OCR worker refused it: `refusal` on the page names why. The same worker would refuse it again, and a later one
    *  may read it, so it stays owed. */
   // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
@@ -107,7 +113,8 @@ export type PageUnread =
   // canon:r90enf — A region read below the floor is undetermined, and its text is discarded
   | "below-floor"
   /** Text is there that no reader decoded. It is settled where the PDF worker did no better or was not needed, and owed
-   *  where it was needed and none is installed (`noPdfWorker`). */
+   *  where it was needed and none is installed (`noPdfWorker`); where that worker failed, the page says so instead
+   *  (`pdf-worker-failed`). */
   | "undecoded"
   /** The page could not be reached in the file. */
   | "page-unreadable"
@@ -343,7 +350,9 @@ export interface TranscriberStep {
   readonly pages: readonly number[];
 }
 
-/** Ask for the live calibration of an engine, by the name and version its first page was read with: once a reading. */
+/** Ask for the live calibration of the engine or the model that answered, `engine`, by the name and version it gave: once
+ *  for each in a reading. A model that names itself another way between two answers is another version, asked about by
+ *  itself. */
 export interface CalibrationStep {
   readonly ask: "calibration";
   readonly engine: string;
@@ -388,7 +397,8 @@ export const nextStep: (state: ReadingState) => ReadingStep = nextStepImpl;
 /** A step that could not be done: the code its reader, worker or the caller gave, and whether trying again may succeed.
  *  `ended` says the platform ended the program that did it. `unavailable` is there, and true, where what keeps the file
  *  did not give it, which says nothing of the file: each page then left unread for it, or with characters the PDF worker
- *  was asked for still undecoded, is `file-unavailable` and stays owed, and what text it has stands. A document
+ *  was asked for still undecoded, is `file-unavailable` and stays owed, and what text it has stands. Where the PDF worker
+ *  fails otherwise, each such page is `pdf-worker-failed`, and is likewise owed. A document
  *  refused or cut short for it says so by this `code` alone (`StatedWhy`). */
 export interface StepFailed {
   readonly ok: false;
@@ -456,7 +466,8 @@ export interface OcrWorkerRefused {
   readonly legibility: { readonly words: number; readonly read: number } | null;
 }
 
-/** A model's transcription: its name and version, and the text of each page it read. */
+/** A model's transcription: the name and version of the one model that read all these pages, and the text of each page
+ *  it read. It states no letter: a model has one only by a calibration (`CalibrationStep`). */
 // canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
 export interface TranscriberAnswer {
   readonly ok: true;
@@ -465,8 +476,8 @@ export interface TranscriberAnswer {
   readonly pages: readonly { readonly page: number; readonly text: string }[];
 }
 
-/** A live calibration of the engine asked about: its id and its letter, which stands in place of the one the worker
- *  states; or `null` for none. */
+/** A live calibration of the engine or model asked about: its id, who measured it, and its letter, which stands in place
+ *  of the one the OCR worker states; or `null` for none, by which a model's text has no letter. */
 // canon:8yraw6 — Calibration
 export type CalibrationAnswer = {
   readonly ok: true;
@@ -498,8 +509,9 @@ export type AnswerMismatch = "answer-mismatch";
  * A failure that may pass leaves the same step pending, and the caller tries again when it chooses. One that will not,
  * or a program the platform ended and the caller gave up on, costs what it was about and no more: a range of pages is
  * asked for again in halves until one page alone is stated unread; a page the OCR worker cannot read is stated; the PDF
- * worker's failure leaves tier 1's text standing, and in an encrypted document, which it alone reads, is a range's
- * failure as any other; a calibration not read is none; a document's piece after the first
+ * worker's failure leaves tier 1's text standing and the pages it was needed for owed, but a range it was ended on is
+ * asked for again in halves, and a page that alone ends it is settled; in an encrypted document, which it alone reads,
+ * it is a range's failure as any other; a calibration not read is none; a document's piece after the first
  * leaves what follows it unread, since only a piece says where the next begins; a piece of its structure leaves the rest
  * of the structure unread, stated in its place, and the text whole. Only a document that cannot be opened,
  * as it is not where neither its first page nor its second can be read alone before any other, or whose reader refuses
@@ -550,8 +562,8 @@ export interface Counters {
 /** What a recognizer is given to say what the document is, the document's own words and not its envelope's, and what of
  *  the document it is: `null` for all of it, else the units, counted from zero, or the pages (from, and up to but not
  *  including) from the first to the last whose text it is, in the first piece with text. A page between them that is
- *  unread or kept gave none of the text, and its record says so, but for a page `file-unavailable` that is no picture:
- *  its own text is there. */
+ *  unread or kept gave none of the text, and its record says so, but for a page `file-unavailable` or
+ *  `pdf-worker-failed` that is no picture: its own text is there. */
 export interface Classifiable {
   readonly text: SuppliedText;
   readonly scope: { readonly of: "pages" | "units"; readonly from: number; readonly to: number } | null;
@@ -809,8 +821,8 @@ export const readPicture: (answer: PictureGiven["answer"], given: Omit<PictureGi
   readPictureImpl;
 
 /** The pages one way of reading produced: the text layer as a tier decoded it, with who made the layer; an engine's
- *  reading of pictures, with its letter and calibration; a model's; or a held reading's pages under the chain they were
- *  read by. */
+ *  reading of pictures, with its letter, who measured it, and its calibration; a model's, with the same, each `null`
+ *  where it has no calibration; or a held reading's pages under the chain they were read by. */
 export type ReadPart =
   | {
       readonly by: "layer";
@@ -828,14 +840,24 @@ export type ReadPart =
       readonly calibration: string | null;
       readonly pages: readonly number[];
     }
-  | { readonly by: "model"; readonly model: string; readonly version: string; readonly pages: readonly number[] }
+  // canon:bfr9fv — A conversion step or an AI transcription step carries a letter only with a calibration behind it
+  | {
+      readonly by: "model";
+      readonly model: string;
+      readonly version: string;
+      readonly cap: CapLetter | null;
+      readonly measuredBy: string | null;
+      readonly calibration: string | null;
+      readonly pages: readonly number[];
+    }
   | { readonly by: "held"; readonly chain: Chain; readonly pages: readonly number[] };
 
 /**
  * Composes a document's chain from the parts of its reading, in the order given: each part's own steps, stamped with
  * its pages where there is more than one part, the conversion before them all. Parts read by the same steps are one part. A text layer's letter is undetermined,
  * since a layer is itself a transcription nobody measured; one whose maker names an OCR product adds that engine's
- * step, unmeasured. A picture's reading is its pixels and then its engine; a model's carries no letter. A part of no
+ * step, unmeasured. A picture's reading is its pixels and then its engine or its model; a model's letter is refused with
+ * no calibration beside it, and undetermined where it has none. A part of no
  * page is left out; a document with no text has no chain, `null`. A document without pages is one `layer` part with no
  * page listed, and is not left out. A held chain's check stands over the pages it was made on whose text is unchanged.
  * One conversion heads a chain: a held chain that names another is refused as misplaced.
