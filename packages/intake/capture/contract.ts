@@ -158,6 +158,7 @@ import {
   waitingReady as waitingReadyImpl,
 } from "./src/ready.ts";
 import {
+  cutEdgeWords as cutEdgeWordsImpl,
   moveDocument as moveDocumentImpl,
   setDocumentEdge as setDocumentEdgeImpl,
   withdrawLinks as withdrawLinksImpl,
@@ -346,7 +347,7 @@ export const WORDS_MAX: 2000 = WORDS_MAXImpl;
 export const REASON_MAX: 500 = REASON_MAXImpl;
 
 /** Words are blank or longer than `WORDS_MAX`; or a reason that `REASON_MAX` bounds is longer than that, or of more
- *  than one line; or one no cut reaches begins with an address. */
+ *  than one line; or one no cut reaches is an address and nothing more. */
 export type WordsMalformed = "words_malformed";
 
 /** The document is not held, or the call may not see it; the two answer alike. */
@@ -1208,8 +1209,7 @@ export const setDocumentEdge: (
 ) => void = setDocumentEdgeImpl;
 /** Takes the hold, the open transaction, the call's context, a kind of edge and a document that the call sees, and
  *  withdraws, as the system's own act, each edge of that kind that the system wrote to it, whether or not the call sees
- *  the document it leads from; so that such a link, which is no citation, keeps nobody from limiting or retiring what it
- *  leads to. One that a member's own write made or altered stays. It tells nothing of what there was. */
+ *  the document it leads from. One that a member's own write made or altered stays. It tells nothing of what there was. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 export const withdrawLinks: (
@@ -1219,6 +1219,21 @@ export const withdrawLinks: (
   edge: EdgeKind,
   to: Id<string>,
 ) => void = withdrawLinksImpl;
+/** Takes the hold, the open transaction, the context of a member's own call, a kind of edge, a document that the call
+ *  sees, a function that answers the shorter of an edge's words, or `null` to leave them, and what the litigation hold's
+ *  check answered of the whole store, and cuts the words of each such edge from the document or to it, as `cutEdgeNotes`
+ *  of `kernel/record` does: in every version held, whether or not the call sees the document at the other end, each edge
+ *  staying whose it was. By the family's rule: that no hold stands is the caller's to have judged. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const cutEdgeWords: (
+  hold: CaptureHold,
+  tx: Transaction,
+  ctx: CallContext,
+  edge: EdgeKind,
+  document: Id<string>,
+  shorter: (words: string) => string | null,
+  answer: HoldAnswer,
+) => void = cutEdgeWordsImpl;
 /** Whom a document is limited to and who holds it: every project, `null` where it is open; the member who first brought
  *  it in, or whom that fetch presented as, and when; and the member who holds it now, to whom it was handed on or who
  *  brought it in, `null` once they have left the team. */

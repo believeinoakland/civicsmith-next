@@ -1,15 +1,15 @@
 // What `intake/withholding` calls down as a document is limited, opened, expunged, or has its address cut back.
 import { normalizeAddress } from "@civicsmith/found-html-capture";
-import { type AddressShortened, setDocumentEdge, withdrawLinks } from "@civicsmith/intake-capture";
+import { type AddressShortened, cutEdgeWords, setDocumentEdge, withdrawLinks } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { isSameAddress } from "@civicsmith/kernel-provenance";
+import { isCutBack, isSameAddress } from "@civicsmith/kernel-provenance";
 import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
 import { type Actor, append, expunge, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { dropMade } from "./derive.ts";
 import { fitVerdicts, judgeLater, mayName } from "./judging.ts";
 import { dueAnew } from "./making.ts";
-import { factsOf, runIn, State } from "./state.ts";
+import { factsOf, isSeen, runIn, State } from "./state.ts";
 import {
   ACCOUNT,
   ACCOUNT_WORDS,
@@ -123,6 +123,18 @@ function cutWords(tx: Transaction, document: string, cut: AddressShortened, by: 
   }
 }
 
+/** The reason of a match that is the longer address and nothing more, cut back; `null` for any other. The record takes
+ *  only a shorter one, and an address written without its scheme, or with characters that the shorter encodes, may be no
+ *  longer than that: it is then cut where it says no more than the shorter does, a login left out. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+function reasonCut(reason: string, { address, kept }: AddressShortened): string | null {
+  if (!isSameAddress(reason, address) || isCutBack(kept, reason)) return null;
+  if (kept.length < reason.length) return kept;
+  let own = reason.replace(/[?#].*$/s, "").replace(/^([a-z]+:\/\/)?[^/@]*@/i, "$1");
+  while (own !== "" && !isCutBack(kept, own)) own = own.slice(0, -1);
+  return own.trimEnd();
+}
+
 /** The page's copy and links are made anew, since an address that they resolved against the page's own holds what was
  *  cut from it; one written whole on the page is the page's words, and is read again as it stands. What is worked out
  *  is made again, so nothing of it that a hold covers is lost. */
@@ -134,6 +146,9 @@ export const cutReviewed: typeof C.cutReviewed = (handle, open, ctx, cut, hold) 
     fitVerdicts(state, tx, String(document));
   for (const document of cut.documents) {
     cutWords(tx, document, cut, ctx.caller, hold);
+    // The record cuts for nobody who doesn't see the document.
+    if (isSeen(state, ctx, document))
+      cutEdgeWords(state.given.captureHold, tx, ctx, state.matches, document, (words) => reasonCut(words, cut), hold);
     for (const table of [FOLDER, BESIDE, COMPANION, LINK])
       runIn(tx, sql`DELETE FROM ${table} WHERE document = ${document}`);
     dueAnew(state, tx, document);

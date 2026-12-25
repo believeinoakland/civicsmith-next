@@ -1,7 +1,7 @@
 // Makers of the shared result shapes, and readers of values from outside. Pure.
 import type { RemovalClass } from "@civicsmith/intake-capture";
 import { type Accepted, frontMatterCarries, type Outcome, type Refused } from "@civicsmith/kernel-grammar";
-import { beginsWithAddress } from "@civicsmith/kernel-provenance";
+import { isAddressAlone } from "@civicsmith/kernel-provenance";
 
 /** The classes of a removal, as `RemovalClass` of `intake/capture` lists them. */
 const CLASSES: Readonly<Record<RemovalClass, true>> = {
@@ -108,8 +108,8 @@ export const isSaid = (value: string): boolean => /[^\s\p{Cc}\p{Cf}]/u.test(valu
 export const isWords = (value: string, most: number): boolean => isSaid(value) && [...value].length <= most;
 /** Whether words can stand in the record, which keeps a reason as one line. */
 export const isLine = (value: string, most: number): boolean => isWords(value, most) && frontMatterCarries(value);
-/** Whether words can be a reason that stays as it is given: it can't be cut later, so it begins with no address. */
+/** Whether words can be a reason that stays as it is given: it can't be cut later, so it is no address alone. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export const isReason = (value: string): boolean => !beginsWithAddress(value);
+export const isReason = (value: string): boolean => !isAddressAlone(value);
 export const limitOf = (value: number, most: number): number =>
   Number.isSafeInteger(value) && value >= 1 ? Math.min(value, most) : 1;

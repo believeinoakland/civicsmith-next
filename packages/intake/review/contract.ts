@@ -1051,8 +1051,7 @@ export type NotPosted = "not_posted";
 
 /** Takes a document held in hand, the posted copy the member compared it with and what they compared, and records,
  *  as their own act, that the posted copy matches what they hold: an edge from the first to the second, which keeps
- *  their words as one line, a break in them as a space; words that begin with an address are `words_malformed`, since
- *  what was compared is then not told and could never be cut. It is corroboration, and never co-attestation. Refused where
+ *  their words as one line, a break in them as a space. It is corroboration, and never co-attestation. Refused where
  *  either document is held out of use; the items name which. Admitted to a session of a member who holds contribute. */
 // canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
 // canon:1p9veb — Corroboration is a recorded edge between independent records, never asserted in prose
@@ -1156,13 +1155,16 @@ export const forgetReviewed: (
  *  `cutArrivals` of `intake/capture` answered it, and what the litigation hold's check answered of the whole store, and
  *  drops the addresses that a web archive lists beside the longer one from each document cut there
  *  (`adjacentFrontier`). Where a reason or other words kept here of such a document are the longer address and nothing
- *  more, the shorter takes its place. No link leads to such a document from then on, as `PageLink` says, and a verdict
+ *  more, the shorter takes its place: in the reason of a match too (`corroborateCopy`), whoever made it and
+ *  whichever side of it the document stands on, where the call sees the document, if not the other. A match's reason
+ *  that is no longer than the shorter address, as one written without its scheme may be, keeps its own spelling as far
+ *  as that address goes. No link leads to such a document from then on, as `PageLink` says, and a verdict
  *  given on it for a link to the longer address goes. So does one given on any document for a link of a page cut back
  *  itself, where which address the link leads to can be told no more, since it would tie the page to the longer one. An
  *  address that stands in a page's own links stays, being the page's words. A signed account that is the longer address
  *  and nothing more stays whole until its author has it expunged, since the signature is over those very words. A reason
- *  that the record keeps, of a release, a retirement or a match (`corroborateCopy`), can't be cut, and never is that
- *  address, since one that begins with an address is refused (`words_malformed`). It is a part of `cutPaidAddress` of
+ *  of a release or a retirement stays as it was given, which is why one that is an address and nothing more is refused
+ *  (`words_malformed`). It is a part of `cutPaidAddress` of
  *  `intake/withholding`, which alone calls it. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const cutReviewed: (

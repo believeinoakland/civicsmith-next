@@ -8,8 +8,10 @@ import {
   transportOf,
 } from "@civicsmith/intake-capture";
 import { fileOnItsOwn } from "@civicsmith/intake-gathering";
+import { corroborateCopy, corroborationOf } from "@civicsmith/intake-review";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
+import { bundleHistory } from "@civicsmith/kernel-record";
 import { askHold } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -21,7 +23,7 @@ import {
   redactionsOf,
 } from "../../contract.ts";
 import { redactorOf } from "./redactor.ts";
-import { bytesOf, TIPS, value, type Who, type World, world } from "./world.ts";
+import { bytesOf, codeOf, TIPS, value, type Who, type World, world } from "./world.ts";
 
 const SEARCH = "https://records.example.com/people/search?name=J+Doe&page=2";
 const PATH = "https://records.example.com/people/search";
@@ -136,6 +138,37 @@ export const Cases = casesObject({
     assert.deepEqual([...new Set(keptAt(w, document))].sort(), ["https://records.example.com/print", SEARCH].sort());
     // The last arrival, at an address it had come at before the other.
     assert.equal(value(await cut(w, "ann", document)).address, PATH);
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  // canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
+  "a match's reason that is the address is cut in a document its cutter doesn't see, and stays another's match": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const search = `${PATH}?q=Doe`;
+    const posted = await w.fetched("cy", search, "what was found");
+    const listed = await w.fetched("ann", "https://records.example.com/list", "a list");
+    const held = await w.bring("bo", "in hand", { limitedTo: [TIPS] });
+    const typed = await w.bring("ann", "in hand too", { limitedTo: [TIPS] });
+    await w.done("bo", corroborateCopy, { held, posted, reason: search });
+    await w.done("ann", corroborateCopy, { held: typed, posted, reason: search.replace("https://", "") });
+    await w.done("ann", corroborateCopy, { held, posted: listed, reason: "Page by page." });
+    const made = async () =>
+      value(bundleHistory(w.readings.record, await w.as("bo"), held, 0, 9)).revisions.map((one) => [
+        one.version,
+        one.by,
+      ]);
+    const before = await made();
+    assert.equal(codeOf(corroborationOf(w.reviewing, await w.as("cy"), held)), "document_unknown");
+    value(await cut(w, "cy", posted));
+    const reasons = async (document: Id<string>) =>
+      value(corroborationOf(w.reviewing, await w.as("bo"), document)).map(({ edge }) => edge.note);
+    assert.deepEqual((await reasons(held)).sort(), ["Page by page.", PATH]);
+    assert.deepEqual(await reasons(typed), [PATH.replace("https://", "")]);
+    assert.deepEqual(await made(), before);
+    assert.equal(w.finds("Doe"), 0);
   },
 
   "an address a member stated and that of a page's part are cut as a captured one is": async (state, env) => {

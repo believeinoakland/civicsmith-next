@@ -40,11 +40,11 @@ export function isCutBack(address: string, kept: string): boolean {
   );
 }
 
-/** Whether a text begins with a web address, with its scheme or without. What follows may be words searched for, which
- *  an address may hold with a space between them, so the two can't be told apart. */
+/** Whether a text is a web address and nothing more, with its scheme or without. One that holds a space is none: an
+ *  address may be typed with a space between words searched for, but those can't be told from a sentence's. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export function beginsWithAddress(text: string): boolean {
-  const one = parsed(text);
+export function isAddressAlone(text: string): boolean {
+  const one = /\S\s+\S/.test(text) ? null : parsed(text);
   return one !== null && (/^\s*[a-z][a-z0-9+.-]*:\/\//i.test(text) || /\.[^.:]{2,}\.?(?::\d+)?$/.test(one.host));
 }
 

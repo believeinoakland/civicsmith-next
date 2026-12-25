@@ -10,7 +10,7 @@ import { heldDocuments } from "@civicsmith/intake-review";
 import { type DocumentForgetter, giveWayToCopy } from "@civicsmith/intake-withholding";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { beginsWithAddress } from "@civicsmith/kernel-provenance";
+import { isAddressAlone } from "@civicsmith/kernel-provenance";
 import { bundleHistory, deleteBundle, expungeHistory, readBundle, type VersionKey } from "@civicsmith/kernel-record";
 import {
   askHold,
@@ -65,7 +65,7 @@ function groundFault(state: RegistersState, ground: ExpungeGround, reason: strin
   if (!isNamed) return "ground_incomplete";
   if (ground.ground === "lawful_demand" && !state.given.demandKnown(ground.demandKind)) return "demand_kind_unlisted";
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-  return said(reason, REASON_MAX) && !beginsWithAddress(reason) ? null : "reason_malformed";
+  return said(reason, REASON_MAX) && !isAddressAlone(reason) ? null : "reason_malformed";
 }
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 const holdFault = (ground: ExpungeGround, { stands }: HoldAnswer) =>

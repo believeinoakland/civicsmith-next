@@ -926,15 +926,15 @@ export type AddressKept = { readonly address: string | null; readonly wholeElsew
  *  of it and of its versions, the requests of it, what was observed of each fetch (`Transport` of `intake/capture`), a
  *  name taken from it, the receipts of each document and of each cut from it (`kernel/provenance`'s
  *  `cutReceiptAddress`, given each arrival reached), the addresses beside it (`adjacentFrontier` of `intake/review`), a
- *  reason given with a flagged place, a removal or an approval that is the address and nothing more, and what
+ *  reason given with a flagged place, a removal, an approval or a match (`cutReviewed` of `intake/review`) that is the
+ *  address and nothing more, and what
  *  `intake/attestations` (its `cutAddress`, which reaches `intake/fetch` and `intake/member-sign-ins`) and the log of
  *  looks (`slice/looks`' `cutLookAddress`) hold under it. So it is not for this arrival alone, but for each other of
  *  that address, in this document or another, that is the same member's, or came signed in, or of which that cannot be
  *  told. Only one that is not the member's, was not signed in and is not marked keeps it whole, being public; then
  *  fetch and the log, which keep an address and not whose it was, keep it too, and `wholeElsewhere` says so. A
- *  reason for a weighing, a release, a retirement or a match, or for limiting, opening, handing on or removing a
- *  document stays as it was given: it is never the address alone, since one that begins with an address is refused as
- *  it is given (`words_malformed`). The captured bytes are never touched, so words that stand in the page itself stay,
+ *  reason for a weighing, a release or a retirement, or for limiting, opening, handing on or removing a document stays
+ *  as it was given, which is why one that is an address and nothing more is refused (`words_malformed`). The captured bytes are never touched, so words that stand in the page itself stay,
  *  and so does what left before in an export or a published case.
  *
  *  A request of an address so cut asks the source nothing more, since what is left names another page: parts still to
