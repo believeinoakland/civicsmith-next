@@ -421,9 +421,16 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(s, env);
-    const { exportLog: _, exportNotices: __, leftOutNotices: ___, ...rest } = contract;
-    const taking = Object.values(rest).filter(
-      (one): one is typeof beginExport => typeof one === "object" && one !== null && "description" in one,
+    // Those a member's session is admitted to, and the kinds of item, which are no ops.
+    const others: readonly unknown[] = [
+      contract.exportLog,
+      contract.exportNotices,
+      contract.leftOutNotices,
+      ...EXPORT_ITEMS,
+    ];
+    const taking = Object.values(contract).filter(
+      (one): one is typeof beginExport =>
+        typeof one === "object" && one !== null && "description" in one && !others.includes(one),
     );
     assert.equal(taking.length, 10);
     for (const op of taking)
