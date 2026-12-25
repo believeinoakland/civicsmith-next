@@ -15,9 +15,9 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { runIn, type State } from "./state.ts";
+import { nextNumber, runIn, type State } from "./state.ts";
 import { BEGUN, PART } from "./tables.ts";
-import { accept, must, type Row, refuse, TERM, textOrNull } from "./values.ts";
+import { accept, must, type Row, refuse, TERM, textOrNull, UNFINISHED } from "./values.ts";
 
 export type Begun = {
   readonly begun: C.FileBegun;
@@ -55,6 +55,15 @@ export const madeOf = (state: State, whole: Sha256Hex): readonly Begun[] =>
     .rows(sql`SELECT * FROM ${BEGUN} WHERE whole = ${whole} AND state = 'made' ORDER BY last_at, begun`)
     .map(begunRow);
 
+/** Begins a file that comes in parts, its digest and size `null` where they are not known yet. */
+export function begin(state: State, tx: Transaction, is: Sha256Hex | null, bytes: number | null): C.FileBegun {
+  const begun = `begun-${nextNumber(tx)}`;
+  runIn(
+    tx,
+    sql`INSERT INTO ${BEGUN} (begun, digest, stated, parts, bytes, hash, state, last_at, clear_at) VALUES (${begun}, ${is}, ${bytes}, 0, 0, ${startSha256().snapshot()}, 'coming', ${state.instant()}, ${state.instant(UNFINISHED)})`,
+  );
+  return begun as C.FileBegun;
+}
 /** Gives a file begun up. Its parts go at the next clearing; while one is being put, not before that put has ended. */
 export function giveUp(state: State, tx: Transaction, begun: string): void {
   const [putting] = state.rows(sql`SELECT 1 FROM ${PART} WHERE begun = ${begun} AND held = 0 LIMIT 1`);

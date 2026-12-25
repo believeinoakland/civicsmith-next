@@ -24,9 +24,8 @@ const LIBRARIES = [
 /** What packages declare to the record is opened by `kernel/record` as it is created here, and not by this package. */
 const STARTED_BY_THE_RECORD = "kernel/record-declared";
 
-/** Nobody uses it, and it has a consumer that `intake/capture` has too, by a name the scheduler takes once. It is started
- *  here as `intake/capture` leaves the captured files to it; this line then goes. */
-const STARTED_WITH_THE_NEW_CAPTURE = "intake/captured-files";
+/** Nobody uses it, and it has a consumer that `intake/capture` has too, by a name the scheduler takes once. */
+const NOT_STARTED_BESIDE_CAPTURE = "intake/captured-files";
 
 const all = TIERS.flatMap((tier) =>
   readdirSync(new URL(`${tier}/`, PACKAGES)).map((name) => {
@@ -93,7 +92,7 @@ test("no two ops have one name, one that a package passes on being the same op",
 test("every package that has code of its own is started here or by the record, or is a library that keeps nothing", () => {
   const missing = all
     .filter(({ path, isBuilt, contract }) => isBuilt && !onlyPassesOn(contract) && !LIBRARIES.includes(path))
-    .filter(({ path }) => path !== STARTED_BY_THE_RECORD && path !== STARTED_WITH_THE_NEW_CAPTURE)
+    .filter(({ path }) => path !== STARTED_BY_THE_RECORD && path !== NOT_STARTED_BESIDE_CAPTURE)
     .filter(({ path, contract }) => {
       const starts = functionsOf(contract, "start|create|bind|open");
       return !root.some((source) => starts.some((name) => calls(source, path, name)));

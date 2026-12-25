@@ -2,9 +2,10 @@
 // file, and a part of one that comes in parts, may be the same bytes. So a row that wants the bytes is written before
 // they are put, bytes are removed only while no row wants them, and whoever removes some holds a claim on their digest
 // meanwhile, by which a put that comes then is turned away.
-import type { Sha256Hex } from "@civicsmith/kernel-grammar";
-import { acquireClaim, type Claim, deleteFile, putFile, releaseClaim, sql } from "@civicsmith/kernel-store";
-import { fileOf, ITSELF, type State, settle } from "./state.ts";
+import { type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
+import { acquireClaim, type Claim, deleteFile, putFile, readFile, releaseClaim, sql } from "@civicsmith/kernel-store";
+import { begin, giveUp } from "./begun.ts";
+import { fileOf, ITSELF, isHeld, runIn, type State, settle } from "./state.ts";
 import { BEGUN, PART } from "./tables.ts";
 import { must, TERM } from "./values.ts";
 
@@ -46,32 +47,108 @@ export const removeUnwanted = (state: State, capture: Sha256Hex): Promise<boolea
     );
     return part === undefined;
   });
-/** Removes bytes held under a digest that is not theirs, so that its own can be put. */
+/** Removes bytes held under a digest that is not theirs, so that its own can be put from parts that are held. */
 export const removeWrong = (state: State, capture: Sha256Hex): Promise<boolean> => removed(state, capture, () => true);
 
-/** Puts bytes at hand under their digest, a row that wants them being written; answers whether they are there. Where a
- *  file of that digest was made of parts, and is not read back or is altered, these take its place, and it is held. */
-export async function putWhole(state: State, capture: Sha256Hex, bytes: Uint8Array): Promise<boolean> {
-  const { store, files } = state.given;
-  const put = async (): Promise<boolean> => {
-    const done = await putFile(files, capture, bytes);
-    if (!done.ok && done.code !== "files_unavailable") must(done, "putting a file");
-    return done.ok;
-  };
-  const isUnsure = () => ["making", "unread", "altered"].includes(fileOf(state, capture)?.state ?? "");
-  if (!isUnsure()) return isFree(state, capture) && put();
+/** How many bytes held are read at a time. */
+const WINDOW = 8 * 1024 * 1024;
+/** Whether what the store holds under a digest is its bytes; `null` where the files could not be reached. */
+async function isItsOwn(state: State, capture: Sha256Hex, size: number): Promise<boolean | null> {
+  const hash = startSha256();
+  for (let at = 0; at < size; at += WINDOW) {
+    const read = await readFile(state.given.files, capture, { offset: at, length: Math.min(WINDOW, size - at) });
+    if (!read.ok) return read.code === "files_unavailable" ? null : false;
+    if (read.value.size !== size) return false;
+    hash.update(read.value.bytes);
+  }
+  return hash.digest() === capture;
+}
+
+const isUnsure = (state: State, capture: Sha256Hex): boolean =>
+  ["unread", "altered"].includes(fileOf(state, capture)?.state ?? "");
+/** Says that a file not read back, or altered, is its digest's bytes, while the claim on them is had. */
+const nowSure = (state: State, capture: Sha256Hex): void =>
+  state.write((tx) => {
+    const file = fileOf(state, capture);
+    if (file !== null && isUnsure(state, capture)) settle(state, tx, file, "held");
+  });
+/** Does what is given under the claim on a digest's bytes; `false` too where another has it. */
+async function whileClaimed(state: State, capture: Sha256Hex, work: () => Promise<boolean>): Promise<boolean> {
   const claimed = claim(state, capture);
   if (claimed === null) return false;
   try {
-    // What a store holds under a digest it doesn't write again.
-    const gone = await deleteFile(files, capture);
-    if (!gone.ok || !(await put())) return false;
-    state.write((tx) => {
-      const file = fileOf(state, capture);
-      if (file !== null && isUnsure()) settle(state, tx, file, "held");
-    });
-    return true;
+    return await work();
   } finally {
-    releaseClaim(store, claimed);
+    releaseClaim(state.given.store, claimed);
   }
+}
+async function put(state: State, capture: Sha256Hex, bytes: Uint8Array): Promise<"stored" | "held" | null> {
+  const done = await putFile(state.given.files, capture, bytes);
+  if (done.ok) return done.value;
+  if (done.code !== "files_unavailable") must(done, "putting a file");
+  return null;
+}
+
+/** Puts bytes at hand under their digest, a row that wants them being written; answers whether they are there, and are
+ *  its own: what the store holds already it doesn't write again, so that is read first. A file of that digest that was
+ *  not read back, or is altered, is then held. */
+export async function putWhole(state: State, capture: Sha256Hex, bytes: Uint8Array): Promise<boolean> {
+  if (isUnsure(state, capture)) {
+    let isOwn: boolean | null = null;
+    const isDone = await whileClaimed(state, capture, async () => {
+      isOwn = await isItsOwn(state, capture, bytes.length);
+      if (isOwn) nowSure(state, capture);
+      return isOwn !== null;
+    });
+    return isDone && (isOwn || replace(state, capture, bytes));
+  }
+  if (!isFree(state, capture)) return false;
+  const done = await put(state, capture, bytes);
+  if (done !== "held") return done === "stored";
+  const isOwn = await isItsOwn(state, capture, bytes.length);
+  return isOwn === null ? false : isOwn || replace(state, capture, bytes);
+}
+
+/** Puts bytes at hand in the place of what is held under their digest and is not theirs. */
+async function replace(state: State, capture: Sha256Hex, bytes: Uint8Array): Promise<boolean> {
+  if (isHeld(fileOf(state, capture)) && bytes.length > 1 && !(await setAside(state, capture, bytes))) return false;
+  return whileClaimed(state, capture, async () => {
+    const gone = await deleteFile(state.given.files, capture);
+    if (!gone.ok || (await put(state, capture, bytes)) === null) return false;
+    nowSure(state, capture);
+    return true;
+  });
+}
+
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+/** Holds the bytes of a file that stands as the two parts of a file begun before what is held is removed, so that
+ *  `capture-read-back` makes the file of them if this is stopped before they are put; answers whether that is done. */
+async function setAside(state: State, capture: Sha256Hex, bytes: Uint8Array): Promise<boolean> {
+  const middle = Math.ceil(bytes.length / 2);
+  const halves = [bytes.subarray(0, middle), bytes.subarray(middle)].map((half) => ({ half, is: sha256(half) }));
+  const begun = state.write((tx) => {
+    const id = begin(state, tx, capture, bytes.length);
+    for (const [place, { half, is }] of halves.entries())
+      runIn(
+        tx,
+        sql`INSERT INTO ${PART} (begun, place, capture, bytes, held) VALUES (${id}, ${place}, ${is}, ${half.length}, 0)`,
+      );
+    return id;
+  });
+  let areHeld = true;
+  for (const { half, is } of halves) areHeld &&= await putWhole(state, is, half);
+  return state.write((tx) => {
+    const file = fileOf(state, capture);
+    if (areHeld) runIn(tx, sql`UPDATE ${PART} SET held = 1 WHERE begun = ${begun}`);
+    if (!areHeld || !isHeld(file)) {
+      giveUp(state, tx, begun);
+      return false;
+    }
+    runIn(
+      tx,
+      sql`UPDATE ${BEGUN} SET state = 'made', whole = ${capture}, parts = 2, bytes = ${bytes.length}, clear_at = NULL WHERE begun = ${begun}`,
+    );
+    settle(state, tx, file, "unread");
+    return true;
+  });
 }

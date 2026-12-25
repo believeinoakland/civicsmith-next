@@ -2,20 +2,18 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import { joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { clearInTime, fileOf, give, Hold, isHeld, isNamed, runIn, type State } from "./state.ts";
-import { FILE, GIVEN, NAMED, NEEDED } from "./tables.ts";
+import { fileOf, give, Hold, isHeld, letGoNow, runIn, type State } from "./state.ts";
+import { FILE, GIVEN, NAMED, OUTSIDE, WORK } from "./tables.ts";
 
 /** Records what names a file, in a transaction on this package's own store, as `nameFile` says. */
 export function nameAs(state: State, tx: Transaction, capture: string, named: C.FileNaming): void {
   const file = fileOf(state, capture);
   if (!isHeld(file)) throw new Error("captured files: the file named is held no more");
-  if (named.as === "work" || named.as === "outside") {
-    const work = named.as === "work" ? named.work : "";
-    runIn(
-      tx,
-      sql`INSERT INTO ${NEEDED} (capture, needed_as, work) VALUES (${capture}, ${named.as}, ${work}) ON CONFLICT DO NOTHING`,
-    );
-  } else {
+  if (named.as === "work")
+    runIn(tx, sql`INSERT INTO ${WORK} (capture, work) VALUES (${capture}, ${named.work}) ON CONFLICT DO NOTHING`);
+  else if (named.as === "outside")
+    runIn(tx, sql`INSERT INTO ${OUTSIDE} (capture) VALUES (${capture}) ON CONFLICT DO NOTHING`);
+  else {
     const copy = named.as === "waiting_copy" ? named.copy : "";
     const came = named.as === "entry" ? { name: null, mediaType: null, fetched: false } : named;
     runIn(
@@ -40,13 +38,15 @@ export const letFilesGo: typeof C.letFilesGo = (hold, tx, named, captures) => {
   /** Removes the names of one file, or with `null` of every file, and answers the files that had one. */
   const removeNames = (capture: string | null): readonly string[] => {
     const [from, to] = capture === null ? ["", "g"] : [capture, capture];
-    if (named === "outside" || "work" in named) {
-      const [as, work] = named === "outside" ? ["outside", ""] : ["work", named.work];
+    if (named === "outside")
+      return runIn(own, sql`DELETE FROM ${OUTSIDE} WHERE capture BETWEEN ${from} AND ${to} RETURNING capture`).map(
+        (row) => String(row.capture),
+      );
+    if ("work" in named)
       return runIn(
         own,
-        sql`DELETE FROM ${NEEDED} WHERE needed_as = ${as} AND work = ${work} AND capture BETWEEN ${from} AND ${to} RETURNING capture`,
+        sql`DELETE FROM ${WORK} WHERE work = ${named.work} AND capture BETWEEN ${from} AND ${to} RETURNING capture`,
       ).map((row) => String(row.capture));
-    }
     const copy = named.as === "waiting_copy" ? named.copy : null;
     return runIn(
       own,
@@ -59,8 +59,7 @@ export const letFilesGo: typeof C.letFilesGo = (hold, tx, named, captures) => {
       own,
       sql`DELETE FROM ${GIVEN} WHERE capture = ${capture} AND (document, named_as) NOT IN (SELECT document, named_as FROM ${NAMED} WHERE capture = ${capture})`,
     );
-    const file = fileOf(state, capture);
-    if (file !== null && !isNamed(state, capture)) clearInTime(state, own, file);
+    letGoNow(state, own, capture);
   }
 };
 
@@ -70,7 +69,7 @@ export const namingOf: typeof C.namingOf = (hold, capture) =>
     .map((row) => ({ document: String(row.document) as Id<string>, as: String(row.named_as) as "document" }));
 
 export const waitsOutside: typeof C.waitsOutside = (hold, capture) =>
-  Hold.of(hold).rows(sql`SELECT 1 FROM ${NEEDED} WHERE capture = ${capture} AND needed_as = 'outside'`).length > 0;
+  Hold.of(hold).rows(sql`SELECT 1 FROM ${OUTSIDE} WHERE capture = ${capture}`).length > 0;
 
 const UNREADABLE = "uses_unreadable";
 export const whyOutOfUse: typeof C.whyOutOfUse = (hold, document, capture) => {

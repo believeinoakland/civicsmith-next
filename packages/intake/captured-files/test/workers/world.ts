@@ -113,7 +113,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, team = sta
     ),
   );
   /** What stands between the package and the bucket: a bucket that is down, and what else happens as it is asked. */
-  const bucket = { isDown: false, before: async (_method: string, _key: string): Promise<void> => {} };
+  const bucket = {
+    isDown: false,
+    before: async (_method: string, _key: string): Promise<void> => {},
+    after: async (_method: string, _key: string): Promise<void> => {},
+  };
   const asked = new Proxy(env.FILES, {
     get(target, method) {
       const held = Reflect.get(target, method) as unknown;
@@ -123,7 +127,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, team = sta
       return async (key: string, ...given: readonly unknown[]) => {
         await bucket.before(String(method), key);
         if (bucket.isDown) throw new Error("the bucket is down");
-        return Reflect.apply(held, target, [key, ...given]) as unknown;
+        const answer = (await Reflect.apply(held, target, [key, ...given])) as unknown;
+        await bucket.after(String(method), key);
+        return answer;
       };
     },
   });
@@ -188,8 +194,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, team = sta
     /** Puts other bytes under a digest, as no act of the program can. */
     spoil: async (capture: Sha256Hex, bytes: Uint8Array): Promise<void> =>
       void (await env.FILES.put(fileKey(name, "captured", capture), bytes)),
-    purge: async (document: Id<string>): Promise<void> =>
-      void value(await purge(store, name, { form: "bundle", bundle: document })),
+    /** Purges one document, or with `null` the whole store. */
+    purge: async (document: Id<string> | null): Promise<void> =>
+      void value(
+        await purge(store, name, document === null ? { form: "whole" } : { form: "bundle", bundle: document }),
+      ),
     copy: (): Taken => takeCopy(storeContract, state, store, "@civicsmith/slice-export"),
   };
 }
@@ -197,7 +206,7 @@ export type World = Awaited<ReturnType<typeof world>>;
 
 /** Keeps a file in the parts given, to its end. */
 export async function inParts(w: World, parts: readonly Uint8Array[], is: Sha256Hex | null = null) {
-  const begun = value(await w.kept.begin(is, null));
+  const begun = await w.kept.begin(is, null);
   for (const [index, bytes] of parts.entries()) value(await w.kept.part(begun, index, bytes));
   let whole = value(await w.kept.finish(begun));
   let calls = 1;

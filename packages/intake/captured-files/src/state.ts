@@ -8,7 +8,7 @@ import { parseActor, read, run, type Statement, sql, type Transaction, transact 
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import type { What } from "./kinds.ts";
-import { BEGUN, FILE, GIVEN, KEPT, LAST, NAMED, NEEDED } from "./tables.ts";
+import { BEGUN, FILE, GIVEN, KEPT, LAST, LONG_AGO, NAMED, OUTSIDE, WORK } from "./tables.ts";
 import { accept, DAY, must, type Row, textOrNull } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
@@ -68,12 +68,21 @@ export const keep = (tx: Transaction, name: string, value: string | number): voi
     sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${String(value)}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
   );
 
+/** The next of the numbers given here, none twice. */
+export function nextNumber(tx: Transaction): number {
+  const [row] = runIn(
+    tx,
+    sql`INSERT INTO ${KEPT} (name, value) VALUES ('last number', '1') ON CONFLICT (name) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT) RETURNING value`,
+  );
+  return Number(row?.value);
+}
+
 // ---- a file's row ----
 
 type FileState = "coming" | "making" | "unread" | "held" | "altered" | "going";
 export type FileRow = C.FileKept & {
   readonly state: FileState;
-  readonly keptFrom: string | null;
+  readonly turn: number;
   readonly readTo: number;
   readonly readHash: string | null;
 };
@@ -85,7 +94,7 @@ export const fileRow = (row: Row): FileRow => ({
   kind: String(row.kind) as C.SizedKind,
   format: textOrNull(row.format) as FormatKey | null,
   state: String(row.state) as FileState,
-  keptFrom: textOrNull(row.kept_from),
+  turn: Number(row.turn),
   readTo: Number(row.read_to),
   readHash: textOrNull(row.read_hash),
 });
@@ -108,7 +117,7 @@ export function expect(state: State, tx: Transaction, facts: Facts, as: "coming"
   const now = state.instant();
   runIn(
     tx,
-    sql`INSERT INTO ${FILE} (capture, bytes, kind, format, state, since, kept_from, clear_at) VALUES (${facts.capture}, ${facts.bytes}, ${facts.kind}, ${facts.format}, ${as}, ${now}, ${now}, ${state.instant(DAY)}) ON CONFLICT (capture) DO UPDATE SET state = excluded.state, since = excluded.since, kept_from = excluded.kept_from, clear_at = excluded.clear_at WHERE state IN ('coming', 'going')`,
+    sql`INSERT INTO ${FILE} (capture, bytes, kind, format, state, since, kept_from, clear_at, turn) VALUES (${facts.capture}, ${facts.bytes}, ${facts.kind}, ${facts.format}, ${as}, ${now}, ${now}, ${state.instant(DAY)}, ${nextNumber(tx)}) ON CONFLICT (capture) DO UPDATE SET turn = CASE state WHEN 'going' THEN excluded.turn ELSE turn END, state = excluded.state, since = excluded.since, kept_from = excluded.kept_from, clear_at = excluded.clear_at WHERE state IN ('coming', 'going')`,
   );
 }
 
@@ -116,7 +125,7 @@ export function expect(state: State, tx: Transaction, facts: Facts, as: "coming"
 export const isNamed = (state: State, capture: string): boolean =>
   Number(
     state.rows(
-      sql`SELECT EXISTS (SELECT 1 FROM ${NAMED} WHERE capture = ${capture}) OR EXISTS (SELECT 1 FROM ${NEEDED} WHERE capture = ${capture}) AS named`,
+      sql`SELECT EXISTS (SELECT 1 FROM ${NAMED} WHERE capture = ${capture}) OR EXISTS (SELECT 1 FROM ${WORK} WHERE capture = ${capture}) OR EXISTS (SELECT 1 FROM ${OUTSIDE} WHERE capture = ${capture}) AS named`,
     )[0]?.named,
   ) === 1;
 
@@ -125,11 +134,12 @@ export function keptAgain(state: State, tx: Transaction, capture: string): void 
   const clearAt = isNamed(state, capture) ? null : state.instant(DAY);
   runIn(tx, sql`UPDATE ${FILE} SET kept_from = ${state.instant()}, clear_at = ${clearAt} WHERE capture = ${capture}`);
 }
-/** Sets when a file is cleared that nothing names any longer. */
-export function clearInTime(state: State, tx: Transaction, { capture, keptFrom }: FileRow): void {
-  const from = keptFrom === null ? null : instantAt(Date.parse(keptFrom) + DAY, "millisecond");
-  runIn(tx, sql`UPDATE ${FILE} SET clear_at = ${from ?? state.instant()} WHERE capture = ${capture}`);
-}
+/** Notes when a file was let go by the last that named it, where nothing names it now. */
+export const letGoNow = (state: State, tx: Transaction, capture: string): void =>
+  void runIn(
+    tx,
+    sql`UPDATE ${FILE} SET clear_at = ${state.instant()} WHERE capture = ${capture} AND clear_at = ${LONG_AGO}`,
+  );
 
 // ---- its bytes are there, or are not its own ----
 

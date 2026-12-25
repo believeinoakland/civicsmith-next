@@ -25,7 +25,7 @@ The bytes of what is captured, by digest; a document is an id here and nothing e
 ## Where things are
 
 - `tables.ts` has the tables, with the table of a file's states and of a file begun: change it first, and the code after it. `state.ts` makes each move between a file's states, but for `going`, which is `clear.ts`'s.
-- `bytes.ts` alone puts bytes whole and removes them; `begun.ts` has a file's parts and makes the whole of them.
+- `bytes.ts` alone puts bytes whole, holds what is there already to its digest, and removes them; `begun.ts` has a file's parts and makes the whole of them.
 - `keep.ts` is `keptFiles` and `rawFiles`; `naming.ts` the index; `feed.ts` the files given; `kinds.ts` what a file is, and the limits.
 - `read-back.ts` and `clear.ts` are the consumers; `resting.ts` what both do alike.
 
@@ -34,7 +34,8 @@ The bytes of what is captured, by digest; a document is an id here and nothing e
 - A row that wants bytes is written before they are put, and removed after they are gone. One object in the bucket serves every row of its digest, a part and a file alike, so nothing calls `deleteFile` but `bytes.ts`, under its claim.
 - After every wait, what is written is judged anew by the rows as they are: another call may have finished, dropped, named or cleared the same thing.
 - Only `settle` changes whether a file is sound, and only `give` gives a position.
-- A purge takes rows of `named` without a word to this package: whatever rests on a name asks for it, and never keeps a count.
+- A purge takes rows of `named` and `work` without a word to this package: whatever rests on a name asks for it, and never keeps a count. A trigger of each table of names gives a file its `clear_at` as its last name goes, whoever removes it.
+- Bytes held for a file are removed only once their like is held in parts, and a removal is never the first step of an act that may be cut off.
 - The tables of files and parts are exempt from a purge, since they are how the bytes it leaves are found.
 
 ## Dependencies

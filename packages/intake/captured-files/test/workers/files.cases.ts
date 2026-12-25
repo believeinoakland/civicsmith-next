@@ -56,7 +56,7 @@ export const Cases = casesObject({
     assert.deepEqual(kept, { ok: false, code: "over_limit_image", bytes: 55 * MiB });
     assert.equal(CAPTURE_LIMITS.image, 50 * MiB);
     // One whose size is stated is refused with its first part, and dropped.
-    const begun = value(await w.kept.begin(null, 60 * MiB));
+    const begun = await w.kept.begin(null, 60 * MiB);
     assert.equal(codeOf(await w.kept.part(begun, 0, joined(PNG, bytesOf(5 * MiB, 1)))), "over_limit_image");
     assert.equal(w.kept.held(begun), null);
     await w.settle();
@@ -68,7 +68,7 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const parts = [bytesOf(6 * MiB, 1), bytesOf(5 * MiB + 77, 2), bytesOf(1000, 3)] as const;
     const whole = joined(...parts);
-    const begun = value(await w.kept.begin(sha256(whole), whole.length));
+    const begun = await w.kept.begin(sha256(whole), whole.length);
     assert.deepEqual(value(await w.kept.part(begun, 0, parts[0])), { parts: 1, bytes: parts[0].length });
     // The part last held may be given again; any other but the next is not kept.
     assert.deepEqual(value(await w.kept.part(begun, 0, parts[0])), { parts: 1, bytes: parts[0].length });
@@ -113,13 +113,54 @@ export const Cases = casesObject({
 
   "parts that are not the digest's bytes drop the file": async (state, env) => {
     const w = await world(state, env);
-    const begun = value(await w.kept.begin(sha256("another"), null));
+    const begun = await w.kept.begin(sha256("another"), null);
     value(await w.kept.part(begun, 0, bytesOf(5 * MiB, 1)));
     value(await w.kept.part(begun, 1, bytesOf(10, 2)));
     assert.equal(codeOf(await w.kept.finish(begun)), "digest_mismatch");
     assert.equal(w.kept.held(begun), null);
+    // Asked again, it is said to be gone, and not to be wrong.
+    assert.equal(codeOf(await w.kept.finish(begun)), "file_absent");
     await w.settle();
     assert.deepEqual(await w.stored(), []);
+  },
+
+  "an empty file finished is answered again, until it is cleared": async (state, env) => {
+    const w = await world(state, env);
+    const begun = await w.kept.begin(null, 0);
+    const kept = value(await w.kept.finish(begun));
+    assert.equal(kept?.capture, sha256(""));
+    await w.settle();
+    assert.deepEqual(value(await w.kept.finish(begun)), kept);
+    await w.pass(DAY);
+    assert.equal(codeOf(await w.kept.finish(begun)), "file_absent");
+  },
+
+  // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+  "parts dropped, or left by a sender who went away, are cleared at once in an idle instance": async (state, env) => {
+    const w = await world(state, env);
+    const begun = await w.kept.begin(null, null);
+    value(await w.kept.part(begun, 0, bytesOf(5 * MiB, 1)));
+    await w.kept.drop(begun);
+    assert.equal(w.alarm(), w.now());
+    await w.settle();
+    async function* broken() {
+      yield bytesOf(6 * MiB, 1);
+      throw new Error("the sender went away");
+    }
+    await assert.rejects(() => w.kept.keep(broken(), null), /went away/);
+    assert.equal(w.alarm(), w.now());
+    await w.settle();
+    assert.deepEqual(await w.stored(), []);
+  },
+
+  "a part that went wrong in the bucket is put anew as its bytes come again": async (state, env) => {
+    const w = await world(state, env);
+    const parts = [bytesOf(5 * MiB, 1), bytesOf(MiB, 2)] as const;
+    const other = await w.kept.begin(null, null);
+    for (const [index, bytes] of parts.entries()) value(await w.kept.part(other, index, bytes));
+    await w.spoil(sha256(parts[1]), bytesOf(MiB, 8));
+    const { whole } = await inParts(w, parts, sha256(joined(...parts)));
+    assert.equal(value(await w.kept.finish(other))?.capture, whole.capture);
   },
 
   "a whole that is not its digest's bytes is made again from its parts before it is given": async (state, env) => {
@@ -149,6 +190,30 @@ export const Cases = casesObject({
     );
     assert.equal(sha256(value(await w.kept.read(whole.capture, 0, whole.bytes))), whole.capture);
     await w.settle();
+    assert.deepEqual(await w.stored(), [whole.capture]);
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "bytes that take the place of an altered file are not lost where they can't be put": async (state, env) => {
+    const w = await world(state, env);
+    const parts = [bytesOf(5 * MiB, 1), bytesOf(MiB, 2)] as const;
+    const { whole } = await inParts(w, parts);
+    w.name(whole.capture, asDocument(doc(1)));
+    await w.spoil(whole.capture, bytesOf(whole.bytes, 9));
+    await w.spoil(sha256(parts[1]), bytesOf(MiB, 8));
+    await w.settle();
+    w.bucket.after = async (method, key) => {
+      if (method === "delete" && key.endsWith(whole.capture)) w.bucket.isDown = true;
+    };
+    assert.equal(codeOf(await w.kept.keepOutside(joined(...parts), whole.capture)), "files_unavailable");
+    w.bucket.isDown = false;
+    w.bucket.after = async () => {};
+    await w.settle();
+    assert.deepEqual(
+      w.given().map(({ sound }) => sound),
+      [true],
+    );
+    assert.equal(sha256(value(await w.kept.read(whole.capture, 0, whole.bytes))), whole.capture);
     assert.deepEqual(await w.stored(), [whole.capture]);
   },
 
@@ -252,9 +317,38 @@ export const Cases = casesObject({
     assert.deepEqual(value(await w.kept.read(capture, 0, 100)), bytes);
   },
 
+  "bytes kept twice at once are held, though one keeping was cleared before the other had its answer": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const bytes = text("twice at once");
+    let answer = () => {};
+    const isAnswered = new Promise<void>((resolve) => (answer = resolve));
+    let isPut = () => {};
+    const wasPut = new Promise<void>((resolve) => (isPut = resolve));
+    w.bucket.after = async (method) => {
+      if (method !== "put") return;
+      w.bucket.after = async () => {};
+      isPut();
+      await isAnswered;
+    };
+    const late = w.kept.keep(stream(bytes), null);
+    await wasPut;
+    const { capture } = value(await w.kept.keep(stream(bytes), null));
+    w.name(capture, { as: "work", work: "request 1" });
+    w.letGo({ work: "request 1" });
+    await w.settle();
+    assert.deepEqual(await w.stored(), []);
+    answer();
+    value(await late);
+    w.name(capture, asDocument(doc(1)));
+    assert.deepEqual(value(await w.kept.read(capture, 0, 100)), bytes);
+  },
+
   "a file never finished goes eight days after its last part": async (state, env) => {
     const w = await world(state, env);
-    const begun = value(await w.kept.begin(sha256("a whole to come"), null));
+    const begun = await w.kept.begin(sha256("a whole to come"), null);
     value(await w.kept.part(begun, 0, bytesOf(5 * MiB, 1)));
     // The same bytes, kept as a file of their own and cleared in its time, are not lost to the file they are a part of.
     const { capture } = value(await w.kept.keep(stream(bytesOf(5 * MiB, 1)), null));
@@ -274,7 +368,9 @@ export const Cases = casesObject({
     w.name(shared, asDocument(doc(2)));
     await w.settle();
     await w.purge(doc(1));
-    await w.pass(DAY);
+    await armFiles(w.hold);
+    assert.equal(w.alarm(), w.now());
+    await w.settle();
     assert.deepEqual(await w.stored(), [shared]);
   },
 
@@ -283,8 +379,11 @@ export const Cases = casesObject({
     const bytes = joined(PNG, bytesOf(CAPTURE_LIMITS.image, 1));
     assert.equal(codeOf(await w.kept.keepOutside(bytes, sha256("another"))), "digest_mismatch");
     const { capture } = value(await w.kept.keepOutside(bytes, sha256(bytes)));
+    // A purge leaves it, as it leaves the inbox.
+    await w.purge(null);
     await w.pass(2 * DAY);
     assert.equal(waitsOutside(w.hold, capture), true);
+    assert.equal(w.kept.known(capture)?.bytes, bytes.length);
     assert.deepEqual(w.given(), []);
     w.letGo("outside", [capture]);
     await w.settle();
@@ -373,6 +472,30 @@ export const Cases = casesObject({
         [filed, true],
         [whole.capture, true],
       ],
+    );
+  },
+
+  "a file of a copy put back, not read back yet, is not removed as its bytes are kept again": async (state, env) => {
+    const w = await world(state, env);
+    const parts = [bytesOf(5 * MiB, 1), bytesOf(10, 2)] as const;
+    const { whole } = await inParts(w, parts);
+    w.name(whole.capture, asDocument(doc(1)));
+    const copy = w.copy();
+    const team = state.id.toString();
+    await state.storage.deleteAll();
+    const back = await world(state, env, team);
+    putBack(storeContract, back.store, "@civicsmith/slice-restore", copy);
+    rebuilt(capturedFilesRebuild(back.keeping));
+    // No parts travel, so nothing could make it again.
+    const removed: string[] = [];
+    back.bucket.before = async (method, key) => {
+      if (method === "delete") removed.push(key);
+    };
+    value(await back.kept.keepOutside(joined(...parts), whole.capture));
+    assert.deepEqual(removed, []);
+    assert.deepEqual(
+      back.given().map(({ sound }) => sound),
+      [true],
     );
   },
 });

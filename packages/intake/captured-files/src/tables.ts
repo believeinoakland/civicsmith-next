@@ -30,27 +30,30 @@ const table = (
  *  | `coming`  | its bytes are being put whole           | `held` once they are; `making` where parts come of it    | not held  |
  *  | `making`  | its bytes are being made of parts       | `unread` once they are; `held` where it is put whole     | not held  |
  *  | `unread`  | made of parts and not read back         | `held` as read back, or put whole; `altered`             | held; not given to be judged |
- *  | `held`    | its bytes are its digest's              | `going`                                                  | held, and given |
+ *  | `held`    | its bytes are its digest's              | `going`; `unread` where they are found not to be so       | held, and given |
  *  | `altered` | its bytes are not, nor are its parts    | `held` or `unread` as the same bytes come again; `going` | held; given as not sound |
- *  | `going`   | being cleared                           | no row once its bytes are gone; `coming`, `making` or `held` as it is kept again | not held |
+ *  | `going`   | being cleared                           | no row once its bytes are gone; `coming` or `making` as it is kept again | not held |
  *
- *  Whether it is named is what `named` and `needed` say, and when it is cleared is `clear_at`, in any state:
+ *  Whether it is named is what `named`, `work` and `outside` say, and when it is cleared is `clear_at`, in any state:
  *
  *  | It is                                   | `kept_from`       | `clear_at`          |
  *  |-----------------------------------------|-------------------|---------------------|
  *  | kept, and named by nothing yet          | when last kept    | a day after that    |
  *  | named                                   | `null`            | `null`              |
  *  | named, and kept again since             | when last kept    | `null`              |
- *  | let go by the last that named it        | `null`            | then                |
+ *  | let go by the last that named it        | `null`            | then; `LONG_AGO` where a purge took that name |
  *  | the same, kept again since it was named | when last kept    | a day after that    |
  *
- *  A purge takes names away without a word to this package, so each run of `capture-clear` looks for files that nothing
- *  names and that have no `clear_at`. A purge of the whole store leaves this table, and the parts', so that the bytes it
- *  leaves named by nothing are found and cleared. */
+ *  A purge takes names away without a word to this package, so the tables of names set `clear_at` themselves as their
+ *  rows go (`lettingGo`). A purge of the whole store leaves this table, and the parts', so that the bytes it leaves
+ *  named by nothing are cleared.
+ *
+ *  `turn` is another number each time the row is written anew or kept again while `going`: whoever finds the one it left
+ *  before a wait knows that the bytes were wanted all along, and that nobody removed them. */
 export const FILE = table(
   "file",
   (t) => [
-    sql`CREATE TABLE ${t} (capture TEXT PRIMARY KEY, bytes INTEGER NOT NULL, kind TEXT NOT NULL, format TEXT, state TEXT NOT NULL, since TEXT NOT NULL, kept_from TEXT, clear_at TEXT, read_to INTEGER NOT NULL DEFAULT 0, read_hash TEXT)`,
+    sql`CREATE TABLE ${t} (capture TEXT PRIMARY KEY, bytes INTEGER NOT NULL, kind TEXT NOT NULL, format TEXT, state TEXT NOT NULL, since TEXT NOT NULL, kept_from TEXT, clear_at TEXT, read_to INTEGER NOT NULL DEFAULT 0, read_hash TEXT, turn INTEGER NOT NULL DEFAULT 0)`,
     sql`CREATE INDEX ${t}_by_clear ON ${t} (clear_at) WHERE clear_at IS NOT NULL`,
     sql`CREATE INDEX ${t}_by_unread ON ${t} (since) WHERE state = 'unread'`,
   ],
@@ -62,7 +65,7 @@ export const FILE = table(
  *  |-----------|------------------------------------------------|----------------------------------------------------|------------|
  *  | `coming`  | its parts are coming, or its whole being made  | `made`; `done` where its whole is held; `dropped`  | eight days after its last part |
  *  | `made`    | its whole is `unread`, and may need the parts  | `done` once that is `held`, `altered` or cleared   | `null` |
- *  | `done`    | its whole needs the parts no more              | its parts go at once, and this row in its time     | then; once the parts are gone, eight days on |
+ *  | `done`    | its whole needs the parts no more              | its parts go at once, and this row in its time     | then; eight days on once it has no parts |
  *  | `dropped` | over its limit, not its digest's, or given up  | gone, with its parts                               | then; later while a put may still land |
  *
  *  `whole` is the digest its parts made; `upload` how far that whole is put, as the store takes it up again. */
@@ -84,6 +87,14 @@ export const PART = table(
   ],
   { purge: "exempt" },
 );
+/** When a file is cleared whose last name a purge took: at once, and first. */
+export const LONG_AGO = "1970-01-01T00:00:00.000Z";
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+/** The trigger by which a table of names, as a row of it goes, says when a file is cleared that nothing names now.
+ *  A trigger binds no value, so `LONG_AGO` and the day (`DAY`) stand in it as text. */
+const lettingGo = (t: Creating): Statement =>
+  sql`CREATE TRIGGER ${t}_gone AFTER DELETE ON ${t} BEGIN UPDATE ${FILE} SET clear_at = CASE WHEN kept_from IS NULL THEN '1970-01-01T00:00:00.000Z' ELSE strftime('%Y-%m-%dT%H:%M:%fZ', kept_from, '+1 day') END WHERE capture = OLD.capture AND NOT EXISTS (SELECT 1 FROM ${NAMED} AS n WHERE n.capture = OLD.capture) AND NOT EXISTS (SELECT 1 FROM ${WORK} AS n WHERE n.capture = OLD.capture) AND NOT EXISTS (SELECT 1 FROM ${OUTSIDE} AS n WHERE n.capture = OLD.capture); END`;
+
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 /** Which document names which file, and as what; `copy` is empty for all but a waiting copy. What a copy put back must
  *  know of the file itself goes with it: its size, kind and format, and whether it was read back (`checked`: `held`,
@@ -94,14 +105,20 @@ export const NAMED = table(
     sql`CREATE TABLE ${t} (capture TEXT NOT NULL, document TEXT NOT NULL, named_as TEXT NOT NULL, copy TEXT NOT NULL, name TEXT, media_type TEXT, fetched INTEGER NOT NULL, at TEXT NOT NULL, bytes INTEGER NOT NULL, kind TEXT NOT NULL, format TEXT, checked TEXT NOT NULL, PRIMARY KEY (capture, document, named_as, copy))`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
     sql`CREATE INDEX ${t}_by_time ON ${t} (at, capture, document, named_as, copy)`,
+    lettingGo(t),
   ],
   { exportClass: "exported", bundleColumn: "document" },
 );
-/** What else needs a file: a piece of work by its own id, or, with none, the inbox outside the record. */
-export const NEEDED = table("needed", (t) => [
-  sql`CREATE TABLE ${t} (capture TEXT NOT NULL, needed_as TEXT NOT NULL, work TEXT NOT NULL, PRIMARY KEY (capture, needed_as, work))`,
-  sql`CREATE INDEX ${t}_by_work ON ${t} (needed_as, work)`,
+/** Which piece of work, by its own id, still needs which file. */
+export const WORK = table("work", (t) => [
+  sql`CREATE TABLE ${t} (capture TEXT NOT NULL, work TEXT NOT NULL, PRIMARY KEY (capture, work))`,
+  sql`CREATE INDEX ${t}_by_work ON ${t} (work)`,
+  lettingGo(t),
 ]);
+/** The files that wait outside the record. No purge clears it, as none clears what waits in the inbox. */
+export const OUTSIDE = table("outside", (t) => [sql`CREATE TABLE ${t} (capture TEXT PRIMARY KEY)`, lettingGo(t)], {
+  purge: "exempt",
+});
 /** The files given to be judged, by position. */
 export const GIVEN = table(
   "given",
@@ -116,10 +133,20 @@ export const LAST = table(
   (t) => [sql`CREATE TABLE ${t} (feed TEXT PRIMARY KEY, position INTEGER NOT NULL)`],
   { exportClass: "administrators_only", purge: "exempt" },
 );
-/** The last number given to a file begun, the position at the last firing, when files that nothing names were last
- *  looked for, and until when a consumer rests. */
+/** The last number given to a file begun or as a file's `turn`, the position at the last firing, and until when a
+ *  consumer rests. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   purge: "exempt",
 });
 
-export const TABLES: readonly TableDeclaration[] = Object.freeze([FILE, BEGUN, PART, NAMED, NEEDED, GIVEN, LAST, KEPT]);
+export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  FILE,
+  BEGUN,
+  PART,
+  NAMED,
+  WORK,
+  OUTSIDE,
+  GIVEN,
+  LAST,
+  KEPT,
+]);

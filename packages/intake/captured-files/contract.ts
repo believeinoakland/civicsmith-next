@@ -151,7 +151,8 @@ export type SizedKind = "pdf" | "text" | "sheet" | "image" | "archive" | "other"
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 export type OverLimit = `over_limit_${SizedKind}`;
 
-/** The team's files could not be reached. Nothing was kept, and the act may be made again. */
+/** The team's files could not be reached, or the same bytes were just being cleared. Nothing was kept, and the act may
+ *  be made again. */
 export type FilesUnavailable = "files_unavailable";
 
 /** The largest file of each kind that is taken in, in bytes, from `found/runtime-limits`: a file is judged by the
@@ -295,7 +296,7 @@ export type KeptFiles = RawFiles & {
   ) => Promise<Outcome<FileKept, DigestMismatch | FilesUnavailable>>;
   /** Begins a file that comes in parts, over any number of calls: its digest and its size, each `null` where not known
    *  yet. */
-  readonly begin: (is: Sha256Hex | null, bytes: number | null) => Promise<Outcome<FileBegun, FilesUnavailable>>;
+  readonly begin: (is: Sha256Hex | null, bytes: number | null) => Promise<FileBegun>;
   /** Adds the part at a place from 0, each but the last of 5 MiB or more (`FILE_PART_MIN` of `kernel/store`), and
    *  answers how many parts are held and their bytes together. The part last held may be given again and changes
    *  nothing; any other but the next is not kept, and `null` is answered. Refused as over a limit, the file is
@@ -309,12 +310,14 @@ export type KeptFiles = RawFiles & {
   readonly held: (begun: FileBegun) => { readonly parts: number; readonly bytes: number } | null;
   /** Makes the whole of the parts, and answers it; or `null` where one call's time doesn't do, which only a file begun
    *  without its digest may need: it is then asked again. The whole is read back afterward (`startCapturedFiles`).
-   *  Refused, the file is dropped, but where the files could not be reached. */
+   *  Refused, the file is dropped, but where the files could not be reached. It is `file_absent` where the file begun was
+   *  dropped before, or its whole was cleared since it was finished. */
   readonly finish: (
     begun: FileBegun,
-  ) => Promise<Outcome<FileKept | null, OverLimit | DigestMismatch | FilesUnavailable>>;
-  /** Drops the parts of a file not finished. One that nobody drops goes eight days after its last part. */
-  readonly drop: (begun: FileBegun) => void;
+  ) => Promise<Outcome<FileKept | null, FileAbsent | OverLimit | DigestMismatch | FilesUnavailable>>;
+  /** Drops the parts of a file not finished, and wakes the alarm for them. One that nobody drops goes eight days after
+   *  its last part. */
+  readonly drop: (begun: FileBegun) => Promise<void>;
   /** What a file held is, `null` for one that is not. */
   readonly known: (capture: Sha256Hex) => FileKept | null;
 };

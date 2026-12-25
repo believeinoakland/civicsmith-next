@@ -4,12 +4,12 @@ import { type Outcome, type Sha256Hex, sha256, startSha256 } from "@civicsmith/k
 import { arm } from "@civicsmith/kernel-scheduler";
 import { FILE_PART_MIN, fileSize, readFile, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Begun, begunOf, giveUp, make, readParts } from "./begun.ts";
-import { isFree, putWhole, removeWrong } from "./bytes.ts";
+import { type Begun, begin as beginIn, begunOf, giveUp, make, readParts } from "./begun.ts";
+import { isFree, putWhole } from "./bytes.ts";
 import { overLimit, type What, whatIs } from "./kinds.ts";
 import { nameAs } from "./naming.ts";
 import { expect, type Facts, fileOf, Hold, isHeld, keptAgain, knownOf, runIn, State, settle } from "./state.ts";
-import { BEGUN, KEPT, PART } from "./tables.ts";
+import { BEGUN, PART } from "./tables.ts";
 import { accept, refuse, UNFINISHED } from "./values.ts";
 
 /** How many bytes of a whole are made in one call that may be asked again, and beside a part as it comes. */
@@ -32,6 +32,9 @@ export const rawFiles: typeof C.rawFiles = (keeping) => raw(State.of(keeping));
 
 // ---- a file whose bytes are at hand ----
 
+/** How often within one call bytes are put again that were cleared as they were being put. */
+const PUTS = 3;
+
 /** Keeps bytes at hand, their digest and kind being known. `more` is written with it. */
 async function keepWhole(
   state: State,
@@ -40,19 +43,27 @@ async function keepWhole(
   more: (tx: Transaction) => void = () => {},
 ): Promise<Kept> {
   const { capture } = facts;
-  if (fileOf(state, capture)?.state !== "held") {
-    state.write((tx) => expect(state, tx, facts, "coming"));
-    if (!(await putWhole(state, capture, bytes))) return refuse("files_unavailable");
+  for (let puts = 0; puts < PUTS; puts += 1) {
+    let turn: number | undefined;
+    if (fileOf(state, capture)?.state !== "held") {
+      turn = state.write((tx) => {
+        expect(state, tx, facts, "coming");
+        return fileOf(state, capture)?.turn;
+      });
+      if (!(await putWhole(state, capture, bytes))) return refuse("files_unavailable");
+    }
+    const isKept = state.write((tx) => {
+      const file = fileOf(state, capture);
+      // Another call may have kept, let go and cleared the same bytes while these were being put, and theirs were these.
+      if (file === null || file.state === "going" || (file.state !== "held" && file.turn !== turn)) return false;
+      if (file.state === "coming" || file.state === "making") settle(state, tx, file, "held");
+      keptAgain(state, tx, capture);
+      more(tx);
+      return true;
+    });
+    if (isKept) return accept(facts);
   }
-  state.write((tx) => {
-    // The row stands: one expected has a day, and one held was held a moment ago.
-    expect(state, tx, facts, "coming");
-    const file = fileOf(state, capture);
-    if (file?.state === "coming") settle(state, tx, file, "held");
-    keptAgain(state, tx, capture);
-    more(tx);
-  });
-  return accept(facts);
+  return refuse("files_unavailable");
 }
 
 /** Keeps bytes as `keep` does where they are few enough to be held in memory. */
@@ -83,20 +94,8 @@ async function keepOutside(
 
 // ---- a file that comes in parts ----
 
-function begin(state: State, is: Sha256Hex | null, bytes: number | null): C.FileBegun {
-  return state.write((tx) => {
-    const [row] = runIn(
-      tx,
-      sql`INSERT INTO ${KEPT} (name, value) VALUES ('files begun', '1') ON CONFLICT (name) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT) RETURNING value`,
-    );
-    const begun = `begun-${String(row?.value)}`;
-    runIn(
-      tx,
-      sql`INSERT INTO ${BEGUN} (begun, digest, stated, parts, bytes, hash, state, last_at, clear_at) VALUES (${begun}, ${is}, ${bytes}, 0, 0, ${startSha256().snapshot()}, 'coming', ${state.instant()}, ${state.instant(UNFINISHED)})`,
-    );
-    return begun as C.FileBegun;
-  });
-}
+const begin = (state: State, is: Sha256Hex | null, bytes: number | null): C.FileBegun =>
+  state.write((tx) => beginIn(state, tx, is, bytes));
 
 const soFar = ({ parts, bytes }: Begun) => ({ parts, bytes });
 const drop = (state: State, begun: string): void => state.write((tx) => giveUp(state, tx, begun));
@@ -177,11 +176,12 @@ async function whatPartsAre(state: State, begun: Begun): Promise<What | "files_u
 /** Makes the whole of a file's parts, as `KeptFiles.finish` says, going no further in one call than `most` bytes. */
 async function finish(state: State, begun: C.FileBegun, most: number): ReturnType<C.KeptFiles["finish"]> {
   const before = begunOf(state, begun);
-  // Parts dropped make nothing: the code says that the file is gone, and ends its caller's asking.
-  if (before === null || before.state === "dropped") return refuse("digest_mismatch");
-  if (before.state !== "coming") return finished(state, before.whole);
+  if (before?.state !== "coming") return finished(state, before);
   const capture = startSha256(before.hash).digest();
   const mismatched = () => {
+    // One dropped, or finished by another call, while this one waited has no parts that were judged.
+    const now = begunOf(state, begun);
+    if (now?.state !== "coming") return finished(state, now);
     drop(state, begun);
     return refuse("digest_mismatch");
   };
@@ -195,17 +195,24 @@ async function finish(state: State, begun: C.FileBegun, most: number): ReturnTyp
     return refuse(over);
   }
   const facts: Facts = { capture, bytes: before.bytes, ...what };
+  /** Ends the file begun, its whole being held. */
+  const end = (tx: Transaction) => {
+    const isUnread = fileOf(state, capture)?.state === "unread";
+    const clearAt = isUnread ? null : state.instant(before.parts === 0 ? UNFINISHED : 0);
+    runIn(
+      tx,
+      sql`UPDATE ${BEGUN} SET state = ${isUnread ? "made" : "done"}, whole = ${capture}, clear_at = ${clearAt} WHERE begun = ${begun} AND state = 'coming'`,
+    );
+  };
   // One part, or none, is the whole itself, and was held to its digest as it was put.
   if (before.parts === 0) {
-    const kept = await keepWhole(state, facts, new Uint8Array());
-    if (!kept.ok) return refuse("files_unavailable");
+    const kept = await keepWhole(state, facts, new Uint8Array(), end);
+    return kept.ok ? finished(state, begunOf(state, begun)) : refuse("files_unavailable");
   }
-  if (before.parts > 1 && !isSound(state, capture)) {
+  // What is held and altered stays until `capture-read-back` has seen that these parts make its digest.
+  if (before.parts > 1 && !isHeld(fileOf(state, capture))) {
     state.write((tx) => expect(state, tx, facts, "making"));
     if (!isFree(state, capture)) return refuse("files_unavailable");
-    const isAltered = fileOf(state, capture)?.state === "altered";
-    if (isAltered && begunOf(state, begun)?.upload === null && !(await removeWrong(state, capture)))
-      return refuse("files_unavailable");
     const made = await make(state, begun, capture, before.digest === null ? most : Number.POSITIVE_INFINITY);
     if (made === "more") return accept(null);
     if (made === "mismatch") return mismatched();
@@ -219,23 +226,14 @@ async function finish(state: State, begun: C.FileBegun, most: number): ReturnTyp
     if (before.parts > 1 ? !isHeld(file) || file.state === "altered" : file.state !== "held")
       settle(state, tx, file, before.parts > 1 ? "unread" : "held");
     keptAgain(state, tx, capture);
-    const isUnread = fileOf(state, capture)?.state === "unread";
-    runIn(
-      tx,
-      sql`UPDATE ${BEGUN} SET state = ${isUnread ? "made" : "done"}, whole = ${capture}, clear_at = ${isUnread ? null : state.instant()} WHERE begun = ${begun}`,
-    );
+    end(tx);
   });
-  return finished(state, begunOf(state, begun)?.whole ?? null);
+  return finished(state, begunOf(state, begun));
 }
-/** Whether a file of the digest is held as put whole, read back, or waiting for that: nothing need be made again. */
-const isSound = (state: State, capture: Sha256Hex): boolean => {
-  const file = fileOf(state, capture);
-  return isHeld(file) && file.state !== "altered";
-};
-/** What a file finished is, or that it was dropped meanwhile, or cleared since. */
-function finished(state: State, whole: Sha256Hex | null): Outcome<C.FileKept, C.DigestMismatch> {
-  const kept = whole === null ? null : knownOf(state, whole);
-  return kept === null ? refuse("digest_mismatch") : accept(kept);
+/** What a file finished is, or that there is none: it was dropped, or its whole was cleared since. */
+function finished(state: State, begun: Begun | null): Outcome<C.FileKept, C.FileAbsent> {
+  const kept = begun === null || begun.whole === null ? null : knownOf(state, begun.whole);
+  return kept === null ? refuse("file_absent") : accept(kept);
 }
 
 // ---- a file as its bytes arrive ----
@@ -280,7 +278,7 @@ async function keepStream(state: State, file: AsyncIterable<Uint8Array>, is: Sha
     const last = size === 0 ? null : await flush();
     if (last?.ok === false) return refuse(last.code, { bytes: total });
     const whole = await finish(state, begun, Number.POSITIVE_INFINITY);
-    if (!whole.ok) return refuse(whole.code, { bytes: total });
+    if (!whole.ok) return refuse(whole.code === "file_absent" ? "files_unavailable" : whole.code, { bytes: total });
     return whole.value === null ? refuse("files_unavailable") : accept(whole.value);
   } finally {
     // Nobody knows of a file begun here: whatever ended this without its whole leaves parts to nobody.
@@ -294,22 +292,25 @@ export const keptFiles: typeof C.keptFiles = (hold) => {
   const state = Hold.of(hold);
   // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
   const armed = async <T>(done: Promise<T>): Promise<T> => {
-    const answer = await done;
-    await arm(state.given.scheduler);
-    return answer;
+    try {
+      return await done;
+    } finally {
+      // Where it threw too, as a stream does whose sender went away: its parts are to be cleared.
+      await arm(state.given.scheduler);
+    }
   };
   return {
     ...raw(state),
     keep: (file, is) => armed(keepStream(state, file, is)),
     keepOutside: (bytes, is) => armed(keepOutside(state, bytes, is)),
-    begin: async (is, bytes) => armed(Promise.resolve(accept(begin(state, is, bytes)))),
+    begin: async (is, bytes) => armed(Promise.resolve(begin(state, is, bytes))),
     part: (begun, index, bytes) => armed(addPart(state, begun, index, bytes)),
     held: (begun) => {
       const now = begunOf(state, begun);
       return now === null || now.state === "dropped" ? null : soFar(now);
     },
     finish: (begun) => armed(finish(state, begun, MADE_AT_ONCE)),
-    drop: (begun) => drop(state, begun),
+    drop: async (begun) => armed(Promise.resolve(drop(state, begun))),
     known: (capture) => knownOf(state, capture),
   };
 };

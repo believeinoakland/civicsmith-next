@@ -6,14 +6,13 @@ import { abandonFile, sql } from "@civicsmith/kernel-store";
 import { type Begun, begunOf, giveUp, madeOf } from "./begun.ts";
 import { removeUnwanted } from "./bytes.ts";
 import { afterRest, claimed, type Ended, restsUntil } from "./resting.ts";
-import { clearInTime, type FileRow, fileOf, fileRow, isNamed, keep, runIn, type State } from "./state.ts";
-import { BEGUN, FILE, NAMED, NEEDED, PART } from "./tables.ts";
-import { DAY, must, UNFINISHED } from "./values.ts";
+import { type FileRow, fileOf, isNamed, runIn, type State } from "./state.ts";
+import { BEGUN, FILE, PART } from "./tables.ts";
+import { must, UNFINISHED } from "./values.ts";
 
 const NAME = "capture-clear";
 /** The most files, and files begun, one run clears. */
 const BATCH = 100;
-const LOOKED = "files nothing names were looked for";
 
 const earliest = (state: State): Instant | null => {
   const [row] = state.rows(
@@ -21,17 +20,6 @@ const earliest = (state: State): Instant | null => {
   );
   return row?.at === null || row?.at === undefined ? null : (String(row.at) as Instant);
 };
-
-/** Gives a time to every file that lost its names without a word: a purge takes a document's rows and tells nobody. */
-function findUnnamed(state: State): void {
-  state.write((tx) => {
-    const lost = state.rows(
-      sql`SELECT * FROM ${FILE} f WHERE clear_at IS NULL AND NOT EXISTS (SELECT 1 FROM ${NAMED} n WHERE n.capture = f.capture) AND NOT EXISTS (SELECT 1 FROM ${NEEDED} n WHERE n.capture = f.capture)`,
-    );
-    for (const row of lost) clearInTime(state, tx, fileRow(row));
-    keep(tx, LOOKED, state.instant());
-  });
-}
 
 /** Drops what a file begun holds: its upload, then its parts, then, where its own time has come, its row. Answers
  *  whether the files could be reached. */
@@ -84,7 +72,6 @@ async function clearFile(state: State, { capture }: FileRow): Promise<boolean> {
 }
 
 async function run(state: State): Promise<Ended> {
-  findUnnamed(state);
   let endedRows = false;
   const now = state.instant();
   const begun = state.rows(
@@ -114,19 +101,13 @@ const isDue = (state: State, { capture }: FileRow, now: Instant): boolean =>
   state.rows(sql`SELECT 1 FROM ${FILE} WHERE capture = ${capture} AND clear_at <= ${now}`).length > 0;
 
 export function clearConsumer(state: State): ConsumerSpec {
-  /** Files a purge left are looked for at any firing, once a day, and never wake the alarm for it. */
-  const isLookingDue = () => {
-    const looked = state.kept(LOOKED);
-    return (
-      (looked === null || looked <= state.instant(-DAY)) && state.rows(sql`SELECT 1 FROM ${FILE} LIMIT 1`).length > 0
-    );
-  };
+  const wants = (now: Instant) => afterRest(state, NAME, now, earliest(state));
   return {
     name: NAME,
     // After whatever lets files go.
     phase: must(parsePhase(9), "the phase"),
-    wake: (now) => afterRest(state, NAME, now, earliest(state)),
-    due: (now) => afterRest(state, NAME, now, isLookingDue() ? now : earliest(state)),
+    wake: wants,
+    due: wants,
     holdsItself: false,
     run: async (_ctx, began) => ({
       endedRows: restsUntil(state, NAME, began) === null && (await claimed(state, NAME, () => run(state))),
