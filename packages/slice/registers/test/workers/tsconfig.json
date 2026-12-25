@@ -80,6 +80,9 @@
       "path": "../../../sweeps"
     },
     {
+      "path": "../../../../../tools/world-acquisition"
+    },
+    {
       "path": "../../../../../tools/world-capture"
     }
   ]

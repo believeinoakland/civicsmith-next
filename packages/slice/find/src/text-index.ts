@@ -1,5 +1,5 @@
-// The index of documents' text: what `intake/acquisition` gives it in the transaction that lands a reading, and what
-// the consumer asks it for again where the index holds less than acquisition does.
+// The index of documents' text: what `intake/text` gives it in the transaction that lands a reading, and what the
+// consumer asks it for again where the index holds less than that package does.
 import {
   type ReadingId,
   type TextIndex,
@@ -106,11 +106,19 @@ export const textIndex = (state: FindState): TextIndex => ({
   current: (open, document, reading) => {
     const tx = state.join(open);
     judge(state, tx, document);
+    // Where pages alone were read again the units of the others stand, now of the new reading: what went is dropped by
+    // name (`drop`), before this or after.
+    if (reading !== null)
+      runIn(
+        tx,
+        sql`UPDATE ${UNIT} SET reading = ${reading} WHERE document = ${document} AND reading = (SELECT reading FROM ${DOCUMENT} WHERE document = ${document})`,
+      );
     dropUnits(tx, document, reading);
-    // Whether all of it was given is asked once this is done, since acquisition may still be moving its units.
+    // Whether all of it was given is asked once this is done, since its units may still be moving. One being taken anew
+    // is taken so from the start, since units that stood are kept.
     runIn(
       tx,
-      sql`UPDATE ${DOCUMENT} SET reading = ${reading}, owes = ${bit(reading !== null)}, brought = NULL WHERE document = ${document}`,
+      sql`UPDATE ${DOCUMENT} SET reading = ${reading}, owes = ${bit(reading !== null)} * MAX(owes, 1), brought = NULL WHERE document = ${document}`,
     );
   },
 });
@@ -121,17 +129,17 @@ const countHeld = (state: FindState, document: Id<string>, reading: string): num
     state.row(sql`SELECT COUNT(*) AS n FROM ${UNIT} WHERE document = ${document} AND reading = ${reading}`)?.n ?? 0,
   );
 
-/** Whether the index holds fewer units of a document's text than acquisition does, by how many it holds of a reading:
+/** Whether the index holds fewer units of a document's text than `intake/text` does, by how many it holds of a reading:
  *  it is being made again. */
 // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
 export function isShort(state: FindState, document: Id<string>, held: (reading: string) => number): boolean {
-  const asked = unitsHeld(state.given.acquiring, document, null, 1);
+  const asked = unitsHeld(state.given.text, document, null, 1);
   return asked.ok && held(asked.value.reading) < asked.value.held;
 }
 
 type Owing = { readonly document: Id<string>; readonly isAnew: boolean; readonly brought: UnitsPosition | null };
 
-/** Brings one batch of a document's text up to what acquisition holds: held against it where that is not begun, and
+/** Brings one batch of a document's text up to what `intake/text` holds: held against it where that is not begun, and
  *  taken in the document's order from where the batch before ended. That place is kept in the transaction of the batch,
  *  so a run cut short goes on from it; what no batch of the going through wrote is gone at its end. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
@@ -141,13 +149,13 @@ function bringBatch(state: FindState, { document, isAnew, brought }: Owing): voi
     runIn(tx, sql`UPDATE ${DOCUMENT} SET owes = 0, brought = NULL, reading = ${reading} WHERE document = ${document}`);
     dropUnits(tx, document, reading);
   };
-  const read = unitsHeld(state.given.acquiring, document, brought, UNITS_AT_ONCE);
+  const read = unitsHeld(state.given.text, document, brought, UNITS_AT_ONCE);
   if (!read.ok)
     return state.write(null, (tx) => {
       // Its reading was replaced meanwhile: it is taken from the start.
       if (read.code === "reading_replaced")
         runIn(tx, sql`UPDATE ${DOCUMENT} SET brought = NULL WHERE document = ${document}`);
-      // Nothing is held of one that waits, was refused or is out of use: acquisition tells of it when there is.
+      // Nothing is held of one that waits, was refused or is out of use: `intake/text` tells of it when there is.
       else settled(tx, null);
     });
   const { reading, held, units, next } = read.value;
@@ -174,7 +182,7 @@ function bringBatch(state: FindState, { document, isAnew, brought }: Owing): voi
   });
 }
 
-/** Brings documents' text up to what acquisition holds, a batch after another while there is time, answering whether
+/** Brings documents' text up to what `intake/text` holds, a batch after another while there is time, answering whether
  *  any was. */
 export function bringTexts(state: FindState, isTime: () => boolean): boolean {
   let did = false;

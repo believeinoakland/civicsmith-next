@@ -53,7 +53,7 @@ An act is a bundle, which holds what a member asked in every version (`bundles.t
 - **Told again:** `act.against_from` is the last look before a version was taken to judge against. What was flagged before it is settled, and what is flagged after a source went back is another item.
 - **Turns not taken:** `standing-findings` wakes as a turn comes, and notes once why the act did not run, since nothing tells of a member who leaves and comes back.
 - **Words taken out:** `expunge.ts`. A row that holds a reason is removed with its tombstone and put back in its place without it, so an act's history is read by its entries' numbers, never by the order of writing. A hold is asked of the bundle a row goes with: an act's rows by the act, a proposal by its project, a pause by the whole store. So the proposals an act was taken up from go in transactions after the act's own, and one left by a call cut short goes when the act is asked again. A new place for a member's words is added there.
-- **What waits:** a look on its safety check or reading is asked about again as `intake/file-safety` and `intake/acquisition` tell of a change, and otherwise ever less often, since a file found unfit that never was in use is told of by no feed. A capture that goes on by itself stands in `open`, which never leaves.
+- **What waits:** a look on its safety check or reading is asked about again as `intake/file-safety` and `intake/text` tell of a change, and otherwise ever less often, since a file found unfit that never was in use is told of by no feed. A capture that goes on by itself stands in `open`, which never leaves.
 
 Whoever gives `watchInvestigation` a transaction, calls `intake/fetch`'s `keepBrowser` before it: it cannot be called within one.
 
