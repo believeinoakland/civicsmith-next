@@ -26,7 +26,11 @@ const entry = (entries: readonly Entry[], key: string, name: string): Entry =>
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 test("a fact of a rule on which the places differ is withheld and named, and the rest of the rule stands", () => {
   const { given, profiles } = withAltered(({ deadlines }) => {
-    Object.assign(entry(deadlines, "rule", "examiner_reply"), { amount: 30, owed_by: "group" });
+    // A profile may write a period in days short, as `days` alone.
+    const reply = entry(deadlines, "rule", "examiner_reply");
+    delete reply.units;
+    delete reply.amount;
+    Object.assign(reply, { days: 30, owed_by: "group" });
     Object.assign(entry(deadlines, "rule", "claim_notice"), { roll: false });
     Object.assign(entry(deadlines, "rule", "registry_answer"), { status: "researched" });
   });

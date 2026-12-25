@@ -25,6 +25,8 @@ type Deadline = Based & {
   readonly owed_by?: DutyHolder;
   readonly units?: PeriodUnit;
   readonly amount?: number;
+  /** A period in days as a profile may write it short, with neither units nor amount. */
+  readonly days?: number;
   readonly count?: DayCount;
   readonly direction?: PeriodDirection;
   readonly starts?: PeriodStart;
@@ -61,8 +63,12 @@ const FACT_OF: ReadonlyMap<string, C.RuleDifference["fact"]> = new Map<string, C
   ["owed_by", "binds"],
 ]);
 
-const timeOf = ({ units, amount, count }: Omit<Deadline, "bases">): C.RuleTime | null =>
-  units === undefined || amount === undefined ? null : { amount, units, count: count ?? null };
+function timeOf({ units, amount, days, count }: Omit<Deadline, "bases">): C.RuleTime | null {
+  if (units !== undefined && amount !== undefined) return { amount, units, count: count ?? null };
+  return units === undefined && amount === undefined && days !== undefined
+    ? { amount: days, units: "days", count: count ?? null }
+    : null;
+}
 
 const startOf = ({ starts, starter }: Omit<Deadline, "bases">): C.RuleStart | null =>
   starts === undefined
@@ -108,10 +114,20 @@ function differenceOf(fact: C.RuleDifference["fact"], own: readonly OwnDeadline[
   }
 }
 
-/** A value of a profile without how it is known (the status of a fact, and the basis that status goes by), which is no
- *  part of what a rule says. */
+/** What is no part of what a rule says: how it is known, on what basis, and by when that is to be confirmed. */
+const NOT_THE_RULE: ReadonlySet<string> = new Set(["status", "basis", "confirm_by"]);
+
+/** A value of a profile as the rule alone, in whatever order the profile writes its fields. */
 const ruleAlone = (value: unknown): string =>
-  JSON.stringify(value, (key, part) => (key === "status" || key === "basis" ? undefined : part));
+  JSON.stringify(value, (_, part: unknown) =>
+    typeof part === "object" && part !== null && !Array.isArray(part)
+      ? Object.fromEntries(
+          Object.entries(part)
+            .filter(([field]) => !NOT_THE_RULE.has(field))
+            .sort(([a], [b]) => (a < b ? -1 : 1)),
+        )
+      : part,
+  );
 
 const alike = (values: readonly string[]): boolean => new Set(values).size < 2;
 
