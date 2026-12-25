@@ -1,6 +1,6 @@
 // The interface, running in a page: which screen is before the member, who they are, and everything around it.
 
-import { say, type Translated } from "@civicsmith/edge-words";
+import { bringWords, say, type Translated, withWords } from "@civicsmith/edge-words";
 import type { MemberFacts, MemberSettings, ownFacts, ownSettings, setOwnSettings } from "@civicsmith/kernel-authority";
 import type { signIn, signOut } from "@civicsmith/kernel-credentials";
 import type { OpDescription } from "@civicsmith/kernel-ops";
@@ -103,8 +103,9 @@ export async function startInterface(browser: Browser, parts: InterfaceParts): P
 class Running {
   readonly #browser: Browser;
   readonly #window: Browser["window"];
-  readonly #parts: InterfaceParts;
-  readonly #map: ReturnType<typeof mapOf>;
+  /** What the interface is put together from, as far as it has come, and its screens by their addresses. */
+  #parts: InterfaceParts;
+  #map: ReturnType<typeof mapOf>;
   readonly #device: Device;
   readonly #program: ReturnType<typeof programAt>;
   readonly #root: HTMLElement;
@@ -136,6 +137,7 @@ class Running {
   #panels: { assistant: Instance | null; guide: Instance | null } = { assistant: null, guide: null };
   #assistantOpen = false;
   #guideShown = false;
+  #guideBegun = false;
   #menuOpen = false;
   #ring: { readonly op: string; readonly again: boolean } | null = null;
   #onScreen: (screen: string) => void = () => {};
@@ -144,6 +146,14 @@ class Running {
   /** Why who is here is not known: the program was not reached, or could not say. */
   #unknown: Unread | null = null;
   #begun = false;
+  /** The parts that had not come, on their way. */
+  #bringing: Promise<boolean> | null = null;
+  /** Whether what is before the member asks for a word that has not come: it is on its way, or could not be had. */
+  #wordsLack: "coming" | "unreached" | null = null;
+  /** How often a file of the interface's own could not be had. */
+  #missed = 0;
+  /** Whether a screen has just opened, and the reader is still to be brought to its head. */
+  #arriving = false;
   #away: Away | null = null;
   #retrying = false;
   #askingWho = false;
@@ -189,7 +199,13 @@ class Running {
     await this.#readWords();
     await this.#whoIsHere();
     this.#open();
-    this.#parts.guide?.begin({
+    this.#beginGuide();
+  }
+  #beginGuide(): void {
+    const { guide } = this.#parts;
+    if (guide === null || this.#guideBegun) return;
+    this.#guideBegun = true;
+    guide.begin({
       onScreen: (told) => {
         this.#onScreen = told;
       },
@@ -266,6 +282,55 @@ class Running {
     );
   }
 
+  // ---- what has not come ----
+
+  /** Brings in the parts that have not come, and answers whether all are here. */
+  #whole(): Promise<boolean> {
+    const { rest } = this.#parts;
+    if (rest === undefined) return Promise.resolve(true);
+    this.#bringing ??= rest()
+      .then(
+        async (parts) => {
+          this.#map = mapOf(parts.screens);
+          this.#parts = parts;
+          await this.#readWords();
+          if (!this.#ended) this.#beginGuide();
+          return true;
+        },
+        () => this.#notHad(),
+      )
+      .finally(() => {
+        this.#bringing = null;
+      });
+    return this.#bringing;
+  }
+
+  /** Brings the words that have not come, and draws again once they are here; tries again for as long as they can't be
+   *  had, and says so meanwhile. */
+  async #bringWords(): Promise<void> {
+    if (this.#wordsLack === "coming") return;
+    this.#wordsLack = "coming";
+    const isHere = await bringWords().then(
+      () => true,
+      () => this.#notHad(),
+    );
+    if (this.#ended) return;
+    this.#wordsLack = isHere ? null : "unreached";
+    this.#redraw();
+    if (!isHere) this.#later(() => void this.#bringWords(), RETRIED);
+  }
+
+  /** One of the interface's files could not be had. Where that happens again though the program answers, the page is of a
+   *  release that the team has replaced meanwhile, whose files are gone: it is loaded anew, as the one that stands. */
+  async #notHad(): Promise<false> {
+    this.#missed += 1;
+    if (this.#missed > 1) {
+      const came = await this.#program.ask({ to: "op", op: SHELL_OPS.ownFacts.name, args: {} });
+      if (!this.#ended && came.is !== "unreached") this.#window.location.reload();
+    }
+    return false;
+  }
+
   // ---- who is here ----
 
   async #whoIsHere(tried = false): Promise<void> {
@@ -280,6 +345,9 @@ class Running {
     // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
     if (!wasHeard(facts)) return this.#askWhoLater(facts);
     if (!wasHeard(offered)) return this.#askWhoLater(offered);
+    // Whoever is signed in is met by the whole interface, and by nothing less: not even their way back is known to a part.
+    if (facts.is === "read" && !(await this.#whole())) return this.#askWhoLater({ is: "unreached" });
+    if (this.#ended) return;
     this.#unknown = null;
     const ops =
       offered.is === "read" && Array.isArray(offered.value) ? (offered.value as readonly OpDescription[]) : [];
@@ -662,6 +730,16 @@ class Running {
       this.#replace("/");
       opened = this.#map.open("/");
     }
+    if (opened === null && this.#parts.rest !== undefined) {
+      this.#here?.end();
+      this.#here = null;
+      void this.#whole().then((isHere) => {
+        if (this.#ended) return;
+        if (isHere) this.#open();
+        else this.#askWhoLater({ is: "unreached" });
+      });
+      return this.#redraw();
+    }
     const now = this.#window.location.pathname;
     const secret = this.#secret?.path === now ? this.#secret.value : null;
     this.#secret = null;
@@ -673,11 +751,9 @@ class Running {
     this.#menuOpen = false;
     this.#ring = null;
     this.#tips.close();
+    this.#arriving = true;
     this.#redraw();
     this.#drawNow();
-    const main = this.#root.querySelector("main");
-    main?.scrollTo(0, 0);
-    main?.focus({ preventScroll: true });
     if (opened !== null) this.#onScreen(opened.screen.id);
   }
 
@@ -978,6 +1054,28 @@ class Running {
     const { document } = this.#window;
     const was = document.activeElement;
     const kept = was !== null && was !== this.#root && this.#root.contains(was) ? ancestry(was) : null;
+    const made = withWords(() => this.#made());
+    // What was drawn stands until every word of what is to be drawn is here.
+    if (made === null) return void this.#bringWords();
+    const { drawn, title } = made.read;
+    patch(document, this.#root, drawn);
+    if (this.#away !== null) return this.#focus(kept);
+    if (title !== null) document.title = title;
+    this.#mark();
+    this.#here?.given.settle(this.#root.querySelector("main") ?? this.#root, this.#window);
+    const dock = this.#root.querySelector<HTMLElement>(".cs-dock");
+    if (dock !== null)
+      this.#panels[dock.dataset.panel === "guide" ? "guide" : "assistant"]?.given.settle(dock, this.#window);
+    this.#focus(kept);
+    if (!this.#arriving) return;
+    this.#arriving = false;
+    const main = this.#root.querySelector("main");
+    main?.scrollTo(0, 0);
+    main?.focus({ preventScroll: true });
+  }
+
+  /** What the page is to hold now, and its title, or `null` where that stays. */
+  #made(): { readonly drawn: ReturnType<typeof draw>; readonly title: string | null } {
     // What an instance made of its view is drawn with that instance's own acts and fields, inside the one frame.
     const inner = (
       instance: Instance | null,
@@ -986,18 +1084,16 @@ class Running {
       const view = instance.view;
       return { content: this.#settledIn(instance, instance.draw(view)), view };
     };
-    if (this.#away !== null) {
-      patch(document, this.#root, draw(this.#lockedContent(this.#away), wordsAlone(this.#say)));
-      this.#focus(kept);
-      return;
-    }
-    const here = this.#here;
+    if (this.#away !== null)
+      return { drawn: draw(this.#lockedContent(this.#away), wordsAlone(this.#say)), title: null };
+    const unread = this.#unknown ?? (this.#wordsLack === "unreached" ? ({ is: "unreached" } as const) : null);
+    const here = this.#wordsLack === "unreached" ? null : this.#here;
     const { content, view } = inner(here);
     const screen = here?.screen ?? null;
     const body =
-      this.#unknown !== null
-        ? contentOf(couldNotRead("screen.shell.could-not-read", this.#unknown))
-        : !this.#begun
+      unread !== null
+        ? contentOf(couldNotRead("screen.shell.could-not-read", unread))
+        : !this.#begun || this.#bringing !== null
           ? contentOf(loading)
           : here === null
             ? this.#nothingThere()
@@ -1059,28 +1155,21 @@ class Running {
         signOut: () => void this.#signOut("signed_out"),
       },
     };
-    patch(
-      document,
-      this.#root,
-      draw(
-        framed(state, this.#window.innerWidth),
-        wordsAlone(this.#say, (value) => value.toLocaleString(this.#language)),
-      ),
+    const drawn = draw(
+      framed(state, this.#window.innerWidth),
+      wordsAlone(this.#say, (value) => value.toLocaleString(this.#language)),
     );
     const team = state.team?.name ?? null;
     const named = title === null ? null : textOf(draw(title, wordsAlone(this.#say)));
-    document.title =
-      named === null
-        ? (team ?? this.#say("screen.shell.civicsmith"))
-        : team === null
-          ? named
-          : this.#say({ key: "screen.shell.tab-title", values: { screen: named, team } });
-    this.#mark();
-    here?.given.settle(this.#root.querySelector("main") ?? this.#root, this.#window);
-    const dock = this.#root.querySelector<HTMLElement>(".cs-dock");
-    if (dock !== null)
-      this.#panels[dock.dataset.panel === "guide" ? "guide" : "assistant"]?.given.settle(dock, this.#window);
-    this.#focus(kept);
+    return {
+      drawn,
+      title:
+        named === null
+          ? (team ?? this.#say("screen.shell.civicsmith"))
+          : team === null
+            ? named
+            : this.#say({ key: "screen.shell.tab-title", values: { screen: named, team } }),
+    };
   }
 
   /** States at the head of the page whose Civicsmith it is, once that is known. The browser tool finds a team by it. */

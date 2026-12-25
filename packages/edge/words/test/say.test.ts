@@ -393,10 +393,14 @@ test("a page begins with what somebody outside the team can meet, is told of any
     const before = asked.map((one) => withWords(one)?.read ?? null);
     await bringWords();
     console.log(JSON.stringify({ before, after: asked.map((one) => withWords(one)), early }));`;
-  const told = spawnSync(process.execPath, ["--conditions=browser", "--no-warnings", "--input-type=module", "-e", page], {
-    cwd: new URL(".", import.meta.url),
-    encoding: "utf8",
-  });
+  const told = spawnSync(
+    process.execPath,
+    ["--conditions=browser", "--no-warnings", "--input-type=module", "-e", page],
+    {
+      cwd: new URL(".", import.meta.url),
+      encoding: "utf8",
+    },
+  );
   assert.equal(told.stderr, "");
   const { before, after } = JSON.parse(told.stdout) as {
     readonly before: readonly unknown[];

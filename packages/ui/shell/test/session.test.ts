@@ -261,3 +261,37 @@ test("whoever steps down is shown nothing of an administrator's from then on, wi
   assert.equal(await tab.run("document.querySelector('main').dataset.screen"), "leaving");
   await done(tab);
 });
+
+test("somebody not signed in is brought no more than their page needs, and the whole interface before a member sees any of it", async () => {
+  session.stands = false;
+  const tab = await opened("/", "sessionStorage.setItem('part', '0')");
+  const refused = "hold_in_place";
+  here.answers.set(NAMES.in, () => no(refused));
+  const signsIn = `${signIn}; ${press(button("sign_in"))}`;
+  await tab.run(signsIn);
+  // A refusal that nobody on this page was expected to meet is said in its own words all the same.
+  await tab.until(shows(word(`refusal.${refused}.says`)));
+  assert.equal(await tab.run("window.brought"), undefined);
+  here.answers.set(NAMES.in, () => {
+    session.stands = true;
+    return receipt({ member: "ana" });
+  });
+  await tab.run(signsIn);
+  await tab.until("document.querySelector('main').dataset.screen === 'home'");
+  assert.equal(await tab.run("window.brought"), true);
+  assert.equal(await tab.run("window.toldGuide.includes('home')"), true);
+  await done(tab);
+});
+
+test("a rest that can't be had is said to be unread, and the page is loaded anew where it still can't", async () => {
+  const tab = await browser.tab();
+  await tab.go(`${here.address}/assets/look.css`);
+  await tab.run(`${hurried}; sessionStorage.setItem('part', '2')`);
+  await tab.go(`${here.address}/app/thing/one`);
+  await tab.until(shows(word("screen.shell.could-not-read")));
+  // The second time leaves none to miss, and the page that is loaded then is whole.
+  await tab.until("document.querySelector('main')?.dataset.screen === 'thing'");
+  assert.equal(await tab.run("sessionStorage.getItem('part')"), "0");
+  assert.equal(await tab.run("performance.getEntriesByType('navigation')[0].type"), "reload");
+  await done(tab);
+});

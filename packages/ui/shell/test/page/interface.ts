@@ -256,6 +256,8 @@ declare global {
     interfaceHere: Interface;
     guideDesk: GuideDesk;
     toldGuide: string[];
+    /** Set once the rest of an interface that began with a part has come. */
+    brought?: true;
     /** Starts another interface with one more screen, and answers why it could not be. */
     startWith: (more: "id" | "address" | "nearby" | "place" | "landmark" | "kind") => Promise<string>;
   }
@@ -281,6 +283,8 @@ if (sessionStorage.getItem("hurried") !== null) {
   window.setTimeout = ((run: () => void, after = 0) => usual(run, after >= 5_000 ? after / 500 : after)) as never;
 }
 window.ahead = Number(sessionStorage.getItem("ahead") ?? 0);
+// Whether a test asks for an interface that begins with a part of it.
+const inPart = sessionStorage.getItem("part") !== null;
 // A browser whose settings refuse storage, where a test asks for one.
 if (localStorage.getItem("refuse") !== null)
   for (const name of ["localStorage", "sessionStorage"])
@@ -310,7 +314,24 @@ const parts: InterfaceParts = {
   test: look(ref<Record<never, never>, boolean, "look">("is_test"), {}),
   language: async (language) => (language === "xx" ? { "screen.shell.place-queue": "Cola" } : null),
 };
-window.interfaceHere = await startInterface(browser, parts);
+// The first page alone, whose rest can't be had as often as the test says.
+const part: InterfaceParts = {
+  ...parts,
+  screens: [front],
+  assistant: null,
+  guide: null,
+  openItems: null,
+  async rest() {
+    const left = Number(sessionStorage.getItem("part"));
+    if (left > 0) {
+      sessionStorage.setItem("part", String(left - 1));
+      throw new Error("not there");
+    }
+    window.brought = true;
+    return parts;
+  },
+};
+window.interfaceHere = await startInterface(browser, inPart ? part : parts);
 const usual = { frame: "working", title: "screen.shell.path", memory: {}, asks: () => ({}), draw: () => null } as const;
 const twice: Readonly<Record<string, object>> = {
   id: { id: "home", at: ["x"] },

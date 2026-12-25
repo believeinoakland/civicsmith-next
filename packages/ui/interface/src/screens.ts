@@ -1,10 +1,8 @@
 // Every screen there is, by the package it comes from.
 
 import { contradiction, document } from "@civicsmith/ui-document";
-import { about, chooseNewPassword, doorbell, forgot, front, give, join, setup, tour } from "@civicsmith/ui-entry";
 import { ask, explore, find, findIn, registers } from "@civicsmith/ui-find";
 import { add, archive, file, held, inbox, leads, source, watched } from "@civicsmith/ui-intake";
-import { publicDocket, publishedCase, publishedEdition, reviewCopy } from "@civicsmith/ui-published";
 import {
   account,
   bias,
@@ -21,18 +19,10 @@ import {
   updates,
 } from "@civicsmith/ui-settings";
 import type { AnyScreen } from "@civicsmith/ui-shell";
+import { OUTSIDE_SCREENS } from "./outside.ts";
 
 export const SCREENS: readonly AnyScreen[] = [
-  // `ui/entry`
-  front,
-  tour,
-  join,
-  setup,
-  forgot,
-  chooseNewPassword,
-  doorbell,
-  give,
-  about,
+  ...OUTSIDE_SCREENS,
   // `ui/intake`
   add,
   held,
@@ -51,11 +41,6 @@ export const SCREENS: readonly AnyScreen[] = [
   ask,
   explore,
   registers,
-  // `ui/published`
-  publishedCase,
-  publishedEdition,
-  publicDocket,
-  reviewCopy,
   // `ui/settings`
   settings,
   account,
