@@ -1,15 +1,13 @@
 # The discussion session: handoff
 
-As of 25 December 2026, 08:52 UTC, kept by Arch #12. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, in [`HANDOFF.md`](HANDOFF.md).
-
-**Work moves to another of Bob's accounts,** since this one's weekly quota is nearly used. The new account sees GitHub and the canon, and none of the old sessions, containers or artifacts. Everything of Arch #11's is on `main`.
+As of 25 December 2026, 09:50 UTC, kept by Arch #12. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, in [`HANDOFF.md`](HANDOFF.md).
 
 ## Where things stand
 
 - **Building** is by the standard workflow alone. Every package over 100 KB of contract is split, and split again if its build compacts (528, 529), in 14 waves: [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md). Bob gave his word for wave 2 and hasn't been asked wave by wave since; he was told that each wave starts when the one before it is ready, unless he says otherwise. Which jobs run and which wait is in [`HANDOFF.md`](HANDOFF.md).
 - **Waves 1 to 3** have all their code on `main`.
-- **Wave 4,** contracts folded. Code on `main`: `intake/captured-files`, which nobody starts yet; `substrate/interest-checks`; `substrate/people`; and `substrate/norms` with `substrate/norm-binding` (585, item [641](rulings/641.md)). Not yet: what stays in `substrate/organisations`, and capture's other four pieces, which land together once the last unit of their users is in (`port/owed/w4-capture-contracts.md`).
-- **Waves 5, 6 and 7,** contracts folded; of their pieces only the foundation `found/part-locks` has its code. `intake/source-parts` (`p3j3mz`) has no folder yet. Four points aren't folded, each held by a question or a ruling:
+- **Wave 4,** contracts folded. All the code of the families of `substrate/organisations` (611, item [658](rulings/658.md)) and `substrate/norms` is on `main`. Of capture's, `intake/captured-files` and every job for its users (592, item [649](rulings/649.md)); its other four pieces land together (`port/owed/w4-capture-contracts.md`).
+- **Waves 5, 6 and 7,** contracts folded; of their pieces `found/part-locks` and `intake/file-safety`'s part of wave 6 (599, item [654](rulings/654.md)) have their code. The users of wave 5 are done; those of wave 6 are under way (pull request 616, open). `intake/source-parts` (`p3j3mz`) has no folder yet. Four points aren't folded, each held by a question or a ruling:
   - `2r71bh` and `dd3db8` weren't reworded: `qkfafhpsp`.
   - What an owner says of the numbers in a copy put back: `qpbfggyy6`.
   - `j3d8gp`: `q945n7yqb`. And the sentence for `j69h1r`, that words that may name who gave something travel unlocked in a complete copy, is at odds with item [556](rulings/556.md) (3); until `qs50tj6m6` is answered, the class `complete_copy_only` isn't built.
@@ -27,7 +25,7 @@ As of 25 December 2026, 08:52 UTC, kept by Arch #12. One page, replaced whole ea
 ## To do first
 
 1. Look for newer answers: `canon questions answered`, by the time of the answer, against the items. The last recorded are of 25 December, 04:53 UTC (items [606](rulings/606.md) and [607](rulings/607.md)). Some 15 older ones there were judged on 24 December to need nothing.
-2. Next free item: 648. The decisions of every porting pull request merged up to 593, and of 602 to 605, are numbered (581 holds none). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
+2. Next free item: 660. The decisions of every porting pull request merged up to 615 are numbered (581, 607 and 610 hold none). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
 
 ## With Bob
 
@@ -59,8 +57,11 @@ As of 25 December 2026, 08:52 UTC, kept by Arch #12. One page, replaced whole ea
   - `qemvg2wn7`: what does a reader outside see of a telephone number or a street address in a draft's sentence (item [644](rulings/644.md) (3))
   - `q8x8b8y9a`: what does a reader outside see of a draft's sentences that rest on what may be shown no more (item [644](rulings/644.md) (4))
   - `q7gmvh76n`: is an older file of a register stopped though only a hidden project had read the register since (item [646](rulings/646.md) (2))
+  - `q8275w0p9`: is a public source's entry taken again once a member removed for good what came of it (item [658](rulings/658.md) (1))
+  - `qymjc1j19`: may a match between a document in hand and a posted copy be taken back
+  - `qy0j95h3k`: does a signed note that is only the address of a paid result stay whole when the address is cut
   - `qb8436jb9`: are members whose work rests on another team's case told when a document is deleted from it, or withheld by an order (item [647](rulings/647.md) (3))
 - **Approved, waiting for his word to start:** measuring the folding once, on some 40 rulings (527).
 - **Not decided:** one reading across all packages, for what can't be undone, before a first team uses Civicsmith; whether a design may propose simpler rules to him where one rule makes dozens of cases; `canon notices --below` as a part of `ci` (531).
 - **From before:** deleting the branches of the thrown-out packages; a lawyer for the starter letters; an OpenAI account; the pass marks; the signing keys; the procedure guides.
-- **The port state page** goes on in the new account: Bob, 25 December, asked that it "be generated and updated under the other account". He attaches the last version, `civicsmith-port-state.html` (as of 24 December, 22:44 UTC). That file never reached Arch #12, so the page was made anew and published on 25 December as the private artifact "Civicsmith port state", slug `80684570-1eb9-48b5-8d60-240d733b95a1`. Each time he says "update port state", a worker updates that same artifact. It keeps the page's form; counts from `main` and GitHub at that moment; doesn't count names that only pass items on as built; shows what is built, moved, written and held, the waves, the known flaws and what needs him; reckons no finishing date; says what it couldn't confirm; and returns the main numbers in 8 lines.
+- **The port state page** is the private artifact "Civicsmith port state", slug `80684570-1eb9-48b5-8d60-240d733b95a1`. Each time he says "update port state", a worker updates that same artifact. It keeps the page's form; counts from `main` and GitHub at that moment; doesn't count names that only pass items on as built; shows what is built, moved, written and held, the waves, the known flaws and what needs him; reckons no finishing date; says what it couldn't confirm; and returns the main numbers in 8 lines.

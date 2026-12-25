@@ -1,4 +1,5 @@
-// An address cut back in the receipts of the arrivals that came at it, and of the files cut from them: each row is
+// An address cut back in the receipts of the arrivals that came at it, of the files cut from them, and of the redacted
+// copies given beside them that name it as a reason, and in the determinations made of any of these: each row is
 // expunged and one with the shorter address takes its place at the same number, since a receipt is only ever added.
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -10,6 +11,7 @@ import {
   joinTransaction,
   type Row,
   sql,
+  type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type {
@@ -20,13 +22,14 @@ import type {
   Provenance,
   ReceiptCut,
   ReceivedSource,
+  Redacted,
 } from "../contract.ts";
-import { isCutBack } from "./address.ts";
+import { isCutBack, isSameAddress } from "./address.ts";
 import { hostOf } from "./chain.ts";
 import { Kernel, must, runIn } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { browserWhole, text } from "./rows.ts";
-import { DIRECTIONS, RECEIPTS } from "./tables.ts";
+import { DETERMINATIONS, DIRECTIONS, GIVERS, RECEIPTS } from "./tables.ts";
 
 const json = (value: unknown): string => canonicalJson(value as JsonValue);
 const hopsOf = (row: Row): readonly Hop[] => JSON.parse(text(row, "hops")) as Hop[];
@@ -62,7 +65,6 @@ function cutFrom(own: Transaction, arrival: Row): readonly Row[] {
  *  column names none any more, so that it is read at no address, unless what it came at was no longer than that. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 function shortened(row: Row, address: string, kept: string): Row {
-  const { write_order: _, ...held } = row;
   // A file cut from a container is located within the container's address, after `#`.
   const cut = (at: string): string =>
     at === address || at.startsWith(`${address}#`) ? kept + at.slice(address.length) : at;
@@ -86,7 +88,7 @@ function shortened(row: Row, address: string, kept: string): Row {
   // asked, and the shorter one may be of another scheme.
   const source = row.source === null ? null : (JSON.parse(text(row, "source")) as ReceivedSource);
   return {
-    ...held,
+    ...row,
     source: source?.source === "own_browser" ? json(browserWhole(source, hopsOf(row))) : (row.source ?? null),
     hops: json(hops),
     fetch: fetch === null ? null : json({ ...fetch, retrievedFrom: kept }),
@@ -96,6 +98,32 @@ function shortened(row: Row, address: string, kept: string): Row {
         : { ...authority, otherOrigins: [...new Set(authority.otherOrigins.map(named))] },
     ),
     address: address === kept ? (row.address ?? null) : null,
+  };
+}
+
+/** What a redacted copy's hop gives as its evidence, as `buildChain` writes it. */
+type CopyEvidence = { readonly kind: "redacted_copy"; readonly removed: Redacted["removed"] };
+
+/** The row of a receipt with each removal's reason as `cut` gives it. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+function reasonsCut(row: Row, cut: (words: string) => string): Row {
+  const hops = hopsOf(row).map((hop) => {
+    const shown = JSON.parse(hop.evidence) as CopyEvidence | { readonly kind: "" };
+    if (shown.kind !== "redacted_copy") return hop;
+    const removed = shown.removed.map((one) => ({ ...one, reason: cut(one.reason) }));
+    return { ...hop, evidence: json({ ...shown, removed }) };
+  });
+  return { ...row, hops: json(hops) };
+}
+
+/** The row of a member's determination with the issuer and each other origin as `cut` gives it. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+function determinationCut(row: Row, cut: (words: string) => string): Row {
+  const origins = JSON.parse(text(row, "other_origins")) as readonly string[];
+  return {
+    ...row,
+    issuer: row.issuer === null ? null : cut(text(row, "issuer")),
+    other_origins: json([...new Set(origins.map(cut))]),
   };
 }
 
@@ -113,36 +141,59 @@ export function cutReceiptAddress(
   if (ctx.class !== "interface") return refuse("cut_unauthored");
   // Refused whether or not a receipt states the address, so that the act stands or falls alike in every place.
   if (hold.stands !== false) return refuse(hold.stands === null ? "hold_unknown" : "hold_in_place");
-  for (const { document, at } of arrivals) {
-    const came = runIn(own, sql`SELECT * FROM ${RECEIPTS} WHERE document = ${document} AND at = ${at} ORDER BY seq`);
-    for (const arrival of came) {
-      const address = cameAt(arrival);
-      if (address === null) continue;
-      if (!isCutBack(address, kept)) throw new TypeError("provenance: the address kept is not the receipt's cut back");
-      for (const row of [arrival, ...cutFrom(own, arrival)]) {
-        const its = cameAt(row);
-        // A file cut back further by itself already keeps no more than it was left.
-        if (its === null || !isCutBack(its, kept)) continue;
-        const seq = row.seq ?? null;
-        const cut = shortened(row, its, kept);
-        if (cut.hops !== row.hops || cut.fetch !== row.fetch || cut.authority !== row.authority) {
-          must(
-            expunge(own, RECEIPTS, { seq }, { ground: "confidential" }, ctx.caller, hold),
-            "the expunging of a receipt's longer address",
-          );
-          must(append(own, RECEIPTS, cut), "a receipt's row with its address cut back");
-        }
-        const [varied] = runIn(own, sql`SELECT * FROM ${DIRECTIONS} WHERE seq = ${seq} AND varied IS NOT NULL`);
-        if (varied === undefined) continue;
-        // The found address differs from the one made of it by a date or a number alone, so either tells the other: it
-        // goes from a receipt that keeps its own address too, whose found one was the longer.
-        const { write_order: _, ...held } = varied;
-        must(
-          expunge(own, DIRECTIONS, { seq }, { ground: "confidential" }, ctx.caller, hold),
-          "the expunging of the address a run made another from",
-        );
-        must(append(own, DIRECTIONS, { ...held, varied: null }), "a directing act's row with no address");
-      }
+  // The number stays, and the store gives the new row an order of its own.
+  const replace = (table: TableDeclaration, { write_order: _, ...row }: Row): void => {
+    const removed = expunge(own, table, { seq: row.seq ?? null }, { ground: "confidential" }, ctx.caller, hold);
+    must(removed, "the expunging of a row that kept a longer address");
+    must(append(own, table, row), "a row with its address cut back");
+  };
+  // Read when each is reached, since a file given beside its container is cut with that one.
+  function* given(): Generator<Row> {
+    for (const { document, at } of arrivals)
+      yield* runIn(own, sql`SELECT * FROM ${RECEIPTS} WHERE document = ${document} AND at = ${at} ORDER BY seq`);
+  }
+  const longer: string[] = [];
+  const reached = new Map<string, Row>();
+  const reach = (row: Row): Row => {
+    reached.set(json([text(row, "document"), text(row, "capture")]), row);
+    return row;
+  };
+  for (const arrival of given()) {
+    const address = cameAt(arrival);
+    if (address === null) continue;
+    if (!isCutBack(address, kept)) throw new TypeError("provenance: the address kept is not the receipt's cut back");
+    const fetched = arrival.fetch === null ? [] : [(JSON.parse(text(arrival, "fetch")) as FetchSeen).retrievedFrom];
+    longer.push(...[address, ...fetched].filter((at) => at !== kept));
+    for (const row of [arrival, ...cutFrom(own, arrival)].map(reach)) {
+      const its = cameAt(row);
+      // A file cut back further by itself already keeps no more than it was left.
+      if (its === null || !isCutBack(its, kept)) continue;
+      const seq = row.seq ?? null;
+      const cut = shortened(row, its, kept);
+      if (cut.hops !== row.hops || cut.fetch !== row.fetch || cut.authority !== row.authority) replace(RECEIPTS, cut);
+      const [giver] = runIn(own, sql`SELECT * FROM ${GIVERS} WHERE seq = ${seq} AND name IS NOT NULL`);
+      if (giver !== undefined && its !== kept && isSameAddress(text(giver, "name"), its))
+        replace(GIVERS, { ...giver, name: kept });
+      // The found address differs from the one made of it by a date or a number alone, so either tells the other: it
+      // goes from a receipt that keeps its own address too, whose found one was the longer.
+      const [varied] = runIn(own, sql`SELECT * FROM ${DIRECTIONS} WHERE seq = ${seq} AND varied IS NOT NULL`);
+      if (varied !== undefined) replace(DIRECTIONS, { ...varied, varied: null });
+    }
+  }
+  const wordsCut = (words: string): string => (longer.some((address) => isSameAddress(words, address)) ? kept : words);
+  // A redacted copy states its original by the bytes alone, so whose copy it is only the caller can tell.
+  for (const copy of given()) {
+    if (cameAt(copy) !== null) continue;
+    for (const row of [copy, ...cutFrom(own, copy)].map(reach)) {
+      const cut = reasonsCut(row, wordsCut);
+      if (cut.hops !== row.hops) replace(RECEIPTS, cut);
+    }
+  }
+  for (const { document, capture } of reached.values()) {
+    const made = sql`SELECT * FROM ${DETERMINATIONS} WHERE capture = ${capture ?? null} AND document = ${document ?? null} ORDER BY seq`;
+    for (const row of runIn(own, made)) {
+      const cut = determinationCut(row, wordsCut);
+      if (cut.issuer !== row.issuer || cut.other_origins !== row.other_origins) replace(DETERMINATIONS, cut);
     }
   }
   return accept(true);
