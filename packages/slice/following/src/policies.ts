@@ -6,25 +6,12 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { PolicyFollowed } from "@civicsmith/slice-follow-readings";
-import { type NormId, normOf, versionInForce } from "@civicsmith/substrate-norms";
+import { type NormId, normHeld } from "@civicsmith/substrate-norms";
 import { type State, today } from "./state.ts";
 
-/** Asks the norms core where no call asks, as the slot of `slice/follow-readings` does for the scheduler, a list and an
- *  item alike: of the whole team, since a watch goes by how its policy stands and not by who looks. What it learns is
- *  told only to a call that sees the policy (`policySeen`). */
-const OF_THE_TEAM = Object.freeze({
-  caller: "following",
-  class: "scheduler",
-  sight: Object.freeze({ projects: "all", skeleton: Object.freeze([]), administers: false }),
-  session: null,
-  source: null,
-  run: null,
-  browser: null,
-  browserHints: Object.freeze([]),
-  country: null,
-  away: false,
-}) as unknown as CallContext;
-
+/** Whether a call sees a policy. What is learned below of how one stands is asked with no call's context, as the slot of
+ *  `slice/follow-readings` asks for the scheduler, a list and an item alike, since a watch goes by how its policy stands
+ *  and not by who looks; it is told only to a call for which this holds. */
 export const policySeen = (state: State, ctx: CallContext, policy: NormId): boolean =>
   heldAndVisible(state.given.record, ctx, policy).ok;
 /** The projects a policy is seen by, `null` for the whole team. */
@@ -56,27 +43,20 @@ export function publicAddressOf(state: State, document: Id<string>): string | nu
 /** The document a policy's text rests on: of several, the first that was captured from a public address. `null` for a
  *  norm that isn't held, is no policy, or whose text isn't held. */
 export function policyText(state: State, policy: NormId): { readonly text: InformationId; readonly by: Actor } | null {
-  const held = normOf(state.given.norms, OF_THE_TEAM, policy);
-  if (!held.ok || held.value.kind !== "policy" || held.value.held.state !== "text") return null;
-  const documents = held.value.held.text.map(({ document }) => document as InformationId);
+  const held = normHeld(state.given.norms, policy, today(state));
+  if (held === null || held.kind !== "policy") return null;
+  const documents = held.documents as readonly InformationId[];
   const text = documents.find((document) => publicAddressOf(state, document) !== null) ?? documents[0];
-  return text === undefined ? null : { text, by: held.value.declaredBy };
+  return text === undefined ? null : { text, by: held.declaredBy };
 }
 
-/** Whether a policy was withdrawn: its stated end has passed. */
-function isWithdrawn(state: State, policy: NormId): boolean {
-  const force = versionInForce(state.given.norms, OF_THE_TEAM, { norm: policy, date: today(state) });
-  if (!force.ok) return false;
-  const { answer, reason } = force.value.answer;
-  return answer === "not_in_force" && "excludedBy" in reason && reason.excludedBy === "end";
-}
 /** Whether something stands in a policy's place: what superseded it or, where that was withdrawn, what superseded that,
  *  as far as everybody who sees the policy may see it. */
 function isSuperseded(state: State, policy: NormId, by: NormId | null): boolean {
   for (let next = by; next !== null && isSeenAsWidely(state, policy, next); ) {
-    if (!isWithdrawn(state, next)) return true;
-    const held = normOf(state.given.norms, OF_THE_TEAM, next);
-    next = held.ok ? held.value.supersededBy : null;
+    const held = normHeld(state.given.norms, next, today(state));
+    if (held?.ended !== true) return true;
+    next = held.supersededBy;
   }
   return false;
 }
@@ -88,8 +68,8 @@ export function policyRests(
   state: State,
   { policy, text }: Pick<PolicyFollowed, "policy" | "text">,
 ): "no_public_address" | "policy_over" | null {
-  const held = normOf(state.given.norms, OF_THE_TEAM, policy);
-  if (!held.ok || isWithdrawn(state, policy) || isSuperseded(state, policy, held.value.supersededBy))
-    return "policy_over";
+  const held = normHeld(state.given.norms, policy, today(state));
+  // One whose stated end has passed was withdrawn.
+  if (held === null || held.ended || isSuperseded(state, policy, held.supersededBy)) return "policy_over";
   return publicAddressOf(state, text) === null ? "no_public_address" : null;
 }

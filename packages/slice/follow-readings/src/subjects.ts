@@ -5,10 +5,9 @@ import { type LegislativeSystem, legislativeSystems } from "@civicsmith/found-ju
 import { readLegistarAddress } from "@civicsmith/found-readers-civic";
 import { fenceOf, readPublicAddress } from "@civicsmith/intake-fetch";
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { addressClosed, addressKey } from "@civicsmith/slice-standing-acts";
-import { entityOf } from "@civicsmith/substrate-entities";
+import { identifiersHeld } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { State } from "./state.ts";
 import { ADDRESS } from "./tables.ts";
@@ -43,21 +42,6 @@ export const subjectKey: typeof C.subjectKey = (subject) => {
 
 // ---- a body, in the legislative system that publishes its records ----
 
-/** A context by which the registry is asked for an entity's identifiers where no call asks: of nobody, who sees no
- *  project and no document. It is used for that alone, and leaves this file by no function. */
-const NOBODY = Object.freeze({
-  caller: "follow-readings",
-  class: "scheduler",
-  sight: Object.freeze({ projects: Object.freeze([]), skeleton: Object.freeze([]), administers: false }),
-  session: null,
-  source: null,
-  run: null,
-  browser: null,
-  browserHints: Object.freeze([]),
-  country: null,
-  away: false,
-}) as unknown as CallContext;
-
 /** How a body's records are asked for: the client its system knows the publisher by, and the body's numbers there; with
  *  the system itself, as the profiles have it. */
 export type BodySystem = {
@@ -70,14 +54,14 @@ export type BodySystem = {
  *  names no system, so where two systems of the profiles write bodies in one space, whose it is can't be told. */
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
 export function systemOf(state: State, body: string): BodySystem | null {
-  const held = entityOf(state.given.entities, NOBODY, body);
-  if (!held.ok) return null;
+  const held = identifiersHeld(state.given.entities, body);
+  if (held === null) return null;
   const systems = legislativeSystems(state.given.view()).flatMap((system) =>
     system.schemes.filter((scheme) => scheme.entityKinds.includes("body")).map(({ space }) => ({ system, space })),
   );
   const found = systems.flatMap(({ system, space }) => {
     // The interface numbers its bodies; the profile's normal form may write more round that number.
-    const numbers = held.value.identifiers
+    const numbers = held
       .filter((one) => one.space === space)
       .flatMap(({ value }) => (value.match(/\d+/g)?.length === 1 ? [Number(value.match(/\d+/)?.[0])] : []));
     return numbers.length === 0

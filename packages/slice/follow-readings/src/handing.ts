@@ -4,7 +4,7 @@
 import { joinLocal } from "@civicsmith/found-civil-time";
 import { joinLegistarPages, type LegistarRow, type RegisterRow, readBodyName } from "@civicsmith/found-readers-civic";
 import { matchersOf } from "@civicsmith/found-recognisers";
-import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
+import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -373,15 +373,36 @@ type Handed = { readonly handed: C.HandedOn; readonly left: readonly Left[]; rea
 /** The most rows given in one call. */
 const ROWS_MOST = 200;
 
-/** Writes events from the rows, and answers those written and those moved; a row that is refused is left out alone. */
+/** One handing on of one document: what tells it from every other, the same whenever it is done again after a stop, so
+ *  that what was written before the stop is told then; and what was written under it, each event and line once. */
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+type Handing = {
+  readonly mark: string;
+  readonly written: Set<string>;
+  readonly moved: Set<string>;
+  readonly lines: Set<string>;
+};
+/** A handing on begun or done again: by a look or in a whole reading (`by`), of an address and a document. */
+const handingOf = (
+  by: readonly [kind: "look" | "reading", id: string],
+  address: number,
+  document: string,
+): Handing => ({
+  mark: sha256(JSON.stringify([...by, address, document])),
+  written: new Set(),
+  moved: new Set(),
+  lines: new Set(),
+});
+
+/** Writes events from the rows; a row that is refused is left out alone. */
 async function handEvents(
   reads: Reads,
+  handing: Handing,
   of: string,
   events: readonly Event[],
   left: Left[],
-): Promise<{ written: number; moved: number } | "later"> {
+): Promise<"done" | "later"> {
   const { state, ctx } = reads;
-  const all = { written: 0, moved: 0 };
   for (const some of pieces(events, ROWS_MOST)) {
     const days = some.map(({ row }) => String(row.date).slice(0, 10)).sort();
     const rows = some.map(({ row }) => row);
@@ -390,11 +411,12 @@ async function handEvents(
       from: days[0] ?? "",
       to: days.at(-1) ?? "",
       rows,
+      mark: handing.mark,
     });
     if (done.ok) {
       const { written, moved, corrected } = done.value.written;
-      all.written += written.length;
-      all.moved += new Set<string>([...moved, ...corrected]).size;
+      for (const event of written) handing.written.add(event);
+      for (const event of [...moved, ...corrected]) handing.moved.add(event);
       continue;
     }
     if (done.code === "body_not_followed" || done.code === "follows_unreadable") return "later";
@@ -406,32 +428,33 @@ async function handEvents(
     }
     const half = Math.ceil(some.length / 2);
     for (const part of [some.slice(0, half), some.slice(half)]) {
-      const came = await handEvents(reads, of, part, left);
-      if (came === "later") return came;
-      all.written += came.written;
-      all.moved += came.moved;
+      if ((await handEvents(reads, handing, of, part, left)) === "later") return "later";
     }
   }
-  return all;
+  return "done";
 }
-/** Writes lines from the rows, and answers how many were written, one that corrects an earlier line among them. */
-async function handLines({ state, ctx }: Reads, lines: readonly Line[], left: Left[]): Promise<number> {
-  let written = 0;
+/** Writes lines from the rows, one that corrects an earlier line among them; a row that is refused is left out alone. */
+async function handLines({ state, ctx }: Reads, handing: Handing, lines: readonly Line[], left: Left[]): Promise<void> {
   for (const some of pieces(lines, ROWS_MOST)) {
-    const done = await call(state.given.ops, ctx, importSourceLines, { rows: some.map(({ row }) => row) });
-    const told = done.ok ? new Map(done.value.written.map((each) => [each.key, each])) : new Map();
-    for (const { place, part, row } of some) {
-      const came = told.get(row.key);
-      if (came === undefined || "refused" in came) left.push({ place, part, why: "refused" });
-      else if ("written" in came || "corrected" in came) written += 1;
+    const rows = some.map(({ row }) => row);
+    const done = await call(state.given.ops, ctx, importSourceLines, { rows, mark: handing.mark });
+    // One row may be answered more than once: by what was written of it before a stop, and by what it states now.
+    const told = done.ok ? done.value.written : [];
+    for (const came of told) {
+      if ("written" in came) handing.lines.add(came.written);
+      else if ("corrected" in came) handing.lines.add(came.corrected);
     }
+    const refused = new Set(told.filter((came) => "refused" in came).map(({ key }) => key));
+    const answered = new Set(told.map(({ key }) => key));
+    for (const { place, part, row } of some)
+      if (!answered.has(row.key) || refused.has(row.key)) left.push({ place, part, why: "refused" });
   }
-  return written;
 }
 
 /** Hands on what one document states, whole. */
 async function handDocument(
   reads: Reads,
+  handing: Handing,
   one: C.Followed,
   address: string,
   document: string,
@@ -450,11 +473,15 @@ async function handDocument(
         );
   if (stated === "later") return "later";
   const left = [...stated.left];
-  const events = await handEvents(reads, stated.of, stated.events, left);
-  if (events === "later") return "later";
-  const lines = await handLines(reads, stated.lines, left);
+  if ((await handEvents(reads, handing, stated.of, stated.events, left)) === "later") return "later";
+  await handLines(reads, handing, stated.lines, left);
   const isNone = stated.events.length + stated.lines.length + left.length === 0;
-  return { handed: { ...events, lines, leftOut: left.length }, left, isNone };
+  const { written, moved, lines } = handing;
+  return {
+    handed: { written: written.size, moved: moved.size, lines: lines.size, leftOut: left.length },
+    left,
+    isNone,
+  };
 }
 
 const NOTHING: C.HandedOn = { written: 0, moved: 0, lines: 0, leftOut: 0 };
@@ -616,7 +643,8 @@ export async function handDue(state: State, ctx: CallContext, followed: C.Follow
         for (const at of [own, ...with_]) {
           const of = at !== own ? currentAt(state, at.n) : isCurrent ? document : null;
           if (of === null) continue;
-          const came = await handDocument(reads, one, at.address, of);
+          const handing = handingOf(["look", `${row.reading} ${n}`], at.n, of);
+          const came = await handDocument(reads, handing, one, at.address, of);
           if (came === "later") return "later";
           all.push({ at, document: of, came });
         }
@@ -661,7 +689,7 @@ export async function handAgain(state: State, ctx: CallContext, one: C.Followed,
       // A version that another took the place of states nothing any longer.
       const isCurrent = isServedNow(state, ctx, n, document) && isGiven(state, n);
       const came = isCurrent
-        ? await handDocument(reads, one, String(row.asked), document)
+        ? await handDocument(reads, handingOf(["reading", reading], n, document), one, String(row.asked), document)
         : { handed: NOTHING, left: [], isNone: true };
       if (came === "later") return "later";
       const written = state.transact(ctx.caller, (tx) => {

@@ -5,7 +5,7 @@ import { linesOf } from "@civicsmith/substrate-organisations";
 import { eventsFor } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { followLooks, followReadings, readFollowNow, rowsLeftOut, toldOf } from "../../contract.ts";
-import { at, DAY, follow, registerOf, START, type World, world } from "./world.ts";
+import { at, DAY, follow, HOUR, registerOf, START, type World, world } from "./world.ts";
 
 const one = follow(1);
 const API = "https://webapi.legistar.com/v1/ellery/";
@@ -307,6 +307,23 @@ export const Cases = casesObject({
       "meeting",
       "vote",
     ]);
+  },
+
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  "what was written before a stop is told once it is handed on again, each event and line once": async (state, env) => {
+    const { w, body } = await followed(state, env);
+    // The call stops once what a list states was imported, before its look says so: at the meetings, then at the seats.
+    for (const list of ["events?", "officerecords?"]) {
+      state.storage.sql.exec(
+        `CREATE TRIGGER stops BEFORE UPDATE OF handed ON corpus__slice_follow_readings__look
+         WHEN OLD.handed IS NOT NULL AND (SELECT address FROM corpus__slice_follow_readings__address WHERE n = NEW.address) LIKE '${API}${list}%'
+         BEGIN SELECT RAISE(ABORT, 'the call stops'); END`,
+      );
+      await assert.rejects(read(w), /a consumer threw/);
+      state.storage.sql.exec("DROP TRIGGER stops");
+    }
+    assert.equal((await happened(w, body)).length, 2);
+    assert.deepEqual((await read(w, HOUR)).handed, { written: 4, moved: 0, lines: 2, leftOut: 3 });
   },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
