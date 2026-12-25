@@ -35,7 +35,7 @@ Whom a norm binds, and what is proposed of norms. **Facts** (`src/facts.ts`), ea
 
 Every table is exported. `NORM_BINDING_READINGS` states that the rows name no file, text or history. What each op that admits the assistant tells a model is in `src/model-uses.ts`; an op added without an entry throws as it is declared.
 
-**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, a proposal set aside included, since nothing here can cut it later.
+**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, a proposal set aside included, since nothing here can cut it later. In what is proposed, `memberWords` (`src/proposals.ts`) refuses the same of a member who proposes, or who edits what they take up; the assistant's words are taken, unchanged in an edit too.
 
 ## Dependencies
 

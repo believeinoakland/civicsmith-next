@@ -354,6 +354,16 @@ export const Cases = casesObject({
     refusedTelling(await propose(w, 1, proposedNorm(doc, { why: "" })), "text_malformed", [
       { name: "field", code: "why", owner: "@civicsmith/substrate-norm-binding" },
     ]);
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    const why = "https://db.example.com/?q=jane doe";
+    const byMachine = value(await propose(w, 2, proposedNorm(doc, { why })));
+    refusedWith(await propose(w, 3, proposedNorm(doc, { why }), w.ctx.ann), "text_malformed");
+    const edited = (words: string) =>
+      accept(w, byMachine, {
+        taken: { uptake: "edited", content: proposedNorm(doc, { why: words, citation: "P.E.B.L. § 14" }) },
+      });
+    refusedWith(await edited(`${why} smith`), "text_malformed");
+    value(await edited(why));
     refusedWith(await propose(w, 1, proposedNorm(doc, { kind: "contract" })), "kind_unregistered");
     refusedWith(await propose(w, 1, proposedNorm(doc, { text: [whole(hidden)] })), "passage_unknown");
     refusedWith(await propose(w, 1, proposedNorm(doc, { project: PROJECT_A })), "arguments_malformed");
