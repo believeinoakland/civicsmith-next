@@ -10,7 +10,14 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
-    "@civicsmith/intake-acquisition": "workspace:*"
+    "@civicsmith/intake-acquisition": "workspace:*",
+    "@civicsmith/intake-capture": "workspace:*",
+    "@civicsmith/intake-file-safety": "workspace:*",
+    "@civicsmith/intake-withholding": "workspace:*",
+    "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-record": "workspace:*",
+    "@civicsmith/kernel-store": "workspace:*"
   },
   "devDependencies": {
     "typescript": "7.1.2"
