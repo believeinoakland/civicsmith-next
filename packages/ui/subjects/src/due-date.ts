@@ -70,6 +70,7 @@ import {
   utcDay,
 } from "./parts.ts";
 import { whenIt } from "./person-events.ts";
+import { askStatuses, type StatusesRead, statusSaid } from "./response-statuses.ts";
 
 /** Whose a day is that a document states: the law's or an order's, the body's own, a report's or a contract's. */
 type Stated = "law" | "body" | "report" | "contract";
@@ -89,8 +90,12 @@ type Memory = {
   readonly source: Looking<Source>;
 };
 /** What was asked because of the duty: the times it falls due from now on; the rule or decision it rests on, or that states
- *  its day; and whether the latter was in force on that day. */
-type DutyAsked = { readonly ahead: Occurrences } | { readonly norm: NormRead } | { readonly inForce: InForceAnswer };
+ *  its day; whether the latter was in force on that day; and the words of what an office reported of it. */
+type DutyAsked =
+  | { readonly ahead: Occurrences }
+  | { readonly norm: NormRead }
+  | { readonly inForce: InForceAnswer }
+  | { readonly statuses: StatusesRead };
 type Reads = PlacesRead & {
   readonly duty?: Named<Obligation>;
   readonly beside?: Bundle<Obligation, Readonly<Record<string, DutyAsked>>>;
@@ -118,7 +123,7 @@ const standing = ({ state: at, reason }: Occurrence): View =>
 
 // ---- a duty ----
 
-const [AHEAD, NORM, DAY_LAW, DAY_LAW_HELD] = ["ahead", "norm", "day-law", "day-law-held"];
+const [AHEAD, NORM, DAY_LAW, DAY_LAW_HELD, STATUSES] = ["ahead", "norm", "day-law", "day-law-held", "statuses"];
 /** The law or order that states a duty's day, where it isn't the one the duty rests on. */
 const lawOfDay = ({ due }: Obligation["fields"]): string | null => ("norm" in due ? due.norm : null);
 /** The day that a duty states itself, where it is one day: a day that an event or a recurrence gives is each time's own. */
@@ -142,7 +147,7 @@ const lastOf = (day: string): number =>
 
 const askBeside = (obligation: string, now: () => number): Ask<NonNullable<Reads["beside"]>> =>
   bundled(look(OPS.readObligation, { obligation, at: utcDay(now()) }), ({ fields }) => {
-    const { trigger, source } = fields;
+    const { trigger, source, reported } = fields;
     const [law, date] = [lawOfDay(fields), dayStated(fields)];
     return {
       [AHEAD]: taken(
@@ -161,12 +166,14 @@ const askBeside = (obligation: string, now: () => number): Ask<NonNullable<Reads
           ),
         }),
       }),
+      ...(reported.length > 0 && { [STATUSES]: taken(askStatuses(), (statuses): DutyAsked => ({ statuses })) }),
     };
   });
-/** The passages a duty's source and its stated date are cited by. */
-const citedBy = ({ fields: { source, due } }: Obligation): readonly CitedPassage[] => [
+/** The passages a duty's source, its stated date and what was reported of it are cited by. */
+const citedBy = ({ fields: { source, due, reported } }: Obligation): readonly CitedPassage[] => [
   ...("cites" in source ? [source.cites].flat() : []),
   ...("cites" in due ? [due.cites] : []),
+  ...reported.map(({ cites }) => cites),
 ];
 const askDuty = (obligation: string, now: () => number): Ask<Named<Obligation>> =>
   named(look(OPS.readObligation, { obligation, at: utcDay(now()) }), (duty) => {
@@ -372,6 +379,31 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
       ),
     );
   });
+}
+
+/** What an office reported of a duty, each as its places word it and with the passage that says so. */
+// canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
+function reportedOf(view: DueView, { given, names }: Named<Obligation>): ViewPart {
+  const { reported } = given.fields;
+  if (reported.length === 0) return null;
+  const asked = besideOf(view, STATUSES);
+  const statuses: Reading<StatusesRead> | undefined =
+    asked?.is !== "read" ? asked : "statuses" in asked.value ? { ...asked, value: asked.value.statuses } : undefined;
+  return section(
+    "screen.due-date.reported",
+    layout(
+      "sheet",
+      ...reported.map(({ status, cites }, nth) =>
+        row({
+          key: `reported ${nth}`,
+          mark: withIcon("document"),
+          words: strong(statusSaid(status, statuses)),
+          beneath: passageNamed(names, cites),
+        }),
+      ),
+    ),
+    { means: "screen.due-date.reported-means" },
+  );
 }
 
 // ---- working one out ----
@@ -582,7 +614,14 @@ export const dueDate: Screen<Reads, Memory> = {
         ? state(event, ({ id }) => working(view, id))
         : subject === null
           ? working(view, null)
-          : ofDuty(view, subject, within),
+          : together(
+              ofDuty(view, subject, within),
+              held !== null
+                ? reportedOf(view, held)
+                : within === null && times?.is === "read"
+                  ? state(duty ?? { is: "waiting" }, () => null)
+                  : null,
+            ),
       toConfirm(readings.facts),
     );
   },

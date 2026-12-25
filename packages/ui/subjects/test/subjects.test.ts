@@ -918,6 +918,19 @@ const TRACE = {
     notes: [],
   },
 };
+/** A status that an office may report, as `response_statuses` answers it. */
+const IMPLEMENTED = {
+  status: "implemented",
+  differs: false,
+  label: "The recommendation has been carried out",
+  givenBy: [
+    {
+      citation: "Test Stat. § 3.40",
+      appliesTo: null,
+      bases: [{ profile: "port", basis: "NOT_YET_REREAD" }],
+    },
+  ],
+};
 const FACTS = { facts: yes({ ...page(), read: { sources: 1, refused: [] } }) };
 // canon:ysr1g8 — The member sees how the due date was counted
 // canon:2nbjma — Where the law leaves the day uncertain, the member sees "Undetermined" with both candidate dates
@@ -963,6 +976,7 @@ test("a day that a body states and the team's own are neither of them said to be
       source: { kind: "norm", norm: "STD-1", path: null },
       trigger: { kind: "date", date: day("2026-10-30") },
       due: { basis: "commitment", date: null, cites: FROM },
+      reported: [{ status: "implemented", cites: { ...FROM, extent: { ...FROM.extent, ref: "page 9" } } }],
     },
     adoption: { clause: "section 4" },
     withdrawn: null,
@@ -970,6 +984,7 @@ test("a day that a body states and the team's own are neither of them said to be
   const none = { occurrences: [], undated: [], unread: [] };
   const norm = yes({ norm: { norm: { citation: "Lease ordinance" } } });
   const ahead = yes({ ahead: { ...none, occurrences: [occurrence] } });
+  const statuses = yes({ statuses: { places: ["Port Ellery"], statuses: [IMPLEMENTED] } });
   const shown = (one: object, more: object) =>
     drawn(dueDate, {
       subject: "DUT-1",
@@ -977,7 +992,7 @@ test("a day that a body states and the team's own are neither of them said to be
       readings: {
         ...FACTS,
         duty: named(one),
-        beside: yes({ given: one, more: { ahead, norm, ...more } }),
+        beside: yes({ given: one, more: { ahead, norm, statuses, ...more } }),
         occurrences: yes(none),
       },
     });
@@ -986,6 +1001,8 @@ test("a day that a body states and the team's own are neither of them said to be
   // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
   for (const part of ["Lease ordinance", "section 4", "City roster", "page 7"]) assert.ok(text.includes(part), part);
   assert.ok(held.includes("dimension.meaning") && held.includes("screen.subject.overdue-asks"));
+  // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
+  assert.ok(text.includes(IMPLEMENTED.label) && text.includes("page 9") && !text.includes(IMPLEMENTED.status));
   // canon:9080e6 — The member sees the due date's basis
   const byLaw = { basis: "rule", statedBy: "law", norm: "STD-7", date: null, cites: FROM };
   const lawful = shown(
@@ -1142,16 +1159,26 @@ test("the roles a party may take are those a line of it may carry", () => {
 
 // canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates
 // canon:fgdedr — Only a rule may be called a deadline the law sets
-test("what an order or a report requires is held of whoever it names, by its day, which the order sets as law and a report only recommends", () => {
+test("what an order or a report requires is held of whoever it names, by its day, which the order sets as law and a report only recommends, with what the office reported", () => {
   const office = { words: "", chosen: { id: "ENT-2", label: "City Clerk", kind: "office" } };
   const jury = { words: "", chosen: { id: "ENT-8", label: "Civil Grand Jury", kind: "body" } };
   const judged = yes({ given: page({ norm: "STD-1", form: "order", citation: "Order of October 2" }), more: {} });
-  const heldFrom = (from: string) => {
+  const answer = { ...CHOSEN.chosen, passage: { ...FROM, document: "INFO-2" } };
+  const differed = { status: "in_hand", differs: true, meanings: [] };
+  const statuses = yes({ places: ["Port Ellery"], statuses: [IMPLEMENTED, differed] });
+  const heldFrom = (from: string, status: string | null, reported: object) => {
     const typed = { "act-0": "Produce the 2024 rent schedules", [`clause-${from}-0`]: "paragraph 4" };
     const { act } = matter(
       registered,
-      { form: "order", from, source: CHOSEN, whom: { ...proceeding.memory.whom, obligor: office, maker: jury } },
-      { zone: yes("America/Halifax"), judged },
+      {
+        form: "order",
+        from,
+        source: CHOSEN,
+        status,
+        reported,
+        whom: { ...proceeding.memory.whom, obligor: office, maker: jury },
+      },
+      { zone: yes("America/Halifax"), judged, statuses },
     );
     const args = act(OPS.declareObligation)?.args;
     // One chosen before the list's page was turned is no longer offered.
@@ -1170,10 +1197,13 @@ test("what an order or a report requires is held of whoever it names, by its day
     assert.deepEqual(fields.trigger?.date, { value: "2026-10-30", precision: "day", zone: "America/Halifax" });
     return fields;
   };
-  const order = heldFrom("court");
+  // One that the places differ on is no choice, so nothing is sent of it.
+  const order = heldFrom("court", "in_hand", { words: "", chosen: answer });
+  assert.deepEqual(order.reported, []);
   assert.deepEqual(order.source, { kind: "court", norm: "STD-1", path: null });
   assert.deepEqual(order.due, { basis: "rule", statedBy: "law", norm: null, date: null, cites: FROM });
-  const report = heldFrom("recommendation");
+  const report = heldFrom("recommendation", "implemented", { words: "", chosen: answer });
+  assert.deepEqual(report.reported, [{ status: "implemented", cites: { ...FROM, document: "INFO-2" } }]);
   assert.deepEqual(report.source, { kind: "recommendation", cites: FROM, by: "ENT-8" });
   assert.deepEqual(report.due, { basis: "commitment", statedBy: "report", date: null, cites: FROM });
 });

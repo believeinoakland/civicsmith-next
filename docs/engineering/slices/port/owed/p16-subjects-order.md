@@ -1,9 +1,12 @@
 # `p16-subjects-order`: "Hold an order as an obligation", and three more days that may set a date
 
+`kernel/instance` has one look more, `responseStatuses` (`response_statuses`), for a member's session and taking nothing. No item that stood has changed.
+
 ## Met
 
-- `ui/subjects`: `p16-order-day.md`, "Must act", its three lines for this package: Proceeding holds what an order or a report requires, by the day that each states; How this date was worked out takes a day that a law or an order states, one that a report recommends and one that a contract states; and whose a stated day is comes from the answer alone.
+- `ui/subjects`: `p16-order-day.md`, "Must act", its three lines for this package: Proceeding holds what an order or a report requires, by the day that each states, with what an office reported of it; How this date was worked out takes a day that a law or an order states, one that a report recommends and one that a contract states; and whose a stated day is comes from the answer alone.
+- `kernel/instance`: flaw notice `n7em6gq3s`: the response statuses of the places chosen are listed, `ui/subjects` offers them where a duty is held, and shows what a duty holds of them.
 
-## Owed by others
+## Must act
 
-- `kernel/instance`: a look that lists the response statuses of the places chosen, with their words (flaw notice `n7em6gq3s`). Without it `ui/subjects` can't ask for or show what an office reported of a duty (`w3rmsn`, `hyr2sg`; `ObligationFields.reported`): "Hold an order as an obligation" says so. `main` has the statuses only as codes that `declare_obligation` checks.
+- `kernel/instance` * -> none: `responseStatuses`, `ResponseStatus` and `StatusGiven` are new, and `ui/subjects`, which uses them, is brought into step here.

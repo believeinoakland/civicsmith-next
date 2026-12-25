@@ -5494,6 +5494,10 @@ export const SCREEN_WORDS = {
   "screen.due-date.own-day": { en: "The day your team sets" },
   "screen.due-date.part-named": { en: "The part that says so" },
   "screen.due-date.purpose": { en: "Where a due date comes from, and how its days were counted." },
+  "screen.due-date.reported": { en: "What the office reported about it" },
+  "screen.due-date.reported-means": {
+    en: "This is the office's own word, with the passage that says so. Whether it is so is not judged here.",
+  },
   "screen.due-date.rests-on": { en: "It rests on" },
   "screen.due-date.rule": { en: "Which rule sets it" },
   "screen.due-date.rule-changes": { en: "its text changes" },
@@ -5884,9 +5888,6 @@ export const SCREEN_WORDS = {
   },
   "screen.proceeding.order-needed": { en: "Choose the decision or order first." },
   "screen.proceeding.order-source": { en: "The passage that states it, with its day" },
-  "screen.proceeding.order-reported": {
-    en: "What an office says it has done about it can't be quoted here yet.",
-  },
   "screen.proceeding.orders": { en: "Orders, held as obligations" },
   "screen.proceeding.orders-none": { en: "Nothing that an order or a report here requires is held yet." },
   "screen.proceeding.parties": { en: "Parties" },
@@ -5919,6 +5920,12 @@ export const SCREEN_WORDS = {
   },
   "screen.proceeding.register-title": { en: "The register" },
   "screen.proceeding.register-unread": { en: "Not read yet" },
+  "screen.proceeding.reported": { en: "What the office reported about it" },
+  "screen.proceeding.reported-help": {
+    en: "Only where the office has answered. Choose what its answer says; otherwise choose nothing. It is held as the office's word, and nothing here judges it.",
+  },
+  "screen.proceeding.reported-source": { en: "The passage in which the office says so" },
+  "screen.proceeding.reported-source-needed": { en: "Choose the passage in which the office says so." },
   "screen.proceeding.role": { en: "Its role" },
   "screen.proceeding.role-needed": { en: "Choose the party's role first." },
   "screen.proceeding.rows-added": { en: "new entries: {count}" },
@@ -5933,6 +5940,12 @@ export const SCREEN_WORDS = {
   },
   "screen.proceeding.stands-on": { en: "on" },
   "screen.proceeding.stands-unread": { en: "Whether it still stands could not be read just now." },
+  "screen.proceeding.statuses-differ": {
+    en: "Your places say different things by these, so they can't be chosen:",
+  },
+  "screen.proceeding.statuses-none": {
+    en: "The places your team chose list no answer that an office gives, so none can be quoted here.",
+  },
   "screen.proceeding.title": { en: "Proceeding" },
   "screen.proceeding.to-timeline": { en: "Its whole timeline, where events are recorded" },
   "screen.proceeding.verified": { en: "Citation verified" },
@@ -5942,6 +5955,8 @@ export const SCREEN_WORDS = {
   "screen.subject.places-differ": { en: "because your team's places differ on it" },
   "screen.subject.places-none": { en: "Your team has chosen no place, so there is nothing to choose from here." },
   "screen.subject.proceeding-of": { en: "Its parties, register and orders" },
+  "screen.subject.status-unread": { en: "(its words could not be read just now)" },
+  "screen.subject.status-waiting": { en: "words that are still being read" },
   "screen.subject.timeline-of": { en: "Timeline" },
   "screen.timeline.about-known": { en: "the exact day isn't known" },
   "screen.timeline.absent": {

@@ -1,6 +1,6 @@
 // What a member records of a proceeding: entering it from its caption, or correcting that; a party in its role; following
-// its register, or giving a copy of one that needs an account; what an order or a report requires, of whom and by when; and
-// what a decision makes of a law or rule.
+// its register, or giving a copy of one that needs an account; what an order or a report requires, of whom and by when,
+// with what an office reported of it; and what a decision makes of a law or rule.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { FollowSettings } from "@civicsmith/slice-follow-readings";
@@ -44,6 +44,7 @@ import {
   registerIn,
   type WhomKey,
 } from "./proceeding-page.ts";
+import { chooseStatus, statusKept } from "./response-statuses.ts";
 
 const menu = (name: string, label: Phrase, one: readonly Choice[], help?: Phrase): View =>
   field({ name, label, ...(help !== undefined && { help }), takes: { one }, choices: "menu" });
@@ -373,6 +374,8 @@ export function anOrder(view: ProceedingView, proceeding: string): View {
   const { memory, remember, readings } = view;
   const { made, from, whom } = memory;
   const isCourt = from === "court";
+  const statuses = atTimes(readings.statuses);
+  const status = statusKept(memory.status, statuses);
   // The day and the paragraph are the document's, so they are given anew where it is another; what has to be done, and by
   // whom, are what the member says.
   const [clauseIn, byIn] = [`clause-${from}-${made}`, `by-${from}-${made}`];
@@ -411,7 +414,16 @@ export function anOrder(view: ProceedingView, proceeding: string): View {
     }),
     field({ name: byIn, label: "screen.proceeding.order-by", takes: "day" }),
     sourceIn(view, "screen.proceeding.order-source"),
-    note("screen.proceeding.order-reported"),
+    chooseStatus(view, statuses, status, (chosen) => remember({ status: chosen, reported: NOWHERE })),
+    status === null
+      ? null
+      : chooseSource({
+          key: "reported",
+          label: "screen.proceeding.reported-source",
+          stands: memory.reported,
+          change: (reported) => remember({ reported }),
+          found: atTimes(readings.reported),
+        }),
   ];
   return form(
     field({
@@ -439,6 +451,8 @@ export function anOrder(view: ProceedingView, proceeding: string): View {
           if (!clause) return { missing: "screen.proceeding.order-clause-needed" };
           if (!by) return { missing: "screen.proceeding.order-by-needed" };
           if (source === null) return { missing: "screen.subject.source-needed" };
+          const report = memory.reported.chosen;
+          if (status !== null && report === null) return { missing: "screen.proceeding.reported-source-needed" };
           // canon:5zvp8j — Every wait says by when; dates are written out, and times carry their zone
           const place = zoneIn(atTimes(readings.zone));
           if ("missing" in place) return place;
@@ -464,7 +478,7 @@ export function anOrder(view: ProceedingView, proceeding: string): View {
               enforcer: whom.enforcer.chosen?.id ?? null,
               observers: [],
               matter: { proceeding },
-              reported: [],
+              reported: status === null || report === null ? [] : [{ status, cites: report.passage }],
               delegation: null,
               reviews: null,
               focus: null,

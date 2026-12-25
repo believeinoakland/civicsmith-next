@@ -79,6 +79,7 @@ import {
   type Reads,
   type WhomKey,
 } from "./proceeding-page.ts";
+import { askStatuses } from "./response-statuses.ts";
 import { cameFrom, merged, unreadSources, untoldSaid, whatItIs, whenOf } from "./timeline-lanes.ts";
 import { askEventsOf, becameOf, knownFrom } from "./timeline-page.ts";
 
@@ -449,7 +450,13 @@ export const proceeding: Screen<Reads, Memory> = {
   title: "screen.proceeding.title",
   place: "projects",
   memory: BEGUN,
-  asks: ({ subject }, { source, whom, law, turned, turnedFollows, turnedDecisions, form, from }, _me, _beside, now) =>
+  asks: (
+    { subject },
+    { source, reported, whom, law, turned, turnedFollows, turnedDecisions, form, from },
+    _me,
+    _beside,
+    now,
+  ) =>
     ({
       kinds: askKinds(),
       ...(subject === null
@@ -477,7 +484,7 @@ export const proceeding: Screen<Reads, Memory> = {
               };
             }),
             [`about-${subject}`]: askEventsOf(subject),
-            ...(form === "order" && { zone: placeZone(now) }),
+            ...(form === "order" && { zone: placeZone(now), statuses: askStatuses() }),
             line: look(OPS.timeline, { over: [subject], from: null, to: null, limit: DATES }),
             follows: look(OPS.follows, {
               which: "all",
@@ -539,6 +546,7 @@ export const proceeding: Screen<Reads, Memory> = {
             ),
           }),
       ...(source.words !== "" && source.chosen === null && { source: lookForSource(source.words) }),
+      ...(reported.words !== "" && reported.chosen === null && { reported: lookForSource(reported.words) }),
       ...(law.words !== "" &&
         law.chosen === null && {
           laws: look(OPS.normsIn, {

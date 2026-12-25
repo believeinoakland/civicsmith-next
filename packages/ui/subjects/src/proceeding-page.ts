@@ -19,6 +19,7 @@ import { type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
 import type { PlacesRead } from "./from-places.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
 import type { KindsRead } from "./proceeding-kinds.ts";
+import type { StatusesRead } from "./response-statuses.ts";
 import type { EventsRead } from "./timeline-page.ts";
 
 /** The forms of the page. One stands open at a time. */
@@ -38,6 +39,9 @@ export type Memory = {
   readonly kind: string | null;
   /** Whether a duty comes of a decision held here, or of a report that recommends it. */
   readonly from: DutyFrom | "";
+  /** What an office reported of a duty, by the status's key, and the passage that reports it. */
+  readonly status: string | null;
+  readonly reported: Looking<Source>;
   /** The law or rule a decision is linked to: what it was looked for by, and the one chosen. */
   readonly law: Looking<Law>;
   /** The pages turned to: of the list, and of a proceeding's registers and its decisions. */
@@ -76,6 +80,9 @@ export type Reads = {
   readonly judged?: Bundle<Page<Judged>, Readonly<Record<string, JudgedAsked>>>;
   readonly orders?: Bundle<{ readonly obligations: readonly Arising[] }, Readonly<Record<string, OrdersAsked>>>;
   readonly source?: SearchAnswer;
+  /** The statuses the team's places list, asked for once a duty is to be held. */
+  readonly statuses?: StatusesRead;
+  readonly reported?: SearchAnswer;
   readonly laws?: Page<Law>;
   readonly law?: NormRead;
 } & PlacesRead & { readonly [K in WhomKey as `whom-${K}`]?: Page<Entity> } & {
@@ -98,6 +105,8 @@ export const BEGUN: Memory = {
   },
   kind: null,
   from: "",
+  status: null,
+  reported: NOWHERE,
   law: NOWHERE,
   turned: [],
   turnedFollows: [],
