@@ -8,9 +8,16 @@ import { must } from "./outcome.ts";
 /** The package whose own codes say what is wrong with a recurrence. */
 const CIVIL_TIME: PackageName = must(parsePackageName("@civicsmith/found-civil-time"), "a package name");
 
-/** A text or a list of an act of obligations', or a key that names an amount, by the code the edge has its words for.
- *  Those of an obligation's fields are told as `substrate/obligation-forms` reads them. */
-export type Field = NonNullable<ReturnType<typeof amountNamed>> | "clause_named" | "modality" | "place" | "reason";
+/** A text or a list of an act of obligations', a reason within an obligation's fields, or a key that names an amount, by
+ *  the code the edge has its words for. How the fields are written is told as `substrate/obligation-forms` reads them. */
+export type Field =
+  | NonNullable<ReturnType<typeof amountNamed>>
+  | "clause_named"
+  | "due_why"
+  | "modality"
+  | "place"
+  | "reason"
+  | "source_why";
 
 /** Why the one named may not owe the obligation. */
 export type ObligorFault =

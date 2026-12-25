@@ -6,6 +6,7 @@
 import { expandRecurrence, localDay } from "@civicsmith/found-civil-time";
 import type { Id, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import { entityOf, type Page } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
@@ -13,7 +14,7 @@ import { type Binding, binds } from "@civicsmith/substrate-norm-binding";
 import { type Norm, type NormKind, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { amountNamed, namedIn, readFields, statedDayStands } from "@civicsmith/substrate-obligation-forms";
 import { type Line, linesOf, sectorsOf } from "@civicsmith/substrate-organisations";
-import type { Matter, ObligationFields, ObligationSource } from "../contract.ts";
+import type { DueBasis, Matter, ObligationFields, ObligationSource, ProposedSource } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { canonical, idText, isObject, LIST_MAX, stringsIn } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -69,6 +70,35 @@ export function hypothesisFence(
   const named = stringsIn(values).flatMap((value) => [value, ...value.split(/[^A-Za-z0-9_-]+/)]);
   const cited = named.find((value) => idText(value) !== null && test(value as Id<string>));
   return cited === undefined ? null : refuse("hypothesis_cited", { items: [cited as Id<string>] });
+}
+
+/** The parts of an obligation's fields, or of a proposal's, that may give a reason. */
+export type Reasoned = { readonly source: ProposedSource; readonly due: DueBasis };
+
+/** The reasons within an obligation's fields, by the code each is told by: why its source is a dependency, and why its due
+ *  date is one's. */
+const reasonsIn = ({ source, due }: Reasoned) =>
+  ({
+    source_why: source.kind === "dependency" ? source.why : null,
+    due_why: due.basis === "dependency" ? due.why : null,
+  }) as const;
+
+/** The refusal of the first reason within a member's fields that begins with a web address, since every version is kept
+ *  and nothing can cut it later; `null` where none does. One that stands word for word in what the fields were made from
+ *  (`from`: the version before, or the proposal taken up) is not the member's to answer for now. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function addressGiven(
+  fields: Reasoned,
+  from: Reasoned | null,
+): Refused<"text_malformed", OffendingItems> | null {
+  const given = reasonsIn(fields);
+  const stood = from === null ? null : reasonsIn(from);
+  for (const code of ["source_why", "due_why"] as const) {
+    const why = given[code];
+    if (why !== null && why !== stood?.[code] && beginsWithAddress(why))
+      return refuse("text_malformed", tells(field(code)));
+  }
+  return null;
 }
 
 /** The norm a source rests on, read as the call sees it, or the code. */

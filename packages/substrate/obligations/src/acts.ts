@@ -18,7 +18,7 @@ import type {
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { OBLIGATION_ID, parseDeclare, parseFromRule, parseRevise, parseWithdraw } from "./declare.ts";
 import { tell } from "./feed.ts";
-import { type FieldCode, hypothesisFence, judgeFields, ruleHeld } from "./fields.ts";
+import { addressGiven, type FieldCode, hypothesisFence, judgeFields, type Reasoned, ruleHeld } from "./fields.ts";
 import { fieldsOf, matterKey, obligationRow, seenHeld, withdrawalOf } from "./held.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { canonical, idText, isObject, isWords, memberReason, memberText, text } from "./shapes.ts";
@@ -76,8 +76,10 @@ export const matterDocument = (fields: ObligationFields): string | null =>
   fields.matter !== null && "document" in fields.matter ? fields.matter.document : null;
 
 /** Judges the fields as a declaration holds them, the member's words beside them (a clause, a reason) naming no
- *  hypothesis; the focus: a project the member has joined, or the one that stands; and each citation, answer quoted and
- *  due date's rule that the version before does not hold already, asked of the record and of the profiles. */
+ *  hypothesis; no reason of the member's within them that begins with a web address, but what stands in what they were
+ *  made `from`, the version before where nothing else is given; the focus: a project the member has joined, or the one that
+ *  stands; and each citation, answer quoted and due date's rule that the version before does not hold already, asked of the
+ *  record and of the profiles. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export async function judgeForWrite(
   state: ObligationsState,
@@ -85,11 +87,14 @@ export async function judgeForWrite(
   value: unknown,
   words: readonly string[],
   before: ObligationVersion | null = null,
+  from: Reasoned | null = before?.fields ?? null,
 ): Promise<Outcome<Judged, FieldCode | CitationCode, OffendingItems>> {
   const fence = hypothesisFence(state, words);
   if (fence !== null) return fence;
   const judged = await judgeFields(state, ctx, value, before?.fields ?? null);
   if (!judged.ok) return judged;
+  const address = addressGiven(judged.value, from);
+  if (address !== null) return address;
   const focus = judged.value.focus;
   // Naming a project is an act on it, which custody's sight of it does not give; a focus that stands is not named anew.
   if (focus !== null && focus !== (before?.fields.focus ?? null) && !state.joined(ctx, focus))

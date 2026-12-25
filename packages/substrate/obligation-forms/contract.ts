@@ -256,7 +256,8 @@ export type InForceRead =
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
 /** A reason, a clause's naming, an act's words or a statement is blank or past its limit, or a member's reason begins with
- *  a web address; the detail names it. */
+ *  a web address, why something is a dependency being one; the detail names it. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 /** A modality, source kind, trigger kind, basis kind, state or place is not one of its list; the detail names the
  *  list. */
@@ -405,11 +406,14 @@ export const TEXT_MAX: number = TEXT_MAXImpl;
  *  or not be the caller's to see, and whether they may be adopted is `declareObligation`'s to judge.
  *
  *  Each part holds every key its form requires and none it doesn't have. A word is one of its list; a text is not blank
- *  nor longer than `TEXT_MAX`, and is answered without the spaces around it; a list holds at most 500; a passage is one
- *  `found/passages` reads, and a date-time one `found/civil-time` does. A recurrence, a rule's key, a lead's
- *  units and closures and a reported status are answered as given, whether or not any holds good. A refusal's `facts`
- *  tell which text or list it is of (`field`); of a text past its limit, its `size` and the `bound`; and of an
- *  exception's words, before these, its `position`, counted from 1. Called wherever fields are declared, revised, proposed or taken up. */
+ *  nor longer than `TEXT_MAX`, and is answered without the spaces around it; a list holds at most 500; an id has 1 to 200
+ *  characters, none a space or a control character; a trigger source's name is lower-case words of `[a-z0-9]` joined by
+ *  underscores, 200 characters at most; a passage and a portion's path are ones `found/passages` reads, and a date-time one
+ *  `found/civil-time` does. A recurrence, a rule's key, the key of a clause's instrument, a lead's units and closures and a
+ *  reported status are answered as given, whether or not any holds good, and so is a reason that begins with a web
+ *  address: whether a member wrote it is the caller's to know. A refusal's `facts` tell which text or list it is of
+ *  (`field`); of a text past its limit, its `size` and the `bound`; and of an exception's words, before these, its
+ *  `position`, counted from 1. Called wherever fields are declared, revised, proposed or taken up. */
 // canon:0kgfp0 — An obligation holds its modality, obligor, obligee, performance, source, trigger, exceptions, enforcer, observers, matter and reported statuses
 export const readFields: (
   value: unknown,

@@ -568,7 +568,8 @@ export const declareObligation: Op<
  *  name another obligor. A passage or a matter's document the version before cites already is not asked of the record
  *  again: only a new citation is. Nor is an answer quoted (its status and its citation), or a due date's rule, that the
  *  version before holds already asked of the jurisdiction's lists again: one they have dropped since is kept by a
- *  revision, and only a new one is refused `status_unknown` or `rule_unknown`. */
+ *  revision, and only a new one is refused `status_unknown` or `rule_unknown`. Why something is a dependency, where the
+ *  version before says it in the same words, isn't refused for beginning with a web address. */
 // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
 export const reviseObligation: Op<
   { readonly obligation: string; readonly changes: unknown; readonly reason: string },
@@ -1238,7 +1239,9 @@ export type OpenObligationsProposal = OpenProposal<ObligationsProposal> & {
  *  takes the norm that proposal was adopted as, or is refused while it is still a proposal. A day said to be law's
  *  (`DueBasis`) is judged under such a source by the kind of norm proposed, where it states one, and again by the norm
  *  adopted. The passages it cites are asked of the record as a declaration's are, one it cannot place stated with the
- *  open proposal, and again when it is taken up. */
+ *  open proposal, and again when it is taken up. A reason that begins with a web address, why it is proposed or why
+ *  something is a dependency, is `text_malformed` where a member proposes in their own session, and any other text that
+ *  isn't taken is `arguments_malformed`; of what the assistant wrote no reason is judged so. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToObligations: Op<
   Proposed<ObligationsProposal>,
@@ -1276,8 +1279,9 @@ export type ProposalUnknown = "proposal_unknown";
 /** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words), and adopts the obligation as
  *  the member's own, checked as `declareObligation` checks it and refused with its codes, `passage_unknown` where the
  *  passage named in an edit is not one the member may see, the proposal kept beside it; the uptake is judged by
- *  `kernel/work`'s `judgeUptake`. Adoption is never routed to the machine. Rung: reversible, by
- *  `withdrawObligation`. */
+ *  `kernel/work`'s `judgeUptake`. A reason that begins with a web address, why it was proposed or why something is a
+ *  dependency, is taken where it stands as it was proposed, and is `text_malformed` where the member wrote it in an edit
+ *  or in their own words. Adoption is never routed to the machine. Rung: reversible, by `withdrawObligation`. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 export const acceptObligationsProposal: Op<
@@ -1316,7 +1320,8 @@ export const acceptObligationsProposal: Op<
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
  *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
  *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
- *  aside, or names something the caller may not see. */
+ *  aside, or names something the caller may not see. A reason that begins with a web address is `text_malformed`; any
+ *  other that isn't taken is `arguments_malformed`. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideObligationsProposal: Op<

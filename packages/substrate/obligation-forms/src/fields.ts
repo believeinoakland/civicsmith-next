@@ -49,26 +49,27 @@ type Misshapen =
 const badText = (code: Field, given: unknown) => refuse("text_malformed", textTold(code, given));
 const notListed = (list: Field) => refuse("vocabulary_unknown", tells(field(list)));
 
-/** The keys of an obligation's fields, every one required. */
-const FIELD_KEYS: readonly (keyof ObligationFields)[] = Object.freeze([
-  "modality",
-  "obligor",
-  "obligee",
-  "actingFor",
-  "performance",
-  "source",
-  "commitsTo",
-  "trigger",
-  "due",
-  "exceptions",
-  "enforcer",
-  "observers",
-  "matter",
-  "reported",
-  "delegation",
-  "reviews",
-  "focus",
-]);
+/** The keys of an obligation's fields, every one required; held to them by the compiler. */
+const FIELDS: Readonly<Record<keyof ObligationFields, true>> = {
+  modality: true,
+  obligor: true,
+  obligee: true,
+  actingFor: true,
+  performance: true,
+  source: true,
+  commitsTo: true,
+  trigger: true,
+  due: true,
+  exceptions: true,
+  enforcer: true,
+  observers: true,
+  matter: true,
+  reported: true,
+  delegation: true,
+  reviews: true,
+  focus: true,
+};
+const FIELD_KEYS: readonly string[] = Object.freeze(Object.keys(FIELDS));
 
 /** The kinds of event `substrate/time` holds, keyed so a kind added there fails to compile here. */
 // canon:8mm5c3 — An event's kind is one of a closed list

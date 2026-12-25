@@ -26,7 +26,7 @@ What an act newly cites is asked of the record (`src/citations.ts`): a document 
 
 A project is named as an obligation's focus, in a declaration, a revision or a proposal, only by a caller who has joined it, by the position reader given at startup and never by sight.
 
-**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, since nothing here can cut it later; so is why an obligation is proposed, where a member sent the proposal or, taking it up, wrote it anew. A clause's naming, an act's words and a statement are read by `memberText`, and what the assistant wrote is no member's.
+**A member's reason** that begins with a web address is refused in every act that keeps one, since nothing here can cut it later. One given beside the fields is read by `memberReason` (`src/shapes.ts`), and so is why an obligation is proposed, where a member sent the proposal or, taking it up, wrote it anew; one for setting a proposal aside is read by `kernel/work`'s parser and asked `beginsWithAddress` alone. The reasons within the fields, why a source or a due date is a dependency's, are judged by `addressGiven` (`src/fields.ts`), which lets stand what the version before or the proposal taken up says already; a new part of the fields that holds a reason is added there. A clause's naming, an act's words and a statement are read by `memberText`, and what the assistant wrote is no member's.
 
 **The consumer** (`src/transitions.ts`) goes through at most 200 instances of triggers a firing and on from there at the next: the platform's clock stands still while code runs, so a budget of time bounds nothing by itself. An event trigger's instances are listed by `eventIdsConcerning` and each event read as its part comes.
 

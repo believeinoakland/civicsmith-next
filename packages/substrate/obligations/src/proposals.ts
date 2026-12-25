@@ -6,6 +6,7 @@
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
@@ -27,12 +28,12 @@ import type { ObligationFields, ObligationId, ObligationsProposal, OpenObligatio
 import { holdObligation, judgeForWrite, matterDocument } from "./acts.ts";
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { kindOf } from "./declare.ts";
-import { type FieldCode, judgeProposed } from "./fields.ts";
+import { addressGiven, type FieldCode, judgeProposed } from "./fields.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, isObject, json, keysAre, memberReason, memberText, passage, text, textOrNull } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn, seesProject } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
-import { textTold } from "./told.ts";
+import { field, tells, textTold } from "./told.ts";
 import { putAside, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -174,8 +175,11 @@ export async function proposeRun(
   if (!args.ok) return args;
   const proposal = await judged(state, ctx, args.value.proposal);
   if (typeof proposal === "string") return refuse(proposal);
-  if (isMachine(ctx) === 0 && memberReason(proposal.why) === null)
-    return refuse("text_malformed", textTold("reason", proposal.why));
+  if (isMachine(ctx) === 0) {
+    if (memberReason(proposal.why) === null) return refuse("text_malformed", textTold("reason", proposal.why));
+    const address = addressGiven(proposal.fields, null);
+    if (address !== null) return address;
+  }
   const fields = proposal.fields as ObligationFields;
   if (fields.focus !== null && !state.joined(ctx, fields.focus)) return refuse("focus_refused");
   const cited = await judgeCitations(state, ctx, [...namedIn(fields).passages, proposal.from], matterDocument(fields));
@@ -264,7 +268,7 @@ export async function acceptRun(
   if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
   const read = await judgeCitations(state, ctx, [at]);
   if (!read.ok) return read;
-  const fields = await judgeForWrite(state, ctx, content.fields, [clause]);
+  const fields = await judgeForWrite(state, ctx, content.fields, [clause], null, held.fields);
   if (!fields.ok) return fields;
   // The passage it was read from is one the adoption rests on, so where the record cannot place it the first version
   // says so with the rest.
@@ -294,8 +298,9 @@ export async function setAsideObligationsProposalRun(
   const args = parseSettingAside(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const { reason } = args.value;
-  if (reason !== null && memberReason(reason) === null) return refuse("text_malformed", textTold("reason", reason));
+  // The reason's length is `kernel/work`'s to judge, whose parser counts it by code points.
+  if (args.value.reason !== null && beginsWithAddress(args.value.reason))
+    return refuse("text_malformed", tells(field("reason")));
   const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || !(await seen(state, ctx, json<ObligationsProposal>(row.proposal))))
     return refuse("proposal_unknown");

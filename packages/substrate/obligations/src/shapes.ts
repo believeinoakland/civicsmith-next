@@ -32,7 +32,9 @@ export function memberText(value: unknown): string | null {
 }
 
 /** A member's own reason, as `memberText` reads it, or `null` too where it begins with a web address: whatever keeps a
- *  reason here keeps it where nothing can cut it later. Every reason a member gives is read by this. */
+ *  reason here keeps it where nothing can cut it later. Every reason a member gives beside an obligation's fields is read
+ *  by this, but the one for setting a proposal aside, which `kernel/work` reads; those within the fields are judged by
+ *  `addressGiven` (`fields.ts`). */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export function memberReason(value: unknown): string | null {
   const reason = memberText(value);
