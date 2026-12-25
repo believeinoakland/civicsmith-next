@@ -1,8 +1,8 @@
 // Helpers shared by the cases run in workerd: a store over the case's own object; the record bound in every scope with
 // an intake package that owns captured documents and provenance beside it; the ops kernel with callers admitted through
 // it; entities, traverse, the scheduler, work, time, money, contracts, organisations, the norms core (with test layers
-// for laws and judgments), policies and obligations started over them as the composition root would; analysis started
-// over them, its capture reader and spreadsheet worker fakes the cases change, its slots filled; and the test
+// for laws and judgments), policies, obligations and datasets started over them as the composition root would; analysis
+// started over them, its capture reader and spreadsheet worker fakes the cases change, its slots filled; and the test
 // jurisdiction Port Ellery.
 import assert from "node:assert/strict";
 import { crc32 } from "node:zlib";
@@ -84,6 +84,16 @@ import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/ker
 import { CALENDAR_PACKAGE, registerLiveDeadlines, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import {
+  bindingResolver,
+  type CaptureReader,
+  DATASETS_PACKAGE,
+  type Datasets,
+  declareTable,
+  registerHypothesisTest as registerDatasetsHypothesisTest,
+  rosterSource,
+  startDatasets,
+} from "@civicsmith/substrate-datasets";
+import {
   addIdentifier,
   type CitedPassage,
   createEntity,
@@ -161,13 +171,9 @@ import {
   ANALYSIS_WORK_KINDS,
   type Analysis,
   type AnalysisStart,
-  bindingResolver,
-  type CaptureReader,
-  declareTable,
   occurrenceEvidence,
   registerHypothesisTest,
   registerSuggestionsReader,
-  rosterSource,
   type SheetEngine,
   startAnalysis,
 } from "../../contract.ts";
@@ -322,8 +328,6 @@ export type Fakes = {
   readonly suggesting: Set<string>;
   /** The captures the reader answers, by their address, each to a call that may see its document. */
   readonly captures: Map<string, HeldCapture>;
-  /** Whether the caller holds contribute, by caller. */
-  readonly contributors: Set<string>;
   /** Extents (as JSON) the passage reader says are past the last page of their document, which has one. */
   readonly missingPassages: Set<string>;
   /** Extents (as JSON) of which the passage reader cannot tell. */
@@ -342,6 +346,7 @@ export type Fakes = {
 export type World = {
   readonly clock: TestClock;
   readonly analysis: Analysis;
+  readonly datasets: Datasets;
   readonly obligations: Obligations;
   readonly organisations: Organisations;
   readonly norms: Norms;
@@ -560,7 +565,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     hypotheses: new Set(),
     suggesting: new Set(),
     captures: new Map(),
-    contributors: new Set(),
     missingPassages,
     untoldPassages,
     notInUse,
@@ -606,36 +610,49 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     const bytes = maxBytes === 0 ? new Uint8Array() : held.bytes;
     return { ok: true, value: { bytes, document, grade: held.grade } };
   };
+  const shared = {
+    time,
+    obligations,
+    jurisdiction: () => current,
+    position,
+    fence: (ctx: CallContext, project: string) =>
+      sees(ctx, project) || fakes.discoverable.has(project) ? ("open" as const) : ("fenced" as const),
+    captures,
+    clock,
+  };
+  const datasets = value(
+    startDatasets({
+      ...shared,
+      store: value(bindPackage(store, DATASETS_PACKAGE)),
+      ops: value(bindOpsPackage(ops, DATASETS_PACKAGE)),
+      record: value(bindRecordPackage(kernel, stores.meaning, DATASETS_PACKAGE, [])),
+      scheduler: value(bindSchedulerPackage(scheduler, DATASETS_PACKAGE)),
+    }),
+  );
   const start: AnalysisStart = {
+    ...shared,
     store: value(bindPackage(store, ANALYSIS_PACKAGE)),
     ops: value(bindOpsPackage(ops, ANALYSIS_PACKAGE)),
     dimension: value(bindDimensionPackage(dimensions, ANALYSIS_PACKAGE)),
     record: value(bindRecordPackage(kernel, stores.meaning, ANALYSIS_PACKAGE, [])),
     scheduler: value(bindSchedulerPackage(scheduler, ANALYSIS_PACKAGE)),
     work: value(bindWorkPackage(work, ANALYSIS_PACKAGE.name, ANALYSIS_WORK_KINDS as never)),
-    entities,
-    time,
+    datasets,
     money,
-    organisations,
-    obligations,
     norms,
     bindings,
     policies,
-    jurisdiction: () => current,
-    contribute: (ctx) => fakes.contributors.has(ctx.caller),
-    position,
-    fence: (ctx, project) => (sees(ctx, project) || fakes.discoverable.has(project) ? "open" : "fenced"),
-    captures,
     sheets: options.sheets ?? null,
-    clock,
   };
   const analysis = value(startAnalysis(start));
-  if (options.hypothesisTest !== false) value(registerHypothesisTest(analysis, (id) => fakes.hypotheses.has(id)));
+  const isHypothesis = (id: string) => fakes.hypotheses.has(id);
+  value(registerDatasetsHypothesisTest(datasets, isHypothesis));
+  if (options.hypothesisTest !== false) value(registerHypothesisTest(analysis, isHypothesis));
   if (options.suggestionsReader !== false)
     value(registerSuggestionsReader(analysis, (member) => fakes.suggesting.has(member)));
   options.before?.(analysis, start);
-  value(registerBindingResolver(money, bindingResolver(analysis)));
-  value(registerRosterSource(organisations, "analysis", rosterSource(analysis)));
+  value(registerBindingResolver(money, bindingResolver(datasets)));
+  value(registerRosterSource(organisations, "datasets", rosterSource(datasets)));
   value(registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)));
   value(registerCommitmentsReader(bindings, commitmentsReader(obligations)));
   value(registerLiveDeadlines(calendar, "obligations", liveDeadlines(obligations)));
@@ -648,6 +665,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       idKinds: [],
       dependsOn: [
         ANALYSIS_PACKAGE.name,
+        DATASETS_PACKAGE.name,
         OBLIGATIONS_PACKAGE.name,
         ...NORMS_FAMILY.map(({ name }) => name),
         POLICIES_PACKAGE.name,
@@ -669,6 +687,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   return {
     clock,
     analysis,
+    datasets,
     obligations,
     organisations,
     norms,
@@ -1077,10 +1096,10 @@ export function failUptakes(state: DurableObjectState): () => void {
 export function forgetRead(state: DurableObjectState): void {
   const db = state.storage.sql;
   const [table] = db
-    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%analysis%\\_calculation' ESCAPE '\\'")
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%analysis%\\_held\\_json' ESCAPE '\\'")
     .toArray();
-  if (table === undefined) assert.fail("no table of calculations is held");
-  db.exec(`UPDATE "${table.name}" SET read = NULL`);
+  if (table === undefined) assert.fail("no table of what is held in runs is held");
+  db.exec(`DELETE FROM "${table.name}" WHERE holder LIKE '% read'`);
 }
 
 /** The spreadsheet with one of its parts changed, for what the writer cannot write: in place, at the same length, and

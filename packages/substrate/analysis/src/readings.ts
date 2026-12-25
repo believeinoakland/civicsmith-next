@@ -8,22 +8,11 @@ import {
   CALC_INPUT,
   CALCULATION,
   COMPUTED_ROW,
-  DATA_TABLE,
-  DRAW,
-  FROZEN_SET,
-  INGEST,
-  INGEST_OUTCOME,
-  MONEY_BINDING,
-  PATTERN_GATE,
-  PATTERN_RESULT,
-  PATTERN_SWITCH,
+  HELD_JSON,
   PROPOSAL,
   RECOMPUTE,
-  ROSTER_MATCH,
   STALED,
   STALENESS_CURSOR,
-  TABLE_ROW,
-  VISIT,
   WORKBOOK,
   WORKBOOK_BINDING,
   WORKBOOK_NOTE,
@@ -42,47 +31,23 @@ function naming(digest: unknown): RowNames | null {
 const capturing = (digest: (row: Row) => unknown): TableReading =>
   Object.freeze({ says: Object.freeze(["names"] as const), read: (row: Row) => naming(digest(row)) });
 
-// A proposal of a table's structure names the capture the table is to be read from.
-const PROPOSAL_READING: TableReading = Object.freeze({
-  says: Object.freeze(["names"] as const),
-  read: ({ proposal }: Row) => {
-    try {
-      const held = JSON.parse(String(proposal)) as { readonly structure?: { readonly capture?: unknown } } | null;
-      return held === null || typeof held !== "object" ? null : naming(held.structure?.capture ?? null);
-    } catch {
-      return null;
-    }
-  },
-});
-
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const ANALYSIS_READINGS: OwnerReadings = Object.freeze({
   owner: PACKAGE_NAME,
   tables: Object.freeze({
-    [DATA_TABLE.name]: capturing(({ capture, document }) => (document === null ? null : capture)),
-    [TABLE_ROW.name]: SAYS_NOTHING,
-    [ROSTER_MATCH.name]: SAYS_NOTHING,
-    [MONEY_BINDING.name]: SAYS_NOTHING,
-    [INGEST.name]: SAYS_NOTHING,
-    [INGEST_OUTCOME.name]: SAYS_NOTHING,
     [CALCULATION.name]: capturing(({ workbook }) => workbook),
     [COMPUTED_ROW.name]: SAYS_NOTHING,
     [CALC_INPUT.name]: SAYS_NOTHING,
     [CALC_EVIDENCE.name]: SAYS_NOTHING,
     [STALED.name]: SAYS_NOTHING,
     [STALENESS_CURSOR.name]: SAYS_NOTHING,
-    [FROZEN_SET.name]: SAYS_NOTHING,
-    [DRAW.name]: SAYS_NOTHING,
-    [VISIT.name]: SAYS_NOTHING,
-    [PATTERN_GATE.name]: SAYS_NOTHING,
-    [PATTERN_SWITCH.name]: SAYS_NOTHING,
-    [PATTERN_RESULT.name]: SAYS_NOTHING,
     [WORKBOOK.name]: capturing(({ capture }) => capture),
     [WORKBOOK_BINDING.name]: SAYS_NOTHING,
     [RECOMPUTE.name]: SAYS_NOTHING,
     [WORKBOOK_NOTE.name]: SAYS_NOTHING,
-    [PROPOSAL.name]: PROPOSAL_READING,
+    [PROPOSAL.name]: capturing(({ capture }) => capture),
+    [HELD_JSON.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

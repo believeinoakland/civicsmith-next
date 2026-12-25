@@ -20,14 +20,15 @@ import {
 import { canonicalJson, type Id, type JsonValue, type ObjectTypeName, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
+import type { TableKey } from "@civicsmith/substrate-datasets";
 import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFact } from "@civicsmith/substrate-money";
-import type { Input, Results, TargetReading, Terms, Threshold, WorkbookBinding } from "../contract.ts";
+import type { Results, TargetReading, Terms, Threshold, WorkbookBinding } from "../contract.ts";
 import { statusSeen } from "./calculations.ts";
 import { lastDay } from "./compute.ts";
-import { tableRow } from "./datasets.ts";
 import { CALCULATION_KINDS } from "./declare.ts";
-import { calculationRow, gradeSeen } from "./inputs.ts";
+import { heldAs, heldOf } from "./held.ts";
+import { calculationRow, countedSeen, gradeSeen, inputsHeld } from "./inputs.ts";
 import { accept } from "./outcome.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -65,7 +66,7 @@ type Own = { readonly passage: CitedPassage; readonly by: string };
  *  workbook's standing bindings. */
 function ownPassages(state: AnalysisState, row: Row): readonly Own[] {
   const by = text(row.author);
-  const out: Own[] = json<readonly Input[]>(row.inputs).flatMap(({ ref }) =>
+  const out: Own[] = inputsHeld(state, text(row.id)).flatMap(({ ref }) =>
     "figure" in ref ? [{ passage: ref.cites, by }] : [],
   );
   const threshold = row.threshold === null ? null : json<Threshold>(row.threshold);
@@ -100,10 +101,10 @@ function restsOn(
 ): readonly FoundPassage[] {
   const out: CitedPassage[] = ownPassages(state, row).map((one) => one.passage);
   const table = (key: string): void => {
-    const document = tableRow(state, ctx, key)?.document ?? null;
-    if (document !== null) out.push(whole(text(document)));
+    const document = countedSeen(state, ctx, { table: key as TableKey })?.document ?? null;
+    if (document !== null) out.push(whole(document));
   };
-  for (const { ref } of json<readonly Input[]>(row.inputs)) if ("table" in ref) table(ref.table);
+  for (const { ref } of inputsHeld(state, text(row.id))) if ("table" in ref) table(ref.table);
   for (const { source } of bindingsOf(state, row)) if ("table" in source) table(source.table);
   if (row.workbook !== null)
     for (const one of state.rows(sql`SELECT document FROM ${WORKBOOK} WHERE calculation = ${text(row.id)}`))
@@ -182,7 +183,7 @@ function searched(state: AnalysisState, ctx: CallContext, id: string): SearchedC
   const row = calculationRow(state, ctx, id);
   if (row === null) return null;
   const facts = once(() =>
-    json<readonly Input[]>(row.inputs).flatMap(({ ref }) =>
+    inputsHeld(state, id).flatMap(({ ref }) =>
       "moneyFacts" in ref
         ? ref.moneyFacts.flatMap((fact) => {
             const read = factOf(state.money, ctx, fact);
@@ -239,7 +240,7 @@ function searched(state: AnalysisState, ctx: CallContext, id: string): SearchedC
         type: CALCULATION_TYPE,
         shown: [
           ...words(),
-          ...valueParts(json<Results>(row.results)),
+          ...valueParts(heldOf<Results>(state, heldAs.results(id))),
           { part: "engine", value: text(row.engine) },
           ...(kind === null ? [] : [{ part: "kind", value: kind }]),
           { part: "status", value: statusSeen(state, ctx, row) },

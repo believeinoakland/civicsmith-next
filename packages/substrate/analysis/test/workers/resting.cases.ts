@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { HiddenReader } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type OutsideReader, standsOutside } from "@civicsmith/kernel-passages";
+import { freezeSet, freezeUses, recordDraw, recordVisit } from "@civicsmith/substrate-datasets";
 import { factsOutside } from "@civicsmith/substrate-money";
 import { dutiesOutside } from "@civicsmith/substrate-obligations";
 import { releasePolicy } from "@civicsmith/substrate-policies";
@@ -10,16 +11,10 @@ import { addParticipant, eventsOutside } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addWorkbook,
-  adoptBinding,
   analysesResting,
   bindWorkbookInput,
   calculationsOutside,
   createCalculation,
-  freezeSet,
-  freezeUses,
-  recordDraw,
-  recordVisit,
-  writeMoneyFromTable,
 } from "../../contract.ts";
 import {
   attested,
@@ -30,7 +25,6 @@ import {
   day,
   entity,
   heldUses,
-  identifier,
   occurrenceOf,
   PROJECT_A,
   page,
@@ -176,19 +170,13 @@ export const Cases = casesObject({
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
-  "a set rests on each document it holds, and a draw on its set's and on a visit's testimony and exhibits": async (
+  "what is computed over a draw rests on each document of its set, and on every visit's testimony and exhibits": async (
     s,
   ) => {
     const w = await world(s);
     const [one, two] = [captured(w), captured(w)];
-    const freeze = (ids: readonly string[]) => wrote(w, freezeSet, { query: "late requests", ids, focus: null });
-    const draw = (set: string, question: string | null) =>
-      wrote(w, recordDraw, { set, n: 1, seed: "s", question, focus: null });
-    const lone = await freeze([one]);
-    const drawn = await draw(lone.key, "Was it answered?");
-    assert.deepEqual(resting(w, one), []);
-    const pair = await freeze([one, two]);
-    assert.deepEqual(resting(w, one), [pair.key]);
+    const set = await wrote(w, freezeSet, { query: "late requests", ids: [one, two], focus: null });
+    const drawn = await wrote(w, recordDraw, { set: set.key, n: 2, seed: "s", question: "Was it?", focus: null });
     const [testimony, exhibit] = [captured(w, false, "ann"), captured(w)];
     const visit = (item: string, exhibits: readonly string[], said = testimony) =>
       wrote(w, recordVisit, {
@@ -201,13 +189,17 @@ export const Cases = casesObject({
       });
     await visit(one, [exhibit]);
     const judged = await counted(w, { draw: drawn.key });
+    const every = [one, two, testimony, exhibit];
     assert.deepEqual(
-      [resting(w, testimony), resting(w, exhibit)],
-      [[drawn.key, judged].toSorted(), [drawn.key, judged].toSorted()],
+      every.map((document) => resting(w, document)),
+      every.map(() => [judged]),
     );
-    assert.deepEqual(resting(w, one), [pair.key, drawn.key, judged].toSorted(), "the visit's testimony stays");
-    await visit(one, [], captured(w, true, "ann"));
-    assert.deepEqual(resting(w, testimony), [], "nobody outside is answered an estimate already");
+    await visit(two, [], captured(w, true, "ann"));
+    assert.deepEqual(
+      every.map((document) => resting(w, document)),
+      every.map(() => []),
+      "nobody outside is answered it already",
+    );
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -281,67 +273,68 @@ export const Cases = casesObject({
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "a frozen table of uses rests on each event, and nothing is told where how one stands can't be": async (s) => {
-    const w = await world(s);
-    const { events } = await heldUses(w, ["waiver", "discretion"]);
-    const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
-    const doc = captured(w);
-    const saying =
-      (said: "goes" | "apart" | null): OutsideReader =>
-      (asked) => {
-        const how = stands(w)(asked);
-        return (id) => (id === events[0]?.id ? said : how(id));
-      };
-    assert.deepEqual(
-      (["goes", "apart", null] as const).map((said) => resting(w, doc, PROJECT_A, saying(said))),
-      [[uses.table.key], [], null],
-    );
-    // A document that alone states whom an act concerned takes the table with it, though the act is seen without it.
-    const only = await attested(w, events[0]?.id ?? "", "2026-02-10");
-    const subject = { event: events[0]?.id, entity: await entity(w), role: "subject", vote: null };
-    await wrote(w, addParticipant, { ...subject, attestation: only.attestation });
-    const told = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
-    const documents = [only.document as Id<string>];
-    const how = calculationsOutside(
-      w.analysis,
-      hiddenIn(w),
-      stands(w),
-    )({
-      documents,
-      within: [PROJECT_A],
-      projects: [PROJECT_A, OTHER],
-    });
-    const over = async (key: string) => how((await counted(w, { table: key })) as Id<string>);
-    assert.deepEqual([await over(uses.table.key), await over(told.table.key)], ["loses", "goes"]);
-  },
+  "what is computed over a frozen table of uses rests on each event, and nothing is told where how one stands can't be":
+    async (s) => {
+      const w = await world(s);
+      const { events } = await heldUses(w, ["waiver", "discretion"]);
+      const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      const made = await counted(w, { table: uses.table.key });
+      const doc = captured(w);
+      const saying =
+        (said: "goes" | "apart" | null): OutsideReader =>
+        (asked) => {
+          const how = stands(w)(asked);
+          return (id) => (id === events[0]?.id ? said : how(id));
+        };
+      assert.deepEqual(
+        (["goes", "apart", null] as const).map((said) => resting(w, doc, PROJECT_A, saying(said))),
+        [[made], [], null],
+      );
+      // A document that alone states whom an act concerned takes the table with it, though the act is seen without it.
+      const only = await attested(w, events[0]?.id ?? "", "2026-02-10");
+      const subject = { event: events[0]?.id, entity: await entity(w), role: "subject", vote: null };
+      await wrote(w, addParticipant, { ...subject, attestation: only.attestation });
+      const told = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      const documents = [only.document as Id<string>];
+      const how = calculationsOutside(
+        w.analysis,
+        hiddenIn(w),
+        stands(w),
+      )({
+        documents,
+        within: [PROJECT_A],
+        projects: [PROJECT_A, OTHER],
+      });
+      const over = async (key: string) => how((await counted(w, { table: key })) as Id<string>);
+      assert.deepEqual([await over(uses.table.key), await over(told.table.key)], ["loses", "goes"]);
+    },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
-  "a table resolved through a crosswalk rests on the crosswalk's document, and so does what is computed over it":
-    async (s) => {
-      const w = await world(s);
-      const declared = async (text: string, columns: readonly unknown[], address = capture(w, text)) => {
-        const { key } = value(await table(w, text, columns as never, { capture: address })).written;
-        return { key, document: w.fakes.captures.get(address)?.document as string };
-      };
-      const pairs = "local,official\r\nacme,V-100\r\n";
-      const ends = [
-        column("local", "string", { role: "crosswalk_from" }),
-        column("official", "string", { role: "crosswalk_to", resolves: { space: "vendor" } }),
-      ];
-      const walk = await declared(pairs, ends);
-      const payee = column("vendor", "string", { role: "payee", resolves: { crosswalk: walk.key } });
-      const paid = await declared("vendor,amount\r\nacme,5.00\r\n", [payee, column("amount", "number")]);
-      const sum = await counted(w, { table: paid.key });
-      await counted(w, { table: walk.key });
-      assert.deepEqual(resting(w, walk.document), [paid.key, sum].toSorted(), "what is counted over it alone goes");
-      assert.deepEqual(resting(w, paid.document), [], "the crosswalk rests on nothing of the table's");
-      const both = [walk.document as Id<string>, paid.document as Id<string>];
-      assert.deepEqual(analysesResting(w.analysis, hiddenIn(w), stands(w))(both, [PROJECT_A], [PROJECT_A]), []);
-      const secret = capture(w, "vendor,amount\r\nacme,6.00\r\n", true);
-      await declared("vendor,amount\r\nacme,6.00\r\n", [payee, column("amount", "number")], secret);
-      assert.deepEqual(resting(w, walk.document), [paid.key, sum].toSorted(), "nor one nobody outside sees");
-      await declared(pairs.replaceAll("\r\n", "\n"), ends);
-      assert.deepEqual(resting(w, walk.document), [], "another document shows the crosswalk whole");
-    },
+  "what is computed over a table resolved through a crosswalk rests on the crosswalk's document": async (s) => {
+    const w = await world(s);
+    const declared = async (text: string, columns: readonly unknown[], address = capture(w, text)) => {
+      const { key } = value(await table(w, text, columns as never, { capture: address })).written;
+      return { key, document: w.fakes.captures.get(address)?.document as string };
+    };
+    const pairs = "local,official\r\nacme,V-100\r\n";
+    const ends = [
+      column("local", "string", { role: "crosswalk_from" }),
+      column("official", "string", { role: "crosswalk_to", resolves: { space: "vendor" } }),
+    ];
+    const walk = await declared(pairs, ends);
+    const payee = column("vendor", "string", { role: "payee", resolves: { crosswalk: walk.key } });
+    const paid = await declared("vendor,amount\r\nacme,5.00\r\n", [payee, column("amount", "number")]);
+    const sum = await counted(w, { table: paid.key });
+    await counted(w, { table: walk.key });
+    assert.deepEqual(resting(w, walk.document), [sum], "what is counted over it alone goes");
+    assert.deepEqual(resting(w, paid.document), [], "the crosswalk rests on nothing of the table's");
+    const both = [walk.document as Id<string>, paid.document as Id<string>];
+    assert.deepEqual(analysesResting(w.analysis, hiddenIn(w), stands(w))(both, [PROJECT_A], [PROJECT_A]), []);
+    const secret = capture(w, "vendor,amount\r\nacme,6.00\r\n", true);
+    await declared("vendor,amount\r\nacme,6.00\r\n", [payee, column("amount", "number")], secret);
+    assert.deepEqual(resting(w, walk.document), [sum], "nor one nobody outside sees");
+    await declared(pairs.replaceAll("\r\n", "\n"), ends);
+    assert.deepEqual(resting(w, walk.document), [], "another document shows the crosswalk whole");
+  },
 });

@@ -5,10 +5,11 @@ import type { Id, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-gramm
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { readPassage } from "@civicsmith/kernel-passages";
 import { heldAndVisible } from "@civicsmith/kernel-record";
+import type { CaptureRead } from "@civicsmith/substrate-datasets";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { PassageUndetermined } from "@civicsmith/substrate-obligations";
-import type { CaptureRead } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
+import { CODES_OF, over, passedOn } from "./refusals.ts";
 import type { AnalysisState } from "./state.ts";
 
 /** The codes asking the record of a passage answers. */
@@ -46,27 +47,19 @@ export async function readCapture<Over extends string>(
   ctx: CallContext,
   capture: string,
   bound: number,
-  over: Over,
+  code: Over,
 ): Promise<Outcome<CaptureRead, "capture_unknown" | "document_not_in_use" | Over | "port_refused", OffendingItems>> {
   const read = await state.captures(ctx, capture as Sha256Hex, bound);
   if (read.ok) return heldOutOfUse(state, ctx, [read.value.document]) ?? read;
   if (read.code === "capture_unknown") return refuse("capture_unknown");
   if (read.code === "document_not_in_use") return notInUse(state, ctx, read.items ?? []);
-  if (read.code === "capture_over") return refuse(over, { size: read.size ?? null, bound });
-  return refuse("port_refused", { portCode: read.code });
+  if (read.code === "capture_over") return over(code, read.size ?? null, bound);
+  return passedOn("port_refused", read.code, CODES_OF.captures);
 }
 
-/** Whether the record holds a bundle of that id and the call may see it: a row (an entity, an event, a calculation) is
- *  no document. */
-export function isBundle(state: AnalysisState, ctx: CallContext, id: string): boolean {
-  const held = heldAndVisible(state.record, ctx, id as Id<string>);
-  return held.ok && held.value.held === "bundle";
-}
-
-/** The refusal of the documents given that are held and not released for use, naming them; `null` where none is. What
- *  is no document, a calculation or an event among the ids of a set, has no use to be released for. */
+/** The refusal of the documents given that are held and not released for use, naming them; `null` where none is. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export function heldOutOfUse(state: AnalysisState, ctx: CallContext, documents: readonly string[]) {
+function heldOutOfUse(state: AnalysisState, ctx: CallContext, documents: readonly string[]) {
   const waiting = [...new Set(documents)].filter((document) => {
     const held = heldAndVisible(state.record, ctx, document as Id<string>);
     return held.ok && held.value.held === "bundle" && !held.value.inUse;

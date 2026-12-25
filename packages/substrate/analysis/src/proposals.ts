@@ -1,9 +1,9 @@
 // What the assistant proposes in analysis, held apart and labeled as the machine's until a member takes it up: a recipe
 // for a member's question, a table's types or structure, an explanation of lint; the member's act that takes one up,
 // performing what it proposes as the member's own, the uptake kept; and the member's act that sets one aside.
-import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
   newProposalId,
@@ -15,17 +15,25 @@ import {
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
+import {
+  type Column,
+  type SourceExtent,
+  type TableGiven,
+  type TableKey,
+  takeUpTable,
+} from "@civicsmith/substrate-datasets";
 import type { Page } from "@civicsmith/substrate-entities";
-import type { AnalysisProposal, CalculationId, Column, SourceExtent, TableKey } from "../contract.ts";
+import type { AnalysisProposal, CalculationId } from "../contract.ts";
 import { hypothesisFence } from "./acts.ts";
 import { judgeCalculation } from "./calculations.ts";
 import { readCapture } from "./citations.ts";
 import { askedOf } from "./compute.ts";
-import { isColumn, judgeTable, sourceExtent, tableRow } from "./datasets.ts";
-import { ANALYSIS_WORK_KINDS, LINT_KINDS, oneOf, parseAcceptAnalysisProposal } from "./declare.ts";
-import { calculationRow, inputsOf, refSeen } from "./inputs.ts";
+import { ANALYSIS_WORK_KINDS, isColumn, LINT_KINDS, oneOf, parseAcceptAnalysisProposal } from "./declare.ts";
+import { heldAs, heldOf, hold } from "./held.ts";
+import { calculationRow, countedSeen, inputsOf, refSeen } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isObject, json, keysAre, memberText, shaKey, text, textOrNull } from "./shapes.ts";
+import { textRefused } from "./refusals.ts";
+import { isObject, keysAre, memberText, shaKey, text, textOrNull } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { setAside, type Taking, takeUp } from "./uptake.ts";
@@ -36,6 +44,20 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 /** Whether a member has switched the suggestions on, as the reader answers now; off while there is no reader. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 const suggestionsOn = (state: AnalysisState, member: Actor): boolean => state.suggestions?.(member) === true;
+
+/** A table's extent from outside, or `null`. */
+function sourceExtent(value: unknown): SourceExtent | null {
+  if (!isObject(value)) return null;
+  if (keysAre(value, ["whole"]) && (value.whole === "file" || value.whole === "export")) return { whole: value.whole };
+  if (keysAre(value, ["sheet", "range"]) && typeof value.sheet === "string" && value.sheet.length > 0)
+    if (value.range === null || (typeof value.range === "string" && value.range.length > 0))
+      return { sheet: value.sheet, range: value.range };
+  return null;
+}
+
+/** Whether a table's key from outside names one the call sees. */
+const tableSeen = (state: AnalysisState, ctx: CallContext, key: string | null): boolean =>
+  key !== null && countedSeen(state, ctx, { table: key as TableKey }) !== null;
 
 type Judged = AnalysisProposal | "arguments_malformed" | "table_unknown" | "workbook_unknown";
 
@@ -65,12 +87,12 @@ function judged(state: AnalysisState, ctx: CallContext, value: unknown, proposed
     const p = value.types;
     if (!keysAre(p, ["table", "columns"]) || !Array.isArray(p.columns)) return "arguments_malformed";
     const key = shaKey(p.table);
-    if (key === null || tableRow(state, ctx, key) === null) return "table_unknown";
+    if (!tableSeen(state, ctx, key)) return "table_unknown";
     if (proposed) {
       const crosswalks = p.columns.flatMap((one) =>
         isObject(one) && isObject(one.resolves) && "crosswalk" in one.resolves ? [shaKey(one.resolves.crosswalk)] : [],
       );
-      if (crosswalks.some((one) => one === null || tableRow(state, ctx, one) === null)) return "table_unknown";
+      if (!crosswalks.every((one) => tableSeen(state, ctx, one))) return "table_unknown";
       if (!p.columns.every(isColumn)) return "arguments_malformed";
     }
     return { types: { table: key as TableKey, columns: p.columns as readonly Column[] } };
@@ -114,8 +136,8 @@ async function captureRefused(state: AnalysisState, ctx: CallContext, proposal: 
 /** Whether the call may see everything a held proposal names, a capture held out of use since included. To a caller who may not, the proposal is as one not held:
  *  neither read nor decided. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-async function seen(state: AnalysisState, ctx: CallContext, held: AnalysisProposal): Promise<boolean> {
-  const read = judged(state, ctx, held, true);
+async function seen(state: AnalysisState, ctx: CallContext, proposal: AnalysisProposal): Promise<boolean> {
+  const read = judged(state, ctx, proposal, true);
   if (typeof read === "string") return !UNSEEN.includes(read);
   return (await captureRefused(state, ctx, read))?.code !== "capture_unknown";
 }
@@ -153,12 +175,14 @@ export async function proposeRun(
   const refused = await captureRefused(state, ctx, proposal);
   if (refused !== null) return refused;
   const id = newProposalId(state.work);
-  state.write(ctx, (tx) =>
+  const capture = "structure" in proposal ? proposal.structure.capture : null;
+  state.write(ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, member, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${member}, ${state.now()})`,
-    ),
-  );
+      sql`INSERT INTO ${PROPOSAL} (id, request, capture, proposer, machine, member, made_at) VALUES (${id}, ${args.value.request}, ${capture}, ${ctx.caller}, ${isMachine(ctx)}, ${member}, ${state.now()})`,
+    );
+    hold(tx, heldAs.proposal(id), proposal);
+  });
   return accept({ proposal: id });
 }
 
@@ -182,24 +206,23 @@ export async function openAnalysisProposalsRun(
   let position = 0;
   if (after !== null) {
     const [row] = state.rows(
-      sql`SELECT seq, proposal FROM ${PROPOSAL} WHERE id = ${after} AND (member IS NULL OR member = ${ctx.caller})`,
+      sql`SELECT seq FROM ${PROPOSAL} WHERE id = ${after} AND (member IS NULL OR member = ${ctx.caller})`,
     );
-    if (row === undefined || !(await seen(state, ctx, json<AnalysisProposal>(row.proposal))))
-      return refuse("position_malformed");
+    if (row === undefined || !(await seen(state, ctx, contentOf(state, after)))) return refuse("position_malformed");
     position = Number(row.seq);
   }
   const rows = state.rows(
-    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND set_aside IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) AND (member IS NULL OR member = ${ctx.caller}) ORDER BY seq`,
+    sql`SELECT * FROM ${PROPOSAL} WHERE taken_at IS NULL AND set_aside IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) AND (member IS NULL OR member = ${ctx.caller}) ORDER BY seq`,
   );
   const items: OpenProposal<AnalysisProposal>[] = [];
   for (const row of rows) {
-    const held = json<AnalysisProposal>(row.proposal);
-    if (!(await seen(state, ctx, held))) continue;
+    const proposal = contentOf(state, text(row.id));
+    if (!(await seen(state, ctx, proposal))) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
     items.push({
       id: text(row.id) as WorkProposalId,
       request: textOrNull(row.request) as WorkRequestId | null,
-      proposal: held,
+      proposal,
       by: text(row.proposer) as OpenProposal<AnalysisProposal>["by"],
       machine: Number(row.machine) === 1,
       at: text(row.made_at) as Instant,
@@ -208,18 +231,28 @@ export async function openAnalysisProposalsRun(
   return accept({ items, next: null });
 }
 
+/** What a held proposal proposes. */
+const contentOf = (state: AnalysisState, id: string): AnalysisProposal =>
+  heldOf<AnalysisProposal>(state, heldAs.proposal(id));
+
+/** Whether a proposal is still for the caller to decide, by all that is told without what it proposes: held and
+ *  undecided, sent by no other member, and their own suggestions on. */
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+function isOpen(state: AnalysisState, ctx: CallContext, id: string): boolean {
+  const [row] = state.rows(
+    sql`SELECT member FROM ${PROPOSAL} WHERE id = ${id} AND taken_at IS NULL AND set_aside IS NULL`,
+  );
+  if (row === undefined || !suggestionsOn(state, ctx.caller)) return false;
+  return row.member === null || text(row.member) === ctx.caller;
+}
+
 /** The proposal of that id where the caller may decide it, or `null`: held and undecided, naming nothing they may not see,
  *  sent by no other member, and their own suggestions on. */
-// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 async function decidable(state: AnalysisState, ctx: CallContext, id: string): Promise<AnalysisProposal | null> {
-  const [row] = state.rows(
-    sql`SELECT proposal, member FROM ${PROPOSAL} WHERE id = ${id} AND uptake IS NULL AND set_aside IS NULL`,
-  );
-  if (row === undefined || !suggestionsOn(state, ctx.caller)) return null;
-  if (row.member !== null && text(row.member) !== ctx.caller) return null;
-  const held = json<AnalysisProposal>(row.proposal);
-  return (await seen(state, ctx, held)) ? held : null;
+  if (!isOpen(state, ctx, id)) return null;
+  const proposal = contentOf(state, id);
+  return (await seen(state, ctx, proposal)) ? proposal : null;
 }
 
 /** Sets a proposal aside as the member's own act, writing nothing it proposes: it is no longer open and is never taken
@@ -256,18 +289,28 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = memberText(args.value.reason);
-  if (reason === null) return refuse("text_malformed", { detail: "reason" });
-  const held = await decidable(state, ctx, args.value.proposal);
-  if (held === null) return refuse("proposal_unknown");
-  const uptake = judgeUptake(kindOf(held), args.value.taken);
+  if (reason === null) return textRefused("reason", args.value.reason);
+  const id = args.value.proposal;
+  const proposed = await decidable(state, ctx, id);
+  if (proposed === null) return refuse("proposal_unknown");
+  const uptake = judgeUptake(kindOf(proposed), args.value.taken);
   if (!uptake.ok) return refuse("own_words_required");
   const asProposed = uptake.value.uptake === "as_proposed";
-  const content = judged(state, ctx, asProposed ? held : uptake.value.content, asProposed);
+  const content = judged(state, ctx, asProposed ? proposed : uptake.value.content, asProposed);
   if (typeof content === "string") {
     if (content === "arguments_malformed") return refuse("arguments_malformed");
     return refuse(content === "table_unknown" ? "input_unknown" : content);
   }
-  let act: (tx: Transaction) => CalculationId | TableKey | null;
+  const taking: Taking = { id, uptake: uptake.value as unknown as Taking["uptake"], reason };
+  if ("types" in content || "structure" in content) {
+    const declared = await takeUpTable<"proposal_unknown">(state.datasets, ctx, {
+      makes: "types" in content ? { types: content.types } : { table: declaration(content.structure) },
+      open: () => (isOpen(state, ctx, id) ? null : "proposal_unknown"),
+      mark: (tx, made) => takeUp(state, joinTransaction(tx, state.store), ctx, taking, made),
+    });
+    return !declared.ok && declared.code === "table_unknown" ? refuse("input_unknown") : declared;
+  }
+  let act: (tx: Transaction) => CalculationId | null;
   if ("recipe" in content) {
     const p = content.recipe;
     const fence = hypothesisFence(state, [p.inputs]);
@@ -286,15 +329,6 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
     });
     if (!created.ok) return created;
     act = created.value;
-  } else if ("types" in content || "structure" in content) {
-    if (state.hypothesis === null) return refuse("hypotheses_unreadable");
-    const declared = await judgeTable(state, ctx, declaration(state, ctx, content));
-    if (!declared.ok) return declared;
-    const { key, write } = declared.value;
-    act = (tx) => {
-      write(tx);
-      return key as string as TableKey;
-    };
   } else {
     const p = content.lint;
     const noted = judgeLintNote(state, ctx, {
@@ -310,8 +344,8 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
       return null;
     };
   }
-  const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"], reason };
-  // Refused where another acceptance took the proposal up while this one was judged, the act undone with it.
+  // Refused where the proposal was decided, or the member's suggestions switched off, while this one was judged.
+  if (!isOpen(state, ctx, id)) return refuse("proposal_unknown");
   return state.transact(ctx, (tx) => {
     const made = act(tx);
     const taken = takeUp(state, tx, ctx, taking, made);
@@ -319,40 +353,31 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
   });
 }
 
-/** What a table's types or structure declare: a held table's capture, extent, header, vintage and focus with the types
- *  proposed; or a capture's extent and header, every column text with no role. */
-function declaration(
-  state: AnalysisState,
-  ctx: CallContext,
-  content: Extract<AnalysisProposal, { types: unknown }> | Extract<AnalysisProposal, { structure: unknown }>,
-) {
-  if ("structure" in content) {
-    const { capture, extent, header } = content.structure;
-    return {
-      capture,
-      extent,
-      columns: header.map((name) => ({
-        name,
-        type: "string",
-        role: null,
-        resolves: null,
-        unit: null,
-        combinedMeasure: false,
-        locale: null,
-      })),
-      header,
-      vintage: null,
-      focus: null,
-    };
-  }
-  const row = tableRow(state, ctx, content.types.table);
-  if (row === null) throw new TypeError("analysis: a judged table was not seen");
-  return {
-    capture: text(row.capture),
-    extent: json<SourceExtent>(row.extent),
-    columns: content.types.columns as readonly unknown[],
-    header: json<readonly string[]>(row.header),
-    vintage: row.vintage === null ? null : json<JsonValue>(row.vintage),
-    focus: row.focus === null ? null : text(row.focus),
-  };
-}
+/** What a proposed structure declares: a capture's extent and header, every column text with no role. */
+const declaration = ({
+  capture,
+  extent,
+  header,
+}: Extract<AnalysisProposal, { structure: unknown }>["structure"]): DeclareGiven => ({
+  capture,
+  extent,
+  columns: header.map((name) => ({
+    name,
+    type: "string",
+    role: null,
+    resolves: null,
+    unit: null,
+    combinedMeasure: false,
+    locale: null,
+  })),
+  header,
+  vintage: null,
+  focus: null,
+});
+
+/** What declares a table, as `declareTable` of `substrate/datasets` takes it. */
+type DeclareGiven = TableGiven & {
+  readonly capture: string;
+  readonly header: readonly string[];
+  readonly focus: null;
+};

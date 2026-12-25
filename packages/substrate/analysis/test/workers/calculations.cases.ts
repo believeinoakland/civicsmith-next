@@ -10,6 +10,7 @@ import { releasePolicy } from "@civicsmith/substrate-policies";
 import { chooseGoverning } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  ANALYSIS_PACKAGE,
   acceptCalculation,
   type Calculation,
   calculationForCase,
@@ -43,6 +44,7 @@ import {
   world,
   wrote,
   YEAR,
+  ZONE,
 } from "./support.ts";
 
 const CSV = "office,closed\r\nClerk,yes\r\nClerk,no\r\nPorts,yes\r\nPorts,\r\n";
@@ -63,6 +65,12 @@ const args = (inputs: readonly unknown[], over: Record<string, unknown> = {}) =>
   focus: null,
   ...over,
 });
+
+/** What a trial takes of a calculation's arguments. */
+const asked = (inputs: readonly unknown[], over: Record<string, unknown> = {}) => {
+  const { methodNote: _, evidenceOf: __, focus: ___, ...rest } = args(inputs, over);
+  return rest;
+};
 
 const figure = (value: string) => ({ value, sign: "+", precision: "exact" });
 
@@ -385,6 +393,72 @@ export const Cases = casesObject({
       assert.deepEqual([measured.results.apart.undetermined > 0, measured.results.apart.undetermined], [true, traced]);
     },
 
+  // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+  "a refusal says which text, list, input or step is wrong, and how far over its limit": async (s) => {
+    const w = await world(s);
+    const t = value(await table(w, CSV, COLUMNS)).written;
+    const inputs = [{ name: "requests", ref: { table: t.key } }];
+    const recipe = (step: Record<string, unknown>) => ({
+      method: "bio-calc/1",
+      inputs: [{ name: "requests", kind: "table" }],
+      steps: [{ as: "n", ...step }],
+      output: "n",
+    });
+    const [own, calc] = [ANALYSIS_PACKAGE.name, "@civicsmith/found-calc"];
+    const told = async (given: readonly unknown[], over: Record<string, unknown>) => {
+      const refused = await act(w, trialEvaluation, asked(given, over));
+      return refused.ok ? null : [refused.code, ...((refused as { facts?: readonly unknown[] }).facts ?? [])];
+    };
+    const field = (code: string) => ({ name: "field", code, owner: own });
+    const reason = (code: string, owner: string) => ({ name: "reason", code, owner });
+    assert.deepEqual(
+      [
+        await told(inputs, { question: "x".repeat(2_001) }),
+        await told(inputs, { terms: { ...TERMS, counts: " " } }),
+        await told(inputs, { kind: "typo" }),
+        await told(inputs, { period: { value: "2025-13", precision: "day", zone: ZONE } }),
+        await told([{ name: "gone", ref: { table: "a".repeat(64) } }], {}),
+        await told(inputs, { recipe: recipe({ op: "count", from: "elsewhere" }) }),
+        await told(inputs, { kind: "estimate", recipe: recipe({ op: "count", from: "requests" }) }),
+      ],
+      [
+        ["text_malformed", field("question"), { name: "size", value: 2_001 }, { name: "bound", value: 2_000 }],
+        ["text_malformed", field("counts")],
+        ["vocabulary_unknown", field("calculation_kinds")],
+        ["date_malformed", field("period")],
+        ["input_unknown", { name: "input", value: "gone" }],
+        [
+          "recipe_refused",
+          reason("name_undefined", calc),
+          { name: "step", value: "n" },
+          { name: "step_part", value: "from" },
+        ],
+        ["recipe_refused", reason("draw_required", own)],
+      ],
+    );
+  },
+
+  "a recipe that would make more than an evaluation may is refused, and nothing is held": async (s) => {
+    const w = await world(s);
+    const same = `id\r\n${"V-000500\r\n".repeat(2_100)}`;
+    const t = value(await table(w, same, [column("id")])).written;
+    const inputs = ["a", "b"].map((name) => ({ name, ref: { table: t.key } }));
+    const recipe = {
+      method: "bio-calc/1",
+      inputs: ["a", "b"].map((name) => ({ name, kind: "table" })),
+      steps: [
+        { as: "met", op: "join", left: "a", right: "b", on: { left: "id", right: "id" }, space: "vendor" },
+        { as: "n", op: "count", from: "met" },
+      ],
+      output: "n",
+    };
+    const refused = await act(w, createCalculation, args(inputs, { recipe }));
+    refusedWith(refused, "recipe_refused");
+    const [why] = (refused as { readonly facts?: readonly { readonly code?: string }[] }).facts ?? [];
+    assert.equal(why?.code, "work_over_bound");
+    assert.deepEqual((await looked(w, calculationsOf, { focus: null, input: t.key, after: null, limit: 1 })).items, []);
+  },
+
   // canon:dd3db8 — Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
   // canon:jcjy2y — Results are recomputed at acceptance, at publication and in the checker, never on a read
   "acceptance recomputes and is recorded where it agrees, and is refused with nothing written where it differs": async (
@@ -394,7 +468,7 @@ export const Cases = casesObject({
     const t = value(await table(w, CSV, COLUMNS)).written;
     const made = await wrote(w, createCalculation, args([{ name: "requests", ref: { table: t.key } }]));
     const accepted = await wrote(w, acceptCalculation, { calculation: made.id, reason: "It is so." });
-    assert.deepEqual([accepted.calculation, accepted.by], [made.id, "ann"]);
+    assert.deepEqual([accepted.calculation, accepted.by, accepted.recompute], [made.id, "ann", null]);
     const read = await looked(w, readCalculation, { calculation: made.id });
     assert.deepEqual([read.status, read.accepted?.by], ["agrees", "ann"]);
     refusedWith(await act(w, acceptCalculation, { calculation: made.id, reason: "It is so." }), "already_accepted");
@@ -407,7 +481,11 @@ export const Cases = casesObject({
       args([{ name: "paid", ref: { moneyFacts: [fact] } }], { kind: "total" }),
     );
     await wrote(w, withdrawFact, { fact, reason: "a duplicate" });
-    refusedWith(await act(w, acceptCalculation, { calculation: paid.id, reason: "It is so." }), "recompute_differs");
+    assert.deepEqual(await act(w, acceptCalculation, { calculation: paid.id, reason: "It is so." }), {
+      ok: false,
+      code: "recompute_differs",
+      facts: [{ name: "result", code: "result_key", owner: ANALYSIS_PACKAGE.name }],
+    });
     assert.equal((await looked(w, readCalculation, { calculation: paid.id })).accepted, null);
     refusedWith(
       await act(w, acceptCalculation, { calculation: paid.id, reason: "It is so." }, w.ctx.sessionless),

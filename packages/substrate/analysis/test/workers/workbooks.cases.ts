@@ -174,7 +174,6 @@ export const Cases = casesObject({
       ["error_value", "B3"],
       ["range_short", "B1"],
     ]);
-    assert.deepEqual(book.lintNotChecked, ["number_as_text"]);
     assert.deepEqual(
       book.grade.inputs.map((one) => [one.name, one.why]),
       [
@@ -184,8 +183,6 @@ export const Cases = casesObject({
     );
     assert.deepEqual(book.grade.grade, { scale: "capture", letter: null });
     refusedWith(await act(w, exportCalculation, { calculation: id }), "export_refused");
-    const accepted = await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." });
-    assert.equal(accepted.calculation, id);
   },
 
   // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
@@ -198,6 +195,30 @@ export const Cases = casesObject({
       (await looked(w, readWorkbook, { calculation: await added(w, bytes) })).lint.map((one) => [one.kind, one.cell]);
     assert.deepEqual(await errors(book), []);
     assert.deepEqual(await errors(typed(book, "e")), [["error_value", "B1"]]);
+  },
+
+  // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
+  "a number stored as text is linted, and an identifier that a number would not keep is not": async (s) => {
+    const w = await world(s);
+    const texts = ["7", "-1.5", "0", "00123", "123456789012345", "1234567890123456", "Clerk"];
+    const id = await added(
+      w,
+      spreadsheet([{ name: "Model", rows: [...texts.map((text) => [{ text }]), [{ number: "8" }]] }]),
+    );
+    assert.deepEqual(
+      (await looked(w, readWorkbook, { calculation: id })).lint.map((one) => [one.kind, one.cell]),
+      ["A1", "A2", "A3", "A5"].map((cell) => ["number_as_text", cell]),
+    );
+  },
+
+  "a workbook whose cells and findings are longer than a row may be is held and read whole": async (s) => {
+    const w = await world(s);
+    const rows = Array.from({ length: 40_000 }, (_, i) => [{ text: `${i + 1}` }]);
+    const id = await added(w, spreadsheet([{ name: "Model", rows: [...rows, [{ text: "\u{1F600}".repeat(9) }]] }]));
+    const { lint } = await looked(w, readWorkbook, { calculation: id });
+    assert.deepEqual([lint.length, lint.at(-1)?.cell], [40_000, "A40000"]);
+    const noted = { kind: "number_as_text", sheet: "Model", cell: "A39999", note: "They are counts." };
+    assert.equal((await wrote(w, noteLint, { calculation: id, ...noted })).notes.length, 1);
   },
 
   // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
@@ -516,6 +537,8 @@ export const Cases = casesObject({
         ["2024-05-01", "d", "45413", "number", "agrees", 0],
         ["2024-05-01T12:00:00", "d", "45413.5", "number", "agrees", 0],
         ["2024-05-01", "d", "45414", "number", "differs", 0],
+        // The day a time at another offset falls on is not told, so nothing is compared with it.
+        ["2024-05-01T12:00:00+02:00", "d", "45413.5", "number", "partial", 0],
         [".5", "n", "0.5", "number", "agrees", 0],
       ] as const) {
         const w = await world(s, { sheets: worker({ A1: computed }, null, { kind }) });
@@ -524,6 +547,61 @@ export const Cases = casesObject({
         assert.deepEqual([made.outcome, made.counts.staleCache], [outcome, staleCache], `${cached} as ${type}`);
       }
     },
+
+  // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
+  // canon:2r71bh — Nothing about a workbook is a gate
+  "a workbook is worked out again as it is accepted, and accepted whatever that finds, which is kept and answered":
+    async (s) => {
+      const accept = async (sheets: SheetEngine | null, before: (w: World, id: string) => void = () => {}) => {
+        const w = await world(s, { sheets });
+        const id = await added(w);
+        before(w, id);
+        const { recompute } = await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." });
+        const { status, accepted } = await looked(w, readCalculation, { calculation: id });
+        assert.equal(accepted?.by, "ann");
+        assert.deepEqual((await looked(w, readWorkbook, { calculation: id })).recomputes, [recompute]);
+        return { status, ...recompute };
+      };
+      const differs = await accept(worker({ B1: "300", B2: "106" }));
+      assert.deepEqual(
+        [differs.status, differs.outcome, differs.differing],
+        ["differs", "differs", [{ sheet: "Model", cell: "B2", cached: "105", computed: "106" }]],
+      );
+      const agrees = await accept(worker({ B1: "300", B2: "105" }));
+      assert.deepEqual([agrees.status, agrees.outcome, agrees.differing], ["agrees", "agrees", []]);
+      const without = await accept(null);
+      assert.deepEqual(
+        [without.status, without.outcome, without.why],
+        ["unchecked", "not_recomputed_here", { why: "no_worker", code: null }],
+      );
+      const unread = await accept(worker({}), (w) => w.fakes.captures.clear());
+      assert.deepEqual(
+        [unread.outcome, unread.why],
+        ["not_recomputed_here", { why: "file_unread", code: "capture_unknown" }],
+      );
+    },
+
+  // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
+  "a workbook another member accepts while the engine works is accepted once, with one recompute": async (s) => {
+    const working = worker({ B1: "300", B2: "105" });
+    let meanwhile: (() => Promise<unknown>) | null = null;
+    const w = await world(s, {
+      sheets: {
+        recompute: async (digest) => {
+          const run = meanwhile;
+          meanwhile = null;
+          await run?.();
+          return working.recompute(digest);
+        },
+      },
+    });
+    const id = await added(w);
+    const given = { calculation: id, reason: "It is so." };
+    meanwhile = () => wrote(w, acceptCalculation, given, w.ctx.ada);
+    refusedWith(await act(w, acceptCalculation, given), "already_accepted");
+    assert.equal((await looked(w, readCalculation, { calculation: id })).accepted?.by, "ada");
+    assert.equal((await looked(w, readWorkbook, { calculation: id })).recomputes.length, 1);
+  },
 
   // canon:zwwx4j — A method note states purpose, sources, steps and limitations, each required, and every note is kept
   // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook

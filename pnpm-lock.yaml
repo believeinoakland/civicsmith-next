@@ -6768,6 +6768,9 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
+      '@civicsmith/substrate-datasets':
+        specifier: workspace:*
+        version: link:../datasets
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../entities
@@ -6783,9 +6786,6 @@ importers:
       '@civicsmith/substrate-obligations':
         specifier: workspace:*
         version: link:../obligations
-      '@civicsmith/substrate-organisations':
-        specifier: workspace:*
-        version: link:../organisations
       '@civicsmith/substrate-policies':
         specifier: workspace:*
         version: link:../policies
@@ -6805,6 +6805,9 @@ importers:
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@civicsmith/substrate-organisations':
+        specifier: workspace:*
+        version: link:../organisations
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../traverse

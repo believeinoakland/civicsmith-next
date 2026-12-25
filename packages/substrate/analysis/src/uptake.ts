@@ -4,6 +4,7 @@ import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ProposalSetAside, Uptake, WorkProposalId } from "@civicsmith/kernel-work";
+import { heldAs, hold } from "./held.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type AnalysisState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
@@ -23,9 +24,11 @@ export function takeUp(
 ): Outcome<true, "proposal_unknown"> {
   const marked = runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, taken_reason = ${taking.reason}, made = ${made} WHERE id = ${taking.id} AND uptake IS NULL AND set_aside IS NULL RETURNING id`,
+    sql`UPDATE ${PROPOSAL} SET taken_by = ${ctx.caller}, taken_at = ${state.now()}, taken_reason = ${taking.reason}, made = ${made} WHERE id = ${taking.id} AND taken_at IS NULL AND set_aside IS NULL RETURNING id`,
   );
-  return marked.length === 1 ? accept(true) : refuse("proposal_unknown");
+  if (marked.length === 0) return refuse("proposal_unknown");
+  hold(tx, heldAs.uptake(taking.id), taking.uptake);
+  return accept(true);
 }
 
 /** Marks the proposal set aside, by whom, when and why, and returns whether it did: not where it was already decided. */
@@ -33,5 +36,5 @@ export function takeUp(
 export const setAside = (tx: Transaction, id: WorkProposalId, aside: Omit<ProposalSetAside, "proposal">): boolean =>
   runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET set_aside = ${canonicalJson(aside)} WHERE id = ${id} AND uptake IS NULL AND set_aside IS NULL RETURNING id`,
+    sql`UPDATE ${PROPOSAL} SET set_aside = ${canonicalJson(aside)} WHERE id = ${id} AND taken_at IS NULL AND set_aside IS NULL RETURNING id`,
   ).length === 1;

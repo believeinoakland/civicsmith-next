@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import type { HiddenReader } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { type OutsideReader, standsOutside } from "@civicsmith/kernel-passages";
+import { type OutsideReader, outsideTogether, standsOutside } from "@civicsmith/kernel-passages";
 import { factsOutside } from "@civicsmith/substrate-money";
 import { dutiesOutside } from "@civicsmith/substrate-obligations";
 import { addParticipant, eventsOutside } from "@civicsmith/substrate-time";
@@ -62,12 +62,15 @@ const resting = (w: World, on: string, within: Id<string> = PROJECT_A, how = sta
   datasetsResting(w.datasets, hiddenIn(w), how)([on as Id<string>], [within], [PROJECT_A, OTHER])?.toSorted() ?? null;
 
 /** How what is counted stands once a document is limited to Ann's project. */
-const standing = (w: World, on: string, counted: CountedRef) =>
-  datasetsOutside(
+const standing = (w: World, on: string, counted: CountedRef) => {
+  const seenBy = datasetsOutside(
     w.datasets,
     hiddenIn(w),
     stands(w),
   )({ documents: [on as Id<string>], within: [PROJECT_A], projects: [PROJECT_A, OTHER] })(counted);
+  if (seenBy.includes("hidden")) return "hidden";
+  return outsideTogether(seenBy.filter((one) => one !== null));
+};
 
 /** A table declared from a fresh capture, with the document it lies in. */
 async function held(w: World, n: number, over: Record<string, unknown> = {}) {

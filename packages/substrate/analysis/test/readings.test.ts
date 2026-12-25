@@ -21,7 +21,7 @@ test("a workbook and a proposed structure name the capture they are read from", 
   assert.deepEqual(read("workbook", { capture })?.names, named);
   assert.deepEqual(read("calculation", { workbook: capture })?.names, named);
   assert.deepEqual(read("calculation", { workbook: null })?.names, []);
-  assert.deepEqual(read("proposal", { proposal: JSON.stringify({ structure: { capture } }) })?.names, named);
-  assert.deepEqual(read("proposal", { proposal: JSON.stringify({ types: { table: capture } }) })?.names, []);
-  assert.equal(read("proposal", { proposal: "not json" }), null);
+  assert.deepEqual(read("proposal", { capture })?.names, named);
+  assert.deepEqual(read("proposal", { capture: null })?.names, []);
+  assert.equal(read("proposal", { capture: "not a digest" }), null);
 });

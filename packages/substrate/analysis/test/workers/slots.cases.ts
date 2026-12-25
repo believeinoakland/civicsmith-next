@@ -7,20 +7,16 @@ import {
   createCalculation,
   occurrenceEvidence,
   readCalculation,
-  rosterSource,
   startAnalysis,
 } from "../../contract.ts";
 import {
   act,
   attested,
-  capture,
   captured,
   column,
   day,
-  entity,
   heldUses,
   hiddenEvent,
-  identifier,
   looked,
   occurrenceOf,
   page,
@@ -31,12 +27,6 @@ import {
   wrote,
   YEAR,
 } from "./support.ts";
-
-const ROSTER = [
-  column("unit", "string", { role: "roster_organisation", resolves: { space: "vendor" } }),
-  column("staff", "string", { role: "roster_person", resolves: { space: "vendor" } }),
-  column("post", "string", { role: "roster_post" }),
-];
 
 export const Cases = casesObject({
   // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence

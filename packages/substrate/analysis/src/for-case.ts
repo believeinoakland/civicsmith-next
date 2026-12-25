@@ -3,13 +3,13 @@
 import type { TableInput } from "@civicsmith/found-calc";
 import { type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { CalculationForCase, ComputedOver, ComputedRow, EvaluationSettings, Input } from "../contract.ts";
+import type { CalculationForCase, ComputedOver, ComputedRow, EvaluationSettings } from "../contract.ts";
 import { calculationOf, movedFor } from "./calculations.ts";
 import { CALCULATION_ID } from "./declare.ts";
-import { bindInput, calculationRow, THRESHOLD_NAME } from "./inputs.ts";
+import { heldAs, heldOrNone } from "./held.ts";
+import { bindInput, calculationRow, inputsHeld, THRESHOLD_NAME } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type EvaluationRead, keptRows } from "./settings.ts";
-import { json, text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 import { workbookForCase } from "./workbooks.ts";
 
@@ -38,11 +38,12 @@ export function calculationForCaseRun(
   const calculation = movedFor(state, ctx, row) ? { ...held, status: "stale" as const } : held;
   if (row.workbook !== null)
     return accept({ calculation, settings: NOTHING_READ, ...workbookForCase(state, ctx, held.id) });
-  if (row.read === null) return refuse("calculation_stale");
-  const { settings, threshold, fields } = json<EvaluationRead>(row.read);
-  const inputs = json<readonly Input[]>(row.inputs).map(({ name, ref }): ComputedOver => {
+  const read = heldOrNone<EvaluationRead>(state, heldAs.read(held.id));
+  if (read === null) return refuse("calculation_stale");
+  const { settings, threshold, fields } = read;
+  const inputs = inputsHeld(state, held.id).map(({ name, ref }): ComputedOver => {
     const kept = fields[name];
-    if (kept !== undefined) return { name, table: { fields: kept, rows: keptRows(state, text(row.id), name) } };
+    if (kept !== undefined) return { name, table: { fields: kept, rows: keptRows(state, held.id, name) } };
     const one = bindInput(state, ctx, ref);
     if (typeof one === "string") throw new TypeError("analysis: an input of a calculation seen was not read");
     return computedOver(name, one.bound);

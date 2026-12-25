@@ -19,7 +19,7 @@ import {
 } from "@civicsmith/found-calc";
 import { bounds, type DateTime, localDay } from "@civicsmith/found-civil-time";
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
-import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import { binds } from "@civicsmith/substrate-norm-binding";
 import { inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-norms";
@@ -47,6 +47,17 @@ import {
   weakest,
   weakestParties,
 } from "./inputs.ts";
+import {
+  about,
+  CODES_OF,
+  faultsOf,
+  inputNamed,
+  operandsOf,
+  passedOn,
+  reasonOf,
+  stepNamed,
+  textRefused,
+} from "./refusals.ts";
 import { type EvaluationRead, identifierReader, type Kept, settingsOf } from "./settings.ts";
 import { asJson, idText, isObject, keysAre, memberText, passage } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -100,13 +111,14 @@ export type ComputeCode =
   | "population_missing"
   | "ranking_refused";
 
-type Refusal = {
-  readonly ok: false;
-  readonly code: ComputeCode;
-  readonly detail?: JsonValue;
-} & OffendingItems;
-const no = (code: ComputeCode, detail?: JsonValue): Refusal =>
-  detail === undefined ? { ok: false, code } : { ok: false, code, detail };
+type Refusal = { readonly ok: false; readonly code: ComputeCode } & OffendingItems;
+const no = (code: ComputeCode, facts: readonly RefusalFact[] = []): Refusal =>
+  facts.length === 0 ? { ok: false, code } : { ok: false, code, facts };
+
+/** The most cells one evaluation reads and makes, all its steps together, past which it is refused: a recipe comes from
+ *  outside, and a join can make many times the rows it is given. It is as many as the checker of a published case
+ *  allows, so no calculation is made that whoever holds the case could not make again. */
+const RECIPE_CELLS = 2 ** 28;
 
 /** Words that stand for a judgment, which no ranking's quantity is. */
 // canon:85vdrb — No result is worded as a breach, a violation, a diversion, a misuse or a score
@@ -124,19 +136,19 @@ export function dateTimeOf(value: unknown): AsJson<DateTime> | null {
   return "refused" in read ? null : (value as unknown as AsJson<DateTime>);
 }
 
-/** The terms from outside, or the code refusing them. */
-function termsOf(value: unknown): Terms | "arguments_malformed" | "text_malformed" | "date_malformed" {
+/** The terms from outside, or their refusal. */
+function termsOf(value: unknown): Terms | Refusal {
   if (!isObject(value) || !keysAre(value, ["counts", "population", "definition", "measuresOn"]))
-    return "arguments_malformed";
+    return no("arguments_malformed");
   const counts = memberText(value.counts);
-  if (counts === null) return "text_malformed";
-  const optional = (one: unknown) => (one === null ? null : memberText(one));
-  const population = optional(value.population);
-  const definition = optional(value.definition);
-  if ((value.population !== null && population === null) || (value.definition !== null && definition === null))
-    return "text_malformed";
+  if (counts === null) return textRefused("counts", value.counts);
+  const [population, definition] = [value.population, value.definition].map((one) =>
+    one === null ? null : (memberText(one) ?? undefined),
+  );
+  if (population === undefined) return textRefused("population", value.population);
+  if (definition === undefined) return textRefused("definition", value.definition);
   const measuresOn = value.measuresOn === null ? null : dateTimeOf(value.measuresOn);
-  if (value.measuresOn !== null && measuresOn === null) return "date_malformed";
+  if (value.measuresOn !== null && measuresOn === null) return about("date_malformed", "field", "measures_on");
   return { counts, population, definition, measuresOn };
 }
 
@@ -166,17 +178,17 @@ export function askedOf(given: {
   readonly threshold: unknown;
 }): Asked | Refusal {
   const question = memberText(given.question);
-  if (question === null) return no("text_malformed", "question");
+  if (question === null) return textRefused("question", given.question);
   const terms = termsOf(given.terms);
-  if (typeof terms === "string") return no(terms, "terms");
-  if (!oneOf(CALCULATION_KINDS, given.kind)) return no("vocabulary_unknown", "calculation_kinds");
+  if ("ok" in terms) return terms;
+  if (!oneOf(CALCULATION_KINDS, given.kind)) return about("vocabulary_unknown", "field", "calculation_kinds");
   const period = dateTimeOf(given.period);
-  if (period === null) return no("date_malformed", "period");
+  if (period === null) return about("date_malformed", "field", "period");
   const inputs = inputsOf(given.inputs);
-  if (inputs === null || inputs.length === 0) return no("arguments_malformed", "inputs");
+  if (inputs === null || inputs.length === 0) return no("arguments_malformed");
   const threshold = thresholdOf(given.threshold);
-  if (threshold === undefined) return no("arguments_malformed", "threshold");
-  if (given.recipe !== null && asJson(given.recipe) === undefined) return no("arguments_malformed", "recipe");
+  if (threshold === undefined) return no("arguments_malformed");
+  if (given.recipe !== null && asJson(given.recipe) === undefined) return no("arguments_malformed");
   return { question, terms, period, kind: given.kind, inputs, recipe: given.recipe, threshold };
 }
 
@@ -211,7 +223,7 @@ function judgeThreshold(
   period: AsJson<DateTime>,
 ): JudgedThreshold | Refusal {
   if ("value" in threshold) {
-    if (!state.sees(ctx, threshold.cites.document)) return no("passage_unknown", "threshold");
+    if (!state.sees(ctx, threshold.cites.document)) return no("passage_unknown", [inputNamed(THRESHOLD_NAME)]);
     return {
       figure: threshold.value as unknown as Figure,
       norm: null,
@@ -222,20 +234,20 @@ function judgeThreshold(
     };
   }
   const norm = normOf(state.norms, ctx, threshold.norm);
-  if (!norm.ok) return no("threshold_refused", { held: "unknown" });
+  if (!norm.ok) return about("threshold_refused", "reason", "norm_unknown");
   const measure = isMeasure(state.norms, ctx, threshold.norm);
-  if (!measure.ok || !measure.value.measure)
-    return no("threshold_refused", { held: measure.ok && !measure.value.measure ? measure.value.why : "unknown" });
+  if (!measure.ok) return about("threshold_refused", "reason", "norm_unknown");
+  if (!measure.value.measure) return passedOn("threshold_refused", measure.value.why, CODES_OF.norms);
   const day = lastDay(period);
   if (day !== null) {
     const answer = inForce(state.norms, ctx, { norm: threshold.norm, path: threshold.path, date: day });
     if (answer.ok && answer.value.answer === "not_in_force")
-      return no("threshold_refused", { inForce: "not_in_force" });
-    if (!answer.ok) return no("threshold_refused", { inForce: answer.code });
+      return about("threshold_refused", "reason", "not_in_force");
+    if (!answer.ok) return passedOn("threshold_refused", answer.code, CODES_OF.norms);
   }
   const detail = policyDetail(state.policies, ctx, threshold.norm);
   const target = detail.ok ? (detail.value?.target ?? null) : null;
-  if (target === null) return no("threshold_refused", { held: "no_target" });
+  if (target === null) return about("threshold_refused", "reason", "no_target");
   const owner = detail.ok ? (detail.value?.owner ?? null) : null;
   const issuer = owner ?? norm.value.issuer;
   return {
@@ -326,20 +338,20 @@ function budgetRecipe(
     !("fields" in adopted) ||
     !("fields" in actual)
   )
-    return no("recipe_refused", { detail: "budget_inputs" });
+    return about("recipe_refused", "reason", "budget_inputs");
   for (const [table, phase] of [
     [adopted, "adopted"],
     [actual, "actual"],
   ] as const) {
     const rows = table.rows as readonly { readonly [key: string]: JsonValue }[];
     if (!Array.isArray(rows) || rows.some((row) => row.phase !== phase))
-      return no("recipe_refused", { detail: "budget_phase" });
-    if (new Set(rows.map((row) => row.basis)).size > 1) return no("recipe_refused", { detail: "budget_basis" });
+      return about("recipe_refused", "reason", "budget_phase");
+    if (new Set(rows.map((row) => row.basis)).size > 1) return about("recipe_refused", "reason", "budget_basis");
   }
   for (const name of ["adopted", "actual"]) {
     const periods = bound.get(name)?.periods;
     if (periods === undefined || periods.some((one) => one === null || !inside(one, period)))
-      return no("recipe_refused", { detail: "budget_period" });
+      return about("recipe_refused", "reason", "budget_period");
   }
   const basis = (table: TableInput) => {
     const [first] = table.rows as readonly { readonly [key: string]: JsonValue }[];
@@ -410,7 +422,7 @@ function targetReading(
   threshold: JudgedThreshold,
   period: AsJson<DateTime>,
 ): { readonly target: TargetReading; readonly bound: BoundBy } | Refusal {
-  if (threshold.norm === null || threshold.body === null) return no("threshold_refused", { held: "no_target" });
+  if (threshold.norm === null || threshold.body === null) return about("threshold_refused", "reason", "no_target");
   const figure = "figure" in value ? (value.figure as unknown as Figure) : null;
   const relation = figure === null ? null : relate(figure, threshold.figure);
   const settled = relation === "lower" || relation === "equal" || relation === "higher" ? relation : null;
@@ -454,14 +466,14 @@ export async function passagesOf(
   asked: Asked,
 ): Promise<{ readonly undetermined: readonly PassageUndetermined[] } | Refusal> {
   const undetermined: PassageUndetermined[] = [];
-  const cited: { readonly passage: CitedPassage; readonly detail: JsonValue }[] = asked.inputs.flatMap((input) =>
-    "figure" in input.ref ? [{ passage: input.ref.cites, detail: { input: input.name } }] : [],
+  const cited: { readonly passage: CitedPassage; readonly by: string }[] = asked.inputs.flatMap(({ name, ref }) =>
+    "figure" in ref ? [{ passage: ref.cites, by: name }] : [],
   );
   if (asked.threshold !== null && "value" in asked.threshold)
-    cited.push({ passage: asked.threshold.cites, detail: "threshold" });
-  for (const { passage, detail } of cited) {
+    cited.push({ passage: asked.threshold.cites, by: THRESHOLD_NAME });
+  for (const { passage, by } of cited) {
     const judged = await judgePassage(state, ctx, passage);
-    if (!judged.ok) return { ...judged, detail };
+    if (!judged.ok) return { ...judged, facts: [inputNamed(by)] };
     undetermined.push(...judged.value);
   }
   return { undetermined };
@@ -479,14 +491,14 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
   const bound = new Map<string, Bound>();
   for (const input of asked.inputs) {
     const one = bindInput(state, ctx, input.ref);
-    if (one === "unknown") return no("input_unknown", { input: input.name });
-    if (one === "passage") return no("passage_unknown", { input: input.name });
+    if (one === "unknown") return no("input_unknown", [inputNamed(input.name)]);
+    if (one === "passage") return no("passage_unknown", [inputNamed(input.name)]);
     bound.set(input.name, one);
   }
   const threshold = asked.threshold === null ? null : judgeThreshold(state, ctx, asked.threshold, asked.period);
   if (threshold !== null && "ok" in threshold) return threshold;
   if (asked.kind === "target" && (threshold === null || threshold.norm === null))
-    return no("threshold_refused", { held: "no_target" });
+    return about("threshold_refused", "reason", "no_target");
   let recipe: Recipe;
   if (asked.recipe === null) {
     const composed = BUILT_IN_KINDS.includes(asked.kind)
@@ -494,12 +506,12 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
       : asked.kind === "budget_against_actuals"
         ? budgetRecipe(asked.inputs, bound, asked.period)
         : null;
-    if (composed === null) return no("recipe_refused", { detail: "recipe_required" });
+    if (composed === null) return about("recipe_refused", "reason", "recipe_required");
     if ("ok" in composed) return composed;
     recipe = composed;
   } else {
     const checked = checkRecipe(asked.recipe);
-    if (!checked.ok) return no("recipe_refused", { errors: checked.errors as unknown as JsonValue });
+    if (!checked.ok) return no("recipe_refused", faultsOf(checked.errors));
     recipe = checked.recipe;
   }
   const out = outputStep(recipe);
@@ -514,9 +526,9 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
   // canon:j8r8nb — A combined measure with a stated formula and cited inputs is a computed fact, never a grade, a judgment or an ordering of people
   if (asked.kind === "ranking" && (out?.op !== "sort" || JUDGMENT_WORDS.test(asked.terms.counts)))
     return no("ranking_refused");
-  if (asked.kind === "unit_cost" && out?.op !== "ratio") return no("recipe_refused", { detail: "unit_cost" });
+  if (asked.kind === "unit_cost" && out?.op !== "ratio") return about("recipe_refused", "reason", "unit_cost_ratio");
   if (asked.kind === "estimate" && !asked.inputs.some((input) => "draw" in input.ref))
-    return no("recipe_refused", { detail: "draw_required" });
+    return about("recipe_refused", "reason", "draw_required");
   const bindings: Record<string, TableInput | Figure> = {};
   for (const [name, one] of bound) bindings[name] = one.bound;
   if (threshold !== null && recipe.inputs.some((input) => input.name === THRESHOLD_NAME))
@@ -527,16 +539,16 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
     jurisdiction,
     resolveId: identifierReader(jurisdiction),
     peopleInputs: people,
+    cells: RECIPE_CELLS,
   });
   if (!evaluation.ok) {
-    if (evaluation.code === "sort_not_quantity") return no("ranking_refused", { step: evaluation.step });
-    return no("recipe_refused", {
-      code: evaluation.code,
-      step: evaluation.step,
-      ...(evaluation.errors === undefined ? {} : { errors: evaluation.errors as unknown as JsonValue }),
-      // canon:cmyks7 — Operands of different currencies, or of different units where the step needs one, are refused, naming both
-      ...(evaluation.operands === undefined ? {} : { operands: evaluation.operands as unknown as JsonValue }),
-    });
+    if (evaluation.code === "sort_not_quantity") return no("ranking_refused", stepNamed(evaluation.step));
+    if (evaluation.errors !== undefined) return no("recipe_refused", faultsOf(evaluation.errors));
+    return no("recipe_refused", [
+      reasonOf(evaluation.code, CODES_OF.calc),
+      ...stepNamed(evaluation.step),
+      ...operandsOf(evaluation.operands ?? []),
+    ]);
   }
   const value = valueOf(evaluation.result);
   const denominator =

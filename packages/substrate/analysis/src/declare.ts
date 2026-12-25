@@ -1,5 +1,6 @@
 // What analysis declares: its package and id kind, its closed lists, its work kinds, and its ops with the parsers their
 // arguments enter by from outside. A parser checks only each argument's type; what each holds is judged by the op.
+import { type FieldType as FoundFieldType, fieldTypes } from "@civicsmith/found-calc";
 import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import {
   type AuthoredNature,
@@ -26,10 +27,19 @@ import {
   type WorkKind,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
+import {
+  type ArgumentsMalformed,
+  type CaptureUnknown,
+  COLUMN_ROLES,
+  type Column,
+  type DocumentNotInUse,
+  type FigureLocale,
+  type TableUnknown,
+} from "@civicsmith/substrate-datasets";
 import type * as C from "../contract.ts";
 import { modelUses } from "./model-uses.ts";
 import { must } from "./outcome.ts";
-import { isObject } from "./shapes.ts";
+import { isObject, keysAre, shaKey } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
 
 const named = (name: string): PackageName => must(parsePackageName(name), `the package name ${name}`);
@@ -66,10 +76,10 @@ export const ANALYSIS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze(
     named("@civicsmith/kernel-dimension"),
     named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/kernel-work"),
+    named("@civicsmith/substrate-datasets"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-time"),
     named("@civicsmith/substrate-money"),
-    named("@civicsmith/substrate-organisations"),
     named("@civicsmith/substrate-obligations"),
     named("@civicsmith/substrate-norms"),
     named("@civicsmith/substrate-norm-binding"),
@@ -79,44 +89,8 @@ export const ANALYSIS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze(
 
 // ---- closed lists ----
 
-// canon:6nfen5 — Role, of a column
-export const COLUMN_ROLES: readonly C.ColumnRole[] = Object.freeze([
-  "amount",
-  "payer",
-  "payee",
-  "fund",
-  "account",
-  "period",
-  "kind",
-  "phase",
-  "stage",
-  "basis",
-  "currency",
-  "person_key",
-  "entity_key",
-  "roster_organisation",
-  "roster_person",
-  "roster_post",
-  "roster_period",
-  "crosswalk_from",
-  "crosswalk_to",
-]);
-
-/** The locales a column may state its figures in. */
-export const FIGURE_LOCALES: readonly C.FigureLocale[] = Object.freeze(["decimal_point", "decimal_comma"]);
-
-/** The roles whose values name an entity, so their columns say how they resolve. */
-// canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
-export const RESOLVED_ROLES: readonly C.ColumnRole[] = Object.freeze([
-  "payer",
-  "payee",
-  "fund",
-  "account",
-  "person_key",
-  "entity_key",
-  "roster_organisation",
-  "roster_person",
-]);
+/** The locales a column may state its figures in, as `substrate/datasets` lists them. */
+const FIGURE_LOCALES: readonly FigureLocale[] = Object.freeze(["decimal_point", "decimal_comma"]);
 
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 // canon:9pqt3j — What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers
@@ -162,8 +136,6 @@ export const USES_KINDS: readonly C.CalculationKind[] = Object.freeze([
   "waiver_share",
 ]);
 
-export const FINDINGS: readonly C.Finding[] = Object.freeze(["yes", "no", "could_not_tell"]);
-
 // canon:e6px83 — Lint
 export const LINT_KINDS: readonly C.LintKind[] = Object.freeze([
   "range_short",
@@ -187,24 +159,18 @@ export const oneOf = <T extends string>(list: readonly T[], value: unknown): val
 
 // ---- parsers ----
 
-/** How one argument is typed: text, a list of texts, either of those or `null`, a number, a boolean, a list of
- *  anything, or anything (an absent nullable or `unknown` argument reads `null`). */
-type FieldType = "text" | "texts" | "text?" | "number" | "number?" | "boolean" | "list" | "any";
+/** How one argument is typed: text, or that or `null`, a number, a list of anything, or anything (an absent nullable or
+ *  `unknown` argument reads `null`). */
+type FieldType = "text" | "text?" | "number" | "list" | "any";
 
 function fieldOk(value: unknown, type: FieldType): boolean {
   switch (type) {
     case "text":
       return typeof value === "string";
-    case "texts":
-      return Array.isArray(value) && value.every((item) => typeof item === "string");
     case "text?":
       return value === null || typeof value === "string";
     case "number":
       return typeof value === "number" && Number.isFinite(value);
-    case "number?":
-      return value === null || (typeof value === "number" && Number.isFinite(value));
-    case "boolean":
-      return typeof value === "boolean";
     case "list":
       return Array.isArray(value);
     case "any":
@@ -215,7 +181,7 @@ function fieldOk(value: unknown, type: FieldType): boolean {
 /** A parser for arguments of the given fields: an object holding each, of its type, and nothing else. */
 export function parser<A>(
   fields: Readonly<Record<string, FieldType>>,
-): (input: unknown) => Outcome<A, C.ArgumentsMalformed> {
+): (input: unknown) => Outcome<A, ArgumentsMalformed> {
   return (input) => {
     if (!isObject(input)) return { ok: false, code: "arguments_malformed" };
     if (Object.keys(input).some((key) => !(key in fields))) return { ok: false, code: "arguments_malformed" };
@@ -293,54 +259,6 @@ function lookOp<A, T extends JsonValue, Codes extends string>(
 
 type Args<O> = O extends Op<infer A, JsonValue, string, "look" | "authored" | "propose"> ? A : never;
 
-// ---- tables ----
-
-export const parseDeclareTable = parser<Args<typeof C.declareTable>>({
-  capture: "text",
-  extent: "any",
-  columns: "list",
-  header: "texts",
-  vintage: "any",
-  focus: "text?",
-});
-export const declareTable: typeof C.declareTable = authoredOp("declare_table", parseDeclareTable, OBSERVATION);
-
-export const parseReadTable = parser<Args<typeof C.readTable>>({ table: "text", after: "text?", limit: "number" });
-export const readTable: typeof C.readTable = lookOp("read_table", parseReadTable);
-
-export const parseValidOn = parser<Args<typeof C.tableValidOn>>({ vintage: "text", at: "text" });
-export const tableValidOn: typeof C.tableValidOn = lookOp("table_valid_on", parseValidOn);
-
-// ---- money from tables ----
-
-export const parseAdoptBinding = parser<Args<typeof C.adoptBinding>>({ table: "text", roles: "any", reason: "text" });
-export const adoptBinding: typeof C.adoptBinding = authoredOp("adopt_money_binding", parseAdoptBinding);
-
-const parseWriteFields = parser<{
-  readonly binding: string;
-  readonly rows: readonly number[] | null;
-  readonly reason: string | null;
-}>({ binding: "text", rows: "any", reason: "text?" });
-export function parseWriteMoney(input: unknown): Outcome<Args<typeof C.writeMoneyFromTable>, C.ArgumentsMalformed> {
-  const args = parseWriteFields(input);
-  if (!args.ok) return args;
-  const rows = args.value.rows;
-  if (rows !== null && !(Array.isArray(rows) && rows.every((row) => Number.isInteger(row))))
-    return { ok: false, code: "arguments_malformed" };
-  return args;
-}
-export const writeMoneyFromTable: typeof C.writeMoneyFromTable = authoredOp(
-  "write_money_from_table_rows",
-  parseWriteMoney,
-);
-
-export const parseReadIngest = parser<Args<typeof C.readMoneyIngest>>({
-  ingest: "text",
-  after: "text?",
-  limit: "number",
-});
-export const readMoneyIngest: typeof C.readMoneyIngest = lookOp("read_money_ingest", parseReadIngest);
-
 // ---- calculations ----
 
 export const parseTrial = parser<Args<typeof C.trialEvaluation>>({
@@ -380,73 +298,6 @@ export const parseCalculationsOf = parser<Args<typeof C.calculationsOf>>({
   limit: "number",
 });
 export const calculationsOf: typeof C.calculationsOf = lookOp("calculations_of", parseCalculationsOf);
-
-// ---- frozen sets, draws and visits ----
-
-export const parseFreezeSet = parser<Args<typeof C.freezeSet>>({ query: "text", ids: "texts", focus: "text?" });
-export const freezeSet: typeof C.freezeSet = authoredOp("freeze_set", parseFreezeSet, OBSERVATION);
-
-export const parseRecordDraw = parser<Args<typeof C.recordDraw>>({
-  set: "text",
-  n: "number",
-  seed: "text",
-  question: "text?",
-  focus: "text?",
-});
-export const recordDraw: typeof C.recordDraw = authoredOp("record_draw", parseRecordDraw, OBSERVATION);
-
-export const parseRecordVisit = parser<Args<typeof C.recordVisit>>({
-  draw: "text",
-  item: "text",
-  testimony: "text",
-  finding: "text",
-  exhibits: "texts",
-  observedAt: "any",
-});
-export const recordVisit: typeof C.recordVisit = authoredOp("record_visit", parseRecordVisit);
-
-export const parseSpotCheck = parser<Args<typeof C.spotCheck>>({ draw: "text", confidence: "text?" });
-export const spotCheck: typeof C.spotCheck = lookOp("spot_check", parseSpotCheck);
-
-export const parseFreezeUses = parser<Args<typeof C.freezeUses>>({
-  office: "text?",
-  from: "text?",
-  to: "text?",
-  focus: "text?",
-});
-export const freezeUses: typeof C.freezeUses = authoredOp("freeze_uses", parseFreezeUses, OBSERVATION);
-
-// ---- patterns ----
-
-/** Reads arguments that hold nothing: whatever is given, nothing is read from it. */
-export const parseNothing = (_input: unknown): Outcome<Record<never, never>, never> => ({ ok: true, value: {} });
-export const patterns: typeof C.patterns = lookOp("patterns", parseNothing);
-
-export const parseRecordGate = parser<Args<typeof C.recordPatternGate>>({
-  pattern: "text",
-  goldSet: "text",
-  falseAlarmRate: "text",
-});
-export const recordPatternGate: typeof C.recordPatternGate = authoredOp(
-  "record_pattern_gate",
-  parseRecordGate,
-  OBSERVATION,
-);
-
-export const parseSwitchPattern = parser<Args<typeof C.switchPattern>>({
-  pattern: "text",
-  project: "text",
-  on: "boolean",
-});
-export const switchPattern: typeof C.switchPattern = authoredOp("switch_pattern", parseSwitchPattern, REVERSIBLE);
-
-export const parsePatternResults = parser<Args<typeof C.patternResults>>({
-  project: "text",
-  pattern: "text?",
-  after: "text?",
-  limit: "number",
-});
-export const patternResults: typeof C.patternResults = lookOp("pattern_results", parsePatternResults);
 
 // ---- workbooks ----
 
@@ -517,12 +368,7 @@ export const proposeToAnalysis: typeof C.proposeToAnalysis = must(
     Proposed<C.AnalysisProposal>,
     "one",
     { readonly proposal: WorkProposalId },
-    | C.ArgumentsMalformed
-    | C.SuggestionsOff
-    | C.TableUnknown
-    | C.CaptureUnknown
-    | C.DocumentNotInUse
-    | C.WorkbookUnknown,
+    ArgumentsMalformed | C.SuggestionsOff | TableUnknown | CaptureUnknown | DocumentNotInUse | C.WorkbookUnknown,
     ProposeNature
   >({
     owner: PACKAGE_NAME,
@@ -546,7 +392,7 @@ export const openAnalysisProposals: typeof C.openAnalysisProposals = lookOp(
 /** Reads an acceptance, and the member's reason beside it. */
 export function parseAcceptAnalysisProposal(
   input: unknown,
-): Outcome<Args<typeof C.acceptAnalysisProposal>, C.ArgumentsMalformed> {
+): Outcome<Args<typeof C.acceptAnalysisProposal>, ArgumentsMalformed> {
   if (!isObject(input) || typeof input.reason !== "string") return { ok: false, code: "arguments_malformed" };
   const { reason, ...rest } = input;
   const read = parseAcceptance<C.AnalysisProposal>(rest);
@@ -573,3 +419,21 @@ export const ANALYSIS_WORK_KINDS: readonly [
   must(declareWorkKind<JsonValue, C.AnalysisProposal>("analysis_table", proposeToAnalysis, false), "a work kind"),
   must(declareWorkKind<JsonValue, C.AnalysisProposal>("analysis_lint", proposeToAnalysis, false), "a work kind"),
 ]) as never;
+
+// ---- the columns proposed ----
+
+/** Whether a value from outside is a column with every part of its type. Whether it fits its table is for the act that
+ *  declares the table to judge. */
+export const isColumn = (one: unknown): one is Column =>
+  isObject(one) &&
+  keysAre(one, ["name", "type", "role", "resolves", "unit", "combinedMeasure", "locale"]) &&
+  typeof one.name === "string" &&
+  oneOf<FoundFieldType>(fieldTypes, one.type) &&
+  (one.role === null || oneOf(COLUMN_ROLES, one.role)) &&
+  (one.resolves === null ||
+    (isObject(one.resolves) &&
+      ((keysAre(one.resolves, ["space"]) && typeof one.resolves.space === "string") ||
+        (keysAre(one.resolves, ["crosswalk"]) && shaKey(one.resolves.crosswalk) !== null)))) &&
+  (one.unit === null || typeof one.unit === "string") &&
+  typeof one.combinedMeasure === "boolean" &&
+  (one.locale === null || oneOf(FIGURE_LOCALES, one.locale));

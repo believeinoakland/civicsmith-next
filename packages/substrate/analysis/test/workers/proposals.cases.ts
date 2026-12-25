@@ -2,6 +2,7 @@
 // the act it proposes as the member's own.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { readTable } from "@civicsmith/substrate-datasets";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptAnalysisProposal,
@@ -10,7 +11,6 @@ import {
   openAnalysisProposals,
   proposeToAnalysis,
   readCalculation,
-  readTable,
   readWorkbook,
   registerSuggestionsReader,
   setAsideAnalysisProposal,

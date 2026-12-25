@@ -146,14 +146,12 @@ class Outside {
     return [...this.#whole(text(row.frame)), ...this.#madeIn(row.focus), ...this.#visits(text(row.key))];
   }
 
-  /** What is counted; one not held is seen by nobody. */
-  counted(ref: CountedRef): Told {
-    if ("table" in ref) return together(this.#whole(ref.table));
-    if ("set" in ref) return together(this.#whole(ref.set));
-    return this.#once(`draw ${ref.draw}`, () => {
-      const [row] = this.#state.rows(sql`SELECT * FROM ${DRAW} WHERE key = ${ref.draw}`);
-      return row === undefined ? "hidden" : together(this.draw(row));
-    });
+  /** What a thing counted is seen by; one not held is seen by nobody. */
+  counted(ref: CountedRef): readonly Told[] {
+    if ("table" in ref) return this.#whole(ref.table);
+    if ("set" in ref) return this.#whole(ref.set);
+    const [row] = this.#state.rows(sql`SELECT * FROM ${DRAW} WHERE key = ${ref.draw}`);
+    return row === undefined ? ["hidden"] : this.draw(row);
   }
 
   /** What an ingest is seen by: the two declarations of its table, the one its binding was adopted over and the one the

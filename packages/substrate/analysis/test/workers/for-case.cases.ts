@@ -2,6 +2,7 @@
 // workbook's cells are tied to, enough to make it again whatever became of its inputs.
 import assert from "node:assert/strict";
 import { type Bindings, evaluate, type Recipe } from "@civicsmith/found-calc";
+import { freezeSet, recordDraw, recordVisit } from "@civicsmith/substrate-datasets";
 import { withdrawFact } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -10,11 +11,8 @@ import {
   type CalculationForCase,
   calculationForCase,
   createCalculation,
-  freezeSet,
   readCalculation,
   recomputeWorkbook,
-  recordDraw,
-  recordVisit,
   unbindWorkbookInput,
 } from "../../contract.ts";
 import {

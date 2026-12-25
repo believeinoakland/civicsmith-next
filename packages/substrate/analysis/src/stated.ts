@@ -1,5 +1,5 @@
-// What a thing kept here tells of the record rests on, where it tells more than the ids it names: who decided an act and
-// when, or whether a target binds a body, as whoever made it could read them. It is seen only by who may see a document,
+// What a thing kept here tells of the record rests on, where it tells more than the ids it names: what puts a norm in force
+// for a body, or what set an occurrence running, as whoever made it could read them. It is seen only by who may see a document,
 // or a record, that states each.
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type BindingBasis, whomItBinds } from "@civicsmith/substrate-norm-binding";
@@ -21,7 +21,7 @@ export type Rests = readonly (readonly (readonly string[])[])[];
 
 /** Whether the call may see an id that something kept here rests on: an event through time, anything else through the
  *  record. */
-export const restSeen = (state: AnalysisState, ctx: CallContext, id: string): boolean =>
+const restSeen = (state: AnalysisState, ctx: CallContext, id: string): boolean =>
   id.startsWith("EVT-") ? eventOf(state.time, ctx, id).ok : state.sees(ctx, id);
 
 /** Whether the call may see every value told stated by something. What was kept without what it rests on is seen by
@@ -30,15 +30,15 @@ export const restSeen = (state: AnalysisState, ctx: CallContext, id: string): bo
 export const restsSeen = (state: AnalysisState, ctx: CallContext, rests: Rests | undefined): boolean =>
   rests?.every((statements) => statements.some((ids) => ids.every((id) => restSeen(state, ctx, id)))) ?? false;
 
-/** The attestation an event's grade and day are taken from: its governing one, else its first. */
-export const governingOf = (event: Event): Attestation | undefined =>
+/** The attestation an event's day is taken from: its governing one, else its first. */
+const governingOf = (event: Event): Attestation | undefined =>
   event.attestations.find((one) => one.governs) ?? event.attestations[0];
 
 /** The most events one page of time's listing answers. */
 const EVENTS_PAGE = 1_000;
 
 /** Gathers what the values told rest on, each once. */
-export class Stated {
+class Stated {
   readonly #state: AnalysisState;
   readonly #ctx: CallContext;
   readonly #rests = new Map<string, readonly (readonly string[])[]>();

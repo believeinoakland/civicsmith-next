@@ -3,33 +3,21 @@
 import assert from "node:assert/strict";
 import { findIn } from "@civicsmith/kernel-dimension";
 import { heldAndVisible } from "@civicsmith/kernel-record";
+import { freezeSet, readTable } from "@civicsmith/substrate-datasets";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   ANALYSIS_PACKAGE,
   acceptCalculation,
   addWorkbook,
-  adoptBinding,
-  bindingResolver,
   bindWorkbookInput,
   calculationsOf,
   createCalculation,
-  declareTable,
   exportCalculation,
-  freezeSet,
-  freezeUses,
   gradeFactsOf,
   occurrenceEvidence,
   readCalculation,
-  readMoneyIngest,
-  readTable,
   readWorkbook,
-  recordDraw,
-  recordVisit,
-  rosterSource,
-  spotCheck,
   staleSince,
-  tableValidOn,
-  writeMoneyFromTable,
 } from "../../contract.ts";
 import {
   act,
@@ -37,10 +25,8 @@ import {
   captured,
   column,
   day,
-  entity,
   fireOnce,
   heldUses,
-  identifier,
   later,
   looked,
   occurrenceOf,
@@ -136,64 +122,30 @@ export const Cases = casesObject({
     },
 
   // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
-  "a table, a workbook, a set and a draw made in a hidden project are absent to a caller outside it": async (s) => {
-    const w = await world(s);
-    const own = { focus: PROJECT_A };
-    const valid = { valid: { from: "2025-01-01", to: "2025-12-31", precision: "day", zone: "America/Halifax" } };
-    const old = value(await table(w, CSV, COLUMNS, { vintage: { key: "closed", valid } })).written;
-    const vintage = { key: "closed", valid };
-    const t = value(await table(w, `${CSV}Ports,no\r\n`, COLUMNS, { ...own, vintage })).written;
-    const read = (key: string, ctx = w.ctx.bo) => act(w, readTable, { table: key, after: null, limit: 1 }, ctx);
-    refusedWith(await read(t.key), "table_unknown");
-    refusedWith(await count(w, { table: t.key }, {}, w.ctx.bo), "input_unknown");
-    // The table that superseded an open one is named only to who may see it, and is no version of the dataset to others.
-    assert.equal(
-      (value(await read(old.key, w.ctx.ann)) as { table: { supersededBy: unknown } }).table.supersededBy,
-      t.key,
-    );
-    assert.equal((value(await read(old.key)) as { table: { supersededBy: unknown } }).table.supersededBy, null);
-    const at = { vintage: "closed", at: "2025-06-01" };
-    assert.deepEqual(await looked(w, tableValidOn, at, w.ctx.bo), { table: old.key });
-
-    const bytes = spreadsheet([{ name: "Model", rows: [[{ number: "1" }]] }]);
-    const added = { capture: capture(w, bytes), question: "What is it?", period: YEAR, ...own };
-    const { calculation } = await wrote(w, addWorkbook, added);
-    refusedWith(await act(w, readWorkbook, { calculation }, w.ctx.bo), "workbook_unknown");
-    await looked(w, readWorkbook, { calculation });
-
-    const ids = [captured(w), captured(w)];
-    const set = await wrote(w, freezeSet, { query: "the project's question", ids, ...own });
-    refusedWith(await count(w, { set: set.key }, {}, w.ctx.bo), "input_unknown");
-    refusedWith(
-      await act(w, recordDraw, { set: set.key, n: 1, seed: "s", question: null, focus: null }, w.ctx.bo),
-      "set_unknown",
-    );
-    const uses = await heldUses(w, ["waiver"]);
-    const frozen = await wrote(w, freezeUses, { office: uses.clerk, from: null, to: null, ...own });
-    refusedWith(await read(frozen.table.key), "table_unknown");
-  },
+  "a workbook made in a hidden project, and what is computed over a table or a set made there, are for nobody outside it":
+    async (s) => {
+      const w = await world(s);
+      const own = { focus: PROJECT_A };
+      const t = value(await table(w, CSV, COLUMNS, own)).written;
+      refusedWith(await count(w, { table: t.key }, {}, w.ctx.bo), "input_unknown");
+      const set = await wrote(w, freezeSet, { query: "the project's question", ids: [captured(w)], ...own });
+      refusedWith(await count(w, { set: set.key }, {}, w.ctx.bo), "input_unknown");
+      const bytes = spreadsheet([{ name: "Model", rows: [[{ number: "1" }]] }]);
+      const added = { capture: capture(w, bytes), question: "What is it?", period: YEAR, ...own };
+      const { calculation } = await wrote(w, addWorkbook, added);
+      refusedWith(await act(w, readWorkbook, { calculation }, w.ctx.bo), "workbook_unknown");
+      await looked(w, readWorkbook, { calculation });
+    },
 
   // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
   // canon:9vkpjy — Every act on a project checks the actor's own position
   "a project is named as a focus only by who joined it, whatever custody shows them": async (s) => {
     const w = await world(s);
     const t = value(await table(w, CSV, COLUMNS)).written;
-    const ids = [captured(w)];
-    const set = await wrote(w, freezeSet, { query: "all", ids, focus: null });
     const bytes = spreadsheet([{ name: "Model", rows: [[{ number: "1" }]] }]);
     const book = { capture: capture(w, bytes), question: "What is it?", period: YEAR, focus: PROJECT_A };
-    const declared = { capture: capture(w, CSV), extent: { whole: "file" }, columns: COLUMNS };
     const named = async () => [
       await count(w, { table: t.key }, { focus: PROJECT_A }, w.ctx.ada),
-      await act(
-        w,
-        declareTable,
-        { ...declared, header: ["office", "closed"], vintage: null, focus: PROJECT_A },
-        w.ctx.ada,
-      ),
-      await act(w, freezeSet, { query: "q", ids, focus: PROJECT_A }, w.ctx.ada),
-      await act(w, recordDraw, { set: set.key, n: 1, seed: "s", question: null, focus: PROJECT_A }, w.ctx.ada),
-      await act(w, freezeUses, { office: null, from: null, to: null, focus: PROJECT_A }, w.ctx.ada),
       await act(w, addWorkbook, book, w.ctx.ada),
     ];
     for (const position of ["uninvited", "invited"] as const) {

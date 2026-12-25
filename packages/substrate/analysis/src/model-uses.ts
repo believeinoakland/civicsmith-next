@@ -7,7 +7,6 @@ const { either, flag, json, list, orNull, record, text, whole, word } = shapes;
 
 const after = orNull(text("The position the page before answered as `next`, or null for the first page."));
 const limit = (most: number) => whole("How many to answer at most.", { least: 1, most });
-const day = (description: string) => text(`A day, as YYYY-MM-DD. ${description}.`);
 const passage = (description: string) =>
   record(description, {
     document: text("The document's id."),
@@ -76,21 +75,6 @@ export type Lists = {
 
 /** What each op tells a model, by the op's name, given analysis' closed lists. */
 export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => ({
-  read_table: {
-    purpose: "Read a table declared from a captured file, with its columns and a page of its rows.",
-    args: record("The table.", { table: text("The table's key."), after, limit: limit(500) }),
-  },
-  table_valid_on: {
-    purpose: "Find which edition of a dataset was valid on a date.",
-    args: record("The dataset and the date.", {
-      vintage: text("The key its editions share."),
-      at: day("The date asked about"),
-    }),
-  },
-  read_money_ingest: {
-    purpose: "Read what became of each row when money facts were written from a table.",
-    args: record("The ingest.", { ingest: text("The ingest's id."), after, limit: limit(500) }),
-  },
   trial_evaluation: {
     purpose: "Work out a calculation from a recipe over held inputs, with every step, and store nothing.",
     args: record("The calculation to try.", {
@@ -128,27 +112,10 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
       limit: limit(500),
     }),
   },
-  spot_check: {
-    purpose: "Read the estimate a spot check gives from the items members visited.",
-    args: record("The draw.", {
-      draw: text("The draw's key."),
-      confidence: orNull(text("The confidence, a decimal such as 0.95; null for 0.95.")),
-    }),
-  },
   read_workbook: {
     purpose:
       "Read a workbook a member brought: what its input cells are bound to and how they compare, its recomputes, its lint findings, and members' notes and checks.",
     args: record("The workbook.", { calculation: text("The workbook's calculation id.") }),
-  },
-  patterns: { purpose: "Read the patterns that look for irregularities in tables.", args: record("Nothing.", {}) },
-  pattern_results: {
-    purpose: "List what the patterns switched on for a project noticed. Each is a prompt to look, not a finding.",
-    args: record("The project.", {
-      project: text("The project's id."),
-      pattern: orNull(text("The pattern's id; null for every one.")),
-      after,
-      limit: limit(500),
-    }),
   },
   open_analysis_proposals: {
     purpose:
