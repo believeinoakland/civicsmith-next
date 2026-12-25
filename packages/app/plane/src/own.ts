@@ -95,6 +95,7 @@ import {
 } from "@civicsmith/slice-publication";
 import { QUESTION_READING_PACKAGE, QUESTION_READING_READINGS } from "@civicsmith/slice-question-reading";
 import { REGISTERS_PACKAGE, REGISTERS_READINGS, type Registers, registersRebuild } from "@civicsmith/slice-registers";
+import { RENDITIONS_PACKAGE, RENDITIONS_READINGS } from "@civicsmith/slice-renditions";
 import { RESTORE_PACKAGE, RESTORE_READINGS } from "@civicsmith/slice-restore";
 import {
   REVIEW_COPIES_PACKAGE,
@@ -110,6 +111,7 @@ import {
   standingActsRebuild,
 } from "@civicsmith/slice-standing-acts";
 import { STEPS_PACKAGE, STEPS_READINGS } from "@civicsmith/slice-steps";
+import { SWEEPS_PACKAGE, SWEEPS_READINGS, type Sweeps, sweepsRebuild } from "@civicsmith/slice-sweeps";
 import { WEB_SEARCH_PACKAGE, WEB_SEARCH_READINGS } from "@civicsmith/slice-web-search";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
 import { CALENDAR_PACKAGE, CALENDAR_READINGS, type Calendar, calendarRebuild } from "@civicsmith/substrate-calendar";
@@ -168,6 +170,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   INTERPRETATION_PACKAGE,
   ACQUISITION_PACKAGE,
   CONTENT_PACKAGE,
+  RENDITIONS_PACKAGE,
   INBOX_PACKAGE,
   SOURCES_PACKAGE,
   SOURCE_PARTS_PACKAGE,
@@ -199,6 +202,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   STEPS_PACKAGE,
   STANDING_ACTS_PACKAGE,
   OPERATIONS_PACKAGE,
+  SWEEPS_PACKAGE,
   FOLLOWING_PACKAGE,
   REGISTERS_PACKAGE,
   FIND_PACKAGE,
@@ -245,6 +249,7 @@ export const READINGS: readonly OwnerReadings[] = [
   INTERPRETATION_READINGS,
   ACQUISITION_READINGS,
   CONTENT_READINGS,
+  RENDITIONS_READINGS,
   INBOX_READINGS,
   SOURCES_READINGS,
   SOURCE_PARTS_READINGS,
@@ -273,6 +278,7 @@ export const READINGS: readonly OwnerReadings[] = [
   STEPS_READINGS,
   STANDING_ACTS_READINGS,
   OPERATIONS_READINGS,
+  SWEEPS_READINGS,
   FOLLOWING_READINGS,
   REGISTERS_READINGS,
   IMPORT_READINGS,
@@ -358,6 +364,7 @@ export const rebuildsOf = (made: {
   readonly guides: Guides;
   readonly acts: StandingActs;
   readonly operating: Operating;
+  readonly sweeping: Sweeps;
   readonly following: Following;
   readonly registers: Registers;
   readonly finding: Finding;
@@ -382,6 +389,7 @@ export const rebuildsOf = (made: {
   guidesRebuild(made.guides),
   standingActsRebuild(made.acts),
   operationsRebuild(made.operating),
+  sweepsRebuild(made.sweeping),
   followingRebuild(made.following),
   registersRebuild(made.registers),
   findRebuild(made.finding),

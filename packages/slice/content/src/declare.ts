@@ -30,15 +30,10 @@ export const CONTENT_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   idKinds: Object.freeze([OBSERVATION_ID]),
   dependsOn: Object.freeze(
     [
-      ...["grammar", "store", "ops", "record", "scheduler", "provenance", "authority", "work"].map(
-        (name) => `kernel-${name}`,
-      ),
+      ...["grammar", "store", "ops", "record", "provenance", "authority", "work"].map((name) => `kernel-${name}`),
       ...["ties", "policies"].map((name) => `substrate-${name}`),
-      ...["capture", "gathering", "review", "withholding", "file-safety", "text", "acquisition"].map(
-        (name) => `intake-${name}`,
-      ),
+      ...["capture", "review", "withholding", "file-safety", "text", "acquisition"].map((name) => `intake-${name}`),
       "slice-basis",
-      "slice-case-document",
     ].map((name) => named(`@civicsmith/${name}`)),
   ),
 }) as PackageDeclaration<CorpusScope>;
@@ -57,11 +52,6 @@ const orNull =
   (check: Check): Check =>
   (value) =>
     value === null || check(value);
-const list =
-  (check: Check, most: number): Check =>
-  (value) =>
-    Array.isArray(value) && value.length <= most && value.every(check);
-
 /** Whether a value is an object holding each of the fields given, of its type, and none but those. */
 const fields =
   (checks: Readonly<Record<string, Check>>): Check =>
@@ -84,10 +74,7 @@ const plainTo =
       Object.entries(value).every(([key, held]) => text(key) && plainTo(depth - 1)(held)));
 const json = plainTo(8);
 
-/** A list no longer than any here may be: how many is too many is refused by its own code. */
-const LIST_MOST = 10_000;
 const relays: Check = (value) => value === null || value === "unnamed" || fields({ named: text })(value);
-const area = fields({ box: list(number, LIST_MOST), shows: text, reason: orNull(text) });
 
 /** A ground of one of the four forms, each with its own fields alone; whether an order or a demand is named in them is
  *  judged by the act. */
@@ -114,10 +101,10 @@ const piece = { document: text, address: text };
 // ---- weights ----
 
 // canon:15d877 — Every act that changes the record carries a rung, or states the ground on which it has none
-const rung = (is: Exclude<Weight["rung"], null>, effectOutside = false, neverUndone = false): Weight => ({
+const rung = (is: Exclude<Weight["rung"], null>, neverUndone = false): Weight => ({
   rung: is,
   neverUndone,
-  effectOutside,
+  effectOutside: false,
 });
 
 // ---- ops ----
@@ -128,7 +115,6 @@ const BOTH: readonly CallerClass[] = ["interface", "assistant"];
 export const DOCUMENT_KIND = "document";
 export const ATTESTATION_KIND = "attestation";
 export const OBSERVATION_KIND = "observation";
-export const MARK_KIND = "photo_mark";
 
 type Spec = {
   readonly name: string;
@@ -242,12 +228,6 @@ export const withdrawAttestation: typeof C.withdrawAttestation = authoredOp({
   args: { attestation: text, reason: text },
 });
 
-// canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
-export const translateContent: typeof C.translateContent = authoredOp({
-  name: "translate_content",
-  weighs: rung("reversible", true),
-  args: { ...piece, to: text, project: orNull(text), account: orNull(text) },
-});
 // canon:6qe22n — The answer is asked for on demand by a member at the citation, never when a page is drawn
 export const newerCopiesOf: typeof C.newerCopiesOf = lookOp({ name: "newer_copies_of", args: piece });
 
@@ -280,7 +260,7 @@ export const myObservations: typeof C.myObservations = lookOp({ name: "my_observ
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 export const openObservation: typeof C.openObservation = authoredOp({
   name: "open_observation",
-  weighs: rung("reasoned", false, true),
+  weighs: rung("reasoned", true),
   asksPassword: false,
   on: OBSERVATION_KIND,
   args: { observation: text, reason: text },
@@ -293,24 +273,8 @@ export const withdrawObservation: typeof C.withdrawObservation = authoredOp({
 });
 export const expungeObservation: typeof C.expungeObservation = authoredOp({
   name: "expunge_observation",
-  weighs: rung("terminal", false, true),
+  weighs: rung("terminal", true),
   asksPassword: true,
   on: OBSERVATION_KIND,
   args: { observation: text, ground, reason: text },
 });
-
-export const photoMarks: typeof C.photoMarks = lookOp({ name: "photo_marks", args: { document: text } });
-export const markPhoto: typeof C.markPhoto = authoredOp({
-  name: "mark_photo",
-  weighs: rung("reversible"),
-  on: DOCUMENT_KIND,
-  args: { document: text, areas: list(area, LIST_MOST) },
-});
-export const withdrawMark: typeof C.withdrawMark = authoredOp({
-  name: "withdraw_photo_mark",
-  weighs: rung("reasoned"),
-  on: MARK_KIND,
-  args: { mark: text, reason: text },
-});
-export const originalShown: typeof C.originalShown = lookOp({ name: "original_shown", args: { document: text } });
-export const howItTravels: typeof C.howItTravels = lookOp({ name: "how_it_travels", args: { document: text } });

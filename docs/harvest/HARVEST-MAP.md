@@ -1617,6 +1617,22 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **750** [Nobody is told that a hidden project relies on a watch](rulings/750.md). 25 December, Bob
 - **751** [A question that another rests on may be deferred, and not dismissed](rulings/751.md). 25 December, Bob
 - **752** [A rejected account doesn't keep a private question shut](rulings/752.md). 25 December, Bob
+- **753** [In a complete copy, words that may name who gave something are locked too](rulings/753.md). 25 December, Bob
+- **754** [Any member who may contribute can withdraw a mistaken match, with a reason](rulings/754.md). 25 December, Bob
+- **755** [A document is evidence only once it is captured; of a link alone nothing can be said but that it is the link](rulings/755.md). 25 December, Bob
+- **756** [A person's home address or phone number is never published; any other may be](rulings/756.md). 25 December, Bob
+- **757** [Of a removed link between a source and a person a fingerprint is kept too](rulings/757.md). 25 December, Bob
+- **758** [The fingerprint of a removed link is keyed, with a key held outside the database](rulings/758.md). 25 December, a session, under Bob's delegation
+- **759** [Whoever sent a response takes it back by writing to the team in any way, and a member records it](rulings/759.md). 25 December, Bob
+- **760** [What only a project's members may see is brought into a project begun from it](rulings/760.md). 25 December, Bob
+- **761** [Eight things decided while he was away stand](rulings/761.md). 25 December, Bob
+- **762** [Two packages may be divided as drawn](rulings/762.md). 25 December, Bob
+- **763** [After a new judgment: how it reads, where the harm stands, what a case tells, and how an escalation ends](rulings/763.md). 25 December, Bob
+- **764** [A lead set aside as two states of one fact still counts as a false conflict, and Bob is asked anew about that reason](rulings/764.md). 25 December, a session, under Bob's delegation
+- **765** [Only somebody who can see what a letter rests on can send it](rulings/765.md). 25 December, Bob
+- **766** [Five things about judgments, letters and plans decided while he was away stand](rulings/766.md). 25 December, Bob
+- **767** [How the words that may name who gave something are locked in a complete copy](rulings/767.md). 25 December, a session, under Bob's delegation
+- **768** [Four more things decided while he was away stand](rulings/768.md). 25 December, Bob
 
 ### Leaning, not yet firm
 

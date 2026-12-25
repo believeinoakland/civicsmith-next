@@ -22,7 +22,7 @@ Tables that wait for `qs50tj6m6`. Each keeps the class it has, and what is lost 
 
 - `intake/capture`, then `intake/review`: flaw notice `nv22nhc78` on `CAPTURE_PACKAGE`: both kinds of words leave in a copy today. The code of wave 4 mends it.
 - `intake/source-parts`, with `app/plane`: the root registers `peopleLocked(people)`, last of the three owners.
-- `edge/words`, and the screens of a source (`w5-sources-contracts.md`, "Owed by others"): they are to say, where something is expunged, that a part nobody has opened "won't bring it back". Of a source link that holds for each link that was held here. An earlier link of the same source and person, which only a part still closed holds, comes back with that part, where the two were linked anew before it was opened: nothing kept says whom an expunged link joined (`expungeOfPerson`). The words say so, unless Bob decides otherwise on `qe286610v`, open in the viewer.
+- `edge/words`, and the screens of a source (`w5-sources-contracts.md`, "Owed by others"): they are to say, where something is expunged, that a part nobody has opened "won't bring it back". Of a source link too, an earlier one of the same two that only a closed part holds among them, once a fingerprint is kept (Bob, items 757 and 758). What can still come back, and the words for it: [`bob-25-dec-late.md`](bob-25-dec-late.md).
 
 ## Must act
 

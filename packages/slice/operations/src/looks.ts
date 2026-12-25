@@ -6,7 +6,7 @@ import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { ActUnknown, OperationsPage, PositionMalformed } from "@civicsmith/slice-standing-acts";
-import type { CannotTell, Found, FoundIndeterminate, FoundRemoved, Look, Watch } from "../contract.ts";
+import type { CannotTell, Found, FoundCounts, FoundIndeterminate, FoundRemoved, Look, Watch } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type Asking, seenAct, seesDocument } from "./sight.ts";
 import { type OperationsState, pauseNow } from "./state.ts";
@@ -88,21 +88,29 @@ export function lastLook(state: OperationsState, ctx: CallContext, act: string):
 
 // ---- a run of failures ----
 
-/** Findings that say a source could not be had. */
-const FAILED: readonly string[] = ["refused", "unreachable"];
-/** Findings that say nothing of the source, which neither end a run of failures nor lengthen it. */
-const SILENT: readonly string[] = ["held_back", "not_sent"];
+/** How a finding counts in a run of failures. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+// canon:fyjjkw — The governor records capacity signals only, and its refusal is never counted as the source failing
+export function foundCounts(found: Found, route: Look["route"]): FoundCounts {
+  switch (found.found) {
+    case "refused":
+    case "unreachable":
+      return "failed";
+    case "held_back":
+      return "held";
+    case "not_sent":
+    case "waiting":
+      return "silent";
+    default:
+      return route === "archive" || (found.found === "indeterminate" && isOwnStop(found)) ? "silent" : "reached";
+  }
+}
 
-/** How a look counts in a run of failures. One that waits for its capture has not been answered yet, and an archive's
- *  copy says nothing of the publisher. */
-const countOf = (row: Row): "failed" | "held" | "silent" | "reached" => {
-  const word = String(row.word);
-  if (FAILED.includes(word)) return "failed";
-  if (word === "held_back") return "held";
-  if (SILENT.includes(word) || row.route === "archive") return "silent";
-  if (word === "indeterminate" && !isAnswered(row)) return "silent";
-  return word === "waiting" && row.document === null ? "silent" : "reached";
-};
+/** How a look counts. One that met a document was answered, though it isn't settled yet. */
+const countOf = (row: Row): FoundCounts =>
+  row.word === "waiting" && row.document !== null && row.route !== "archive"
+    ? "reached"
+    : foundCounts(foundOf(row), textOrNull<NonNullable<Look["route"]>>(row.route));
 
 /** Whether what could not be told was the source's answer: that the team's own browser or copy stopped is none. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source

@@ -68,9 +68,9 @@ What the landing over `main` showed, each mended here:
 
 - `intake/capture` `askedUnchanged`: an archive's own address, named by a member, is always asked for whole. It could be asked conditionally if this item said by whose answer it gives the validators. It costs a second fetch of a copy that is held, and no promise fails. Technical.
 - `intake/capture` `Arrived` (`pv4be6`): nothing tells at which address one arrival came, which `cutPaidAddress` reads from the arrival's receipt. Recommended: `address` on `Arrived`, `null` for none. Its contract stands 74 bytes under the 90,000 at which it is cut again, so something else gives way first. Technical.
-- `intake/review` `corroborateCopy`, `retireDocument` (`gse9ge`): a posted copy that a match cites can't be retired, and no act takes a mistaken match back. Asked of Bob as `qymjc1j19`, on `sp88mx`; nothing is built until he answers.
+- `intake/review` `corroborateCopy`, `retireDocument` (`gse9ge`): a posted copy that a match cites can't be retired, and no act takes a mistaken match back. Bob, item 754: any member who may contribute withdraws a match, with a reason. What it asks: [`bob-25-dec-late.md`](bob-25-dec-late.md).
 - `intake/review` `releaseDocuments` (`jxh2ye`): what a member says of a batch is kept with each document, and no read tells it later. Recommended: `documentStanding` tells it with the release, as a field `batch`. Technical.
-- `pv4be6`: a signed account that is a paid address and nothing more stays whole until its author has it expunged. Asked of Bob as `qy0j95h3k`; the comment of `cutReviewed` says so.
+- `pv4be6`: a signed account that is a paid address and nothing more stays whole until its author has it expunged. It stands after his answer to `qy0j95h3k` (item 755), and the comment of `cutReviewed` says so.
 
 ## Must act
 

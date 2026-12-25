@@ -3,8 +3,4 @@ import * as ops from "@civicsmith/kernel-ops";
 import { shapesSuite } from "@civicsmith/workers-test/shapes";
 import * as contract from "../contract.ts";
 
-const WORK = "a".repeat(32);
-shapesSuite(ops, contract.OPERATIONS_PACKAGE, contract, {
-  request: `work-${WORK}`,
-  "open_standing_proposals.after": `proposal-${WORK}`,
-});
+shapesSuite(ops, contract.OPERATIONS_PACKAGE, contract);

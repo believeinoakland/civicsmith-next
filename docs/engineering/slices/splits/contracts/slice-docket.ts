@@ -49,10 +49,11 @@
 // | What is known | May the response be listed? | What the docket owes for one that it owes |
 // |---|---|---|
 // | a withdrawal stands, with its day | no, nor as a receipt (`sender_withdrew`) | that one came and was withdrawn, with that day |
-// | one waits in the inbox until a member records it, given by the sender's secret, or of what they sent to the docket by its receipt (`registerTakingsBack`) | not yet, nor as a receipt (`source_protected`) | the response |
+// | one given by the sender's secret waits in the inbox until a member records it | not yet, nor as a receipt (`source_protected`) | the response |
 // | each has ended, since its sender agreed anew, or none was made | yes | the response |
 // | nobody has said who gave the arrival, as is usual of what a member uploads; or `not_told` is kept | yes, and wherever it is shown or weighed it is said that a withdrawal couldn't be seen (`senderUntold`) | the response |
 // | no person gave it | yes | the response |
+// | its sender wrote to the team that they take it back, by no secret, and no member has recorded that yet | yes: nothing here knows of it | the response |
 // | it can't be asked | not now (`source_protected`) | the response |
 //
 // A response listed already when its sender withdraws stays listed. In a team's copy put back nobody has said who gave
@@ -198,8 +199,8 @@ export type DocketStart = {
 };
 
 /** Takes what the docket is given; provides every op below; and returns the handle, or refuses. Called once by the
- *  composition root, at startup, before `slice/docket-inbox` and `slice/docket-signing`, which fill its three slots as
- *  they start (`registerFilingExpunged`, `registerTakingsBack`, `registerPlacings`). It has no consumer, and raises no
+ *  composition root, at startup, before `slice/docket-inbox` and `slice/docket-signing`, which fill its two slots as
+ *  they start (`registerFilingExpunged`, `registerPlacings`). It has no consumer, and raises no
  *  item.
  *
  *  **Who may call.** Every look admits a member's session, and those that say so the assistant; every authored op
@@ -267,36 +268,26 @@ export type FiledWhere =
   { readonly on: "record_only" } | { readonly on: "public" } | { readonly on: "both"; readonly note: string };
 
 /** What a response or a statement tells of where a person lives and how to reach them, by the member's own reading:
- *  - `none`: no home address, and no person's telephone number. An office's or an organization's is none;
- *  - `own_agreed`: the home address of whoever it is from and nothing else of these, and they were told before they
- *    sent it that it is public with it, as `docketDoor` of `slice/docket-inbox` tells, or said since that it may be;
- *  - `own_unasked`: the same, but they were not told. A member asks them, by the team's own means, and restates the
- *    filing with their answer;
- *  - `not_to_show`: anyone else's home address, or any person's telephone number; or their own address, where they were
- *    asked and would not have it public. */
+ *  - `none`: no person's home address, and no person's telephone number. An office's, an organization's or a place's is
+ *    none;
+ *  - `not_to_show`: a person's home address or telephone number, the sender's own too. */
 // canon:yq4kcs — Only the submitter redacts its own material
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-export type HomeDetails = "none" | "own_agreed" | "own_unasked" | "not_to_show";
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type HomeDetails = "none" | "not_to_show";
 
 /** What a document that the team itself adds to a docket prints of where a person lives and how to reach them, by the
- *  reading of whoever looked in it. An office's or an organization's address and number are none:
+ *  reading of whoever looked in it. An office's, an organization's or a place's address and number are none:
  *  - `none`: no home address, and no person's telephone number;
  *  - `covered`: the document is itself a redacted copy, or is a photo that goes as a copy in which areas members marked
  *    are covered (`mayPublish`), and each of these is covered in it. Of a file cut from a redacted archive, which may
  *    have stood unchanged in the original, a member who finds nothing left uncovered in it says `none`;
- *  - `left_visible`: a home address stands in it, which a member leaves there, for the reason given, and no person's
- *    telephone number does;
- *  - `to_cover`: a home address that nobody leaves visible, or a person's telephone number, stands in it. A redacted
- *    copy is to stand in its place (`restateFiling`), or, of a photo, its area is to be marked.
+ *  - `to_cover`: a person's home address or telephone number stands in it. A redacted copy is to stand in its place
+ *    (`restateFiling`), or, of a photo, its area is to be marked.
  *
  *  Said of any other document, or of a photo in whose copy nothing is covered, `covered` is read as `to_cover`. Nothing
  *  here looks for these: a member does. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-export type HomeDetailsPrinted =
-  | { readonly is: "none" }
-  | { readonly is: "covered" }
-  | { readonly is: "left_visible"; readonly reason: string }
-  | { readonly is: "to_cover" };
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type HomeDetailsPrinted = { readonly is: "none" | "covered" | "to_cover" };
 
 /** What a member states of an outside response: who it is from; the day it came to the team, or was made public; where
  *  it came from, as the public docket is to say it, or `null` for the address the document was captured at; whether it
@@ -621,7 +612,6 @@ export declare const filingOfItem: (
  *    this doesn't hold; one from anyone else an owner declines;
  *  - `names_private_person`, `tells_home_details`: it names a private person, or tells of anyone's home what is not to
  *    be shown (`HomeDetails`), so that a receipt alone may be placed;
- *  - `sender_not_asked`: it gives its author's own home address, and they are still to be asked;
  *  - `home_not_looked_for`, `home_to_cover`: it is a document the team adds in which nobody has looked for a home
  *    address or a person's telephone number, or in which one is still to be covered (`HomeDetailsPrinted`);
  *  - `photo_unchecked`, `copy_being_made`, `copy_impossible`: it is a document the team adds, or what a statement rests
@@ -651,7 +641,7 @@ export declare const filingOfItem: (
 // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
@@ -663,7 +653,6 @@ export type PlacingBar =
   | "sender_withdrew"
   | "names_private_person"
   | "tells_home_details"
-  | "sender_not_asked"
   | "home_not_looked_for"
   | "home_to_cover"
   | "photo_unchecked"
@@ -902,7 +891,7 @@ export type KindFixed = "kind_fixed";
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:yz1ber — There are no confidential docket entries
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type CopyNotFitting = "copy_not_fitting";
 
 /** The caller neither filed it nor owns the case's project. */
@@ -968,8 +957,7 @@ export declare const markPressure: Op<
 /** What is to be published: a filing, whole, as a receipt, which shows nothing of its document, or, of a response, that
  *  one came and was withdrawn, which shows nothing of it at all; or a document that an owner brings of their own, for a
  *  disclosure, with where it came from, `null` for the address it was captured at, and what it prints of anyone's home;
- *  an origin that is no text that can be kept is none, and an address left visible for such a reason is one to cover.
- *  */
+ *  an origin that is no text that can be kept is none. */
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 export type ToPublish =
   | { readonly filing: string; readonly as: "whole" | "receipt" | "withdrawn" }
@@ -1059,22 +1047,6 @@ export type MayPublish =
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
 export declare const mayPublish: (docket: Docket, ctx: CallContext, weighed: WeighedToPublish) => MayPublish;
-
-/** Answers whether something waits in the inbox by which the sender of what is named, an arrival or an inbox item,
- *  takes it back, and which no member has settled yet. It waits for nothing. One that fails, or can't tell, is taken to
- *  say that something does. */
-// canon:jp8djv — A withdrawal waiting in the inbox holds publication
-export type TakingsBack = (of: { readonly arrival: Id<string> } | { readonly item: Id<string> }) => boolean;
-
-/** What tells of takings back is already registered. */
-export type TakingsBackRegistered = "takings_back_registered";
-
-/** Takes the handle and what tells whether a sender takes back what they sent to the docket, and registers it; there is
- *  one, `slice/docket-inbox`'s. `mayPublish` asks it, at each asking, of the arrival a response came by, and of the
- *  item that any other filing was sent as: while it says so, neither the filing nor its receipt may go out
- *  (`source_protected`). Until it is registered, nothing sent through the inbox may. */
-// canon:jp8djv — A withdrawal waiting in the inbox holds publication
-export declare const registerTakingsBack: (docket: Docket, waits: TakingsBack) => Outcome<true, TakingsBackRegistered>;
 
 /** A filing as it stands now, for the package that writes its entry: what it states, `null` where that was expunged or
  *  the call isn't told it (rule: who sees a filing), the id of a filing it stands in place of that the call may not see
@@ -1194,8 +1166,7 @@ export declare const registerPlacings: (docket: Docket, stop: StopsPlacing) => O
 
 /** Something held here that may be expunged: all that a filing states and stated, every reason given on it but why
  *  something of it was expunged, and the suggestion it was taken up from; or the note of a mark of pressure. A
- *  suggestion that nobody took up, and why a claim was set aside, are `slice/docket-inbox`'s to expunge, and why a home
- *  address was left visible in the document of an owner's own disclosure or order `slice/docket-signing`'s. */
+ *  suggestion that nobody took up, and why a claim was set aside, are `slice/docket-inbox`'s to expunge. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungedPlace =
   { readonly at: "filing"; readonly filing: string } | { readonly at: "pressure"; readonly filing: string };

@@ -3,8 +3,10 @@
 import assert from "node:assert/strict";
 import { type PartLock, partLocks } from "@civicsmith/found-part-locks";
 import type { AwayCredentials } from "@civicsmith/kernel-credentials";
+import type { Instant } from "@civicsmith/kernel-grammar";
 import type { ActiveMembersReader } from "@civicsmith/kernel-members";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { LockedRow, OwnerLocked, Row } from "@civicsmith/kernel-store";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { actor, at, world as begin, HOUR, id, packageName, START, starter, value, type World } from "@civicsmith/world";
@@ -30,8 +32,10 @@ export const UNTIL = at(START + HOUR);
 export type Around = {
   /** What chance answers when it is asked whether the parts are made again: the one draw of a single byte. */
   coin: 0 | 1;
-  /** Called before each page is sealed. */
-  sealing: () => void;
+  /** Called before each page is sealed, with what it holds, which it may change. */
+  sealing: (held: Uint8Array) => void;
+  /** Called before each page is opened. */
+  opening: () => Promise<void>;
 };
 const around = new WeakMap<World, Around>();
 export const aroundOf = (w: World): Around => around.get(w) ?? assert.fail("the world has no surroundings");
@@ -40,7 +44,7 @@ const cryptography = partLocks({ fill: (bytes) => void crypto.getRandomValues(by
 
 export const partsOf = starter("intake-source-parts", (w) => {
   const own = w.holds(SOURCE_PARTS_PACKAGE);
-  const its: Around = { coin: 0, sealing: () => undefined };
+  const its: Around = { coin: 0, sealing: () => undefined, opening: async () => undefined };
   around.set(w, its);
   const away = ((member: string) => ({ away: member })) as never as AwayCredentials;
   const active: ActiveMembersReader = () =>
@@ -60,8 +64,12 @@ export const partsOf = starter("intake-source-parts", (w) => {
       locks: {
         ...cryptography,
         seal: async (...sealed) => {
-          its.sealing();
+          its.sealing(sealed[2]);
           return cryptography.seal(...sealed);
+        },
+        open: async (...held) => {
+          await its.opening();
+          return cryptography.open(...held);
         },
       },
       clock: w.clock,
@@ -77,6 +85,8 @@ export class Owner implements OwnerLocked<CallContext> {
   /** What was put back, by the rows' keys, and the order the owners were asked in. */
   readonly back = new Map<string, Row>();
   readonly #asked: string[];
+  /** How many of its rows its own consumer has followed. */
+  followed = 0;
   expunged = 0;
   isBroken = false;
   /** Whether it reads the rows that a later release wrote. */
@@ -101,7 +111,7 @@ export class Owner implements OwnerLocked<CallContext> {
 
 export type Begun = ReturnType<typeof world>;
 
-/** Begins a world with two owners: the first knows three things a source gave, of which ann may see all, bo two and cy
+/** Begins a world with two owners: the first, whose own consumer follows what is put back, knows three things a source gave, of which ann may see all, bo two and cy
  *  one; dee sees nothing of a source. */
 export function world(state: DurableObjectState, env: CasesEnv) {
   const w = begin(state, env);
@@ -110,6 +120,14 @@ export function world(state: DurableObjectState, env: CasesEnv) {
   const [first, second] = [new Owner("first-owner", asked), new Owner("second-owner", asked)];
   value(registerLockedOwner(parts, first));
   value(registerLockedOwner(parts, second));
+  const own = { name: first.owner, scope: "corpus", tables: [], idKinds: [], dependsOn: [] } as const;
+  const wake = (now: Instant) => (first.back.size > first.followed ? now : null);
+  const follows = { name: "first-owner-follows", phase: value(parsePhase(3)), wake, due: wake, holdsItself: false };
+  const run = async () => {
+    first.followed = first.back.size;
+    return { endedRows: true };
+  };
+  value(registerConsumer(w.holds(own).scheduler, { ...follows, run }));
   first.rows.push(
     { key: "k1", row: { key: "k1", words: "The words of all three." }, to: ["ann", "bo", "cy"] },
     { key: "k2", row: { key: "k2", words: "What ann and bo know." }, to: ["ann", "bo"] },

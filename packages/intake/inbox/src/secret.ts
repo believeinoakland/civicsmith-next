@@ -1,4 +1,4 @@
-// A knocker's secret: made here or their own, kept only as a digest under the team's key, and shown as a pseudonym.
+// A knocker's secret: made here or their own, kept only as a digest under a key, and shown as a pseudonym.
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { Pseudonym } from "../contract.ts";
 import { utf8 } from "./platform.ts";
@@ -13,7 +13,7 @@ const KEY_CHARACTERS_MIN = 32;
 /** The block SHA-256 works in, by which HMAC pads its key. */
 const BLOCK = 64;
 
-const fromHex = (hex: string): Uint8Array =>
+export const fromHex = (hex: string): Uint8Array =>
   Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
 
 /** The key given at startup, or `null` where it is none. */
@@ -21,7 +21,7 @@ export const parseKey = (value: unknown): Uint8Array | null =>
   typeof value === "string" && [...value].length >= KEY_CHARACTERS_MIN ? utf8(value) : null;
 
 /** HMAC-SHA-256, in hexadecimal: the runtime's own is asynchronous, and a digest is needed inside a turn. */
-function keyed(key: Uint8Array, text: string): string {
+export function keyed(key: Uint8Array, text: string): string {
   const block = new Uint8Array(BLOCK);
   block.set(key.length > BLOCK ? fromHex(sha256(key)) : key);
   const padded = (by: number, rest: Uint8Array): Uint8Array => {
@@ -36,12 +36,12 @@ function keyed(key: Uint8Array, text: string): string {
 /** The same letters composed differently by two keyboards are one secret. */
 const composed = (secret: string): string => secret.normalize("NFC");
 
-/** A secret's digest at this team. */
+/** A secret's digest under a key. */
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
-export const digestOf = (state: InboxState, secret: string): string =>
-  keyed(state.key, `knocker's secret\n${composed(secret)}`);
+export const digestOf = (key: Uint8Array, secret: string): string =>
+  keyed(key, `knocker's secret\n${composed(secret)}`);
 
-/** What tells a team's key from any other, and nothing of the key: beside each digest it says under which key that was
+/** What tells a key from any other, and nothing of the key: beside each digest it says under which key that was
  *  made. */
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 export const markOf = (key: Uint8Array): string => keyed(key, "which key this is");

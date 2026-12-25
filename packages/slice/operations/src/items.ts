@@ -1,6 +1,5 @@
 // What operations puts before members, each worked out at each read from the acts and their looks: a source that moved, a
-// source nobody watches, a source out of reach, an archive fallback that is due, and what a sweep's runs may need a look
-// for.
+// source nobody watches, a source out of reach, and an archive fallback that is due.
 
 import { documentFacts } from "@civicsmith/intake-capture";
 import { compareCaptures } from "@civicsmith/intake-interpretation";
@@ -21,26 +20,23 @@ import {
 } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { type StandingAct, stopAct } from "@civicsmith/slice-standing-acts";
+import type { StandingAct } from "@civicsmith/slice-standing-acts";
 import type {
   ArchiveDueCode,
   FoundRemoved,
   OutOfReachCode,
   SourceMovedCode,
   SourceUnwatchedCode,
-  SweepCondition,
 } from "../contract.ts";
-import { backlogOf } from "./backlog.ts";
-import { checkNow, declineWatch, looksFor, sweepRuns, TARGET, takeVersion, watchDocument } from "./declare.ts";
+import { checkNow, declineWatch, looksFor, TARGET, takeVersion, watchDocument } from "./declare.ts";
 import { failingAt, fallbackFrom, foundOf, isRemovalTold, looksBefore } from "./looks.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { proposedTo } from "./resting.ts";
 import { hasEnded } from "./schedule.ts";
-import { askingsSeen, ownSession, seenAct, seenAsking, seesDocument, stands } from "./sight.ts";
+import { askingsSeen, ownSession, seenAsking, seesDocument, stands } from "./sight.ts";
 import type { OperationsState } from "./state.ts";
-import { conditionsOf } from "./sweeping.ts";
-import { LOOK, SOURCE, SWEEP } from "./tables.ts";
+import { LOOK, SOURCE } from "./tables.ts";
 import { at, pageOf, textOrNull } from "./values.ts";
 
 const kind = <C extends string>(spec: Omit<ItemKindSpec<C>, "owner" | "machineWork">): ItemKind<C> =>
@@ -84,16 +80,7 @@ const ARCHIVE_DUE = kind<ArchiveDueCode>({
   class: "status",
   says: ["archive_due"],
 } as never);
-// canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
-const CONDITION = kind<SweepCondition["condition"]>({
-  name: "sweep_condition",
-  id: "operations-8",
-  aboutBody: false,
-  class: "status",
-  says: ["held_at_ceiling", "yield_anomaly", "pages_unreachable", "redirected_out", "silent"],
-} as never);
-
-export const OPERATIONS_ITEMS = Object.freeze([MOVED, UNWATCHED, OUT_OF_REACH, ARCHIVE_DUE, CONDITION] as const);
+export const OPERATIONS_ITEMS = Object.freeze([MOVED, UNWATCHED, OUT_OF_REACH, ARCHIVE_DUE] as const);
 
 // ---- the parts of an item ----
 
@@ -282,34 +269,6 @@ function* archiveDue(state: OperationsState, ctx: CallContext): Generator<Item> 
   }
 }
 
-// ---- a sweep's conditions ----
-
-function* conditions(state: OperationsState, ctx: CallContext): Generator<Item> {
-  for (const { sweep } of state.rows(sql`SELECT sweep FROM ${SWEEP} ORDER BY seq`)) {
-    const act = seenAct(state, ctx, String(sweep), "sweep");
-    if (act?.state !== "in_force") continue;
-    const on = actRef(act.act);
-    for (const one of conditionsOf(state, act, backlogOf(state, on.id))) {
-      const values =
-        one.condition === "held_at_ceiling"
-          ? { waiting: one.waiting, ceiling: one.ceiling }
-          : one.condition === "yield_anomaly"
-            ? { filed: one.filed, usual: one.usual }
-            : one.condition === "silent"
-              ? { runs: one.runs }
-              : { addresses: one.condition === "pages_unreachable" ? one.pages.length : one.redirects.length };
-      yield aboutAct(act, CONDITION, {
-        key: `${on.id}:${one.condition}:${one.since}`,
-        summary: words(one.condition, values),
-        detail: words(one.condition, values),
-        since: one.since,
-        options: [option(sweepRuns, on), option(stopAct, on)],
-        addressed: "all_who_see",
-      });
-    }
-  }
-}
-
 // ---- the producers ----
 
 const POSITION = "position_malformed" as string as ForeignCode;
@@ -340,5 +299,4 @@ export const producersOf = (state: OperationsState): readonly ItemProducerSpec[]
   producer(state, "operations_source_unwatched", UNWATCHED, unwatched),
   producer(state, "operations_out_of_reach", OUT_OF_REACH, outOfReach),
   producer(state, "operations_archive_due", ARCHIVE_DUE, archiveDue),
-  producer(state, "operations_sweep_condition", CONDITION, conditions),
 ];

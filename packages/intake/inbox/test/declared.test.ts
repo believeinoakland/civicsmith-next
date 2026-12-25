@@ -28,10 +28,19 @@ test("no table is cleared by a purge, what is held of a source leaves locked, an
       .filter((table) => table.exportClass === exportClass)
       .map(({ name }) => String(name))
       .sort();
-  assert.deepEqual(of("leaves_locked"), ["cleared", "content", "gone", "item", "removed", "source"]);
+  assert.deepEqual(of("leaves_locked"), [
+    "cleared",
+    "content",
+    "earlier_key",
+    "gone",
+    "item",
+    "other_digest",
+    "removed",
+    "source",
+  ]);
   assert.deepEqual(of("exported"), ["gatekeeper"]);
   assert.deepEqual(Object.keys(contract.INBOX_READINGS.tables), ["gatekeeper"]);
-  assert.equal(of("never").length, tables.length - 7);
+  assert.equal(of("never").length, tables.length - 9);
 });
 
 // canon:k08zk3 — The doorbell is the one route into a team's copy that needs no account, token or session

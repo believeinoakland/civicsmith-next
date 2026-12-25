@@ -1,6 +1,6 @@
 // The format's tokens and bounds: a text from outside is held to them before anything of it is built.
 
-import { methodVersion } from "@civicsmith/found-calc";
+import { methodVersions } from "@civicsmith/found-calc";
 import { GRADING_VERSIONS } from "@civicsmith/slice-basis";
 import { DATA_NESTING } from "@civicsmith/slice-case-facts";
 import type { CaseFormat, ChecksVersion } from "../contract.ts";
@@ -57,7 +57,7 @@ export function versionNotHeld(facts: unknown): { readonly at: string; readonly 
     ["method.grading", method["grading"], GRADING_VERSIONS],
     ["method.checks", method["checks"], [CHECKS_VERSION]],
     ...calculations.map(
-      (one, place) => [`calculations[${place}].method`, isRow(one) ? one["method"] : null, [methodVersion]] as const,
+      (one, place) => [`calculations[${place}].method`, isRow(one) ? one["method"] : null, methodVersions] as const,
     ),
   ];
   for (const [at, version, held] of named)

@@ -7,6 +7,7 @@ import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type ConsumerRun, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { judgeDoubts } from "./doubts.ts";
 import { forgetGenuine } from "./genuine.ts";
 import { must } from "./outcome.ts";
 import { runIn, type SourcesState, setPlace } from "./state.ts";
@@ -39,19 +40,35 @@ function followGone(state: SourcesState): void {
 const itemsNext = (state: SourcesState, limit: number) =>
   itemsChanged(state.given.inbox, state.place("items") as SourceFeedPosition | null, limit).changed;
 
-/** Says of what changed in the inbox what it changes of the documents behind which its sender stands, and lets go each
- *  sender whose last item was cleared. */
+/** Says of what changed in the inbox what it changes of the documents behind which its sender stands, or whoever is one
+ *  with them; and lets go each sender whose last item was cleared. That two are one may show at any time, as their secret
+ *  comes again, and then what the one took back reaches what the other consented to. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 function followItems(state: SourcesState): void {
-  for (const { position, item, source, document } of itemsNext(state, BATCH))
-    state.write(null, (tx) => {
-      const known = itemOf(state, item);
-      const given = source !== null && known?.kind === "answer" ? documentsOf(state, source) : [];
-      tell(tx, [...new Set([...given, ...(document === null ? [] : [document])])], false);
-      if (source !== null && known === null) letGo(state, tx, source);
-      setPlace(tx, "items", position);
-    });
+  const changed = itemsNext(state, BATCH);
+  const last = changed.at(-1);
+  if (last === undefined) return;
+  state.write(null, (tx) => {
+    const documents = new Set(changed.flatMap(({ document }) => (document === null ? [] : [document as string])));
+    const answered = new Set<string>();
+    const gone = new Set<Id<"SRC">>();
+    let isOneOfSeveral = false;
+    for (const source of new Set(changed.flatMap(({ source }) => (source === null ? [] : [source])))) {
+      const same = senderHeld(state, source)?.same ?? [];
+      const items = changed.filter((one) => one.source === source).map(({ item }) => itemOf(state, item));
+      if (same.length > 0) isOneOfSeveral = true;
+      if (same.length > 0 || items.some((item) => item?.kind === "answer"))
+        for (const one of [source, ...same]) answered.add(one);
+      if (items.includes(null)) gone.add(source);
+    }
+    if (isOneOfSeveral) judgeDoubts(state, tx);
+    for (const source of answered) for (const document of documentsOf(state, source)) documents.add(document);
+    tell(tx, [...documents], false);
+    for (const source of gone) letGo(state, tx, source);
+    setPlace(tx, "items", last.position);
+  });
 }
 
 /** Lets go a sender who can't be known again and of whom no item is left, once nothing is held of them here. One of whom

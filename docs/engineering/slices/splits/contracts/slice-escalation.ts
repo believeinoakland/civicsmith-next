@@ -761,7 +761,7 @@ export declare const takeUpEscalation: Op<
  *  up last and who opened it that still takes part in the project, `null` where neither does; and who opened it, when
  *  and why. */
 // canon:s0wwq3 — An escalation pursues one noncompliant determination, and each determined breach keeps its own
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
 export type EscalationListed = {
   readonly escalation: EscalationId;

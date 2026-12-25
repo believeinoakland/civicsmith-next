@@ -6,7 +6,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { runIn, type State } from "./state.ts";
-import { CHOICE, COPY, OPENED, PAGE, PART_PAGE, PUT_BACK, STAYED_OUT, UNDER_WAY } from "./tables.ts";
+import { CHOICE, COPY, OPENED, PAGE, PART_PAGE, PUT_BACK, STAYED_OUT, UNDER_WAY, UNREAD } from "./tables.ts";
 
 // ---- a copy's parts: asked for, made, done with ----
 
@@ -199,10 +199,19 @@ export const partPageKept = (
     sql`INSERT INTO ${PART_PAGE} (copy, part, page, making, parts, pages, lock, state, sealed) VALUES (${copy}, ${part}, ${page}, ${making}, ${locks.length}, ${pages}, ${locks[part] ?? null}, 'closed', ${sealed})`,
   );
 
+/** Closed -> closed: every owner has put back what it can read, and so many rows are left that none can. The part keeps
+ *  its pages and its lock, and is opened again from the start. */
+export const partUnread = (tx: Transaction, copy: string, member: string, unread: number): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${UNREAD} (copy, member, unread) VALUES (${copy}, ${member}, ${unread}) ON CONFLICT (copy, member) DO UPDATE SET unread = excluded.unread`,
+  );
+
 /** Closed -> open, for the member whose part it is, once every owner has put back what it holds and nothing is left
- *  unread. Until then nothing here says that it was begun, so it is opened again from the start. Its pages wait for chance to take their place. */
+ *  unread. Its pages wait for chance to take their place. */
 export function partOpened(tx: Transaction, copy: string, part: number, member: string, at: Instant): void {
   runIn(tx, sql`INSERT INTO ${OPENED} (copy, member, at) VALUES (${copy}, ${member}, ${at})`);
+  runIn(tx, sql`DELETE FROM ${UNREAD} WHERE copy = ${copy} AND member = ${member}`);
   runIn(tx, sql`UPDATE ${PART_PAGE} SET state = 'opened' WHERE copy = ${copy} AND part = ${part}`);
 }
 /** One page of an opened part is chance from now on. */

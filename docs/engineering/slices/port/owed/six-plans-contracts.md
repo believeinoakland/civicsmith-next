@@ -97,7 +97,7 @@ On paper, for the units that write the code to make true; the notices are closed
 ### For Bob
 
 - **C3** is asked already, `qc5c2wp2h`, on `sjx0qb`, and answered "As recommended." (item 718), and folded. The paper has it as recommended, option 1. *If he decides otherwise* these go: in the rule "how a phase starts" the rows of `start` and `after`, the words "the later of the day it was laid out with that start and", and of `occurrence` what is said of `null`; and an act is added by which a member starts a scenario, or a phase, which asks for a cut of `slice/plans` first.
-- **The cut** is asked, `q8gesdqj9`, on `sjx0qb`; decided meanwhile as recommended, as drawn.
+- **The cut** is asked, `q8gesdqj9`, on `sjx0qb`; decided meanwhile as recommended, as drawn, and answered "As recommended." (item 766 (e)).
 
 No other question is his: what members would see otherwise than `main` has it follows from an entry named beside it.
 

@@ -10,6 +10,7 @@ import type {
   EvaluateOptions,
   Evaluation,
   Figure,
+  LeftOutCode,
   MethodVersion,
   Recipe,
   Step,
@@ -832,13 +833,22 @@ export type IdentifierReadings = {
   readonly sha256: Sha256Hex | null;
 };
 
+/** A body's fiscal year as a recipe read it: the body as the recipe names it, `*` for every body's, and the day the year
+ *  begins on, as `MM-DD`, or `null` where the record could not tell it, under which no row lies in a fiscal year of that
+ *  body. */
+export type FiscalYearRead = { readonly body: string; readonly start: string | null };
+
 /** What a recipe was evaluated under beside its inputs: the working calendar, `null` where it had none or one that does
  *  not know the days of every week, under which no business day is counted; and the readings of each space it joins in,
- *  none listed where none were given. */
+ *  none listed where none were given. Two more are stated where a step grouped rows over such a period, and are
+ *  otherwise left out, as they are of every recipe of `bio-calc/1`: over weeks, the day a week begins on, `null` where
+ *  the record could not tell it, under which no row lies in a week; and over fiscal years, each body's, once. */
 // canon:fp4kz9 — What the case file holds
 export type CalculationSettings = {
   readonly calendar: WorkingCalendar | null;
   readonly identifiers: readonly IdentifierReadings[];
+  readonly weekBegins?: Weekday | null;
+  readonly fiscalYears?: readonly FiscalYearRead[];
 };
 
 /** What a recipe, or one of its steps, came to: a figure; a ratio or a share with the two figures it was taken from;
@@ -862,8 +872,9 @@ export type CalculationOutput =
     };
 
 /** One step of a recipe as it was evaluated: its name and what it does; how many rows it read, `null` for a value; what
- *  it came to, a table by its count of rows; and the rows it set aside as undetermined, counted by why and, for a join,
- *  by the side they are on. */
+ *  it came to, a table by its count of rows; the rows it set aside as undetermined, counted by why and, for a join, by
+ *  the side they are on; and, for a grouping over a period and no other step, the rows it left out of the periods asked
+ *  for, counted by why, which are not undetermined. */
 // canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
 // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
 export type CalculationStep = {
@@ -878,6 +889,7 @@ export type CalculationStep = {
     readonly side: "left" | "right" | null;
     readonly rows: number;
   }[];
+  readonly leftOut?: readonly { readonly why: LeftOutCode; readonly rows: number }[];
 };
 
 /** A recipe's results: what it came to, how many rows its steps set aside, and every step. */
@@ -928,8 +940,8 @@ export const calculationKey: (
 ) => Sha256Hex = calculationKeyImpl;
 
 /** Takes a calculation by recipe and a reader of the readings its settings name, `null` for one not at hand, and
- *  returns what the engine is given beside its inputs: the working calendar, the readings of its identifiers, and which
- *  inputs are people. An identifier that no readings hold is unresolved, and a row of the readings that lacks a cell
+ *  returns what the engine is given beside its inputs: the working calendar, the day a week begins on, the fiscal years,
+ *  the readings of its identifiers, and which inputs are people. An identifier that no readings hold is unresolved, and a row of the readings that lacks a cell
  *  is passed over. Never throws. */
 // canon:fp4kz9 — What the case file holds
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file

@@ -316,6 +316,7 @@ import {
   rowPlaces,
   startRegisters,
 } from "@civicsmith/slice-registers";
+import { RENDITIONS_PACKAGE, startRenditions } from "@civicsmith/slice-renditions";
 import {
   RESTORE_ITEMS,
   RESTORE_PACKAGE,
@@ -351,7 +352,7 @@ import {
   restingReader as stepsResting,
   stepTimeline,
 } from "@civicsmith/slice-steps";
-import { STANDING_WORK } from "@civicsmith/slice-sweeps";
+import { STANDING_WORK, SWEEPS_ITEMS, SWEEPS_PACKAGE, startSweeps } from "@civicsmith/slice-sweeps";
 import { marksReader, registerStandingQuestions } from "@civicsmith/slice-watches";
 import { startWebSearch, WEB_SEARCH_PACKAGE } from "@civicsmith/slice-web-search";
 import {
@@ -873,7 +874,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ACQUISITION_PACKAGE,
     TEXT_PACKAGE,
     CONTENT_PACKAGE,
+    RENDITIONS_PACKAGE,
     OPERATIONS_PACKAGE,
+    SWEEPS_PACKAGE,
     FOLLOWING_PACKAGE,
     REGISTERS_PACKAGE,
     FIND_PACKAGE,
@@ -970,9 +973,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startContent({
       ...holds(CONTENT_PACKAGE),
       ...common,
-      derived: derivedOf(CONTENT_PACKAGE),
       record: recordOf(CONTENT_PACKAGE, [OBSERVATION]),
-      capturing,
       reviewing,
       withholding,
       safety,
@@ -980,6 +981,21 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       acquiring,
       provenance,
       ties,
+      // Each keeps the ids of members' accounts here: until all have said how they forget one, none is expunged.
+      forgetters: [STANDING_PACKAGE.name],
+    }),
+  );
+  const renditions = kept(
+    startRenditions({
+      ...holds(RENDITIONS_PACKAGE),
+      ...common,
+      derived: derivedOf(RENDITIONS_PACKAGE),
+      contents,
+      capturing,
+      reviewing,
+      withholding,
+      safety,
+      text,
     }),
   );
   kept(registerPassageReader(record, passageReader(contents)));
@@ -1347,8 +1363,22 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       interpreting,
       acts,
       record: recordOf(OPERATIONS_PACKAGE),
-      work: workOf(OPERATIONS_PACKAGE, [STANDING_WORK]),
       items: itemsOf(OPERATIONS_PACKAGE, OPERATIONS_ITEMS),
+    }),
+  );
+  const sweeping = kept(
+    startSweeps({
+      ...holds(SWEEPS_PACKAGE),
+      ...common,
+      ...intake,
+      gathering,
+      reviewing,
+      withholding,
+      acts,
+      operating,
+      record: recordOf(SWEEPS_PACKAGE),
+      work: workOf(SWEEPS_PACKAGE, [STANDING_WORK]),
+      items: itemsOf(SWEEPS_PACKAGE, SWEEPS_ITEMS),
     }),
   );
   const following = kept(
@@ -1477,6 +1507,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       items: itemsOf(STANDING_PACKAGE, STANDING_ITEMS),
       finding,
       withholding,
+      contents,
       away: awayCredentials(credentials.root),
       questions: questionCheck(reading),
       // What work serves is told by the package that keeps objectives and aspirations.
@@ -1742,6 +1773,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     guides,
     acts,
     operating,
+    sweeping,
     following,
     registers,
     finding,
@@ -1793,7 +1825,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     publicRead,
     signIns,
     safety,
-    contents,
+    renditions,
     counted: attemptCounter(credentials.root),
     strangers: new Strangers(clock),
     /** Called as each request and each firing begins. */

@@ -26,10 +26,12 @@ export const ROWS_CHAIN: CanonicalChain = (() => {
 export const registerRowPlaces = (contents: Contents, places: RowPlaces): Outcome<true, RowPlacesRegistered> =>
   fill(contents, "rows", places, "row_places_registered");
 
-export const registerFacts = (size: ReturnType<RowPlaces["size"]>): DocumentFacts => ({
+/** What is known of a kept file once its size is: it is one sheet, and holds no picture and no part beside it. */
+export const registerFacts = (size: NonNullable<ReturnType<RowPlaces["size"]>>): DocumentFacts => ({
   ...NO_FACTS,
   container: "spreadsheet",
-  sheets: new Map([[SHEET, { formatRows: size?.rows ?? null, formatColumns: size?.columns ?? null, usedRange: null }]]),
+  sheets: new Map([[SHEET, { formatRows: size.rows, formatColumns: size.columns, usedRange: null }]]),
+  parts: [],
 });
 
 type Corners = { readonly top: number; readonly bottom: number; readonly left: number; readonly right: number };

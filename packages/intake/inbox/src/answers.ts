@@ -12,12 +12,14 @@ import type {
   InboxKindTaken,
   ItemStanding,
   SourceAnswer,
+  SourceId,
 } from "../contract.ts";
 import { ANSWER_BOUNDS, newItem } from "./arriving.ts";
 import { countIn, countingOf } from "./bounds.ts";
 import { sayChanged } from "./feed.ts";
 import { handle } from "./inbox.ts";
 import { accept, refuse } from "./outcome.ts";
+import { joinAsOne } from "./senders.ts";
 import { type AnswerSeen, InboxState, idOf, runIn } from "./state.ts";
 import { ITEM } from "./tables.ts";
 import { json, textOrNull, written } from "./values.ts";
@@ -59,6 +61,7 @@ export function takeAnswer(
   hold: AnswerHold,
   ctx: CallContext,
   given: readonly AnswerGiven[],
+  presented: readonly SourceId[] = given.map(({ source }) => source),
 ): Outcome<{ readonly received: Instant }, BoundReached> {
   if (ctx.away) throw new TypeError("inbox: nothing arrives by a call made for a member who is away");
   const state = stateOf(hold);
@@ -68,6 +71,8 @@ export function takeAnswer(
     const met = isBounded ? countIn(state, tx, countingOf("answer", ANSWER_BOUNDS, ctx)) : null;
     if (met !== null) return met.bound;
     for (const one of given) keep(state, tx, one, received);
+    // Of an answer that isn't recognized nothing is kept, not even this.
+    if (given.length > 0) joinAsOne(tx, presented);
     return null;
   });
   return reached === null ? accept({ received }) : refuse(reached);

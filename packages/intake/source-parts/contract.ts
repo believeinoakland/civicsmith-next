@@ -10,7 +10,8 @@
 // log, an error, an item, a table or an answer.
 
 // Rule: a member's part. It holds what that member could see of any source as the parts were made, as each owner
-// answers it for them, and says nothing of what it leaves out. All parts of a copy are made together, in one turn, of
+// answers it for them, and says nothing of what it leaves out. It holds one thing besides: the keys by which the secrets
+// of the sources in it are known, so that they can answer where the copy is put back. All parts of a copy are made together, in one turn, of
 // what was held at one instant: one for each member active then who had chosen a passphrase, and for each of the others
 // one that is filled with chance and locked by a lock nobody has the opener of. They stand in an order drawn by chance.
 // So neither who made the copy, nor who signed it, nor who holds or opens it can tell whose a part is, how much it
@@ -28,7 +29,7 @@
 // in every complete copy alike, by `slice/export`, that something may have stayed out, and nothing here tells them
 // more: no answer to them says who chose, how many did, or that anything did stay out. Every other member is told
 // nothing of a copy here. While the parts of a complete copy put back are kept here, a member who hasn't opened one of
-// them counts as one who may see something, since nobody can say that they have none. A row that holds nothing beside
+// them whole counts as one who may see something, since nobody can say that they have none. A row that holds nothing beside
 // its own key, as the mark that something was expunged, which every part has, makes nobody one who may see something,
 // and is told to nobody as left out.
 
@@ -45,13 +46,14 @@
 // | State | From | Then |
 // |---|---|---|
 // | closed | `copyPutBack` | its member opens it (`openMyPart`), however late |
-// | being opened | an owner has put back what it holds, and not every one; or every one has, and a row is left that none here can read, as of a release since this one | it counts as closed and keeps its pages, and is opened again from the start, which comes to the same: at once, or once this Civicsmith was updated |
+// | being opened | an owner has put back what it holds, and not every one | it counts as closed and keeps its pages, and is opened again from the start, which comes to the same |
+// | closed, with rows unread | every owner has put back what it can read, and a row is left that none here can, as of a release since this one | the same: it counts as closed, keeps its pages and its lock, and is opened again with the same passphrase, once this Civicsmith was updated. Its member alone is told how many rows are unread (`SourcePartStanding`) |
 // | open | every owner has, and nothing is left unread | its pages are let go, and as many filled with chance stand in their place |
 //
 // Nobody can say which parts are closed for good, being filled with chance, or that something stayed out of all of
 // them. So once any copy was put back, whatever was opened since, members are told that something may be missing
 // (`SourcePartStanding`). All parts of a copy put back stay behind in every further copy, of either kind. So whoever
-// hasn't opened theirs opens it here before this Civicsmith is left, and after a further copy is put back members are
+// hasn't opened theirs whole opens it here before this Civicsmith is left, and after a further copy is put back members are
 // told that something may be missing, as after every copy.
 
 import type { PartLock, PartLocks } from "@civicsmith/found-part-locks";
@@ -283,9 +285,10 @@ export const copyPutBack: (parts: SourceParts, copy: Id<string>, kind: TeamCopyK
 /** How the source part of this team's copies stands: each copy the record has been through, the latest first, its kind,
  *  when it was taken and put back; whether its parts are kept here (`kept`), as those of a complete copy put back here
  *  are, whoever opened theirs, and not those of a reduced one, nor of one from before a further copy, which stayed
- *  behind; and when the caller opened their part of it here, `null` where they haven't, whether or not they have one.
- *  Who opened a part elsewhere is not known here. Whether others have parts still closed, and whether anything stayed
- *  out, is told to nobody (rule: the states of a copy's parts). */
+ *  behind; and when the caller opened their part of it here whole, `null` where they haven't, whether or not they have
+ *  one. `unread` is there only while the caller's own part stays closed because rows of it can't be read here, and says
+ *  how many couldn't as they last opened it; the rest came back. Who opened a part elsewhere is not known here. Whether
+ *  others have parts still closed, and whether anything stayed out, is told to nobody (rule: the states of a copy's parts). */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 export type SourcePartStanding = {
   readonly copies: readonly {
@@ -295,12 +298,14 @@ export type SourcePartStanding = {
     readonly putBack: Instant;
     readonly kept: boolean;
     readonly opened: Instant | null;
+    readonly unread?: number;
   }[];
 };
 
 /** Takes nothing, and answers how the source part stands. Where it names any copy, the place where a member states who
  *  gave a document, or records a consent, says that earlier withdrawals may be missing and are to be recorded again
- *  first; and that a source from before may not be known by their secret. Admitted to a member's session. */
+ *  first; and that a source from before is known by their secret only once a member who may see them has opened their
+ *  part, and after a reduced copy not at all. Admitted to a member's session. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 export const sourcePartStanding: Op<
   Record<never, never>,
@@ -314,11 +319,12 @@ export const sourcePartStanding: Op<
 export type PartNotOpened = "part_not_opened";
 
 /** Takes a copy put back here and the opener that the caller's browser made of their passphrase, and opens the caller's
- *  part: each owner puts back what it holds, each in a transaction of its own, and the part is open once all have. A
- *  part that opens for another member's handle is not the caller's. It answers when it was opened, again where it was
- *  open already; and how many rows no owner here could read (`unread`), as of a release since this one. With any
- *  unread, the others are back and `opened` is `null`: the part stays closed with all it holds, and is opened again
- *  after this Civicsmith was updated. The opener is used for this call and kept nowhere. What comes to light against what was recorded here meanwhile is
+ *  part: each owner puts back what it holds, each in a transaction of its own, and the part is open once all have and
+ *  nothing is left unread. A part that opens for another member's handle is not the caller's. It answers when it was
+ *  opened, again where it was open already; and how many rows no owner here could read (`unread`), as of a release
+ *  since this one. With any unread, the others are back and `opened` is `null`: the part stays closed with all it holds,
+ *  and is opened again after this Civicsmith was updated; until then `SourcePartStanding` says so too. The opener is
+ *  used for this call and kept nowhere. What comes to light against what was recorded here meanwhile is
  *  `intake/sources`' to say (`WITHDRAWAL_ITEMS`). Admitted to a member's own session. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
@@ -333,7 +339,7 @@ export const openMyPart: Op<
 
 /** What an item about choosing a passphrase says: that a complete copy was asked for, and until when one is chosen;
  *  that a lost one can't be replaced; and that a file still waiting in the inbox stays behind, and so does their part
- *  of an earlier copy where they haven't opened it here. */
+ *  of an earlier copy where they haven't opened it whole here. */
 export type ChooseByCode = "choose_passphrase";
 /** What an item about what stayed out says: that something the member may see is in nobody's part of a copy. */
 export type StayedOutCode = "stayed_out_of_copy";

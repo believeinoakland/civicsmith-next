@@ -62,7 +62,6 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
   {
     en: "English",
     court_order: "A court ordered it",
-    unlawful_to_hold: "It is unlawful to hold",
     relied_on: "The case rests on it",
     supporting: "Shown beside what the case rests on",
     draft: "written in the draft",

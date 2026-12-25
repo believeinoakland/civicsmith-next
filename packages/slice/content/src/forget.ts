@@ -1,6 +1,5 @@
 // Removing all that is held of a document or an observation, in the transaction of whoever expunges it, with a
-// tombstone for each table that held any of it. The files of its copies are removed by the consumer, once no row names
-// them.
+// tombstone for each table that held any of it.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type Actor,
@@ -14,7 +13,7 @@ import {
 import type { Contents } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { ContentState, runIn } from "./state.ts";
-import { COPY, TABLES } from "./tables.ts";
+import { TABLES } from "./tables.ts";
 
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -45,13 +44,4 @@ export const forgetContent = (
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
-): Outcome<true, GroundIncomplete> => {
-  const state = ContentState.of(contents);
-  const tx = state.join(open);
-  // What was cut or made from it may have counted as fetched by it alone, and is then to be given a cleaned copy.
-  runIn(
-    tx,
-    sql`UPDATE ${COPY} SET due = ${state.now()}, tries = 0 WHERE via IS NOT NULL AND EXISTS (SELECT 1 FROM json_each(via) WHERE value = ${document})`,
-  );
-  return forgetRows(tx, document, ground, by, hold);
-};
+): Outcome<true, GroundIncomplete> => forgetRows(ContentState.of(contents).join(open), document, ground, by, hold);

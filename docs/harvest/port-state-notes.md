@@ -22,6 +22,6 @@ For the worker who updates the private artifact "Civicsmith port state" ([`ARCH-
 
 **Pull requests.** `gh api 'repos/believeinoakland/civicsmith-next/pulls?state=open&per_page=50'`, and `state=closed` for what merged since, by `merged_at`. The held ones are said apart.
 
-**Questions.** `canon questions --json` for the open ones, grouped by subject as in `ARCH-HANDOFF.md`, each by what it asks and with its link; `canon questions answered --json`, by `answered_at`, for the answers since.
+**Questions.** `canon questions --json` for the open ones, grouped by subject as in `ARCH-HANDOFF.md`, each by what it asks and with its link; `canon questions answered --json`, by `answered_at`, for the answers since. That lists only answers not yet applied; the applied ones are in `canon questions folded --json`, by `answered_at` and `answered_by`.
 
 **Return** the main numbers in 8 lines.

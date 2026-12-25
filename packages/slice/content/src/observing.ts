@@ -1,4 +1,4 @@
-// A member's own account of what they saw or heard: recorded, read, opened to the team, taken back, and expunged.
+// A member's own account of what they saw or heard: recorded, read, opened to the team, and taken back.
 import { bounds, type DateTime, isCalendarDate, parseEdtf } from "@civicsmith/found-civil-time";
 import type { ContentAddress } from "@civicsmith/found-passages";
 import type { PositionMalformed, WordsMalformed } from "@civicsmith/intake-capture";
@@ -15,36 +15,20 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type BundleView,
   cascade,
-  deleteBundle,
-  expungeHistory,
   type GivenFile,
   promote,
   type ReleaseJudge,
   readBundle,
   releaseRestriction,
 } from "@civicsmith/kernel-record";
-import {
-  type Actor,
-  askHold,
-  type ExpungeGround,
-  type GroundIncomplete,
-  type HoldAnswer,
-  type HoldInPlace,
-  type HoldUnknown,
-  type Row,
-  sql,
-  type Transaction,
-} from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type {
   AccountMalformed,
   ContentPage,
   Contents,
-  DemandKindUnlisted,
-  ExpungedPosition,
   NotAnOwner,
   NotTheAuthor,
-  ObservationExpunged,
   ObservationId,
   ObservationShown,
   ObservationStated,
@@ -58,22 +42,19 @@ import type {
   WithdrawnAlready,
 } from "../contract.ts";
 import { wordsKept } from "./content.ts";
-import { forgetRows } from "./forget.ts";
 import { OBSERVATION_TYPE } from "./ids.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type Making, makePiece } from "./pieces.ts";
 import { accountParts, NO_FACTS, orderOf, WHOLE } from "./places.ts";
 import { withdrawnOf } from "./standing.ts";
 import { add, ContentState, nextPosition } from "./state.ts";
-import { EXPUNGED, OBSERVED, OBSERVED_OPENED, OBSERVED_WITHDRAWN } from "./tables.ts";
+import { OBSERVED, OBSERVED_OPENED, OBSERVED_WITHDRAWN } from "./tables.ts";
 import {
   CONTENT_PAGE_MAX,
-  FEED_MOST,
   headOf,
   isKeepable,
   json,
   jsonOrNull,
-  limitOf,
   OBSERVATION_MAX,
   pageOf,
   plain,
@@ -436,100 +417,16 @@ export function withdrawObservation(
   if (!said(reason)) return refuse("words_malformed");
   const source = observation as Id<string>;
   state.write(ctx.caller, (tx) => {
-    add(tx, OBSERVED_WITHDRAWN, { document: source, at: state.instant(), reason });
+    add(tx, OBSERVED_WITHDRAWN, {
+      document: source,
+      at: state.instant(),
+      reason,
+      position: nextPosition(state, tx, "observations"),
+    });
     const flagged = cascade(state.given.record, tx, ctx, { cause: "source_status", source });
     if (!flagged.ok) throw new TypeError(`content: what cites an observation was not flagged (${flagged.code})`);
   });
   return accept(shownObservation(state, ctx, source));
-}
-
-// ---- expunging ----
-
-/** What is wrong with the ground by itself: it doesn't name the order or the demand it rests on, or no active profile
- *  lists a demand of its kind. */
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-function groundRefused(state: ContentState, ground: ExpungeGround): GroundIncomplete | DemandKindUnlisted | null {
-  if (!Object.values(ground).every((value) => value.trim() !== "")) return "ground_incomplete";
-  return ground.ground === "lawful_demand" && !state.given.demandKnown(ground.demandKind)
-    ? "demand_kind_unlisted"
-    : null;
-}
-
-type ExpungeRefused =
-  ObservationUnknown | GroundIncomplete | DemandKindUnlisted | WordsMalformed | HoldInPlace | HoldUnknown;
-
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export async function expungeObservation(
-  state: ContentState,
-  ctx: CallContext,
-  asked: { readonly observation: string; readonly ground: ExpungeGround; readonly reason: string },
-): Promise<Outcome<ObservationExpunged, ExpungeRefused>> {
-  const { observation, ground, reason } = asked;
-  const refused = groundRefused(state, ground);
-  if (refused !== null) return refuse(refused);
-  if (!said(reason)) return refuse("words_malformed");
-  const id = observation as ObservationId;
-  return askHold(state.given.store, { form: "bundle", bundle: id }, (hold) =>
-    state.commit(ctx.caller, (tx) => expungeIn(state, tx, ctx, { id, ground, reason, hold })),
-  );
-}
-
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-// canon:tnxf4b — The removal of cited material is never silent
-function expungeIn(
-  state: ContentState,
-  tx: Transaction,
-  ctx: CallContext,
-  asked: {
-    readonly id: ObservationId;
-    readonly ground: ExpungeGround;
-    readonly reason: string;
-    readonly hold: HoldAnswer;
-  },
-): Outcome<ObservationExpunged, ExpungeRefused> {
-  const { id, ground, reason, hold } = asked;
-  const { record } = state.given;
-  if (ground.ground === "confidential" && hold.stands !== false)
-    return refuse(hold.stands === true ? "hold_in_place" : "hold_unknown");
-  const view = readBundle(record, ctx, id);
-  // Another call may have removed it while this one waited for the hold to be asked.
-  if (!view.ok) return refuse("observation_unknown");
-  const deleted = deleteBundle(record, tx, ctx, { bundle: id, base: view.value.version, reason });
-  if (!deleted.ok) throw new TypeError(`content: an observation's deletion was refused (${deleted.code})`);
-  const history = expungeHistory(record, tx, ctx, { bundle: id, versions: "every", ground, hold });
-  if (!history.ok) {
-    if (history.code === "ground_incomplete") return refuse(history.code);
-    throw new TypeError(`content: the expunging of an observation's history was refused (${history.code})`);
-  }
-  const gone = forgetRows(tx, id, ground, ctx.caller, hold);
-  if (!gone.ok) return gone;
-  const underHold = hold.stands !== false;
-  if (underHold)
-    add(tx, EXPUNGED, {
-      observation: id,
-      position: nextPosition(state, tx, "expunged"),
-      ground: ground.ground,
-      by_member: ctx.caller,
-      at: state.instant(),
-      hold: hold.stands === true ? "in_place" : "unknown",
-    });
-  return accept({ expunged: id, ground, underHold });
-}
-
-export function observationsExpungedUnderHold(contents: Contents, after: ExpungedPosition | null, limit: number) {
-  const rows = ContentState.of(contents).rows(
-    sql`SELECT * FROM ${EXPUNGED} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${limitOf(limit, FEED_MOST)}`,
-  );
-  const expunged = rows.map((row) => ({
-    position: Number(row.position) as ExpungedPosition,
-    observation: String(row.observation) as ObservationId,
-    ground: String(row.ground) as ExpungeGround["ground"],
-    by: String(row.by_member) as Actor,
-    at: String(row.at) as Instant,
-    hold: String(row.hold) as "in_place" | "unknown",
-  }));
-  return { expunged, next: expunged.at(-1)?.position ?? after };
 }
 
 // ---- for a search ----

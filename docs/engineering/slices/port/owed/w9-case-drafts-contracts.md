@@ -80,9 +80,9 @@ For whoever writes the code, by piece. It is moved as it is, but for what stands
 
 **In what order, and in how many pull requests:** one, `main` whole after it: `slice/case-drafts`, `slice/review-copies`, `app/plane`, `edge/words`, `ui/published`, five. It can't be parted: the 72 items go up, so the old package can't pass them on, and a draft whose copy is not there yet would take acts away from members. No job for users comes before it or after it. Beneath it first: the publication family of wave 5, `intake/inbox`, `intake/withholding`, and the worlds' jobs of waves 5 to 8, which open the same `test/workers/world.ts`.
 
-- **Asked of Bob** in the viewer, each decided meanwhile as recommended (item 494); his answers govern:
-  - `qemvg2wn7`, on `vkn739`: what a reader outside sees of a telephone number or a street address in a draft's sentence. Written so: covered, unless a member wrote it down among the draft's `offices`.
-  - `q8x8b8y9a`, on `fef1ad`: what a reader sees of the sentences that rest on what may be shown no more. Written so: they are covered whole, and members are told which.
+- **Answered by Bob:**
+  - `qemvg2wn7`, on `vkn739`: what a reader outside sees of a telephone number or a street address in a draft's sentence. Written so: covered, unless a member wrote it down among the draft's `offices`. His words of 25 December support it (item 756).
+  - `q8x8b8y9a`, on `fef1ad`: what a reader sees of the sentences that rest on what may be shown no more. Written so: they are covered whole, and members are told which. "As recommended." (item 761 (b)).
 
 ## For the canon
 

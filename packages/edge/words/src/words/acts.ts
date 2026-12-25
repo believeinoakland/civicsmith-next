@@ -390,7 +390,6 @@ export const ACTS = {
   write_case_draft: ["Save", "The parts you changed are saved."],
   attest_text: ["Vouch that this text matches the page", "Your word stands beside the text, under your name."],
   mark_citable: ["Mark to cite", "The passage can be cited from now on."],
-  mark_photo: ["Mark what to cover", "A new copy is made with these areas covered."],
   propose_citable: ["Propose to cite", "The passage is marked. Whether it is cited is a member's decision."],
   record_observation: ["Write down what you saw", "It is recorded as your own account, under your name."],
   type_part: ["Type what it says", "Your typing is kept as it is. Another member can vouch for it."],
@@ -398,11 +397,12 @@ export const ACTS = {
     "Take back my word",
     "It stays readable, marked as taken back. What rested on it reads as weaker at once.",
   ],
-  withdraw_photo_mark: ["Take off this mark", "A new copy is made without it."],
   withdraw_observation: [
     "Take back my account",
     "Its words stay readable, marked as taken back. Nothing new can cite it.",
   ],
+  mark_photo: ["Mark what to cover", "A new copy is made with these areas covered."],
+  withdraw_photo_mark: ["Take off this mark", "A new copy is made without it."],
   ask_for_judgments: ["Ask to have these compared", "Members see your request among the work to be done."],
   ask_for_respects: ["Ask how these may differ", "Members see your request among the work to be done."],
   ask_for_responses: [
@@ -977,7 +977,7 @@ export const WARNED_ACTS = {
   ],
   open_my_part: [
     "Open my part of this copy",
-    "What you could see of your team's sources when the copy was made comes back, for you and for whoever else may see it. This can never be undone.",
+    "What you could see of your team's sources when the copy was made comes back, for you and for whoever else may see it. What this version of Civicsmith can't read yet stays locked in your part: open it again once your team's Civicsmith has been updated. This can never be undone.",
   ],
   open_to_team: [
     "Open to the whole team",
