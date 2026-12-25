@@ -9,8 +9,11 @@
       "tools/template/**",
       "tools/workers-test/**",
       "tools/world/**",
+      "tools/world-analysis/**",
       "tools/world-capture/**",
-      "tools/world-norms/**"
+      "tools/world-norms/**",
+      "tools/world-published/**",
+      "tools/world-sources/**"
     ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },

@@ -1,7 +1,7 @@
 // Providing an op's handler, admission, dispatch, and what is published to a caller: the ops its class may take, and
 // for an object what each act would refuse.
 import { type Id, instantAt, type JsonValue, type Outcome, type Refused } from "@civicsmith/kernel-grammar";
-import type { PackageName } from "@civicsmith/kernel-store";
+import { type PackageName, parsePackageName } from "@civicsmith/kernel-store";
 import type {
   ActNeeds,
   AdmissionCode,
@@ -26,6 +26,7 @@ import type {
   Ops,
   OutsideBound,
   PackageOps,
+  RefusalFact,
   RefusedClass,
   RefusedWhy,
   StandingCheck,
@@ -33,7 +34,7 @@ import type {
   Target,
   WouldRefuse,
 } from "../contract.ts";
-import { DeclaredOp } from "./declare.ts";
+import { DeclaredOp, WORDS } from "./declare.ts";
 import { Hold, Kernel, type Provided } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 
@@ -122,12 +123,39 @@ const boundOf = ({ code, field, value, figure }: OutsideBound): OutsideBound =>
     ...(figure === undefined ? {} : { figure }),
   });
 
+// A code is told from prose by its form, so that no words are passed on where words are still to be bound.
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+const CODE = /^[A-Za-z0-9]+(?:[-_./][A-Za-z0-9]+)*$/;
+
+// One fact copied to the contract's shape, without anything else it carries.
+function factOf({ name, value, code, owner }: RefusalFact): RefusalFact {
+  if (typeof name !== "string" || !WORDS.test(name))
+    throw new TypeError("ops: a refusal's fact is named by lower-case words");
+  if (code === undefined) {
+    if (owner !== undefined || !(value === null || typeof value === "string" || Number.isFinite(value)))
+      throw new TypeError("ops: a refusal's fact is a text, a finite number, null or a code");
+    return Object.freeze({ name, value });
+  }
+  if (value !== undefined || typeof code !== "string" || !CODE.test(code))
+    throw new TypeError("ops: a refusal's fact carries a code of another form, or a value beside it");
+  if (owner !== undefined && !parsePackageName(owner).ok)
+    throw new TypeError("ops: the owner of a fact's code is named as no package is");
+  return Object.freeze({ name, code, ...(owner === undefined ? {} : { owner }) });
+}
+
+function factsOf(facts: readonly RefusalFact[]): readonly RefusalFact[] {
+  if (!Array.isArray(facts)) throw new TypeError("ops: a refusal tells its facts in a list");
+  return Object.freeze(facts.map(factOf));
+}
+
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-const whyOf = ({ heldFor, outside, browser, askAgain }: RefusedWhy): RefusedWhy => ({
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+const whyOf = ({ heldFor, outside, browser, askAgain, facts }: RefusedWhy): RefusedWhy => ({
   ...(heldFor === undefined ? {} : { heldFor }),
   ...(outside === undefined ? {} : { outside: boundOf(outside) }),
   ...(browser === undefined ? {} : { browser }),
   ...(askAgain === undefined ? {} : { askAgain }),
+  ...(facts === undefined ? {} : { facts: factsOf(facts) }),
 });
 
 /** A refusal's detail as the contract states it, without anything else the handler's refusal carries. */

@@ -252,15 +252,19 @@ export const startCredentials: (
  *  then, only reads and reaches no op. It answers for any handle: one no member holds, or whose member is deactivated,
  *  is refused when the context is asked for, by the code of whoever produces sight. It opens no session, is no use of
  *  one, and is made anew for each look. Whoever holds this looks for a member only at what that member asked for, or
- *  to go on with what they signed. What is found is told to that member alone, but that a signed case was not
- *  published, and by which check, which its project's owners are told too. */
+ *  to go on with what they signed; but `intake/source-parts` looks for every active member at what they may see of a
+ *  source, asked or not, while a complete copy of the team's record is made, to lock it for them alone or to tell them
+ *  alone that it isn't locked. What is found is told to that member alone, but that a signed case was not published,
+ *  and by which check, which its project's owners are told too. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export type AwayCredentials = (member: Actor) => AwayCredential;
 
 /** Takes credentials' hold, and returns what makes the credential of a member away, for the composition root to give
- *  the package that keeps standing questions and the one that publishes signed cases, and no other. */
+ *  the package that keeps standing questions, the one that publishes signed cases and `intake/source-parts`, which locks
+ *  each member's part of a team's copy, and no other. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 export const awayCredentials: (root: CredentialsRoot) => AwayCredentials = awayCredentialsImpl;
 

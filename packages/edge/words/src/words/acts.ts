@@ -748,7 +748,10 @@ export const ACTS = {
   act_in_money_set: ["Include or leave out this figure", "It counts, or no longer counts, in this set."],
   attest_money_figure: ["Vouch for this figure", "Your word that it is as its document prints it raises its grade."],
   create_money_set: ["Make a set of figures", "You choose which figures belong to it."],
-  define_detector: ["Write a check on money", "Nothing is checked by it until it is switched on."],
+  define_detector: [
+    "Write a check on money",
+    "It runs in every project, and what it finds is shown once its reliability is recorded.",
+  ],
   propose_to_money: ["Propose", "It waits until a member decides."],
   record_detector_gate: ["Record how reliable this check is", "It decides whether the check may be used."],
   record_money_fact: ["Enter a figure", "It is part of your team's record from now on, with where it comes from."],
@@ -791,7 +794,10 @@ export const ACTS = {
     "Declare a tie of your own",
     "It is recorded as your own word. You choose how you are named when a project is told about it.",
   ],
-  define_check: ["Write a check on ties", "Nothing is checked by it until it is switched on."],
+  define_check: [
+    "Write a check on ties",
+    "It runs in every project, and what it finds is shown once its reliability is recorded.",
+  ],
   import_source_lines: ["Enter positions from this source", "They are entered as machine work, each with its row."],
   link_source_to_person: ["Say that this source is this person", "It is recorded, under your name."],
   propose_to_organisations: ["Propose", "It waits until a member decides."],

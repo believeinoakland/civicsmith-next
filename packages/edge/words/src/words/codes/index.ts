@@ -16,6 +16,7 @@ import { formatsPdf } from "./found-formats-pdf.ts";
 import { htmlCapture } from "./found-html-capture.ts";
 import { idSpaces } from "./found-id-spaces.ts";
 import { images } from "./found-images.ts";
+import { partLocks } from "./found-part-locks.ts";
 import { passages, passagesContainerKind, passagesUnmet } from "./found-passages.ts";
 import { query } from "./found-query.ts";
 import { reading } from "./found-reading.ts";
@@ -72,6 +73,7 @@ import { dimension } from "./kernel-dimension.ts";
 import { grammar } from "./kernel-grammar.ts";
 import { instance } from "./kernel-instance.ts";
 import { ops } from "./kernel-ops.ts";
+import { passagesNotCitable } from "./kernel-passages.ts";
 import { provenance, provenanceOwnBrowserSource, provenanceUnmet } from "./kernel-provenance.ts";
 import { record } from "./kernel-record.ts";
 import { recordDeclared } from "./kernel-record-declared.ts";
@@ -181,6 +183,7 @@ import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./s
 import { calendar, calendarStageReadingState } from "./substrate-calendar.ts";
 import { contracts, contractsPeriodBoundStated } from "./substrate-contracts.ts";
 import { entities } from "./substrate-entities.ts";
+import { interestChecks } from "./substrate-interest-checks.ts";
 import { judgments, judgmentsTreatment } from "./substrate-judgments.ts";
 import { law } from "./substrate-law.ts";
 import { money } from "./substrate-money.ts";
@@ -212,8 +215,10 @@ export const VOCABULARIES = {
   "html-capture": htmlCapture,
   "id-spaces": idSpaces,
   images,
+  "part-locks": partLocks,
   passages,
   "passages.container-kind": passagesContainerKind,
+  "passages.not-citable": passagesNotCitable,
   query,
   reading,
   recognisers,
@@ -371,6 +376,7 @@ export const VOCABULARIES = {
   contracts,
   "contracts.period-bound.stated": contractsPeriodBoundStated,
   entities,
+  "interest-checks": interestChecks,
   judgments,
   "judgments.treatment": judgmentsTreatment,
   law,

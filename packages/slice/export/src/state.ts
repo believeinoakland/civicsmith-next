@@ -10,7 +10,6 @@ import {
 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
-  type ExportedTable,
   exportTables,
   type OwnerReadings,
   type PackageName,
@@ -37,6 +36,7 @@ import type {
   SlotClosed,
   TableStated,
 } from "../contract.ts";
+import { statedAs } from "./carried.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { readingOf } from "./said.ts";
 import { SCOPES } from "./shapes.ts";
@@ -113,14 +113,6 @@ export class ExportState {
     const all = SCOPES.flatMap((scope) => this.stated(scope)).map((table) => ({ table, rank: rank(table) }));
     return all.sort((a, b) => a.rank - b.rank).map(({ table }) => table);
   }
-}
-
-// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-function statedAs(scope: Scope, { owner, table, exportClass, step, key, derivedFrom }: ExportedTable): TableStated {
-  const place = { scope, owner, table };
-  if (exportClass === "never") return { ...place, carried: "none", class: exportClass };
-  if (derivedFrom.length > 0) return { ...place, carried: "rule", class: exportClass, derivedFrom };
-  return { ...place, carried: "rows", class: exportClass, step, key };
 }
 
 function rowsOf(outcome: Outcome<readonly Row[], string, { readonly engineCode?: string }>): readonly Row[] {

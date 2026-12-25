@@ -16,7 +16,7 @@ import {
   together,
   type View,
 } from "@civicsmith/ui-shell";
-import { chooseEntry, type FromPlaces, howCurrent, noPlaces, placesDiffer, saidBy } from "./from-places.ts";
+import { calledApart, chooseEntry, type FromPlaces, howCurrent, noPlaces, saidBy } from "./from-places.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, gapless, inLine, note } from "./parts.ts";
 
@@ -34,9 +34,7 @@ export function kindSaid(kind: string, reading: Reading<KindsRead> | undefined):
   if (reading.is !== "read") return together(called(kind), gapless, said("screen.proceeding.kind-unread"));
   const one = reading.value.kinds.find((given) => given.kind === kind);
   if (one === undefined) return called(kind);
-  return one.differs
-    ? together(called([...new Set(one.meanings.map(({ label }) => label))].join(" / ")), called(", "), placesDiffer())
-    : called(one.label);
+  return one.differs ? calledApart(one.meanings.map(({ label }) => label)) : called(one.label);
 }
 
 const meaningSaid = ({ label, forum }: Pick<Offered, "label" | "forum">): View =>

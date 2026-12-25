@@ -819,7 +819,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "kernel/passages": {
     starting: ["NewerDocumentsReaderRegistered", "PassageReaderRegistered", "StandsOutside"],
-    between_packages: ["NotCitableYet"],
   },
   "kernel/provenance": {
     starting: [
@@ -1338,6 +1337,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/entities": {
     starting: ["KindsUnregistered", "PassageJudgeRegistered"],
+  },
+  "substrate/interest-checks": {
+    starting: ["RegistrationRefused", "SlotClosed"],
   },
   "substrate/judgments": {
     starting: ["RegistrationRefused"],

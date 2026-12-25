@@ -159,7 +159,16 @@ test("the engine that answered is named with its agreement as measured, on a ref
 
 // ---- the report on each part ----
 
-const MEMBERS = ["BROWSER", "FILE_SCANNER", "PDF_WORKER", "OCR_WORKER", "SHEET_WORKER", "KEYHOLDER", "AI_TESTER"];
+const MEMBERS = [
+  "BROWSER",
+  "FILE_SCANNER",
+  "ARCHIVE_WORKER",
+  "PDF_WORKER",
+  "OCR_WORKER",
+  "SHEET_WORKER",
+  "KEYHOLDER",
+  "AI_TESTER",
+];
 const bucket = { head: async () => null };
 
 /** What the probe says of every part, each as its name, its build and its binding. */
@@ -177,7 +186,16 @@ test("a part that does not answer is reported so, whichever way it fails, and on
     "answers an error": async () => new Response("error 1102", { status: 500 }),
     "answers something else": async () => Response.json({ hello: "there" }),
   };
-  const names = ["browser", "file-scanner", "pdf-worker", "ocr-worker", "sheet-worker", "keyholder", "ai-tester"];
+  const names = [
+    "browser",
+    "file-scanner",
+    "archive-worker",
+    "pdf-worker",
+    "ocr-worker",
+    "sheet-worker",
+    "keyholder",
+    "ai-tester",
+  ];
   for (const [how, fetch] of Object.entries(failing)) {
     const said = await reported(Object.fromEntries(MEMBERS.map((name) => [name, { fetch }])));
     assert.deepEqual(

@@ -1,18 +1,29 @@
 // Interest checks: data-defined, versioned, switched per project, gated by a measured false-alarm rate, run by the
 // machine over what the record holds, and reaching members only as "Noticed".
 import assert from "node:assert/strict";
-import { addParticipant, type Event, setStatus } from "@civicsmith/substrate-time";
+import { declareTie, setSector } from "@civicsmith/substrate-organisations";
+import {
+  addParticipant,
+  attest,
+  chooseGoverning,
+  type Event,
+  holdEvent,
+  mergeEvents,
+  setStatus,
+} from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  type CheckCut,
+  CHECK_EXPORT_CLASSES,
+  type CheckId,
   type CheckNoticed,
+  checkNoticedBy,
   checkResults,
-  declareTie,
   defineCheck,
   type InterestCheck,
   interestChecks,
   recordCheckGate,
-  setSector,
+  registerPositionReader,
+  startInterestChecks,
   switchCheck,
 } from "../../contract.ts";
 import {
@@ -29,6 +40,7 @@ import {
   PROJECT_A,
   PROJECT_B,
   refusedWith,
+  value,
   world,
   wrote,
 } from "./support.ts";
@@ -62,27 +74,6 @@ async function gated(w: World, condition: Record<string, unknown>): Promise<stri
 /** What the checks noticed, as the context given reads it. */
 const noticed = async (w: World, ctx = w.ctx.ann, project: string = PROJECT_A) =>
   (await looked<unknown, Page<CheckNoticed>, string>(w, checkResults, { project, after: null, limit: 10 }, ctx)).items;
-
-/** Whose facts the checks say that they did not read to their end, as the context given reads it. */
-const cuts = async (w: World, ctx = w.ctx.ann, project: string = PROJECT_A) =>
-  (
-    await looked<unknown, Page<CheckNoticed> & { readonly cut: readonly CheckCut[] }, string>(
-      w,
-      checkResults,
-      { project, after: null, limit: 1 },
-      ctx,
-    )
-  ).cut;
-
-/** Relates the entity to so many firms by lines of the kind that anyone may see. */
-async function many(w: World, from: string, count: number, kind = "holds"): Promise<void> {
-  const capacity = kind === "holds" ? {} : { kind, capacity: null };
-  for (let n = 0; n < count; n += 1) {
-    // Each is its own request in production; a timer lets the object commit what it has written.
-    if (n % 20 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
-    await line(w, from, await entity(w, "institution", `Firm ${n}`), { ...capacity, valid: days(null, null) });
-  }
-}
 
 /** A participant's arguments, stated by the event's first attestation. */
 const taking = (held: Event, person: string, role: string) => ({
@@ -287,7 +278,14 @@ export const Cases = casesObject({
       await wrote(w, recordCheckGate, { check, version: 1, goldSet: "Known cases", falseAlarmRate: 0.1 }, w.ctx.admin);
       const shown = await looked<unknown, Page<CheckNoticed>, string>(w, checkResults, ask);
       assert.deepEqual(shown.items, [
-        { check, version: 1, derivation: [post, next, contract], denominator: "posts in government", counted: 1 },
+        {
+          check,
+          version: 1,
+          derivation: [post, next, contract],
+          denominator: "posts in government",
+          counted: 1,
+          found: "2026-12-21T17:30:00.250Z",
+        },
       ]);
       const bo = await looked<unknown, Page<CheckNoticed>, string>(
         w,
@@ -343,76 +341,90 @@ export const Cases = casesObject({
     assert.deepEqual(await counted(w.ctx.bo, PROJECT_B), [1], "a post only a document Bo may not see states");
   },
 
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  // canon:m3nb22 — A count is a disclosure
-  "a check says of whom it did not read every fact, to whoever may see that there are more": async (s) => {
-    const w = await world(s);
-    const [pat, town] = [await entity(w, "person", "Pat Lee"), await entity(w, "body", "Town of Harbor")];
-    const holds = { line: "holds", sector: null };
-    const check = await gated(w, { from: holds, to: { eventRole: "voted" }, join: null, order: null, hops: 0 });
-    await many(w, pat, 499);
-    await line(w, pat, town, { valid: days("2018-01-01", "2020-12-31") });
-    await fireOnce(w);
-    assert.deepEqual(await cuts(w), [], "500 are read whole");
-    const basis = { passage: onPage(document(w, true)) };
-    await line(w, pat, town, { valid: days("2021-01-01", null), basis });
-    await fireOnce(w);
-    assert.deepEqual(await cuts(w), [{ check, version: 1, of: [pat] }]);
-    assert.deepEqual(await cuts(w, w.ctx.bo, PROJECT_B), [], "Bo sees 500, and is not told that there is one more");
-    w.contributors.add("ann");
-    await wrote(w, switchCheck, { check, project: PROJECT_A, on: false });
-    assert.deepEqual(await cuts(w), []);
-  },
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  "however much is held of one person that a reader may not see, what they may see is checked, over as many firings as it takes":
+    async (s) => {
+      const w = await world(s);
+      const [pat, firm] = [await entity(w, "person", "Pat Lee"), await entity(w, "institution", "Paving Co")];
+      const basis = { passage: onPage(document(w, true)) };
+      for (let n = 0; n < 501; n += 1) {
+        // Each is its own request in production; a timer lets the object commit what it has written.
+        if (n % 20 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+        await line(w, pat, firm, { valid: days(null, null), basis });
+      }
+      const post = await line(w, pat, firm, { valid: days(null, null) });
+      const vote = await voted(w, pat, await event(w, "vote", "2021-06-01", [firm]));
+      const [from, to] = [{ line: "holds", sector: null }, { eventRole: "voted" }];
+      const check = (await gated(w, { from, to, join: null, order: null, hops: 0 })) as CheckId;
+      const all = () =>
+        value(checkNoticedBy(w.checks, w.ctx.ann, { project: PROJECT_A, check, version: 1, after: null, limit: 500 }));
+      w.clock.tick = 400;
+      await fireOnce(w);
+      w.clock.tick = 0;
+      const partway = all();
+      assert.deepEqual([partway.items.length, partway.next, partway.items[0]?.counted], [500, null, null]);
+      w.clock.advance(1000);
+      await fireOnce(w);
+      const done = all();
+      assert.equal(done.items[0]?.counted, 1);
+      assert.equal(
+        value(
+          checkNoticedBy(w.checks, w.ctx.ann, { project: PROJECT_A, check, version: 1, after: done.next, limit: 500 }),
+        ).items.length,
+        2,
+      );
+      assert.deepEqual(
+        (await noticed(w, w.ctx.bo, PROJECT_B)).map((one) => [one.derivation, one.counted]),
+        [[[post, vote.id], 1]],
+      );
+
+      // The other way about, all of it is one first fact's, which a firing stops within too.
+      const turned = (await gated(w, { from: to, to: from, join: null, order: null, hops: 0 })) as CheckId;
+      const shown = () =>
+        value(
+          checkNoticedBy(w.checks, w.ctx.ann, {
+            project: PROJECT_A,
+            check: turned,
+            version: 1,
+            after: null,
+            limit: 500,
+          }),
+        );
+      w.clock.advance(3_600_000);
+      w.clock.tick = 400;
+      for (let firing = 0; firing < 3; firing += 1) await fireOnce(w);
+      w.clock.tick = 0;
+      assert.deepEqual([shown().items.length, shown().next, shown().items[0]?.counted], [500, null, null]);
+      w.clock.advance(1000);
+      await fireOnce(w);
+      assert.notEqual(shown().next, null);
+      assert.equal(shown().items[0]?.counted, 1);
+    },
 
   // canon:m3nb22 — A count is a disclosure
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  "a cut read that only what a reader may not see led to is not told to them, and one a second way led to is": async (
+  "a version that the last run counted nobody in is told as counted, whether or not it counted someone hidden": async (
     s,
   ) => {
     const w = await world(s);
-    const names = ["Pat Lee", "Kim Ray", "Xan Moss"];
-    const [pat, kim, xan] = await Promise.all(names.map((name) => entity(w, "person", name)));
-    const town = await entity(w, "body", "Town of Harbor");
-    const [from, to] = [
-      { line: "holds", sector: null },
-      { line: "belongs_to", sector: null },
-    ];
-    const check = await gated(w, { from, to, join: null, order: null, hops: 1 });
-    await many(w, xan as string, 501, "belongs_to");
-    const related = { kind: "related_to", capacity: null, valid: days(null, null) };
-    const hidden = () => ({ basis: { passage: onPage(document(w, true)) } });
-    await line(w, pat as string, town, { valid: days("2018-01-01", null) });
-    await line(w, kim as string, town, { valid: days("2018-01-01", null), ...hidden() });
-    await fireOnce(w);
-    assert.deepEqual([await cuts(w), await cuts(w, w.ctx.bo, PROJECT_B)], [[], []], "nothing leads to Xan");
-    const named = [{ check, version: 1, of: [xan] }];
-    // Pat's post is public and her tie is not; Kim's tie is public and his post is not.
-    await line(w, pat as string, xan as string, { ...related, ...hidden() });
-    await line(w, kim as string, xan as string, related);
-    await fireOnce(w);
-    assert.deepEqual([await cuts(w), await cuts(w, w.ctx.bo, PROJECT_B)], [named, []]);
-    await line(w, pat as string, xan as string, related);
-    await fireOnce(w);
-    assert.deepEqual(await cuts(w, w.ctx.bo, PROJECT_B), named);
-  },
-
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  "what a pass did not read is told once it ends, and until then as the last one left it": async (s) => {
-    const w = await world(s);
-    const people = await Promise.all(["Pat Lee", "Kim Ray"].map((name) => entity(w, "person", name)));
     const holds = { line: "holds", sector: null };
-    const check = await gated(w, { from: holds, to: holds, join: null, order: null, hops: 0 });
-    const [first = "", second = ""] = [...people].sort();
-    await many(w, first, 501);
-    await line(w, second, await entity(w, "body", "Town of Harbor"), { valid: days(null, null) });
-    const named = [{ check, version: 1, of: [first] }];
+    await gated(w, { from: holds, to: holds, join: null, order: DOOR.order, hops: 0 });
+    await fireOnce(w);
+    const firm = await entity(w, "institution", "Paving Co");
+    for (const name of ["Pat Lee", "Kim Ray"]) {
+      const person = await entity(w, "person", name);
+      await line(w, person, firm, { valid: days("2018-01-01", "2020-12-31") });
+      await line(w, person, firm, { valid: days("2021-06-01", null) });
+    }
     w.clock.tick = 400;
     await fireOnce(w);
     w.clock.tick = 0;
-    assert.deepEqual(await cuts(w), [], "no pass has ended");
-    w.clock.advance(1000);
-    await fireOnce(w);
-    assert.deepEqual(await cuts(w), named);
+    assert.deepEqual(
+      (await noticed(w)).map((one) => one.counted),
+      [0],
+      "raised by a run that has not ended",
+    );
   },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -589,5 +601,373 @@ export const Cases = casesObject({
       w.clock.advance(1000);
       await fireOnce(w);
       assert.deepEqual(await read(), done, "a firing over unchanged inputs changes nothing");
+    },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a position and when a result was found tell a reader only of what they may see, and so does the order by it": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const firm = await entity(w, "institution", "Paving Co");
+    const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
+    const ended = { valid: days("2018-01-01", "2020-12-31") };
+    const [posted, held] = [await line(w, pat, firm, ended), await line(w, kim, firm, ended)];
+    const hidden = document(w, true);
+    const limited = { datedFact: (await dated(w, hidden, "2021-06-01")).id, passage: onPage(hidden) };
+    const vote = await wrote(w, holdEvent, {
+      kind: "vote",
+      status: "scheduled",
+      attestation: limited,
+      where: null,
+      concerns: [],
+      within: null,
+    });
+    const taken = async (by: string | undefined) => {
+      await wrote(w, addParticipant, { ...taking(vote, pat, "voted"), attestation: by });
+      await wrote(w, addParticipant, { ...taking(vote, firm, "party"), attestation: by });
+    };
+    await taken(vote.attestations[0]?.id);
+    const open = await voted(w, kim, await event(w, "vote", "2021-07-01", [firm]));
+    const [from, to] = [{ line: "holds", sector: null }, { eventRole: "voted" }];
+    const check = (await gated(w, { from, to, join: null, order: DOOR.order, hops: 0 })) as CheckId;
+    const first = new Date(w.clock.now()).toISOString();
+    await fireOnce(w);
+    const [patsOwn, kims] = [
+      [posted, vote.id],
+      [held, open.id],
+    ];
+    const told = (items: readonly CheckNoticed[]) => items.map((one) => [one.derivation, one.found]);
+    const latest = (ctx: typeof w.ctx.ann, project: typeof PROJECT_A, after: string | null = null, limit = 10) =>
+      checkNoticedBy(w.checks, ctx, { project, check, version: 1, after, limit });
+    assert.deepEqual(told(await noticed(w, w.ctx.bo, PROJECT_B)), [[kims, first]]);
+    const pats = JSON.stringify({ check, derivation: patsOwn, version: 1 });
+    assert.ok(latest(w.ctx.ann, PROJECT_A, pats).ok);
+    refusedWith(latest(w.ctx.bo, PROJECT_B, pats), "position_malformed");
+
+    w.clock.advance(3_600_000);
+    const testimony = { testimony: { basis: "I was there.", date: "2021-06-01" } };
+    const known = new Set(vote.attestations.map(({ id }) => id));
+    const attested = await wrote(w, attest, { event: vote.id, attestation: testimony });
+    const said = attested.attestations.find(({ id }) => !known.has(id))?.id;
+    await taken(said);
+    await wrote(w, chooseGoverning, { event: vote.id, attestation: said, reason: "It says the day." });
+    const second = new Date(w.clock.now()).toISOString();
+    await fireOnce(w);
+    const inOrder = [
+      [patsOwn, second],
+      [kims, first],
+    ];
+    assert.deepEqual(told(value(latest(w.ctx.bo, PROJECT_B)).items), inOrder, "the latest that Bo is told of");
+    assert.deepEqual(
+      new Map(told(await noticed(w)) as never),
+      new Map([
+        [patsOwn, first],
+        [kims, first],
+      ] as never),
+    );
+    const page = await looked<unknown, Page<CheckNoticed>, string>(
+      w,
+      checkResults,
+      { project: PROJECT_B, after: null, limit: 1 },
+      w.ctx.bo,
+    );
+    const derivation = page.items[0]?.derivation;
+    assert.deepEqual(JSON.parse(page.next ?? ""), { check, derivation, version: 1 });
+    const begun = value(latest(w.ctx.bo, PROJECT_B, null, 1));
+    assert.deepEqual(told(value(latest(w.ctx.bo, PROJECT_B, begun.next, 1)).items), [[kims, first]]);
+    refusedWith(
+      checkNoticedBy(w.checks, w.ctx.bo, { project: PROJECT_B, check, version: 2, after: null, limit: 1 }),
+      "check_unknown",
+    );
+
+    w.clock.advance(3_600_000);
+    await fireOnce(w);
+    assert.deepEqual(told(value(latest(w.ctx.bo, PROJECT_B)).items), inOrder, "it stays while each run raises it");
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a result of an event canceled and held again between runs was found, for each reader, by the statuses they see":
+    async (s) => {
+      const w = await world(s);
+      const [pat, firm] = [await entity(w, "person", "Pat Lee"), await entity(w, "institution", "Paving Co")];
+      await line(w, pat, firm, { valid: days("2018-01-01", "2020-12-31") });
+      const vote = await voted(w, pat, await event(w, "vote", "2021-06-01", [firm]));
+      const [from, to] = [{ line: "holds", sector: null }, { eventRole: "voted" }];
+      await gated(w, { from, to, join: null, order: DOOR.order, hops: 0 });
+      const hidden = document(w, true);
+      const limited = { datedFact: (await dated(w, hidden, "2021-06-01")).id, passage: onPage(hidden) };
+      const testimony = (basis: string) => ({ testimony: { basis, date: null } });
+      const status = (said: string, attestation: object) =>
+        wrote(w, setStatus, { event: vote.id, status: said, attestation });
+      const fired = async () => {
+        const at = new Date(w.clock.now()).toISOString();
+        await fireOnce(w);
+        w.clock.advance(3_600_000);
+        return at;
+      };
+      const found = async () => [
+        (await noticed(w)).map((one) => one.found),
+        (await noticed(w, w.ctx.bo, PROJECT_B)).map((one) => one.found),
+      ];
+      const first = await fired();
+      await status("canceled", testimony("It was called off."));
+      await status("scheduled", testimony("It was not."));
+      await fired();
+      assert.deepEqual(await found(), [[first], [first]], "no run found it canceled");
+      await status("canceled", testimony("It was called off after all."));
+      await status("scheduled", limited);
+      await fired();
+      assert.deepEqual(await found(), [[first], []]);
+      await status("scheduled", testimony("It was held."));
+      const again = await fired();
+      assert.deepEqual(await found(), [[first], [again]]);
+    },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "an order judged by the day of an event that bounds a line is shown to whoever reads that day, and to no one else":
+    async (s) => {
+      const w = await world(s);
+      const [pat, firm] = [await entity(w, "person", "Pat Lee"), await entity(w, "institution", "Paving Co")];
+      const hidden = document(w, true);
+      const left = await wrote(w, holdEvent, {
+        kind: "departure",
+        status: "scheduled",
+        attestation: { datedFact: (await dated(w, hidden, "2020-12-31")).id, passage: onPage(hidden) },
+        where: null,
+        concerns: [],
+        within: null,
+      });
+      await wrote(w, attest, { event: left.id, attestation: { testimony: { basis: "I was there.", date: null } } });
+      const ended = { from: null, to: { event: left.id, edge: "end" }, precision: "day", zone: "America/Los_Angeles" };
+      const post = await line(w, pat, firm, { valid: { valid: ended } });
+      const vote = await voted(w, pat, await event(w, "vote", "2021-06-01", [firm]));
+      const [from, to] = [{ line: "holds", sector: null }, { eventRole: "voted" }];
+      await gated(w, { from, to, join: null, order: DOOR.order, hops: 0 });
+      await fireOnce(w);
+      assert.deepEqual(
+        (await noticed(w)).map((one) => one.derivation),
+        [[post, vote.id]],
+      );
+      assert.deepEqual(
+        await noticed(w, w.ctx.bo, PROJECT_B),
+        [],
+        "Bo sees the line and that the event was, not its day",
+      );
+    },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a match that several lines lead to is told once, by the first a reader sees, whatever is held that they may not see":
+    async (s) => {
+      const w = await world(s);
+      const [pat, kim, xan] = [
+        await entity(w, "person", "Pat Lee"),
+        await entity(w, "person", "Kim Ray"),
+        await entity(w, "person", "Xan Moss"),
+      ];
+      const [town, firm] = [await entity(w, "body", "Town of Harbor"), await entity(w, "institution", "Paving Co")];
+      const hidden = document(w, true);
+      const limited = { basis: { passage: onPage(hidden) } };
+      const related = { kind: "related_to", capacity: null, valid: days(null, null) };
+      const contracts = { ...related, kind: "contracts_with" };
+      await wrote(w, setSector, { entity: town, sector: "government", basis: null });
+      const post = await line(w, pat, town, { valid: days("2018-01-01", "2020-12-31") });
+      const vote = await voted(w, xan, await event(w, "vote", "2021-06-01", [firm]));
+      const early = await line(w, town, firm, { ...contracts, ...limited });
+      const contract = await line(w, town, firm, contracts);
+      const [one, two] = [await line(w, pat, kim, related), await line(w, kim, xan, related)];
+      await gated(w, { from: DOOR.from, to: { eventRole: "voted" }, join: DOOR.join, order: DOOR.order, hops: 2 });
+      await fireOnce(w);
+      const told = async () => [await noticed(w), await noticed(w, w.ctx.bo, PROJECT_B)];
+      const [anns = [], bos = []] = await told();
+      assert.deepEqual(
+        [anns, bos].map((items) => items.map((item) => item.derivation)),
+        [[[post, one, two, vote.id, early]], [[post, one, two, vote.id, contract]]],
+      );
+
+      w.clock.advance(3_600_000);
+      const direct = await line(w, pat, xan, { ...related, ...limited });
+      await fireOnce(w);
+      const [shorter, same] = await told();
+      assert.deepEqual(
+        shorter?.map((item) => item.derivation),
+        [[post, direct, vote.id, early]],
+      );
+      assert.deepEqual(same, bos, "a shorter way that Bo may not see");
+
+      await wrote(w, setSector, { entity: town, sector: "nonprofit", basis: onPage(hidden) });
+      w.clock.advance(3_600_000);
+      await fireOnce(w);
+      assert.deepEqual(await told(), [[], bos], "a sector that Bo may not see set");
+
+      await wrote(w, setSector, { entity: town, sector: "government", basis: onPage(hidden) });
+      const datedFact = (await dated(w, hidden, "2021-06-01")).id;
+      const attestation = { datedFact, passage: onPage(hidden) };
+      await wrote(w, setStatus, { event: vote.id, status: "canceled", attestation });
+      w.clock.advance(3_600_000);
+      await fireOnce(w);
+      assert.deepEqual(await told(), [[], bos], "a cancellation that Bo may not see");
+    },
+
+  // canon:m3nb22 — A count is a disclosure
+  "a match by more lines than one row holds is told by the last of them to a reader who sees no other": async (s) => {
+    const w = await world(s);
+    const [pat, kim, xan] = [
+      await entity(w, "person", "Pat Lee"),
+      await entity(w, "person", "Kim Ray"),
+      await entity(w, "person", "Xan Moss"),
+    ];
+    const firm = await entity(w, "institution", "Paving Co");
+    const post = await line(w, pat, firm, { valid: days("2018-01-01", "2020-12-31") });
+    const vote = await voted(w, xan, await event(w, "vote", "2021-06-01", [firm]));
+    const related = { kind: "related_to", capacity: null, valid: days(null, null) };
+    // Each but the last rests on a document of its own that Bo may not see: 60 and 50 lines, past the 100 of a row.
+    const lines = async (from: string, to: string, count: number) => {
+      const made: string[] = [];
+      for (let i = 1; i < count; i += 1)
+        made.push(await line(w, from, to, { ...related, basis: { passage: onPage(document(w, true)) } }));
+      return [...made, await line(w, from, to, related)];
+    };
+    const [ones, twos] = [await lines(pat, kim, 60), await lines(kim, xan, 50)];
+    await gated(w, {
+      from: { line: "holds", sector: null },
+      to: { eventRole: "voted" },
+      join: null,
+      order: DOOR.order,
+      hops: 2,
+    });
+    await fireOnce(w);
+    const told = async () => [await noticed(w), await noticed(w, w.ctx.bo, PROJECT_B)];
+    const first = await told();
+    assert.deepEqual(
+      first.map((items) => items.map((item) => item.derivation)),
+      [[[post, ones[0], twos[0], vote.id]], [[post, ones.at(-1), twos.at(-1), vote.id]]],
+    );
+    w.clock.advance(3_600_000);
+    await fireOnce(w);
+    assert.deepEqual(await told(), first, "found as the first run found it");
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "after a merge of events, when a result was found is the same whether or not an attestation is hidden from the reader":
+    async (s) => {
+      const w = await world(s);
+      const pat = await entity(w, "person", "Pat Lee");
+      const hidden = document(w, true);
+      const datedFact = (await dated(w, hidden, "2021-06-01")).id;
+      const pairs: (readonly [Event, Event])[] = [];
+      for (const name of ["Paving Co", "Other Co"]) {
+        const firm = await entity(w, "institution", name);
+        await line(w, pat, firm, { valid: days("2018-01-01", "2020-12-31") });
+        pairs.push([
+          await voted(w, pat, await event(w, "vote", "2021-06-01", [firm])),
+          await event(w, "vote", "2021-06-01", [firm]),
+        ]);
+      }
+      const [[first], [second]] = pairs as [readonly [Event, Event], readonly [Event, Event]];
+      await wrote(w, attest, { event: second.id, attestation: { datedFact, passage: onPage(hidden) } });
+      const [from, to] = [{ line: "holds", sector: null }, { eventRole: "voted" }];
+      await gated(w, { from, to, join: null, order: DOOR.order, hops: 0 });
+      await fireOnce(w);
+      const bos = async () =>
+        new Map((await noticed(w, w.ctx.bo, PROJECT_B)).map((one) => [one.derivation[1] as string, one.found]));
+      const begun = new Date(w.clock.now()).toISOString();
+      assert.deepEqual([(await bos()).get(first.id), (await bos()).get(second.id)], [begun, begun]);
+      w.clock.advance(3_600_000);
+      for (const [keep, absorb] of pairs)
+        await wrote(w, mergeEvents, { keep: keep.id, absorb: absorb.id, reason: "One vote." });
+      const merged = new Date(w.clock.now()).toISOString();
+      await fireOnce(w);
+      assert.deepEqual([(await bos()).get(first.id), (await bos()).get(second.id)], [merged, merged]);
+      // What the call is not told of moves nothing: another event, held by a limited document alone, is merged into one.
+      w.clock.advance(3_600_000);
+      const attestation = { datedFact, passage: onPage(hidden) };
+      const unseen = { kind: "vote", status: "scheduled", attestation, where: null, concerns: [], within: null };
+      const { id: absorb } = await wrote(w, holdEvent, unseen);
+      await wrote(w, mergeEvents, { keep: first.id, absorb, reason: "One vote." });
+      await fireOnce(w);
+      assert.deepEqual([(await bos()).get(first.id), (await bos()).get(second.id)], [merged, merged]);
+    },
+
+  // canon:jwnkvm — A check is data-defined, naming line kinds and reaching at most two hops through "related to" and "associate of"
+  "within so many days is counted on local days": async (s) => {
+    const w = await world(s);
+    const [pat, firm] = [await entity(w, "person", "Pat Lee"), await entity(w, "institution", "Paving Co")];
+    const post = await line(w, pat, firm, { valid: days("2018-01-01", "2020-12-31") });
+    const next = await voted(w, pat, await event(w, "vote", "2021-01-01", [firm]));
+    await voted(w, pat, await event(w, "vote", "2021-01-02", [firm]));
+    const [from, to] = [{ line: "holds", sector: null }, { eventRole: "voted" }];
+    await gated(w, { from, to, join: null, order: { after: true, withinDays: 1 }, hops: 0 });
+    await fireOnce(w);
+    assert.deepEqual(
+      (await noticed(w)).map((one) => one.derivation),
+      [[post, next.id]],
+    );
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  "a version that another follows while a pass is under way is evaluated whole by that pass": async (s) => {
+    const w = await world(s);
+    const firm = await entity(w, "institution", "Paving Co");
+    for (const name of ["Pat Lee", "Kim Ray", "Xan Moss"]) {
+      const person = await entity(w, "person", name);
+      await line(w, person, firm, { valid: days("2018-01-01", "2020-12-31") });
+      await line(w, person, firm, { valid: days("2021-06-01", null) });
+    }
+    const holds = { line: "holds", sector: null };
+    const condition = { from: holds, to: holds, join: null, order: DOOR.order, hops: 0 };
+    const check = await gated(w, condition);
+    await fireOnce(w);
+    const whole = await noticed(w);
+    assert.deepEqual(
+      whole.map((one) => one.counted),
+      [3, 3, 3],
+    );
+    w.clock.advance(3_600_000);
+    w.clock.tick = 400;
+    await fireOnce(w);
+    w.clock.tick = 0;
+    const defined = { check, name: "Check", condition, denominator: "people", reason: "It is so." };
+    await wrote(w, defineCheck, defined);
+    w.clock.advance(1000);
+    await fireOnce(w);
+    assert.deepEqual(await noticed(w), whole);
+  },
+
+  // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
+  "a second start over the same holds is refused, the position reader is filled once, and what the checks hold is for administrators":
+    async (s) => {
+      let again: unknown = null;
+      const w = await world(s, {
+        before: (_checks, start) => {
+          again = startInterestChecks(start);
+        },
+      });
+      assert.deepEqual(again, {
+        ok: false,
+        code: "registration_refused",
+        kernel: "scheduler",
+        kernelCode: "consumer_name_taken",
+      });
+      refusedWith(
+        registerPositionReader(w.checks, () => null),
+        "slot_closed",
+      );
+      const late = await world(s, { positionReader: false });
+      await looked(late, interestChecks, {});
+      refusedWith(
+        registerPositionReader(late.checks, () => null),
+        "slot_closed",
+      );
+      assert.deepEqual(CHECK_EXPORT_CLASSES, {
+        interest_check: "administrators_only",
+        check_result: "administrators_only",
+      });
     },
 });

@@ -34,6 +34,7 @@
     "@civicsmith/found-html-capture": "workspace:*",
     "@civicsmith/found-id-spaces": "workspace:*",
     "@civicsmith/found-images": "workspace:*",
+    "@civicsmith/found-part-locks": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-query": "workspace:*",
     "@civicsmith/found-reading": "workspace:*",
@@ -118,6 +119,7 @@
     "@civicsmith/substrate-contracts": "workspace:*",
     "@civicsmith/substrate-datasets": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
+    "@civicsmith/substrate-interest-checks": "workspace:*",
     "@civicsmith/substrate-judgments": "workspace:*",
     "@civicsmith/substrate-law": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
@@ -155,6 +157,7 @@
     "@civicsmith/slice-plans": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-understanding": "workspace:*",
+    "@civicsmith/substrate-patterns": "workspace:*",
     "@civicsmith/substrate-people": "workspace:*",
     "@types/node": "^22",
     "typescript": "7.1.2"

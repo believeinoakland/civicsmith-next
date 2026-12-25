@@ -1,4 +1,5 @@
 // Starting capture: what it registers with the packages below, its consumers, every op provided, and its handle made.
+import { armAttestations } from "@civicsmith/intake-attestations";
 import { registerMandateReader } from "@civicsmith/intake-fetch";
 import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -121,6 +122,13 @@ function register(state: CaptureState, capturing: Capturing): Detail | null {
     if (!done.ok) return from(name, done.code ?? "");
   }
   return null;
+}
+
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export async function armCapture(capturing: Capturing): Promise<void> {
+  const state = CaptureState.of(capturing);
+  await armAttestations(state.given.attesting);
+  await state.arm();
 }
 
 type Items = OffendingItems;

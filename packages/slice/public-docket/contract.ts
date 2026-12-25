@@ -3,12 +3,50 @@
 // what a court's order withholds; and reading the docket.
 //
 // The published editions and findings, their files and the feed of what moved are `slice/publication`'s. For now this
-// contract only passes items on from `slice/publication`: each is declared, explained, bound and started in that
-// package, and this one keeps and starts nothing. Whoever needs one of these items takes it from here.
+// package declares itself and is started, and has nothing of its own beyond that: every other item is passed on from
+// `slice/publication`, where it is declared, explained and bound, and where what it holds is kept. Whoever needs one of
+// these items takes it from here, by this package's own handle.
 
-// ---- the handle ----
+import type { PackageOps } from "@civicsmith/kernel-ops";
+import type { ProjectReader, TeamReader } from "@civicsmith/kernel-record";
+import type { Clock, OwnerReadings, PackageDeclaration, PackageStore, PublishedScope } from "@civicsmith/kernel-store";
+import type { Publication } from "@civicsmith/slice-publication";
+import { PUBLIC_DOCKET_PACKAGE as PUBLIC_DOCKET_PACKAGEImpl } from "./src/declare.ts";
+import { PUBLIC_DOCKET_READINGS as PUBLIC_DOCKET_READINGSImpl } from "./src/readings.ts";
+import { startPublicDocket as startPublicDocketImpl } from "./src/start.ts";
 
-export type { Publication as PublicDocket } from "@civicsmith/slice-publication";
+// ---- starting ----
+
+/** What the public docket declares to the store and to ops: its name, the published scope and its dependencies. It has
+ *  no table yet: what the items below hold is in `slice/publication`'. */
+export const PUBLIC_DOCKET_PACKAGE: PackageDeclaration<PublishedScope> = PUBLIC_DOCKET_PACKAGEImpl;
+
+/** What the docket's rows name, for an export: no table yet, since it has none. The composition root registers it with
+ *  the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const PUBLIC_DOCKET_READINGS: OwnerReadings = PUBLIC_DOCKET_READINGSImpl;
+
+/** What the public docket is given at startup: its own handles; the clock; the reader of the producing team recorded;
+ *  the reader of a project's owners, the one `kernel/record` is given; and publication's handle, by which the items
+ *  below are served for now. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export type PublicDocketStart = {
+  readonly store: PackageStore;
+  readonly ops: PackageOps;
+  readonly clock: Clock;
+  readonly team: TeamReader;
+  readonly projects: ProjectReader;
+  readonly publication: Publication;
+};
+
+/** The public docket, as the packages above hold it: whoever asks for one of the items below gives it. For now it is
+ *  `slice/publication`'s own handle. */
+export type PublicDocket = Publication;
+
+/** Takes what the public docket is given and returns the handle. It registers nothing and provides nothing yet:
+ *  `slice/publication`'s `startPublication` does both for the items below. Called once, at startup, after
+ *  `startPublication`. */
+export const startPublicDocket: (start: PublicDocketStart) => PublicDocket = startPublicDocketImpl;
 
 // ---- naming an edition ----
 

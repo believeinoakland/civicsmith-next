@@ -121,6 +121,7 @@ function foundIn({ why, reason, status, until }: NotCaptured, now: Instant): Fou
       return { found: "indeterminate", why: "not_rendered" };
     // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
     case "browser_stopped":
+    case "capture_stopped":
       return { found: "indeterminate", why };
     default:
       return { found: "not_taken", why: why as FoundNotTaken["why"] };
@@ -162,7 +163,7 @@ export async function askUnder(
   const address = readPublicAddress(order.address);
   if (!address.ok) return { came: "refused", code: address.code };
   attemptsSince(state);
-  const answer = await captureUnder(state.given.capturing, ctx, order);
+  const answer = await captureUnder(state.given.gathering, ctx, order);
   const tried = triedFor(state, order);
   if (!answer.ok) return { came: "refused", code: answer.code };
   const outcome = answer.value;
@@ -230,7 +231,7 @@ export function requestSince(
   address: string,
   since: number,
 ): CaptureRequest | null {
-  const page = requestsUnder(state.given.capturing, directedBy, null, 200);
+  const page = requestsUnder(state.given.gathering, directedBy, null, 200);
   if (!page.ok) return null;
   const key = keyOf(address);
   return page.value.items.find((one) => keyOf(one.address) === key && msOf(one.asked) >= since) ?? null;
@@ -243,7 +244,7 @@ export function requestOf(
   request: string,
 ): CaptureRequest | null {
   for (let after: string | null = null; ; ) {
-    const page = requestsUnder(state.given.capturing, directedBy, after, 200);
+    const page = requestsUnder(state.given.gathering, directedBy, after, 200);
     if (!page.ok) return null;
     const found = page.value.items.find((one) => one.request === request);
     if (found !== undefined || page.value.next === null) return found ?? null;

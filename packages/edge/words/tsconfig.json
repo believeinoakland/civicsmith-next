@@ -52,6 +52,9 @@
       "path": "../../found/images"
     },
     {
+      "path": "../../found/part-locks"
+    },
+    {
       "path": "../../found/passages"
     },
     {
@@ -317,6 +320,9 @@
     },
     {
       "path": "../../substrate/obligations"
+    },
+    {
+      "path": "../../substrate/interest-checks"
     },
     {
       "path": "../../substrate/organisations"

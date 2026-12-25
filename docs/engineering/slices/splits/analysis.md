@@ -1,6 +1,6 @@
 # How `substrate/analysis` is split
 
-> **Three pieces, not two.** The contracts are in [`contracts/`](contracts/), and they hold where this drawing says otherwise: `datasets` 55 KB, `analysis` 69, `patterns` 13. The machine's patterns became `substrate/patterns`, and six tests' worlds change, in two jobs before the code: see [`w5-analysis-contracts.md`](../port/owed/w5-analysis-contracts.md).
+> **Three pieces, not two.** The contracts are in [`contracts/`](contracts/), and they hold where this drawing says otherwise: `datasets` 55 KB, `analysis` 69, `patterns` 13. The machine's patterns became `substrate/patterns`: see [`w5-analysis-contracts.md`](../port/owed/w5-analysis-contracts.md). The users are brought into step by one chain of three jobs for this family, `publication` and `sources` together, since six of the nine worlds stand in all three lists ([`ORDER.md`](ORDER.md), wave 5); the first is done: see [`w5-starts.md`](../port/owed/w5-starts.md).
 
 > **Mended on reading all the drawings together, 24 December 2026.** Drawn from `main`. Pull request 396 brings the contract to 109,192 bytes and the assigned part of `analysis` to 71.7 KB, of `datasets` to 31.8; its one new item, `EstimateOver`, goes with `spotCheck` to `datasets`. `analysis` then comes to about 77 KB: two checkers, or the patterns go out as well.
 

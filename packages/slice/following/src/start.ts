@@ -77,7 +77,8 @@ export function startFollowing(start: FollowingStart): Outcome<Following, Regist
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
 function register(state: FollowingState, following: Following): Detail | null {
-  const { capturing, fetching, items, looks, operating, provenance, record, scheduler, time, view } = state.given;
+  const { capturing, fetching, items, looks, operating, provenance, record, scheduler, time, view, withholding } =
+    state.given;
   const { name: type } = FOLLOW_BUNDLE;
   /** Whether the call sees a policy's watch of that id. */
   const seesWatch = (id: Id<string>, ctx: CallContext): boolean => {
@@ -89,7 +90,7 @@ function register(state: FollowingState, following: Following): Detail | null {
     ["intake-fetch", () => registerMandateReader(fetching, "follow", mandateOf(state))],
     // canon:0k1v7p — The public sources of any jurisdiction are reached with no setup by a member or administrator
     ["intake-fetch", () => registerOtherRoutes(fetching, publisherRoutes(view))],
-    ["intake-capture", () => registerDocumentForgetter(capturing, PACKAGE_NAME, forgetterOf(state))],
+    ["intake-withholding", () => registerDocumentForgetter(withholding, PACKAGE_NAME, forgetterOf(state))],
     // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
     ["kernel-provenance", () => registerActReader(provenance, "follow", seenBy(state))],
     ["slice-looks", () => registerAuthority(looks, "follow", seenBy(state))],

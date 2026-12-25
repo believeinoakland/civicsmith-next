@@ -22,10 +22,10 @@ import type {
   Through,
 } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
-import type { PageAs } from "@civicsmith/intake-gathering";
+import type { Gathering, PageAs } from "@civicsmith/intake-gathering";
 import type { ViewReader } from "@civicsmith/intake-interpretation";
-import type { WatchedReader } from "@civicsmith/intake-review";
-import type { RestingReader } from "@civicsmith/intake-withholding";
+import type { Reviewing, WatchedReader } from "@civicsmith/intake-review";
+import type { RestingReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
   ActiveProjectReader,
@@ -260,7 +260,9 @@ export const followingRebuild: (following: Following) => OwnerRebuild = followin
 
 /** What following is given at startup: its store handle; its holds on ops, the record (with `FOLLOW_BUNDLE`), the
  *  scheduler, work (with `FOLLOW_WORK`) and the catalog of items (with `FOLLOWING_ITEMS`); the handles of fetch,
- *  capture, file safety, acquisition, provenance, the log of looks, operations, entities, time, calendar, the norms
+ *  capture, gathering (what it asks for, and what became of it), review (the documents held, and the newer ones of an
+ *  address), withholding (by which it forgets a document expunged), file safety, acquisition, provenance, the log of
+ *  looks, operations, entities, time, calendar, the norms
  *  core and obligations; the reader of the active profiles' view, and of the zone the team's days are read in (`null` while it has
  *  stated none, when they are read in UTC); the readers of the contribute capability, of a caller's position in a
  *  project, of whether a member who makes no call has joined one, of a project's owners and of whether it is active, of
@@ -276,6 +278,9 @@ export type FollowingStart = {
   readonly items: ItemHold;
   readonly fetching: Fetching;
   readonly capturing: Capturing;
+  readonly gathering: Gathering;
+  readonly reviewing: Reviewing;
+  readonly withholding: WithholdingActs;
   readonly safety: FileSafety;
   readonly acquiring: Acquiring;
   readonly provenance: Provenance;
@@ -357,10 +362,10 @@ export type FollowingConsumer =
  *  may see each; with the record the focus of a follow, the kind of a policy watch's row and a judge that releases no
  *  follow; with time which bodies are followed over which days (`followReader`); with operations what is looked at for
  *  the whole team already and when a body's meetings come; registers its consumers and the producers of
- *  `FOLLOWING_ITEMS`; with capture what it does as a document is expunged, for which the root names this package among
- *  `CaptureStart.forgetters`; provides every op below; and returns the handle, or refuses. Called once by the
+ *  `FOLLOWING_ITEMS`; with withholding what it does as a document is expunged, for which the root names this package
+ *  among `WithholdingStart.forgetters`; provides every op below; and returns the handle, or refuses. Called once by the
  *  composition root, at startup, after those it depends on. The root then fills the slots below, joins `standingBehind`
- *  and `watchedReader` with those of `slice/operations`, and gives capture `followsResting`. */
+ *  and `watchedReader` with those of `slice/operations`, and gives withholding `followsResting`. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
@@ -589,9 +594,10 @@ export type BodyProgress = {
 /** One follow: its id and the version of its record; what is followed and how; its project, `null` for none; how it was
  *  taken up from a proposal, `null` for one a member wrote; the member behind it; whether it is being read, or why not;
  *  its last day, `null` stating that none is set; its last reading, `null` for none yet; when it last reached the
- *  source; how many readings in a row reached nothing that could be read (`FollowUnreadCode`), since when, the team's
- *  own holds counted apart; for a body how far its reading has come; and whether an open plan, or a project other than
- *  its own, relies on it, which is said and never whose. */
+ *  source; how many readings in a row reached nothing that could be read (`FollowUnreadCode`), since when, those
+ *  that the team's own pacing held back, or its own browser or copy stopped at, counted apart (`heldBack`); for a body
+ *  how far its reading has come; and whether an open plan, or a project other than its own, relies on it, which is said
+ *  and never whose. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -1094,7 +1100,7 @@ export type NotOneDocument = "not_one_document";
  *  The instant is the caller's word for a file they gave, and is `null` for the instant they last brought the document
  *  in; one later than that is malformed. The reading's looks stand at that instant, and the next turn is counted from
  *  it. A copy whose bytes equal the last one's is a confirmation, a teammate's document included. The document is the
- *  capture the member's own act made, with the price shown first there (`intake/capture`'s `captureAddress`), and
+ *  capture the member's own act made, with the price shown first there (`intake/gathering`'s `captureAddress`), and
  *  nothing is fetched here. Admitted to a session of a member who holds contribute and, where the follow is a
  *  project's, has joined it. */
 // canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
@@ -1899,7 +1905,7 @@ export const followReader: (following: Following) => FollowReader = followReader
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export const standingBehind: (following: Following) => PauseReader = standingBehindImpl;
 
-/** Takes the handle, and returns the reader by which `intake/capture` tells whether an address was watched from one
+/** Takes the handle, and returns the reader by which `intake/review` tells whether an address was watched from one
  *  instant to another with no change found. It reads only follows of no project and the watches of policies the whole
  *  team sees, since its answer shows in a link's verdict to every reader of the page; and answers as the one of
  *  `slice/operations`, with which the root joins it. */
@@ -1907,10 +1913,10 @@ export const standingBehind: (following: Following) => PauseReader = standingBeh
 // canon:m3nb22 — A count is a disclosure
 export const watchedReader: (following: Following) => WatchedReader = watchedReaderImpl;
 
-/** Takes the handle, and returns the reader by which `intake/capture` tells whether something here keeps a document that
- *  is open to the team from being limited to some projects: each follow and each policy's watch that met it or rests on
- *  it, and is seen by somebody who sees none of those projects. The composition root gives it to `registerRestingReader`,
- *  and names this package among `CaptureStart.resting`. */
+/** Takes the handle, and returns the reader by which `intake/withholding` tells whether something here keeps a document
+ *  that is open to the team from being limited to some projects: each follow and each policy's watch that met it or
+ *  rests on it, and is seen by somebody who sees none of those projects. The composition root gives it to
+ *  `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const followsResting: (following: Following) => RestingReader = followsRestingImpl;
 
@@ -2001,8 +2007,9 @@ export type KeepOrStopCode = "plan_closed" | "promises_met";
 export type CopyDueCode = "copy_due" | "account" | "fee";
 /** What an item about something not read says: that it is overdue; that its source does not answer or refuses; that it
  *  leads to an address the follow does not cover, which is stated; that it serves only an application's shell; that
- *  what it serves is held from use, or could not be taken in; that the team's own pacing holds it back; or why it is
- *  not being read, where a member can end that. */
+ *  what it serves is held from use, or could not be taken in; that the team's own pacing holds it back; that the
+ *  team's own browser or copy stopped at it each time (`stopped_here`); or why it is not being read, where a member can
+ *  end that. */
 // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
 // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
 export type FollowUnreadCode =
@@ -2014,6 +2021,7 @@ export type FollowUnreadCode =
   | "held_from_use"
   | "not_taken"
   | "held_by_our_pacing"
+  | "stopped_here"
   | Extract<NotRead, "browser_unread" | "body_unread" | "address_closed">;
 
 /** Something followed changed: a Noticed item. One for each settled reading of a register or of a register's answer
@@ -2083,11 +2091,11 @@ export const KEEP_OR_STOP: ItemKind<KeepOrStopCode> = KEEP_OR_STOPImpl;
 export const COPY_DUE: ItemKind<CopyDueCode> = COPY_DUEImpl;
 
 /** Something followed is not being read: a Status item for each follow or policy's watch that is overdue by more than
- *  one whole cadence; whose last reading reached nothing it could read, at any address, or was held back; or that is
- *  not read for a reason a member can end. It offers `readFollowNow`, `followLooks`, for a follow that leads elsewhere
- *  `followSubject`, by which a member follows the address it leads to, and where the browser of the member behind it
- *  was never read `takeOverFollow`. None is raised while fetching is paused, nor beside `FOLLOW_PAUSED`, `KEEP_OR_STOP`
- *  or `COPY_DUE`. */
+ *  one whole cadence; whose last reading reached nothing it could read, at any address, was held back, or was stopped
+ *  by the team's own browser or copy; or that is not read for a reason a member can end. It offers `readFollowNow`,
+ *  `followLooks`, for a follow that leads elsewhere `followSubject`, by which a member follows the address it leads to,
+ *  and where the browser of the member behind it was never read `takeOverFollow`. None is raised while fetching is
+ *  paused, nor beside `FOLLOW_PAUSED`, `KEEP_OR_STOP` or `COPY_DUE`. */
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
