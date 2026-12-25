@@ -189,8 +189,9 @@ test("a name ends before the comma that sets off its title and keeps a comma of 
     row(4, { name: "Bo Birch, Jr." }),
     row(5, { line: "Cy Cedar, Clerk", why: "name_not_divided" }),
     row(6, { line: "Ann Alder, PhD, Clerk", why: "name_not_divided" }),
+    row(7, { line: "Birch, Bo", why: "may_be_surname_first" }),
   ]);
-  assert.deepEqual([p.divided, p.whole], [6, 2]);
+  assert.deepEqual([p.divided, p.whole], [6, 3]);
   assert.deepEqual(
     chart(synth(text), j).posts.map((x) => x.name),
     ["Bo Birch", "Bo Birch, Jr.", "Bo Birch Jr.", undefined],
@@ -204,6 +205,121 @@ test("a name ends before the comma that sets off its title and keeps a comma of 
     "Bo Birch, Jr.",
     "Bo Birch Jr.",
   ]);
+});
+
+// canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
+// canon:jcjkvd — References in a reading are carried as they appear, not resolved to entities here
+test("a roster printed surname first throughout is a roster, its names given as printed where a comma sets a title off", () => {
+  const j = heldJurisdiction("test-port-ellery");
+  const officers = [
+    "Alder, Ann, Town Reeve",
+    "BIRCH, Bo A., Harbour Master",
+    "de la Cruz, Cy, Deputy Clerk",
+    "Elm, Di J., Jr., Deputy Clerk",
+    "O'Neill, Ed, Deputy Clerk",
+    "Fir, Flo",
+    "Gorse, Gil, Lamplighter",
+  ];
+  const p = roster(synth(officers.join("\n")), j);
+  const maybe = "may_be_surname_first";
+  assert.deepEqual(
+    p.rows.map(({ source: _, ...r }) => r),
+    [
+      { name: "Alder, Ann", title: "Town Reeve" },
+      { name: "BIRCH, Bo A.", title: "Harbour Master" },
+      { name: "de la Cruz, Cy", title: "Deputy Clerk" },
+      { name: "Elm, Di J., Jr.", title: "Deputy Clerk" },
+      { name: "O'Neill, Ed", title: "Deputy Clerk" },
+      { line: "Fir, Flo", why: maybe },
+      { line: "Gorse, Gil, Lamplighter", why: maybe },
+    ],
+  );
+  assert.deepEqual([p.divided, p.whole, p.unread, p.organization], [5, 2, [], null]);
+  const d = detectStaffRoster(synth(officers.join("\n")), j);
+  assert.deepEqual(d.match && [d.confidence, d.named], ["likely", 7]);
+  // With no title the jurisdiction knows, the document's own name for itself bears the lines out.
+  const untitled = ["Alder, Ann", "Birch, Bo", "Cedar, Cy", "Elm, Di", "Fir, Flo"].map((n) => `${n}, Lamplighter`);
+  assert.equal(codeOf(detectStaffRoster(synth(["List of Officers", ...untitled].join("\n")), j)), "certain");
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+test("every line of a mixed roster is told in its place: divided, whole, or unread, and so are a chart's and a directory's", () => {
+  const j = heldJurisdiction("test-port-ellery");
+  const lines = [
+    "List of Officers",
+    "Ann Alder, Town Reeve",
+    "Birch, Bo, Harbour Master",
+    "Cedar, Cy Deputy Clerk",
+    "Deputy Clerk: Elm, Di 510-555-0101",
+    "FLO FIR",
+    "Gil",
+  ];
+  const text = lines.join("\n");
+  const placed = (at: { source: unknown }[]) =>
+    at.map((x) => text.slice(0, (x.source as { offset: number }).offset).split("\n").length - 1);
+  const p = roster(synth(text), j);
+  assert.deepEqual(
+    p.rows.map((r) => ("name" in r ? r.name : [r.line, r.why])),
+    [
+      "Ann Alder",
+      "Birch, Bo",
+      ["Cedar, Cy Deputy Clerk", "may_be_surname_first"],
+      ["Deputy Clerk: Elm, Di", "may_be_surname_first"],
+    ],
+  );
+  assert.deepEqual(
+    [placed([...p.rows]), placed([...p.unread])],
+    [
+      [1, 2, 3, 4],
+      [0, 5, 6],
+    ],
+  );
+  // A name that the later roster still prints, on a line not read as a name, is never told as gone.
+  const gone = compareStaffRosters(roster(synth("Flo Fir, Town Reeve\nCy Cedar\nHal Holly"), j), p);
+  assert.deepEqual(
+    gone.ok &&
+      gone.changes
+        .filter((x) => x.was)
+        .map((x) => [x.change, x.key])
+        .sort(),
+    [
+      ["delisted", "name:Hal Holly"],
+      ["possibly_delisted", "name:Cy Cedar"],
+      ["possibly_delisted", "name:Flo Fir"],
+    ],
+  );
+  const c = chart(synth(text), j);
+  assert.deepEqual(
+    c.posts.map((x) => x.name),
+    ["Ann Alder", "Birch, Bo", undefined, undefined],
+  );
+  assert.deepEqual(
+    c.unread.map((x) => x.line),
+    ["List of Officers", "Cedar, Cy Deputy Clerk", "Deputy Clerk: Elm, Di", "FLO FIR", "Gil"],
+  );
+  const d = directoryPersonRefs(
+    ["Birch, Bo, Harbour Master", "Cedar, Cy A."].map((line, i) => ({ key: `k${i}`, line })),
+    j,
+  );
+  assert.deepEqual(d, [
+    { contactKey: "k0", name: "Birch, Bo", matchGrade: "C" },
+    { contactKey: "k1", matchGrade: null, why: "may_be_surname_first" },
+  ]);
+});
+
+// canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
+test("places, units and names listed with commas make no roster, though a few of them stand beside a staff title", () => {
+  const listed = [
+    "Oakland, California 94612",
+    "Planning, Finance, Harbour Dues",
+    "Brown, Fife, and Jenkins",
+    "Port Ellery, Quay Shire",
+    "Planning, Finance Deputy Clerk",
+    "Dredging, Moorings, Harbour Master",
+  ];
+  const d = detectStaffRoster(synth([...listed, ...listed].join("\n")), heldJurisdiction("test-port-ellery"));
+  assert.equal(codeOf(d), "below_floor");
 });
 
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
@@ -613,7 +729,7 @@ test("a directory's references stay keyed by address, and a name is read only wh
       if ("name" in x) {
         assert.equal(x.matchGrade, "C");
         assert.doesNotMatch(x.name, CONTACT);
-      } else assert.ok(["no_line", "spans_several", "no_name_span"].includes(x.why));
+      } else assert.ok(["no_line", "spans_several", "no_name_span", "may_be_surname_first"].includes(x.why));
     }
   }
   const nss = refs(contactEntries(textOf(FW20.documents.directory_nss as Parameters<typeof textOf>[0])));

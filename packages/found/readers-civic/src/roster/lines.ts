@@ -42,6 +42,8 @@ export interface RosterWords {
   readonly nameWhole: RegExp;
   /** Global, so its `lastIndex` is set to 0 before each use and left at 0 after. */
   readonly nameAll: RegExp;
+  /** The opening of a line that may be a name printed surname first: the words before its comma, then those after. */
+  readonly surnameFirstAt: RegExp;
   readonly contacts: ContactFinder;
   readonly street: RegExp;
   readonly phone: RegExp;
@@ -67,6 +69,12 @@ export function rosterWords(j: Jurisdiction): RosterWords {
   const NEXT = `(?!${suffixes}(?![\\p{L}\\p{N}]))${WORD}`;
   // Two to four name words, optionally one quoted nickname and one generational suffix.
   const NAME_SRC = `${WORD}(?:\\s+(?:${PARTICLE}\\s+)?(?:${NICK}\\s+)?${NEXT}){1,3}${SUFFIX}?`;
+  // A name printed surname first: up to three words, a comma, and up to three more. A comma is the mark it goes by, so
+  // a word may stand in capitals or have a capital after an apostrophe, and an initial may lack its full stop.
+  const LOOSE = `${L}[\\p{L}'’-]*\\.?`;
+  const GIVEN = `(?!${suffixes}(?![\\p{L}\\p{N}]))${LOOSE}`;
+  const PARTICLES = `(?:${PARTICLE}\\s+){0,2}`;
+  const SURNAME_FIRST_SRC = `(${PARTICLES}${LOOSE}(?:\\s+${PARTICLES}${LOOSE}){0,2}?)${SUFFIX}?\\s*,\\s*(${GIVEN}(?:\\s+${PARTICLES}(?:${NICK}\\s+)?${GIVEN}){0,2}(?:\\s+${NICK})?)${SUFFIX}?`;
   const ext = languagePiece(j, "extension_words");
   // A phone number in any numbering plan: one written with its country code (`+` and groups of digits), or a local
   // number of three digits and four, by a separator or a space, with its area code before it in parentheses or as
@@ -88,6 +96,7 @@ export function rosterWords(j: Jurisdiction): RosterWords {
     nameAt: new RegExp(`^(?:${NAME_SRC})`, "u"),
     nameWhole: new RegExp(`^(?:${NAME_SRC})$`, "u"),
     nameAll: new RegExp(`(?<![\\p{L}\\p{N}])${NAME_SRC}(?![\\p{L}\\p{N}])`, "gu"),
+    surnameFirstAt: new RegExp(`^(?:${SURNAME_FIRST_SRC})(?![\\p{L}\\p{N}])`, "u"),
     contacts: contactFinder(j.view),
     street: new RegExp(STREET_SRC, "g"),
     phone: new RegExp(PHONE_SRC, "gi"),
@@ -137,6 +146,9 @@ function countWords(s: string, cap = Number.POSITIVE_INFINITY): number {
 
 const phraseWord = (rw: RosterWords, w: string): boolean => rw.phraseWord(w.replace(/["“”.,]+/g, "").toLowerCase());
 
+// An initial after a name's first word is never the article or pronoun it is spelled as.
+const INITIAL = /^\p{Lu}\.?$/u;
+
 // A name ends where a phrase word begins: a run is cut at its first phrase word, and what is left is a name only while
 // it keeps two name words. A span is never shortened from its front, which would choose a name inside a phrase.
 function cut(rw: RosterWords, run: string): string | null {
@@ -147,7 +159,7 @@ function cut(rw: RosterWords, run: string): string | null {
     let to = pos;
     while (to < run.length && !isSpaceCode(run.charCodeAt(to))) to++;
     const w = run.slice(pos, to);
-    if (phraseWord(rw, w)) break;
+    if (phraseWord(rw, w) && !(pos > 0 && INITIAL.test(w))) break;
     end = to;
     if (!/^["“]/.test(w) && !rw.suffix.test(w) && !/^\p{Ll}/u.test(w)) n++;
     pos = to;
@@ -211,6 +223,45 @@ export function leadingName(rw: RosterWords, s: string): string | null {
   const m = rw.nameAt.exec(String(s).trim());
   return m && !phraseWord(rw, firstWord(m[0])) ? cut(rw, m[0]) : null;
 }
+
+/** The opening of a string that may be a name printed surname first, "Birch, Bo A.": where it ends, and the string
+ *  itself, as `wholeName` trims it, where it is that and no more. The same shape is two units, a place or two people by
+ *  one name each, so nothing here says that it is a name. Null where the string opens with a name printed the other
+ *  way, or a phrase word stands on either side of the comma. */
+export function surnameFirst(
+  rw: RosterWords,
+  s: string,
+): { readonly end: number; readonly whole: string | null } | null {
+  if (!s.includes(",")) return null;
+  const m = rw.surnameFirstAt.exec(s);
+  if (!m?.[1] || !m[2] || leadingName(rw, s)) return null;
+  if (m[1].split(/\s+/).some((w) => phraseWord(rw, w))) return null;
+  const given = m[2].split(/\s+/);
+  const stop = given.findIndex((w, i) => phraseWord(rw, w) && !(i > 0 && INITIAL.test(w)));
+  if (stop === 0) return null;
+  const isWhole = stop < 0 && /^[\s,;]*$/.test(s.slice(m[0].length));
+  return { end: m[0].length, whole: isWhole ? m[0] : null };
+}
+
+/** The name printed surname first that a comma or semicolon sets off from the staff titles ending a string, as it is
+ *  printed, or null. Without that mark, "Planning, Finance Director", the title may belong to the last words alone. */
+export function surnameFirstBeforeTitle(rw: RosterWords, s: string, titles: readonly Span[]): string | null {
+  const first = titles[0];
+  if (
+    !first ||
+    removeSpans(
+      s.slice(first.index),
+      titles.map((h) => ({ ...h, index: h.index - first.index })),
+    )
+  )
+    return null;
+  const head = s.slice(0, first.index).trim();
+  return /[,;]$/.test(head) ? (surnameFirst(rw, head)?.whole ?? null) : null;
+}
+
+/** What stands beside a string's staff titles, from its first letter on. */
+export const besideTitles = (s: string, titles: readonly Span[]): string =>
+  removeSpans(s, titles).replace(/^[^\p{L}]+/u, "");
 
 // ---- contact points: found so that they are left unread, never kept ----
 

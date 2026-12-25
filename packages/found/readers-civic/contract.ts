@@ -404,7 +404,10 @@ export type RosterDetection =
   | ({ readonly match: false } & OverLimit);
 
 /** Takes a text and the jurisdiction, and returns whether it is a staff or membership roster: its rows are its body,
- *  carry no contact points as their body, are not dated, and are not a chart's boxes. */
+ *  carry no contact points as their body, are not dated, and are not a chart's boxes. A line that may be a name printed
+ *  surname first, as `LineUndividedCode` says, counts as a name only where a comma or semicolon sets a staff title of
+ *  the jurisdiction off after it, or where the document names itself a roster or prints `ROSTER_FLOOR` such lines with a
+ *  title. */
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
 // canon:sg26r9 — Roster
 export const detectStaffRoster: (document: CivicText, jurisdiction: Jurisdiction) => RosterDetection =
@@ -423,10 +426,15 @@ export type LineUndividedCode =
   /** The line prints staff titles and names that do not divide into one name beside its title. */
   | "titles_not_divided"
   /** The line opens with a name, and what follows is not a staff title of the jurisdiction. */
-  | "name_not_divided";
+  | "name_not_divided"
+  /** Words, a comma and words open the line, or stand beside its staff title: a name printed surname first, or as well
+   *  two units, a place, or two people by one name each. */
+  | "may_be_surname_first";
 
 /** One roster row as its line states it: a name, with the post's title and unit where a staff title of the
- *  jurisdiction divides it; or the line kept whole with why, never paired by guess. A contact point is never read. */
+ *  jurisdiction divides it; or the line kept whole with why, never paired by guess. A name printed surname first is
+ *  read as a name only where a comma or semicolon sets a staff title off after it, and given as printed, never turned
+ *  round. A contact point is never read. */
 export type RosterRow =
   | {
       readonly name: string;
@@ -435,6 +443,15 @@ export type RosterRow =
       readonly source: Position | null;
     }
   | { readonly line: string; readonly why: LineUndividedCode; readonly source: Position | null };
+
+/** A line of a document whose words its reading does not otherwise all give, without its contact points: a heading, a
+ *  note, or a line whose name the reader cannot see, as one in capitals or of a single word. Which of these it is, is
+ *  not known. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export interface UnreadLine {
+  readonly line: string;
+  readonly source: Position | null;
+}
 
 /** The document's own stated date: as written, as `YYYY-MM-DD` or `YYYY-MM`, its precision and its position. The date
  *  is `null`, and its precision with it, where the text names no day of the calendar: a two-digit year, which is never
@@ -453,13 +470,14 @@ export interface NamedOrganization {
   readonly source: Position | null;
 }
 
-/** A roster read: its rows, how many divided and how many were kept whole, its stated date and the organization its
- *  heading names (each `null` where the document states none), and the capture's time. Nothing here asserts that a
- *  row's person holds the post. */
+/** A roster read: its rows, how many divided and how many were kept whole, every line that gave no row (but one of
+ *  contact points alone), its stated date and the organization its heading names (each `null` where the document states
+ *  none), and the capture's time. Nothing here asserts that a row's person holds the post. */
 export interface StaffRosterReading {
   readonly rows: readonly RosterRow[];
   readonly divided: number;
   readonly whole: number;
+  readonly unread: readonly UnreadLine[];
   readonly asOf: StatedDate | null;
   readonly organization: NamedOrganization | null;
   readonly at: string | null;
@@ -489,12 +507,14 @@ export interface StatedReport {
   readonly source: Position | null;
 }
 
-/** A chart read: its units and posts as labels, the reporting relations stated in words, its stated date and the
- *  organization its heading names, and the capture's time. */
+/** A chart read: its units and posts as labels, the reporting relations stated in words, every line whose words these do
+ *  not all give (but one of contact points alone), as a name on a line of its own or beside a post it does not divide
+ *  from, its stated date and the organization its heading names, and the capture's time. */
 export interface OrgChartReading {
   readonly units: readonly ChartBox[];
   readonly posts: readonly ChartBox[];
   readonly reportsTo: readonly StatedReport[];
+  readonly unread: readonly UnreadLine[];
   readonly asOf: StatedDate | null;
   readonly organization: NamedOrganization | null;
   readonly at: string | null;
@@ -509,7 +529,8 @@ export const readOrgChart: (
 ) => OrgChartReading | OverLimit | WordsLacking = roster.readOrgChart;
 
 /** Takes two readings of one roster, and compares them by row: a name gone, added, or with its title or unit moved;
- *  a row kept whole is keyed by its line. */
+ *  a row kept whole is keyed by its line. A name gone is `possibly_delisted` where a line that the later reading kept
+ *  whole or left unread holds all its words. */
 // canon:k96jgc — Following watches and captures, and never says what a change means
 export const compareStaffRosters: (before: StaffRosterReading, after: StaffRosterReading) => Comparison =
   roster.compareStaffRosters;
@@ -648,7 +669,9 @@ export type DirectoryNameCode =
   /** More than one name-shaped span remains on the line, which may hold several people's text. */
   | "spans_several"
   /** No name-shaped span remains once the line's address, phone numbers and staff titles are removed. */
-  | "no_name_span";
+  | "no_name_span"
+  /** What remains may be a name printed surname first, or as well two units, a place, or two people by one name each. */
+  | "may_be_surname_first";
 
 /** Why an entry given is no directory entry. */
 export type DirectoryEntryCode =
@@ -656,8 +679,8 @@ export type DirectoryEntryCode =
   "no_key";
 
 /** A directory entry as a person reference, keyed by its address: a name read only where exactly one name-shaped span
- *  remains, graded `C`, a name alone, as a ceiling the matcher applies; an entry with no key is kept in its place,
- *  with why. */
+ *  remains, or a comma or semicolon sets a staff title off after one name printed surname first, graded `C`, a name
+ *  alone, as a ceiling the matcher applies; an entry with no key is kept in its place, with why. */
 export type DirectoryReference =
   | { readonly contactKey: string; readonly name: string; readonly matchGrade: "C" }
   | { readonly contactKey: string; readonly matchGrade: null; readonly why: DirectoryNameCode }
