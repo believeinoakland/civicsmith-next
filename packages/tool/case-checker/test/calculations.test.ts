@@ -270,6 +270,48 @@ test("a recipe that counts business days and joins on identifiers is made again 
   assert.deepEqual(parts(bad.answer), [{ on: "input", input: "parcel" }]);
 });
 
+// canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+// canon:jfn9af — A result is keyed by recipe, inputs and method version together
+test("a recipe of the later method that combines rows over fiscal years is made again under it", async () => {
+  const paid: TableInput = {
+    fields: [
+      { name: "day", type: "date", role: "period" },
+      { name: "amount", type: "number" },
+    ],
+    rows: [
+      { day: "2024-06-30", amount: "1" },
+      { day: "2024-07-01", amount: "2" },
+    ],
+  };
+  const recipe: Recipe = {
+    method: "bio-calc/2",
+    inputs: [{ name: "paid", kind: "table" }],
+    steps: [
+      {
+        ...{ as: "years", op: "group", from: "paid", by: [] },
+        over: { unit: "fiscal_year", body: "*" },
+        measure: { op: "highest", field: "amount" },
+      },
+    ],
+    output: "years",
+  };
+  const view = { id: "x", name: "x", covers: [], test: false, profiles: [] };
+  const jurisdiction = {
+    view: { ...view, fiscal_year: [{ body: "*", start: "07-01", named_by: "start" }] },
+    conflicts: [],
+  };
+  const file = writeCalculationInput(paid);
+  const one = calculation({
+    recipe,
+    method: "bio-calc/2",
+    inputs: [input({ name: "paid", sha256: digest(file) })],
+    settings: { calendar: null, identifiers: [], fiscalYears: [{ body: "*", start: "07-01" }] },
+    results: resultsOf(recipe, { paid }, { jurisdiction }),
+  });
+  const { answer } = await made(one, [file]);
+  assert.deepEqual([answer.result, answer.differs], ["recreated", []]);
+});
+
 // ---- workbooks ----
 
 // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
