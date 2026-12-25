@@ -159,7 +159,7 @@ export const PAIRING = table("pairing", "question", (t) => [
   sql`CREATE INDEX ${t}_by_open ON ${t} (told, closed)`,
 ]);
 
-/** The parts newly cited that acquisition has still to be asked to interpret. */
+/** The parts newly cited that `intake/interpretation` has still to be asked to interpret. */
 export const CITED_OWED = table("cited_owed", "question", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, question TEXT NOT NULL, document TEXT NOT NULL, address TEXT NOT NULL, since INTEGER NOT NULL, tries INTEGER NOT NULL, due INTEGER NOT NULL, UNIQUE (question, document, address))`,
   sql`CREATE INDEX ${t}_by_due ON ${t} (due)`,

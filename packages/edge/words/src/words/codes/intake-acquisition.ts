@@ -55,6 +55,7 @@ const ELSEWHERE = {
     "no-ocr-worker",
     "not-reached",
     "worker-failed",
+    "pdf-worker-failed",
     "engine-differs",
     "not-legible",
     "nothing-read",

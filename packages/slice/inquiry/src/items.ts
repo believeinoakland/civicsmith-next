@@ -1,5 +1,6 @@
 // What members are told: a question the machine surfaced, a newer copy that no longer holds a passage cited, and a wait
 // whose day has come.
+import { citedFacts } from "@civicsmith/intake-text";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import {
   type AnyOp,
@@ -47,7 +48,7 @@ export const CITATION_ITEM: ItemKind<CitationMovedCode> = must(
     id: "question-2",
     aboutBody: false,
     machineWork: true,
-    says: ["changed", "not_found", "undetermined", "newer_copy", "read_again", "by_comparison"],
+    says: ["changed", "not_found", "undetermined", "newer_copy", "read_again", "text_cleared", "by_comparison"],
     class: "noticed",
     setAside: false,
   }),
@@ -110,15 +111,22 @@ export function holderOf(state: InquiryState, question: Question, version: strin
   return isHere(askedBy) ? askedBy : null;
 }
 
-/** Whether a pairing is told to a caller by another row of it already: the leg is one leg in the live basis and in every
- *  version, and what is told of it is told once. */
+/** Whether a pairing is told to a caller by another row already: the leg is one leg in the live basis and in every
+ *  version, and what is told of it is told once. Of a passage whose own document changed only the latest is told, since
+ *  each is worked out against the text there is now. */
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
-function isToldAlready(state: InquiryState, ctx: CallContext, question: Question, pairing: Pairing): boolean {
+function isToldAlready(
+  state: InquiryState,
+  ctx: CallContext,
+  question: Question,
+  pairing: Pairing,
+  isOwn: boolean,
+): boolean {
   const { n, leg, document, reading } = pairing;
   const isTheirs = (holder: Actor | null): boolean => holder === null || holder === ctx.caller;
   return state
     .rows(
-      sql`SELECT * FROM ${PAIRING} WHERE question = ${question.id} AND leg = ${leg} AND document = ${document} AND reading = ${reading} AND told = 1 AND closed IS NULL AND n < ${n}`,
+      sql`SELECT * FROM ${PAIRING} WHERE question = ${question.id} AND leg = ${leg} AND document = ${document} AND told = 1 AND closed IS NULL AND CASE WHEN ${isOwn ? 1 : 0} THEN n > ${n} ELSE reading = ${reading} AND n < ${n} END`,
     )
     .map(pairingOf)
     .some(
@@ -141,15 +149,18 @@ async function movedItem(state: InquiryState, ctx: CallContext, row: Row): Promi
   if (!isSession(ctx) || (holder !== null && holder !== ctx.caller)) return null;
   const eyes = new Eyes(state, ctx);
   if (!eyes.held(leg.target.document) || !eyes.held(document)) return null;
-  if (isToldAlready(state, ctx, question, pairing)) return null;
+  const isOwn = document === leg.target.document;
+  if (isToldAlready(state, ctx, question, pairing, isOwn)) return null;
   const value = await standsIn(state, ctx, leg.target, document);
   const affected = value === null ? "undetermined" : affectedBy(value);
   // What stands there again by now affects nobody, though it was told once.
   if (affected === "unaffected") return null;
   const code: CitationMovedCode =
     affected === "undetermined" ? "undetermined" : value?.grade === "not_found" ? "not_found" : "changed";
-  const isOwn = document === leg.target.document;
+  // With no text there is nothing to compare the passage with, and no reading to take.
+  const isCleared = isOwn && !citedFacts(state.given.text, document).ok;
   const values = { words: question.words, version, document };
+  const keep = onQuestion(D.keepCited, question.id);
   return {
     kind: CITATION_ITEM,
     // Which version tells of it may change as one is hidden; it stays the one notice of the pairing.
@@ -158,15 +169,15 @@ async function movedItem(state: InquiryState, ctx: CallContext, row: Row): Promi
     instances: [{ kind: "document", id: document, title: null }],
     case: { kind: "question", id: question.id },
     summary: { code, values },
-    detail: { code: isOwn ? "read_again" : "newer_copy", values },
+    detail: { code: isCleared ? "text_cleared" : isOwn ? "read_again" : "newer_copy", values },
     basis: {
       rests: [
         { kind: "document", id: leg.target.document },
         { kind: "document", id: document },
       ],
-      derivation: { shown: true, how: { code: "by_comparison", values } },
+      derivation: isCleared ? null : { shown: true, how: { code: "by_comparison", values } },
     },
-    door: [onQuestion(D.adoptNewerCopy, question.id), onQuestion(D.keepCited, question.id)],
+    door: isCleared ? [keep] : [onQuestion(D.adoptNewerCopy, question.id), keep],
     options: [],
     raised: { at: pairing.at as Instant },
     deadline: null,

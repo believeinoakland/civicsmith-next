@@ -65,7 +65,7 @@ const MADE_FROM: readonly Arrived["came"][] = ["with_page", "unpacked", "redacte
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export function isSupplied(state: ContentState, document: Id<string>, seen: readonly string[] = []): boolean {
   if (seen.includes(document)) return true;
-  const arrivals = arrivalsOf(state.given.capturing, document);
+  const arrivals = arrivalsOf(state.copies().capturing, document);
   return !arrivals.some(
     ({ came, from }) =>
       came === "fetched" ||
@@ -79,7 +79,7 @@ export function originsOf(
   document: Id<string>,
   seen: Set<Id<string>> = new Set(),
 ): readonly Id<string>[] {
-  for (const { came, from } of arrivalsOf(state.given.capturing, document)) {
+  for (const { came, from } of arrivalsOf(state.copies().capturing, document)) {
     if (!MADE_FROM.includes(came) || from === null || seen.has(from)) continue;
     seen.add(from);
     originsOf(state, from, seen);
@@ -90,7 +90,7 @@ export function originsOf(
 /** The archives a document was cut from. */
 export const archivesOf = (state: ContentState, document: Id<string>): readonly Id<string>[] => [
   ...new Set(
-    arrivalsOf(state.given.capturing, document).flatMap(({ came, from }) =>
+    arrivalsOf(state.copies().capturing, document).flatMap(({ came, from }) =>
       came === "unpacked" && from !== null ? [from] : [],
     ),
   ),
