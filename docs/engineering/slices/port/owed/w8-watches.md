@@ -28,4 +28,4 @@ Written anew from its contract, whole; `src/later.ts` is gone. One item of the c
 
 ## Must act
 
-- `slice/watches` `WatchesStart` -> none: nobody calls `startWatches` yet; `app/plane` gives it the three readers as it is started, in the landing.
+- `slice/watches` * -> none: of its items `WatchesStart` alone changed, and nobody calls `startWatches` yet; `app/plane` gives it the three readers as it is started, in the landing.
