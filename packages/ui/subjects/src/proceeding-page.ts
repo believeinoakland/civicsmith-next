@@ -23,7 +23,9 @@ import type { EventsRead } from "./timeline-page.ts";
 
 /** The forms of the page. One stands open at a time. */
 export type FormName = "" | "party" | "register" | "copy" | "order" | "link" | "correct";
-export type WhomKey = "forum" | "party" | "obligor";
+/** `maker` made the report that recommends a duty; `actingFor` and `enforcer` are asked where whoever owes one may be
+ *  outside government. */
+export type WhomKey = "forum" | "party" | "obligor" | "maker" | "actingFor" | "enforcer";
 export type DutyFrom = "court" | "recommendation";
 export type Law = Pick<Norm, "id" | "citation">;
 export type Memory = {
@@ -86,7 +88,14 @@ export const BEGUN: Memory = {
   form: "",
   made: 0,
   source: NOWHERE,
-  whom: { forum: NOWHERE, party: NOWHERE, obligor: NOWHERE },
+  whom: {
+    forum: NOWHERE,
+    party: NOWHERE,
+    obligor: NOWHERE,
+    maker: NOWHERE,
+    actingFor: NOWHERE,
+    enforcer: NOWHERE,
+  },
   kind: null,
   from: "",
   law: NOWHERE,

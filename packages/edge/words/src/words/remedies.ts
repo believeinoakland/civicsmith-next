@@ -21,8 +21,8 @@ export const REMEDIES = {
   declare_obligation: {
     amount_held:
       "Say what has to be done without the amount. The figure itself is entered from its document, on Money trail.",
-    enforcer_missing: "Choose an office or a public body.",
-    obligor_refused: "Choose an office or a public body.",
+    obligor_refused:
+      "Check who has to do it. For somebody outside government, choose the public body they act for, once their own page says that they act for it.",
   },
   decline_filing: { must_be_listed: "List it in public. Only one that came with parts taken out can be declined." },
   disclose_tie: { line_withdrawn: "Declare the tie again first, if you still have it." },

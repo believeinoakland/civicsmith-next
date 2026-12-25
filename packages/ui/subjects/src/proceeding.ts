@@ -86,7 +86,7 @@ const LISTED = 50;
 /** The most courts and numbers the op gives at once. */
 const FACETS = 200;
 const DATES = 50;
-const WHOM: readonly WhomKey[] = ["forum", "party", "obligor"];
+const WHOM = Object.keys(BEGUN.whom) as readonly WhomKey[];
 type Read = NonNullable<Reads["read"]> extends Named<infer T> ? Named<T> : never;
 
 const roleSaid = (role: string | null): ViewPart =>
@@ -314,7 +314,7 @@ const untoldOf = (reading: Reading<unknown> | undefined): View =>
   said(UNTOLD[reading === undefined || reading.is === "waiting" ? "waiting" : "unread"]);
 /** What its orders and reports require, of whom and by when, each date leading to how it was worked out. */
 // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
-function ordersOn(view: ProceedingView, id: string, { given: { facet } }: Read): View {
+function ordersOn(view: ProceedingView, id: string): View {
   const { readings, memory } = view;
   return section(
     "screen.proceeding.orders",
@@ -385,7 +385,7 @@ function ordersOn(view: ProceedingView, id: string, { given: { facet } }: Read):
         opens(view, "order", "screen.proceeding.hold-order"),
         opens(view, "link", "screen.proceeding.link"),
       ),
-      memory.form === "order" ? section("screen.proceeding.hold-order", anOrder(view, id, facet.forum)) : null,
+      memory.form === "order" ? section("screen.proceeding.hold-order", anOrder(view, id)) : null,
       memory.form === "link" ? section("screen.proceeding.link", aLink(view)) : null,
       note("screen.proceeding.facts"),
     ),
@@ -449,7 +449,7 @@ export const proceeding: Screen<Reads, Memory> = {
   title: "screen.proceeding.title",
   place: "projects",
   memory: BEGUN,
-  asks: ({ subject }, { source, whom, law, turned, turnedFollows, turnedDecisions, form }, _me, _beside, now) =>
+  asks: ({ subject }, { source, whom, law, turned, turnedFollows, turnedDecisions, form, from }, _me, _beside, now) =>
     ({
       kinds: askKinds(),
       ...(subject === null
@@ -556,7 +556,7 @@ export const proceeding: Screen<Reads, Memory> = {
         WHOM.flatMap((key) =>
           whom[key].words === "" || whom[key].chosen !== null
             ? []
-            : [[`whom-${key}`, lookForWhom(whom[key].words, kindsOf(key))]],
+            : [[`whom-${key}`, lookForWhom(whom[key].words, kindsOf(key, from))]],
         ),
       ),
     }) as ReturnType<Screen<Reads, Memory>["asks"]>,
@@ -611,7 +611,7 @@ export const proceeding: Screen<Reads, Memory> = {
                   registerOn(view, id),
                   datesOn(view, id),
                   decisionsOn(view),
-                  ordersOn(view, id, whole),
+                  ordersOn(view, id),
                   memory.form === "correct"
                     ? section("screen.proceeding.correct", registering(view, id, whole.given.facet))
                     : null,

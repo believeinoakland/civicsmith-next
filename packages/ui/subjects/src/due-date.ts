@@ -6,6 +6,7 @@ import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { DueAsk } from "@civicsmith/substrate-calendar";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { NormRead } from "@civicsmith/substrate-norm-binding";
+import type { InForceAnswer } from "@civicsmith/substrate-norms";
 import type { Obligation, Occurrence, Occurrences } from "@civicsmith/substrate-obligations";
 import type { Event } from "@civicsmith/substrate-time";
 import {
@@ -62,6 +63,7 @@ import {
   note,
   noticed,
   passageNamed,
+  standardAt,
   thisMinute,
   timelineOf,
   UNTOLD,
@@ -86,8 +88,9 @@ type Memory = {
   readonly missing: Phrase | null;
   readonly source: Looking<Source>;
 };
-/** What was asked because of the duty: the times it falls due from now on, and the rule or decision it rests on. */
-type DutyAsked = { readonly ahead: Occurrences } | { readonly norm: NormRead };
+/** What was asked because of the duty: the times it falls due from now on; the rule or decision it rests on, or that states
+ *  its day; and whether the latter was in force on that day. */
+type DutyAsked = { readonly ahead: Occurrences } | { readonly norm: NormRead } | { readonly inForce: InForceAnswer };
 type Reads = PlacesRead & {
   readonly duty?: Named<Obligation>;
   readonly beside?: Bundle<Obligation, Readonly<Record<string, DutyAsked>>>;
@@ -115,7 +118,14 @@ const standing = ({ state: at, reason }: Occurrence): View =>
 
 // ---- a duty ----
 
-const [AHEAD, NORM] = ["ahead", "norm"];
+const [AHEAD, NORM, DAY_LAW, DAY_LAW_HELD] = ["ahead", "norm", "day-law", "day-law-held"];
+/** The law or order that states a duty's day, where it isn't the one the duty rests on. */
+const lawOfDay = ({ due }: Obligation["fields"]): string | null => ("norm" in due ? due.norm : null);
+/** The day that a duty states itself, where it is one day: a day that an event or a recurrence gives is each time's own. */
+function dayStated({ due, trigger }: Obligation["fields"]): string | null {
+  const date = ("date" in due ? due.date : null) ?? (trigger.kind === "date" ? trigger.date : null);
+  return date === null ? null : (/^\d{4}-\d{2}-\d{2}(?=T|$)/.exec(date.value)?.[0] ?? null);
+}
 /** How far ahead a duty's times are looked for. The day of one that falls due on a day it names is found however far. */
 const YEARS = 2;
 /** The days in which the times still to come are looked for: those of the date that starts it, where one does. */
@@ -131,15 +141,28 @@ const lastOf = (day: string): number =>
   new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).getUTCDate();
 
 const askBeside = (obligation: string, now: () => number): Ask<NonNullable<Reads["beside"]>> =>
-  bundled(look(OPS.readObligation, { obligation, at: utcDay(now()) }), ({ fields: { trigger, source } }) => ({
-    [AHEAD]: taken(
-      look(OPS.occurrencesOf, { obligation, asOf: thisMinute(now), ...windowOf(trigger, now) }),
-      (ahead): DutyAsked => ({ ahead }),
-    ),
-    ...("norm" in source && {
-      [NORM]: taken(look(OPS.readNorm, { norm: source.norm }), (norm): DutyAsked => ({ norm })),
-    }),
-  }));
+  bundled(look(OPS.readObligation, { obligation, at: utcDay(now()) }), ({ fields }) => {
+    const { trigger, source } = fields;
+    const [law, date] = [lawOfDay(fields), dayStated(fields)];
+    return {
+      [AHEAD]: taken(
+        look(OPS.occurrencesOf, { obligation, asOf: thisMinute(now), ...windowOf(trigger, now) }),
+        (ahead): DutyAsked => ({ ahead }),
+      ),
+      ...("norm" in source && {
+        [NORM]: taken(look(OPS.readNorm, { norm: source.norm }), (norm): DutyAsked => ({ norm })),
+      }),
+      ...(law !== null && {
+        [DAY_LAW]: taken(look(OPS.readNorm, { norm: law }), (norm): DutyAsked => ({ norm })),
+        ...(date !== null && {
+          [DAY_LAW_HELD]: taken(
+            look(OPS.inForceAt, { norm: law, instrument: null, path: null, date }),
+            (inForce): DutyAsked => ({ inForce }),
+          ),
+        }),
+      }),
+    };
+  });
 /** The passages a duty's source and its stated date are cited by. */
 const citedBy = ({ fields: { source, due } }: Obligation): readonly CitedPassage[] => [
   ...("cites" in source ? [source.cites].flat() : []),
@@ -158,19 +181,25 @@ const askDuty = (obligation: string, now: () => number): Ask<Named<Obligation>> 
     };
   });
 
+/** What was asked beside a duty, by its name. */
+function besideOf(view: DueView, name: string | undefined): Reading<DutyAsked> | undefined {
+  const beside = atTimes(view.readings.beside);
+  return beside?.is === "read" ? beside.value.more[name as string] : beside;
+}
+/** What stands in place of something asked beside a duty that was not read. */
+const untoldOf = (reading: Reading<unknown> | undefined): View =>
+  said(UNTOLD[reading === undefined || reading.is === "waiting" ? "waiting" : "unread"]);
+
 /** What a duty rests on, by name: the rule or decision with its part, the passage of a report, and so on. */
 function restsOnWhat(view: DueView, { given: duty, names }: Named<Obligation>): View {
   const { source } = duty.fields;
-  const beside = atTimes(view.readings.beside);
   switch (source.kind) {
     case "norm":
     case "court": {
-      const norm = beside?.is === "read" ? beside.value.more[NORM as string] : beside;
+      const norm = besideOf(view, NORM);
       return inLine(
         said(codeWord("obligations", source.kind)),
-        norm?.is === "read" && "norm" in norm.value
-          ? strong(called(norm.value.norm.norm.citation))
-          : said(UNTOLD[norm === undefined || norm.is === "waiting" ? "waiting" : "unread"]),
+        norm?.is === "read" && "norm" in norm.value ? strong(called(norm.value.norm.norm.citation)) : untoldOf(norm),
         source.path === null ? null : called(source.path),
       );
     }
@@ -199,11 +228,36 @@ function restsOnWhat(view: DueView, { given: duty, names }: Named<Obligation>): 
 /** Whether what a duty rests on was in force, for one time it falls due. */
 const inForce = ({ derivation: { sourceInForce } }: Occurrence): View => {
   if (!("answer" in sourceInForce)) return said(codeWord("obligations", sourceInForce.heldAs));
-  const { answer } = sourceInForce.answer;
-  return answer === "undetermined"
+  return answerSaid(sourceInForce.answer);
+};
+const answerSaid = ({ answer }: Pick<InForceAnswer, "answer">): View =>
+  answer === "undetermined"
     ? undetermined(said("screen.due-date.force-untold"))
     : said(codeWord("norms.in-force-answer.answer", answer));
-};
+
+/** The law or order that states the day of a duty resting on something else, and whether it was in force on that day. */
+// canon:9080e6 — The member sees the due date's basis
+function lawOfDaySaid(view: DueView, fields: Obligation["fields"]): readonly (readonly [Phrase, View])[] {
+  const law = lawOfDay(fields);
+  if (law === null) return [];
+  const [norm, held] = [besideOf(view, DAY_LAW), besideOf(view, DAY_LAW_HELD)];
+  return [
+    [
+      "screen.due-date.day-law",
+      norm?.is === "read" && "norm" in norm.value
+        ? strong(link(standardAt(law), called(norm.value.norm.norm.citation)))
+        : untoldOf(norm),
+    ],
+    [
+      "screen.due-date.day-law-held",
+      held?.is === "read" && "inForce" in held.value
+        ? answerSaid(held.value.inForce)
+        : dayStated(fields) === null
+          ? said("screen.due-date.day-law-ask")
+          : untoldOf(held),
+    ],
+  ];
+}
 
 /** One time a duty falls due, and how that was worked out. */
 // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
@@ -234,6 +288,7 @@ function occurrence(view: DueView, one: Occurrence, duty: Named<Obligation>): Vi
             ),
           ],
           ...("cites" in basis ? [["screen.due-date.stated-in", passageNamed(names, basis.cites)] as const] : []),
+          ...lawOfDaySaid(view, given.fields),
           ["screen.due-date.looked-in", said(codeWord("dimension", derivation.level))],
         ]),
         workedOut(due),
@@ -350,7 +405,7 @@ function working(view: DueView, event: string | null): View {
   const dated = event === null;
   const asked = (given: { readonly typed: (name: string) => string }): DueAsk | Missing => {
     const typed = (name: string): string => given.typed(`due-${name}`).trim();
-    const on = typed("day");
+    const on = typed(`day-${sets}`);
     if (sets === "") return { missing: "screen.due-date.basis-needed" };
     if (sets === "rule") {
       const { rule } = memory;
@@ -377,13 +432,14 @@ function working(view: DueView, event: string | null): View {
     return source === null ? { missing: "screen.subject.source-needed" } : statedAsk(sets, on, source.passage);
   };
   const rules = atTimes(readings.rules);
-  const stated = [
-    field({ name: "due-day", label: "screen.due-date.stated-day", takes: "day" }),
+  // A day by whose it is, so that one given as a law's never stands as a contract's.
+  const stated = (by: Stated): readonly ViewPart[] => [
+    field({ name: `due-day-${by}`, label: "screen.due-date.stated-day", takes: "day" }),
     chooseSource({
       key: "source",
       label: "screen.subject.source",
       stands: memory.source,
-      change: (source) => remember({ source }),
+      change: (source) => remember({ source, asked: null, cited: null, missing: null }),
       found: atTimes(readings.source),
     }),
   ];
@@ -394,17 +450,17 @@ function working(view: DueView, event: string | null): View {
         ? null
         : dated
           ? field({
-              name: "due-day",
+              name: "due-day-rule",
               label: "screen.due-date.from-day",
               help: "screen.due-date.from-day-help",
               takes: "day",
             })
           : note("screen.due-date.from-event"),
     ],
-    law: stated,
-    body: stated,
-    report: stated,
-    contract: stated,
+    law: stated("law"),
+    body: stated("body"),
+    report: stated("report"),
+    contract: stated("contract"),
     dependency:
       event === null
         ? [note("screen.due-date.event-needed")]
@@ -412,7 +468,7 @@ function working(view: DueView, event: string | null): View {
             field({ name: "due-lead", label: "screen.due-date.lead", takes: "number" }),
             field({ name: "due-why", label: "screen.due-date.why", takes: "lines", ownWords: true }),
           ],
-    window: [field({ name: "due-day", label: "screen.due-date.own-day", takes: "day" })],
+    window: [field({ name: "due-day-window", label: "screen.due-date.own-day", takes: "day" })],
   };
   const worked = atTimes(readings.worked);
   return section(
@@ -427,7 +483,8 @@ function working(view: DueView, event: string | null): View {
           },
           atOnce: {
             stands: sets,
-            choose: (value) => remember({ sets: value as Sets, asked: null, missing: null }),
+            choose: (value) =>
+              remember({ sets: value as Sets, asked: null, cited: null, missing: null, source: NOWHERE }),
           },
         }),
         ...(sets === "" ? [] : fields[sets]),

@@ -969,20 +969,33 @@ test("a day that a body states and the team's own are neither of them said to be
   };
   const none = { occurrences: [], undated: [], unread: [] };
   const norm = yes({ norm: { norm: { citation: "Lease ordinance" } } });
-  const { keys: held, text } = drawn(dueDate, {
-    subject: "DUT-1",
-    within: "OCC-1",
-    readings: {
-      ...FACTS,
-      duty: named(duty),
-      beside: yes({ given: duty, more: { ahead: yes({ ahead: { ...none, occurrences: [occurrence] } }), norm } }),
-      occurrences: yes(none),
-    },
-  });
+  const ahead = yes({ ahead: { ...none, occurrences: [occurrence] } });
+  const shown = (one: object, more: object) =>
+    drawn(dueDate, {
+      subject: "DUT-1",
+      within: "OCC-1",
+      readings: {
+        ...FACTS,
+        duty: named(one),
+        beside: yes({ given: one, more: { ahead, norm, ...more } }),
+        occurrences: yes(none),
+      },
+    });
+  const { keys: held, text } = shown(duty, {});
   assert.ok(held.includes("civil-time.body") && held.includes("obligations.overdue"));
   // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
   for (const part of ["Lease ordinance", "section 4", "City roster", "page 7"]) assert.ok(text.includes(part), part);
   assert.ok(held.includes("dimension.meaning") && held.includes("screen.subject.overdue-asks"));
+  // canon:9080e6 — The member sees the due date's basis
+  const byLaw = { basis: "rule", statedBy: "law", norm: "STD-7", date: null, cites: FROM };
+  const lawful = shown(
+    { ...duty, fields: { ...duty.fields, due: byLaw } },
+    {
+      "day-law": yes({ norm: { norm: { citation: "Reply statute" } } }),
+      "day-law-held": yes({ inForce: { answer: "not_in_force" } }),
+    },
+  );
+  assert.ok(lawful.text.includes("Reply statute") && lawful.keys.includes("norms.in-force-answer.answer.not_in_force"));
   const own = drawn(dueDate, { readings: { ...FACTS, worked: yes(due("window", "team")) } }).keys;
   assert.ok(own.includes("civil-time.team"));
   assert.ok(![...held, ...own].includes("screen.due-date.set-by-law"));
@@ -993,7 +1006,7 @@ test("a day that a body states and the team's own are neither of them said to be
 test("a day that an order, a report or a contract states is asked as whose it is, and only the order's as law's", () => {
   const askedOf = (sets: string): unknown => {
     const { view, remembered } = drawn(dueDate, { memory: { sets, source: CHOSEN }, readings: FACTS });
-    pressed(view, "work-out")(typing({ "due-day": "2026-10-30" }));
+    pressed(view, "work-out")(typing({ [`due-day-${sets}`]: "2026-10-30" }));
     const [{ asked, cited }] = remembered as [{ asked: unknown; cited: unknown }];
     assert.equal(cited, CHOSEN.chosen);
     return asked;
@@ -1131,17 +1144,22 @@ test("the roles a party may take are those a line of it may carry", () => {
 // canon:fgdedr — Only a rule may be called a deadline the law sets
 test("what an order or a report requires is held of whoever it names, by its day, which the order sets as law and a report only recommends", () => {
   const office = { words: "", chosen: { id: "ENT-2", label: "City Clerk", kind: "office" } };
-  const typed = { "act-0": "Produce the 2024 rent schedules", "clause-0": "paragraph 4" };
+  const jury = { words: "", chosen: { id: "ENT-8", label: "Civil Grand Jury", kind: "body" } };
+  const judged = yes({ given: page({ norm: "STD-1", form: "order", citation: "Order of October 2" }), more: {} });
   const heldFrom = (from: string) => {
+    const typed = { "act-0": "Produce the 2024 rent schedules", [`clause-${from}-0`]: "paragraph 4" };
     const { act } = matter(
       registered,
-      { form: "order", from, source: CHOSEN, whom: { ...proceeding.memory.whom, obligor: office } },
-      { zone: yes("America/Halifax") },
+      { form: "order", from, source: CHOSEN, whom: { ...proceeding.memory.whom, obligor: office, maker: jury } },
+      { zone: yes("America/Halifax"), judged },
     );
     const args = act(OPS.declareObligation)?.args;
+    // One chosen before the list's page was turned is no longer offered.
+    if (from === "court")
+      assert.deepEqual(args?.(typing(typed, { "order-0": "STD-2" })), { missing: "screen.proceeding.order-needed" });
     const chosen = { "order-0": "STD-1" };
     assert.deepEqual(args?.(typing(typed, chosen)), { missing: "screen.proceeding.order-by-needed" });
-    const { clause, fields } = args?.(typing({ ...typed, "by-0": "2026-10-30" }, chosen)) as {
+    const { clause, fields } = args?.(typing({ ...typed, [`by-${from}-0`]: "2026-10-30" }, chosen)) as {
       clause: string;
       fields: Record<string, { date?: object }>;
     };
@@ -1156,7 +1174,7 @@ test("what an order or a report requires is held of whoever it names, by its day
   assert.deepEqual(order.source, { kind: "court", norm: "STD-1", path: null });
   assert.deepEqual(order.due, { basis: "rule", statedBy: "law", norm: null, date: null, cites: FROM });
   const report = heldFrom("recommendation");
-  assert.deepEqual(report.source, { kind: "recommendation", cites: FROM, by: "ENT-9" });
+  assert.deepEqual(report.source, { kind: "recommendation", cites: FROM, by: "ENT-8" });
   assert.deepEqual(report.due, { basis: "commitment", statedBy: "report", date: null, cites: FROM });
 });
 

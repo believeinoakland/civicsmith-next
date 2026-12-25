@@ -5439,6 +5439,9 @@ export const SCREEN_WORDS = {
   "screen.due-date.counted-from": { en: "Counted from" },
   "screen.due-date.cutoff": { en: "What comes in after {time} counts from the next day:" },
   "screen.due-date.day-needed": { en: "Give the day first." },
+  "screen.due-date.day-law": { en: "The law or order that states the day" },
+  "screen.due-date.day-law-ask": { en: "Ask on its own page, for the day this falls due" },
+  "screen.due-date.day-law-held": { en: "Whether that held on the day" },
   "screen.due-date.do-work-out": { en: "Work out the due date" },
   "screen.due-date.do-work-out-means": { en: "Counts it and shows each step. Nothing is recorded." },
   "screen.due-date.due": { en: "Due" },
@@ -5757,6 +5760,10 @@ export const SCREEN_WORDS = {
   "screen.money.withdrawn": { en: "withdrawn" },
   "screen.money.withdrawn-by": { en: "Withdrawn by {member}:" },
   "screen.money.written-help": { en: "In the words of the source, without an address or a telephone number." },
+  "screen.proceeding.acting-for": { en: "The public body they act for" },
+  "screen.proceeding.acting-for-help": {
+    en: "Only for somebody outside government, such as a contractor. Leave it empty for a public body.",
+  },
   "screen.proceeding.add-party": { en: "Add a party by role" },
   "screen.proceeding.ahead-unread": { en: "what is still to come could not be read just now" },
   "screen.proceeding.ahead-waiting": { en: "what is still to come is being read" },
@@ -5791,6 +5798,10 @@ export const SCREEN_WORDS = {
   },
   "screen.proceeding.enter-decision": { en: "Enter a decision or an order" },
   "screen.subject.money-of": { en: "Its money" },
+  "screen.proceeding.enforcer": { en: "The office that can enforce it" },
+  "screen.proceeding.enforcer-help": {
+    en: "Needed for somebody outside government. Leave it empty for a public body, unless the document names one.",
+  },
   "screen.proceeding.facts": {
     en: "Which form, which court and which deadline are facts shown here, never advice on what to file.",
   },
@@ -5832,6 +5843,10 @@ export const SCREEN_WORDS = {
   "screen.proceeding.link-kind-needed": { en: "Say what the decision does to it." },
   "screen.proceeding.link-source": { en: "The passage of the decision that does so" },
   "screen.proceeding.list-none": { en: "Your team's record has no proceeding yet." },
+  "screen.proceeding.maker": { en: "Who made the report" },
+  "screen.proceeding.maker-help": {
+    en: "Such as a grand jury or an auditor. If you leave it empty, the duty names the report alone.",
+  },
   "screen.proceeding.new": { en: "Enter a proceeding" },
   "screen.proceeding.new-name": { en: "What it is called" },
   "screen.proceeding.new-name-help": {
@@ -5848,7 +5863,10 @@ export const SCREEN_WORDS = {
   "screen.proceeding.number-needed": { en: "Write its number first." },
   "screen.proceeding.obligor": { en: "Who has to do it" },
   "screen.proceeding.obligor-help": {
-    en: "The office or public body that the order or report names. What somebody outside government has to do can't be held here.",
+    en: "The office, organization or person that the order names. A person only where the order binds them by name or by what they do.",
+  },
+  "screen.proceeding.obligor-help-report": {
+    en: "The office or organization that the report names. A report binds no person.",
   },
   "screen.proceeding.obligor-needed": { en: "Choose who has to do it first." },
   "screen.proceeding.order-act": { en: "What has to be done" },
@@ -5862,10 +5880,13 @@ export const SCREEN_WORDS = {
   "screen.proceeding.order-from-decision": { en: "A decision or an order made in this proceeding" },
   "screen.proceeding.order-from-needed": { en: "Say where it comes from first." },
   "screen.proceeding.order-from-report": {
-    en: "A recommendation in a report made in this proceeding, such as a grand jury's",
+    en: "A recommendation in a report that belongs to this proceeding, such as a grand jury's or an auditor's",
   },
   "screen.proceeding.order-needed": { en: "Choose the decision or order first." },
   "screen.proceeding.order-source": { en: "The passage that states it, with its day" },
+  "screen.proceeding.order-reported": {
+    en: "What an office says it has done about it can't be quoted here yet.",
+  },
   "screen.proceeding.orders": { en: "Orders, held as obligations" },
   "screen.proceeding.orders-none": { en: "Nothing that an order or a report here requires is held yet." },
   "screen.proceeding.parties": { en: "Parties" },

@@ -213,6 +213,9 @@ function claiming(part: Part): View {
   );
   const letters = basis === null ? [] : LETTERS.slice(LETTERS.indexOf(BASES[basis][1]));
 
+  // By the basis, since each earns grades of its own.
+  const gradeIn = `${key}-grade-${memory.claimBasis}`;
+
   const basisFrom = ({ chosen, ticked }: Given, words: string): { readonly basis: unknown } | Missing => {
     switch (basis) {
       case "identifiers": {
@@ -336,7 +339,7 @@ function claiming(part: Part): View {
     letters.length < 2
       ? null
       : field({
-          name: `${key}-grade`,
+          name: gradeIn,
           label: "screen.person.claim-grade",
           help: "screen.person.claim-grade-help",
           takes: { one: letters.map((value): Choice => ({ value, words: said(letterWord(value)) })) },
@@ -355,7 +358,7 @@ function claiming(part: Part): View {
           if (words === "") return { missing: "screen.person.claim-why-needed" };
           const rests = basisFrom(given, words);
           if ("missing" in rests) return rests;
-          const letter = letters.length < 2 ? letters[0] : given.chosen(`${key}-grade`);
+          const letter = letters.length < 2 ? letters[0] : given.chosen(gradeIn);
           if (letter === undefined || letter === null || letter === "")
             return { missing: "screen.person.claim-grade-needed" };
           return { a: entity.id, b: other.id, kind, basis: rests.basis, grade: letter, note: words };

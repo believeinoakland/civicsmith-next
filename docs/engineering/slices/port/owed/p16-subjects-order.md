@@ -4,6 +4,6 @@
 
 - `ui/subjects`: `p16-order-day.md`, "Must act", its three lines for this package: Proceeding holds what an order or a report requires, by the day that each states; How this date was worked out takes a day that a law or an order states, one that a report recommends and one that a contract states; and whose a stated day is comes from the answer alone.
 
-## Owes
+## Owed by others
 
-- `ui/subjects`: on Proceeding, "Hold an order as an obligation" doesn't ask whom an organization outside government acts for and who enforces its duty (`kvrsbe`), so such a duty can't be held there, which the form says; nor does it quote what an office reported of it (`w3rmsn`). `declare_obligation` takes all three (`actingFor`, `enforcer`, `reported`).
+- `kernel/instance`: a look that lists the response statuses of the places chosen, with their words (flaw notice `n7em6gq3s`). Without it `ui/subjects` can't ask for or show what an office reported of a duty (`w3rmsn`, `hyr2sg`; `ObligationFields.reported`): "Hold an order as an obligation" says so. `main` has the statuses only as codes that `declare_obligation` checks.
