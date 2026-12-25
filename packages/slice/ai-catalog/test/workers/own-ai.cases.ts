@@ -1,7 +1,7 @@
 // A team's own AI: what an administrator states of it, its test in the locked container, and its going.
 import assert from "node:assert/strict";
 import type { TestFound } from "@civicsmith/fleet-ai-tester";
-import type { GatewayProvider } from "@civicsmith/fleet-keyholder";
+import { type GatewayProvider, keyDoors } from "@civicsmith/fleet-keyholder";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AiId,
@@ -21,38 +21,10 @@ import {
   writeCheck,
 } from "../../contract.ts";
 import { found, measured, NO_MARKS, spent } from "./gate.ts";
-import { dollars, from, MET, PRICES, UNMET } from "./lists.ts";
-import { actor, DAY, LIMITS, MINUTE, PASSWORD, refusedWith, value, type World, world } from "./support.ts";
+import { dollars, from, PRICES, UNMET } from "./lists.ts";
+import { fact, STATED } from "./stated.ts";
+import { actor, at, DAY, LIMITS, MINUTE, PASSWORD, refusedWith, value, type World, world } from "./support.ts";
 
-const fact = <T>(value: T) => ({
-  known: true as const,
-  value,
-  by: "team" as const,
-  page: null,
-  read: from<never>("2026-12-22"),
-  quote: null,
-});
-const STATED = {
-  name: "Our own",
-  address: "https://ai.oakland-watch.org/v1",
-  gateway: "custom-ours" as GatewayProvider,
-  model: "local-7",
-  adapter: "south",
-  host: "Oakland Watch",
-  developer: "A lab",
-  checks: Object.fromEntries(
-    [
-      "no_training",
-      "no_human_reading",
-      "retention_stated",
-      "place_and_law_stated",
-      "no_onward_passing",
-      "limits_and_notice_hold",
-      "developer_origin",
-    ].map((check) => [check, fact(MET)]),
-  ) as unknown as OwnAi["checks"],
-  prices: fact(PRICES),
-};
 const save = (w: World, change: object = {}, ai: AiId | null = null) =>
   w.act(w.fay, saveOwnAi, { ai, own: { ...STATED, ...change } });
 const saved = (w: World, change: object = {}, ai: AiId | null = null) =>
@@ -82,8 +54,6 @@ export const Cases = casesObject({
     refusedWith(await save(w, { adapter: "nobody" }), "adapter_unknown");
     refusedWith(await save(w, {}, from("own-none")), "ai_unknown");
     refusedWith(await save(w, { checks: {} }), "arguments_malformed");
-    for (const gateway of ["openai", "custom-", "custom-Ours", ""])
-      refusedWith(await save(w, { gateway }), "arguments_malformed", gateway);
     for (const address of [
       "http://ai.example.org/",
       "https://localhost/",
@@ -150,7 +120,9 @@ export const Cases = casesObject({
     const plan = plans.find((one) => one.plan === own.plan);
     // The gateway adds the key by its own name for who serves the AI, which goes with each step.
     // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
-    assert.deepEqual([plan?.money, plan?.keyDoor], ["priced", { gateway: STATED.gateway }]);
+    const { atGateway } = own;
+    assert.ok(atGateway.state === "told");
+    assert.deepEqual([plan?.money, plan?.keyDoor], ["priced", { gateway: atGateway.gateway }]);
     assert.ok(providers.some((one) => one.provider === own.recipient.provider));
 
     // A second test of another part leaves what the first found.
@@ -164,10 +136,211 @@ export const Cases = casesObject({
     assert.deepEqual([offered("ask"), offered("draft")], [[], []]);
   },
 
-  // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
-  "one the gateway has no name for has no way by a key there": async (state) => {
+  // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  // canon:jg6v82 — Test an AI that isn't listed
+  "adding one that takes a key has the gateway told of its address, each by a name of its own, and one that takes none does not":
+    async (state) => {
+      const w = await world(state);
+      const [one, two] = [await saved(w), await saved(w, { name: "Its twin" })];
+      const names = w.gateway.told.map(({ name }) => name);
+      assert.deepEqual(
+        w.gateway.told.map(({ address }) => address),
+        [STATED.address, STATED.address],
+      );
+      assert.ok(names[0] !== names[1] && names.every((name) => /^civicsmith-own-[0-9a-f]{32}$/.test(name)));
+      assert.deepEqual(
+        [one.atGateway, two.atGateway],
+        names.map((name) => ({ state: "told", gateway: `custom-${name}` })),
+      );
+      assert.ok(w.held.now().plan(one.plan)?.ways.includes("key"));
+      assert.deepEqual((await saved(w, { takesKey: false })).atGateway, { state: "not_needed" });
+      // Saved again, it is not told of again.
+      assert.deepEqual((await saved(w, { name: "Renamed" }, one.ai)).atGateway, one.atGateway);
+      assert.equal(w.gateway.told.length, 2);
+    },
+
+  // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  "its address, and whether it takes a key, stay as they were added": async (state) => {
     const w = await world(state);
-    const own = await saved(w, { gateway: null });
+    const { ai } = await saved(w);
+    refusedWith(await save(w, { address: "https://two.oakland-watch.org/" }, ai), "address_fixed");
+    refusedWith(await save(w, { takesKey: false }, ai), "key_use_fixed");
+    const { ai: keyless } = await saved(w, { takesKey: false });
+    refusedWith(await save(w, { takesKey: true }, keyless), "key_use_fixed");
+  },
+
+  // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  // canon:jg6v82 — Test an AI that isn't listed
+  "where Civicsmith cannot tell the gateway it says why, and an administrator gives the name made there, and corrects it":
+    async (state) => {
+      const w = await world(state);
+      const ours = (gateway: string) => ({ gateway: gateway as GatewayProvider });
+      refusedWith(await save(w, ours("custom-ours")), "gateway_name_refused");
+      const told = await saved(w);
+      refusedWith(await save(w, ours("custom-ours"), told.ai), "gateway_name_refused");
+      const { ai: keyless } = await saved(w, { takesKey: false });
+      refusedWith(await save(w, { ...ours("custom-ours"), takesKey: false }, keyless), "gateway_name_refused");
+      for (const [tells, because] of [
+        ["gateway-not-granted", "declined"],
+        ["store-not-installed", "not_installed"],
+        ["not-installed", "not_installed"],
+        ["keyholder-absent", "not_installed"],
+        ["gateway-refused", "refused"],
+        ["address-not-public", "refused"],
+        ["gateway-changed", "changed_there"],
+      ] as const) {
+        w.gateway.tells = tells;
+        const { ai, atGateway } = await saved(w);
+        assert.deepEqual(atGateway, { state: "to_be_typed", because }, tells);
+        await w.done(w.fay, removeOwnAi, { ai });
+      }
+      w.gateway.tells = "gateway-not-granted";
+      const { ai, plan } = await saved(w);
+      assert.deepEqual(w.held.now().atGateway, [{ needs: "name", ai }]);
+      const asked = w.gateway.told.length;
+      await w.fire(DAY);
+      await w.later(0);
+      assert.equal(w.gateway.told.length, asked);
+      const door = keyDoors.find(({ gateway }) => gateway.startsWith("custom-"))?.gateway;
+      assert.ok(door !== undefined && told.atGateway.state === "told");
+      for (const gateway of ["openai", "custom-", "custom-Ours", "", door, told.atGateway.gateway])
+        refusedWith(await save(w, ours(gateway), ai), "gateway_name_refused", gateway);
+      w.accounts.told.length = 0;
+      const typed = { state: "typed", gateway: "custom-ours" };
+      assert.deepEqual((await saved(w, ours("custom-ours"), ai)).atGateway, typed);
+      assert.deepEqual(w.held.now().plan(plan)?.keyDoor, ours("custom-ours"));
+      assert.deepEqual((await saved(w, {}, ai)).atGateway, typed);
+      await saved(w, ours("custom-ours"), ai);
+      assert.deepEqual([w.held.now().atGateway, w.accounts.told], [[], []]);
+      // A corrected name reaches the accounts connected by the one before.
+      await saved(w, ours("custom-others"), ai);
+      assert.deepEqual(w.accounts.told, [`${plan} known by another name, by fay`, "settled by fay"]);
+      // What an administrator made there is left alone.
+      const forgotten = w.gateway.forgotten.length;
+      assert.equal((await w.done(w.fay, removeOwnAi, { ai })).atGateway, "nothing");
+      assert.equal(w.gateway.forgotten.length, forgotten);
+    },
+
+  // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a copy with no keyholder leaves the telling to an administrator, and an ask that was not answered is made again by the same name":
+    async (state) => {
+      const w = await world(state);
+      for (const tells of [
+        "gateway-unavailable",
+        "keyholder-unreachable",
+        "answer-unreadable",
+        "request-unknown",
+      ] as const) {
+        w.gateway.tells = tells;
+        const own = await saved(w);
+        assert.deepEqual(own.atGateway, { state: "to_be_told", since: at(w.now()) }, tells);
+        assert.ok(!w.held.now().plan(own.plan)?.ways.includes("key"));
+        w.gateway.tells = "ok";
+        await w.fire(15 * MINUTE);
+        const [first, again] = w.gateway.told.slice(-2);
+        assert.deepEqual(again, first);
+        const now = w.held.now().ai(own.ai) as OwnAi;
+        assert.deepEqual(now.atGateway, { state: "told", gateway: `custom-${first?.name}` });
+      }
+      const none = await world(state, { session: w.fay, reach: { gateway: null } });
+      assert.deepEqual((await saved(none)).atGateway, { state: "to_be_typed", because: "not_installed" });
+    },
+
+  // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  "what the gateway was told is taken away once the keys are out, and never while an ask to tell may still arrive":
+    async (state) => {
+      const w = await world(state);
+      const removed = async (ai: AiId) => (await w.done(w.fay, removeOwnAi, { ai })).atGateway;
+      const { ai: first } = await saved(w);
+      assert.equal(await removed(first), "gone");
+      assert.deepEqual(w.gateway.forgotten, [w.gateway.told[0]?.name]);
+
+      const { ai: keyed } = await saved(w);
+      w.accounts.keysGone = false;
+      assert.equal(await removed(keyed), "to_be_taken_away");
+      await w.fire(15 * MINUTE);
+      assert.equal(w.gateway.forgotten.length, 1);
+      w.accounts.keysGone = true;
+      w.gateway.forgets = "gateway-unavailable";
+      await w.fire(15 * MINUTE);
+      w.gateway.forgets = "ok";
+      await w.fire(15 * MINUTE);
+      await w.fire(DAY);
+      assert.deepEqual(w.gateway.forgotten.slice(1), Array(2).fill(w.gateway.told[1]?.name));
+
+      // Cloudflare may still do what it did not answer to, though another ask was refused since.
+      await w.later(0);
+      w.gateway.tells = "gateway-unavailable";
+      const { ai: unanswered } = await saved(w);
+      w.gateway.tells = "gateway-refused";
+      await w.fire(15 * MINUTE);
+      assert.equal(await removed(unanswered), "gone");
+      w.gateway.tells = "gateway-unavailable";
+      const { ai: late } = await saved(w);
+      assert.equal(await removed(late), "to_be_taken_away");
+      const before = w.gateway.forgotten.length;
+      await w.fire(4 * MINUTE);
+      assert.equal(w.gateway.forgotten.length, before);
+      await w.fire(MINUTE + 1);
+      assert.equal(w.gateway.forgotten.length, before + 1);
+      assert.deepEqual(w.held.now().atGateway, []);
+    },
+
+  // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  "what cannot be taken away is left, and administrators are told by what name it stands there": async (state) => {
+    const w = await world(state);
+    const left: string[] = [];
+    const removed = async (ai: AiId) => (await w.done(w.fay, removeOwnAi, { ai })).atGateway;
+    const isLeft = () =>
+      assert.deepEqual(
+        w.held.now().atGateway,
+        left.map((name) => ({ needs: "left", gateway: `custom-${name}`, aiName: STATED.name })),
+      );
+    for (const forgets of ["gateway-not-granted", "store-not-installed", "gateway-refused"] as const) {
+      const { ai } = await saved(w);
+      w.gateway.forgets = forgets;
+      assert.equal(await removed(ai), "left", forgets);
+      left.push(String(w.gateway.told.at(-1)?.name));
+      w.pass(1);
+      isLeft();
+    }
+    // The keys are waited for no longer than a day.
+    w.gateway.forgets = "ok";
+    w.accounts.keysGone = false;
+    const { ai } = await saved(w);
+    assert.equal(await removed(ai), "to_be_taken_away");
+    await w.fire(DAY);
+    left.push(String(w.gateway.told.at(-1)?.name));
+    isLeft();
+    const asked = w.gateway.forgotten.length;
+    await w.fire(DAY);
+    assert.equal(w.gateway.forgotten.length, asked);
+  },
+
+  "one removed while the gateway is being told of it is taken away there afterwards": async (state) => {
+    const w = await world(state);
+    w.gateway.meanwhile = async () => {
+      const [entry] = w.held.now().plans.slice(-1);
+      const [own] = w.held.now().asked({ plan: entry?.plan as OwnAi["plan"], way: "built_in" });
+      assert.equal((await w.done(w.fay, removeOwnAi, { ai: own?.ai as AiId })).atGateway, "to_be_taken_away");
+    };
+    refusedWith(await save(w), "ai_unknown");
+    assert.deepEqual(w.gateway.forgotten, []);
+    await w.fire(5 * MINUTE + 1);
+    assert.deepEqual(w.gateway.forgotten, [w.gateway.told[0]?.name]);
+    // One refused then left nothing there.
+    w.gateway.tells = "gateway-not-granted";
+    refusedWith(await save(w), "ai_unknown");
+    await w.fire(DAY);
+    assert.equal(w.gateway.forgotten.length, 1);
+    assert.deepEqual(w.held.now().atGateway, []);
+  },
+
+  // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+  "one that takes no key has no way by a key at the gateway": async (state) => {
+    const w = await world(state);
+    const own = await saved(w, { takesKey: false });
     const plan = w.held.now().plan(own.plan);
     assert.deepEqual([plan?.ways, plan !== null && "keyDoor" in plan], [["federated", "reference", "built_in"], false]);
     const work = { part: "ask", project: null, member: null } as const;
@@ -176,7 +349,7 @@ export const Cases = casesObject({
   },
 
   // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
-  "a changed address takes its result away and makes a new recipient; a changed name takes neither": async (state) => {
+  "a changed host takes its result away and makes a new recipient; a changed name takes neither": async (state) => {
     const w = await world(state);
     const own = await saved(w);
     value(await start(w, own.ai));
@@ -187,7 +360,7 @@ export const Cases = casesObject({
       [renamed.recipient, renamed.plan, renamed.result?.parts.ask.verdict],
       [own.recipient, own.plan, "passes"],
     );
-    const moved = await saved(w, { address: "https://two.oakland-watch.org/" }, own.ai);
+    const moved = await saved(w, { host: "Another host" }, own.ai);
     assert.equal(moved.result, null);
     assert.notDeepEqual(moved.recipient, own.recipient);
     assert.deepEqual(
@@ -513,7 +686,7 @@ export const Cases = casesObject({
   },
 
   // canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
-  "what was recorded of it against the team's own check goes once its address is changed": async (state) => {
+  "what was recorded of it against the team's own check goes once its host is changed": async (state) => {
     const w = await world(state);
     const own = await saved(w);
     const { check } = await w.done(w.fay, writeCheck, { words: "It is run by people we know." });
@@ -522,7 +695,7 @@ export const Cases = casesObject({
     const answers = async () => (await w.look(w.fay, aiCatalog, { project: null })).teamChecks[0]?.answers.length;
     await saved(w, { name: "Renamed" }, own.ai);
     assert.equal(await answers(), 1);
-    await saved(w, { address: "https://two.oakland-watch.org/" }, own.ai);
+    await saved(w, { host: "Another host" }, own.ai);
     assert.equal(await answers(), 0);
   },
 

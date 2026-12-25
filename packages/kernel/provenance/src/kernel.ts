@@ -21,14 +21,15 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import type { ActReader, DirectingActKind, Provenance } from "../contract.ts";
+import type { ActReader, DirectingActKind, Provenance, TaskJudge } from "../contract.ts";
 
-/** What a provenance handle holds; the act readers are added once each, at startup. */
+/** What a provenance handle holds; the act readers and the judge of tasks are added once each, at startup. */
 export class Kernel {
   readonly store: PackageStore;
   readonly hold: RecordHold;
   readonly clock: Clock;
   readonly actReaders = new Map<DirectingActKind, ActReader>();
+  taskJudge: TaskJudge | null = null;
 
   constructor(store: PackageStore, hold: RecordHold, clock: Clock) {
     this.store = store;

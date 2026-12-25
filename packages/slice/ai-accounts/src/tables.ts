@@ -102,13 +102,15 @@ export const ORDER_RULE = table(
 );
 
 /** Every place in the gateway's store a key was or is to be put in, recorded before it is, until it is emptied for
- *  good; `lapses_ms` is when the form that puts a key there lapses, 0 where none was given. */
+ *  good; `lapses_ms` is when the form that puts a key there lapses, 0 where none was given; and `plan` the plan of the
+ *  account it was made for, `NULL` for one made before that was kept. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export const KEY_PLACE = table(
   "key_place",
   {},
   (t) => [sql`CREATE TABLE ${t} (place TEXT PRIMARY KEY, made_ms INTEGER NOT NULL)`],
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN lapses_ms INTEGER NOT NULL DEFAULT 0`],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN plan TEXT`],
 );
 
 /** Every connection the keyholder was or is to be asked for, by its name, recorded before it is, until it is undone. */

@@ -87,10 +87,32 @@ export const GONE_MODEL = table("gone_model", {}, (t) => [
 ]);
 
 /** The team's own AIs: what an administrator stated, the recipient members are told of, and what its tests measured, each
- *  part by the newest test that rated it. */
+ *  part by the newest test that rated it. `named_before` is the gateway's name for one that the release before kept
+ *  here, which only the migration of `AT_GATEWAY` reads. */
 // canon:jg6v82 — Test an AI that isn't listed
-export const OWN_AI = table("own_ai", { exportClass: "administrators_only" }, (t) => [
-  sql`CREATE TABLE ${t} (ai TEXT PRIMARY KEY, plan TEXT NOT NULL UNIQUE, own TEXT NOT NULL, recipient TEXT NOT NULL, result TEXT, saved_at TEXT NOT NULL, removed_at TEXT)`,
+export const OWN_AI = table(
+  "own_ai",
+  { exportClass: "administrators_only" },
+  (t) => [
+    sql`CREATE TABLE ${t} (ai TEXT PRIMARY KEY, plan TEXT NOT NULL UNIQUE, own TEXT NOT NULL, recipient TEXT NOT NULL, result TEXT, saved_at TEXT NOT NULL, removed_at TEXT)`,
+  ],
+  // Only an AI whose name at the gateway was given took a key before.
+  (t) => [
+    sql`ALTER TABLE ${t} ADD COLUMN named_before TEXT`,
+    sql`UPDATE ${t} SET named_before = json_extract(own, '$.gateway'), own = json_set(json_remove(own, '$.gateway'), '$.takesKey', json(CASE WHEN json_extract(own, '$.gateway') IS NULL THEN 'false' ELSE 'true' END))`,
+  ],
+);
+
+/** What Civicsmith told the team's gateway of its own AIs, or is to: by the name drawn for each, how far it is, since
+ *  when, and why it could not be told; when each ask to tell was made that is out or was left unanswered; whether
+ *  something was found to stand there; and when the upkeep next sees to it. A row goes once what it names is taken away.
+ *  In `typed` stands the gateway's name for the AI that an administrator gave. It never leaves the team: either name is
+ *  of the gateway this installation has, and what stands under the one drawn is only its own to take away. */
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+export const AT_GATEWAY = table("own_ai_at_gateway", {}, (t) => [
+  sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, ai TEXT NOT NULL UNIQUE, state TEXT NOT NULL, since TEXT NOT NULL, because TEXT, asks TEXT NOT NULL, stands INTEGER NOT NULL, next_ms INTEGER NOT NULL, typed TEXT)`,
+  // A name given in the release before stands as the administrator's. Nothing was told by the name made here.
+  sql`INSERT INTO ${t} (name, ai, state, since, asks, stands, next_ms, typed) SELECT 'civicsmith-' || ai, ai, 'to_be_typed', saved_at, '[]', 0, 0, named_before FROM ${OWN_AI} WHERE named_before IS NOT NULL AND removed_at IS NULL`,
 ]);
 
 /** The team's tests. `rests_on` is what the test was of, so a result is not taken for an AI changed since; `parts` what
@@ -119,6 +141,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LIST_HELD,
   GONE_MODEL,
   OWN_AI,
+  AT_GATEWAY,
   OWN_AI_TEST,
   TEST_TEXT,
   MARK,

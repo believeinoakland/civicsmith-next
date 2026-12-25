@@ -25,6 +25,7 @@ import { runtimeLimits } from "./found-runtime-limits.ts";
 import { textChain, textChainConfidence } from "./found-text-chain.ts";
 import { acquisition, acquisitionBesideItemOf, acquisitionReadingTakenTaken } from "./intake-acquisition.ts";
 import { addresses } from "./intake-addresses.ts";
+import { attestations, attestationsFailedOutcome } from "./intake-attestations.ts";
 import {
   capture,
   captureArrivalCame,
@@ -43,7 +44,6 @@ import {
 import {
   fetch,
   fetchAppetiteSource,
-  fetchAttestationFailedOutcome,
   fetchBrowserFault,
   fetchFetchRefusalWhy,
   fetchHostPaceHeldAfter,
@@ -88,6 +88,8 @@ import {
 } from "./slice-ai-accounts.ts";
 import {
   aiCatalog,
+  aiCatalogAtGatewayBecause,
+  aiCatalogAtGatewayState,
   aiCatalogCatalogChangeWhat,
   aiCatalogCheckAnswerMet,
   aiCatalogCheckStandingBy,
@@ -98,6 +100,7 @@ import {
   aiCatalogNotOfferedWhy,
   aiCatalogOwnSearchGiven,
   aiCatalogPlanSignInBy,
+  aiCatalogRemoveOwnAiAtGateway,
   aiCatalogUnmet,
 } from "./slice-ai-catalog.ts";
 import { basisUnmet } from "./slice-basis.ts";
@@ -189,6 +192,7 @@ import { ties } from "./substrate-ties.ts";
 import { time, timeRole, timeSequenceBy, timeStageReadingState } from "./substrate-time.ts";
 import { traverse } from "./substrate-traverse.ts";
 import { caseChecker, caseCheckerUnmet } from "./tool-case-checker.ts";
+import { feed, feedAnswered, feedOrder } from "./ui-feed.ts";
 
 export const VOCABULARIES = {
   agent,
@@ -219,6 +223,8 @@ export const VOCABULARIES = {
   acquisition,
   "acquisition.beside-item.of": acquisitionBesideItemOf,
   "acquisition.reading-taken.taken": acquisitionReadingTakenTaken,
+  attestations,
+  "attestations.attestation-failed.outcome": attestationsFailedOutcome,
   capture,
   "capture.asked-by.by": captureAskedByBy,
   "capture.arrival.signed-in-as": captureArrivalSignedInAs,
@@ -234,7 +240,6 @@ export const VOCABULARIES = {
   addresses,
   fetch,
   "fetch.appetite-source": fetchAppetiteSource,
-  "fetch.attestation-failed.outcome": fetchAttestationFailedOutcome,
   "fetch.host-pace.held.after": fetchHostPaceHeldAfter,
   "fetch.browser-fault": fetchBrowserFault,
   "fetch.fetch-refusal.why": fetchFetchRefusalWhy,
@@ -275,6 +280,9 @@ export const VOCABULARIES = {
   "ai-catalog.listed-plan.kind": aiCatalogListedPlanKind,
   "ai-catalog.not-offered.why": aiCatalogNotOfferedWhy,
   "ai-catalog.catalog-change.what": aiCatalogCatalogChangeWhat,
+  "ai-catalog.at-gateway.state": aiCatalogAtGatewayState,
+  "ai-catalog.at-gateway.because": aiCatalogAtGatewayBecause,
+  "ai-catalog.remove-own-ai.at-gateway": aiCatalogRemoveOwnAiAtGateway,
   "ai-accounts": aiAccounts,
   "ai-accounts.account-owner.kind": aiAccountsAccountOwnerKind,
   "ai-accounts.account-limit.per": aiAccountsAccountLimitPer,
@@ -374,6 +382,9 @@ export const VOCABULARIES = {
   "time.sequence.by": timeSequenceBy,
   traverse,
   "case-checker": caseChecker,
+  feed,
+  "feed.order": feedOrder,
+  "feed.answered": feedAnswered,
   ...OUTSIDE_VOCABULARIES,
 } as const;
 

@@ -638,6 +638,7 @@ export function document(w: World, restricted: boolean | Id<string> = false, cit
             // What was captured is a large file, so whether the document is in use is asked for.
             { held: "large", path: "capture.bin", sha256: sha256(crypto.randomUUID()), bytes: 1000 },
           ],
+          capture: "capture.bin",
           resolves: [],
         });
         if (!landed.ok) return { ok: false as const, code: landed.code };

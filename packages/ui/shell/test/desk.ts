@@ -56,7 +56,7 @@ beforeEach(() => {
     },
     team: () => yes({ name: "Harbor <b>Watch</b>", shortName: "harbor", logo: null }),
     zone: () => yes("America/Los_Angeles"),
-    open_items: () => yes(3),
+    open_items: () => yes({ count: 3, whole: true }),
     is_test: () => yes(false),
     serves: () => yes(false),
     roster: () => yes([ANA, ANA]),

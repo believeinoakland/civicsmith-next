@@ -21,7 +21,7 @@ import { overdueScan } from "./calendar/scan.ts";
 import { searchedIn } from "./calendar/searched.ts";
 import { provideOps } from "./calendar/start.ts";
 import { CalendarState } from "./calendar/state.ts";
-import { datedFactsForRun, markStaleRun, recordDatedFactsRun } from "./dated-facts.ts";
+import { askForDateRun, datedFactsForRun, markStaleRun, recordDatedFactsRun } from "./dated-facts.ts";
 import * as D from "./declare.ts";
 import {
   addParticipantRun,
@@ -37,6 +37,7 @@ import {
   splitEventRun,
   withdrawEventRelationRun,
 } from "./event-acts.ts";
+import { holdEventFoundRun } from "./event-found.ts";
 import {
   eventForActRun,
   eventsForRun,
@@ -118,9 +119,11 @@ export function startTime(
   ) => provideOp(state.ops, op, (ctx, given) => run(state.serve(), ctx, given), null, null);
   const provisions = [
     provide(D.recordDatedFacts, recordDatedFactsRun),
+    provide(D.askForDate, askForDateRun),
     provide(D.markDatedFactsStale, markStaleRun),
     provide(D.datedFactsFor, datedFactsForRun),
     provide(D.holdEvent, holdEventRun),
+    provide(D.holdEventFound, holdEventFoundRun),
     provide(D.attest, attestRun),
     provide(D.setWhere, setWhereRun),
     provide(D.chooseGoverning, chooseGoverningRun),

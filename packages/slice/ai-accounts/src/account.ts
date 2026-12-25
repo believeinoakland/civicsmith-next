@@ -334,6 +334,16 @@ export function putPresents(state: AiState, put: Put, account: C.AiAccountId, pr
   );
 }
 
+/** Has an account whose key the gateway holds, or is to be given, wait to be connected again; what it presented is done
+ *  away with by the caller, and answers whether it was one. */
+export function putRefused(state: AiState, put: Put, { account, place, keyDue }: Account): boolean {
+  if (place === null && keyDue === null) return false;
+  put(
+    sql`UPDATE ${ACCOUNT} SET connection = ${"refused"}, refused_at = ${state.now()}, place = NULL, key_due = NULL, due_way = NULL WHERE account = ${account}`,
+  );
+  return true;
+}
+
 // ---- as it is answered ----
 
 /** The AIs an account serves, each as it asks it, in its order: the order set, or every one its plan reaches, those

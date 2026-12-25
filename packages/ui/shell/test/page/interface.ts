@@ -19,6 +19,7 @@ import {
   type Interface,
   type InterfaceParts,
   look,
+  type OpenItems,
   type OpRef,
   opRef,
   paragraph,
@@ -317,7 +318,7 @@ const parts: InterfaceParts = {
   guide,
   team: look(teams, {}),
   zone: look(ref<Record<never, never>, string | null, "look">("zone"), {}),
-  openItems: look(ref<Record<never, never>, number, "look">("open_items"), {}),
+  openItems: look(ref<Record<never, never>, OpenItems, "look">("open_items"), {}),
   test: look(ref<Record<never, never>, boolean, "look">("is_test"), {}),
   language: async (language) => (language === "xx" ? { "screen.shell.place-queue": "Cola" } : null),
 };

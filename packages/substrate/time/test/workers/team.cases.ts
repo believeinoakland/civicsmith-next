@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { neighbours } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import {
+  append,
   bindPackage,
   declareTable,
   openStore,
@@ -29,7 +30,7 @@ import {
   TIME_PACKAGE,
   teamTime,
 } from "../../contract.ts";
-import { ATTESTATION, CHOICE, CONCERN, STATED, WHEN } from "../../src/tables.ts";
+import { ATTESTATION, CHOICE, CONCERN, DRAWN_FOR, STATED, WHEN } from "../../src/tables.ts";
 import {
   act,
   actor,
@@ -264,6 +265,7 @@ export const Cases = casesObject({
     // The attestations as the release before left them, and the tables whose steps read them as their first step did.
     const steps = new Map([
       [ATTESTATION, 2],
+      [DRAWN_FOR, 1],
       [CONCERN, 1],
       [WHEN, 1],
       [STATED, 1],
@@ -281,6 +283,14 @@ export const Cases = casesObject({
       sql`INSERT INTO ${was(ATTESTATION)} (seq, id, event, form, dated_fact, passage, value, precision, zone, directness, grade, author, made_at) VALUES (${seq}, ${`att-${seq}`}, ${"EVT-1"}, ${form}, ${date === null ? "purged" : null}, ${date === null ? passage : null}, ${date}, ${"day"}, ${"UTC"}, ${"direct"}, ${"{}"}, ${"ann"}, ${at(hour)})`;
     const chosen = (seq: number) =>
       sql`INSERT INTO ${CHOICE} (event, attestation, reason, author, made_at) VALUES (${"EVT-1"}, ${`att-${seq}`}, ${"It governs."}, ${"ann"}, ${at(2)})`;
+    const drawn = {
+      fact: "f1",
+      document: "DOC-1",
+      asked_by: "FIND-1",
+      proposal: 0,
+      author: "ann",
+      made_at: at(1),
+    };
     value(
       transact(before, { producedBy: { component: TIME_PACKAGE.name, version: "test" }, actor: actor("ann") }, (tx) => {
         for (const statement of [
@@ -294,6 +304,7 @@ export const Cases = casesObject({
           sql`INSERT INTO ${was(STATED)} (event, part, value, attestation, author, made_at) VALUES (${"EVT-1"}, ${"status"}, ${'"rescheduled"'}, ${"att-4"}, ${"ann"}, ${at(3)})`,
         ])
           value(run(tx, statement));
+        value(append(tx, was(DRAWN_FOR), drawn));
         return { ok: true as const, value: null };
       }),
     );
@@ -305,6 +316,9 @@ export const Cases = casesObject({
       [{ governing: "att-3", value: when }],
       "handed to the rebuild a purge asks for",
     );
+    assert.deepEqual(value(read(after, sql`SELECT asked_by, proposal, member FROM ${DRAWN_FOR}`)), [
+      { asked_by: "FIND-1", proposal: 0, member: 0 },
+    ]);
     const [kept] = value(read(after, sql`SELECT put_off_from FROM ${STATED}`));
     const row = { precision: "day", value: "2027-01-08", zone: "UTC" };
     const days = [

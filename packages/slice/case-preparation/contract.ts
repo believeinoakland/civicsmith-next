@@ -462,7 +462,7 @@ export declare const READY_AT_ONCE: 10;
  *
  *  Of a document whose copy travels and not its own file, the timestamp a case can show is one over the sealed
  *  fingerprint the case states (`slice/content`'s `originalSeal`), and that is what is asked for: over
- *  `slice/case-facts`' `sealedOriginal`, by `intake/fetch`'s `timestampMade`. The one the team holds over the file
+ *  `slice/case-facts`' `sealedOriginal`, by `intake/attestations`' `timestampMade`. The one the team holds over the file
  *  itself gives its digest, from which what the copy leaves out can be found by trying, so it is kept and not shown, and
  *  is lacking here like one never asked for. It is later than that one, and shows that the team had the file by then. A
  *  member's signed account is shown of such a document only where it is over that fingerprint too.

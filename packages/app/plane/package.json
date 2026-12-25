@@ -103,7 +103,8 @@
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/tool-browser-capture": "workspace:*",
-    "@civicsmith/tool-team-copy": "workspace:*"
+    "@civicsmith/tool-team-copy": "workspace:*",
+    "@civicsmith/ui-feed": "workspace:*"
   },
   "devDependencies": {
     "@civicsmith/slice-basis": "workspace:*",

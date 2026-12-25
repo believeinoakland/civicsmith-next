@@ -169,6 +169,13 @@ function* ofTeam(state: AiState, catalog: Catalog.CatalogNow): Generator<C.AiAtt
   else if (list.old) yield { about: "list_old", fetched: list.fetched };
   // canon:jg6v82 — Test an AI that isn't listed
   for (const test of catalog.testsOver) yield { about: "test_done", item: itemOf(["test_done", test]), test };
+  // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  for (const one of catalog.atGateway)
+    if (one.needs === "name") yield { about: "gateway_name", ai: one.ai };
+    else {
+      const { gateway, aiName } = one;
+      yield { about: "left_at_gateway", item: itemOf(["left_at_gateway", gateway]), gateway, aiName };
+    }
   // canon:7fj7wj — Regular re-tests cover only the AIs teams use, within a monthly cap, and an administrator may switch them off
   if (catalog.retestsOffSince !== null) yield { about: "retests_off", since: catalog.retestsOffSince };
 }

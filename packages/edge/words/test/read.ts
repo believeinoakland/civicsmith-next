@@ -217,6 +217,10 @@ export const READ_AS: Readonly<
   "substrate/obligations": {
     obligations: ["SourceKind"],
   },
+  "substrate/time": {
+    dimension: ["DatedFactGiven"],
+    time: ["AttestationGiven"],
+  },
   "tool/case-checker": {
     refusal: ["FileAltered"],
   },
@@ -344,9 +348,9 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   inquiry_unseen: ["substrate/money", "substrate/norms"],
   instance_unknown: ["slice/inquiry", "substrate/money"],
   item_standing: ["intake/file-safety", "intake/sources"],
-  item_unknown: ["intake/file-safety", "intake/sources", "slice/following"],
+  item_unknown: ["intake/file-safety", "intake/sources", "slice/following", "ui/feed"],
   key_malformed: ["kernel/credentials"],
-  kind_unknown: ["slice/find", "substrate/contracts", "substrate/entities"],
+  kind_unknown: ["slice/find", "substrate/contracts", "substrate/entities", "ui/feed"],
   kind_unregistered: ["substrate/norms", "substrate/traverse"],
   language_malformed: ["kernel/instance", "kernel/members", "slice/content"],
   letter_malformed: ["intake/acquisition"],
@@ -428,6 +432,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/operations",
     "slice/steps",
     "substrate/entities",
+    "ui/feed",
   ],
   positions_unreadable: ["substrate/money", "substrate/organisations"],
   project_not_joined: ["intake/acquisition", "slice/content", "slice/looks"],
@@ -473,6 +478,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   standing_unknown: ["slice/standing"],
   street_address_in_text: ["substrate/entities", "substrate/money", "substrate/organisations"],
   suggestion_unknown: ["intake/capture", "slice/docket", "slice/inquiry"],
+  task_anothers: ["kernel/provenance", "ui/feed"],
   term_malformed: ["kernel/credentials", "kernel/members"],
   text_malformed: [
     "slice/case-drafts",
@@ -491,6 +497,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/organisations",
     "substrate/ties",
     "substrate/time",
+    "ui/feed",
   ],
   version_unknown: ["slice/inquiry", "slice/operations", "substrate/contracts"],
   vocabulary_unknown: [

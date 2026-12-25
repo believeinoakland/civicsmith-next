@@ -13,7 +13,7 @@ import type {
   Reachability,
   Through,
 } from "../contract.ts";
-import { nextNumber } from "./numbers.ts";
+import { nextAttempt } from "./numbers.ts";
 import { positive } from "./pace.ts";
 import { FetchState, runIn } from "./state.ts";
 import { ATTEMPT, REACH } from "./tables.ts";
@@ -77,7 +77,7 @@ export function recordAttempt(
   state.write(null, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${ATTEMPT} (position, key, address, route, outcome, reason, moved_to, at) VALUES (${nextNumber(tx, ATTEMPT)}, ${key}, ${address}, ${route}, ${outcome}, ${reason}, ${movedTo}, ${at})`,
+      sql`INSERT INTO ${ATTEMPT} (position, key, address, route, outcome, reason, moved_to, at) VALUES (${nextAttempt(tx)}, ${key}, ${address}, ${route}, ${outcome}, ${reason}, ${movedTo}, ${at})`,
     );
     if (route !== "publisher" && route !== "drive") return;
     if (outcome === "served" || outcome === "unchanged")

@@ -1373,10 +1373,15 @@ export type TeamShown = {
   readonly logo: string | null;
 };
 
+/** How many items are open for the member, and whether everything that raises them answered: where something didn't, the
+ *  count is of the rest, and the frame says that there may be more, at zero too. */
+// canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
+export type OpenItems = { readonly count: number; readonly whole: boolean };
+
 /** What the interface is put together from: every screen; the assistant's panel, asked whether an account serves the
  *  member, and the wizard's guide, each `null` where there is none; and what the frame shows on every screen: the
  *  team; its zone, `null` where it has stated none; how many items are open for the member, or `null` where
- *  nothing counts them; whether this is a test Civicsmith, or `null` where nothing says; and a language's words, or
+ *  nothing counts them (where the count can't be had, it is said as one that lacks everything); whether this is a test Civicsmith, or `null` where nothing says; and a language's words, or
  *  `null` where no language but English is held. Where these are only the parts that somebody not signed in needs,
  *  `rest` brings in what comes next, these among them, and what it brings has a `rest` of its own until all are here. */
 export type InterfaceParts = {
@@ -1385,7 +1390,7 @@ export type InterfaceParts = {
   readonly guide: Guide | null;
   readonly team: Ask<TeamShown>;
   readonly zone: Ask<string | null>;
-  readonly openItems: Ask<number> | null;
+  readonly openItems: Ask<OpenItems> | null;
   readonly test: Ask<boolean> | null;
   readonly language: ((language: string) => Promise<Readonly<Record<string, string>> | null>) | null;
   readonly rest?: () => Promise<InterfaceParts>;
