@@ -13,7 +13,7 @@ Moved from `slice/ai-accounts`, which now rests on it and passes none of its ite
 
 ## Must act
 
-- `slice/ai-accounts` `readAiList`, `AiList` -> `dist/ai-list`: the comments of its contract say that the list's format is `slice/ai-accounts`' and that `slice/ai-accounts` judges the signature: both are `slice/ai-catalog`'s.
-- `slice/ai-accounts` `AiAccountsReach` -> `fleet/ai-tester`: the comment at the head of its contract says that `slice/ai-accounts` states a tester: `slice/ai-catalog` does (`AiCatalogReach`).
-- `slice/ai-accounts` * -> none: the 95 items that left are taken from `slice/ai-catalog` by every user already; the others promise what they did, but for `aiChanges`, whose changes stand by their instant.
+- `slice/ai-accounts` * -> none: the 95 items that left are taken from `slice/ai-catalog` by every user already, and the comments of `dist/ai-list` and `fleet/ai-tester` that named the old package are mended here; the others promise what they did, but for `aiChanges`, whose changes stand by their instant.
+- `dist/ai-list` * -> none: comments alone, that the list's format and the judging of its signature are `slice/ai-catalog`'s.
+- `fleet/ai-tester` * -> none: a comment alone, that `slice/ai-catalog` states a tester.
 - `slice/ai-catalog` * -> none: each item promises what it did where it was passed on, and what is new is used by `slice/ai-accounts` alone, brought into step here.
