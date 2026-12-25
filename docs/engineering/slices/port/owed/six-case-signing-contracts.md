@@ -7,6 +7,8 @@ The paper is [`slice-case-signing.ts`](../../splits/contracts/slice-case-signing
 | `main`'s contract | 39,786 | 40,935 |
 | `slice-case-signing.ts` | 51,415 | 52,521 |
 
+With what they gained, `slice-case-checks.ts` is 88,889 formatted and some 89,840 bound, so 160 are left under 90,000: whoever adds more cuts it first. `slice-case-preparation.ts` is 49,723 and some 51,000.
+
 One package, as `6b2qe8` asks, and one checker. No cut was needed.
 
 `main` has 50 exported items. 11 stand word for word, 26 are changed as said under "Met", 13 are gone and 6 are new. It was type-checked with every paper on `main`, in a scratch copy, and `openRequestsFor` of `slice/action-dates` against the slot it fills. No package imports anything of this one.
@@ -98,4 +100,5 @@ By the architecture role, once this has merged and before the code lands.
 
 ## Must act
 
-- `slice/case-signing`, `slice/case-preparation`, `slice/case-checks` * -> none: the papers are documents.
+- `slice/case-signing` * -> none: no contract on `main` changes; the papers are documents.
+- `slice/case-preparation` * -> none: the same.
