@@ -307,7 +307,13 @@ export const Cases = casesObject({
     assert.equal(await refused(empty, reading("x")), "statement_missing");
     const { draft, statement, link } = await shared(w);
     assert.equal(await refused(link, reading("x")), "draft_moved");
-    assert.equal(await refused(link, reading(statement, " ")), "text_malformed");
+    // What is wrong with their words is told by the code of the package that keeps a draft's.
+    const owner = C.CASE_DRAFTS_PACKAGE.name;
+    assert.deepEqual(await w.ask("stranger", C.sendReading, { ...link, sent: reading(statement, " ") }), {
+      ok: false,
+      code: "text_malformed",
+      facts: [{ owner, name: "reason", code: "blank" }],
+    });
     assert.equal(await refused(link, comment("x".repeat(C.DRAFT_LIMITS.comment + 1))), "text_malformed");
     for (const who of ["ann", "bo"] as const)
       assert.equal(await refused(link, comment("So."), who), "reader_has_joined");

@@ -12,7 +12,6 @@ import {
   DRAFTS_PAGE_MAX,
   type DraftPart,
   draftHeld,
-  textKept,
 } from "@civicsmith/slice-case-drafts";
 import type * as C from "../contract.ts";
 import { type About, aboutOf } from "./about.ts";
@@ -23,6 +22,7 @@ import type { RunOf } from "./runs.ts";
 import { commentShown } from "./said.ts";
 import { type CopiesState, runIn, type Shelf } from "./state.ts";
 import { COMMENT, READING, SAID } from "./tables.ts";
+import { kept } from "./told.ts";
 import { limitOf } from "./values.ts";
 
 /** Who said something, and how it came: a member here, or a reader through a grant, recorded from an inbox item. */
@@ -94,7 +94,7 @@ export const ACKNOWLEDGES = [...SAYS, "statement", "anothers"] as const;
 export const commentRun: RunOf<typeof C.commentOnDraft> = async (state, ctx, args) => {
   const reached = reach(state, ctx, args.project, args.draft, SAYS);
   if (!reached.ok) return reached;
-  const text = textKept(state.given.drafts, args.text, "words");
+  const text = kept(state, args.text, "words");
   if (!text.ok) return text;
   const { shelf, draft } = reached.value;
   const id = shelf.write(ctx.caller, (tx) =>
@@ -133,7 +133,7 @@ export const acknowledgeRun: RunOf<typeof C.acknowledgeStatement> = async (state
   const { shelf, draft } = reached.value;
   const { left_out: statement } = draft.parts;
   if (statement.stamp !== args.statement) return refuse("draft_moved");
-  const words = textKept(state.given.drafts, args.words, "words");
+  const words = kept(state, args.words, "words");
   if (!words.ok) return words;
   const had = shelf.row(
     sql`SELECT at FROM ${READING} WHERE project = ${shelf.project} AND draft = ${draft.draft} AND stamp = ${statement.stamp} AND member = ${ctx.caller} ORDER BY n LIMIT 1`,

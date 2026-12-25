@@ -2,7 +2,7 @@
 import { bounds, isCalendarDate, localDay } from "@civicsmith/found-civil-time";
 import { type Instant, instantAt, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { type Actor, allocateId, type Row, sql } from "@civicsmith/kernel-store";
-import { DRAFTS_PAGE_MAX, type DraftStands, textKept } from "@civicsmith/slice-case-drafts";
+import { DRAFTS_PAGE_MAX, type DraftStands } from "@civicsmith/slice-case-drafts";
 import type * as C from "../contract.ts";
 import { GRANT_ID } from "./ids.ts";
 import { endGrant, endOf, saidBy } from "./links.ts";
@@ -12,6 +12,7 @@ import { draftOf, entered, isSession, reach } from "./reach.ts";
 import type { RunOf } from "./runs.ts";
 import { type CopiesState, runIn, type Shelf } from "./state.ts";
 import { GRANT, SAID, SECRET } from "./tables.ts";
+import { kept } from "./told.ts";
 import { isObject, json, keyOf, limitOf, textOrNull } from "./values.ts";
 
 // ---- days, in the team's zone ----
@@ -63,7 +64,7 @@ export const grantRun: RunOf<typeof C.grantReview> = async (state, ctx, args) =>
   const reached = reach(state, ctx, args.project, args.draft, GRANTS);
   if (!reached.ok) return reached;
   const { shelf, draft } = reached.value;
-  const recipient = textKept(state.given.drafts, args.recipient, "name");
+  const recipient = kept(state, args.recipient, "name");
   if (!recipient.ok) return recipient;
   const ends = args.lastDay === null ? null : endOfDay(state, args.lastDay);
   if (args.lastDay !== null && ends === null) return refuse("day_malformed");

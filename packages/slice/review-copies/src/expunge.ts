@@ -25,7 +25,6 @@ import {
   type DraftFeedPosition,
   type NothingThere,
   takeOutWords,
-  textKept,
   type WordsPlace,
 } from "@civicsmith/slice-case-drafts";
 import type * as C from "../contract.ts";
@@ -36,7 +35,7 @@ import { EDITS, type Reached, reach } from "./reach.ts";
 import type { RunOf } from "./runs.ts";
 import { CopiesState, runIn, type Shelf } from "./state.ts";
 import { COMMENT, EXPUNGING, GRANT, READING, SAID } from "./tables.ts";
-import { placedAs, placeTold, type Told, tells } from "./told.ts";
+import { kept, passedOn, placeTold, type Told, tells } from "./told.ts";
 import { idOf, json, keyOf, limitOf } from "./values.ts";
 
 /** One thing said that is to go: the row that holds its words, what then says that they went, and the inbox item that may
@@ -122,7 +121,7 @@ export const expungeRun: RunOf<typeof C.expungeFromDraft> = async (state, ctx, a
   const ground = args.ground as ExpungeGround;
   const wrong = groundRefused(state, ground);
   if (wrong !== null) return refuse(wrong);
-  const reason = textKept(state.given.drafts, args.reason, "words");
+  const reason = kept(state, args.reason, "words");
   if (!reason.ok) return reason;
   const done = await askHold(shelf.store, { form: "bundle", bundle: shelf.project }, (hold) =>
     shelf.transact(ctx.caller, (tx) => {
@@ -188,7 +187,7 @@ function expungeIn(
     if (!out.ok)
       return refuse(
         out.code,
-        placedAs(
+        passedOn(
           out,
           words.map((one) => one.at),
         ),

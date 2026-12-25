@@ -9,7 +9,6 @@ import {
   type DraftPart,
   draftHeld,
   draftNaming,
-  textKept,
 } from "@civicsmith/slice-case-drafts";
 import { isPublished } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
@@ -24,6 +23,7 @@ import { standingReadings } from "./reads.ts";
 import type { RunOf } from "./runs.ts";
 import type { CopiesState, Shelf } from "./state.ts";
 import { COMMENT, GRANT, SECRET } from "./tables.ts";
+import { kept } from "./told.ts";
 import { idOf, textOrNull } from "./values.ts";
 
 /** What stands in for a project and an edition where a link names none, so that the same is read either way. */
@@ -101,7 +101,7 @@ export const sendRun: RunOf<typeof C.sendReading> = async (state, ctx, args) => 
     const isShort = coverOf(state, draft).covered.some(({ part, why }) => part === "left_out" && why !== "contact");
     if (isShort) return refuse("statement_covered");
   }
-  const words = textKept(state.given.drafts, sent.is === "comment" ? sent.text : sent.words, "words");
+  const words = kept(state, sent.is === "comment" ? sent.text : sent.words, "words");
   if (!words.ok) return words;
   const through = {
     project: shelf.project,
