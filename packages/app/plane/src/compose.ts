@@ -183,7 +183,7 @@ import {
   draftsWorkedAfter,
   startCaseDrafts,
 } from "@civicsmith/slice-case-drafts";
-import { bindQuestionOpener, VERSION_WORK } from "@civicsmith/slice-citing";
+import { bindQuestionOpener, CITING_PACKAGE, startCiting, VERSION_WORK } from "@civicsmith/slice-citing";
 import {
   CONTENT_PACKAGE,
   memberAccounts,
@@ -267,7 +267,9 @@ import {
   citedReader,
   restingReader as inquiryResting,
   purposeWordsReader,
+  QUESTION_READING_PACKAGE,
   questionCheck,
+  startQuestionReading,
 } from "@civicsmith/slice-question-reading";
 import {
   ALERT_KEY,
@@ -1156,6 +1158,40 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       analysis,
     }),
   );
+  const reading = kept(
+    startQuestionReading({
+      ...holds(QUESTION_READING_PACKAGE),
+      ...common,
+      record: recordOf(QUESTION_READING_PACKAGE),
+      dimension: dimensionOf(QUESTION_READING_PACKAGE),
+      dimensions,
+      inquiries,
+      contents,
+      capturing,
+      reviewing,
+      sources,
+      publication,
+      entities,
+      norms,
+      obligations,
+      analysis,
+    }),
+  );
+  const citing = kept(
+    startCiting({
+      ...holds(CITING_PACKAGE),
+      ...common,
+      inquiries,
+      reading,
+      contents,
+      capturing,
+      reviewing,
+      text,
+      interpreting,
+      entities,
+      bias,
+    }),
+  );
   const contradictions = kept(
     startContradiction({
       ...holds(CONTRADICTION_PACKAGE),
@@ -1164,7 +1200,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       work: workOf(CONTRADICTION_PACKAGE, CONTRADICTION_WORK),
       items: itemsOf(CONTRADICTION_PACKAGE, CONTRADICTION_ITEMS),
       dimension: dimensionOf(CONTRADICTION_PACKAGE),
-      opener: kept(bindQuestionOpener(inquiries, CONTRADICTION_PACKAGE.name)),
+      opener: kept(bindQuestionOpener(citing, CONTRADICTION_PACKAGE.name)),
       inquiries,
       contents,
       withholding,
@@ -1322,7 +1358,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       finding,
       withholding,
       away: awayCredentials(credentials.root),
-      questions: questionCheck(inquiries),
+      questions: questionCheck(reading),
       // What work serves is told by the package that keeps objectives and aspirations.
       serves: () => null,
     }),
@@ -1373,7 +1409,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
   kept(registerDepartureWatcher(members, (member) => forgetMemberSignIns(signIns, member)));
-  kept(registerQuestionCheck(credentials.root, questionCheck(inquiries)));
+  kept(registerQuestionCheck(credentials.root, questionCheck(reading)));
 
   kept(registerContested(reviewing, contestedReader(contradictions)));
   kept(
@@ -1426,7 +1462,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [OPERATIONS_PACKAGE.name]: actsResting(operating),
     [FOLLOWING_PACKAGE.name]: followsResting(following),
     [REGISTERS_PACKAGE.name]: registersResting(registers),
-    [INQUIRY_PACKAGE.name]: inquiryResting(inquiries),
+    [INQUIRY_PACKAGE.name]: inquiryResting(reading),
     [STEPS_PACKAGE.name]: stepsResting(steps),
     [CONTRADICTION_PACKAGE.name]: contradictionResting(contradictions),
     [IMPORT_PACKAGE.name]: importsResting(importing),
@@ -1435,8 +1471,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
 
-  kept(registerPurposeWords(interpreting, purposeWordsReader(inquiries)));
-  kept(registerCited(contents, citedReader(inquiries)));
+  kept(registerPurposeWords(interpreting, purposeWordsReader(reading)));
+  kept(registerCited(contents, citedReader(reading)));
   const rowsAt = rowPlaces(registers);
   kept(registerRowPlaces(contents, rowsAt));
   kept(registerRegisterFiles(text, rowsAt.holds));
