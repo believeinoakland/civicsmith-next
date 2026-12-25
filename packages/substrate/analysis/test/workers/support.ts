@@ -336,7 +336,8 @@ export type Fakes = {
   readonly notCitable: Set<string>;
   /** Documents the use reader holds out of use. */
   readonly notInUse: Set<string>;
-  /** Each caller's position in a project, by `caller project`; where none is given, whoever sees the project has joined it. */
+  /** Each caller's position in a project, by `caller project`; where none is given, whoever sees the project has joined
+   *  it. */
   readonly positions: Map<string, Position>;
   /** Projects that are discoverable, so open to a caller who does not see them in full. */
   readonly discoverable: Set<string>;
@@ -842,7 +843,8 @@ export const column = (name: string, type = "string", over: Record<string, unkno
   ...over,
 });
 
-/** Declares a table as Ann from a CSV held as a fresh capture (or the capture given), its header and columns as given. */
+/** Declares a table as Ann from a CSV held as a fresh capture (or the capture given), its header and columns as
+ *  given. */
 export async function table(
   w: World,
   csv: string,
@@ -930,9 +932,10 @@ export async function payment(
   ).fact;
 }
 
-/** Declares a policy as Ann, held as the text of a fresh document (restricted where asked, and the policy with it), issued by the body given (or, with `owner`, by a
- *  named council and owned by the body) and carrying a target of the comparator and figure given, its period stated in
- *  force 2020 through 2030, any field of the declaration overridable; answers it. */
+/** Declares a policy as Ann, held as the text of a fresh document (restricted where asked, and the policy with it),
+ *  issued by the body given (or, with `owner`, by a named council and owned by the body) and carrying a target of the
+ *  comparator and figure given, its period stated in force 2020 through 2030, any field of the declaration overridable;
+ *  answers it. */
 export async function targetPolicy(
   w: World,
   body: string,
@@ -1014,8 +1017,8 @@ export async function hiddenEvent(
   });
 }
 
-/** An office holding a power under an ordinance in force (or, where asked, under a policy restricted to project A), and events of the kinds given, each a use of the power a
- *  member linked; answers the office and the events. */
+/** An office holding a power under an ordinance in force (or, where asked, under a policy restricted to project A), and
+ *  events of the kinds given, each a use of the power a member linked; answers the office and the events. */
 export async function heldUses(
   w: World,
   kinds: readonly string[],

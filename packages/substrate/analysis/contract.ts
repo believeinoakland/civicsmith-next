@@ -162,9 +162,10 @@ export type EngineIdentity = {
 
 /** One formula cell as the engine computed it: its sheet and address; its value as text, a number as a plain decimal
  *  and an error every spreadsheet program gives as that error's text, or the engine's code for why it could not compute
- *  it; what kind of value that is (`null` with no value), so that a text `7` is told from the number; `doubt`, its code for why the value may not be the workbook's own though it gave one (`null` for none); and
- *  whether the cell is volatile, by its own formula or by one it rests on. A doubted value that agrees agrees, and one
- *  that differs is a cell the engine cannot compute. */
+ *  it; what kind of value that is (`null` with no value), so that a text `7` is told from the number; `doubt`, its code
+ *  for why the value may not be the workbook's own though it gave one (`null` for none); and whether the cell is
+ *  volatile, by its own formula or by one it rests on. A doubted value that agrees agrees, and one that differs is a
+ *  cell the engine cannot compute. */
 // canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
 // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
 export type EngineCell = {
@@ -177,8 +178,8 @@ export type EngineCell = {
   readonly volatile: boolean;
 };
 
-/** What the spreadsheet worker answered: the engine that did, `null` when none did, and the workbook's formula cells, or
- *  its own code for refusing it. */
+/** What the spreadsheet worker answered: the engine that did, `null` when none did, and the workbook's formula cells,
+ *  or its own code for refusing it. */
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
 export type EngineAnswer = {
   readonly engine: EngineIdentity | null;
@@ -186,8 +187,9 @@ export type EngineAnswer = {
 };
 
 /** The spreadsheet worker: takes a captured workbook's digest, reads its bytes itself, and recomputes its formulas as
- *  the file states them with its own pinned engine, or refuses with its own code. Given by the composition root, which binds it to the worker; `null` while the worker is absent or an
- *  administrator has not enabled it, and then every workbook is answered "not recomputed here", with why. */
+ *  the file states them with its own pinned engine, or refuses with its own code. Given by the composition root, which
+ *  binds it to the worker; `null` while the worker is absent or an administrator has not enabled it, and then every
+ *  workbook is answered "not recomputed here", with why. */
 // canon:9gak8a — Without the spreadsheet worker, the instance answers that the workbook is not recomputed here, and why
 // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
 export type SheetEngine = {
@@ -322,10 +324,10 @@ export type PassageUnknown = "passage_unknown";
 /** No passage can be judged yet: the record has no passage reader. */
 export type PassagesUnreadable = "passages_unreadable";
 
-/** What a refusal here calls wrong, told by name in its facts. Under `field`: which text or date; or which closed list a
- *  word is not of. Under `result`: which result of a recompute differs from the one stored, or that the inputs do. Under
- *  `reason`: why a recipe is none for the kind asked; why a norm is no threshold; or why no spreadsheet is made of a
- *  calculation. Beside these, by their own words: under `input` an input's name in the recipe (`threshold` for the
+/** What a refusal here calls wrong, told by name in its facts. Under `field`: which text or date; or which closed list
+ *  a word is not of. Under `result`: which result of a recompute differs from the one stored, or that the inputs do.
+ *  Under `reason`: why a recipe is none for the kind asked; why a norm is no threshold; or why no spreadsheet is made
+ *  of a calculation. Beside these, by their own words: under `input` an input's name in the recipe (`threshold` for the
  *  threshold), under `step` and `step_part` where in a recipe the fault is, and under `operand`, once for each of the
  *  two, the currency and unit that differ. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
@@ -423,8 +425,8 @@ export type Threshold =
   | { readonly norm: NormId; readonly path: PortionPath | null };
 
 /** A calculation's terms, pinned down first: what counts, in the member's words; for a measure set beside a norm or a
- *  measure over uses of powers, the population counted and the measure's own definition (each `null` otherwise); and the date it measures, for a
- *  calculation that is evidence of an occurrence (`null` otherwise). */
+ *  measure over uses of powers, the population counted and the measure's own definition (each `null` otherwise); and
+ *  the date it measures, for a calculation that is evidence of an occurrence (`null` otherwise). */
 // canon:xx49fh — Checking a claim: terms and period first, a table, a recipe, a result with its denominator, then acceptance
 // canon:3m3nmn — A measure of what an office does shows what it counted and out of how many
 // canon:k1agqy — Every measure over uses of powers states its denominator, its population and its derivation
@@ -444,8 +446,8 @@ export type Value =
   | { readonly comparison: "lower" | "equal" | "higher" }
   | { readonly rows: number };
 
-/** What was counted apart and never as zero: the rows set aside as undetermined, the inputs out of the call's view,
- *  and the withdrawn money facts, those of a calculation taken as an input included, once for each input that has one. */
+/** What was counted apart and never as zero: the rows set aside as undetermined, the inputs out of the call's view, and
+ *  the withdrawn money facts, those of a calculation taken as an input included, once for each input that has one. */
 // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
 export type CountedApart = { readonly undetermined: number; readonly outOfView: number; readonly withdrawn: number };
 
@@ -465,8 +467,8 @@ export type Results = {
 
 /** Whether a target was met, for a calculation of kind target: where the target binds the body measured, met, not met
  *  or undetermined; where it is a benchmark, only the comparison, labeled "not binding on" the body; where its binding
- *  is undetermined, the comparison with the norms core's reason. Whether the measure's definition differs from the target's own is
- *  said beside it, never judged equal. */
+ *  is undetermined, the comparison with the norms core's reason. Whether the measure's definition differs from the
+ *  target's own is said beside it, never judged equal. */
 // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
 // canon:7knp8b — Where it is undetermined whether a target binds the body, the result is the comparison with the reason
 // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
@@ -534,10 +536,10 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
  *  question, terms and period; its inputs; its recipe (`null` for a workbook) or its captured workbook (`null` for a
  *  recipe); its threshold; its method version and method note; what it is evidence of, each to who may see the
  *  obligation and what set the occurrence running (one named before that was kept, to nobody); its result key and
- *  results, with when they were computed (a workbook's value is undetermined, a third-party engine's); for kind target, its reading; its grade facts; those of the passages it cites that the record
- *  could not place in their documents when it was made (none where it could place every one); its status; its
- *  acceptance (`null` until accepted); the project it names as its focus, to who may see that project (`null`
- *  otherwise); who made it and when. */
+ *  results, with when they were computed (a workbook's value is undetermined, a third-party engine's); for kind target,
+ *  its reading; its grade facts; those of the passages it cites that the record could not place in their documents when
+ *  it was made (none where it could place every one); its status; its acceptance (`null` until accepted); the project
+ *  it names as its focus, to who may see that project (`null` otherwise); who made it and when. */
 // canon:9kdg28 — Calculation
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 // canon:akrcn1 — A read answers the stored results, with when they were computed and under which method version
@@ -570,9 +572,9 @@ export type Calculation = {
 };
 
 /** No calculation has that id, or the call may not see every input it names, or what tells whether its target binds the
- *  body it is read for (that the norm was in force, and what makes it bind), or it was made in a project fenced from the
- *  caller: a hidden one is answered exactly as an absent one. One of kind target made before what tells that was kept is
- *  absent to everybody, and is made again. */
+ *  body it is read for (that the norm was in force, and what makes it bind), or it was made in a project fenced from
+ *  the caller: a hidden one is answered exactly as an absent one. One of kind target made before what tells that was
+ *  kept is absent to everybody, and is made again. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
@@ -853,9 +855,9 @@ export type CalculationForCase = {
   readonly workbook: WorkbookForCase | null;
 };
 
-/** What the evaluation read was not kept, the calculation having been made before anything kept it, so nothing says that
- *  what is read now would give its results. One made since is never refused so, whatever became of its inputs; and one of
- *  kind target made before then is absent instead (`CalculationUnknown`). */
+/** What the evaluation read was not kept, the calculation having been made before anything kept it, so nothing says
+ *  that what is read now would give its results. One made since is never refused so, whatever became of its inputs; and
+ *  one of kind target made before then is absent instead (`CalculationUnknown`). */
 export type CalculationStale = "calculation_stale";
 
 /** Takes the handle, the call's context and a calculation's id from outside, and answers it with everything needed to
@@ -877,9 +879,9 @@ export type StalePosition = Branded<string, "StalePosition">;
 /** One staling: the calculation, the input whose fingerprint changed, and when it was marked. */
 export type Staled = { readonly calculation: CalculationId; readonly input: string; readonly at: Instant };
 
-/** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers
- *  each staling of a calculation the call may see whole recorded after it, once, by the first cause the call may see,
- *  with the position to read after: the one given where nothing it may see was marked since. A position must be one this
+/** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers each
+ *  staling of a calculation the call may see whole recorded after it, once, by the first cause the call may see, with
+ *  the position to read after: the one given where nothing it may see was marked since. A position must be one this
  *  package made, and the limit within its range. Read by the slices that re-evaluate what cites a calculation; stored
  *  results do not change. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
@@ -1316,8 +1318,8 @@ export const setAsideAnalysisProposal: Op<
  *  Not told: tables, sets, draws and ingests, of which `datasetsResting` of `substrate/datasets` tells; and a proposal
  *  nobody has taken up. It answers `null` where how something it rests on stands can't be told. The composition root
  *  gives it `kernel/authority`'s `hiddenReader` and `kernel/passages`' `standsOutside` over the packages whose rows a
- *  calculation may name, gives the reader to `intake/capture`'s `registerRestingReader`, and names this package among
- *  `CaptureStart.resting`. */
+ *  calculation may name, gives the reader to `intake/withholding`'s `registerRestingReader`, and names this package
+ *  among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one

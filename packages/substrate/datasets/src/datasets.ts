@@ -185,7 +185,8 @@ const localeAmbiguous = (cell: string): boolean =>
   /^[^\d]*\d{1,3}([.,])\d{3}(?![\d.,])/.test(cell.trim()) && !/\d[.,]\d{3}[.,]/.test(cell);
 
 /** A figure of a column whose stated locale writes a comma before the fraction, in canonical form: the comma and the
- *  point exchanged, so `1.234,5` is held as `1,234.5`. Any other cell, and text that is no figure, is held as written. */
+ *  point exchanged, so `1.234,5` is held as `1,234.5`. Any other cell, and text that is no figure, is held as
+ *  written. */
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 function canonicalCell(column: Column, cell: string | null): string | null {
   if (cell === null || column.locale !== "decimal_comma" || (column.type !== "number" && column.type !== "integer"))
@@ -574,10 +575,10 @@ function judged(state: DatasetsState, ctx: CallContext, given: Given) {
   return accept({ names, cols, vintage });
 }
 
-/** Declares a table, as the member's act, and answers its declaration, the same one where it is held already. A proposal
- *  taken up is `open` before anything is judged and after each wait, and is marked in the transaction that declares;
- *  nothing stands where the mark refuses. Since a wait lets another act in, what the call may see and name, and whether
- *  the table is held, are judged again after the last, in the turn that writes. */
+/** Declares a table, as the member's act, and answers its declaration, the same one where it is held already. A
+ *  proposal taken up is `open` before anything is judged and after each wait, and is marked in the transaction that
+ *  declares; nothing stands where the mark refuses. Since a wait lets another act in, what the call may see and name,
+ *  and whether the table is held, are judged again after the last, in the turn that writes. */
 // canon:sma7zs — A table is declared by a member from a captured source, never by a machine
 // canon:skqqds — The raw file of a table is never changed
 // canon:h1yv81 — A table over its size bound is refused, naming its size and the bound
@@ -784,8 +785,8 @@ export async function readTableRun(
   return accept({ table: tableOf(state, ctx, row), rows: { items, next } });
 }
 
-/** Answers a page of the tables the call may see, the last declared first, each once, where the declaration that answers
- *  for it stands. */
+/** Answers a page of the tables the call may see, the last declared first, each once, where the declaration that
+ *  answers for it stands. */
 // canon:m3nb22 — A count is a disclosure
 export async function tablesHeldRun(
   state: DatasetsState,

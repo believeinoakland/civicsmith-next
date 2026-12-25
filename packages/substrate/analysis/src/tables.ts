@@ -103,17 +103,17 @@ export const WORKBOOK_NOTE = table("workbook_note", "append-only", ["calculation
 ]);
 
 /** Every proposal received from the work route, held apart under its own id until a member decides it: the request it
- *  answers (`null` for none), the capture it names (`null` where it is of no table's structure), who proposed it, whether
- *  as machine work, and for whom (`null` where the call names no member), when; and by whom it was taken up, when, why
- *  and what it made; or its setting aside (as JSON: by whom, when and why). At most one of the two decides it. The
- *  proposal, and how it was taken up, are in `HELD_JSON`. */
+ *  answers (`null` for none), the capture it names (`null` where it is of no table's structure), who proposed it,
+ *  whether as machine work, and for whom (`null` where the call names no member), when; and by whom it was taken up,
+ *  when, why and what it made; or its setting aside (as JSON: by whom, when and why). At most one of the two decides
+ *  it. The proposal, and how it was taken up, are in `HELD_JSON`. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table("proposal", "mutable", [], (t) => [
   sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, capture TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, member TEXT, made_at TEXT NOT NULL, taken_by TEXT, taken_at TEXT, taken_reason TEXT, made TEXT, set_aside TEXT)`,
 ]);
 
-/** What may be too long for one value of a row, which the store refuses past about 2 MB, each a JSON text in runs: whose
- *  part of what it is (`held.ts` says), the run's place in the text, and the run. */
+/** What may be too long for one value of a row, which the store refuses past about 2 MB, each a JSON text in runs:
+ *  whose part of what it is (`held.ts` says), the run's place in the text, and the run. */
 export const HELD_JSON = table("held_json", "mutable", [], (t) => [
   sql`CREATE TABLE ${t} (holder TEXT NOT NULL, seq INTEGER NOT NULL, run TEXT NOT NULL, PRIMARY KEY (holder, seq))`,
 ]);

@@ -243,9 +243,9 @@ function differing(state: AnalysisState, ctx: CallContext, row: Row): RefusedPar
 }
 
 /** Recomputes a calculation and records the member's acceptance. A recipe that differs from what is stored is refused,
- *  naming the differing result, and nothing is written. A workbook is worked out again by the pinned engine and accepted
- *  whatever that finds, which is kept with the acceptance and answered; while the engine works, the calculation may be
- *  accepted or no longer seen, so both are asked again before anything is written. */
+ *  naming the differing result, and nothing is written. A workbook is worked out again by the pinned engine and
+ *  accepted whatever that finds, which is kept with the acceptance and answered; while the engine works, the
+ *  calculation may be accepted or no longer seen, so both are asked again before anything is written. */
 // canon:dd3db8 — Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
 // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
 // canon:jcjy2y — Results are recomputed at acceptance, at publication and in the checker, never on a read
@@ -375,8 +375,8 @@ function tableCell(value: unknown, type: TableField["type"]): WriteValue | null 
 /** The most characters a sheet's name holds. */
 const SHEET_NAME_MAX = 31;
 
-/** A sheet's name for an input, added to those taken (in lower case, as spreadsheets tell them apart): its own, cut to a
- *  sheet's length, and numbered where another sheet has it. */
+/** A sheet's name for an input, added to those taken (in lower case, as spreadsheets tell them apart): its own, cut to
+ *  a sheet's length, and numbered where another sheet has it. */
 function sheetName(name: string, taken: Set<string>): string {
   let out = name.slice(0, SHEET_NAME_MAX);
   for (let n = 2; taken.has(out.toLowerCase()); n++) {

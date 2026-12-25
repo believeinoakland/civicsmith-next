@@ -62,10 +62,10 @@ const tableSeen = (state: AnalysisState, ctx: CallContext, key: string | null): 
 type Judged = AnalysisProposal | "arguments_malformed" | "table_unknown" | "workbook_unknown";
 
 /** A proposal from outside, judged against what the call may see: its inputs, its table (and any crosswalk's table a
- *  column names) or its workbook must be material the member brought or chose, which the call sees; its capture is asked
- *  for apart (`captureRefused`). One sent to be held (`proposed`) has every part of its type, and carries no figure: a
- *  recipe's input written as a figure is refused, since its value would be the model's. A member's own edit is judged
- *  by the act it performs, with that act's codes. */
+ *  column names) or its workbook must be material the member brought or chose, which the call sees; its capture is
+ *  asked for apart (`captureRefused`). One sent to be held (`proposed`) has every part of its type, and carries no
+ *  figure: a recipe's input written as a figure is refused, since its value would be the model's. A member's own edit
+ *  is judged by the act it performs, with that act's codes. */
 // canon:mm1ddk — The assistant produces no figure from its own knowledge
 // canon:pzpn62 — A number a model states in conversation is labeled derived and is not stored
 function judged(state: AnalysisState, ctx: CallContext, value: unknown, proposed: boolean): Judged {
@@ -133,8 +133,8 @@ async function captureRefused(state: AnalysisState, ctx: CallContext, proposal: 
   return code === "document_not_in_use" ? refuse(code, said) : refuse("capture_unknown");
 }
 
-/** Whether the call may see everything a held proposal names, a capture held out of use since included. To a caller who may not, the proposal is as one not held:
- *  neither read nor decided. */
+/** Whether the call may see everything a held proposal names, a capture held out of use since included. To a caller who
+ *  may not, the proposal is as one not held: neither read nor decided. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 async function seen(state: AnalysisState, ctx: CallContext, proposal: AnalysisProposal): Promise<boolean> {
   const read = judged(state, ctx, proposal, true);
@@ -246,8 +246,8 @@ function isOpen(state: AnalysisState, ctx: CallContext, id: string): boolean {
   return row.member === null || text(row.member) === ctx.caller;
 }
 
-/** The proposal of that id where the caller may decide it, or `null`: held and undecided, naming nothing they may not see,
- *  sent by no other member, and their own suggestions on. */
+/** The proposal of that id where the caller may decide it, or `null`: held and undecided, naming nothing they may not
+ *  see, sent by no other member, and their own suggestions on. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 async function decidable(state: AnalysisState, ctx: CallContext, id: string): Promise<AnalysisProposal | null> {
   if (!isOpen(state, ctx, id)) return null;

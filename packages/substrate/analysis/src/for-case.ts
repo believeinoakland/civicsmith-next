@@ -22,8 +22,8 @@ const computedOver = (name: string, bound: TableInput | object): ComputedOver =>
     ? { name, table: { fields: bound.fields, rows: bound.rows as readonly ComputedRow[] } }
     : { name, figure: bound as Extract<ComputedOver, { figure: unknown }>["figure"] };
 
-/** Answers a calculation the call may see whole with everything needed to make it again, said to be stale where an input
- *  no longer reads as it was computed over, whether the background has marked it yet or not. */
+/** Answers a calculation the call may see whole with everything needed to make it again, said to be stale where an
+ *  input no longer reads as it was computed over, whether the background has marked it yet or not. */
 // canon:fp4kz9 — What the case file holds
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export function calculationForCaseRun(

@@ -34,8 +34,8 @@ export const idsOf = (state: DatasetsState, set: string): readonly string[] => h
 export const frameSeen = (state: DatasetsState, ctx: CallContext, key: string): boolean =>
   setRow(state, ctx, key) !== null || tableRow(state, ctx, key) !== null;
 
-/** Whether the call may see a draw from what it sees already: it was not made in a project fenced from the call, and the
- *  testimony and exhibits of every visit to it are seen. */
+/** Whether the call may see a draw from what it sees already: it was not made in a project fenced from the call, and
+ *  the testimony and exhibits of every visit to it are seen. */
 // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export const drawSeen = (state: DatasetsState, ctx: CallContext, row: Row): boolean =>

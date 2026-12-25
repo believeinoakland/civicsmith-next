@@ -151,7 +151,8 @@ function bindingRow(state: DatasetsState, ctx: CallContext, key: string): Row | 
 }
 
 /** The declaration of a binding's table that facts are written from: the one it was adopted over, or another the call
- *  may see, whose document is released for use; or the refusal naming the first's document. Each holds the same rows. */
+ *  may see, whose document is released for use; or the refusal naming the first's document. Each holds the same
+ *  rows. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 function declarationToCite(state: DatasetsState, ctx: CallContext, binding: Row) {
   const adopted = Number(binding.declaration);
@@ -420,7 +421,8 @@ async function ingestPage(state: DatasetsState, ctx: CallContext, ingest: Row): 
 // ---- what money's slot is filled with ----
 
 /** The passage a declaration's table was read from: the sheet's range, or the whole document where the table is a whole
- *  file or a sheet with no range the extent grammar can hold; `null` for a frozen table of uses, read from no document. */
+ *  file or a sheet with no range the extent grammar can hold; `null` for a frozen table of uses, read from no
+ *  document. */
 // canon:twyb3n — A citation that names no part means the whole document; an extent is never empty
 function passageOf(declaration: Row): AdoptedBinding["passage"] | null {
   if (declaration.document === null) return null;

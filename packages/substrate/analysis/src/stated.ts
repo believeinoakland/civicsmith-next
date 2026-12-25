@@ -79,10 +79,10 @@ class Stated {
     if (event.ok) this.dated(event.value);
   }
 
-  /** Whether a norm was in force on a date: the norm; each bound of its period by its passage or its event; the captures
-   *  it starts between; each amendment or repeal of the whole of it, which bounds it too; any one of the records that it
-   *  is known in force through that date or a later one; and, past the date its codifier's copy is current through,
-   *  what says that date, or any one of the later versions held. */
+  /** Whether a norm was in force on a date: the norm; each bound of its period by its passage or its event; the
+   *  captures it starts between; each amendment or repeal of the whole of it, which bounds it too; any one of the
+   *  records that it is known in force through that date or a later one; and, past the date its codifier's copy is
+   *  current through, what says that date, or any one of the later versions held. */
   // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
   // canon:e1j1fb — A version resting on two captures starts between them, and never takes an enactment date it does not have
   // canon:zpzwpr — A member may record that a held version is known to be in force through a date
@@ -161,9 +161,10 @@ const groundsIn = (basis: readonly BindingBasis[]): readonly BindingBasis[] =>
   basis.flatMap((one) => ("incorporatedBy" in one ? [one, ...groundsIn(one.incorporatedBy.restsOn ?? [])] : [one]));
 
 /** What the core's answer whether a norm binds a body rests on: that the norm was in force; each norm that incorporates
- *  it, that it was in force, and what makes it bind in turn; each adoption, by the passage that states it, its act and the days its events give; and
- *  each imposition, by its passage and that the law that imposes it was in force. What puts nothing in force (the
- *  kind's default, a member's declaration of a benchmark) is told to whoever sees the norm. */
+ *  it, that it was in force, and what makes it bind in turn; each adoption, by the passage that states it, its act and
+ *  the days its events give; and each imposition, by its passage and that the law that imposes it was in force. What
+ *  puts nothing in force (the kind's default, a member's declaration of a benchmark) is told to whoever sees the
+ *  norm. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date

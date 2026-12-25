@@ -164,8 +164,8 @@ function cellsOf(rect: Rect): readonly Cell[] {
 
 // ---- what formulas read ----
 
-/** An A1 reference or range in a formula, whole columns (`A:C`) and whole rows (`2:3`) included, with the sheet it names,
- *  if any, never inside a longer name or a call. */
+/** An A1 reference or range in a formula, whole columns (`A:C`) and whole rows (`2:3`) included, with the sheet it
+ *  names, if any, never inside a longer name or a call. */
 const REFERENCE =
   /(?<![A-Za-z0-9_.$])(?:(?:'((?:[^']|'')+)'|([A-Za-z0-9_.]+))!)?(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?|\$?[A-Z]{1,3}:\$?[A-Z]{1,3}|\$?\d+:\$?\d+)(?![A-Za-z0-9_(])/g;
 
@@ -394,8 +394,8 @@ function tableOf(state: AnalysisState, ctx: CallContext, key: TableKey) {
   return { header: table.header, fields: fieldsOf(table.columns), rows: rows() };
 }
 
-/** What a binding's source gives its cells, row by row, at most as many as it has: a table's range, its header as row 1;
- *  or a figure. */
+/** What a binding's source gives its cells, row by row, at most as many as it has: a table's range, its header as row
+ *  1; or a figure. */
 function sourcesOf(
   source: WorkbookBinding["source"],
   size: number,
@@ -481,9 +481,9 @@ function comparisonsOf(
 }
 
 /** A workbook's grade facts as the call reads them: each standing binding its source's grade (a table's, by the
- *  declaration of it the call sees), capped as every reading is; any input (a
- *  constant a formula reads) no binding covers as testimony, the author's; what a formula that could not be read may read,
- *  undetermined; and the formula results undetermined, a third-party engine's value, whatever a recompute found. */
+ *  declaration of it the call sees), capped as every reading is; any input (a constant a formula reads) no binding
+ *  covers as testimony, the author's; what a formula that could not be read may read, undetermined; and the formula
+ *  results undetermined, a third-party engine's value, whatever a recompute found. */
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
 // canon:8t6pj7 — An input bound to no source is testimony, at grade D
 // canon:3cv6rf — A value a third-party engine computed is a derivation step, its grade undetermined until the engine's agreement is measured
@@ -818,8 +818,8 @@ function numberOf(written: string): number | null {
 }
 
 /** Whether what the file cached agrees with what the engine computed: a number with a number within a relative
- *  difference, text with text and a true-or-false value with another exactly. A text `7` is not the number 7, nor a text
- *  `#N/A` the error. */
+ *  difference, text with text and a true-or-false value with another exactly. A text `7` is not the number 7, nor a
+ *  text `#N/A` the error. */
 // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
 function agrees(cached: string, kind: EngineCell["kind"], computed: string, computedKind: EngineCell["kind"]): boolean {
   if (kind !== computedKind) return false;
@@ -1033,9 +1033,9 @@ export async function readWorkbookRun(
   });
 }
 
-/** What a case carries of a workbook the call may see: its capture; each standing binding with what it is tied to and how
- *  many of its cells agree and differ; the latest recompute; and, as its inputs, each table bound, by its key, and each
- *  figure, by its binding's id. */
+/** What a case carries of a workbook the call may see: its capture; each standing binding with what it is tied to and
+ *  how many of its cells agree and differ; the latest recompute; and, as its inputs, each table bound, by its key, and
+ *  each figure, by its binding's id. */
 // canon:fp4kz9 — What the case file holds
 // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
 export function workbookForCase(

@@ -345,8 +345,8 @@ import {
 import {
   bindingResolver,
   DATASETS_PACKAGE,
-  datasetsResting,
   registerHypothesisTest as datasetsHypotheses,
+  datasetsResting,
   rosterSource,
   startDatasets,
 } from "@civicsmith/substrate-datasets";

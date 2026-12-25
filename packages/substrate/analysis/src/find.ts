@@ -92,7 +92,8 @@ const whole = (document: string): CitedPassage =>
   ({ document, extent: { kind: "document", ref: "the whole document" } }) as unknown as CitedPassage;
 
 /** The passages a calculation rests on, as the call sees them: its own; its tables' and its workbook's captures, whole;
- *  and what its money inputs were read from. What rests on another calculation, a set or a draw is found through that. */
+ *  and what its money inputs were read from. What rests on another calculation, a set or a draw is found through
+ *  that. */
 function restsOn(
   state: AnalysisState,
   ctx: CallContext,

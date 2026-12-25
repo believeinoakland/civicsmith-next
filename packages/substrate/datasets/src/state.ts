@@ -115,7 +115,8 @@ export class DatasetsState {
     return done.value;
   }
 
-  /** Runs the work as one transaction in the meaning scope, attributed to the caller; a refusal it returns undoes it. */
+  /** Runs the work as one transaction in the meaning scope, attributed to the caller; a refusal it returns undoes
+   *  it. */
   transact<T, C extends string>(ctx: CallContext, work: (tx: Transaction) => Outcome<T, C>): Outcome<T, C> {
     return transact(this.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, work);
   }

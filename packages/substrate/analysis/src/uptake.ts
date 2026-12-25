@@ -31,7 +31,8 @@ export function takeUp(
   return accept(true);
 }
 
-/** Marks the proposal set aside, by whom, when and why, and returns whether it did: not where it was already decided. */
+/** Marks the proposal set aside, by whom, when and why, and returns whether it did: not where it was already
+ *  decided. */
 // canon:3c03sk — Proposal
 export const setAside = (tx: Transaction, id: WorkProposalId, aside: Omit<ProposalSetAside, "proposal">): boolean =>
   runIn(

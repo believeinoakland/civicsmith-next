@@ -409,8 +409,8 @@ function valueOf(result: unknown): Value {
 }
 
 /** The reading of whether a target was met: met or not met only where the target binds the body measured on the
- *  period's last day; else the comparison, labeled not binding on the body, or with the reason `substrate/norm-binding` gives. With it,
- *  what its answer rests on. */
+ *  period's last day; else the comparison, labeled not binding on the body, or with the reason `substrate/norm-binding`
+ *  gives. With it, what its answer rests on. */
 // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
 // canon:7knp8b — Where it is undetermined whether a target binds the body, the result is the comparison with the reason
 // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured

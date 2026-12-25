@@ -393,8 +393,8 @@ export type TableOver = "table_over";
 export type SchemaRefused = "schema_refused";
 /** No table of that key is held, or the call's sight may not see it, or it was made in a project fenced from them. A
  *  frozen table of uses is seen only by who may see each act in it, the power it used, and a document that states each
- *  thing its row tells: who decided, whom it concerned, its day and its grade; and one frozen before what states them was
- *  kept, by nobody, until the same uses are frozen again. */
+ *  thing its row tells: who decided, whom it concerned, its day and its grade; and one frozen before what states them
+ *  was kept, by nobody, until the same uses are frozen again. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export type TableUnknown = "table_unknown";
 
@@ -488,8 +488,8 @@ export type MoneyBinding = {
 };
 
 /** A role is not a money role, names a column not declared with it, or a required role (amount, payer, payee, kind,
- *  phase, basis, currency, period) is missing; or the column it names is resolved through a crosswalk's table the call may not
- *  see; or money cannot read a value given for every row. The detail names the role. */
+ *  phase, basis, currency, period) is missing; or the column it names is resolved through a crosswalk's table the call
+ *  may not see; or money cannot read a value given for every row. The detail names the role. */
 export type BindingRolesRefused = "binding_roles_refused";
 /** No binding of that key is held, or the call's sight may not see it, or a crosswalk's table its columns are resolved
  *  through. */
@@ -794,8 +794,8 @@ export const spotCheck: Op<
  *  attestation's) and the table's (its weakest row's). The decider and the subject are whoever the act states took part
  *  as such, several joined by `; `; with no decider stated, the power's office. A date less exact than a day is kept as
  *  the record states it, and undetermined. Nothing answers an act's subject's class, stated reason, outcome or
- *  relationship yet: each is undetermined in every row as `not_looked_for`, and is no finding that none was stated or is
- *  held. */
+ *  relationship yet: each is undetermined in every row as `not_looked_for`, and is no finding that none was stated or
+ *  is held. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
 // canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
@@ -973,7 +973,7 @@ export const takeUpTable: <C extends string>(
  *  computed over any of these, which `analysesResting` of `substrate/analysis` tells of. It answers `null` where how
  *  something it rests on stands can't be told. The composition root gives it `kernel/authority`'s `hiddenReader` and
  *  `kernel/passages`' `standsOutside` over the packages whose rows a set or a table of uses may name, gives the reader
- *  to `intake/capture`'s `registerRestingReader`, and names this package among `CaptureStart.resting`. */
+ *  to `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export const datasetsResting: (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader) => RestingReader =
@@ -986,9 +986,9 @@ export const datasetsResting: (datasets: Datasets, hidden: HiddenReader, stands:
 export type CountedOutside = (asked: LimitAsked) => (counted: CountedRef) => readonly (StandsOutside | null)[];
 
 /** Takes the same, and returns the reader of how a table, a set or a draw stands with whoever sees none of the projects
- *  named, by the rules of `datasetsResting`. One not held answers `hidden` alone. A set may hold calculations, which it asks of
- *  the reader given, as anything else it names. For `substrate/analysis`, whose calculations rest on these. Internal:
- *  it applies no sight. */
+ *  named, by the rules of `datasetsResting`. One not held answers `hidden` alone. A set may hold calculations, which it
+ *  asks of the reader given, as anything else it names. For `substrate/analysis`, whose calculations rest on these.
+ *  Internal: it applies no sight. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const datasetsOutside: (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader) => CountedOutside =
   datasetsOutsideImpl;

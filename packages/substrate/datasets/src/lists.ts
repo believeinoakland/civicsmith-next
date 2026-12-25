@@ -8,8 +8,8 @@ import type { DatasetsState } from "./state.ts";
 import { HELD_LIST } from "./tables.ts";
 
 /** Each list by what it is of: a set's ids, by its key; what a draw drew, by its key; the rows an ingest was asked for,
- *  by its key; and, by the number of a declaration, the acts a frozen table of uses holds, each with its grade, and what
- *  states each thing its rows tell. */
+ *  by its key; and, by the number of a declaration, the acts a frozen table of uses holds, each with its grade, and
+ *  what states each thing its rows tell. */
 export const listOf = {
   ids: (set: string) => `ids ${set}`,
   drawn: (draw: string) => `drawn ${draw}`,

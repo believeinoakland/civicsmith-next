@@ -72,7 +72,8 @@ class Outside {
   readonly id = (id: string): Told => this.#how(id as Id<string>);
 
   /** What being made in a project adds: a project not among those named keeps what it made, and a hidden one that is
-   *  among them shows it to nobody outside. One whose hiding can't be told is taken as hidden, as the fence takes it. */
+   *  among them shows it to nobody outside. One whose hiding can't be told is taken as hidden, as the fence takes
+   *  it. */
   // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
   #madeIn(focus: unknown): readonly Told[] {
     if (focus === null) return [];
@@ -96,8 +97,9 @@ class Outside {
     return this.#counted(ref);
   }
 
-  /** What a calculation is seen by: its inputs, its threshold's passage, or norm and that one's text, what states whether
-   *  its target binds the body, and, for a workbook, its capture and the source of every binding, withdrawn ones included. */
+  /** What a calculation is seen by: its inputs, its threshold's passage, or norm and that one's text, what states
+   *  whether its target binds the body, and, for a workbook, its capture and the source of every binding, withdrawn
+   *  ones included. */
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
   // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
   computed(row: Row): readonly Told[] {

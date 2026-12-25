@@ -23,13 +23,13 @@ const table = (
     `the table ${name}`,
   );
 
-/** Every declaration of a table, numbered in the order declared: its key; the capture and extent it was read from,
- *  the document whose sight it follows (`null` for a frozen table of uses, which follows its events) and the capture's
+/** Every declaration of a table, numbered in the order declared: its key; the capture and extent it was read from, the
+ *  document whose sight it follows (`null` for a frozen table of uses, which follows its events) and the capture's
  *  grade (as JSON); its columns, declared header, row and byte counts and undetermined cells (as JSON); its vintage's
  *  key and vintage (as JSON); its focus; who declared it and when. What a frozen table of uses is seen by is in
- *  `HELD_LIST`. One key may be declared more than once, from captures of the same bytes, so a table is
- *  seen through any declaration the call may see; its rows are held once. Which declaration supersedes which is read
- *  from their vintages under the call's sight, never stored, since one the call may not see supersedes nothing for it. */
+ *  `HELD_LIST`. One key may be declared more than once, from captures of the same bytes, so a table is seen through any
+ *  declaration the call may see; its rows are held once. Which declaration supersedes which is read from their vintages
+ *  under the call's sight, never stored, since one the call may not see supersedes nothing for it. */
 // canon:kv0cy9 — Table, in analysis
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
 export const DATA_TABLE = table("data_table", "mutable", [], (t) => [
@@ -89,8 +89,8 @@ export const FROZEN_SET = table("frozen_set", "mutable", [], (t) => [
   sql`CREATE INDEX ${t}_by_key ON ${t} (key, seq)`,
 ]);
 
-/** Every recorded draw: its key, the set or table it was drawn from, the hash and size of the names drawn from, the seed,
- *  how many, the method, the question, its focus, who drew it and when. What was drawn is in `HELD_LIST`. */
+/** Every recorded draw: its key, the set or table it was drawn from, the hash and size of the names drawn from, the
+ *  seed, how many, the method, the question, its focus, who drew it and when. What was drawn is in `HELD_LIST`. */
 // canon:prp5rz — Draw
 export const DRAW = table("draw", "append-only", ["key"], (t) => [
   sql`CREATE TABLE ${t} (key TEXT NOT NULL, frame TEXT NOT NULL, frame_hash TEXT NOT NULL, frame_size INTEGER NOT NULL, seed TEXT NOT NULL, n INTEGER NOT NULL, method TEXT NOT NULL, question TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
@@ -104,8 +104,8 @@ export const VISIT = table("visit", "append-only", ["draw", "seq"], (t) => [
   sql`CREATE TABLE ${t} (draw TEXT NOT NULL, seq INTEGER NOT NULL, item TEXT NOT NULL, testimony TEXT NOT NULL, finding TEXT NOT NULL, exhibits TEXT NOT NULL, observed_at TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
 ]);
 
-/** The lists that may be too long for one value of a row, each in runs: the list's name (`lists.ts` says of what), where
- *  in the list the run begins, how many it has, and those (as JSON). */
+/** The lists that may be too long for one value of a row, each in runs: the list's name (`lists.ts` says of what),
+ *  where in the list the run begins, how many it has, and those (as JSON). */
 export const HELD_LIST = table("held_list", "append-only", ["list", "first"], (t) => [
   sql`CREATE TABLE ${t} (list TEXT NOT NULL, first INTEGER NOT NULL, count INTEGER NOT NULL, items TEXT NOT NULL)`,
 ]);

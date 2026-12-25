@@ -97,8 +97,8 @@ export type Bound = {
   readonly parties: Grade | null;
   /** For money facts, each standing fact's accounting period in row order, `null` where it is undetermined. */
   readonly periods?: readonly (AsJson<DateTime> | null)[];
-  /** Whether its rows may read otherwise later under the same reference: money facts, corrected or withdrawn, and a draw
-   *  with its visits. Every other input is named by its own bytes, or never changes once held. */
+  /** Whether its rows may read otherwise later under the same reference: money facts, corrected or withdrawn, and a
+   *  draw with its visits. Every other input is named by its own bytes, or never changes once held. */
   readonly changes?: true;
 };
 

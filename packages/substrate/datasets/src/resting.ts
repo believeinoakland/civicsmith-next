@@ -65,7 +65,8 @@ class Outside {
   readonly id = (id: string): Told => this.#how(id as Id<string>);
 
   /** What being made in a project adds: a project not among those named keeps what it made, and a hidden one that is
-   *  among them shows it to nobody outside. One whose hiding can't be told is taken as hidden, as the fence takes it. */
+   *  among them shows it to nobody outside. One whose hiding can't be told is taken as hidden, as the fence takes
+   *  it. */
   // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
   #madeIn(focus: unknown): readonly Told[] {
     if (focus === null) return [];
@@ -89,8 +90,8 @@ class Outside {
     return [...on, ...this.#madeIn(row.focus)];
   }
 
-  /** One declaration of a table, with what a column of it is resolved through: it is seen still without that crosswalk's
-   *  table, and loses what tells whom its values name. */
+  /** One declaration of a table, with what a column of it is resolved through: it is seen still without that
+   *  crosswalk's table, and loses what tells whom its values name. */
   // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
   declaration(row: Row): readonly Told[] {
     const own = this.#seenBy(row);

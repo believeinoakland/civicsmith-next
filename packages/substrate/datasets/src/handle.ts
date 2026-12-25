@@ -22,8 +22,8 @@ export function registerHypothesisTest(datasets: Datasets, test: HypothesisTest)
 /** The roster source organisations' `registerRosterSource` is filled with: each table with roster roles whose vintage
  *  is valid on the day asked and that the call may see, with its rows naming the organisation or one of its units, as
  *  written, and the person each resolved to through its identifier space or its crosswalk, one the call may not see
- *  telling it nothing. A table with rows for them whose vintage does not settle the day, or that was declared with none,
- *  is not read, and is answered with why, without entries; no row is copied into lines. */
+ *  telling it nothing. A table with rows for them whose vintage does not settle the day, or that was declared with
+ *  none, is not read, and is answered with why, without entries; no row is copied into lines. */
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export function rosterSource(datasets: Datasets): RosterSource {
