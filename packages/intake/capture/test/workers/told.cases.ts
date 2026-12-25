@@ -397,7 +397,10 @@ export const Cases = casesObject({
 
   // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
   // canon:32mpwv — A publisher's withdrawal is a separate axis from the lifecycle state
-  "a source that is changed or gone flags what cites the document, once for each such word": async (state, env) => {
+  "each change or removal found at a source flags what cites the document, one that follows another too": async (
+    state,
+    env,
+  ) => {
     const w = await started(state, env);
     const [ann, scheduler] = [await w.as("ann"), await w.as(SCHEDULER)];
     const { document } = await w.captured("ann", "a page", fetched(w, "ann", PAGE));
@@ -406,8 +409,8 @@ export const Cases = casesObject({
       value(w.act(scheduler, (tx) => recordSourceStatus(w.capturing, tx, scheduler, document, status))).flagged;
     assert.deepEqual([say("unchanged"), say("unwatchable")], [[], []]);
     assert.equal(value(flagOn(w.start.record, ann, reading)), null);
-    assert.deepEqual([say("modified"), say("modified"), say("removed")], [[reading], [], [reading]]);
-    assert.equal(value(flagOn(w.start.record, ann, reading))?.later.length, 1);
+    assert.deepEqual([say("modified"), say("modified"), say("removed")], [[reading], [reading], [reading]]);
+    assert.equal(value(flagOn(w.start.record, ann, reading))?.later.length, 2);
     const [seen] = documentsSeen(w.hold, ann, [document]);
     assert.deepEqual([seen?.source, seen?.state], [{ status: "removed", at: at(w.now()) }, "collected"]);
     assert.deepEqual(changedIn(w).all, [document]);

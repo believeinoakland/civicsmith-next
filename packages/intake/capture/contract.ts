@@ -1494,9 +1494,10 @@ export const filesArrived: (
 export const useJudged: (capturing: Capturing, documents: readonly Id<string>[]) => void = useJudgedImpl;
 
 /** Takes the handle, the open transaction of the package that looks for changes, which it joins, its call's context,
- *  a document and how its source now stands, and records that beside the document's own state; and, where it changed
- *  to modified or removed, flags what cites the document; or refuses. Both copies stay, and the document stays
- *  citable. */
+ *  a document and how its source now stands, and records that beside the document's own state; or refuses. A call that
+ *  says modified or removed tells of a change or a removal just found, and flags what cites the document, whatever the
+ *  status was before. The caller makes one such call for each change it finds, and none again for a change it told
+ *  before, since this package can't tell the two apart. Both copies stay, and the document stays citable. */
 // canon:e395cv — An information item's source status
 // canon:32mpwv — A publisher's withdrawal is a separate axis from the lifecycle state
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document

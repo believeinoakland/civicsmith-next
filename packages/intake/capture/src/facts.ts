@@ -135,13 +135,12 @@ export const recordSourceStatus: typeof C.recordSourceStatus = (capturing, open,
   notAway(ctx);
   if (!seesDocument(state, ctx, document)) return refuse("document_unknown");
   const tx = state.join(open);
-  const before = textOrNull(documentRow(state, document)?.source_status);
   runIn(
     tx,
     sql`UPDATE ${DOCUMENT} SET source_status = ${status}, source_at = ${state.instant()} WHERE document = ${document}`,
   );
   putChanged(tx, document);
-  if (status === before || (status !== "modified" && status !== "removed")) return accept({ flagged: [] });
+  if (status !== "modified" && status !== "removed") return accept({ flagged: [] });
   const reached = cascade(state.given.record, tx, ctx, { cause: "source_status", source: document });
   if (!reached.ok) throw new TypeError(`capture: a document was no source of an event (${reached.code})`);
   return accept({ flagged: reached.value.flagged });
