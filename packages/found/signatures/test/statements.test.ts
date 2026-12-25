@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  type CopyPermission,
   captureAccountStatement,
   caseRatifyStatement,
+  copyStatement,
   docketStatement,
   type FleetMember,
   type FleetRelease,
@@ -367,6 +369,50 @@ test("a capture account signed by stock ssh-keygen verifies, and only over its o
   });
   const other = captureAccountStatement(CAPTURE_SHA, `${ACCOUNTS[4]}\n`);
   assert.equal(codeOf(await verifySshsig(f.sig, other, NS_RATIFY, [f.pub])), "bad-signature");
+});
+
+// ---- the permission for a complete copy ----
+
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+test("a permission for a complete copy is exactly its lines and the reason, and no two permissions make one text", () => {
+  const given: CopyPermission = {
+    team: "oak-watch",
+    asking: 3,
+    signer: "ann",
+    day: "2028-02-29",
+    reason: "We move.\n\nasking 4 — 🌉\n",
+  };
+  const text = (o: Partial<CopyPermission>): string => {
+    const r = copyStatement({ ...given, ...o });
+    assert.ok(r.ok, JSON.stringify(r));
+    return r.text;
+  };
+  const head = "civicsmith-copy/1\nkind complete\nteam oak-watch\nasking 3\nsigner ann\npassphrases by 2028-02-29\n\n";
+  assert.equal(text({}), `${head}We move.\n\nasking 4 — 🌉\n`);
+  const others: Partial<CopyPermission>[] = [
+    { team: "oak-watch2" },
+    { asking: 33 },
+    { signer: "ann2" },
+    { day: "2028-03-01" },
+    { reason: "We move.\n\nasking 4 — 🌉" },
+    { reason: `\n${given.reason}` },
+  ];
+  assert.equal(new Set([{}, ...others].map(text)).size, others.length + 1);
+
+  // Each value would make a text that another permission makes, or one that states no fact.
+  const refused: Record<keyof CopyPermission, readonly unknown[]> = {
+    team: ["", "oak watch", "oak\nasking 3", "oak-watch\n", "oäk", "oak\u007f", undefined],
+    asking: [0, -1, 1.5, Number.NaN, 2 ** 53, "3", undefined],
+    signer: ["", "ann b", "ann\n", "\tann", "аnn", undefined],
+    day: ["", "2027-02-29", "2028-2-29", "2028-02-29\n", "2028-02-29T00:00:00Z", undefined],
+    reason: ["", " \n\u00a0", "\u200b\u2800\ufe0f", "a\ud800b", "\udc00", undefined],
+  };
+  for (const [field, values] of Object.entries(refused)) {
+    for (const value of values) {
+      const r = copyStatement(loose({ ...given, [field]: value }));
+      assert.deepEqual(r, { ok: false, code: "malformed-field", field }, String(value));
+    }
+  }
 });
 
 // ---- the fleet statement ----
