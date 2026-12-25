@@ -39,7 +39,7 @@ import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-cas
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
 import { CONTRADICTION_PACKAGE, CONTRADICTION_READINGS, CONTRADICTION_REBUILD } from "@civicsmith/slice-contradiction";
 import { DOCKET_PACKAGE, DOCKET_READINGS } from "@civicsmith/slice-docket";
-import { EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
+import { carriedAs, EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
 import { FOLLOWING_PACKAGE, FOLLOWING_READINGS, type Following, followingRebuild } from "@civicsmith/slice-following";
 import { GUIDES_PACKAGE, GUIDES_READINGS, type Guides, guidesRebuild } from "@civicsmith/slice-guides";
@@ -297,10 +297,7 @@ const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "publi
 
 export function ownCivicsmith(): OwnCivicsmith {
   const stated = (scope: Scope, { name: owner, tables }: Declared): readonly TableExpected[] =>
-    tables.map(({ name: table, exportClass, derivedFrom }) => {
-      const carried = exportClass === "never" ? "none" : derivedFrom.length > 0 ? "rule" : "rows";
-      return { scope, owner, table, carried, class: exportClass } as TableExpected;
-    });
+    tables.map((declared) => ({ scope, owner, table: declared.name, ...carriedAs(declared) }));
   const tables = [
     ...SCOPES.flatMap((scope) => stated(scope, RECORD_PACKAGE)),
     ...PACKAGES.flatMap((declaration) => stated(declaration.scope, declaration)),

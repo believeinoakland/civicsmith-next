@@ -204,6 +204,33 @@ test("a table left out, stated otherwise than expected, or carrying rows it says
   ]);
 });
 
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+test("a copy may say that a table leaves only in a complete copy, open or locked, and a row of one is then found", async () => {
+  for (const marks of ["complete_copy_only", "leaves_locked"]) {
+    const table = { scope: "corpus", owner: OWNER, table: "kept", carried: "none", class: marks };
+    const stating = (more: (from: Draft) => void) =>
+      changed((from) => {
+        from.tables.push(table);
+        more(from);
+      });
+    const given = { expects: [...draft().tables, table] as never };
+    assert.equal(
+      (
+        await check(
+          stating(() => {}),
+          given,
+        )
+      ).verdict,
+      "verified",
+      marks,
+    );
+    const leaked = stating((from) => {
+      from.rows.kept = [[{ id: 1 }]];
+    });
+    assert.deepEqual(found(await check(leaked, given)), [{ code: "withheld_carried", at: at("kept", { index: 0 }) }]);
+  }
+});
+
 test("a table the checker cannot read, a row its owner cannot, and one that says more than its owner states are found", async () => {
   const unread = await check(written(draft()), { readings: [] });
   assert.deepEqual(codes(unread), ["table_unread"]);

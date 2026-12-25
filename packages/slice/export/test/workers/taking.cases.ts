@@ -1,7 +1,7 @@
 // Taking an export: what a beginning states, how pages are taken, resumed and taken again, and a copy checked whole.
 import assert from "node:assert/strict";
 import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { SAYS_NOTHING, sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as contract from "../../contract.ts";
 import {
@@ -36,6 +36,7 @@ import {
   PROBE,
   PROBE_READINGS,
   refusedWith,
+  remove,
   SECRET,
   TABLES,
   table,
@@ -121,6 +122,54 @@ export const Cases = casesObject({
     refusedWith(await page("bulk", "meaning"), "table_unknown");
     refusedWith(await page("bulk", "nowhere"), "table_unknown");
   },
+
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+  "a table that leaves only in a complete copy, open or locked, is named by the copy with its class, and hands over none":
+    async (s, env) => {
+      const classes = { words: "complete_copy_only", links: "leaves_locked" } as const;
+      const kept = Object.entries(classes).map(([name, marks]) =>
+        table(name, marks, ["id"], "id TEXT PRIMARY KEY, said TEXT"),
+      );
+      // Rows that go in a complete copy have a reading; what leaves locked has none.
+      const readings = { ...PROBE_READINGS, tables: { ...PROBE_READINGS.tables, words: SAYS_NOTHING } };
+      const w = await world(s, env, {
+        name: "kept-back",
+        tables: [...TABLES, ...kept],
+        readings: [EXPORT_READINGS, readings],
+      });
+      await fill(w);
+      for (const each of kept) {
+        write(w, sql`INSERT INTO ${each} (id, said) VALUES ('one', 'who gave it'), ('gone', 'who gave it')`);
+        await remove(w, each, { id: "gone" });
+      }
+      const holder = await (await Holder.begin(w)).everything();
+      for (const name of Object.keys(classes))
+        refusedWith(
+          await act(w, takePage, { export: holder.export, scope: "corpus", owner: PROBE, table: name, index: 0 }),
+          "rows_withheld",
+        );
+      const fingerprint = await holder.make();
+      const { manifest } = await wrote(w, makeManifest, { export: holder.export });
+      for (const [name, marks] of Object.entries(classes))
+        assert.deepEqual(named(manifest.tables).get(name), {
+          scope: "corpus",
+          owner: PROBE,
+          table: name,
+          carried: "none",
+          class: marks,
+        });
+      assert.equal(manifest.counts.markers, 0);
+      const verdict = value(
+        await verifyExport({
+          copy: holder.copy(),
+          readings: [EXPORT_READINGS, readings],
+          expects: holder.tables,
+          fingerprint,
+        }),
+      );
+      assert.equal(verdict.verdict, "verified");
+    },
 
   // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
   "pages are taken in order, and a page asked again after the table changed drops the later ones that no longer follow":

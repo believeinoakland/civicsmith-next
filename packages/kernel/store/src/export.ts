@@ -2,6 +2,7 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type {
+  ExportClass,
   ExportedPurge,
   ExportedRows,
   ExportedTable,
@@ -18,6 +19,7 @@ import type {
   Scope,
   Store,
   TableUnknown,
+  TeamCopyKind,
 } from "../contract.ts";
 import { bytesOf, bytesOfHex, type EngineValue, hexOf, rowOf } from "./engine.ts";
 import { readTombstones } from "./expunge.ts";
@@ -41,15 +43,17 @@ import { TableDecl } from "./tables.ts";
 class ExporterState {
   readonly #brand = true;
   readonly store: StoreState;
+  readonly kind: TeamCopyKind;
 
-  constructor(store: StoreState) {
+  constructor(store: StoreState, kind: TeamCopyKind) {
     this.store = store;
+    this.kind = kind;
     Object.freeze(this);
   }
 
-  static of(value: Exporter): StoreState {
+  static of(value: Exporter): ExporterState {
     if (typeof value !== "object" || value === null || !(#brand in value)) throw new TypeError("not an exporter");
-    return (value as unknown as ExporterState).store;
+    return value as unknown as ExporterState;
   }
 }
 
@@ -60,8 +64,21 @@ export function nameExporter(
   const state = StoreState.of(store);
   if (state.exporter !== null) return refuse("exporter_named", { heldBy: state.exporter });
   state.exporter = consumer;
-  return accept(new ExporterState(state) as unknown as Exporter);
+  return accept(new ExporterState(state, "reduced") as unknown as Exporter);
 }
+
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export const ofCompleteCopy = (exporter: Exporter): Exporter =>
+  new ExporterState(ExporterState.of(exporter).store, "complete") as unknown as Exporter;
+
+// Whether what is of a table goes in a kind of copy, by the table's class alone.
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+const travelsIn = (kind: TeamCopyKind, exportClass: ExportClass): exportClass is ExportedRows["exportClass"] =>
+  exportClass === "exported" ||
+  exportClass === "administrators_only" ||
+  (exportClass === "complete_copy_only" && kind === "complete");
 
 function inScope(state: StoreState, scope: Scope): readonly PackageEntry[] {
   if (!SCOPES.includes(scope)) throw new TypeError("a scope is unknown");
@@ -84,7 +101,7 @@ function keyOf(state: StoreState, physical: string, table: TableDecl): readonly 
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export function exportTables(exporter: Exporter, scope: Scope): readonly ExportedTable[] {
-  return tablesIn(ExporterState.of(exporter), scope);
+  return tablesIn(ExporterState.of(exporter).store, scope);
 }
 
 /** Every table a scope keeps, as an export states it. */
@@ -203,16 +220,16 @@ export function exportRows(
   after: string | null,
   limit: number,
 ): Outcome<ExportedRows, TableUnknown | RowsWithheld | PositionMalformed | LimitMalformed> {
-  const state = ExporterState.of(exporter);
+  const { store: state, kind } = ExporterState.of(exporter);
   const found = inScope(state, scope)
     .find((entry) => entry.name === owner)
     ?.tables.find((declared) => declared.name === table);
   if (found === undefined) return refuse("table_unknown");
   const declared = TableDecl.of(found);
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-  if (declared.exportClass === "never" || declared.derivedFrom.length > 0) return refuse("rows_withheld");
-  if (!Number.isSafeInteger(limit) || limit <= 0) return refuse("limit_malformed");
   const { exportClass } = declared;
+  if (!travelsIn(kind, exportClass) || declared.derivedFrom.length > 0) return refuse("rows_withheld");
+  if (!Number.isSafeInteger(limit) || limit <= 0) return refuse("limit_malformed");
   const physical = physicalName(scope, owner, declared.name);
   if (!tableExists(state, physical)) {
     return after === null ? accept({ exportClass, rows: [], next: null, moves: 0 }) : refuse("position_malformed");
@@ -254,7 +271,7 @@ export function exportTombstones(
   after: number,
   limit: number,
 ): Outcome<ExportedTombstones, LimitMalformed> {
-  const state = ExporterState.of(exporter);
+  const { store: state, kind } = ExporterState.of(exporter);
   const bound = inScope(state, scope);
   if (!Number.isSafeInteger(limit) || limit <= 0) return refuse("limit_malformed");
   prepare(state);
@@ -263,7 +280,7 @@ export function exportTombstones(
     const table = bound
       .find((entry) => entry.name === tombstone.owner)
       ?.tables.find((declared) => declared.name === tombstone.table);
-    if (table === undefined || table.exportClass === "never") return [];
+    if (table === undefined || !travelsIn(kind, table.exportClass)) return [];
     const { hold: _, ...told } = tombstone;
     return [{ ...told, exportClass: table.exportClass, project: page.projects[i] ?? null }];
   });
@@ -282,7 +299,7 @@ const NUMBER_DIGITS = 15;
 // canon:bj5zn3 — An id is unique within one instance and never reissued
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 export function exportIdFloors(exporter: Exporter): readonly IdFloor[] {
-  const state = ExporterState.of(exporter);
+  const state = ExporterState.of(exporter).store;
   prepare(state);
   const years = state
     .exec(
@@ -319,7 +336,7 @@ export function exportPurges(
   after: number,
   limit: number,
 ): Outcome<{ readonly purges: readonly ExportedPurge[]; readonly next: number }, LimitMalformed> {
-  const state = ExporterState.of(exporter);
+  const { store: state, kind } = ExporterState.of(exporter);
   const bound = inScope(state, scope);
   if (!Number.isSafeInteger(limit) || limit <= 0) return refuse("limit_malformed");
   prepare(state);
@@ -327,7 +344,7 @@ export function exportPurges(
   const most = Math.min(limit, PAGE_ROWS);
   const travels = ({ owner, table }: ExportedPurge["tables"][number]): boolean => {
     const declared = bound.find((entry) => entry.name === owner)?.tables.find((one) => one.name === table);
-    return declared !== undefined && declared.exportClass !== "never";
+    return declared !== undefined && travelsIn(kind, declared.exportClass);
   };
   const purges: ExportedPurge[] = [];
   let next = from;

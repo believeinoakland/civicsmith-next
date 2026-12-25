@@ -14,7 +14,9 @@ import type {
   AdministratorsOnly,
   CapturedFiles,
   Clock,
+  CompleteCopyOnly,
   ComponentVersion,
+  ExportClass,
   Exported,
   ExportedTombstone,
   Exporter,
@@ -24,6 +26,7 @@ import type {
   HistoryEntry,
   IdFloor,
   ImportedFiles,
+  LeavesLocked,
   NeverExported,
   OwnerReadings,
   PackageDeclaration,
@@ -44,6 +47,7 @@ import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { People } from "@civicsmith/substrate-people";
 import type { Time } from "@civicsmith/substrate-time";
 import { fromBase64 as fromBase64Impl, toBase64 as toBase64Impl } from "./src/base64.ts";
+import { carriedAs as carriedAsImpl } from "./src/carried.ts";
 import {
   EXPORT_DAYS as EXPORT_DAYSImpl,
   EXPORT_FORM as EXPORT_FORMImpl,
@@ -195,10 +199,11 @@ export const registerLeftOut: (
 export const registerBeforeExport: (exporting: Exporting, work: () => void) => Outcome<true, SlotClosed> =
   registerBeforeExportImpl;
 
-/** Why a table's reading is not ready: its rows travel and no reading states it; or a reading is stated under that
- *  name, or something left out is settled by it (`OwnerLeavesOut`), and the owner declares no table of that name whose
- *  rows travel; or its owner leaves out something members wrote and has not registered it (`registerLeftOut`), said of
- *  each of its tables whose rows travel. */
+/** Why a table's reading is not ready: its rows travel, in every copy or in a complete one alone, and no reading states
+ *  it; or a reading is stated under that name, and the owner declares no table of that name whose rows travel so; or
+ *  something left out is settled by it (`OwnerLeavesOut`), and the owner declares no table of that name whose rows
+ *  travel in every copy; or its owner leaves out something members wrote and has not registered it (`registerLeftOut`),
+ *  said of each of its tables whose rows travel in every copy. */
 export type ReadingFault = "unstated" | "undeclared" | "left_out_unregistered";
 
 /** Takes the handle and returns every table whose reading is not ready, those of a package with no readings registered
@@ -274,9 +279,12 @@ export const FILE_RANGE_BYTES: 4_194_304 = FILE_RANGE_BYTESImpl;
 
 /** A declared table as an export states it. Its rows are carried, marked with their class, in the shape the step of its
  *  migrations left them in; or it can be rebuilt, and
- *  carries only what it is rebuilt from; or its rows never leave, and nothing more is said of it, neither whether it
- *  holds any nor whether one was removed. */
+ *  carries only what it is rebuilt from; or its rows stay out of the copy, and its class tells why, so that whoever
+ *  reads the copy can tell what it lacks: they never leave, or they leave in a complete copy alone, open or locked,
+ *  which this one is not. Nothing more is said of such a table, neither whether it holds any row nor whether one was
+ *  removed. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export type TableStated = { readonly scope: Scope; readonly owner: PackageName; readonly table: TableName } & (
   | {
       readonly carried: "rows";
@@ -289,8 +297,17 @@ export type TableStated = { readonly scope: Scope; readonly owner: PackageName; 
       readonly class: Exported | AdministratorsOnly;
       readonly derivedFrom: readonly (TableName | PackageName)[];
     }
-  | { readonly carried: "none"; readonly class: NeverExported }
+  | { readonly carried: "none"; readonly class: CompleteCopyOnly | LeavesLocked | NeverExported }
 );
+
+/** Takes a table's class and what it is rebuilt from (empty for one that cannot be), as its declaration states both, and
+ *  returns how an export carries it, with its class. It is the one place that says so: whoever states or expects a
+ *  table asks it. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const carriedAs: (declared: {
+  readonly exportClass: ExportClass;
+  readonly derivedFrom: readonly string[];
+}) => Pick<TableStated, "carried" | "class"> = carriedAsImpl;
 
 /** Takes a reason, and begins an export: it writes the log's entry, which administrators are told of from this
  *  moment, before anything leaves, and answers the export, when it ends, and every table every scope declares, read
@@ -384,7 +401,7 @@ export const takePage: Op<
 
 /** Takes an export, a scope and a page's number, and hands over that page of the scope's markers, one for each row
  *  an expunging removed: its table and key, the ground, by whom and when, and none of the removed content. A marker
- *  in a table whose rows never leave is not carried, and neither the pages nor any answer tells that there was one.
+ *  in a table whose rows stay out of the copy is not carried, and neither the pages nor any answer tells that there was one.
  *  Taken as pages of rows are, a scope with no marker having one empty page; since markers are only added, those left
  *  after the last page was taken are had by asking that page again and those after it. */
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
@@ -474,7 +491,7 @@ export type PartProgress = { readonly pages: number; readonly done: boolean };
  *  A table is `removed` when an expunging, or a purge of one bundle, has removed a row of it since its first page was
  *  taken: the pages taken are to be destroyed, and all taken again from 0. A scope's markers are `stale` when an
  *  expunging has left one that is carried since their last page was taken: the last page is to be asked again, and
- *  those after it. An expunging in a table whose rows never leave shows in neither. After completion both still tell,
+ *  those after it. An expunging in a table whose rows stay out of the copy shows in neither. After completion both still tell,
  *  until the export ends, that the copy holds what the record no longer does; the sealed manifest stays as it is, and
  *  only a new export carries the record without it.
  *
@@ -483,7 +500,7 @@ export type PartProgress = { readonly pages: number; readonly done: boolean };
  *  of one table; one that still did not hold still is let stand, and the manifest says so (`unsettled`).
  *
  *  `uncarried` lists each table of which pages were taken and whose rows travel no longer, since its class became
- *  `never` or no package declares it: those pages are to be destroyed, and none is asked again. `renderings` lists each
+ *  one whose rows stay out of the copy, or no package declares it: those pages are to be destroyed, and none is asked again. `renderings` lists each
  *  format rendered: one is `removed` when an expunging, or a purge of one bundle, has removed a row of any table that
  *  travels since its first part was last taken, whether or not that row was rendered; every part taken of it is to be
  *  destroyed, and all may be taken again from the first. */

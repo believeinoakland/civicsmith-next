@@ -351,7 +351,8 @@ export async function deleteUnnamedFile(
   return removed(files, digest);
 }
 
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export async function deletePublishedFile(
   files: FileStore,
   digest: Sha256Hex,

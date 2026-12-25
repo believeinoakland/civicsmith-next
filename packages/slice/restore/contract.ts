@@ -190,9 +190,10 @@ export type TableAt = { readonly scope: Scope; readonly owner: PackageName; read
  *  twice. A copy that a later release took waits for this one to be updated. */
 export type Misfit = "table_unknown" | "table_newer" | "table_not_rebuilt" | "table_repeated";
 
-/** Why a table comes back empty: its rows never leave a team's copy, so what it held is to be entered again; or the copy
+/** Why a table comes back empty: its rows leave in no copy that is made today, its class being `never` or one whose rows
+ *  leave in a complete copy alone, so what it held is to be entered again; or the copy
  *  does not state it, as one an earlier release took does not state a table added since; or the copy withheld its rows,
- *  stating that they never leave, though here they travel: an earlier release may have kept them back, or whoever made
+ *  stating that they stay out of it, though here they travel: an earlier release may have kept them back, or whoever made
  *  the copy left them out, and nothing here can tell which. `in_part` is a table whose rows never leave and that does
  *  not come back empty: its owner gives it again those of its rows that stand in a table that travels too
  *  (`OwnerRebuild.inPart`), as leads that were shared, and the rest is lost. */
@@ -237,7 +238,7 @@ export const FILES_LISTED: 1000 = FILES_LISTEDImpl;
  *  it was taken from states it (`null` when that is not known, which the verdict then says), and a reason, and begins
  *  putting the copy back; or refuses, and nothing is changed. It begins only in a new copy: no row of any table that
  *  travels, no id issued, nothing expunged or purged, no founder's claim taken. A table whose class has become
- *  `never` since the copy was taken is to be as empty, where the copy carries its rows. Begun again before the copy is
+ *  `never` or `leaves_locked` since the copy was taken is to be as empty, where the copy carries its rows. Begun again before the copy is
  *  found verified, it starts over with the manifest then given, and forgets the pages noted of the one before. The act
  *  is reasoned, no rung being assigned it. */
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import

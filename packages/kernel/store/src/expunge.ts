@@ -107,9 +107,10 @@ export function writeTombstone(
   );
 }
 
-/** The grounds on which a published edition may be deleted; on any other it stands, and a later one states the
- *  correction. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+/** The grounds on which a document in a published edition may be destroyed, or an edition deleted whole; on any other
+ *  what was published stands, and a later edition states the correction. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 const DELETES_EDITIONS: readonly ExpungeGround["ground"][] = ["court_order", "unlawful_to_hold"];
 
 // canon:2fvj3r — Expunging

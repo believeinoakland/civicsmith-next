@@ -26,7 +26,13 @@ import { accept, refuse } from "./outcome.ts";
  *  never holds two underscores together, which is what lets the store join names with them unambiguously. */
 export const NAME = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 
-const EXPORT_CLASSES: ReadonlySet<unknown> = new Set<ExportClass>(["exported", "administrators_only", "never"]);
+const EXPORT_CLASSES: ReadonlySet<unknown> = new Set<ExportClass>([
+  "exported",
+  "administrators_only",
+  "complete_copy_only",
+  "leaves_locked",
+  "never",
+]);
 
 /** A table declaration as the store holds it. */
 export class TableDecl {

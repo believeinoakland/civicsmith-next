@@ -59,7 +59,13 @@ test("a table that states no export class, or one of its own invention, is a def
   const { exportClass: _, ...unstated } = base;
   assert.throws(() => declareTable(unstated as never), TypeError);
   assert.throws(() => declareTable({ ...base, exportClass: "public" as never }), TypeError);
-  for (const exportClass of ["exported", "administrators_only", "never"] as const) {
+  for (const exportClass of [
+    "exported",
+    "administrators_only",
+    "complete_copy_only",
+    "leaves_locked",
+    "never",
+  ] as const) {
     assert.equal(value(declareTable({ ...base, exportClass })).exportClass, exportClass);
   }
 });

@@ -11,7 +11,7 @@ export const restore = vocabulary<Met>()({
   table_newer: "This part of the record comes from a newer release.",
   table_not_rebuilt: "This part of the record can't be put back.",
   table_repeated: "The copy names this part of the record twice.",
-  never_leaves: "This is never copied out, so it has to be set up again.",
+  never_leaves: "This isn't copied out, so it has to be set up again.",
   in_part: "Only some of this was copied out.",
   unstated: "The copy does not say what became of this.",
   withheld: "The copy was made without this.",

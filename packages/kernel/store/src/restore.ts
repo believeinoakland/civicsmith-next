@@ -160,9 +160,11 @@ export function restoredSoFar(restorer: Restorer): RestoredSoFar | null {
 
 // ---- opening ----
 
-/** Whether a table's rows are held to what is put back: every table that travels, and one that takes rows. */
+/** Whether a table's rows are held to what is put back: every table that travels, if only in a complete copy, and one
+ *  that takes rows. The rows of one that leaves locked come later, by its owner, beside what is there. */
 const isHeld = (kept: Kept, tables: readonly Omit<RestoredTable, "step">[]): boolean =>
-  kept.table.exportClass !== "never" || tables.some((one) => sameTable(kept, one));
+  (kept.table.exportClass !== "never" && kept.table.exportClass !== "leaves_locked") ||
+  tables.some((one) => sameTable(kept, one));
 
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
 export function isNewCopy(restorer: Restorer, tables: readonly Omit<RestoredTable, "step">[]): boolean {

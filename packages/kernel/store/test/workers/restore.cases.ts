@@ -14,6 +14,7 @@ import {
   type ExportedTombstone,
   type Exporter,
   exportIdFloors,
+  exportPurges,
   exportRows,
   exportTables,
   exportTombstones,
@@ -23,6 +24,7 @@ import {
   type Migration,
   nameExporter,
   nameRestorer,
+  ofCompleteCopy,
   openRestoration,
   type PackageStore,
   projectStore,
@@ -112,7 +114,7 @@ type Carried = {
 function carriedFrom(exporter: Exporter, limit = 2): Carried {
   const tables = SCOPES.flatMap((scope) =>
     exportTables(exporter, scope).flatMap(({ owner, table, step, exportClass, derivedFrom }) => {
-      if (exportClass === "never" || derivedFrom.length > 0) return [];
+      if (exportClass === "never" || exportClass === "leaves_locked" || derivedFrom.length > 0) return [];
       const pages: (readonly Row[])[] = [];
       for (let after: string | null = null; ; ) {
         const page: { readonly rows: readonly Row[]; readonly next: string | null } = value(
@@ -179,6 +181,32 @@ const plain = (name: string, statement: Migration["statements"], more: object = 
   );
 
 const NOTE = { scope: "corpus" as const, owner: APP, table: "notes" };
+
+/** What an exporter answers of a table: its rows, or the refusal; the keys of its markers, and how many were withheld of
+ *  the scope; and how many purges name it. */
+function toldOf(exporter: Exporter, { name }: TableDeclaration) {
+  const page = exportRows(exporter, "corpus", APP, name, null, 10);
+  const markers = value(exportTombstones(exporter, "corpus", 0, 10));
+  const { purges } = value(exportPurges(exporter, "corpus", 0, 10));
+  return {
+    rows: page.ok ? page.value.rows.map((row) => row.id) : page.code,
+    markers: markers.tombstones.filter((one) => one.table === name).map((one) => one.key),
+    withheld: markers.withheld,
+    purges: purges.filter(({ tables }) => tables.some((one) => one.table === name)).length,
+  };
+}
+
+const NOTHING_TOLD = { rows: "rows_withheld", markers: [], withheld: 1, purges: 0 };
+
+/** Binds the tables, and has the first hold a row that stays, lose one to an expunging and another to a purge. */
+async function lived(state: DurableObjectState, table: TableDeclaration, ...others: readonly TableDeclaration[]) {
+  const { store, handle } = bound(state, [table, ...others]);
+  value(registerHoldCheck(store, async () => false));
+  write(handle, sql`INSERT INTO ${table} (id, bundle) VALUES ('kept', NULL), ('gone', NULL), ('purged', 'B1')`);
+  await expunged(handle, table, { id: "gone" });
+  value(await purge(store, STORE_NAME, { form: "bundle", bundle: "B1" as Id<string> }));
+  return { store, handle, reduced: value(nameExporter(store, pkg("slice-export"))) };
+}
 
 export const Cases = casesObject({
   // canon:5q5z28 — A package's tables are private by default; exposing one widens its interface and must be justified
@@ -342,6 +370,77 @@ export const Cases = casesObject({
       { owner: RESTORE, component: RESTORE, actor: "operator" },
     ]);
   },
+
+  // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+  "a table that leaves only in a complete copy is told of by that copy's reader alone, and is put back from it as any":
+    async (state) => {
+      const words = value(declareTable({ ...notesTable("words"), exportClass: "complete_copy_only" }));
+      const { reduced } = await lived(state, words);
+      const complete = ofCompleteCopy(reduced);
+      assert.deepEqual(toldOf(reduced, words), NOTHING_TOLD);
+      assert.deepEqual(toldOf(complete, words), { rows: ["kept"], markers: [{ id: "gone" }], withheld: 0, purges: 1 });
+      const page = value(exportRows(complete, "corpus", APP, "words", null, 10));
+      assert.equal(page.exportClass, "complete_copy_only", "its page says so");
+      const copy = carriedFrom(complete);
+      await emptied(state);
+      const to = bound(state, [words]);
+      const restorer = value(nameRestorer(to.store, RESTORE));
+      write(to.handle, sql`INSERT INTO ${words} (id) VALUES ('its own')`);
+      assert.equal(isNewCopy(restorer, []), false, "a row of it is a row that travels");
+      write(to.handle, sql`DELETE FROM ${words}`);
+      value(openRestoration(restorer, copy.tables, copy.floors));
+      putAll(restorer, copy);
+      value(closeRestoration(restorer));
+      assert.deepEqual(rowsIn(to.handle, words), [{ id: "kept", body: null, bundle: null }]);
+      assert.deepEqual(
+        tombstones(to.handle, 0, 10).tombstones.map((one) => one.key),
+        [{ id: "gone" }],
+      );
+    },
+
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  "a table that leaves locked is told of by neither reader, and a restoration is held to none of its rows": async (
+    state,
+  ) => {
+    const links = value(declareTable({ ...notesTable("links"), exportClass: "leaves_locked" }));
+    const { reduced } = await lived(state, links);
+    for (const exporter of [reduced, ofCompleteCopy(reduced)]) {
+      assert.deepEqual(toldOf(exporter, links), NOTHING_TOLD);
+      assert.deepEqual(
+        exportTables(exporter, "corpus").map(({ table, exportClass }) => [table, exportClass]),
+        [["links", "leaves_locked"]],
+        "it is named with its class",
+      );
+    }
+    const copy = carriedFrom(ofCompleteCopy(reduced));
+    await emptied(state);
+    const { store, handle } = bound(state, [links]);
+    const restorer = value(nameRestorer(store, RESTORE));
+    write(handle, sql`INSERT INTO ${links} (id) VALUES ('its own')`);
+    assert.equal(isNewCopy(restorer, []), true);
+    value(openRestoration(restorer, copy.tables, copy.floors));
+    putAll(restorer, copy);
+    refusedWith(restoreRows(restorer, BY, { ...NOTE, table: "links" }, 0, []), "table_unknown");
+    write(handle, sql`INSERT INTO ${links} (id) VALUES ('meanwhile')`);
+    value(closeRestoration(restorer));
+    assert.deepEqual(
+      rowsIn(handle, links).map((row) => row.id),
+      ["its own", "meanwhile"],
+    );
+  },
+
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "the reader of a complete copy is no way round a class that never leaves, nor to the rows of a table that is rebuilt":
+    async (state) => {
+      const secret = value(declareTable({ ...notesTable("secret"), exportClass: "never" }));
+      const made = { exportClass: "complete_copy_only", derivedFrom: ["secret"] } as const;
+      const index = value(declareTable({ ...notesTable("index"), ...made }));
+      const complete = ofCompleteCopy((await lived(state, secret, index)).reduced);
+      assert.deepEqual(toldOf(complete, secret), NOTHING_TOLD);
+      refusedWith(exportRows(complete, "corpus", APP, "index", null, 10), "rows_withheld");
+      assert.throws(() => ofCompleteCopy({} as Exporter), TypeError);
+    },
 
   // canon:bj5zn3 — An id is unique within one instance and never reissued
   // canon:xvmk0h — A source's records are exempt from purge and never leak

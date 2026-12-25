@@ -16,7 +16,10 @@ type Met = Codes<
   | Store.PublishedScope
   | Store.Exported
   | Store.AdministratorsOnly
+  | Store.CompleteCopyOnly
+  | Store.LeavesLocked
   | Store.NeverExported
+  | Store.TeamCopyKind
   | Store.CapturedFiles
   | Store.PublishedFiles
   | Store.ImportedFiles
@@ -38,7 +41,11 @@ export const store = vocabulary<Met, typeof UNMET>()({
   published: "Files your team published",
   exported: "Copied out in full",
   administrators_only: "Copied out for administrators alone",
+  complete_copy_only: "Copied out in a complete copy alone",
+  leaves_locked: "Copied out in a complete copy alone, and locked there",
   never: "Never copied out",
+  complete: "A complete copy",
+  reduced: "A reduced copy",
   captured: "Files your team captured",
   imported: "Files another team published",
 });

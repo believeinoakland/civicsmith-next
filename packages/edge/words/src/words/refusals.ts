@@ -918,7 +918,7 @@ export const REFUSALS = {
     "A row of the copy can't be put back: it is incomplete or holds something too large.",
     "Take a new copy from the old Civicsmith and try again.",
   ],
-  rows_withheld: ["This part of the record is never copied out.", "Leave it out; the copy says so."],
+  rows_withheld: ["This part of the record stays out of this copy.", "Leave it out; the copy says so."],
   table_unknown: [
     "There is no such part of the record.",
     "This is a fault of the page, not of what you did. Reload it, and tell an administrator of your team if it happens again.",

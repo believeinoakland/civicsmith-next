@@ -10,7 +10,6 @@ import {
 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
-  type ExportedTable,
   exportTables,
   type OwnerReadings,
   type PackageName,
@@ -37,6 +36,7 @@ import type {
   SlotClosed,
   TableStated,
 } from "../contract.ts";
+import { carriedAs, statedAs } from "./carried.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { readingOf } from "./said.ts";
 import { SCOPES } from "./shapes.ts";
@@ -115,14 +115,6 @@ export class ExportState {
   }
 }
 
-// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-function statedAs(scope: Scope, { owner, table, exportClass, step, key, derivedFrom }: ExportedTable): TableStated {
-  const place = { scope, owner, table };
-  if (exportClass === "never") return { ...place, carried: "none", class: exportClass };
-  if (derivedFrom.length > 0) return { ...place, carried: "rule", class: exportClass, derivedFrom };
-  return { ...place, carried: "rows", class: exportClass, step, key };
-}
-
 function rowsOf(outcome: Outcome<readonly Row[], string, { readonly engineCode?: string }>): readonly Row[] {
   if (!outcome.ok) throw new TypeError(`export: a statement was refused (${outcome.code} ${outcome.engineCode ?? ""})`);
   return outcome.value;
@@ -165,18 +157,25 @@ export function unreadyIn(
   state: ExportState,
 ): readonly { readonly owner: PackageName; readonly table: string; readonly fault: ReadingFault }[] {
   const travelling = new Map<PackageName, Set<string>>();
+  const read = new Set<string>();
   const faults: { owner: PackageName; table: string; fault: ReadingFault }[] = [];
-  for (const { carried, owner, table } of SCOPES.flatMap((scope) => state.stated(scope))) {
+  for (const { owner, table, exportClass, derivedFrom } of SCOPES.flatMap((scope) =>
+    exportTables(state.start.exporter, scope),
+  )) {
     const known = travelling.get(owner) ?? new Set<string>();
     travelling.set(owner, known);
+    const isCarried = carriedAs({ exportClass, derivedFrom }).carried === "rows";
+    if (isCarried) known.add(table);
+    // A table whose rows go in a complete copy alone has a reading too (`OwnerReadings`).
+    if (!isCarried && (exportClass !== "complete_copy_only" || derivedFrom.length > 0)) continue;
     // A package kept in every scope declares each table once.
-    if (carried !== "rows" || known.has(table)) continue;
-    known.add(table);
+    if (read.has(`${owner} ${table}`)) continue;
+    read.add(`${owner} ${table}`);
     if (state.reading(owner, table) === null) faults.push({ owner, table, fault: "unstated" });
   }
   for (const { owner, tables } of state.readings.values())
     for (const table of Object.keys(tables))
-      if (travelling.get(owner)?.has(table) !== true) faults.push({ owner, table, fault: "undeclared" });
+      if (!read.has(`${owner} ${table}`)) faults.push({ owner, table, fault: "undeclared" });
   for (const { owner, table } of state.leavesOut)
     if (travelling.get(owner)?.has(table) !== true && !faults.some((one) => one.owner === owner && one.table === table))
       faults.push({ owner, table, fault: "undeclared" });
