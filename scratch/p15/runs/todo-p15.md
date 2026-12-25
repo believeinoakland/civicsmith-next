@@ -20,3 +20,7 @@
 - Money flaws nh4x3s1bj, n15d40k9z (substrate/money with ui/subjects, edge/words): a job of their own, before the next wave.
 - fetch chain stopped at w3-fetch-rest (nothing kept). land-w3-member-sign-ins.js after calendar. p15-saves runs.
 - Arch, 04:25: organisations folded (525): its first piece may start. Capture's fold (524) running: its first piece waits for it. §6 numbers: 515=587 518=588 517=589 519=590 521=591 522=592 524=593; next free 594 (523 being numbered).
+- Arch, 04:41: capture folded (528, fold cgge8dx1b): its first piece may start too. 523=594 527=595; next free 596; 530 numbered once merged.
+- 523, 527 merged; 530 (w3-calendar) auto-merge on, notices ncq3q58xk nj4eqstbz nyxxf5yaz nn3xdjanm.
+- 04:45, Bob: he starts Port #16 WHILE Port #15 lands its last two: p14-subjects-3 (landing) and w3-member-sign-ins (after it; closes n5maxxv4s). 530 merged (notices closed), 531 merged (p15-saves; nbexbw9tf, njc1dvgqy closed).
+- member-sign-ins: main at 530 merged in locally and 17 packages checked (see b36uco3yj)
