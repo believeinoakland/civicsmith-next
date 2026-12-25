@@ -51,6 +51,9 @@ export const Cases = casesObject({
       const [held] = await open(w, "bo");
       assert.deepEqual([held?.id, held?.machine, held?.by, held?.proposal], [proposal, true, "ai-1", asking()]);
       assert.deepEqual(await open(w, "cy"), []);
+      // canon:yw3b6b — A hidden project answers as an id that names nothing
+      const after = { request: null, after: proposal, limit: 5 };
+      assert.equal(await w.refused("cy", openStandingProposals, after), "position_malformed");
       assert.equal(
         await w.refused("run", acceptStanding, { proposal, taken: { uptake: "as_proposed" } }),
         "assistant_fenced",

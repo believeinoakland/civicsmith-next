@@ -99,7 +99,7 @@ async function runSweeps(state: SweepsState, ctx: CallContext): Promise<boolean>
       if (now === null) return;
       // The next turn never waits behind a run that still does.
       const open = openRun(state, sweep);
-      if (open !== null) endRun(state, open, "next_turn_came");
+      if (open !== null) endRun(state, ctx, { act: now, run: open, cut: "next_turn_came" });
       await goOn(state, ctx, sweep, beginRun(state, now), until);
     };
     did = await claimed(state, `run:${sweep}`, work, putOff(state, act));

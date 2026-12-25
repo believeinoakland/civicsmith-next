@@ -436,14 +436,14 @@ export type LinkSkipped =
 // canon:1g9bz7 — What a sweep's run does
 export type LinkPassed = { readonly address: string; readonly from: string; readonly why: LinkSkipped };
 
-/** One listing page of a run: its address; what looking at it found; whether its links were read, which waits for its
- *  safety check, and why not: it still waits, is held out of use, is no list of links that can be read, or is larger or
- *  carries more links than is read at once; and how many it had. */
+/** One listing page of a run: its address; what looking at it found, `null` where the run ended before it came to it;
+ *  whether its links were read, which waits for its safety check, and why not: it still waits, is held out of use, is no
+ *  list of links that can be read, or is larger or carries more links than is read at once; and how many it had. */
 // canon:1g9bz7 — What a sweep's run does
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 export type ListingRead = {
   readonly address: string;
-  readonly found: Found;
+  readonly found: Found | null;
   readonly document: InformationId | null;
   readonly read: "read" | "not_reached" | "waiting" | "held_from_use" | "no_links_readable" | "too_large";
   readonly links: number;

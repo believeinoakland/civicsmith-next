@@ -118,11 +118,10 @@ export async function openStandingProposals(
   ctx: CallContext,
   { request, after, limit }: OpenProposalsAsked,
 ): Promise<Outcome<OperationsPage<OpenProposal<StandingProposal>>, PositionMalformed>> {
-  const from =
-    after === null
-      ? Number.MAX_SAFE_INTEGER
-      : (state.row(sql`SELECT seq FROM ${PROPOSAL} WHERE id = ${after}`)?.seq ?? null);
-  if (from === null) return refuse("position_malformed");
+  // A proposal decided since is a position still.
+  const last = after === null ? null : state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${after}`);
+  if (after !== null && (last === null || !seesProposal(state, ctx, last))) return refuse("position_malformed");
+  const from = Number(last?.seq ?? Number.MAX_SAFE_INTEGER);
   const rows = state.rows(
     sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND seq < ${from} AND (${request} IS NULL OR request = ${request}) ORDER BY seq DESC`,
   );

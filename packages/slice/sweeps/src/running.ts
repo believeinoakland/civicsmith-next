@@ -101,10 +101,15 @@ export function beginRun(state: SweepsState, act: StandingAct): number {
   });
 }
 
-/** Ends a run. What it had not come to is let go of: a later run comes to it. */
+/** A run that is ended: its sweep as it now stands, its row, and what cut it short. */
+type Ending = { readonly act: StandingAct; readonly run: Row; readonly cut: RunEnded["cut"] };
+
+/** Ends a run. What it asked for is taken up first, and what it had not come to is let go of: a later run comes to
+ *  it. */
 // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
-export function endRun(state: SweepsState, run: Row, cut: RunEnded["cut"]): void {
+export function endRun(state: SweepsState, ctx: CallContext, { act, run, cut }: Ending): void {
   const [sweep, n] = [String(run.sweep), Number(run.n)];
+  takeUpAsked(state, ctx, act, run);
   const waiting = backlogOf(state, sweep);
   state.write(null, (tx) => {
     const now = state.instant();
@@ -122,14 +127,28 @@ export function endRun(state: SweepsState, run: Row, cut: RunEnded["cut"]): void
       tx,
       sql`UPDATE ${RUN} SET ended = ${now}, cut = ${cut}, anomaly = ${anomaly === null ? null : written(anomaly)}, fetch_ms = NULL, check_ms = NULL WHERE sweep = ${sweep} AND n = ${n} AND ended IS NULL`,
     );
-    noteHeld(tx, sweep, waiting, Number(ceilingOf(state, sweep)), now);
+    noteHeld(tx, sweep, waiting, fieldsOf<SweepFields>(act).budget.backlog, now);
   });
 }
 
-const ceilingOf = (state: SweepsState, sweep: string): number => {
-  const act = heldSweep(state, sweep);
-  return act === null ? 0 : fieldsOf<SweepFields>(act).budget.backlog;
-};
+/** Takes up what a run that ends had asked for and was stopped before it could note. */
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+function takeUpAsked(state: SweepsState, ctx: CallContext, act: StandingAct, run: Row): void {
+  const [sweep, n] = [String(run.sweep), Number(run.n)];
+  for (const page of state.rows(
+    sql`SELECT * FROM ${RUN_PAGE} WHERE sweep = ${sweep} AND n = ${n} AND found IS NULL AND asked_ms IS NOT NULL`,
+  )) {
+    const came = askedAlready(state, ctx, act, page);
+    if (came !== null) takePage(state, ctx, page, came);
+  }
+  for (const link of state.rows(
+    sql`SELECT * FROM ${RUN_LINK} WHERE sweep = ${sweep} AND n = ${n} AND state = 'asking'`,
+  )) {
+    const came = askedAlready(state, ctx, act, link);
+    if (came !== null) takeLink(state, link, came, act.version === run.version ? saysOf(act) : null);
+  }
+}
 
 /** Notes since when a sweep is held at its ceiling. */
 // canon:4r17eb — A sweep at or over its backlog ceiling is held, and an unreadable backlog counts as over it
@@ -449,9 +468,10 @@ const setLink = (tx: Transaction, link: Row, state: string, why: string | null =
     sql`UPDATE ${RUN_LINK} SET state = ${state}, why = ${why}, asked_ms = COALESCE(${now}, asked_ms) WHERE sweep = ${String(link.sweep)} AND n = ${Number(link.n)} AND place = ${Number(link.place)}`,
   );
 
-/** Writes what fetching a link came to, and what the sweep remembers of it. */
+/** Writes what fetching a link came to, and what the sweep remembers of it. `says` is what the sweep said as it asked,
+ *  as a digest, or `null` where it may have said something else than it does now. */
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
-function takeLink(state: SweepsState, act: StandingAct, link: Row, came: AddressMet): void {
+function takeLink(state: SweepsState, link: Row, came: AddressMet, says: string | null): void {
   const [sweep, key] = [String(link.sweep), String(link.address_key)];
   const now = state.now();
   const document = came.came === "document" ? came.document : null;
@@ -478,7 +498,7 @@ function takeLink(state: SweepsState, act: StandingAct, link: Row, came: Address
     );
     runIn(
       tx,
-      sql`UPDATE ${SWEPT} SET asked_ms = ${now}, filed = MAX(filed, ${bit(filed)}), document = COALESCE(${filed ? document : null}, document), refused_fields = ${found.found === "not_taken" && found.why === "format_not_taken" ? saysOf(act) : null}, failed = ${failures.times}, failed_ms = ${failures.first} WHERE sweep = ${sweep} AND address_key = ${key}`,
+      sql`UPDATE ${SWEPT} SET asked_ms = ${now}, filed = MAX(filed, ${bit(filed)}), document = COALESCE(${filed ? document : null}, document), refused_fields = ${found.found === "not_taken" && found.why === "format_not_taken" ? says : null}, failed = ${failures.times}, failed_ms = ${failures.first} WHERE sweep = ${sweep} AND address_key = ${key}`,
     );
     if (came.came === "open") noteOpen(state, tx, link, Number(link.place), came);
   });
@@ -551,7 +571,7 @@ async function step(state: SweepsState, ctx: CallContext, act: StandingAct, run:
     });
     return "waits";
   }
-  takeLink(state, act, link, came);
+  takeLink(state, link, came, saysOf(act));
   // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
   if (came.came === "open" && came.found.found === "held_back") {
     const until = Date.parse(came.found.until);
@@ -563,6 +583,24 @@ async function step(state: SweepsState, ctx: CallContext, act: StandingAct, run:
   return "on";
 }
 
+/** What a page or a link came to that a run asked for and was stopped before it could note, or `null` for one it had
+ *  not asked for yet. */
+function askedAlready(state: SweepsState, ctx: CallContext, act: StandingAct, of: Row): AddressMet | null {
+  const since = numberOrNull(of.asked_ms);
+  const request = since === null ? null : requestSince(state, act.act, String(of.address), since);
+  if (since === null || request === null) return null;
+  return (
+    captureCame(state.given.operating, ctx, request, null) ?? {
+      came: "open",
+      request: request.request,
+      until: request.until,
+      found: { found: "waiting", for: "capture", since: at(since) },
+      movedTo: null,
+      route: null,
+    }
+  );
+}
+
 /** Asks, unless a run stopped before it could note its answer asked already, whose capture is then taken up. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 async function adopted(
@@ -572,21 +610,9 @@ async function adopted(
   ask: () => Promise<AddressCame>,
 ): Promise<AddressMet | "held"> {
   const sweep = act.act;
-  const since = numberOrNull(of.asked_ms);
-  if (since !== null && of.state !== "todo") {
-    const request = requestSince(state, sweep, String(of.address), since);
-    if (request !== null) {
-      const ended = captureCame(state.given.operating, ctx, request, null);
-      if (ended !== null) return ended;
-      return {
-        came: "open",
-        request: request.request,
-        until: request.until,
-        found: { found: "waiting", for: "capture", since: at(since) },
-        movedTo: null,
-        route: null,
-      };
-    }
+  if (of.asked_ms !== null && of.state !== "todo") {
+    const came = askedAlready(state, ctx, act, of);
+    if (came !== null) return came;
   } else if (of.state === undefined)
     state.write(null, (tx) =>
       runIn(
@@ -617,13 +643,13 @@ export async function goOn(
     const [act, run] = [heldSweep(state, sweep), runRow(state, sweep, n)];
     if (act === null || run === null || run.ended !== null) return;
     const cut = cutOf(state, act, run);
-    if (cut !== null) return endRun(state, run, cut);
+    if (cut !== null) return endRun(state, ctx, { act, run, cut });
     if (state.now() >= until) return;
     const hasMore = await readPages(state, ctx, act, run);
     const next = await step(state, ctx, act, runRow(state, sweep, n) as Row);
     if (next === "on" || (next === "done" && hasMore)) continue;
     const left = runRow(state, sweep, n) as Row;
-    if (next === "done" && !stillWaits(state, left)) return endRun(state, left, null);
+    if (next === "done" && !stillWaits(state, left)) return endRun(state, ctx, { act, run: left, cut: null });
     // It goes on once a page is cleared or a capture ended, which the settling run finds; or once pacing allows.
     if (next === "done" || Number(left.fetch_ms) <= state.now())
       state.write(null, (tx) =>
@@ -635,7 +661,7 @@ export async function goOn(
     // A refusal that stops the whole sweep is told as what cut the run.
     const stopped = heldSweep(state, sweep);
     const why = stopped === null ? null : cutOf(state, stopped, left);
-    if (why !== null) endRun(state, left, why);
+    if (stopped !== null && why !== null) endRun(state, ctx, { act: stopped, run: left, cut: why });
     return;
   }
 }
@@ -667,7 +693,7 @@ export async function goOnWaiting(state: SweepsState, ctx: CallContext, run: Row
   const act = heldSweep(state, sweep);
   if (act === null) return;
   const cut = cutOf(state, act, run);
-  if (cut !== null) return endRun(state, run, cut);
+  if (cut !== null) return endRun(state, ctx, { act, run, cut });
   await readPages(state, ctx, act, run);
   const left = runRow(state, sweep, n);
   if (left === null || left.ended !== null) return;
@@ -682,7 +708,7 @@ export async function goOnWaiting(state: SweepsState, ctx: CallContext, run: Row
     return void state.write(null, (tx) =>
       runIn(tx, sql`UPDATE ${RUN} SET fetch_ms = ${state.now()} WHERE sweep = ${sweep} AND n = ${n}`),
     );
-  endRun(state, left, null);
+  endRun(state, ctx, { act, run: left, cut: null });
 }
 
 /** Takes up a capture of a run's that went on by itself, once it has ended. */
@@ -706,7 +732,16 @@ export function takeUpForRun(state: SweepsState, ctx: CallContext, open: Row): v
   );
   if (act !== null && of !== null) {
     if (place < 0) takePage(state, ctx, of, ended);
-    else takeLink(state, act, of, ended);
+    else {
+      // A capture that an earlier run asked for may have been asked for by other fields than the sweep now has.
+      const run = runRow(state, sweep, n);
+      const isAsItSays =
+        run !== null &&
+        request !== null &&
+        run.version === act.version &&
+        msOf(request.asked) >= msOf(String(run.began));
+      takeLink(state, of, ended, isAsItSays ? saysOf(act) : null);
+    }
   }
   state.write(null, (tx) => {
     // Its fetch was counted when it was asked for.

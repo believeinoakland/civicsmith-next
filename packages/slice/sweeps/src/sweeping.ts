@@ -107,7 +107,8 @@ export function conditionsOf(state: SweepsState, act: StandingAct, waiting: numb
   const anomaly = jsonOrNull<{ readonly filed: number; readonly usual: number }>(last.anomaly);
   if (anomaly !== null) out.push({ condition: "yield_anomaly", ...anomaly, since: ended });
   const run = runOf(state, null, last);
-  const unread = run.pages.filter(({ found, read }) => UNREAD.includes(read) || isUnhad(found));
+  // A page the run ended before it came to says nothing of whether it can be reached.
+  const unread = run.pages.filter(({ found, read }) => UNREAD.includes(read) || (found !== null && isUnhad(found)));
   if (unread.length > 0)
     out.push({ condition: "pages_unreachable", pages: unread.map(({ address }) => address), since: ended });
   // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it

@@ -22,7 +22,6 @@ export const runsBefore = (sweep: string, most: number) =>
 export const lastRun = (state: SweepsState, sweep: string): Row | null =>
   state.row(runNumbered(sweep, Number.MAX_SAFE_INTEGER));
 
-const NOT_SENT: Found = { found: "not_sent", why: "act_not_in_force" };
 const SKIPPED: Readonly<Record<LinkSkipped, 0>> = {
   already_filed: 0,
   already_held: 0,
@@ -43,7 +42,7 @@ export function runOf(state: SweepsState, ctx: CallContext | null, row: Row): Sw
   const pages = state.rows(sql`SELECT * FROM ${RUN_PAGE} WHERE sweep = ${sweep} AND n = ${n} ORDER BY place`).map(
     (page): ListingRead => ({
       address: String(page.address),
-      found: jsonOrNull<Found>(page.found) ?? (row.ended === null ? pageAhead(began) : NOT_SENT),
+      found: jsonOrNull<Found>(page.found) ?? (row.ended === null ? pageAhead(began) : null),
       document: shown(page.document),
       read: String(page.read) as ListingRead["read"],
       links: Number(page.links),

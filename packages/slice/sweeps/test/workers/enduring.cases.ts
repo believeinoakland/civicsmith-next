@@ -4,12 +4,12 @@ import { captureRebuild } from "@civicsmith/intake-capture";
 import { arm } from "@civicsmith/kernel-scheduler";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { operationsRebuild } from "@civicsmith/slice-operations";
-import { standingActsRebuild } from "@civicsmith/slice-standing-acts";
+import { pauseFetching, resumeFetching, standingActsRebuild } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
-import { ratifySweep, SWEEPS_PACKAGE, startSweeps, sweepRuns, sweepsRebuild } from "../../contract.ts";
-import { draft, inForce, runs } from "./acts.ts";
-import { HOUR, linksPage, SITE, type World, world } from "./support.ts";
+import { changeSweep, ratifySweep, SWEEPS_PACKAGE, startSweeps, sweepRuns, sweepsRebuild } from "../../contract.ts";
+import { draft, inForce, now, runs } from "./acts.ts";
+import { DAY, HOUR, linksPage, SITE, sweep as saying, type World, world } from "./support.ts";
 
 const TEXT = "The council met on 4 May.\n\nThe fee is 40 dollars.\n";
 const at = (name: string) => `${SITE}/council/${name}`;
@@ -52,6 +52,70 @@ export const Cases = casesObject({
     assert.equal(ofSite(w), asked);
     const [after] = await all();
     assert.deepEqual([after?.filed, after?.fetched[0]?.document], [1, before[0]?.fetched[0]?.document]);
+  },
+  // canon:4r17eb — A sweep at or over its backlog ceiling is held, and an unreadable backlog counts as over it
+  "a run cut before it could note what it fetched takes that up as it ends, and what it filed waits for a member":
+    async (state, env) => {
+      const w = await world(state, env);
+      serve(w, false);
+      w.pages.set(at("list"), { type: "text/html", body: linksPage([at("a.txt"), "The first"]) });
+      const { sweep } = await inForce(w);
+      await w.settle();
+      const { version, last } = await now(w, sweep);
+      left(w, "run_link", "UPDATE TABLE SET state = 'asking', found = NULL, filed = 0, document = NULL");
+      left(w, "swept", "UPDATE TABLE SET filed = 0, document = NULL, asked_ms = NULL");
+      left(w, "run", "UPDATE TABLE SET ended = NULL, fetch_ms = ?", w.clock.now());
+      await w.done("ann", changeSweep, { sweep, version, fields: saying({ title: "Agendas" }) });
+      await arm(w.start.scheduler);
+      await w.settle();
+      const { waiting, last: cut } = await now(w, sweep);
+      assert.deepEqual([cut?.ended?.cut, cut?.filed, cut?.fetched], ["sweep_changed", 1, last?.fetched]);
+      assert.equal(waiting, 1);
+      await w.pass(DAY + HOUR);
+      const [next] = await runs(w, sweep);
+      assert.deepEqual([next?.run, next?.skipped.already_filed], [2, 1]);
+    },
+  // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
+  "a listing page that a run cut short never came to is not said to be out of reach": async (state, env) => {
+    const w = await world(state, env);
+    serve(w, false);
+    const { sweep } = await inForce(w, { cadence: "weekly", pages: [at("list"), at("more")] });
+    await w.settle();
+    left(
+      w,
+      "run_page",
+      "UPDATE TABLE SET found = NULL, word = NULL, document = NULL, asked_ms = NULL, read = 'not_reached' WHERE place = 1",
+    );
+    left(w, "run", "UPDATE TABLE SET ended = NULL, fetch_ms = ?, check_ms = ?", w.clock.now(), w.clock.now());
+    await w.done("ada", pauseFetching, { reason: null });
+    await w.pass(HOUR);
+    await w.done("ada", resumeFetching, {});
+    const { last, conditions } = await now(w, sweep);
+    assert.equal(last?.ended?.cut, "fetching_paused");
+    assert.deepEqual([last.pages[1]?.found, last.pages[1]?.read, conditions], [null, "not_reached", []]);
+  },
+  // canon:jzd4tr — A sweep names a scope, source constraints, a cadence and a breadth budget
+  "a file refused by what the sweep said as it was asked for is asked for again once the sweep says otherwise": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    serve(w, true);
+    const { sweep, version } = await inForce(w, { formats: ["pdf"] });
+    await w.settle();
+    await w.done("ann", changeSweep, { sweep, version, fields: saying({ formats: ["text"] }) });
+    serve(w, false);
+    await w.pass(2 * DAY);
+    const all = (await runs(w, sweep)).flatMap(({ fetched }) => fetched);
+    const second = all.filter(({ address }) => address === at("b.txt"));
+    assert.ok(
+      second.some(({ found }) => found.found === "not_taken"),
+      JSON.stringify(second),
+    );
+    assert.ok(
+      second.some(({ filed }) => filed),
+      JSON.stringify(second),
+    );
   },
   // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows

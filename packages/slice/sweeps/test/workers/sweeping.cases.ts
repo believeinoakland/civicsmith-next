@@ -130,7 +130,7 @@ export const Cases = casesObject({
     assert.ok(run?.ended !== null && run?.ended.cut === null, JSON.stringify(run));
     assert.deepEqual([run.as, run.links, run.matched, run.cut, run.filed], ["ann", 6, 2, 0, 1]);
     assert.deepEqual(
-      run.pages.map(({ address, read, links, found }) => [address, read, links, found.found]),
+      run.pages.map(({ address, read, links, found }) => [address, read, links, found?.found]),
       [[LIST, "read", 6, "first"]],
     );
     assert.deepEqual(fetched(run), [["agenda-1.txt", "first", true]]);
@@ -155,7 +155,7 @@ export const Cases = casesObject({
     const [next] = await runs(w, name);
     assert.deepEqual(fetched(next), [["agenda-3.txt", "first", true]]);
     assert.deepEqual([next?.skipped.already_filed, next?.skipped.already_held], [1, 1]);
-    assert.equal(next?.pages[0]?.found.found, "changed");
+    assert.equal(next?.pages[0]?.found?.found, "changed");
     const sweepNow = await now(w, name);
     assert.deepEqual([sweepNow.waiting, sweepNow.last?.run], [2, 2]);
     assert.equal(
