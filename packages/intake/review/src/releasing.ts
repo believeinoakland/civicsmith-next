@@ -151,7 +151,7 @@ export async function retireRun(
     if (factsOf(state, [document])[0]?.state !== "verified") return refuse("not_verified");
     if (!isLine(args.reason, REASON_MAX)) return refuse("words_malformed");
     // A page's link to it is no citation, and goes first; where something else cites it, this is undone with the rest.
-    // One of a page that the call may not see is withdrawn by the consumer.
+    // One of a page that the call may not see is withdrawn by the consumer alone, after the retirement.
     // canon:gse9ge — Retirement is refused while a live edge cites the item
     for (const { from, edge } of must(dependentsOf(record, ctx, document), "what leads to a document"))
       if (edge.kind === linksTo && edge.status !== "severed")

@@ -1149,8 +1149,9 @@ export const forgetReviewed: (
  *  drops the addresses that a web archive lists beside the longer one from each document cut there
  *  (`adjacentFrontier`). Where a reason or other words kept here of such a document are the longer address and nothing
  *  more, the shorter takes its place. No link leads to such a document from then on, as `PageLink` says, and a verdict
- *  given on it for a link to the longer address goes; an address that stands in a page's own links stays, being the page's
- *  words. It is a part of `cutPaidAddress` of `intake/withholding`, which alone calls it. */
+ *  given on it for a link to the longer address goes. So does one given on any document for a link of a page cut back
+ *  itself, where which address the link leads to can be told no more, since it would tie the page to the longer one. An
+ *  address that stands in a page's own links stays, being the page's words. It is a part of `cutPaidAddress` of `intake/withholding`, which alone calls it. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const cutReviewed: (
   reviewing: Reviewing,

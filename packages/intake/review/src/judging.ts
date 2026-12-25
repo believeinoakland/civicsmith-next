@@ -67,7 +67,8 @@ export function verdictsOf(state: State, document: string, written: string): rea
 }
 
 /** Removes from a page each verdict that was given on a document whose address was cut back since, where the link leads
- *  to that document no more: it would go on tying the longer address to it. */
+ *  to that document no more: it would go on tying the longer address to it. Where the page's own address was cut back,
+ *  one goes too for a link whose address can be told no more, whatever document it was given on. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export function fitVerdicts(state: State, tx: Transaction, page: string): void {
   const { captureHold: hold } = state.given;
@@ -104,8 +105,9 @@ export const mayName = (page: Limits, target: Limits): boolean =>
 type Weighed = { readonly verdict: C.LinkVerdict; readonly basis: C.VerdictBasis | null; readonly on: AddressServed[] };
 
 /** Weighs what is held of an address against the instant a page that links to it was served. No serving by an archive
- *  is rested on, and one that lies nearer to that instant than another keeps that other from being rested on. Nor is one
- *  rested on that a watch found changed between it and the page. */
+ *  is rested on, and one that lies nearer to that instant than another keeps that other from being rested on. Nor is a
+ *  capture rested on, on either side, that a watch found changed on its way to the page or after it: bytes that came
+ *  back since don't tell which stood when the page was served. */
 // canon:c3bj1m — Contemporaneity is established by four routes, strongest first
 // canon:8fe7av — Showing a link's version by a web archive's copy is not built
 function weigh(
@@ -135,10 +137,10 @@ function weigh(
       (after !== undefined && isUnchangedUntil === null && last.held.includes(after.document)))
   )
     return "as before";
-  const [first, second] = [
-    isUnchangedSince === false ? undefined : before,
-    isUnchangedUntil === false ? undefined : after,
-  ];
+  const changed = [isUnchangedSince === false ? before : undefined, isUnchangedUntil === false ? after : undefined];
+  const [first, second] = [before, after].map((one) =>
+    changed.some((other) => other !== undefined && other.capture === one?.capture) ? undefined : one,
+  );
   for (const one of [first, second]) if (one !== undefined && isStamped(one)) return stands("timestamp", one);
   if (first !== undefined && second !== undefined && first.capture === second.capture)
     return stands("both_sides", first, second);
