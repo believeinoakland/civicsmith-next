@@ -26,8 +26,8 @@ On paper, for the units that write the code to make true. The notices are closed
 - `PublisherMove`, `PublisherStanding` (`ruling-606.md`; notices `nwyam7e8z`, `nz2svs4qt`; `693q64`): a document deleted from an edition that stands is a move of its own (`document_deleted`), of one edition or all through a number, and marks none as deleted. What follows of it:
   - A finding that rested on the document says so (`ImportedFinding.taken`, `AcceptedWorkFacts.taken`), and `Weighed` and `readRerun` say how the edition stands with its publisher. Its mark, strength and acceptance change in nothing: the check is of the copy held here, which loses nothing.
   - An edition brought in since lacks the document (`NotCome`, `deleted_there`), which is a gap of its findings. An edition its publisher deleted whole ends its bringing in by the same code, no longer by `not_published_there`.
-  - It is raised on acceptances and told by the feed to the members whose work rests on the edition, as for a withdrawal: the recommendation of `qd8st048v`, until Bob answers. If he takes the second option, `acceptancesRaised` and `importChangesAfter` leave it out, and nothing else changes. It sets off no cascade, since the edition stands, as `slice/question-keeping` has it of this team's own.
-  - *Decided:* that an order withholds a document at the publisher's is told where the edition is shown, and raises nothing: `pvj60k` names the entries that reach people's work, and an order may end.
+  - It is raised on acceptances and told by the feed to the members whose work rests on the edition, as for a withdrawal: the recommendation of `qd8st048v`, taken while Bob is away (item 494) though that question says the other option holds meanwhile, and asked of him as `qb8436jb9`. If he takes the second option, `acceptancesRaised` and `importChangesAfter` leave it out, and nothing else changes. It sets off no cascade, since the edition stands, as `slice/question-keeping` has it of this team's own.
+  - *Decided:* that an order withholds a document at the publisher's is told where the edition is shown, and raises nothing: `pvj60k` names the entries that reach people's work, and an order may end. Asked in `qb8436jb9` too; if he wants it told, the same two lists take it in.
 - The two new kinds of entry, `document_deletion` and `response_withdrawn`: `DocketEntryCode` has them by its type, `AcceptanceRaisedCode` has `document_deleted_by_publisher`.
 - `slice/determinations` C3 (`determinations-build.md`): `movesOf` of `slice/import`, which waits for nothing.
 - `AcceptedWorkFacts` and `acceptedFindings`, as `w8-inquiry-contracts.md` takes them: `reading: QuestionReading` in import's start, for `registerAcceptedFindings`; `restingOn` by its op, no handle. The words of a flag are what a case prints, and `Flag` says so. `slice/understanding` reads the cause `flagged` from the flags of `importedEdition` and `importedFindings`, each with `cleared`, once the feed tells of the edition.
@@ -110,7 +110,7 @@ For whoever moves the code, by piece. The code stands in `packages/slice/import/
 2. *`slice/import-lens`,* with `slice/import`, `app/plane` and `edge/words`: four. Its items leave import, which gets `ImportHold` and `registerWrittenOn`.
 3. *`slice/import-arrivals`,* with the same three: four. Its items leave import, which gets `registerCaseWatched`, `noteAct` and `acceptancesRaised`. It may go before the second; then it brings `ImportHold`.
 
-- **Asked of Bob:** nothing new. `qd8st048v` on `pvj60k` stands open, and is built as recommended there.
+- **Asked of Bob:** `qb8436jb9` on `pvj60k`: that members whose work rests on an edition are told of a document deleted from it (which `qd8st048v`, still open, asks and recommends), and not of one that an order only withholds.
 
 ## For the canon
 
@@ -125,7 +125,7 @@ By the architecture role, once this has merged and before a piece lands.
   - `slice/import`: `ctgmk2`, `pvj60k`, `c0y74n`, `f5vcfd`, `t036mr`, `962bct`, `e7763z`, `nzqapm`, `renb8p`, `hps4gm`; and `6vd4ys` of `5mwm51`.
   - `slice/import-arrivals`: `ctgmk2`, `72gswq`, `d9hd76`, `pvj60k`, `nzqapm`, `5mwm51`; and `4k6wt1` of `f5vcfd`.
   - `slice/import-lens`: `p8cfbw`, `962bct`, `y1wem8`, `jkcfra`, `qgyxh3`; and `zp4ajy`, which no contract cites, and which is its rerun and its weighing by the open checker.
-- `pvj60k` waits for `qd8st048v`. `mtb4xp`, `7jqj2r`, `9gnsh8`, `693q64`, `2tmbhk`, `d5kpaf`, `5qbxm3` and `j69h1r` hold as they are.
+- `pvj60k` waits for `qd8st048v` and `qb8436jb9`. `mtb4xp`, `7jqj2r`, `9gnsh8`, `693q64`, `2tmbhk`, `d5kpaf`, `5qbxm3` and `j69h1r` hold as they are.
 
 ## Must act
 
