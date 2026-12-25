@@ -46,7 +46,7 @@ import {
 import { add, asked, fill, OperationsState, pauseNow } from "./state.ts";
 import { ADDRESS, DECLINED, SOURCE } from "./tables.ts";
 import { idOf, pageOf } from "./values.ts";
-import { isLive, standUp, type Watchable, watchAt, watchable } from "./watching.ts";
+import { isLive, keyWithoutSight, standUp, type Watchable, watchAt, watchable } from "./watching.ts";
 
 const KINDS: readonly RestsOn[] = ["objective", "finding"];
 
@@ -190,7 +190,7 @@ const UNNAMED = "no_longer_named" as string as ForeignCode;
 const isTheirStop = ({ act }: Asking): boolean => act.stopped?.code == null;
 
 /** What becomes of a source that an investigation names: a watch of it stands, or is to be stood up at an address
- *  judged fit, or none may be. */
+ *  judged fit, or none may be; or, of one the call may not see, whatever stands at its address is left as it is. */
 type Named = { readonly key: string | null } & (
   | { readonly source: InvestigationSource }
   | { readonly document: Id<string>; readonly fit: Watchable }
@@ -198,7 +198,11 @@ type Named = { readonly key: string | null } & (
 
 function named(state: OperationsState, ctx: CallContext, project: Id<string>, document: Id<string>): Named {
   const watched = watchable(state, ctx, document, project);
-  if (!watched.ok) return { key: null, source: { document, why: watched.code } };
+  if (!watched.ok) {
+    // The key keeps a watch from being stopped by a caller who sees less, and the answer is the same without one.
+    const key = watched.code === "document_unknown" ? keyWithoutSight(state, document, project) : null;
+    return { key, source: { document, why: watched.code } };
+  }
   const { key } = watched.value;
   const stood = watchAt(state, project, key);
   if (stood !== null && isLive(state, stood)) return { key, source: { document, watch: stood.act.act as WatchId } };
