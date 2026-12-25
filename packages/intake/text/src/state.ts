@@ -43,6 +43,9 @@
 //   whether a call may be given it, or land in it         `outOfUse` (`gate.ts`)
 //   whether a landing goes on                             `landingOf` (`gate.ts`)
 //   whether a document is a register's file               `State.isRegisterFile`
+//   why no text can be given, sight and use apart         `textKnown` (`cited.ts`)
+//   whether more of a text is to land                     `isLanding` (`reading.ts`)
+//   the file a reading was made of                        `READING.capture`
 //   what text is missing, and so how whole a text is,
 //   or a place in it, and what is beside it               `missing.ts`
 //   whether a machine read a page's words                 `machineRead` (`held.ts`), from the chain
@@ -50,6 +53,8 @@
 //   which pages two texts differ on                       `pagesDiffer` (`ending.ts`)
 //   what a page was before it was read again in place     `PAGE_PAST`, of the reading before
 //   which pictures stand beside a text, and where         `picturesBeside` (`picture-places.ts`)
+//   whether a place lies in its document                  `outsideOf` (`cited.ts`)
+//   which words stand at a place                          `partsAt` (`passages.ts`)
 //   the order of a document's readings                    `READING.n`
 //   the numbers given                                     `NUMBERED` and `COUNT`
 
@@ -71,10 +76,10 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { BODY, COUNT, type Side } from "./tables.ts";
+import { BODY, COUNT, READING, type Side } from "./tables.ts";
 import { must } from "./values.ts";
 
-/** One text of a document, as its row says (`BODY`). */
+/** One text of a document, as its row says (`BODY`), with the file its reading was made of. */
 export type Body = {
   readonly side: Side;
   readonly body: number;
@@ -125,9 +130,9 @@ export class State {
 
   bodiesOf(document: Id<string>): readonly Body[] {
     return (["held", "waiting"] as const).flatMap((side) =>
-      this.rows(sql`SELECT * FROM ${BODY[side]} WHERE document = ${document} ORDER BY body`).map((row) =>
-        bodyOf(side, row),
-      ),
+      this.rows(
+        sql`SELECT b.*, r.capture FROM ${BODY[side]} b JOIN ${READING[side]} r ON r.reading = b.reading WHERE b.document = ${document} ORDER BY b.body`,
+      ).map((row) => bodyOf(side, row)),
     );
   }
   /** The document's text that may be given, where any may: the one held, or what has landed of a first one. */

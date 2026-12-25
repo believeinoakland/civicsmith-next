@@ -67,10 +67,10 @@ export const beginBody: typeof C.beginBody = (landing, tx, ctx, document, begun)
   const reading = newReading(state);
   const body = w.next("body");
   w.run(
-    sql`INSERT INTO ${BODY.waiting} (body, document, told, reading, capture, begun, title, pages, read, reach) VALUES (${body}, ${document}, 0, ${reading}, ${begun.capture}, ${w.at}, NULL, NULL, 0, 0)`,
+    sql`INSERT INTO ${BODY.waiting} (body, document, told, reading, begun, title, pages, read, reach) VALUES (${body}, ${document}, 0, ${reading}, ${w.at}, NULL, NULL, 0, 0)`,
   );
   w.run(
-    sql`INSERT INTO ${READING.waiting} (reading, document, at, build, asked, counts) VALUES (${reading}, ${document}, ${w.at}, ${begun.build}, ${begun.asked === null ? null : packed(begun.asked)}, ${packed({ written: 0, skipped: 0, owed: 0, failed: 0 })})`,
+    sql`INSERT INTO ${READING.waiting} (reading, document, capture, at, build, asked, counts) VALUES (${reading}, ${document}, ${begun.capture}, ${w.at}, ${begun.build}, ${begun.asked === null ? null : packed(begun.asked)}, ${packed({ written: 0, skipped: 0, owed: 0, failed: 0 })})`,
   );
   // The text of a landing that this one takes the place of is nobody's from here, unless it is told; the next call
   // that may tell the index takes it away.

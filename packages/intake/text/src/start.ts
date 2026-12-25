@@ -4,8 +4,10 @@ import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type LookNature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
+import { besideRun } from "./beside.ts";
 import { forgetText } from "./clearing.ts";
 import * as D from "./declare.ts";
+import { linesRun, readRun } from "./reading.ts";
 import { LandingHold, State } from "./state.ts";
 import { pagesRun, picturesRun, readingsRun, triesRun, unreadRun } from "./unread.ts";
 import { accept, refuse } from "./values.ts";
@@ -43,6 +45,9 @@ export const startText: typeof C.startText = (start) => {
     provide(D.pictureTriesOf, PARSE.pictureTriesOf, triesRun),
     provide(D.pagesOf, PARSE.pagesOf, pagesRun),
     provide(D.readingsOf, PARSE.readingsOf, readingsRun),
+    provide(D.readText, PARSE.readText, readRun),
+    provide(D.linesOf, PARSE.linesOf, linesRun),
+    provide(D.besideText, PARSE.besideText, besideRun),
   ])
     if (!provided.ok) return refuse(provided.code);
   return accept({ text, landing: new LandingHold(state) as object as C.TextLanding });

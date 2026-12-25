@@ -5,7 +5,7 @@ import { type ArgumentShape, declareOp, type LookNature, type Op, shapes } from 
 import { type CorpusScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
-import { json, must, number, orNull, parser, text } from "./values.ts";
+import { json, must, number, oneOf, orNull, parser, text, word } from "./values.ts";
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("intake-text");
@@ -59,6 +59,14 @@ const look = <A, T extends JsonValue, K extends string>(
     `the op ${name}`,
   );
 
+const BESIDE = [
+  "table",
+  "image",
+  "name",
+  "link",
+  "envelope",
+  "active",
+] as const satisfies readonly C.BesideItem["of"][];
 const PAGE = { document: text, after: orNull(text), limit: number };
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
@@ -67,6 +75,13 @@ export const PARSE = {
   pictureTriesOf: parser<ArgsOf<typeof C.pictureTriesOf>>({ ...PAGE, picture: json }),
   pagesOf: parser<ArgsOf<typeof C.pagesOf>>(PAGE),
   readingsOf: parser<ArgsOf<typeof C.readingsOf>>(PAGE),
+  readText: parser<ArgsOf<typeof C.readText>>({
+    document: text,
+    from: orNull(oneOf({ after: text }, { place: json })),
+    limit: number,
+  }),
+  linesOf: parser<ArgsOf<typeof C.linesOf>>({ ...PAGE, of: oneOf({ page: number }, { picture: json }) }),
+  besideText: parser<ArgsOf<typeof C.besideText>>({ ...PAGE, what: word(BESIDE) }),
 };
 
 const pageShape = {
@@ -103,4 +118,39 @@ export const readingsOf: typeof C.readingsOf = look(
   PARSE.readingsOf,
   "Lists the readings a document has had, newest first, with how each was made and how whole it was.",
   pageShape,
+);
+export const readText: typeof C.readText = look(
+  "read_text",
+  PARSE.readText,
+  "Reads a document's extracted text in order, unit by unit, each with its place, and whether a machine read it from a picture.",
+  {
+    document: pageShape.document,
+    from: shapes.orNull(
+      shapes.either("Where to begin; null for the start.", [
+        shapes.record("After a position.", { after: shapes.text("The position the page before answered as `next`.") }),
+        shapes.record("At a place in the document.", { place: shapes.json("A place, as an earlier answer gave it.") }),
+      ]),
+    ),
+    limit: shapes.whole("How many units to answer at most.", { least: 1, most: ASSISTANT_READS.units }),
+  },
+);
+export const linesOf: typeof C.linesOf = look(
+  "lines_of",
+  PARSE.linesOf,
+  "Lists the lines an OCR engine read of a page or of a picture, with its confidence in each and where each stands.",
+  {
+    ...pageShape,
+    of: shapes.either("What the lines were read of.", [
+      shapes.record("A page.", { page: shapes.whole("The page's index, the first being 0.", { least: 0 }) }),
+      shapes.record("A picture beside the text.", {
+        picture: shapes.json("The picture's place, as `pictures_of` answered it in `picture`."),
+      }),
+    ]),
+  },
+);
+export const besideText: typeof C.besideText = look(
+  "beside_text",
+  PARSE.besideText,
+  "Lists what a document holds beside its text, one kind of thing at a time, with what the file says of itself.",
+  { ...pageShape, what: shapes.word("Which kind of thing to list.", BESIDE) },
 );

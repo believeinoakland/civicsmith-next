@@ -20,7 +20,7 @@ export function overlap(a: Rect, b: Rect): boolean {
   return meet(0, 2) && meet(1, 3);
 }
 /** The cells of a sheet a place covers, as a rectangle whose far edges are past the last. */
-function cellsOf(place: Extent): Rect | null {
+export function cellsOf(place: Extent): Rect | null {
   const written = place.kind === "sheet-cell" ? place.cell : place.kind === "sheet-range" ? place.range : null;
   if (written === null) return null;
   const corners = written.replaceAll("$", "").toUpperCase().split(":");

@@ -1,6 +1,7 @@
 // What every read here does alike: whether a call may be given a document's text, the place it names, and the page it is
 // answered.
 import { type Extent, readExtent } from "@civicsmith/found-passages";
+import { boundOf } from "@civicsmith/found-runtime-limits";
 import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { parsePackageName } from "@civicsmith/kernel-store";
@@ -10,7 +11,7 @@ import { outOfUse } from "./gate.ts";
 import { accountOf } from "./held.ts";
 import { byKey, type Key } from "./missing.ts";
 import type { Body, State } from "./state.ts";
-import { accept, must, refuse } from "./values.ts";
+import { accept, bytesOf, must, refuse } from "./values.ts";
 
 /** The text of a document as it may be given to a call: the one read, or what has landed of a first. */
 export function textFor(
@@ -39,8 +40,8 @@ export function placeGiven(value: JsonValue): Outcome<Extent, C.PlaceMalformed, 
 
 // ---- pages of an answer ----
 
-/** One item of a list, with where it stands in it, and how many characters of what the document says it holds. */
-export type Listed<T> = { readonly key: Key; readonly item: T; readonly characters?: number };
+/** One item of a list, with where it stands in it, and what it holds of what the document says. */
+export type Listed<T> = { readonly key: Key; readonly item: T; readonly says?: string };
 export type PageAsked = { readonly document: string; readonly after: string | null; readonly limit: number };
 
 /** A position tells the order of the last thing answered, in a list of one document that the caller may read whole; the
@@ -55,24 +56,38 @@ export function keyAfter(list: string, position: string | null): Outcome<Key | n
   return accept(key.split(".").map(Number));
 }
 
-/** The items of a list that one page answers, read no further than it takes; the list may begin before the position. */
+/** How much of what the document says one answer holds, past which it ends, one item at least. */
+// canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
+const roomOf = (ctx: CallContext): { readonly most: number; readonly sizeOf: (said: string) => number } =>
+  ctx.class === "assistant"
+    ? { most: ASSISTANT_READS.characters, sizeOf: (said) => said.length }
+    : { most: ANSWER_BYTES, sizeOf: bytesOf };
+/** The most of a text one answer to a member carries, in bytes of UTF-8. */
+export const ANSWER_BYTES = boundOf("reading", "answer_bytes");
+
+/** The items of a list that one page answers, read no further than it takes; the list may begin before the position. The
+ *  assistant is answered fewer: so many items (`assistants`), and none from where `isOver` says that it has had enough. */
 export function pageOf<T>(
   ctx: CallContext,
   list: string,
   after: Key | null,
   limit: number,
   items: Iterable<Listed<T>>,
+  assistants: { readonly items: number; readonly isOver: (item: T) => boolean } = {
+    items: ASSISTANT_READS.items,
+    isOver: () => false,
+  },
 ): C.AcquisitionPage<T> {
   const asked = Number.isSafeInteger(limit) && limit >= 1 ? Math.min(limit, ACQUISITION_PAGE_MAX) : 1;
-  // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
   const isAssistant = ctx.class === "assistant";
-  const most = isAssistant ? Math.min(asked, ASSISTANT_READS.items) : asked;
+  const most = isAssistant ? Math.min(asked, assistants.items) : asked;
+  const room = roomOf(ctx);
   const page: T[] = [];
-  let [last, characters]: [Key | null, number] = [null, 0];
+  let [last, size]: [Key | null, number] = [null, 0];
   for (const one of items) {
     if (after !== null && byKey(one.key, after) <= 0) continue;
-    characters += one.characters ?? 0;
-    const isFull = page.length === most || (isAssistant && characters > ASSISTANT_READS.characters);
+    size += room.sizeOf(one.says ?? "");
+    const isFull = page.length === most || size > room.most || (isAssistant && assistants.isOver(one.item));
     if (last !== null && isFull) return { items: page, next: positionAt(list, last) };
     page.push(one.item);
     last = one.key;

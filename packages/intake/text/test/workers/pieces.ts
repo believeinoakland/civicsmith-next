@@ -232,7 +232,7 @@ export function paragraphs(n: number, words: readonly string[], from: number, re
       progress: { of: "bytes", read, total: 1000 },
       first: n === 0 && piece.first !== null ? { ...piece.first, pageCount: null } : null,
     },
-    profile: n === 0 ? PROFILE : null,
+    profile: n === 0 ? { ...PROFILE, format: { ...PROFILE.format, format: "docx" } } : null,
     digestChecked: true,
   };
 }

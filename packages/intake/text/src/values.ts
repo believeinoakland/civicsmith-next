@@ -31,6 +31,17 @@ export const unpacked = (json: string): unknown =>
     typeof part === "object" && part !== null && MAP in part ? new Map(part[MAP] as [unknown, unknown][]) : part,
   );
 
+/** How many bytes of UTF-8 a text takes. */
+export function bytesOf(text: string): number {
+  let bytes = text.length;
+  for (let i = 0; i < text.length; i += 1) {
+    const unit = text.charCodeAt(i);
+    // Each half of a surrogate pair is two of the four bytes that the pair takes.
+    if (unit >= 0x80) bytes += unit < 0x800 || (unit >= 0xd800 && unit <= 0xdfff) ? 1 : 2;
+  }
+  return bytes;
+}
+
 type Check = (value: unknown) => boolean;
 /** Text that can be held and read back as sent: half of a surrogate pair has no UTF-8 form. */
 export const text: Check = (value) => typeof value === "string" && !/\p{Cs}/u.test(value);
@@ -41,14 +52,27 @@ export const orNull =
   (check: Check): Check =>
   (value) =>
     value === null || check(value);
+export const word =
+  (words: readonly string[]): Check =>
+  (value) =>
+    typeof value === "string" && words.includes(value);
+type Fields = Readonly<Record<string, Check>>;
+/** Whether a value is an object that holds exactly the fields named. */
+const holds = (fields: Fields, value: unknown): boolean => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const given = value as Readonly<Record<string, unknown>>;
+  return (
+    Object.keys(given).every((key) => Object.hasOwn(fields, key)) &&
+    Object.entries(fields).every(([key, check]) => Object.hasOwn(given, key) && check(given[key]))
+  );
+};
+/** An object of one of several forms. */
+export const oneOf =
+  (...forms: readonly Fields[]): Check =>
+  (value) =>
+    forms.some((fields) => holds(fields, value));
 /** A parser of arguments that hold exactly the fields named. It checks what each is; the read judges what it holds. */
 export const parser =
-  <A>(fields: Readonly<Record<string, Check>>) =>
-  (input: unknown): Outcome<A, "arguments_malformed"> => {
-    const isObject = typeof input === "object" && input !== null && !Array.isArray(input);
-    const given: Readonly<Record<string, unknown>> = isObject ? (input as Record<string, unknown>) : {};
-    const holds =
-      Object.keys(given).every((key) => Object.hasOwn(fields, key)) &&
-      Object.entries(fields).every(([key, check]) => Object.hasOwn(given, key) && check(given[key]));
-    return isObject && holds ? accept(input as A) : refuse("arguments_malformed");
-  };
+  <A>(fields: Fields) =>
+  (input: unknown): Outcome<A, "arguments_malformed"> =>
+    holds(fields, input) ? accept(input as A) : refuse("arguments_malformed");
