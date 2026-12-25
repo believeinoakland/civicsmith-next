@@ -445,10 +445,10 @@ export type PassageOutsideDocument = "passage_outside_document";
 
 /** Why a passage newly cited is refused though the call sees its document: the document is not released for use, or no
  *  passage of it can be cited now, the detail naming it and why (`items`, `heldFor`); the passage lies outside it; or
- *  no passage can be judged, no passage reader being registered. Every act and proposal here that takes a passage asks
- *  `kernel/passages` of each one it names, its detail's included, once the rest of it is judged but for whether a
- *  portion or a force is already held; the refusal of an unseen document comes first, in that act's own code. A fact
- *  already held is never refused or withheld for this. */
+ *  no passage can be judged, no passage reader being registered. Every act, and every proposal to
+ *  `substrate/norm-binding`, that takes a passage asks `kernel/passages` of each one it names, its detail's included,
+ *  once the rest of it is judged but for whether a portion or a force is already held; the refusal of an unseen
+ *  document comes first, in that act's own code. A fact already held is never refused or withheld for this. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export type CitationRefused = DocumentNotInUse | PassageOutsideDocument | PassagesUnreadable;
@@ -464,7 +464,7 @@ export type DetailRefused = "detail_refused";
 /** A detail was given for a fact whose layer takes none. */
 export type DetailNotTaken = "detail_not_taken";
 
-/** No fact of the core's has that id, or the call's sight may not see it. */
+/** No fact the act takes has that id, or the call's sight may not see it. */
 export type FactUnknown = "fact_unknown";
 
 /** The fact is already withdrawn. */
@@ -887,12 +887,14 @@ export declare const recordForce: Op<
 
 // ---- relations between norms ----
 
-/** A relation as held: its id, its relationship kind, its set, its two ends (a norm and a portion's path, or `null`
- *  for the whole norm), the passage of the "from" norm that makes it, for a temporal relation its effective date or
+/** A relation as held: its id, its relationship kind, its set, its two ends (a norm and a portion's path, or `null` for
+ *  the whole norm), the passage of the "from" norm that makes it, for a temporal relation its effective date or
  *  enactment event, its kind's detail (an incorporation's edition, each part naming a passage or an event the call may
- *  not see withheld, `NamedDetail`), its grade on the connection scale, the proposal it takes up or `null`, the
- *  member, the instant, the reason, and its withdrawal or `null`. */
+ *  not see withheld, `NamedDetail`), its grade on the connection scale, the proposal it takes up or `null`, the member,
+ *  the instant, the reason, and its withdrawal or `null`. Where the call may not see one of its ends, the passage cited
+ *  or the event it takes effect at, it is neither answered, counted nor applied. */
 // canon:hn20wy — A temporal relation cites the amending passage with its effective date or enactment event; a referential one cites the referring passage
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration
 export type Relation = {
   readonly id: FactId;
@@ -979,10 +981,10 @@ export declare const writeRelation: (
 /** The set asked is not one the core holds or a layer added. */
 export type SetUnknown = "set_unknown";
 
-/** Takes a norm, one set (a core set or a layer's own; never two in one read), a side (`from`, `to` or `both`),
- *  whether withdrawn relations are included, a position and a limit (at most 200), and answers a page of the
- *  relations of that set the caller may see both ends of; any other is neither answered nor counted. A position is the
- *  id of a relation the caller may see; any other is `position_malformed`, a hidden relation's as one never made. */
+/** Takes a norm, one set (a core set or a layer's own; never two in one read), a side (`from`, `to` or `both`), whether
+ *  withdrawn relations are included, a position and a limit (at most 200), and answers a page of the relations of that
+ *  set the caller may see (`Relation`); any other is neither answered nor counted. A position is the id of a relation
+ *  the caller may see; any other is `position_malformed`, a hidden relation's as one never made. */
 // canon:y2yw7h — Relations between norms are of two closed sets, never mixed in one list or one read
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -1000,8 +1002,8 @@ export declare const relationsOf: Op<
   "look"
 >;
 
-/** Takes the handle, the call's context, a norm and a set, and answers every standing relation of that set at the
- *  norm, in either direction, that the context may see both ends of, for the layers' own reads; or refuses. */
+/** Takes the handle, the call's context, a norm and a set, and answers every standing relation of that set at the norm,
+ *  in either direction, that the call may see (`Relation`), for the layers' own reads; or refuses. */
 export declare const relationsAt: (
   norms: Norms,
   ctx: CallContext,
@@ -1131,8 +1133,9 @@ export declare const recordKnownThrough: Op<
 >;
 
 /** Takes the handle, the call's context and a norm, and answers every day through which it was recorded as known in
- *  force: the latest day first, withdrawn records included, each marked; one whose source the call may not see is left
- *  out. */
+ *  force: the latest day first, withdrawn records included, each marked; one whose source the call may not see, or lies
+ *  in a text kept from it, is left out. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
 export declare const knownThroughOf: (
   norms: Norms,
@@ -1314,9 +1317,9 @@ export declare const portionsOf: (
   norm: NormId,
 ) => Outcome<readonly HeldPortion[], NormUnknown>;
 
-/** Takes the handle, the call's context and a norm, and answers its provisions' forces the context may see, as
- *  `readNorm` of `substrate/norm-binding` answers them (withdrawn ones included, each marked), whatever the call's
- *  class. */
+/** Takes the handle, the call's context and a norm, and answers its provisions' forces whose passage the call may see,
+ *  withdrawn ones included, each marked, whatever the call's class: none where the norm's text is kept from the
+ *  caller. */
 // canon:rf0twj — Every read of a norm carries who declared it and when
 export declare const forcesOf: (
   norms: Norms,
@@ -1377,8 +1380,7 @@ export declare const namesOfNorms: Op<
 // ---- what changed ----
 
 /** A position in the feed of what was done to norms. Positions only increase, and follow the clock, so that a team's
- *  copy put back goes on past every one read before. None is shown to anybody, since they count what a call may not
- *  see. */
+ *  copy put back goes on past every one read before. None is shown, since they count what a call may not see. */
 export type NormsPosition = Branded<number, "NormsPosition">;
 
 /** What was done, and when. To a norm: declared; superseded, told of the older norm in the turn that declares its
@@ -1438,7 +1440,7 @@ export type SlotClosed = "slot_closed";
 
 /** Takes the handle and what stands beside norms, registers it, and answers the hold; there is one. Filled once at
  *  startup by `substrate/norm-binding`'s own start. Until it is filled, a search finds no such body and nothing so
- *  recorded, which is true: a program without that package holds none. */
+ *  recorded. */
 export declare const registerBesideNorms: (norms: Norms, beside: BesideNorms) => Outcome<BesideHold, SlotClosed>;
 
 /** A proposal being taken up here: its id, which the row made keeps; the project it was made for, or `null`, which a
@@ -1464,8 +1466,7 @@ export type NormTaking<C extends string> = {
  *  It runs as `actCiting` runs an act, `open` being asked before each judging of the whole, the first and every one
  *  after a wait: so a proposal decided meanwhile is refused as decided, never for what that decision changed. `mark` is
  *  run last in the transaction that writes the act, which its package joins with its own store handle. Where it refuses
- *  or throws, nothing of the act stands, neither a norm's bundle, a fact, nor a change told by `normsChangedAfter`, and
- *  what it refused with is the answer. */
+ *  or throws, nothing of the act stands, and what it refused with is the answer. */
 // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
 // canon:fxd85v — Another package's handle may join a transaction open in the same scope
 export declare const takeUpInNorms: <C extends string>(

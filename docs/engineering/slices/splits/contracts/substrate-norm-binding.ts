@@ -4,12 +4,14 @@
 // proposals of every kind, for a norm, a force or a relation too, until a member decides. The norm itself, its words,
 // forces and relations, and when it was in force are `substrate/norms`', which this package reads through its contract
 // and whose one slot it fills; `substrate/obligations`' read of commitments reaches it through the slot below.
-// Everything it holds is team-wide, in the meaning scope.
+// Everything it holds is team-wide, in the meaning scope, except what the rule below keeps from a call, and a proposal,
+// which `readProposal` keeps from a viewer who may not fully see its project or may not see something it names.
 //
-// Rule: what the call may not see. An adoption or an imposition names norms (the one it is of, the norm that adopts and
-// the law that imposes), a passage and events, and an answer may rest on a relation. Where the call may not see one of
-// them, a norm as `substrate/norms`' `NormUnknown` says, that adoption, imposition or relation is neither answered,
-// named, counted nor applied, and each answer is worked out as if it were not held.
+// Rule: what the call may not see. An adoption, an imposition or a benchmark declaration names norms (the one it is
+// of, the norm that adopts, the law that imposes), the first two a passage and events too, and an answer may rest on a
+// relation. Where the call may not see one of them, a norm as `NormUnknown` of `substrate/norms` says and a relation as
+// its `Relation` does, that adoption, imposition, declaration or relation is neither answered, named, counted nor
+// applied, and each answer is worked out as if it were not held.
 
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -325,8 +327,10 @@ export declare const declareBenchmark: Op<
 /** What a binding answer rests on: the body's issue of the norm, an adoption, an incorporating norm, an imposition, a
  *  benchmark declaration, or the kind's default when nothing puts it in force. An incorporating norm carries, as
  *  `restsOn`, what its own answer for the body on the date rests on: its issue, adoptions, impositions and
- *  incorporations, these with theirs in turn; and never a benchmark or a kind's default, by which nothing incorporated
- *  comes to bind, so that it may be empty. Nothing the call may not see is named, at any depth (the head's rule). */
+ *  incorporations; and never a benchmark or a kind's default, by which nothing incorporated comes to bind, so that it
+ *  may be empty. It carries that where the answer, read from its beginning, first names it; named again, as where two
+ *  ways or a circle lead to it, it carries `null`, and so does the norm asked about, whose basis is the answer's own.
+ *  So an answer names no relation twice. Nothing the call may not see is named, at any depth (the head's rule). */
 export type BindingBasis =
   | { readonly issued: true }
   | { readonly adoption: BindingFactId }
@@ -334,7 +338,7 @@ export type BindingBasis =
       readonly incorporatedBy: {
         readonly relation: FactId;
         readonly norm: NormId;
-        readonly restsOn: readonly BindingBasis[];
+        readonly restsOn: readonly BindingBasis[] | null;
       };
     }
   | { readonly imposition: BindingFactId }
@@ -361,9 +365,10 @@ export type Binding =
  *  body on that date; writes nothing. From the day an adoption is stated to start, it is undetermined while the event
  *  that adopts has no date the call may read, or is put off and its new day not known, or canceled. Where the norm
  *  itself was not in force on the date, nothing puts it in force for the body, and nothing left undetermined beside
- *  that is needed to decide. An incorporating norm is followed by every way that leads to it, and never back to a norm
- *  on the way it was reached by. What the call may not see is neither read nor named (the head's rule). Read by
- *  obligations, the slices and the layers. */
+ *  that is needed to decide. Each norm that leads to this one by incorporations is worked out once in an answer,
+ *  however many ways lead from it, and counts on each of them; and a circle of norms that incorporate one another puts
+ *  none of them in force, and leaves none undetermined, by itself. What the call may not see is neither read nor named
+ *  (the head's rule). Read by obligations, the slices and the layers. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
 // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
