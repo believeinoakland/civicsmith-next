@@ -10,7 +10,17 @@ import type {
   VocabularyName,
   WordKey,
 } from "../contract.ts";
-import { held, keyOfCode, type ListedWord, lacks, lacksRefusal, ofRefusal, shortOf, wordAt } from "./list.ts";
+import {
+  held,
+  keyOfCode,
+  type ListedWord,
+  lacks,
+  lacksRefusal,
+  ofRefusal,
+  placeholdersOf,
+  shortOf,
+  wordAt,
+} from "./list.ts";
 
 const keyOf = (key: string): WordKey | null => (wordAt(key) === null ? null : (key as WordKey));
 /** The same of a key that may be among the words that have not come. */
@@ -67,19 +77,24 @@ export function foreignCodeWord(owner: OpDescription["owner"], code: string): Wo
   return keyIn(short, code) ?? ownersOwn(short, code) ?? keyOrLacking(`refusal.${code}.says`);
 }
 
+/** The words of a fact's code, or `null` where it is said by itself: a sentence that asks for a value has none to take. */
+function factCodeWord(owner: OpDescription["owner"], code: string): WordKey | null {
+  const key = ofRefusal(() => foreignCodeWord(owner, code));
+  const word = key === null ? null : wordAt(key);
+  return word === null || placeholdersOf(word.en).length > 0 ? null : key;
+}
+
 /** The sentence that tells a refusal's fact. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
-function factSaid(fact: RefusalFact, owner: OpDescription["owner"] | null): Said {
+function factSaid(fact: RefusalFact, opOwner: OpDescription["owner"] | null): Said {
   const orItself = (key: WordKey | null, itself: string): Said | string => (key === null ? itself : { key });
-  const name = orItself(keyOf(`refusal.fact.${fact.name}`), fact.name);
-  if ("code" in fact) {
-    const word = owner === null ? null : ofRefusal(() => foreignCodeWord(owner, fact.code));
-    return { key: mustHave("refusal.fact-told"), values: { name, value: orItself(word, fact.code) } };
-  }
-  return {
+  const told = (value: Said | string | number): Said => ({
     key: mustHave("refusal.fact-told"),
-    values: { name, value: fact.value ?? { key: mustHave("refusal.fact-none") } },
-  };
+    values: { name: orItself(keyOf(`refusal.fact.${fact.name}`), fact.name), value },
+  });
+  if (fact.code === undefined) return told(fact.value ?? { key: mustHave("refusal.fact-none") });
+  const owner = fact.owner ?? opOwner;
+  return told(orItself(owner === null ? null : factCodeWord(owner, fact.code), fact.code));
 }
 
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead

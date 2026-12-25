@@ -9,6 +9,15 @@ import { REFUSED_WORDS } from "./words/outside/refusals.ts";
 import type { ScreenWord } from "./words/outside/screens.ts";
 import { REMEDIES } from "./words/remedies.ts";
 
+/** What a value takes the place of in a text: `{name}`. */
+export const PLACEHOLDER: RegExp = /\{(\w+)\}/g;
+
+/** The names of a text's placeholders, each once. */
+// canon:pegcmp — Placeholder
+export const placeholdersOf = (text: string): readonly string[] => [
+  ...new Set([...text.matchAll(PLACEHOLDER)].map(([, name]) => name as string)),
+];
+
 type ByCode<T> = Readonly<Record<string, T>>;
 /** What the list is made of beside the fixed terms and the acts' own recommendations, which are always here: all of it
  *  (`whole.ts`), or what somebody outside the team can meet (`outside.ts`). */
@@ -150,12 +159,15 @@ export function lacks(): null {
 /** The same of the words of a refusal, which is said by its code where that will do. */
 export const lacksRefusal = (): null => (isByCode ? null : lacks());
 
-/** Runs a look for a word that a refusal is told with, and passes over what it noted where a code will do. */
-export function ofRefusal<T>(read: () => T): T {
+/** Runs a look for a word that a refusal is told with, and answers `null` where it met a lack, since what it then found
+ *  may be a word of others that means something else. The lack is noted, but where a code will do. */
+export function ofRefusal<T>(look: () => T): T | null {
   const wasLacking = isLacking;
-  const found = read();
-  if (isByCode) isLacking = wasLacking;
-  return found;
+  isLacking = false;
+  const found = look();
+  const met = isLacking;
+  isLacking = wasLacking || (met && !isByCode);
+  return met ? null : found;
 }
 
 export function withWords<T>(read: () => T, refusalsByCode = false): { readonly read: T } | null {

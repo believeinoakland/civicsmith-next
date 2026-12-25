@@ -328,6 +328,8 @@ test("each fact a refusal tells is said in its order, by the words of its name a
       { name: "bound", value: null },
       { name: "reason", code: "present" },
       { name: "reason", code: "not_in_the_list" },
+      { name: "reason", code: "link_unknown", owner: owner("intake-capture") },
+      { name: "reason", code: "benchmark", owner: owner("substrate-norms") },
     ],
   });
   const told = (name: unknown, value: unknown) => ({ key: "refusal.fact-told", values: { name, value } });
@@ -337,6 +339,9 @@ test("each fact a refusal tells is said in its order, by the words of its name a
     told({ key: "refusal.fact.bound" }, { key: "refusal.fact-none" }),
     told({ key: "refusal.fact.reason" }, { key: foreignCodeWord(owner("slice-looks"), "present") }),
     told({ key: "refusal.fact.reason" }, "not_in_the_list"),
+    told({ key: "refusal.fact.reason" }, { key: "refusal.capture.link_unknown.says" }),
+    // Its words ask for a value, which a fact has none of.
+    told({ key: "refusal.fact.reason" }, "benchmark"),
   ]);
   for (const fact of facts) assert.notEqual(say(fact), "");
 });
@@ -423,8 +428,11 @@ test("a page begins with what somebody outside the team can meet, is told of any
       () => words().length,
     ];
     const before = asked.map((one) => withWords(one)?.read ?? null);
+    // The words that have come hold a sentence of others for this code, which means something else.
+    const refused = { code: "link_unknown", facts: [{ name: "fault", code: "link_unknown", owner }] };
+    const byCode = withWords(() => refusalWords(refused).facts[0].values.value, true)?.read ?? null;
     await bringWords();
-    console.log(JSON.stringify({ before, after: asked.map((one) => withWords(one)), early }));`;
+    console.log(JSON.stringify({ byCode, before, after: asked.map((one) => withWords(one)), early }));`;
   const told = spawnSync(
     process.execPath,
     ["--conditions=browser", "--no-warnings", "--input-type=module", "-e", page],
@@ -434,7 +442,8 @@ test("a page begins with what somebody outside the team can meet, is told of any
     },
   );
   assert.equal(told.stderr, "");
-  const { before, after } = JSON.parse(told.stdout) as {
+  const { byCode, before, after } = JSON.parse(told.stdout) as {
+    readonly byCode: unknown;
     readonly before: readonly unknown[];
     readonly after: readonly { readonly read: unknown }[];
   };
@@ -448,6 +457,7 @@ test("a page begins with what somebody outside the team can meet, is told of any
     "refusal.capture.link_unknown.says",
     words().length,
   ];
+  assert.equal(byCode, "link_unknown");
   assert.deepEqual(before, [...whole.slice(0, 2), null, null, null, null, null, null]);
   assert.deepEqual(
     after.map(({ read }) => read),

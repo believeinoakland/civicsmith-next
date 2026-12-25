@@ -12,7 +12,6 @@ import {
   needs as needsImpl,
   offered as offeredImpl,
   provideOp as provideOpImpl,
-  REFUSAL_FACTS as refusalFactsImpl,
 } from "./src/dispatch.ts";
 import { parseCountry as parseCountryImpl, serve as serveImpl } from "./src/door.ts";
 import {
@@ -592,30 +591,32 @@ export type OutsideBound = {
 
 /** One thing a refusal tells beyond its code, so that whoever reads it learns what was wrong: its `name`, one or more
  *  lower-case words of `[a-z0-9]` joined by underscores, such as `size`, `bound`, `field` or `role`; and either its
- *  `value`, a text as it stands, a number, or `null` for a thing there is none of; or its `code`, of the op's owner or of
- *  a package that refused it, which is bound to words at the edge, as no value is. The name says what the thing is, not
- *  which op refuses, so that it reads alike everywhere.
+ *  `value`, a text as it stands, a finite number, or `null` for a thing there is none of; or its `code`, which is bound
+ *  to words at the edge, as no value is: runs of `[A-Za-z0-9]` joined by hyphens, underscores, points or strokes, never
+ *  prose. `owner` is the package whose code it is, stated wherever that is not the op's owner, since two packages may
+ *  mean different things by one code. The name says what the thing is, not which op refuses, so that it reads alike
+ *  everywhere. A fact of any other form, or with both a value and a code, is a defect of the op's, and the call throws.
  *
- *  An owner tells only what the caller may know. A thing hidden from the caller is never told or hinted at: not by its
- *  name, by a count or a size that includes it, or by a fact that is told only where nothing is hidden. What the op does
- *  not know it leaves out. */
+ *  Every fact reaches the caller whole, however many or long, so an op tells what helps the reader and no more: of a text
+ *  over its limit its size, never the text. It tells only what the caller may know. A thing hidden from the caller is
+ *  never told or hinted at: not by its name, by a count or a size that includes it, or by a fact that is told only where
+ *  nothing is hidden. What the op does not know it leaves out. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export type RefusalFact =
-  { readonly name: string; readonly value: string | number | null } | { readonly name: string; readonly code: string };
-
-/** The most facts one refusal, or one item's outcome, tells, and the most characters of a fact's name, and of its text or
- *  code. A longer text reaches the caller cut to that length, its last character an ellipsis. More facts, a name or a code
- *  that is longer, blank or of another form, and a value that is no text, finite number or `null`, are a defect of the
- *  op's, and the call throws; so an op that could tell more facts than this chooses which. */
-export const REFUSAL_FACTS: { readonly most: number; readonly nameChars: number; readonly textChars: number } =
-  refusalFactsImpl;
+  | {
+      readonly name: string;
+      readonly value: string | number | null;
+      readonly code?: never;
+      readonly owner?: never;
+    }
+  | { readonly name: string; readonly code: string; readonly owner?: PackageName; readonly value?: never };
 
 /** Why an item is refused, beyond its code: `heldFor`, the code for which a document the caller may see is held out of
  *  use, as `kernel/record` answers it, or cannot be cited now, as `kernel/passages` does; `outside`, the bound a cited
  *  passage lies outside; `browser`, the code for what is wrong with the team's own browser, as `intake/fetch` answers it
  *  (`BrowserFault`), where that is why nothing was carried; `askAgain`, the instant from which the same may be asked
  *  again, where the op knows one, which promises no answer then; and `facts`, whatever else the op tells of it, each by
- *  its name and in the order given (`RefusalFact`, within `REFUSAL_FACTS`), such as a table's size and the bound it is
+ *  its name and in the order given (`RefusalFact`), such as a table's size and the bound it is
  *  over, or the field that is blank. The first two are of the one document `items` names; an op whose refusal names
  *  several states neither. The others are of the call, whatever it names, or, in one item's outcome, of that item; an op
  *  states them only where the caller may know them. What one of the other fields says is not told again as a fact. An

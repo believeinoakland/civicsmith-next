@@ -31,13 +31,12 @@ import {
   itemKindWords as itemKindWordsImpl,
   refusalWords as refusalWordsImpl,
 } from "./src/keys.ts";
-import { bringWords as bringWordsImpl, withWords as withWordsImpl } from "./src/list.ts";
 import {
-  findWord as findWordImpl,
+  bringWords as bringWordsImpl,
   placeholdersOf as placeholdersOfImpl,
-  say as sayImpl,
-  words as wordsImpl,
-} from "./src/say.ts";
+  withWords as withWordsImpl,
+} from "./src/list.ts";
+import { findWord as findWordImpl, say as sayImpl, words as wordsImpl } from "./src/say.ts";
 import type { VOCABULARIES } from "./src/words/codes/index.ts";
 import type { MARKS } from "./src/words/marks.ts";
 import type { REFUSALS } from "./src/words/refusals.ts";
@@ -172,8 +171,9 @@ export type RefusalWords = {
 /** Takes a refusal and returns its words: the sentence of its condition, or the owner's own where it means something else
  *  by the code than others do; and the act's own recommendation where it has one, else the condition's. One with no
  *  words, as a package newer than this list may answer, is said to be that, by its code, never hidden (rule: what a page
- *  is sent). A fact's name has the same words whatever op tells it; its code has those `foreignCodeWord` gives for the
- *  op's owner; its value is said as it is given. A name or a code with no words is itself said. */
+ *  is sent). A fact's name has the same words whatever op tells it; its code has those `foreignCodeWord` gives for
+ *  the package the fact names as its owner, else for the op's; its value is said as it is given. A name with no words is
+ *  itself said, and so is a code with none, or whose words ask for a value, since a fact carries none beside its code. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export const refusalWords: (refused: Refused) => RefusalWords = refusalWordsImpl;
 
