@@ -39,10 +39,11 @@ export const isPicturePage = (page: LadderPage): boolean =>
   (page.undetermined.some((mark) => ofPicture(mark.reason) === "page") && glyphs(page.text) <= PAGE_NUMBER_GLYPHS);
 
 /** Whether what a page holds is the document's own text: that of a page read, and of one told as unread because the
- *  file was not given for the rest of it, but no page number beside a picture still unread. */
+ *  file was not given for the rest of it or the PDF worker failed on it, but no page number beside a picture still
+ *  unread. */
 export const givesOwnText = ({ unread, glyphs: count, marks }: PageRecord): boolean =>
   unread === null ||
-  (unread === "file-unavailable" &&
+  ((unread === "file-unavailable" || unread === "pdf-worker-failed") &&
     count > 0 &&
     !(count <= PAGE_NUMBER_GLYPHS && marks.some(({ reason }) => ofPicture(reason) === "page")));
 

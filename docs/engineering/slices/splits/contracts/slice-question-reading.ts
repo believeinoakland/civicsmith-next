@@ -5,7 +5,7 @@
 //
 // The question itself is kept and written by `slice/question-keeping`, and this package neither keeps nor writes one.
 // The acts that ask a question and change it as a whole are `slice/inquiry`'s, those on its evidence `slice/citing`'s.
-// What a project makes of a question is `slice/projects`'; which findings a change reaches, `slice/understanding`'s. It
+// What a project makes of a question is `slice/projects`'; which findings a change reaches, `slice/reevaluation`'s. It
 // lives in the meaning scope.
 //
 // A question the call may not see answers exactly as one that does not exist, in every item that takes a context, and
@@ -566,7 +566,8 @@ export type LegConditionCode =
   | "underived";
 
 /** One move of one thing under a leg, opaque: the same at every reading while no later move of that kind is known, and
- *  another after one. */
+ *  another after one; and the same in a team's copy put back, being made of stable ids and of instants that travel,
+ *  never of a row's own number. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 export type LegMove = Branded<string, "LegMove">;
 
@@ -1033,7 +1034,7 @@ export declare const INQUIRY_FIND_FIELDS: readonly FindField[];
  *  none and for the live basis; who wrote it, and when, which for the live basis is the newest act on it that
  *  `questionHistory` answers this call, or the question's opening where that is none; and its legs in order, each
  *  with what it rests on, its role, whether it is a hunch, how a question it rests on read when it was written
- *  (`LegShown.cited`), and whether the call may see what it names. */
+ *  (`LegShown.cited`), when it was cited or last changed (`LegShown.at`), and whether the call may see what it names. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 export type BasisHeld = {
   readonly version: string | null;
@@ -1048,6 +1049,7 @@ export type BasisHeld = {
     readonly role: LegRole;
     readonly hunch: boolean;
     readonly cited: CitedReading | null;
+    readonly at: Instant;
     readonly seen: boolean;
   }[];
 };
@@ -1149,7 +1151,7 @@ export type FlagEvent = HeldFlagEvent & {
 /** A question's flag: its stamp, and every event under it, oldest first. */
 export type QuestionFlag = { readonly stamp: FlagStamp; readonly events: readonly FlagEvent[] };
 /** Takes the handle, the call's context and a question, and returns the record's flag on it, `null` where none stands,
- *  or refuses. It is for `slice/understanding` alone, which says what each event means for the finding and leaves out
+ *  or refuses. It is for `slice/reevaluation` alone, which says what each event means for the finding and leaves out
  *  for its own caller every one not `seen`. */
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 export declare const flagOf: (
@@ -1160,7 +1162,7 @@ export declare const flagOf: (
 /** The question carries no flag any longer, or another event came under it since it was read. */
 // canon:343836 — A write over a stale base is never silently applied
 export type FlagMoved = "flag_moved";
-/** Takes the handle, the open transaction of `slice/understanding`, for which alone it is, the context of a member's
+/** Takes the handle, the open transaction of `slice/reevaluation`, for which alone it is, the context of a member's
  *  own act, a question, the stamp of the flag they answered whole, and that package's id of their re-evaluation, and
  *  clears the flag by recording the re-evaluation; or refuses. The record's note is that id and never the member's
  *  words, so that they are held, and expunged, in one place. It changes nothing else of the question, and what a

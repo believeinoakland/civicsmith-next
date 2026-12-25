@@ -150,6 +150,7 @@ export function completeRestorationRun(
         if (closed.code === "restoration_closed") throw new TypeError("restore: an open restoration is closed");
         return refuse(closed.code);
       }
+      if (!closed.value) return accept({ completed: null });
     }
     return goOn(state, ctx, { n: 0, after: null });
   }

@@ -80,13 +80,16 @@ function stepsOf(part: Exclude<ReadPart, { readonly by: "held" }>): readonly unk
         { step: "ocr", engine: part.engine, version: part.version, ...measured },
       ];
     }
-    case "model":
+    case "model": {
       // canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
+      // canon:bfr9fv — A conversion step or an AI transcription step carries a letter only with a calibration behind it
       // canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
+      const measured = { cap: part.cap, measured_by: part.measuredBy, calibration: part.calibration };
       return [
-        { step: "pixels", cap: null },
-        { step: "ai_transcription", engine: part.model, version: part.version, cap: null },
+        { step: "pixels", ...measured },
+        { step: "ai_transcription", engine: part.model, version: part.version, ...measured },
       ];
+    }
   }
 }
 
