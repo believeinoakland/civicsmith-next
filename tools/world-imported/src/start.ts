@@ -24,8 +24,13 @@ export {
   value,
 } from "./world.ts";
 
-export async function startBeneathImport(state: DurableObjectState, env: CasesEnv, family: Family) {
+async function started(state: DurableObjectState, env: CasesEnv, family: Family) {
   const beneath = await startBeneath(state, env, family);
   return { ...beneath, ...using(beneath, env) };
 }
-export type Imported = Awaited<ReturnType<typeof startBeneathImport>>;
+type Started = Awaited<ReturnType<typeof started>>;
+/** What stands beneath the family, and what a case does in it. A name of its own, so that a world made from it can be
+ *  typed without naming all that is in it. */
+export interface Imported extends Started {}
+export const startBeneathImport = (state: DurableObjectState, env: CasesEnv, family: Family): Promise<Imported> =>
+  started(state, env, family);
