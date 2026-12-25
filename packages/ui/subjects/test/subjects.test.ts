@@ -1,6 +1,7 @@
 // What these screens say and offer, drawn from given readings. They need no browser.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { itemKindWords } from "@civicsmith/edge-words";
 import { evaluate } from "@civicsmith/found-calc";
 import * as capture from "@civicsmith/intake-capture";
 import * as text from "@civicsmith/intake-text";
@@ -555,6 +556,43 @@ test("two terms in one post are told apart where one is chosen to be removed for
   const { text } = about({}, { lines: named(page(...terms)) });
   const [first, second] = terms.map(({ id }) => text.slice(text.indexOf(`"line ${id}"`)).slice(0, 2_000));
   assert.ok(first?.includes('"2016"') && second?.includes('"2020"'));
+});
+
+// canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+test("a follow whose looks bring nothing says why, and what our own copy held back is never the source's failing", () => {
+  const told = (failing: object, ...found: readonly object[]) => {
+    const follow = {
+      follow: "FOLLOW-1",
+      subject: { of: "register_query", identifier: "7" },
+      settings: { every: "weekly" },
+      running: { runs: true, overdue: false },
+      failing: { since: "2026-12-08T10:00:00Z", ...failing },
+    };
+    // A day apart, newest first: the second is of the reading that failed first.
+    const items = found.map((one, nth) => ({ at: `2026-12-0${9 - nth}T10:00:00Z`, found: one }));
+    const looks = { "FOLLOW-1": yes({ items, isCut: false }) };
+    return about({}, { follows: yes({ given: page(follow), more: looks }) }).keys;
+  };
+  const says = (code: string) => itemKindWords(following.FOLLOW_UNREAD.description)?.says(code) as string;
+  const [stopped, unreachable] = [{ found: "indeterminate", why: "browser_stopped" }, { found: "unreachable" }];
+  const theirs = told({ times: 2, heldBack: 1 }, stopped, unreachable, { found: "unchanged" }, { found: "refused" });
+  const [counted, why, held, ours] = [
+    "screen.watched.failing",
+    says("unreachable"),
+    "screen.watched.failing-held",
+    says("stopped_here"),
+  ].map((key) => theirs.indexOf(key)) as [number, number, number, number];
+  assert.ok(-1 < counted && counted < why && why < held && held < ours);
+  assert.ok(!theirs.includes(says("refused")));
+  const own = told({ times: 0, heldBack: 3 }, { found: "held_back" });
+  assert.ok(own.includes("screen.watched.failing-held-alone") && own.includes(says("held_by_our_pacing")));
+  assert.ok(!own.includes("screen.watched.failing"));
+  // A look that isn't settled, sent nothing, or is of a reading that goes on hides no reason of those before it.
+  for (const newer of [{ found: "waiting" }, { found: "not_sent", why: "unattended_paused" }, { found: "unchanged" }])
+    assert.ok(told({ times: 1, heldBack: 0 }, newer, unreachable).includes(says("unreachable")), newer.found);
+  const unsent = told({ times: 1, heldBack: 0 }, { found: "not_sent", why: "browser_unread" });
+  assert.ok(unsent.includes(says("browser_unread")));
 });
 
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
@@ -1190,7 +1228,7 @@ test("an answer that comes after a duty is held is quoted beside those quoted be
     },
     withdrawn: null,
   };
-  const { act } = drawn(dueDate, {
+  const { view } = drawn(dueDate, {
     subject: "DUT-1",
     memory: { isQuoting: true, status: "implemented", reported: CHOSEN },
     readings: {
@@ -1200,7 +1238,8 @@ test("an answer that comes after a duty is held is quoted beside those quoted be
       statuses: yes({ places: ["Port Ellery"], statuses: [IMPLEMENTED] }),
     },
   });
-  const options = act(OPS.reviseObligation) as unknown as {
+  const options = offered(view).find(({ options: { label } }) => label === "screen.due-date.do-quote")
+    ?.options as unknown as {
     args: (given: object) => object;
     first: (args: object, given: object, send: () => Promise<object>) => Promise<object>;
   };
@@ -1216,6 +1255,64 @@ test("an answer that comes after a duty is held is quoted beside those quoted be
     ...args,
     changes: { reported: [before, quote("declined"), more] },
   });
+});
+
+// canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
+test("a quotation is taken back alone: one that another member added stays, and one that is gone already sends nothing", async () => {
+  const quote = (status: string, ref = "page 7") => ({ status, cites: { ...FROM, extent: { ...FROM.extent, ref } } });
+  const [agreed, elsewhere] = [quote("finding_agreed"), quote("finding_agreed", "page 9")];
+  const duty = (withdrawn: object | null) => ({
+    id: "DUT-1",
+    fields: {
+      obligor: "ENT-2",
+      performance: { act: "Answer the recommendation" },
+      source: { kind: "recommendation", cites: FROM, by: null },
+      reported: [elsewhere, agreed, agreed],
+    },
+    withdrawn,
+  });
+  const shown = (one: object) =>
+    offered(
+      drawn(dueDate, {
+        subject: "DUT-1",
+        readings: { ...FACTS, duty: named(one), beside: yes({ given: one, more: {} }) },
+      }).view,
+    ).filter(({ options }) => options.label === "screen.due-date.take-back");
+  const second = shown(duty(null))[1]?.options as unknown as {
+    args: (given: object) => object;
+    first: (args: object, given: object, send: () => Promise<object>) => Promise<object>;
+  };
+  const args = second.args({ ...typing(), reason: "Quoted twice." });
+  assert.deepEqual(args, {
+    obligation: "DUT-1",
+    changes: { reported: [elsewhere, agreed] },
+    reason: "Quoted twice.",
+  });
+  const sent = (...reported: readonly object[]) => second.first(args, typing(), async () => ({ fields: { reported } }));
+  const added = quote("declined");
+  // The fields of a citation may come in another order than on the page.
+  const { document, extent } = agreed.cites;
+  const turned = { cites: { extent, document }, status: agreed.status };
+  assert.deepEqual(await sent(added, elsewhere, turned), { ...args, changes: { reported: [added, elsewhere] } });
+  assert.deepEqual(await sent(added, elsewhere), { missing: "screen.due-date.take-back-gone" });
+  assert.equal(shown(duty({ by: "ana", at: "2026-12-01T10:00:00Z", reason: "Held twice." })).length, 0);
+  // Once the only one is taken back, the row that stays still says its status in the words of the places.
+  const memory = { takenBack: { status: IMPLEMENTED.status, whole: "", number: 0 } };
+  const none = { ...duty(null), fields: { ...duty(null).fields, reported: [] } };
+  const address = { subject: "DUT-1", within: null, secret: null };
+  const asks = dueDate.asks(address, { ...dueDate.memory, ...memory }, null, null, () => NOW);
+  assert.ok("statuses" in asks);
+  const { text } = drawn(dueDate, {
+    subject: "DUT-1",
+    memory,
+    readings: {
+      ...FACTS,
+      duty: named(none),
+      beside: yes({ given: none, more: {} }),
+      statuses: yes({ places: ["Port Ellery"], statuses: [IMPLEMENTED] }),
+    },
+  });
+  assert.ok(text.includes(IMPLEMENTED.label));
 });
 
 // canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates
@@ -1291,7 +1388,11 @@ test("what an order or a report requires is held of whoever it names, by its day
 });
 
 test("each form of a proceeding can be drawn with the others' ways to open", () => {
-  const follow = { follow: "FLW-1", subject: { of: "register", address: "https://court.example/1" } };
+  const follow = {
+    follow: "FLW-1",
+    subject: { of: "register", address: "https://court.example/1" },
+    failing: null,
+  };
   const follows = page({
     ...follow,
     settings: { every: "daily", access: "account" },
@@ -1301,7 +1402,7 @@ test("each form of a proceeding can be drawn with the others' ways to open", () 
   });
   const judged = yes({ given: page({ norm: "STD-1", form: "order", citation: "Order of October 2" }), more: {} });
   for (const form of ["party", "register", "copy", "order", "link", "correct"])
-    assert.ok(matter(registered, { form }, { follows: yes(follows), judged }).acts.length > 0);
+    assert.ok(matter(registered, { form }, { follows: yes({ given: follows, more: {} }), judged }).acts.length > 0);
 });
 
 // canon:ss9p66 — Proceeding
@@ -1355,15 +1456,20 @@ test("a register's new entries are told, and one that was followed already is sa
     subject: { of: "register", address: "https://court.example/1", about: null },
     settings: { every: "daily", access: "open" },
     running: { runs: true },
+    failing: null,
     lastReached: null,
     last: { settled: "", brought: 1, rows: { added: 2, removed: 0, changed: 0, undetermined: 0 } },
   };
-  const { keys } = matter(registered, {}, { follows: yes(page(follow)) });
+  const { keys } = matter(registered, {}, { follows: yes({ given: page(follow), more: {} }) });
   assert.ok(keys.includes("screen.proceeding.rows-added"));
-  const asking = matter(registered, { form: "register" }, { follows: yes(page()) });
+  const asking = matter(registered, { form: "register" }, { follows: yes({ given: page(), more: {} }) });
   asking.act(OPS.followSubject)?.then?.({ written: { follow, stood: true } });
   assert.deepEqual((asking.remembered[0] as { stood: object }).stood, follow);
-  const stood = matter(registered, { form: "register", stood: follow }, { follows: yes(page()) }).keys;
+  const stood = matter(
+    registered,
+    { form: "register", stood: follow },
+    { follows: yes({ given: page(), more: {} }) },
+  ).keys;
   assert.ok(stood.includes("screen.proceeding.register-stood-elsewhere"));
 });
 

@@ -34,6 +34,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { lookForSource, lookForWhom } from "./choosing.ts";
 import { dueInLine } from "./due-working.ts";
+import { askLooks, failingTold, isFailing, notRunTold, withLooks } from "./followed.ts";
 import { askPlaces } from "./from-places.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -148,15 +149,17 @@ function registerOn(view: ProceedingView, id: string): View {
   const { readings, memory, remember } = view;
   return section(
     "screen.proceeding.register-title",
-    state(atTimes(readings.follows) ?? { is: "waiting" }, ({ items, next }) => {
+    state(atTimes(readings.follows) ?? { is: "waiting" }, ({ given: { items, next }, more: looks }) => {
       const byHand = items.filter(({ settings: { access } }) => access !== "open");
       return together(
         items.length === 0 && memory.turnedFollows.length === 0
           ? note("screen.proceeding.register-none")
           : layout(
               "sheet",
-              ...items.map(({ follow, subject, settings: { every, access }, running, lastReached, last }) =>
-                row({
+              ...items.map((one) => {
+                const { follow, subject, settings, running, lastReached, last } = one;
+                const { every, access } = settings;
+                return row({
                   key: follow,
                   mark: withIcon("changed"),
                   words: "address" in subject ? identifier(subject.address) : said(codeWord("following", subject.of)),
@@ -165,12 +168,14 @@ function registerOn(view: ProceedingView, id: string): View {
                     lastReached === null
                       ? said("screen.proceeding.register-unread")
                       : together(said("screen.proceeding.register-read"), gapless, moment(lastReached)),
-                    ...(last === null ? [] : foundBy(last)),
+                    // A reading that brought nothing has found nothing the same.
+                    ...(last === null || (isFailing(one) && last.settled !== null) ? [] : foundBy(last)),
                     access === "open" ? null : said(codeWord("following", access)),
-                    ...(running.runs ? [] : running.why.map((why) => said(codeWord("following", why)))),
+                    ...notRunTold(one),
                   ],
-                }),
-              ),
+                  says: failingTold(one, looks[follow]),
+                });
+              }),
             ),
         pager("follows", memory.turnedFollows, next, (turnedFollows) => remember({ turnedFollows })),
         layout(
@@ -452,7 +457,7 @@ export const proceeding: Screen<Reads, Memory> = {
   memory: BEGUN,
   asks: (
     { subject },
-    { source, reported, whom, law, turned, turnedFollows, turnedDecisions, form, from },
+    { source, reported, whom, law, turned, turnedFollows, turnedDecisions, form, from, stood },
     _me,
     _beside,
     now,
@@ -486,14 +491,17 @@ export const proceeding: Screen<Reads, Memory> = {
             [`about-${subject}`]: askEventsOf(subject),
             ...(form === "order" && { zone: placeZone(now), statuses: askStatuses() }),
             line: look(OPS.timeline, { over: [subject], from: null, to: null, limit: DATES }),
-            follows: look(OPS.follows, {
-              which: "all",
-              of: "register",
-              project: null,
-              about: subject,
-              after: after(turnedFollows),
-              limit: LISTED,
-            }),
+            follows: withLooks(
+              look(OPS.follows, {
+                which: "all",
+                of: "register",
+                project: null,
+                about: subject,
+                after: after(turnedFollows),
+                limit: LISTED,
+              }),
+            ),
+            ...(stood !== null && isFailing(stood) && { stoodLooks: askLooks(stood) }),
             judged: bundled(
               look(OPS.judgmentsIn, {
                 kind: null,

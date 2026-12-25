@@ -72,7 +72,7 @@ export class DocumentFacts {
     this.rows = new Known((ids) => this.#readRows(ids));
     this.held = new Known((ids) => heldDocuments(given.reviewing, ctx, ids));
     this.texts = new Known((ids) => textStatesOf(given.acquiring, ctx, ids));
-    this.#kinds = new Known((ids) => kindsTold(given.acquiring, ctx, ids));
+    this.#kinds = new Known((ids) => kindsTold(given.interpreting, ctx, ids));
     this.#usable = new Known((ids) =>
       ids.map((id) => {
         const held = heldAndVisible(given.record, ctx, id);
