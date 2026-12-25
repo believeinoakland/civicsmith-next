@@ -1,7 +1,9 @@
 // The records a case names, by the fields that give an id.
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type CaseDocument, recordsNamed } from "../contract.ts";
+import type { CaseDocument } from "@civicsmith/slice-case-document";
+import { recordsNamed } from "../contract.ts";
 import { caseOf, DELETED, DREDGING, digest, everyForm, MINUTES_ID, QUESTION } from "./support.ts";
 
 const named = (doc: CaseDocument) => new Map(recordsNamed(doc).map(({ id, as }) => [id as string, as]));

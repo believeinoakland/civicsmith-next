@@ -12,21 +12,25 @@ import {
   sha256,
   type TeamSlug,
 } from "@civicsmith/kernel-grammar";
+import {
+  CASE_LIMITS,
+  type CaseDocument,
+  type CaseFormat,
+  type CaseFormatUnknown,
+  type CaseTooLarge,
+  caseFormatOf,
+  pastCaseLimits,
+  writeFinding,
+} from "@civicsmith/slice-case-document";
 import { isFindingKey } from "@civicsmith/slice-case-facts";
 import type {
-  CaseDocument,
   CaseFileEntry,
-  CaseFormat,
-  CaseFormatUnknown,
-  CaseTooLarge,
   Manifest,
   ManifestFault,
   ManifestFaultCode,
   ManifestFile,
   ManifestMalformed,
 } from "../contract.ts";
-import { writeFinding } from "./finding.ts";
-import { CASE_LIMITS, caseFormatOf, pastCaseLimits } from "./format.ts";
 import { parseJson } from "./json.ts";
 import { accept, refuse } from "./outcome.ts";
 import { count, digest, id, isRow, list, matching, object, ordinal, orNull, type Shape, text } from "./shape.ts";

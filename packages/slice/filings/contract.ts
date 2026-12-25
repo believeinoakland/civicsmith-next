@@ -840,7 +840,7 @@ export declare const texts: Op<
 
 /** A sentence says other than what it cites holds; the detail gives each. No act sends it: the member rewrites it. One
  *  that is their own opinion or question is said in their own words, citing nothing it departs from; to state the same
- *  sentence with the same cite as an opinion changes nothing (`slice/case-document`'s `checkSentences`). */
+ *  sentence with the same cite as an opinion changes nothing (`slice/case-judging`'s `checkSentences`). */
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
 export type SentenceContradictedHeld = "sentence_contradicted_held";

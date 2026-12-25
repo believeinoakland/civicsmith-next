@@ -395,7 +395,7 @@ export type SigningShown = {
  *  with many files appears some minutes after the time.
  *
  *  The time it was signed is public with the edition, and is told by its day alone, by UTC (`dayOf` of
- *  `slice/case-document`), where the hour would show that an unnamed source's material was in by then. The same call
+ *  `slice/case-facts`), where the hour would show that an unnamed source's material was in by then. The same call
  *  sent again is answered as the signing stands. Admitted to a session of the owner who prepared the case, and to no
  *  administrator in their place. Rung: irreversible; it can never be undone, and its effect is outside the team. */
 // canon:17htym — Publication is one-way

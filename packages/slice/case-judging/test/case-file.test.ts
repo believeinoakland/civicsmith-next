@@ -6,6 +6,10 @@ import {
   CASE_FORMAT,
   CASE_LIMITS,
   type CaseDocument,
+  writeCaseDocument,
+  writeFinding,
+} from "@civicsmith/slice-case-document";
+import {
   type CaseFileEntry,
   caseFilePath,
   checkManifest,
@@ -16,8 +20,6 @@ import {
   partDigest,
   readCaseFilePath,
   readManifest,
-  writeCaseDocument,
-  writeFinding,
   writeManifest,
 } from "../contract.ts";
 import {

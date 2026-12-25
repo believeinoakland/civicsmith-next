@@ -2,9 +2,15 @@
 // does.
 
 import type { DateTime } from "@civicsmith/found-civil-time";
-import type { CaseDay, CaseMoment, Material } from "@civicsmith/slice-case-facts";
-import type { CaseDocument, CheckFault, HourToldBy, MomentPath, Sentence, StatementKind } from "../contract.ts";
-import { caseEvidence } from "./evidence.ts";
+import {
+  type CaseDocument,
+  caseEvidence,
+  type MomentPath,
+  type Sentence,
+  type StatementKind,
+} from "@civicsmith/slice-case-document";
+import type { AcceptedWork, CaseDay, CaseMoment, Material } from "@civicsmith/slice-case-facts";
+import type { CheckFault, HourToldBy } from "../contract.ts";
 import { opaqueId } from "./shape.ts";
 import { datesIn, ownWords, plain } from "./stated.ts";
 import { onlySeen } from "./visible.ts";
@@ -163,29 +169,110 @@ const CLOCK_AFTER = new RegExp(
   `^[^\\d\\p{Sc}]{0,6}(?!${YEAR}[-_./]\\d)(?:(${HOUR})([0-5]\\d)(?:[0-5]\\d(?:\\d{3})?)?|(${HOUR}|\\d(?=[:.h]))[-:._h ]([0-5]\\d)(?:[-:._ ][0-5]\\d)?)(?!\\d)`,
   "iu",
 );
+/** A time of day in four digits that is no year from 1900 to 2199. */
+const NO_YEAR_BUT_TIME = new RegExp(`^(?!${YEAR}$)${HOUR}[0-5]\\d$`, "u");
 const YEAR_AFTER = new RegExp(`^\\D{0,6}${YEAR}(?!\\d)`, "u");
 // Four digits in front may number anything, so they are a time only where they open the text or a word says so.
 const CLOCK_BEFORE = new RegExp(
   `(?:(?<![\\d\\p{Sc}])(${HOUR})([0-5]\\d)[0-5]\\d[_-]|(?:^|[(,;:.] ?|\\b(?:at|around|about|by|from|since|until) )(${HOUR})([0-5]\\d),? on (?:the )?)$`,
   "iu",
 );
-const IN_WORDS =
-  /(?<!\p{L})(?:(noon|midday|midnight)|(?:half|quarter) (?:past|to)|\p{L}+ o'clock|\d{1,2} o'clock)(?!\p{L})/giu;
 const IN_HOURS = new RegExp(`(?<!\\d)(${HOUR})([0-5]\\d) ?(?:hours|hrs?|h)(?!\\p{L})`, "giu");
 
-/** A time of day as it may be told again, the half of the day left out. */
-const onClock = (hour: string, minute: string): string => `${Number(hour) % 12}:${minute}`;
+const NUMBERS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const MINUTES = new Map([
+  ["five", 5],
+  ["ten", 10],
+  ["quarter", 15],
+  ["fifteen", 15],
+  ["twenty", 20],
+  ["twenty-five", 25],
+  ["half", 30],
+  ["thirty", 30],
+  ["forty-five", 45],
+]);
+/** An hour of a clock's face, in digits or in a word. */
+const FACE = `(?:1[0-2]|0?[1-9]|${NUMBERS.join("|")})(?![\\p{L}\\p{Nd}])`;
+const AND_MINUTES = "(?:[ -](?<and>fifteen|thirty|forty-five)(?!\\p{L}))?";
+/** The hours of the day that each word for a part of it may speak of. */
+const PARTS: readonly { readonly part: string; readonly words: string; readonly hours: readonly number[] }[] = [
+  { part: "dawn", words: "dawn|daybreak|sunrise", hours: [4, 5, 6, 7] },
+  { part: "morning", words: "mid-?morning|morning", hours: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
+  { part: "lunchtime", words: "lunchtime|noontime", hours: [11, 12, 13, 14] },
+  { part: "afternoon", words: "mid-?afternoon|afternoon", hours: [12, 13, 14, 15, 16, 17] },
+  { part: "dusk", words: "dusk|sunset|nightfall", hours: [16, 17, 18, 19, 20, 21] },
+  { part: "evening", words: "evening", hours: [16, 17, 18, 19, 20, 21, 22, 23] },
+  { part: "night", words: "night|tonight|overnight", hours: [18, 19, 20, 21, 22, 23, 0, 1, 2, 3, 4, 5] },
+];
+/** `Early on March 9` and `late on March 9` speak of a part of that day too, but only right before it. */
+const ENDS = [
+  { part: "early", hours: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
+  { part: "late", hours: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] },
+] as const;
+// `The evening edition` names a paper and no time.
+const PART = `(?<part>${PARTS.map(({ words }) => words).join("|")})(?!\\p{L})(?! (?:edition|papers?|news|post)(?!\\p{L}))`;
+const partNamed = (word: string): string =>
+  PARTS.find(({ words }) => new RegExp(`^(?:${words})$`, "iu").test(word))?.part ?? word.toLowerCase();
 
-/** The times of day a text gives. */
-function timesIn(seen: string): readonly string[] {
-  const read = datesIn(seen).flatMap(({ days }) => days.flatMap((day) => /^T(\d{2}):(\d{2})/i.exec(day) ?? []));
-  const said: string[] = [];
-  for (let i = 0; i < read.length; i += 3) said.push(onClock(read[i + 1] as string, read[i + 2] as string));
-  for (const { 0: words, 1: named } of seen.matchAll(IN_WORDS))
-    said.push(named === undefined ? words.toLowerCase() : onClock("0", "00"));
-  for (const [, hour = "", minute = ""] of seen.matchAll(IN_HOURS)) said.push(onClock(hour, minute));
-  return said;
+/** Each way a time of day is put in words wherever it stands: `noon`, `half past two`, `two o'clock`, `two thirty p.m.`,
+ *  `2 in the afternoon`, `at two` with nothing after it that is counted, and `that evening`. */
+const IN_WORDS: readonly RegExp[] = [
+  "(?<noon>noon|midday|midnight)(?!\\p{L})",
+  `(?<past>half|quarter|(?:twenty-five|twenty|five|ten)(?: minutes)?) (?<side>past|after) (?<hour>${FACE})`,
+  `(?<past>quarter|(?:twenty-five|twenty|five|ten) minutes) (?<side>to|before) (?<hour>${FACE})`,
+  "(?<hour>\\p{L}+|\\d{1,2}) o'clock(?!\\p{L})",
+  `(?<hour>${FACE})${AND_MINUTES} ?[ap]\\.?m(?!\\p{L})`,
+  `(?<![\\d:.,\\p{Sc}])(?<hour>${FACE})${AND_MINUTES} (?:in the (?:early |late )?(?:morning|afternoon|evening)|at night)(?!\\p{L})`,
+  `(?<!look(?:s|ed|ing)? )at (?:about |around |almost |nearly |exactly |just (?:before|after) )?(?<hour>${FACE})${AND_MINUTES}(?= ?$| ?[.,;:!?)](?!\\d)| (?:on|that|this|sharp)(?!\\p{L}))`,
+  `(?:that|this|the same|the next|in the|during the|by the|at|by|before|after|around|until|since|early|late|(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?: early| late)? ${PART}`,
+  `${PART}(?= of(?!\\p{L}))`,
+  "(?<part>tonight|overnight)(?!\\p{L})",
+].map((form) => new RegExp(`(?<![\\p{L}\\d:]|\\d\\.)${form}`, "giu"));
+
+type Named = Readonly<Record<string, string | undefined>>;
+/** The hour a word or its digits give on a clock's face, or `null` for one that gives none. */
+function faceOf(hour: string): number | null {
+  const at = /^\d+$/.test(hour) ? Number(hour) : NUMBERS.indexOf(hour.toLowerCase()) + 1;
+  return at === 0 ? null : at;
 }
+
+/** A time of day as it may be told again, the half of the day left out. */
+const onClock = (hour: string | number, minute: string | number): string =>
+  `${Number(hour) % 12}:${String(minute).padStart(2, "0")}`;
+
+/** A time of day a text gives, as it may be told again, and the hours of the day it may be. */
+type Time = { readonly told: string; readonly hours: readonly number[] };
+const eitherHalf = (hour: number): readonly number[] => [hour % 12, (hour % 12) + 12];
+
+/** The time that one way of putting it in words gives. */
+function timeInWords(words: string, { noon, hour, past, side, and, part }: Named): Time {
+  if (noon !== undefined) return { told: onClock(0, 0), hours: [noon.toLowerCase() === "midnight" ? 0 : 12] };
+  if (part !== undefined) return { told: partNamed(part), hours: [] };
+  const face = faceOf(hour ?? "");
+  if (face === null) return { told: words.toLowerCase(), hours: [] };
+  const by = MINUTES.get((past ?? and ?? "").toLowerCase().replace(/ minutes$/, "")) ?? 0;
+  const isTo = /^(?:to|before)$/i.test(side ?? "");
+  const at = isTo ? face + 11 : face;
+  return { told: onClock(at, isTo ? 60 - by : by), hours: eitherHalf(at) };
+}
+
+/** The times of day a text gives, by a clock, by an hour or by a part of the day. */
+function clockTimesIn(seen: string): readonly Time[] {
+  const times = datesIn(seen).flatMap(({ days }) =>
+    days.flatMap((day): readonly Time[] => {
+      const [, hour, minute] = /^T(\d{2}):(\d{2})/i.exec(day) ?? [];
+      return hour === undefined || minute === undefined
+        ? []
+        : [{ told: onClock(hour, minute), hours: day.startsWith("t") ? eitherHalf(Number(hour)) : [Number(hour)] }];
+    }),
+  );
+  for (const form of IN_WORDS)
+    for (const match of seen.matchAll(form)) times.push(timeInWords(match[0], match.groups as Named));
+  for (const [, hour = "", minute = ""] of seen.matchAll(IN_HOURS))
+    times.push({ told: onClock(hour, minute), hours: [Number(hour)] });
+  return times;
+}
+const timesIn = (seen: string): readonly string[] => clockTimesIn(seen).map(({ told }) => told);
 const hasTime = (text: string): boolean => timesIn(seenIn(text)).length > 0;
 
 /** Where a text gives a day, and whether with its year. */
@@ -209,6 +296,36 @@ function daysInDigits(seen: string, days: ReadonlySet<string>): readonly Span[] 
   }
   return spans;
 }
+
+/** The days a text names in words or in digits, and where. Four digits after a day may be a time and no year: they are
+ *  read so where they are a time and no year of these three centuries. */
+function daysNamed(seen: string): readonly (Omit<Span, "year"> & { readonly days: readonly string[] })[] {
+  return datesIn(seen).map(({ said, from, to, days }) => {
+    const [, year = "", day = ""] = /^(\d{4})-(\d{2}-\d{2})$/.exec(days[0] ?? "") ?? [];
+    const isTime = NO_YEAR_BUT_TIME.test(year) && new RegExp(`[ ,]${year}$`, "u").test(said);
+    return isTime ? { from, to: to - year.length, days: [`--${day}`] } : { from, to, days };
+  });
+}
+
+// An hour or a part of the day right beside a day, where a mark or a word too few to be told by elsewhere is enough.
+const NEAR = "(?:around|about|by|before|after|until|since|at)";
+const HOUR_AFTER_DAY = new RegExp(
+  `^,? ?${NEAR} (?:about |around )?(?<hour>${FACE})${AND_MINUTES}(?= ?$| ?[.,;:!?)](?!\\d)| (?:and|or|when|while|to|we|it|they|he|she|by|from|with|in)(?!\\p{L}))`,
+  "iu",
+);
+const HOUR_BEFORE_DAY = new RegExp(`(?<!\\p{L})${NEAR} (?<hour>${FACE})${AND_MINUTES},?(?: on)?(?: the)? $`, "iu");
+const PART_AFTER_DAY = new RegExp(`^[,;:]? ?\\(?(?:early |late )?${PART}`, "iu");
+const PART_BEFORE_DAY = new RegExp(`(?<!\\p{L})${PART},?(?: (?:of|on))?(?: the)? $`, "iu");
+const END_BEFORE_DAY =
+  /(?<!(?:is|was|are|were|be|been|too|so|as|how) )(?<!\p{L})(?<part>early|late) (?:on )?(?:the )?$/iu;
+const wordsAgainst = (after: string, before: string): readonly string[] =>
+  [
+    HOUR_AFTER_DAY.exec(after),
+    PART_AFTER_DAY.exec(after),
+    HOUR_BEFORE_DAY.exec(before),
+    PART_BEFORE_DAY.exec(before),
+    END_BEFORE_DAY.exec(before),
+  ].flatMap((match) => (match === null ? [] : [timeInWords(match[0], match.groups as Named).told]));
 
 /** The times written against a day, before it or after, with no more than a mark or a word between. */
 const timesAgainst = (seen: string, spans: readonly Span[]): readonly string[] =>
@@ -241,11 +358,15 @@ const around = (days: Iterable<string>): ReadonlySet<string> =>
 function timesBeside(text: string, days: ReadonlySet<string>): readonly string[] {
   const seen = seenIn(text);
   const digits = daysInDigits(seen, days);
-  const inWords = datesIn(seen).flatMap(({ from, to, days: said }) =>
+  const inWords = daysNamed(seen).flatMap(({ from, to, days: said }) =>
     said.some((day) => days.has(day)) ? [{ from, to, year: !said.every((day) => day.startsWith("--")) }] : [],
   );
   const spans = [...digits, ...inWords];
-  return [...countedOn(seen, days), ...(spans.length === 0 ? [] : [...timesIn(seen), ...timesAgainst(seen, spans)])];
+  if (spans.length === 0) return countedOn(seen, days);
+  const beside = spans.flatMap(({ from, to }) =>
+    wordsAgainst(seen.slice(to, to + 32), seen.slice(Math.max(0, from - 32), from)),
+  );
+  return [...countedOn(seen, days), ...timesIn(seen), ...timesAgainst(seen, spans), ...beside];
 }
 
 /** Whether a text names one of the days and a time against it in digits alone, as a device names a file. */
@@ -309,8 +430,17 @@ type Own = {
   readonly hour?: "draft_words";
 };
 
+/** What the team says of another team's finding that it accepted. */
+const saidOfAccepted = ({ accepted, missing, unconfirmed, openIssues }: AcceptedWork): readonly string[] => [
+  accepted.reason,
+  ...missing,
+  ...unconfirmed,
+  ...openIssues,
+];
+
 function* ownOf(document: CaseDocument): Generator<Own> {
-  const { comments, searched, timeline, actions, exclusions, stakes, bar, thinking, contradictions, ties } = document;
+  const { comments, searched, timeline, actions, exclusions, stakes, bar, thinking, contradictions, ties, lens } =
+    document;
   for (const { text, at: on } of comments) yield { text, on };
   for (const { outcome, at: on } of searched.looks) yield { text: outcome, on };
   for (const { what, when } of timeline.weDid) yield { text: what, on: when?.value ?? null };
@@ -319,12 +449,15 @@ function* ownOf(document: CaseDocument): Generator<Own> {
   for (const { what, why } of exclusions) for (const text of [what, why]) yield { text, hour: "draft_words" };
   for (const stake of [stakes.team, stakes.matter]) yield { text: stake?.says ?? null, on: stake?.since ?? null };
   yield { text: bar?.reason ?? null, on: bar?.declaredAt ?? null };
-  for (const [determination, { cause, at: on, rests }] of document.determinations.entries()) {
+  for (const { text: says, justification } of lens.statements) for (const text of [says, justification]) yield { text };
+  for (const [determination, { cause, at: on, rests, norms }] of document.determinations.entries()) {
     if (cause !== "not_established") yield { text: cause.says, on, at: { determination } };
     for (const one of rests)
       if (one.from === "accepted")
-        for (const text of [one.accepted.accepted.reason, ...one.accepted.unconfirmed])
+        for (const text of saidOfAccepted(one.accepted))
           yield { text, on: one.accepted.accepted.at, at: { determination } };
+    for (const { inForce, binding } of norms)
+      for (const { because: text } of [inForce, binding]) yield { text, on, at: { determination } };
   }
   // What it tells of has a day of its own, beside the day it was carried here.
   for (const [outcome, one] of document.outcomes.entries())
@@ -335,21 +468,29 @@ function* ownOf(document: CaseDocument): Generator<Own> {
   for (const { publisherSays: text, acknowledged } of contradictions)
     yield { text, on: acknowledged.at, hour: "draft_words" };
   for (const { ties: said, at: on } of ties) for (const text of said) yield { text, on };
-  for (const { calculation, disclosed: text } of document.calculations)
-    yield { text, at: { calculation }, hour: "draft_words" };
-  for (const { key: finding, grounds, legs } of document.chain) {
+  for (const { calculation, disclosed, terms, methodNote } of document.calculations) {
+    const at = { calculation };
+    yield { text: disclosed, at, hour: "draft_words" };
+    for (const text of [terms.counts, terms.population, terms.definition]) yield { text, at };
+    const notes = typeof methodNote === "object" ? Object.values(methodNote ?? {}) : [methodNote];
+    for (const text of notes) yield { text, at };
+  }
+  for (const { key: finding, falsifier, grounds, legs } of document.chain) {
+    if ("stated" in falsifier) yield { text: falsifier.stated, at: { finding } };
     for (const { statement: text, at: on } of grounds) yield { text, on, at: { finding } };
     for (const [leg, one] of legs.entries())
       if ("accepted" in one)
-        for (const text of [one.accepted.accepted.reason, ...one.accepted.unconfirmed])
+        for (const text of saidOfAccepted(one.accepted))
           yield { text, on: one.accepted.accepted.at, at: { finding, leg } };
+      else if ("standard" in one) yield { text: one.standard.binding.because, at: { finding, leg } };
   }
   for (const material of document.materials) {
     if (isUnnamed(material)) continue;
     const at = { material: material.sha256 };
     for (const { did: text, at: on } of material.custody) yield { text, on, at };
     if (material.is === "observation") continue;
-    const { selfAttested, releases, leftVisible } = material;
+    const { author, selfAttested, releases, leftVisible } = material;
+    if ("undetermined" in author) yield { text: author.basis, on: author.asOf, at };
     for (const { reason: text } of leftVisible) yield { text, at, hour: "draft_words" };
     if (selfAttested !== null) yield { text: selfAttested.reason, on: selfAttested.at, at, hour: "draft_words" };
     for (const one of releases)
@@ -358,15 +499,20 @@ function* ownOf(document: CaseDocument): Generator<Own> {
 }
 
 const DAY_NAMED = /^(?:\d{4}|-)-\d{2}-\d{2}$/;
-/** The times of day a text gives that may be of one of the days: all of them where it names one of those or no day, and
- *  none where it names other days alone. */
+/** The times of day a text gives that may be of one of the days, with the parts of the day they fall in: all of them
+ *  where it names one of those or no day, and none where it names other days alone. */
 function timesFor(text: string, days: ReadonlySet<string>): readonly string[] {
   const seen = seenIn(text);
-  const times = timesIn(seen);
-  if (times.length === 0) return times;
-  const named = datesIn(seen).flatMap((one) => one.days.filter((day) => DAY_NAMED.test(day)));
+  const times = clockTimesIn(seen);
+  if (times.length === 0) return [];
+  const named = daysNamed(seen).flatMap((one) => one.days.filter((day) => DAY_NAMED.test(day)));
   const isOther = named.length > 0 && !named.some((day) => days.has(day)) && daysInDigits(seen, days).length === 0;
-  return isOther ? [] : times;
+  if (isOther) return [];
+  // `2:00 pm` gives the afternoon too.
+  const parts = [...PARTS, ...ENDS].filter(({ hours }) =>
+    times.some((one) => one.hours.some((hour) => (hours as readonly number[]).includes(hour))),
+  );
+  return [...times.map(({ told }) => told), ...parts.map(({ part }) => part)];
 }
 
 /** The sentences that give one of the days with a time of day that nothing they cite gives for it. */

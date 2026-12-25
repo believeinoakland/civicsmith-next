@@ -1,9 +1,11 @@
-// What a case gives to whoever judges it: what it lists, what a leg rests on, and what a determination and a cure come to.
+// What a case gives to whoever judges it: what it lists, what a leg rests on, what a determination and a cure come to, and
+// the fingerprint of its lens.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CaseLeg } from "@civicsmith/slice-case-facts";
-import { capturesOf, cureStands, fellShort, listsOf } from "../contract.ts";
+import { capturesOf, cureStands, fellShort, lensFingerprint, listsOf } from "../contract.ts";
 import {
   calculation,
   caseOf,
@@ -21,6 +23,7 @@ import {
   MINUTES,
   MINUTES_ID,
   passage,
+  statement,
   target,
 } from "./support.ts";
 
@@ -78,4 +81,22 @@ test("an act fell short where any one norm was found so, and where none was it d
   const kept = judged({ outcome: "compliant" });
   assert.equal(fellShort([kept, judged({ outcome: "noncompliant" })]), true);
   assert.equal(fellShort([kept, judged({ outcome: "unclear" })]), false);
+});
+
+// canon:py1hj7 — A published case carries its manifest, stamped in before it is signed
+test("the lens fingerprint is of what is in force, in whatever order it is given, and tells nothing of its evidence", () => {
+  const [one, two] = [statement(), statement({ id: "s2", text: "Another." })];
+  const both = lensFingerprint([one, two]);
+  assert.equal(lensFingerprint([two, one]), both);
+  assert.equal(
+    lensFingerprint([{ ...one, justification: "Other", citations: [], withheld: 9 } as typeof one, two]),
+    both,
+  );
+  for (const other of [{ text: "x" }, { subject: "x" }, { kind: "pattern" as const }, { id: "s9" }])
+    assert.notEqual(lensFingerprint([{ ...one, ...other }, two]), both);
+  // Made again by anyone from what is printed.
+  assert.equal(
+    lensFingerprint([one]),
+    sha256(JSON.stringify([{ id: one.id, kind: one.kind, subject: one.subject, text: one.text }])),
+  );
 });

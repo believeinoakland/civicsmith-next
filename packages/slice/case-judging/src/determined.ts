@@ -1,17 +1,18 @@
 // What the document alone can tell of its determinations and outcomes: that each says what it must, rests on something,
 // is shown by something, and says no more than the norm, the breach or the evidence allows.
 
+import {
+  type CaseDetermination,
+  type CaseDocument,
+  type CaseOutcome,
+  type Cite,
+  cureStands,
+  fellShort,
+  type JudgedRef,
+  type SaidAndShown,
+  type ShownBy,
+} from "@civicsmith/slice-case-document";
 import type { AcceptedWork } from "@civicsmith/slice-case-facts";
-import type {
-  CaseDetermination,
-  CaseDocument,
-  CaseOutcome,
-  Cite,
-  JudgedRef,
-  SaidAndShown,
-  ShownBy,
-} from "../contract.ts";
-import { cureStands, fellShort } from "./determinations.ts";
 import { blank, plain } from "./stated.ts";
 
 type Resolves = (cite: Cite) => boolean;
