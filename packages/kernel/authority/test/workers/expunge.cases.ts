@@ -18,6 +18,7 @@ import {
   projectMarks,
   type Remark,
   reactivateProject,
+  registerStakeCopied,
   registerStakeWatcher,
   removeParticipant,
   requestToJoin,
@@ -151,6 +152,52 @@ export const Cases = casesObject({
     assert.equal(told.length, 2, "the watcher is told of the stake declared, and of its going");
     assert.ok(!everything().includes(ADDRESS));
   },
+
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a stake's copies in other packages go before it and once more after; one that refuses stops the whole, and the act given again goes on":
+    async (state) => {
+      const { w, project, hold, wipe } = await team(state);
+      const asked: unknown[] = [];
+      let refuses: (nth: number) => boolean = () => false;
+      const stakeNow = () => stakeReader(w.root)(project)?.stake ?? null;
+      const empty = (name: string) =>
+        registerStakeCopied(w.root, name, async (ctx, of, since, ground, reason) => {
+          asked.push([name, ctx.caller, of, since, ground, reason, stakeNow()]);
+          return refuses(asked.length)
+            ? { ok: false, code: "hold_in_place", items: [project] }
+            : { ok: true, value: true };
+        });
+      value(empty("letters"));
+      value(empty("packets"));
+      refusedWith(empty("letters"), "stake_copied_registered");
+      const stake = "We rent next door." as Stake;
+      await w.done("session:bea", declareStake, { project, stake });
+      await w.done("session:ann", setProjectSight, { project, sight: "hidden", reason: why("hidden") });
+      const [history, marks] = [
+        await w.look("session:ann", projectHistory, { project }),
+        await w.look("session:ann", projectMarks, { project }),
+      ];
+      value(await wipe("ann", { project, words: nameOf(history.find(({ words }) => words !== null)) }));
+      const declared = marks.history.find((one) => one.kind === "stake");
+      const item = { project, words: nameOf(declared) };
+      hold.stands = true;
+      refusedWith(await wipe("bea", item, { ground: "confidential" }), "hold_in_place");
+      hold.stands = false;
+      assert.deepEqual(asked, [], "for a stake alone, and only where it may go");
+
+      const told = (name: string, held: Stake | null) => [name, "bea", project, declared?.at, UNLAWFUL, "", held];
+      refuses = (nth) => nth === 2;
+      assert.deepEqual(await wipe("bea", item), { ok: false, code: "hold_in_place", items: [project] });
+      assert.deepEqual([asked.splice(0), stakeNow()], [[told("letters", stake), told("packets", stake)], stake]);
+
+      refuses = (nth) => nth === 3;
+      refusedWith(await wipe("bea", item), "hold_in_place", "of a copy made meanwhile");
+      assert.deepEqual(asked.splice(0), [told("letters", stake), told("packets", stake), told("letters", null)]);
+      refuses = () => false;
+      refusedWith(await wipe("bea", item), "nothing_to_expunge");
+      assert.deepEqual(asked, [told("letters", null), told("packets", null)]);
+    },
 
   // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

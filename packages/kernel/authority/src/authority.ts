@@ -24,6 +24,7 @@ import type {
   KeepAwayReader,
   NotAnAdministrator,
   NotASession,
+  StakeCopied,
   StakeWatcher,
 } from "../contract.ts";
 import { accept } from "./outcome.ts";
@@ -44,6 +45,8 @@ export class Authority {
   keepAway: KeepAwayReader | null = null;
   /** Told of each stake declared, once registered. */
   stakes: StakeWatcher | null = null;
+  /** What empties each package's copies of a stake, by the package's name, in the order registered. */
+  readonly stakeCopies = new Map<string, StakeCopied>();
 
   constructor(store: PackageStore, clock: Clock, randomness: Randomness, members: MembersAsked) {
     this.store = store;

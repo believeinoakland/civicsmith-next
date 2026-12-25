@@ -127,8 +127,8 @@ export * from "@civicsmith/clock";
 export const TIPS = "PROJ-2026-aaaaaaaaaaaaaaaa" as Id<string>;
 export const DUES = "PROJ-2026-bbbbbbbbbbbbbbbb" as Id<string>;
 /** Ann is in both projects, bo in `TIPS`, cy in `DUES`. Dee is in none, and holds no capability to contribute; the
- *  assistant works for ann. */
-export type Who = "ann" | "bo" | "cy" | "dee" | "assistant" | "scheduler";
+ *  assistant works for ann, and in another run for bo. */
+export type Who = "ann" | "bo" | "cy" | "dee" | "assistant" | "assistant-bo" | "scheduler";
 const IN: Readonly<Record<string, readonly Id<string>[]>> = { ann: [TIPS, DUES], bo: [TIPS], cy: [DUES] };
 
 const packageName = (words: string) => value(parsePackageName(`@civicsmith/${words}`));
@@ -207,9 +207,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     registerClassResolver(ops, async (presented): Promise<Outcome<ResolvedCaller, string>> => {
       const who = presented as Who;
       const caller = actor(who);
-      if (who === "assistant") {
-        const run = { id: "run-1" as RunId, context: { kind: "record" } } as const;
-        return { ok: true, value: { caller, class: "assistant", actsFor: actor("ann"), session: null, run } };
+      if (who === "assistant" || who === "assistant-bo") {
+        const [id, member] = who === "assistant" ? ["run-1", "ann"] : ["run-2", "bo"];
+        const run = { id: id as RunId, context: { kind: "record" } } as const;
+        return { ok: true, value: { caller, class: "assistant", actsFor: actor(member), session: null, run } };
       }
       if (who === "scheduler") return { ok: true, value: { caller, class: "scheduler", actsFor: null, session: null } };
       return { ok: true, value: { caller, class: "interface", actsFor: caller, session: `s-${who}` as SessionId } };

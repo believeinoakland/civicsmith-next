@@ -2,12 +2,13 @@
 // removed through the store, which leaves the tombstone, and written again without them, so the act, who did it and when
 // stay.
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
-import type { PackageOps } from "@civicsmith/kernel-ops";
+import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import {
   type Actor,
   askHold,
   type ExpungeGround,
   expunge,
+  type HoldAnswer,
   type Row,
   sql,
   type TableDeclaration,
@@ -33,8 +34,9 @@ type Held = {
   readonly again: (tx: Transaction) => void;
 };
 
-/** What an expunging found: the rows, and the project whose stake may have changed with them. */
-type Found = { readonly held: readonly Held[]; readonly stakeOf: C.ProjectId | null };
+/** What an expunging found: the rows, and when the stake among them was declared, `null` where they hold none. A stake
+ *  already gone has no row, and its copies elsewhere may still stand. */
+type Found = { readonly held: readonly Held[]; readonly stake: Instant | null };
 
 /** An entry of an append-only table, added again at the place it had. */
 const entry = (table: TableDeclaration, key: readonly string[], row: Row, without: Row): Held => ({
@@ -100,7 +102,7 @@ function named(auth: Authority, { member }: Session, project: C.ProjectId, words
   const at = placeOf(words);
   const seen = seenBy(auth, member, project);
   if (at === null) return null;
-  const only = (held: Held, stakeOf: Found["stakeOf"] = null): Found => ({ held: [held], stakeOf });
+  const only = (held: Held): Found => ({ held: [held], stake: null });
   if (at.place === "request" || at.place === "answer") {
     const row = auth.one(sql`SELECT * FROM ${REQUESTS} WHERE request = ${at.entry} AND project = ${project}`);
     const reads =
@@ -119,10 +121,12 @@ function named(auth: Authority, { member }: Session, project: C.ProjectId, words
   if (at.place === "mark") {
     const row = auth.one(sql`SELECT * FROM ${MARKS} WHERE project = ${project} AND entry = ${at.entry}`);
     if (row === null || !inFull(member, seen)) return null;
-    const isStake = row.kind === "stake";
-    if ((isStake ? row.value : row.reason) === null) return null;
-    const without = isStake ? { value: null } : { reason: null };
-    return only(entry(MARKS, ["project", "entry"], row, without), isStake ? project : null);
+    const without = (gone: Row): Held => entry(MARKS, ["project", "entry"], row, gone);
+    if (row.kind !== "stake") return row.reason === null ? null : only(without({ reason: null }));
+    const stake = row.at as Instant;
+    if (row.value !== null) return { held: [without({ value: null })], stake };
+    // An entry written again has a place; one that cleared the stake never had words.
+    return row.place === null || auth.stakeCopies.size === 0 ? null : { held: [], stake };
   }
   const row = auth.one(
     sql`SELECT * FROM ${HISTORY} WHERE project = ${project} AND entry = ${at.entry} AND reason IS NOT NULL`,
@@ -149,9 +153,11 @@ function find(
       sql`SELECT * FROM ${OWNER_VOTES} WHERE project = ${item.project} AND target = ${item.votesOn}
         AND reason IS NOT NULL`,
     );
-    found = { held: votes.map(ownerVoteHeld), stakeOf: null };
+    found = { held: votes.map(ownerVoteHeld), stake: null };
   }
-  return found === null || found.held.length === 0 ? refuse("nothing_to_expunge") : accept(found);
+  return found === null || (found.held.length === 0 && found.stake === null)
+    ? refuse("nothing_to_expunge")
+    : accept(found);
 }
 
 /** Keeps that an act went on under a hold, for the feed below. */
@@ -181,6 +187,21 @@ function noteHold(
   });
 }
 
+/** Has every package registered empty its copies of a stake, one after another, or answers the first refusal. */
+async function emptyCopies(
+  auth: Authority,
+  ctx: CallContext,
+  project: C.ProjectId,
+  since: Instant,
+  ground: ExpungeGround,
+): ReturnType<C.StakeCopied> {
+  for (const empty of auth.stakeCopies.values()) {
+    const emptied = await empty(ctx, project, since, ground, "");
+    if (!emptied.ok) return emptied;
+  }
+  return accept(true);
+}
+
 // canon:2fvj3r — Expunging
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -188,8 +209,9 @@ function noteHold(
 export const provideExpunging = (auth: Authority, pkg: PackageOps): Unprovided | null =>
   provide(pkg, H.expungeWords, args.expungeArgs, async (ctx, { item, ground }) => {
     const { project } = item;
-    const done = await askHold(auth.store, { form: "bundle", bundle: project }, (hold) => {
-      // Everything is judged in the turn that writes, since asking for the hold waits.
+    const over = { form: "bundle", bundle: project } as const;
+    /** Whether the act may go on now, by whom and over what. */
+    const judged = ({ stands }: HoldAnswer) => {
       const session = auth.session(ctx);
       if (!session.ok) return session;
       const holds = auth.holds(session.value, "contribute");
@@ -198,22 +220,42 @@ export const provideExpunging = (auth: Authority, pkg: PackageOps): Unprovided |
       if (!found.ok) return found;
       const grounded = auth.members.grounded(ground);
       if (!grounded.ok) return grounded;
-      const { stands } = hold;
       if (ground.ground === "confidential" && stands !== false)
         return refuse(stands === null ? "hold_unknown" : "hold_in_place");
-      const by = session.value.member.member;
+      return accept({ by: session.value.member.member, found: found.value });
+    };
+    const empty = (since: Instant) => emptyCopies(auth, ctx, project, since, ground);
+
+    if (auth.stakeCopies.size > 0) {
+      const may = await askHold(auth.store, over, judged);
+      if (!may.ok) return may;
+      const { stake } = may.value.found;
+      const emptied = stake === null ? accept(true) : await empty(stake);
+      if (!emptied.ok) return emptied;
+    }
+    const done = await askHold(auth.store, over, (hold) => {
+      // Everything is judged in the turn that writes, since asking for the hold waits, and so does emptying the copies.
+      const may = judged(hold);
+      if (!may.ok) return may;
+      const { by, found } = may.value;
+      if (found.held.length === 0) return refuse("nothing_to_expunge");
+      const { stands } = hold;
       return auth.write(by, (tx) => {
-        for (const { table, key, again } of found.value.held) {
+        for (const { table, key, again } of found.held) {
           const gone = expunge(tx, table, key, ground, by, hold);
           if (!gone.ok) throw new Error(`authority: an expunging judged allowed was refused (${gone.code})`);
           again(tx);
         }
         if (stands !== false) noteHold(auth, tx, { project, ground, by, stands });
-        return accept(found.value.stakeOf);
+        return accept(found.stake);
       });
     });
     if (!done.ok) return done;
-    if (done.value !== null) await tellStake(auth, done.value);
+    if (done.value !== null) {
+      await tellStake(auth, project);
+      const emptied = await empty(done.value);
+      if (!emptied.ok) return emptied;
+    }
     return accept({ expunged: true });
   });
 
