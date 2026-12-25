@@ -7,14 +7,7 @@ import { arm } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import {
-  concludeFor,
-  type HunchUncleared,
-  type LegOpened,
-  openFor,
-  readVersion,
-  readyLegs,
-} from "@civicsmith/slice-citing";
+import { concludeFor, type LegOpened, openFor, readVersion, readyLegs } from "@civicsmith/slice-citing";
 import { cite } from "@civicsmith/slice-content";
 import { type LegKey, type QuestionId, type SubjectAsked } from "@civicsmith/slice-inquiry";
 import { basesHeld } from "@civicsmith/slice-question-reading";
@@ -407,11 +400,7 @@ function turnedRead(
 }
 
 type Conclusion = Extract<ReturnType<typeof concludeFor>, { readonly ok: true }>["value"];
-type ConcludeCode =
-  | Extract<ReturnType<typeof concludeFor>, { readonly ok: false }>["code"]
-  | HunchUncleared
-  | "person_unacknowledged"
-  | C.QuestionOver;
+type ConcludeCode = Extract<ReturnType<typeof concludeFor>, { readonly ok: false }>["code"] | "person_unacknowledged";
 
 // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
 // canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion

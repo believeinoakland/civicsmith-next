@@ -1,7 +1,7 @@
 // A candidate taken up as a question, explored, and concluded with what the conflict turned out to be; and the respects
 // recommended for one.
 import assert from "node:assert/strict";
-import { concludeQuestion, divideQuestion } from "@civicsmith/slice-citing";
+import { changeLeg, concludeQuestion, divideQuestion } from "@civicsmith/slice-citing";
 import { recordObservation, withdrawObservation } from "@civicsmith/slice-content";
 import { reopenQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
@@ -247,6 +247,12 @@ export const Cases = casesObject({
     const seen = async () => (await w.done("ann", readQuestion, { question })).seen;
     await w.version(question, "silent", null);
     assert.equal(await refused({ version: "silent", seen: await seen() }), "claim_missing");
+    const [side] = (await w.done("ann", readQuestion, { question })).basis.legs;
+    if (side === undefined) assert.fail("no leg");
+    const { leg, at: was, role } = side;
+    const change = { question, leg, was, role, stated: { capture: null, connection: null }, note: "A guess." };
+    await w.done("ann", changeLeg, { ...change, hunch: true, drafted: null, reason: "It may be another ledger." });
+    assert.equal(await refused({ seen: await seen() }), "hunch_uncleared");
     const { observation } = await w.done("ann", recordObservation, {
       words: "I saw both ledgers.",
       observedAt: "2026-05-01",

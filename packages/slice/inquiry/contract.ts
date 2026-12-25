@@ -939,7 +939,8 @@ export const changeLeg: Op<
   "authored"
 > = changeLegImpl;
 /** The question holds what the leg names as a hunch, or withdrew it as one never cleared, and it is to be one no
- *  longer: it is held as a hunch, and `clearHunch` says how it is cleared. */
+ *  longer: it is held as a hunch, and `clearHunch` says how it is cleared. Or a version to be concluded on has such a
+ *  leg as none, being older than the hunch: another is written from it (`writeVersion`), in which it is a hunch. */
 // canon:crekvg — Clearing a hunch means the case still holds without it
 export type HunchUncleared = "hunch_uncleared";
 
@@ -1488,9 +1489,11 @@ export type VersionLegless = "version_legless";
  *  this account is and why it differs, its claim or `null`, the legs it takes from there, their sets of reasons, why
  *  they are grouped otherwise than there, or `null` where they are not, and the mark of a machine's draft; and writes
  *  the version, at `considering`. It is frozen from then on, and a member who would change it writes another. Each leg
- *  comes as it stands there, a hunch as a hunch, and is judged again as cited now. One taken from the machine's version
- *  becomes this member's, its role with it. A leg they may not see is not taken, and `legLeftBehind` says so. Rung:
- *  reversible, since it can be rejected and hidden. */
+ *  comes as it stands there, a hunch as a hunch, and is judged again as cited now. One on what the question holds as a
+ *  hunch, or withdrew as one never cleared, is written as a hunch, a letter stated on it coming off. One taken from the
+ *  machine's version becomes this member's, its role with it. A leg they may not see is not taken, and `legLeftBehind`
+ *  says so. Rung: reversible, since it can be rejected and hidden. */
+// canon:crekvg — Clearing a hunch means the case still holds without it
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
 // canon:jyf156 — A claim is a field of an inquiry, not an object and not a phase
@@ -1913,13 +1916,17 @@ export type ClaimMissing = "claim_missing";
 /** The question belongs to a package that concludes it by its own act, as a contradiction's does. */
 // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
 export type ConcludedElsewhere = "concluded_elsewhere";
+/** The conclusion would make the question longer than the record holds of one. The member says in fewer words what would
+ *  overturn it, or divides the question. */
+export type QuestionOver = "question_over";
 
 /** Takes a question, how the member saw it, the version concluded on, what would overturn it, stated or said to be
  *  absent, and the mark of a machine's draft of that; and concludes the question outside any project, adopting that
  *  version's claim word for word. A version the member wrote themselves is accepted by the same act, its legs judged
  *  again as cited now. No strength, bar, hunch or project stands in the way: what is enough depends on what is to be
- *  done with it. It moves no project's stance, and no project's conclusion moves it. It never reverts by itself. Rung:
- *  reasoned; no machine concludes. */
+ *  done with it. Only a version that has as evidence what the question holds as a hunch is refused (`hunch_uncleared`),
+ *  accepted before or not. It moves no project's stance, and no project's conclusion moves it. It never reverts by
+ *  itself. Rung: reasoned; no machine concludes. */
 // canon:pz65rc — Concluding
 // canon:sda1e6 — A project's conclusion is written on the project; a question outside any project carries its own
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
@@ -1948,8 +1955,10 @@ export const concludeQuestion: Op<
   | ClaimMissing
   | VersionLegless
   | LegUncitable
+  | HunchUncleared
   | FalsifierUnaccounted
   | FalsifierMalformed
+  | QuestionOver
   | TextMalformed,
   "authored"
 > = concludeQuestionImpl;
@@ -2953,8 +2962,10 @@ export const concludeFor: (
   | ClaimMissing
   | VersionLegless
   | LegUncitable
+  | HunchUncleared
   | FalsifierUnaccounted
   | FalsifierMalformed
+  | QuestionOver
   | TextMalformed
   | NotASession
   | CapabilityMissing,

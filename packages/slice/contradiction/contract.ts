@@ -85,6 +85,7 @@ import type {
   ClaimMissing,
   HunchUncleared,
   QuestionOpener,
+  QuestionOver,
   VersionLegless,
   VersionNotAccepted,
 } from "@civicsmith/slice-citing";
@@ -1465,10 +1466,6 @@ export type LegShowsNothing = "leg_shows_nothing";
 // canon:537qee — Obligation against act is routed to the determination
 // canon:5h32xe — A conflict of norms is explored by the canons that reconcile rules
 export type KindUnfit = "kind_unfit";
-
-/** The conclusion would make the question longer than the record holds of one. The member says in fewer words what would
- *  overturn it, or divides the question, which gives the conflict back to be taken up anew. */
-export type QuestionOver = "question_over";
 
 /** Takes a question opened of a candidate, how the member saw it, the version concluded on, what would overturn it or
  *  that nothing is stated, the mark of a machine's draft of that, the persons in no public role the member means to
