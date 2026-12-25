@@ -1,5 +1,5 @@
-// What file safety puts before members: a hold placed, a file whose every address is listed, a hold that waits for its
-// second word; and before administrators, a tool in trouble and a copy left behind. Each is worked out at each read.
+// What file safety puts before members: a hold placed, a file whose every address is listed, and a hold that waits for
+// its second word. Each is worked out at each read.
 
 import { arrivalsOf } from "@civicsmith/intake-capture";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
@@ -15,16 +15,15 @@ import {
 } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { AddressListedCode, CopyLeftCode, HoldPlacedCode, SecondWordCode, ToolTroubleCode } from "../contract.ts";
-import { fileSafetyOf, HOLD_KIND, releaseHold, removeSecurityTool, TOOL_KIND, testSecurityTool } from "./declare.ts";
+import type { AddressListedCode, HoldPlacedCode, SecondWordCode } from "../contract.ts";
+import { fileSafetyOf, HOLD_KIND, releaseHold } from "./declare.ts";
 import { fileOf, ownSession, rowOf, sees } from "./files.ts";
 import { type Hold, holdOf, liveWord } from "./hold-rows.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import type { SafetyState } from "./state.ts";
-import { FILE, HOLD, LEFT } from "./tables.ts";
-import { spentAt, type ToolRow, toolRows } from "./tool-rows.ts";
-import { monthOf, pageOf } from "./values.ts";
+import { FILE, HOLD } from "./tables.ts";
+import { pageOf } from "./values.ts";
 
 const common = { owner: PACKAGE_NAME, aboutBody: false, machineWork: false } as const;
 
@@ -67,32 +66,7 @@ const SECOND_WORD: ItemKind<SecondWordCode> = must(
   "the kind of item about a hold that waits for a second word",
 );
 
-// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-const TROUBLE: ItemKind<ToolTroubleCode> = must(
-  declareItemKind<ToolTroubleCode>({
-    ...common,
-    name: "security_tool_in_trouble",
-    id: "file-safety-4",
-    class: "status",
-    says: ["switched_off", "handling_changed", "not_offered", "budget_spent"],
-  }),
-  "the kind of item about a tool in trouble",
-);
-
-// canon:qqk2mf — Every outside tool states its data handling before it is enabled
-const COPY_LEFT: ItemKind<CopyLeftCode> = must(
-  declareItemKind<CopyLeftCode>({
-    ...common,
-    name: "copy_left_behind",
-    id: "file-safety-5",
-    class: "to_do",
-    resolves: "general_resolve",
-    says: ["copy_left"],
-  }),
-  "the kind of item about a copy left behind",
-);
-
-export const FILE_SAFETY_ITEMS = Object.freeze([PLACED, LISTED, SECOND_WORD, TROUBLE, COPY_LEFT] as const);
+export const FILE_SAFETY_ITEMS = Object.freeze([PLACED, LISTED, SECOND_WORD] as const);
 
 const act = (op: AnyOp, on: ItemRef): ItemAct<AnyOp> => ({ op, on });
 const documentRef = (id: string): ItemRef => ({ kind: "document", id });
@@ -225,63 +199,6 @@ function listedItem(state: SafetyState, ctx: CallContext, row: Row): Item | null
   };
 }
 
-// ---- the team's tools ----
-
-type Trouble = { readonly tool: ToolRow; readonly code: ToolTroubleCode; readonly key: string; readonly at: Instant };
-
-/** Each tool in trouble now, named by which time it came to be. */
-const troublesOf = (state: SafetyState): readonly Trouble[] =>
-  toolRows(state).flatMap((tool): readonly Trouble[] => {
-    if (tool.state === "switched_off" || tool.state === "handling_changed" || tool.state === "not_offered")
-      return [{ tool, code: tool.state, key: `${tool.tool} ${tool.troubles}`, at: tool.stateSince }];
-    const spent = tool.everyFile && tool.state === "on" ? spentAt(state, tool) : null;
-    return spent === null
-      ? []
-      : [{ tool, code: "budget_spent", key: `${tool.tool} ${monthOf(state.now())}`, at: spent }];
-  });
-
-function troubleItem(ctx: CallContext, { tool, code, key, at }: Trouble): Item | null {
-  if (!ctx.sight.administers) return null;
-  const on: ItemRef = { kind: TOOL_KIND, id: tool.tool };
-  return {
-    kind: TROUBLE,
-    key,
-    subject: { ...on, title: tool.offered },
-    instances: [],
-    case: "installation",
-    summary: { code, values: { tool: tool.offered } },
-    detail: { code, values: { tool: tool.offered } },
-    basis: { rests: [on], derivation: null },
-    door: null,
-    // A test ends only what another answer of the tool can.
-    options: [...(code === "switched_off" ? [act(testSecurityTool, on)] : []), act(removeSecurityTool, on)],
-    raised: { at },
-    deadline: null,
-    addressed: [{ to: "administrators" }],
-  };
-}
-
-function leftItem(ctx: CallContext, row: Row): Item | null {
-  if (!ctx.sight.administers) return null;
-  const on: ItemRef = { kind: "left_copy", id: String(row.name) };
-  const values = { name: String(row.name), tool: String(row.offered) };
-  return {
-    kind: COPY_LEFT,
-    key: String(row.name),
-    subject: { ...on, title: null },
-    instances: [],
-    case: "installation",
-    summary: { code: "copy_left", values },
-    detail: { code: "copy_left", values },
-    basis: { rests: [on], derivation: null },
-    door: null,
-    options: [],
-    raised: { at: String(row.at) as Instant },
-    deadline: null,
-    addressed: [{ to: "administrators" }],
-  };
-}
-
 export const producersOf = (state: SafetyState): readonly ItemProducerSpec[] => {
   const holds = (): readonly Hold[] => state.rows(sql`SELECT * FROM ${HOLD} ORDER BY hold_no`).map(holdOf);
   const byHold = ({ hold, placed }: Hold): Place => ({ at: placed, id: hold });
@@ -302,22 +219,6 @@ export const producersOf = (state: SafetyState): readonly ItemProducerSpec[] => 
       () => holds().filter((hold) => hold.state === "stands"),
       byHold,
       (ctx, hold) => secondWordItem(state, ctx, hold),
-    ),
-    producer(
-      state,
-      "security_tools_in_trouble",
-      TROUBLE,
-      () => troublesOf(state),
-      ({ key, at }) => ({ at, id: key }),
-      troubleItem,
-    ),
-    producer(
-      state,
-      "copies_left",
-      COPY_LEFT,
-      () => state.rows(sql`SELECT * FROM ${LEFT} ORDER BY left_no`),
-      (row) => ({ at: String(row.at) as Instant, id: String(row.name) }),
-      leftItem,
     ),
   ];
 };

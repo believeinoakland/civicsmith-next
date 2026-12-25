@@ -173,7 +173,7 @@ export const Cases = casesObject({
     w.scanner.list(at("bad.html"));
     const early = await graded(w, "early.html", `${page}\n\n\n`);
     assert.deepEqual(early.threat, { threat: "low" });
-    await w.tool("cloudflare-intel");
+    await w.reputation();
     const waited = (await w.shown("ann", early.document)).threat;
     const { threat } = await graded(w, "bad.html", `${page}\n`);
     assert.deepEqual(threat, { threat: "high", reasons: ["address_listed"], active: ["script"] });
@@ -454,8 +454,7 @@ export const Cases = casesObject({
     const reasons = async () => reasonsOf((await w.shown("ann", document)).threat);
     assert.deepEqual(await reasons(), [], "no tool is on");
     w.scanner.list(PAGE);
-    const added = await w.tool("cloudflare-intel");
-    assert.equal(added.state, "on");
+    await w.reputation();
     assert.deepEqual(await reasons(), ["address_waiting"]);
     await w.settle();
     assert.deepEqual(await reasons(), ["address_listed"]);
@@ -515,7 +514,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    await w.tool("metadefender-core", { host: "scan.city.example" });
+    w.tools.set("metadefender-core");
     const { document } = await graded(w, "a.txt", "the minutes", "text/plain");
     w.clock.advance(WEEK + MINUTE);
     assert.deepEqual((await w.shown("ann", document)).original, {
@@ -581,7 +580,7 @@ export const Cases = casesObject({
   // canon:7e07pa — A deeper check
   "a high file whose deeper check ended clean within the day opens in one step": async (state, env) => {
     const w = await world(state, env);
-    const tool = await w.tool("metadefender-core", { host: "scan.city.example" });
+    const tool = w.tools.set("metadefender-core");
     const document = await w.scanned("ann", "from a stranger");
     await w.done("ann", askDeeperCheck, { document, file: null, tools: [tool.tool] });
     await w.settle();

@@ -5,13 +5,12 @@ import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Receipt, receiptsOf } from "@civicsmith/kernel-provenance";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import type { ThreatReason } from "../contract.ts";
+import type { OutsideTool, ThreatReason } from "../contract.ts";
+import { sendTo } from "./door.ts";
 import { alteredSince, type FileRow, isHeld, rowOf } from "./files.ts";
 import { note } from "./notes.ts";
 import { count, runIn, type SafetyState } from "./state.ts";
 import { ADDRESS, FILE } from "./tables.ts";
-import { type ToolRow, toolsOn } from "./tool-rows.ts";
-import { sendTo } from "./tools.ts";
 import { DAY, HOUR, WEEK } from "./values.ts";
 
 /** What a tool last said of an address: that it lists it, or does not; or why it could not be asked. */
@@ -34,7 +33,12 @@ function addressesOf({ fetch, hops }: Receipt): readonly string[] {
 const keyOf = (address: string): string => sha256(address);
 
 /** What the tools now on say of one address together. */
-function saidOf(state: SafetyState, document: string, address: string, tools: readonly ToolRow[]): Says | "waiting" {
+function saidOf(
+  state: SafetyState,
+  document: string,
+  address: string,
+  tools: readonly OutsideTool[],
+): Says | "waiting" {
   const said = new Map(
     state
       .rows(sql`SELECT tool, says FROM ${ADDRESS} WHERE document = ${document} AND address = ${keyOf(address)}`)
@@ -55,7 +59,7 @@ export function sourceRisk(state: SafetyState, ctx: CallContext, row: FileRow): 
   const isCopy = !row.own && !row.fetched;
   const fetched = isCopy ? [] : receiptsFor(state, ctx, row).filter((receipt) => receipt.fetched);
   if (fetched.length === 0) return "not_fetched";
-  const tools = toolsOn(state, "web-reputation");
+  const tools = state.tools.on("web-reputation");
   const each = fetched.map((receipt) => {
     const said = addressesOf(receipt).map((address) => saidOf(state, row.document, address, tools));
     if (said.includes("listed")) return "listed";
@@ -70,7 +74,7 @@ export function sourceRisk(state: SafetyState, ctx: CallContext, row: FileRow): 
 // ---- looking them up ----
 
 export function addressesDue(state: SafetyState): number | null {
-  if (toolsOn(state, "web-reputation").length === 0) return null;
+  if (state.tools.on("web-reputation").length === 0) return null;
   const due = state.row(sql`SELECT min(look_due) AS due FROM ${FILE} WHERE look_due IS NOT NULL`)?.due;
   return due === null || due === undefined ? null : Number(due);
 }
@@ -87,11 +91,15 @@ export async function lookUp(state: SafetyState, ctx: CallContext, row: FileRow)
     ),
   ];
   let missed = false;
-  for (const tool of toolsOn(state, "web-reputation"))
+  for (const tool of state.tools.on("web-reputation"))
     for (const address of addresses) missed = !(await lookOne(state, ctx, row, tool, address)) || missed;
   state.write(null, (tx) => {
     const due = state.now() + (missed ? HOUR : alteredSince(state, row.document, row.file) !== null ? DAY : WEEK);
-    runIn(tx, sql`UPDATE ${FILE} SET look_due = ${due} WHERE document = ${row.document} AND file = ${row.file}`);
+    // One to be looked up again since (`lookUpAgain`), with a tool that was not on as this began, stays due.
+    runIn(
+      tx,
+      sql`UPDATE ${FILE} SET look_due = ${due} WHERE document = ${row.document} AND file = ${row.file} AND look_due > ${state.now()}`,
+    );
     // Told once, however often its addresses are listed and taken off again.
     if (sourceRisk(state, ctx, row) === "address_listed")
       runIn(
@@ -106,7 +114,7 @@ async function lookOne(
   state: SafetyState,
   ctx: CallContext,
   row: FileRow,
-  { tool, offered }: ToolRow,
+  { tool, offered }: OutsideTool,
   address: string,
 ): Promise<boolean> {
   const asked = state.now();
@@ -117,7 +125,7 @@ async function lookOne(
     row.document,
     false,
     (call) => state.scanner.checkAddress({ address, tool: call }),
-    false,
+    "address",
   );
   // One turned off since is asked nothing; one with no budget left is asked in the next month.
   if (!answer.sent && (answer.why === "no_longer_on" || answer.why === "forgotten")) return true;

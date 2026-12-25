@@ -1,33 +1,33 @@
-// The team's tools: the catalog, adding, testing and removing one, what becomes of one whose maker's statement changes,
-// and what is kept current for them; and the scanner as administrators see it.
+// The team's tools: the catalog, adding, testing and removing one, every state one goes through, what the door to them
+// lets out, what is kept current for them, and what administrators are told.
 import assert from "node:assert/strict";
-import type { CountsRecord, ScannerVersion, ToolCall } from "@civicsmith/fleet-file-scanner";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import type { CountsRecord, ToolCall } from "@civicsmith/fleet-file-scanner";
+import { expungeDocument } from "@civicsmith/intake-withholding";
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { ReadItem } from "@civicsmith/kernel-notice";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addSecurityTool,
-  fetchSignatures,
+  FILE_TOOLS_PACKAGE,
   MONTHLY_BUDGET,
   removeSecurityTool,
-  scannerState,
   securityTools,
-  startFileSafety,
+  startFileTools,
   testSecurityTool,
   toolCatalog,
 } from "../../contract.ts";
 import {
   at,
   CATALOG,
+  CLEAN,
   DUES,
-  everyRow,
   foundAs,
   HOUR,
   MINUTE,
-  PAGE,
   refusedWith,
-  START,
   TIPS,
   value,
+  type Who,
   type World,
   world,
 } from "./support.ts";
@@ -45,31 +45,46 @@ const STATED = {
   sharing: "none",
 };
 const generic = (handling: object) => ({ host: "icap.city.example", settings: { engines: ["x"], handling } as never });
-/** What the scanner says of itself, but for what a case changes of its signatures. */
-const versionWith = async (w: World, signatures: Partial<ScannerVersion["signatures"]>): Promise<ScannerVersion> => {
-  const version = await w.scanner.scanner.version();
-  if (!version.ok) assert.fail(version.code);
-  return { ...version, signatures: { ...version.signatures, ...signatures } };
-};
+const of = async (w: World, who: Who, name: string): Promise<readonly ReadItem[]> =>
+  (await w.items(who, FILE_TOOLS_PACKAGE)).filter(({ kind }) => String(kind.name) === name);
+const acts = (item: ReadItem | undefined) => item?.options.map(({ op }) => String(op.name));
+const expunge = (w: World, document: Id<string>) =>
+  w.done("ann", expungeDocument, { document, ground: { ground: "confidential" }, reason: "it must go" });
+const deeperCheckOf = async (w: World, document: Id<string>) =>
+  (await w.shown("ann", document)).deeperCheck ?? assert.fail("no check is held");
+
+/** Work that waits until a case ends it. */
+function heldOpen(): { readonly ended: Promise<void>; end(): void } {
+  let end: () => void = () => undefined;
+  const ended = new Promise<void>((resolve) => {
+    end = resolve;
+  });
+  return { ended, end: () => end() };
+}
 
 export const Cases = casesObject({
   // canon:y830vm — An administrator's powers beyond membership, and nothing else
-  "every act on the tools and the scanner is an administrator's, in their own session": async (state, env) => {
+  "every act on the tools is an administrator's, in their own session, and the door is filled once": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const adding = await w.adding("scanii", REGION);
-    const adm = await w.as("adm");
     const tries = [
-      (who: "ann" | typeof adm) => w.ask(who, toolCatalog, {}),
-      (who: "ann" | typeof adm) => w.ask(who, securityTools, {}),
-      (who: "ann" | typeof adm) => w.ask(who, addSecurityTool, adding),
-      (who: "ann" | typeof adm) => w.ask(who, testSecurityTool, { tool: "x" }),
-      (who: "ann" | typeof adm) => w.ask(who, removeSecurityTool, { tool: "x" }),
-      (who: "ann" | typeof adm) => w.ask(who, scannerState, {}),
-      (who: "ann" | typeof adm) => w.ask(who, fetchSignatures, {}),
+      (who: string) => w.ask(who, toolCatalog, {}),
+      (who: string) => w.ask(who, securityTools, {}),
+      (who: string) => w.ask(who, addSecurityTool, adding),
+      (who: string) => w.ask(who, testSecurityTool, { tool: "x" }),
+      (who: string) => w.ask(who, removeSecurityTool, { tool: "x" }),
     ];
     for (const act of tries) refusedWith(await act("ann"), "not_an_administrator");
-    w.here.gone.add("adm");
-    for (const act of tries) refusedWith(await act(adm), "not_a_session");
+    const adm = w.here.members.get("adm") ?? assert.fail("nobody administers");
+    adm.active = false;
+    for (const act of tries) refusedWith(await act("adm"), "not_a_session");
+    refusedWith(startFileTools(w.start), "registration_refused", {
+      package: "@civicsmith/intake-file-safety",
+      packageCode: "outside_tools_registered",
+    });
   },
 
   // canon:51abrn — A team chooses its file safety tools from a catalog; the built-in scanner is the default
@@ -119,7 +134,7 @@ export const Cases = casesObject({
       [sent.tool, sent.id, sent.region, sent.credentials],
       ["scanii", added.tool, "eu1", { api_key: "the api_key" }],
     );
-    assert.ok(!everyRow(w).includes("the api_key"));
+    assert.deepEqual(w.keeps(FILE_TOOLS_PACKAGE, "the api_key"), []);
     assert.ok(!JSON.stringify(await w.done("adm", securityTools, {})).includes("the api_key"));
 
     w.scanner.answers.testTool = { ok: true, passed: false, outcome: "service-refused", status: 401 };
@@ -184,7 +199,11 @@ export const Cases = casesObject({
         ["ownServers", "own_servers"],
         ["sharing", "sharing"],
       ] as const)
-        await not(`handling_missing_${code}`, "icap", generic({ ...STATED, [part]: undefined }));
+        await not(
+          `handling_missing_${code}`,
+          "icap",
+          generic(Object.fromEntries(Object.entries(STATED).filter(([name]) => name !== part))),
+        );
       await not("shares_samples", "icap", generic({ ...STATED, sharing: "public" }));
       await not("keeping_not_confirmed", "icap", generic({ ...STATED, sharing: "maker-research" }));
       const sound = await w.adding("scanii", REGION);
@@ -223,123 +242,158 @@ export const Cases = casesObject({
     const sent = w.scanner.called("scanWith").length;
     await w.scanned("ann", "another");
     assert.equal(w.scanner.called("scanWith").length, sent);
-    assert.equal(await w.why(document), "scan_hold");
+    const { use } = await w.shown("ann", document);
+    assert.equal(use.use === "held" && use.why, "scan_hold");
   },
 
+  // canon:4w69tv — Enabling a tool is an administrator's act after its handling statement is shown, and a tool is used only after a test
+  // canon:n3yhs6 — A tool that requires a private mode is checked for it on every call, before anything is sent
   // canon:qqk2mf — Every outside tool states its data handling before it is enabled
   // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
-  "a tool whose statement changed, or that is offered no more, is sent nothing from then on, untested": async (
+  "a tool goes through its states as they are told of, and is sent files in one alone, while its budget lasts": async (
     state,
     env,
   ) => {
     const w = await world(state, env);
-    const changed = await w.tool("metadefender-core", { ...HOST, everyFile: true });
-    const gone = await w.tool("scanii", REGION);
-    w.scanner.answers.tools = {
-      ...CATALOG,
-      offered: CATALOG.offered
-        .filter(({ tool }) => tool !== "scanii")
-        .map((one) =>
-          one.tool === "metadefender-core"
-            ? { ...one, handling: { ...one.handling, fileRetention: "not-stated" as const } }
-            : one,
-        ),
-      held: [{ tool: "scanii", missing: "sharing-not-stated" }],
+    const added = value(await add(w, "metadefender-core", { ...HOST, everyFile: true, monthlyBudget: 3 }));
+    const { tool } = added;
+    const test = async () => (await w.done("adm", testSecurityTool, { tool })).state;
+    let files = 0;
+    /** Whether a file brought in now is sent to the tool, and how the tool stands then. */
+    const next = async () => {
+      files += 1;
+      await w.scanned("ann", `file ${files}`);
+      const [now] = await w.done("adm", securityTools, {});
+      return [w.scanner.sentTo(`file ${files}`).length > 0, now?.state, now?.budgetSpent];
     };
-    await w.scanned("ann", "a file");
-    assert.deepEqual(w.scanner.sentTo("a file"), []);
-    const states = async () => (await w.done("adm", securityTools, {})).map(({ state }) => state);
-    assert.deepEqual(await states(), ["handling_changed", "not_offered"]);
+    const offering = (offered: typeof CATALOG.offered): void => {
+      w.scanner.answers.tools = { ...CATALOG, offered };
+    };
+    const changed = CATALOG.offered.map((one) => ({
+      ...one,
+      handling: { ...one.handling, fileRetention: "not-stated" as const },
+    }));
+    assert.deepEqual(await next(), [false, "untested", false]);
+    assert.equal(await test(), "on");
+    assert.deepEqual(await next(), [true, "on", false]);
+
+    w.scanner.answers.scanWith = { ok: false, code: "private-mode-not-honored" };
+    assert.deepEqual(await next(), [true, "switched_off", false]);
+    delete w.scanner.answers.scanWith;
+    assert.deepEqual(await next(), [false, "switched_off", false]);
+    w.scanner.answers.testTool = { ok: true, passed: false, outcome: "test-file-missed" };
+    assert.equal(await test(), "test_failed");
+    assert.deepEqual(await next(), [false, "test_failed", false]);
+    delete w.scanner.answers.testTool;
+    assert.equal(await test(), "on");
+
+    assert.deepEqual(await next(), [true, "on", true], "the third call was the last of the month");
+    assert.deepEqual(await next(), [false, "on", true]);
+    await w.pass(10 * 24 * HOUR);
+    assert.deepEqual(await next(), [true, "on", false], "a new month has a budget of its own");
+
+    offering(changed);
+    assert.deepEqual(await next(), [false, "handling_changed", false]);
     const tests = w.scanner.called("testTool").length;
-    for (const { tool } of [changed, gone]) await w.done("adm", testSecurityTool, { tool });
-    assert.deepEqual(await states(), ["handling_changed", "not_offered"]);
-    assert.equal(w.scanner.called("testTool").length, tests);
+    assert.equal(await test(), "handling_changed");
+    offering(CATALOG.offered);
+    assert.deepEqual(await next(), [false, "handling_changed", false], "the statement it had before ends nothing");
+    offering([]);
+    assert.equal(await test(), "not_offered");
+    assert.deepEqual(await next(), [false, "not_offered", false]);
+    assert.equal(w.scanner.called("testTool").length, tests, "neither is tested");
+    offering(CATALOG.offered);
+    assert.equal(await test(), "on", "offered again it is untested, and then passes");
+    offering([]);
+    await test();
+    offering(changed);
+    assert.equal(await test(), "handling_changed", "offered again under another statement");
+
     // Added again under the statement as it is now, it is used.
-    await w.done("adm", removeSecurityTool, { tool: changed.tool });
+    await w.done("adm", removeSecurityTool, { tool });
     assert.equal((await w.tool("metadefender-core", HOST)).state, "on");
   },
 
-  // canon:m3nb22 — A count is a disclosure
-  "a tool's use and the scanner's figures count only the files the administrator may see": async (state, env) => {
+  // canon:tn6g84 — Only the bytes leave the team for an outside tool, and only to a tool the team enabled
+  // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
+  "a tool turned off, spent or barred while a file is on its way to it is sent nothing": async (state, env) => {
     const w = await world(state, env);
-    await w.tool("metadefender-core", { ...HOST, everyFile: true });
-    w.scanner.say("clamav", "*", foundAs("Win.Test"));
-    w.scanner.say("metadefender-core", "*", { result: "unknown", cause: { code: "engine-error" } });
-    await w.scanned("ann", "open");
-    await w.scanned("ann", "kept", { limitedTo: [TIPS, DUES] });
-    const waits = await w.bring("ann", "waits");
-    await w.bring("ann", "waits unseen", { limitedTo: [TIPS] });
-    const [tool] = await w.done("adm", securityTools, {});
-    assert.deepEqual([tool?.usedThisMonth, tool?.budgetSpent], [1, false]);
-    w.clock.advance(25 * HOUR);
-    const shown = await w.done("adm", scannerState, {});
-    assert.deepEqual(
-      [shown.waiting, shown.overdue, shown.waitingSince, shown.held],
-      [1, 1, (await w.use("ann", waits)).since, [{ why: "scan_hold", files: 1 }]],
-    );
-    assert.equal(await w.why(waits), "awaiting_scan");
-    assert.equal(shown.scanner.answers && shown.scanner.engine, "1.5.1");
-    w.scanner.answers.version = { ok: false, code: "scanner-absent" };
-    assert.deepEqual((await w.done("adm", scannerState, {})).scanner, { answers: false, why: "scanner_absent" });
-    w.scanner.answers.version = { ok: false, code: "worker-unreachable", status: null };
-    assert.deepEqual((await w.done("adm", scannerState, {})).scanner, { answers: false, why: "scanner_unreachable" });
-  },
+    /** Has a check asked for by cy, and something done during the last wait before its file would go. */
+    const during = async (
+      body: string,
+      tool: { readonly tool: string },
+      act: (document: Id<string>) => Promise<unknown>,
+    ) => {
+      const document = await w.scanned("ann", body);
+      await w.check("cy", document, tool);
+      const { ended, end } = heldOpen();
+      w.scanner.answers.tools = async () => {
+        await ended;
+        return CATALOG;
+      };
+      await w.settle();
+      delete w.scanner.answers.tools;
+      await act(document);
+      assert.deepEqual(w.scanner.sentTo(body), []);
+      end();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await w.settle();
+      assert.deepEqual(w.scanner.sentTo(body), []);
+      return document;
+    };
+    const passed = async (document: Id<string>) => (await deeperCheckOf(w, document)).passedOver;
 
-  // canon:yb6yrq — The built-in scanner, the renderer and the catalog
-  "new signatures are asked for now, but not twice in a quarter of an hour or while a look is under way": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const ask = () => w.ask("adm", fetchSignatures, {});
-    assert.deepEqual(value(await ask()), { begun: true });
-    w.scanner.answers.version = await versionWith(w, { lastAttempt: at(START - 14 * MINUTE) });
-    refusedWith(await ask(), "signatures_recent");
-    w.scanner.answers.version = await versionWith(w, { running: { stage: "download", since: at(START) } });
-    refusedWith(await ask(), "signatures_under_way");
-    w.scanner.answers.version = await versionWith(w, { requestedAt: at(START), running: null });
-    refusedWith(await ask(), "signatures_under_way");
-    w.scanner.answers.version = { ok: false, code: "store-unavailable" };
-    refusedWith(await ask(), "files_unavailable");
-    w.scanner.answers.version = { ok: false, code: "scanner-absent" };
-    refusedWith(await ask(), "scanner_absent");
-    delete w.scanner.answers.version;
-    w.scanner.answers.startMirror = { ok: false, code: "store-not-bound" };
-    refusedWith(await ask(), "files_unavailable");
-    w.scanner.answers.startMirror = { ok: false, code: "route-unknown", build: null };
-    refusedWith(await ask(), "scanner_unreachable");
-  },
+    const company = await w.tool("scanii", { ...REGION, monthlyBudget: 2 });
+    const limited = await during("limited", company, (document) => w.limit(document));
+    assert.deepEqual(await passed(limited), [{ tool: "scanii", why: "limited_since" }]);
+    // Whoever may have it sent asks anew, and it goes.
+    await w.check("ann", limited, company);
+    await w.settle();
+    assert.deepEqual(w.scanner.sentTo("limited"), ["scanii"]);
 
-  // canon:bfzanq — The scanner uses only signatures mirrored into the team's own storage, and stale ones mean not scanned
-  "while the scanner has no signatures they are asked for every six hours, and no longer once it has": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    w.scanner.answers.scan = (targets) => ({
-      ok: true,
-      verdicts: targets.map(({ digest }) =>
-        w.scanner.verdict("clamav", digest, {
-          result: "not-scanned",
-          reason: digest === sha256("a huge file") ? "too-large" : "signatures-absent",
-        }),
-      ),
+    await during("expunged", company, (document) => expunge(w, document));
+
+    const spent = await during("spent", company, async () => {
+      await w.check("ann", await w.scanned("ann", "another"), company);
+      await w.settle();
+      assert.deepEqual(w.scanner.sentTo("another"), ["scanii"]);
     });
-    w.scanner.answers.version = await versionWith(w, { versions: null, lastAttempt: null });
-    await w.scanned("ann", "a file");
-    assert.equal(w.scanner.called("startMirror").length, 1);
-    await w.pass(5 * HOUR);
-    assert.equal(w.scanner.called("startMirror").length, 1);
-    await w.pass(2 * HOUR);
-    assert.equal(w.scanner.called("startMirror").length, 2);
-    // What is said of another file says nothing of the signatures.
-    await w.scanned("ann", "a huge file");
-    await w.pass(6 * HOUR);
-    assert.equal(w.scanner.called("startMirror").length, 3);
-    delete w.scanner.answers.scan;
-    delete w.scanner.answers.version;
-    await w.pass(24 * HOUR);
-    assert.equal(w.scanner.called("startMirror").length, 3);
+    assert.deepEqual(await passed(spent), [{ tool: "scanii", why: "budget_spent" }]);
+    await w.done("adm", removeSecurityTool, { tool: company.tool });
+
+    const removed = await w.tool("scanii", REGION);
+    const off = await during("removed", removed, () => w.done("adm", removeSecurityTool, { tool: removed.tool }));
+    assert.deepEqual(await passed(off), [{ tool: "scanii", why: "no_longer_on" }]);
+
+    // What a sandbox was sent already is asked for, though its budget is spent and the document limited since.
+    const box = await w.tool("joe-sandbox", { monthlyBudget: 1 });
+    const sent = await w.scanned("ann", "sent before");
+    await w.check("cy", sent, box);
+    await w.settle();
+    await w.limit(sent);
+    await w.pass(2 * MINUTE);
+    const { ended } = await deeperCheckOf(w, sent);
+    assert.deepEqual([w.scanner.sentTo("sent before"), ended?.result], [["joe-sandbox"], "clean"]);
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a tool's use counts only the files the administrator may see, and an expunged one's goes with it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    await w.tool("metadefender-core", { ...HOST, everyFile: true, monthlyBudget: 2 });
+    const open = await w.scanned("ann", "open");
+    await w.scanned("ann", "kept", { limitedTo: [TIPS, DUES] });
+    const shown = async () => {
+      const [tool] = await w.done("adm", securityTools, {});
+      return [tool?.usedThisMonth, tool?.budgetSpent];
+    };
+    assert.deepEqual(await shown(), [1, true]);
+    await expunge(w, open);
+    assert.deepEqual(w.keeps(FILE_TOOLS_PACKAGE, open), []);
+    assert.deepEqual(await shown(), [0, true]);
   },
 
   // canon:nnpd3w — Web reputation is looked up without the address leaving the team
@@ -348,9 +402,12 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
+    await w.fetched("ann", "https://records.example.gov/minutes", "the minutes");
+    assert.equal(w.scanner.called("checkAddress").length, 0);
     await w.tool("cloudflare-intel");
     await w.settle();
     assert.equal(w.scanner.called("refreshList").length, 1);
+    assert.equal(w.scanner.called("checkAddress").length, 1, "an address held already is looked up");
     await w.pass(13 * HOUR);
     assert.equal(w.scanner.called("refreshList").length, 3);
     w.scanner.answers.refreshList = { ok: false, code: "no-local-list" };
@@ -368,7 +425,7 @@ export const Cases = casesObject({
           return { signin: 4, rate: 0 };
         },
       });
-      await w.tool("splunk-hec");
+      const { tool } = await w.tool("splunk-hec");
       w.scanner.say("clamav", "bad", foundAs("Win.Test"));
       await w.scanned("ann", "bad", { name: "secret name" });
       const records = () =>
@@ -396,6 +453,8 @@ export const Cases = casesObject({
       const failed = records().length;
       assert.ok(failed > 2, "it is tried again");
       delete w.scanner.answers.forwardCounts;
+      // Tested while it is on, it is still owed the hours it was not sent.
+      await w.done("adm", testSecurityTool, { tool });
       await w.pass(2 * HOUR);
       const sent = records().slice(failed);
       assert.deepEqual(
@@ -406,20 +465,68 @@ export const Cases = casesObject({
       assert.ok(!JSON.stringify(records()).includes("secret"));
     },
 
-  "with nothing to do file safety wants no wake, and it is started once over one capture": async (state, env) => {
-    const w = await world(state, env);
-    assert.equal(w.alarm(), null);
-    refusedWith(startFileSafety(w.start), "registration_refused", {
-      package: "@civicsmith/intake-captured-files",
-      packageCode: "use_reader_registered",
-    });
-    await w.fetched("ann", PAGE, "the minutes");
-    assert.notEqual(w.alarm(), null);
-  },
-
   "a tool's test that leaves a copy behind is a failed one": async (state, env) => {
     const w = await world(state, env);
     w.scanner.answers.testTool = { ok: true, passed: false, outcome: "copy-not-deleted" };
     assert.equal((await w.tool("scanii", REGION)).state, "test_failed");
+  },
+
+  // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+  // canon:n3yhs6 — A tool that requires a private mode is checked for it on every call, before anything is sent
+  "administrators are told of a tool in trouble while it lasts, once for each time, and of nothing it was sent": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const tool = await w.tool("metadefender-core", { ...HOST, everyFile: true, monthlyBudget: 2 });
+    const trouble = (who: Who = "adm") => of(w, who, "security_tool_in_trouble");
+    assert.deepEqual(await trouble(), []);
+    w.scanner.answers.scanWith = { ok: false, code: "private-mode-not-honored" };
+    const document = await w.scanned("ann", "a file", { name: "secret name" });
+    const [off] = await trouble();
+    assert.deepEqual([off?.summary.code, acts(off)], ["switched_off", ["test_security_tool", "remove_security_tool"]]);
+    assert.ok(!JSON.stringify(off).includes(document) && !JSON.stringify(off).includes("secret"));
+    assert.deepEqual(await trouble("ann"), []);
+    await w.done("adm", testSecurityTool, { tool: tool.tool });
+    assert.deepEqual(await trouble(), []);
+    await w.scanned("ann", "another file");
+    // Its budget was two calls, both made: it is off, and that is what is told.
+    assert.deepEqual(
+      (await trouble()).map(({ summary }) => summary.code),
+      ["switched_off"],
+    );
+    assert.notEqual((await trouble())[0]?.id, off?.id, "off a second time is another item");
+    delete w.scanner.answers.scanWith;
+    await w.done("adm", testSecurityTool, { tool: tool.tool });
+    const [spent] = await trouble();
+    assert.deepEqual([spent?.summary.code, acts(spent)], ["budget_spent", ["remove_security_tool"]]);
+    w.clock.advance(10 * 24 * HOUR);
+    assert.deepEqual(await trouble(), [], "a new month has a budget of its own");
+    w.scanner.answers.tools = { ...CATALOG, offered: [] };
+    await w.scanned("ann", "a third file");
+    assert.deepEqual(
+      (await trouble()).map(({ summary }) => summary.code),
+      ["not_offered"],
+    );
+  },
+
+  // canon:qqk2mf — Every outside tool states its data handling before it is enabled
+  "a copy the scanner could not delete is a to-do for administrators, by its random name alone": async (state, env) => {
+    const w = await world(state, env);
+    const core = await w.tool("metadefender-core", HOST);
+    w.scanner.answers.scanWith = ({ target }) => ({
+      ok: true,
+      verdicts: [{ ...w.scanner.verdict("metadefender-core", target.digest, CLEAN), copyLeft: "blob-7f3a" }],
+    });
+    const document = await w.scanned("ann", "a file");
+    await w.check("ann", document, core);
+    await w.settle();
+    const [item] = await of(w, "adm", "copy_left_behind");
+    assert.deepEqual(
+      [item?.subject.id, item?.door, item?.addressed],
+      ["blob-7f3a", "general_resolve", [{ to: "administrators" }]],
+    );
+    assert.ok(!JSON.stringify(item).includes(document));
+    assert.deepEqual(await of(w, "ann", "copy_left_behind"), []);
   },
 });
