@@ -24,7 +24,9 @@
 // - An adjustment: it counts only while the amount that it adjusts does. It is left out and named, and told alike,
 //   where the fact it adjusts is left out since another amount counts, is withdrawn, or isn't one that the call sees,
 //   unless a state that counts of that fact's figure has the same amount. An adjustment of an adjustment goes with that
-//   one. One of a fact that stands outside what is asked counts.
+//   one. One of a fact that stands outside what is asked counts. A contract's two sides are asked about together, and
+//   so are all the rows of a debt's schedule: while it isn't settled which amount of that fact's figure counts there, the
+//   sum that the adjustment is in waits for it too.
 // - One withdrawn: it isn't counted, and the figure stands by the states that are left.
 // - One that the call may not see: as if it weren't held, and nothing tells of it; but see the rule on sight.
 // - Any of these in a detector's run, where nobody is there to choose: what would wait or is undetermined makes the
@@ -194,9 +196,11 @@ export const registerPositionReader: (sums: MoneySums, reader: PositionReader) =
  *  (`substrate/time`'s `dateGiven`), is in no row and is answered apart, with why (`DebtService.undated`). A figure is
  *  due once: a state that concerns no dated event goes with the states that do, and isn't told apart; and where the
  *  states of one figure fall on different dates, equal in amount or not, it is due on the date of the one that was
- *  chosen, or else each of those rows waits (`states_to_choose`), naming them. Each reads with the call's sight. A date whose principal or interest the summation rule refuses is
- *  answered as that refusal on its row, with its facts, never as a figure, and the rest of the schedule is answered. A
- *  side with no fact the call may see, or whose events a hub or a bound cut from the walk, is answered as a refusal
+ *  chosen, or else each of those rows waits (`states_to_choose`), naming them, as it does where the one chosen concerns
+ *  no dated event. Where the one chosen is put off or canceled, no other counts in its place: the figure's others are
+ *  left out, and named so. Each reads with the call's sight. A date whose principal or interest the summation rule
+ *  refuses is answered as that refusal on its row, with its facts, never as a figure, and the rest of the schedule is
+ *  answered. A side with no fact the call may see, or whose events a hub or a bound cut from the walk, is answered as a refusal
  *  naming why, never as zero. Each read takes what was chosen (`SumChosenAsked`, `null` for nothing), refuses it as
  *  `contractChecks` does, and answers it with the result; and each side says what is left out, and one that waits what
  *  it waits for. A longer period is suggested by `contractChecks` alone. */

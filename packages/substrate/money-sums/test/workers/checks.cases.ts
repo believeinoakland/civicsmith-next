@@ -12,6 +12,7 @@ import {
   entity,
   event,
   fact,
+  issued,
   looked,
   onPage,
   refusedWith,
@@ -276,6 +277,64 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  "a debt's schedule adds the state chosen and no other in its place, on its own date alone, and an adjustment goes with it":
+    async (s) => {
+      const w = await world(s);
+      const bond = await entity(w, "contract", "2026 bonds");
+      const day = async (date: string) => (await event(w, "payment", date)).id;
+      const [july, january, fall] = [await day("2026-07-01"), await day("2027-01-01"), await day("2026-09-01")];
+      const owed = { kind: "debt", phase: "adopted", stage: null, debtPart: "principal" };
+      const debt = async (issuedOn: string, figure: string, on: readonly string[], adjusts: string | null = null) =>
+        fact(w, await issued(w, issuedOn), { ...owed, figure, concerns: [bond, ...on], adjusts });
+      const latest = { states: { by: "latest" }, facts: [], resolution: null };
+      const byItself = (id: string) => ({ states: null, facts: [id], resolution: null });
+      /** Each row's date, its sum or why it has none, and what it leaves out. */
+      const rows = (chosen: MoneyChosenAsked | null) =>
+        value(contractMoneyReader(w.sums).debtService(w.ctx.ann, bond as never, chosen)).rows.map(
+          ({ due, principal }) => {
+            assert.ok(principal !== null);
+            const out = Object.fromEntries(principal.leftOut.map((one) => [one.fact, one.why]));
+            const waits = "waitsOn" in principal ? principal.waitsOn.map(({ why }) => why) : [];
+            return [due.value, "sum" in principal ? valueOf(principal.sum) : principal.refused, out, waits];
+          },
+        );
+
+      // The state chosen is put off: the other isn't summed in its place.
+      const a = await debt("2026-01-01", "$1,000", [july]);
+      const b = await debt("2026-02-01", "$1,100", [fall]);
+      await sayWhether(w, true, [a, b]);
+      for (const chosen of [latest, byItself(b)])
+        assert.deepEqual(rows(chosen), [
+          ["2026-09-01", "1100", { [a]: chosen === latest ? "earlier_state" : "other_state" }, []],
+        ]);
+      const attestation = { testimony: { basis: "The notice says so.", date: null } };
+      await wrote(w, setStatus, { event: fall, status: "postponed", attestation });
+      assert.deepEqual(rows(latest), [["2026-07-01", "nothing_counts", { [a]: "earlier_state" }, []]]);
+      assert.deepEqual(rows(byItself(b)), [["2026-07-01", "nothing_counts", { [a]: "other_state" }, []]]);
+      assert.deepEqual(rows(byItself(a)), [["2026-07-01", "1000", {}, []]]);
+
+      // An adjustment, due on another day, goes with the amount that it adjusts, and waits while that one does.
+      const change = await debt("2026-01-01", "$20", [january], a);
+      assert.deepEqual(rows(byItself(a)).at(-1), ["2027-01-01", "20", {}, []]);
+      assert.deepEqual(rows(latest).at(-1), ["2027-01-01", "nothing_counts", { [change]: "adjusted_left_out" }, []]);
+      const third = await debt("2026-01-15", "$1,050", [july]);
+      await sayWhether(w, true, [a, b, third]);
+      assert.deepEqual(rows(null).at(-1), ["2027-01-01", "states_to_choose", {}, ["choice_needed"]]);
+      for (const id of [change, third]) await wrote(w, withdrawFact, { fact: id, reason: "read off the wrong page" });
+
+      // The latest state concerns no dated event: no other state's date is joined to its amount.
+      const d = await debt("2026-02-15", "$1,000", [january]);
+      const c = await debt("2026-03-01", "$1,200", []);
+      await sayWhether(w, true, [a, b, d, c]);
+      for (const chosen of [latest, byItself(c)])
+        assert.deepEqual(
+          rows(chosen),
+          ["2026-07-01", "2027-01-01"].map((due) => [due, "states_to_choose", {}, ["choice_meets_none"]]),
+        );
+    },
+
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
   "a payment put off or canceled leaves its amount undated, never dated by another event the fact concerns": async (
@@ -476,6 +535,17 @@ export const Cases = casesObject({
         [change, early],
         { [late]: "other_standing" },
       ]);
+      // The contract's own sides answer a choice as its checks do, and one waits with the amount that it rests on.
+      const bill = await fact(w, first, { ...paid, figure: "$900", concerns: [contract] });
+      const back = await fact(w, first, { ...paid, figure: "$100", concerns: [contract], adjusts: early });
+      const paidFor = (is: string | null) => {
+        const chosen = { states: is === null ? null : { by: "standing", standing: is }, facts: [], resolution: null };
+        const { paid: one } = value(contractMoneyReader(w.sums).money(w.ctx.ann, contract as never, chosen));
+        return ["sum" in one ? valueOf(one.sum) : one.refused, one.facts, one.leftOut];
+      };
+      assert.deepEqual(paidFor("final"), ["900", [bill], [{ fact: back, why: "adjusted_left_out" }]]);
+      assert.deepEqual(paidFor("preliminary"), ["1000", [bill, back].sort(), []]);
+      assert.deepEqual(paidFor(null), ["states_to_choose", [bill, back].sort(), []]);
       for (const id of [early, late]) await wrote(w, withdrawFact, { fact: id, reason: "read off the wrong page" });
       const { committed } = value(contractMoneyReader(w.sums).money(w.ctx.ann, contract as never, null));
       assert.deepEqual(committed, {

@@ -633,7 +633,9 @@ export type ContractMoney = {
 /** One row of a debt instrument's debt-service schedule: the date due, the principal and the interest due then (each
  *  a side summed under the summation rule, answered as the rule's refusal where it refuses, or `null` where no fact
  *  states it), and the money facts of kind debt it is read from. Where the states of one figure are due on different
- *  dates, each of those rows waits until a choice tells the date; the figure is then due on that one alone. */
+ *  dates, each of those rows waits until a choice tells the date; the figure is then due on that one alone. Where the
+ *  state chosen is among the undated since its event is put off or canceled, no other counts in its place, and a row of
+ *  another names that one as left out. */
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 // canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
 export type DebtServiceRow = {

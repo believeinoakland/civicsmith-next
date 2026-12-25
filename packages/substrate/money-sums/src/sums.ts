@@ -23,7 +23,7 @@ import type {
   WaitsOn,
 } from "../contract.ts";
 import { beside, type Lies, type Placed, periodAsked, suggested } from "./periods.ts";
-import type { Reading, Stated, StateRead } from "./reading.ts";
+import { byId, type Reading, type Stated, type StateRead } from "./reading.ts";
 import type { SumsState } from "./state.ts";
 
 /** How the facts of one payment, and any fact, may stand in a sum that doesn't simply count each: left out of it and
@@ -55,13 +55,18 @@ const NO_SUM_SINCE: Readonly<Record<LeftOut["why"] | WaitsOn["why"], AmountCheck
   period_asked_unread: "period_asked_unread",
 };
 
-/** One figure's part in a sum: the state that counts, with those of the same amount; or why it waits, and for which
- *  states; or neither, where all of it is left out. */
-type Part = { readonly left: readonly LeftOut[] } & (
+/** One figure's part in a sum: the state that counts, with those of the same amount; or why it waits, for which states,
+ *  and which of them the choice leaves open; or neither, where all of it is left out, with the state that counts
+ *  instead where that one is answered apart. */
+export type Part = { readonly left: readonly LeftOut[] } & (
   | { readonly counts: MoneyFact; readonly alike: readonly MoneyFactId[] }
-  | { readonly waits: StatesWaitCode; readonly states: readonly StateRead[] }
-  | { readonly none: true }
+  | { readonly waits: StatesWaitCode; readonly states: readonly StateRead[]; readonly open: readonly MoneyFactId[] }
+  | { readonly none: true; readonly instead: MoneyFact | null }
 );
+
+/** The states of a figure that what was chosen leaves, as far as it settles them. */
+export const leftOpen = (part: Part): readonly MoneyFactId[] =>
+  "counts" in part ? [part.counts.id, ...part.alike] : "waits" in part ? part.open : [];
 
 /** The facts of a question taken together. */
 export type Taken = {
@@ -71,6 +76,8 @@ export type Taken = {
   readonly counted: readonly { readonly figure: Stated; readonly fact: MoneyFact }[];
   readonly leftOut: readonly LeftOut[];
   readonly waitsOn: readonly WaitsOn[];
+  /** What each figure comes to, but those left out by their period. */
+  readonly parts: ReadonlyMap<Stated, Part>;
   readonly periodUndetermined: readonly MoneyFactId[];
   readonly differs: readonly { readonly axis: SumAxis; readonly values: readonly string[] }[];
   readonly overlapping: readonly MoneyFactId[];
@@ -132,23 +139,34 @@ class Parts {
       return figure.states.some(({ fact }) => (fact.id === adjusts || isOneAmount(fact)) && this.#isAdjustedIn(fact));
     const part = this.of(figure);
     if ("waits" in part) return true;
-    if ("none" in part) return false;
+    if ("none" in part) return part.instead !== null && isOneAmount(part.instead);
     return part.counts.id === adjusts || part.alike.includes(adjusts) || isOneAmount(part.counts);
   }
 
+  /** A choice is among all the states of a figure, those answered apart too: where one of these is chosen, none here
+   *  counts. With nothing chosen, the figure stands by the states here. */
+  // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
   #settle(figure: Stated): Part {
-    const own = figure.states.find(({ fact }) => this.#chosen.facts.includes(fact.id));
+    const all = [...figure.states, ...figure.apart].sort((a, b) => byId(a.fact.id, b.fact.id));
+    const own = all.find(({ fact }) => this.#chosen.facts.includes(fact.id));
     const choice: StateChosen<MoneyFactId> | null =
       own === undefined ? this.#chosen.states : { by: "state", state: own.fact.id };
-    const kept = figure.states.filter(({ fact }) => this.#isAdjustedIn(fact));
+    const among = choice === null ? figure.states : all;
+    const kept = among.filter(({ fact }) => this.#isAdjustedIn(fact));
     const gone = figure.states.filter((one) => !kept.includes(one));
     const left: LeftOut[] = gone.map(({ fact }) => ({ fact: fact.id, why: "adjusted_left_out" }));
     const [first, ...rest] = kept;
-    if (first === undefined) return { none: true, left };
+    if (first === undefined) return { none: true, left, instead: null };
     if (own !== undefined && !kept.includes(own))
       return {
         none: true,
-        left: [...left, ...kept.map(({ fact }) => ({ fact: fact.id, why: "other_state" as const }))],
+        left: [
+          ...left,
+          ...kept.flatMap((one) =>
+            figure.states.includes(one) ? [{ fact: one.fact.id, why: "other_state" as const }] : [],
+          ),
+        ],
+        instead: null,
       };
     const given = ({ fact, state }: StateRead) => ({
       id: fact.id,
@@ -157,17 +175,23 @@ class Parts {
       place: state.place,
     });
     const judged = statesCounted([given(first), ...rest.map(given)], choice);
-    if (!judged.ok && "among" in judged) return { waits: judged.code, states: kept, left };
+    if (!judged.ok && "among" in judged) return { waits: judged.code, states: kept, open: judged.among, left };
     // A held figure that can't be read as one is told where it is added or compared.
     const [counts, alike, others] = judged.ok
       ? [judged.counts, judged.alike, judged.leftOut]
       : [first.fact.id, rest.map(({ fact }) => fact.id), []];
-    const once = kept.filter(({ fact }) => fact.id === counts || alike.includes(fact.id));
+    const met = kept.filter(({ fact }) => fact.id === counts || alike.includes(fact.id));
+    const once = met.filter((one) => figure.states.includes(one));
+    left.push(
+      ...others.flatMap(({ state, why }: { state: MoneyFactId; why: StateLeftOutCode }) =>
+        figure.ids.includes(state) ? [{ fact: state, why }] : [],
+      ),
+    );
+    if (once.length === 0) return { none: true, left, instead: met[0]?.fact ?? null };
     // Of the states of one amount, the one that leaves least open stands for them.
     const [by = first] = [...once].sort(
       (a, b) => statedBy(b.fact) - statedBy(a.fact) || Number(b.fact.id === counts) - Number(a.fact.id === counts),
     );
-    left.push(...others.map(({ state, why }: { state: MoneyFactId; why: StateLeftOutCode }) => ({ fact: state, why })));
     left.push(
       ...once.flatMap(({ fact }) => (fact === by.fact ? [] : [{ fact: fact.id, why: "counted_once" as const }])),
     );
@@ -195,8 +219,8 @@ const isLeftByPeriod = (lies: Lies | null): lies is Extract<Lies, { readonly out
 
 /** The figures of a question that count for what was chosen, those left out and why, and what stands in the way of
  *  adding them. First goes out what lies outside the period asked for; then of each figure one state counts; then every
- *  axis is judged over what counts and what waits. `besides` are the facts of the question's other side, which aren't
- *  added here, and by which an adjustment here counts or doesn't. */
+ *  axis is judged over what counts and what waits. `besides` are the facts of the question's other side, or of its other
+ *  rows, which aren't added here, and by which an adjustment here counts, or doesn't, or waits. */
 // canon:hjgryg — A total is given only within one kind, phase or stage, basis, currency and period
 // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
@@ -211,33 +235,51 @@ export function take(
   const figures = reading.figuresOf(asked);
   const over = chosen.resolution.by === "natural" ? null : chosen.resolution.over;
   const lies = over === null ? null : periodAsked(state, over);
-  const placed = new Map<Stated, Lies | null>(
-    [...figures, ...reading.figuresOf(besides)].map((figure) => {
-      const period = figure.period?.period ?? null;
-      return [figure, lies === null ? null : period === null ? "undetermined" : lies(period)];
-    }),
-  );
-  const within = new Set([...placed.keys()].filter((figure) => !isLeftByPeriod(placed.get(figure) ?? null)));
-  const parts = new Parts(reading, chosen, (figure) => within.has(figure));
+  const placed = new Map<Stated, Lies | null>();
+  const placeOf = (figure: Stated): Lies | null => {
+    const known = placed.get(figure);
+    if (known !== undefined || lies === null) return known ?? null;
+    const period = figure.period?.period ?? null;
+    const place = period === null ? "undetermined" : lies(period);
+    placed.set(figure, place);
+    return place;
+  };
+  const questioned = new Set([...figures, ...reading.figuresOf(besides)]);
+  const isWithin = (figure: Stated) => questioned.has(figure) && !isLeftByPeriod(placeOf(figure));
+  const parts = new Parts(reading, chosen, isWithin);
 
   const leftOut: LeftOut[] = [];
   const waitsOn: WaitsOn[] = [];
   const counted: { figure: Stated; fact: MoneyFact }[] = [];
   if (over !== null && lies === null) waitsOn.push({ why: "period_asked_unread", over });
   const play: Stated[] = [];
-  const waiting: WaitsOn[] = [];
+  const settled = new Map<Stated, Part>();
+  const waiting: Extract<WaitsOn, { readonly states: unknown }>[] = [];
   for (const figure of figures) {
-    const where = placed.get(figure) ?? null;
+    const where = placeOf(figure);
     if (isLeftByPeriod(where)) {
       leftOut.push(...figure.ids.map((fact) => ({ fact, why: where.out })));
       continue;
     }
     const part = parts.of(figure);
+    settled.set(figure, part);
     leftOut.push(...part.left);
     if ("none" in part) continue;
     play.push(figure);
     if ("waits" in part) waiting.push({ why: part.waits, states: part.states.map((one) => one.state) });
     else counted.push({ figure, fact: part.counts });
+  }
+  // An adjustment of an amount beside waits with it, since it counts only while that amount does.
+  const resting = withAdjusted(reading, play, (figure) => {
+    if (!isWithin(figure)) return figure.states;
+    const open = leftOpen(parts.of(figure));
+    return figure.states.filter(({ fact }) => open.includes(fact.id));
+  });
+  for (const figure of resting) {
+    if (settled.has(figure) || !isWithin(figure)) continue;
+    const part = parts.of(figure);
+    if (!("waits" in part) || waiting.some(({ states }) => states[0]?.fact === part.states[0]?.fact.id)) continue;
+    waiting.push({ why: part.waits, states: part.states.map((one) => one.state) });
   }
   waitsOn.push(
     ...unsaidIn(reading, play).map((facts) => ({ why: "one_or_two_unsaid" as const, facts: [...facts].sort() })),
@@ -260,7 +302,7 @@ export function take(
   if (over === null || lies !== null)
     for (const figure of play) {
       const period = figure.period;
-      if (period === null || period.period === null || placed.get(figure) === "undetermined") unplaced.add(figure);
+      if (period === null || period.period === null || placeOf(figure) === "undetermined") unplaced.add(figure);
       else known.push({ figure, period, placed: period.period });
     }
   const stand = beside(known.map((one) => one.placed));
@@ -271,7 +313,7 @@ export function take(
   } else {
     const held = new Set(
       known.flatMap(({ figure }) => {
-        const where = placed.get(figure);
+        const where = placeOf(figure);
         return where !== null && typeof where === "object" && "within" in where
           ? [`${where.within.start}/${where.within.end}`]
           : [];
@@ -281,13 +323,14 @@ export function take(
   }
   for (const { figure } of at(over === null ? stand.unsure : stand.mayOverlap)) unplaced.add(figure);
   const inPlay = new Set(play);
-  const ofAll = figures.filter((figure) => !within.has(figure) || inPlay.has(figure));
+  const ofAll = figures.filter((figure) => !isWithin(figure) || inPlay.has(figure));
   return {
     chosen,
     read: [...new Set([...(asked as readonly MoneyFactId[]), ...figures.flatMap(({ ids }) => ids)])],
     counted,
     leftOut,
     waitsOn,
+    parts: settled,
     periodUndetermined: play.filter((figure) => unplaced.has(figure)).flatMap(names),
     differs,
     overlapping: at(stand.overlapping).flatMap(({ figure }) => names(figure)),
@@ -297,17 +340,26 @@ export function take(
   };
 }
 
-/** The facts of the figures given, and of those that they adjust outside of them, that may state one payment though
- *  nobody has said so. */
-export function unsaidIn(reading: Reading, play: Iterable<Stated>): readonly (readonly MoneyFactId[])[] {
+/** The figures given, and those that the states of each that `from` tells adjust, at any depth. */
+function withAdjusted(
+  reading: Reading,
+  play: Iterable<Stated>,
+  from: (figure: Stated) => readonly StateRead[],
+): ReadonlySet<Stated> {
   const all = new Set(play);
   // A set goes on over what is added to it as it is gone through.
   for (const figure of all)
-    for (const { fact } of figure.states) {
+    for (const { fact } of from(figure)) {
       const adjusted = fact.adjusts === null ? null : reading.figureOf(fact.adjusts);
       if (adjusted !== null) all.add(adjusted);
     }
-  return reading.unsaidAmong(all);
+  return all;
+}
+
+/** The facts of the figures given, and of those that they adjust outside of them, that may state one payment though
+ *  nobody has said so. */
+export function unsaidIn(reading: Reading, play: Iterable<Stated>): readonly (readonly MoneyFactId[])[] {
+  return reading.unsaidAmong(withAdjusted(reading, play, ({ states }) => states));
 }
 
 /** The shortest longer period suggested for the sums of one question, where of one or more of them the periods are all that
