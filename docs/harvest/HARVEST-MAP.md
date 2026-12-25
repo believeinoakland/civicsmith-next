@@ -1600,6 +1600,16 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **733** [A member may accept a spreadsheet that Civicsmith found to differ, or couldn't work out; what was found is kept and shown](rulings/733.md). 25 December, Bob
 - **734** [Court orders against something published are taken out: the canon in part and the papers now, the code and its rules together later](rulings/734.md). 25 December, a session, under Bob's delegation
 - **735** [Files still waiting in the inbox stay behind when a team's copy is made](rulings/735.md). 25 December, Bob
+- **736** [The key by which sources' secrets are known goes along in a complete copy, locked](rulings/736.md). 25 December, Bob
+- **737** [How the key by which sources' secrets are known goes along](rulings/737.md). 25 December, a session, under Bob's delegation
+- **738** [How two periods are compared, and which day a week begins on](rulings/738.md). 25 December, a session, under Bob's delegation
+- **739** [Which of two tables is the later is worked out at each read, from the dates their documents state](rulings/739.md). 25 December, a session, under Bob's delegation
+- **740** [How `intake/text` keeps and gives what was read](rulings/740.md). 25 December, a session, under Bob's delegation
+- **741** [How `intake/interpretation` finds, ties, proposes and compares](rulings/741.md). 25 December, a session, under Bob's delegation
+- **742** [How `intake/acquisition` reads, waits and measures](rulings/742.md). 25 December, a session, under Bob's delegation
+- **743** [How `intake/text`, `intake/interpretation` and `intake/acquisition` stand together](rulings/743.md). 25 December, a session, under Bob's delegation
+- **744** [A complete copy's locked pages are listed in a working table and given twice, and a part is let go only once all of it was read](rulings/744.md). 25 December, a session, under Bob's delegation
+- **745** [What was not read of a text is told wherever it is found, cited, compared or watched](rulings/745.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
