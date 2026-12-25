@@ -1,25 +1,24 @@
 # The discussion session: handoff
 
-As of 25 December 2026, 17:20 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
+As of 25 December 2026, 17:40 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
 
 **The porting session is Port #17, `session_01RAN5eo6uRf2uHgmdezUQLw`, depth 11,** since 25 December, 14:45 UTC. Bob wrote again from about that time and was still answering in the viewer at 17:07.
 
 ## To do first
 
 1. Tell Port #17 that you have taken over from Arch #13, and nothing more.
-2. Look for new answers: `canon questions answered --json`, by `answered_at`. The last one taken in is `qkrdzdmzv`, 17:07 UTC on 25 December. The first to look for are `qr37stc50`, `qmtnbmfd3`, `qcy604rqg`, `qs50tj6m6` and `qtwdp4caf`. **One stands answered and not recorded:** `qmxtm1q7x` (17:06, "As recommended."): the key by which sources' secrets are known goes along in a complete copy, locked. That is the other option than the one decided meanwhile (item [618](rulings/618.md)), so `5871np`, `e7sb3z` and the papers of `intake/source-parts`, `slice/export` and `slice/restore` change with it. In the same fold `5871np` gets the sentence of item [735](rulings/735.md), that files waiting in the inbox stay behind; then both questions are marked applied.
-3. **Next free item: 736.** You give the numbers out. The decisions of every porting pull request merged up to 713, and of 715, are numbered (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711 and 712 hold none of their own); 714 has merged since, and the text for its item stands ready in its description.
+2. Look for new answers: `canon questions answered --json`, by `answered_at`. The last one taken in is `qkrdzdmzv`, 17:07:18 UTC on 25 December, and every answer of his up to it is recorded, folded and marked applied. The first to look for are `qr37stc50`, `qmtnbmfd3`, `qcy604rqg`, `qs50tj6m6` and `qtwdp4caf`.
+3. **Next free item: 746.** You give the numbers out. The decisions of every porting pull request merged up to 723 are numbered (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720 and 721 hold none of their own).
 4. Fold for the port when it asks ("Folds").
 
 ## Where the port stands
 
-**Every contract is on `main`, on paper or in code, and folded,** but two of the docket's three and the registers' new division. What is left of the 14 waves (528, 529; [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md)) and of the six packages beside them is code. The registers' contracts are written anew (715, item [730](rulings/730.md)), and their code waits for Bob. Read on `main` at 5ecd1d5e; "on a branch" is what GitHub shows, not that it is sound.
+**Every contract is on `main`, on paper or in code, and folded,** but two of the docket's three and the registers' new division. What is left of the 14 waves (528, 529; [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md)) and of the six packages beside them is code. The registers' contracts are written anew (715, item [730](rulings/730.md)), and their code waits for Bob. Read on `main` at e3ad678c; "on a branch" is what GitHub shows, not that it is sound.
 
 | Wave | Code on `main` | Code not there yet |
 |---|---|---|
-| 1 to 5 | all | |
-| 6 | the part of `intake/file-safety`, the starts, users and test worlds | `intake/text`, `interpretation`, `acquisition`: written, being landed together on `claude/w6-family`; **waves 7 to 10 wait for it** |
-| 7 | the users of `slice/operations` | `slice/standing-acts` (begun, `claude/w7-standing-acts`), `operations`, `sweeps`; `slice/content`, `renditions` |
+| 1 to 6 | all: `intake/text`, `interpretation` and `acquisition` (719), and their users in step (723) | |
+| 7 | the users of `slice/operations` | `slice/standing-acts` (on a branch, `claude/w7-standing-acts`), `operations`, `sweeps`; `slice/content` (on a branch, `claude/w7-content`), `renditions`. **Nothing of wave 6 holds up waves 7 to 10 any more** |
 | 8 | `found/row-changes`; starts and users; `slice/question-keeping` (710), started only with its family | the rest of `slice/inquiry`'s family; `slice/following`'s three |
 | 9 | `found/register-files`; `slice/case-drafts` and `review-copies` (707) | `slice/register-list`, `registers`, `register-imports` (three now, on paper; **no code before `qmtnbmfd3`**); `slice/import`'s family, with `import-keeping` (`353q5p`, no folder); `slice/contradiction`'s two |
 | 10 | the start of `slice/docket-inbox` (`txae3x`), the users | the docket's three |
@@ -29,7 +28,7 @@ As of 25 December 2026, 17:20 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSo
 | 14 | none | `slice/action`, `action-keeping`, `litigation-holds`, `action-dates`; after `slice/determinations` |
 | beside them | what `slice/steps` and `guides` owe (651) | `slice/case-signing`; `determinations` with `success-records`; `escalation`; `filings` with `counsel-packets`; `plans` with `plan-replies`; `assistant` with `answer-check`, `run-kinds`, `run-web` |
 
-**The complete copy** ([712](rulings/712.md), [`tc-contracts.md`](../engineering/slices/port/owed/tc-contracts.md)): what lies beneath (705) and the warning after one was put back (703) and `slice/export` (713, item [729](rulings/729.md)) are on `main`; then, in this order, `slice/restore`, `tool/team-copy` and the screens. None can be taken before the last.
+**The complete copy** ([712](rulings/712.md), [`tc-contracts.md`](../engineering/slices/port/owed/tc-contracts.md)): what lies beneath (705), the warning after one was put back (703), `slice/export` (713, item [729](rulings/729.md)) and `slice/restore` (722, item [744](rulings/744.md)) are on `main`; then, in this order, the key by which sources' secrets are known ([736](rulings/736.md), [737](rulings/737.md); one unit, [`tc-source-key.md`](../engineering/slices/port/owed/tc-source-key.md)), `tool/team-copy` and the screens. None can be taken before the last.
 
 **What is held:**
 
@@ -39,11 +38,13 @@ As of 25 December 2026, 17:20 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSo
 - What is taken out by his answer of 25 December on follows ([716](rulings/716.md)): the acts, on paper alone but for a register's import, that remove a whole follow, watch, request or sweep: [`rulings-716-718.md`](../engineering/slices/port/owed/rulings-716-718.md). **Port #17 must have it before it writes `slice/standing-acts` further, and the family of `slice/following`.**
 - What is taken out for his five answers on court orders ([727](rulings/727.md), [731](rulings/731.md), [734](rulings/734.md)): the papers are changed and the canon in part (`a74mwp`). The code goes in one unit with `wave10-pieces-2`, and before a first case is signed: [`court-orders.md`](../engineering/slices/port/owed/court-orders.md). **Port #17 must have that page, and the prompts of waves 8 to 13 must not call `q9v5vr4zg`, `qpbfggyy6`, `qb8436jb9` or `qd8st048v` open.**
 
-**What the canon words as not built** still holds as worded: `8fe7av`; `wp95fe` (what is left of item 559); `71d1gb` (the docket's); `1a76ee`; `nj9e72`; `0vxfpt`, reworded, which goes with the registers' landing; `8tgk19`, which goes with `slice/litigation-holds`; `pwvwan`, with `slice/escalation`; `thntxt`, with `slice/assistant`. `a74mwp` says that what carries out a court's order is still to come out.
+**What the canon words as not built** still holds as worded: `8fe7av`; `wp95fe` (what is left of item 559); `71d1gb` (the docket's); `1a76ee`; `nj9e72`, but for one sentence ("Folds"); `0vxfpt`, reworded, which goes with the registers' landing; `8tgk19`, which goes with `slice/litigation-holds`; `pwvwan`, with `slice/escalation`; `thntxt`, with `slice/assistant`. `a74mwp` says that what carries out a court's order is still to come out.
 
 ## Folds
 
 **For the port:** it says when a family's contracts or code want one. One worker folds a family, by the words in its page under `port/owed/`, one fold a family, before its first piece lands; the keys follow what the papers cite. The models are `fold-529-*`. Folds of one wave go fastest by one worker for several families, each in its own pull request.
+
+**Two small ones the port left, not folded:** in `nj9e72` the sentence "A table declared later takes the place of an earlier one of the same period, whichever source is the later." goes, untrue since 718 ([`fe-datasets.md`](../engineering/slices/port/owed/fe-datasets.md)); and `cgwq62` names the day a week begins on too ([`fg-civil-time.md`](../engineering/slices/port/owed/fg-civil-time.md)).
 
 **To apply one:** read the entry again first, since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon package-keys <folder>` for each package whose list it makes out of date; rename the file without `-WAITS`; name the change in its item; `canon applied <question> <change> --as architect`.
 

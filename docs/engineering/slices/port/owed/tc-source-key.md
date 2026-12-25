@@ -1,8 +1,8 @@
 # `tc-source-key`: the key by which sources' secrets are known goes along in a complete copy, locked
 
-Harvest map §6 items 736 (Bob, on `qmxtm1q7x`) and 737 (how); `5871np`, `e7sb3z`, `m99y27`, `t0cxsk` (`cq750h8f9`). On paper alone: no contract that is code already is changed here, since `slice/export` is on `main` and `slice/restore` and `intake/source-parts` are being landed without it.
+Harvest map §6 items 736 (Bob, on `qmxtm1q7x`) and 737 (how); `5871np`, `e7sb3z`, `m99y27`, `t0cxsk` (`cq750h8f9`). On paper alone: no contract that is code already is changed here, since `slice/export` (713), `slice/restore` (722) and `intake/source-parts` are on `main` without it.
 
-**One unit, claude/tc-source-key:** `intake/inbox`, with the comments of `intake/source-parts`, `intake/sources` and `app/plane`, and `edge/words`. It begins once claude/tc-restore (#722) and claude/fe-parts are on `main`, and **lands before claude/tc-program** (`tool/team-copy`): until that lands nobody can take a complete copy, so none exists without the key and no step for an older one is needed.
+**One unit, claude/tc-source-key:** `intake/inbox`, with the comments of `intake/source-parts`, `intake/sources` and `app/plane`, and `edge/words`. It begins once the follow-up on `intake/source-parts` (claude/fe-parts) is on `main`, and **lands before claude/tc-program** (`tool/team-copy`): until that lands nobody can take a complete copy, so none exists without the key and no step for an older one is needed.
 
 ## What it comes to
 
@@ -52,7 +52,7 @@ Harvest map §6 items 736 (Bob, on `qmxtm1q7x`) and 737 (how); `5871np`, `e7sb3z
   - the refusal `no_secret`: "This source gave no secret by which they could answer, or this Civicsmith can't recognize it."
   - `screen.inbox.secret-says`: "Whatever comes with the same secret phrase has this same name, unless your team's record was moved in between." and the rest as it stands.
 - `slice/export` (713): **nothing.** `COPY_LACKS` names nothing of a key, no contract or word of it says that a complete copy holds none, the new table's class puts it in the parts by itself, and the manifest states it as every table that leaves locked, with no row and no mark of a key.
-- `slice/restore` (#722): **nothing.** It keeps the pages sealed, and names the new table among those of the closed parts (`kept_closed`), or, of a reduced copy, `only_locked`. The program's words "Passwords and keys are never copied" (`program.enter_again`) are `tool/team-copy`'s.
+- `slice/restore` (722): **nothing.** It keeps the pages sealed, and names the new table among those of the closed parts (`kept_closed`), or, of a reduced copy, `only_locked`. The program's words "Passwords and keys are never copied" (`program.enter_again`) are `tool/team-copy`'s.
 - `kernel/store`, `found/part-locks`, `kernel/credentials`, `dist/bundler`: nothing. The installer draws the key as today and never sees another's.
 - `tool/team-copy`, claude/tc-program, by [its paper](../../splits/contracts/tool-team-copy.ts), changed here in two comments: `program.unknown_secrets` says for a complete copy that sources from before are known there by their secret once a member who may see them has opened their part, and for a reduced one that they aren't. `program.enter_again` says "Passwords, AI sign-ins and signing keys are never copied", in place of "Passwords and keys".
 - The screens, claude/tc-screens, by [`tc-contracts.md`](tc-contracts.md): where a part is opened, they say that the sources in it can then answer by their secret again.

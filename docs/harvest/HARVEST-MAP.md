@@ -1608,6 +1608,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **741** [How `intake/interpretation` finds, ties, proposes and compares](rulings/741.md). 25 December, a session, under Bob's delegation
 - **742** [How `intake/acquisition` reads, waits and measures](rulings/742.md). 25 December, a session, under Bob's delegation
 - **743** [How `intake/text`, `intake/interpretation` and `intake/acquisition` stand together](rulings/743.md). 25 December, a session, under Bob's delegation
+- **744** [A complete copy's locked pages are listed in a working table and given twice, and a part is let go only once all of it was read](rulings/744.md). 25 December, a session, under Bob's delegation
+- **745** [What was not read of a text is told wherever it is found, cited, compared or watched](rulings/745.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
