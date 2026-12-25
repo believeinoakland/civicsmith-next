@@ -1,7 +1,7 @@
 // The looks: when each is made, what is new in one, how far it went, and what goes first.
 import assert from "node:assert/strict";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
-import { markCitable, recordObservation } from "@civicsmith/slice-content";
+import { expungeObservation, markCitable, recordObservation } from "@civicsmith/slice-content";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { changeStanding, STANDING_LIMITS, stopStanding } from "../../contract.ts";
@@ -333,6 +333,36 @@ export const Cases = casesObject({
     assert.deepEqual((await now(w, find)).ask, findIn([kept], "money"));
     await w.pass(DAY);
     for (const one of [find, only, search]) assert.equal((await now(w, one)).look?.looked, true);
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a member's account that is expunged is nowhere in what a question knows, told or was asked to look in": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const account = async (words: string): Promise<string> => {
+      const stated = { words, observedAt: "2026-12-20", where: null, basis: "I was there", relays: null };
+      return (await w.done("ann", recordObservation, { ...stated, project: null, draft: null })).observation;
+    };
+    const known = await account("The marina was shut.");
+    const search = await asks(w, { ask: searchFor("marina", { lanes: ["team"] }) });
+    const within = (documents: readonly string[]) =>
+      searchFor("marina", { lanes: ["team"], within: { in: "documents", documents } });
+    const only = await asks(w, { ask: within([known]) });
+    const late = await account("The marina is open again.");
+    await w.pass(DAY);
+    assert.deepEqual((await newsOf(w)).map(idsIn), [[late]]);
+    for (const observation of [known, late]) {
+      assert.ok(everyRow(w).includes(observation));
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeObservation, { observation, ground, reason: "it may not be held" });
+      assert.ok(!everyRow(w).includes(observation), "its id is still held");
+    }
+    assert.deepEqual(await newsOf(w), []);
+    assert.deepEqual((await now(w, only)).ask, within([]));
+    await w.pass(DAY);
+    assert.equal((await now(w, search)).look?.looked, true);
   },
 
   // canon:84jpq6 — Asking a standing question

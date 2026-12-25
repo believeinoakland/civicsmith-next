@@ -1629,6 +1629,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **762** [Two packages may be divided as drawn](rulings/762.md). 25 December, Bob
 - **763** [After a new judgment: how it reads, where the harm stands, what a case tells, and how an escalation ends](rulings/763.md). 25 December, Bob
 - **764** [A lead set aside as two states of one fact still counts as a false conflict, and Bob is asked anew about that reason](rulings/764.md). 25 December, a session, under Bob's delegation
+- **765** [Only somebody who can see what a letter rests on can send it](rulings/765.md). 25 December, Bob
+- **766** [Five things about judgments, letters and plans decided while he was away stand](rulings/766.md). 25 December, Bob
+- **767** [How the words that may name who gave something are locked in a complete copy](rulings/767.md). 25 December, a session, under Bob's delegation
+- **768** [Four more things decided while he was away stand](rulings/768.md). 25 December, Bob
 
 ### Leaning, not yet firm
 

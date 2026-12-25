@@ -1,6 +1,6 @@
 # `slice/content` split (113.3 KB, `main`)
 
-> **The contracts are in [`contracts/`](contracts/)** (571). `slice/assistant` takes no handle; `renditions` asks content a third thing, whether an observation is still held; `PlaceFinding` changes, so `slice/inquiry` changes with it; and `slice/standing` lands with the family, since it forgets an expunged observation in content's transaction: see [`w7-content-contracts.md`](../port/owed/w7-content-contracts.md).
+> **The two are packages since wave 7, with the contracts that stood on paper** (571): `content` 89 KB bound, `renditions` 52. `slice/assistant` takes no handle; `renditions` asks content a third thing, whether an observation is still held; and `slice/standing` forgets an expunged observation in content's transaction: see [`w7-content.md`](../port/owed/w7-content.md).
 
 **In short**
 - Yes, into two: about 80 and 43 KB.

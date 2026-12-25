@@ -17,6 +17,9 @@
       "path": "../../../../fleet/ocr-worker"
     },
     {
+      "path": "../../../../found/formats-container"
+    },
+    {
       "path": "../../../../found/jurisdictions"
     },
     {
@@ -24,6 +27,9 @@
     },
     {
       "path": "../../../../intake/fetch"
+    },
+    {
+      "path": "../../../../intake/gathering"
     },
     {
       "path": "../../../../intake/member-sign-ins"
@@ -38,7 +44,7 @@
       "path": "../../../../kernel/notice"
     },
     {
-      "path": "../../../case-judging"
+      "path": "../../../../kernel/scheduler"
     },
     {
       "path": "../../../looks"
@@ -51,6 +57,9 @@
     },
     {
       "path": "../../../../substrate/traverse"
+    },
+    {
+      "path": "../../../../../tools/clock"
     },
     {
       "path": "../../../../../tools/workers-test/test/workers"

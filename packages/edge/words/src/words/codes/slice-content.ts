@@ -1,8 +1,10 @@
 // The words of `slice/content`'s codes.
 
 import type * as Content from "@civicsmith/slice-content";
-import type * as Renditions from "@civicsmith/slice-renditions";
 import { type At, type Codes, type Elsewhere, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
+
+/** Why a quotation is refused, told as a fact (`reason`), which no type of the contract lists. */
+type Told = "read_in_part";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
@@ -19,11 +21,7 @@ type Met = Codes<
   | Content.Affected
   | Content.Relays
   | At<Content.ObservationShown, "grade">
-  | At<Renditions.PhotoShown, "checked">
-  | Renditions.AreaShows
-  | At<Renditions.PhotoCopy, "format">
-  | At<Renditions.Carried, "as">
-  | At<Renditions.ContainerCarried, "why">
+  | Told
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -54,6 +52,7 @@ export const content = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     held: "Its document is being held back.",
     no_text: "There is no text at this place.",
     not_read: "Nobody has read what stands at this place, so it isn't known whether it holds any words.",
+    read_in_part: "Only part of what stands at this place has been read, so the words may stand in the rest.",
     A: "The same words, at the same place",
     B: "The same words, at another place",
     C: "Nearly the same words",
@@ -73,51 +72,8 @@ export const content = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     affected: "What rests on it has to be looked at again.",
     unnamed: "Somebody who asked not to be named",
     D: "D",
-    unchecked: "Nobody has looked yet whether parts have to be covered.",
-    marked: "Parts are marked to be covered.",
-    nothing_to_obscure: "A member found nothing to cover.",
-    person: "Somebody who is not part of the finding",
-    plate: "A license plate",
-    staff: "City staff at work",
-    waiting: "Waiting",
-    cannot: "It can't be made.",
-    jpeg: "JPEG picture",
-    png: "PNG picture",
-    whole: "The whole document",
-    photo_copy: "A copy of the photo with parts covered",
-    cleaned_copy: "A copy cleaned of hidden details",
-    covered_copy: "A copy with something covered",
-    register_extract: "The rows relied on alone",
-    not_fetched: "It was not fetched from its publisher.",
-    holds_a_picture: "It holds a picture that can't be cleaned of hidden details.",
-    contents_unknown: "It isn't known what is in it.",
-    holds_unlooked_through:
-      "No member has looked through each document in it for where a person lives or their telephone number.",
-    holds_covered: "It holds a document in which something is covered.",
   },
   ELSEWHERE,
-);
-
-export const contentCarriedIs = vocabulary<Codes<At<Renditions.Carried, "is">>>()({
-  document: "Document",
-  photo: "Photo",
-  member_document: "Document that a member supplied",
-  observation: "A member's own account",
-  covered: "A document with something to cover",
-  archive: "An archive",
-});
-
-export const contentPhotoCopyStandsIs = vocabulary<
-  Codes<At<Renditions.PhotoCopyStands, "is">>,
-  Record<never, never>,
-  { content: readonly ["waiting", "cannot"] }
->()(
-  {
-    held: "Its document is being held back.",
-    made: "Made",
-    unmarked: "Nobody has marked anything yet.",
-  },
-  { content: ["waiting", "cannot"] },
 );
 
 export const contentUnmet: Readonly<Record<string, UnmetWhy>> = UNMET;

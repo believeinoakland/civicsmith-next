@@ -37,6 +37,9 @@
       "path": "../../slice/bias"
     },
     {
+      "path": "../content"
+    },
+    {
       "path": "../../slice/find"
     },
     {
