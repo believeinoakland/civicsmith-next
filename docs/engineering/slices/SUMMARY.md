@@ -1,6 +1,6 @@
 # What members will see and do: a summary for Bob
 
-23 December 2026, brought up to date with harvest map §6 items 348 to 401, 417, 418, 543 and 544. This covers the next tier: capture, reading, search, investigations, cases, the assistant and action. The technical contracts are the session's to approve; this page is yours.
+23 December 2026, brought up to date with harvest map §6 items 348 to 401, 417, 418, 543, 544 and 546. This covers the next tier: capture, reading, search, investigations, cases, the assistant and action. The technical contracts are the session's to approve; this page is yours.
 
 **What you need to do:** say if anything here is wrong, or approve it. What you ruled yourself is marked *(your ruling)*. The rest follows your earlier rulings, or is a detail a session settled; the details you're likeliest to object to are listed near the end.
 
@@ -83,6 +83,7 @@
 - If an author has left without choosing, their observation can't be used. Every edition asks again, so a corrected edition may have to drop what a departed member wrote. The owner sees only that no answer came, not why.
 - **A case's draft keeps no history in ordinary use:** words written over are gone. Once a litigation hold covers the case, the draft as it stands is kept, and so is each saved version after it, until the hold is released *(your ruling)*. Those versions can be demanded in the lawsuit.
 - **Home addresses in a published document.** Where a document in a case has a person's home address printed in it, the house number and street are covered, and the case says that something is covered and why. A member may leave the address visible and give a reason, such as whether an official lives in the district. A member checks each covered copy, since finding addresses automatically misses some. The team keeps the whole original *(your ruling)*.
+- **Taking back a response to a published case.** Its sender may take it back before it is listed. The public docket then says that a response came and was withdrawn, with the day, without name or text *(your ruling)*. Whoever sends one is told so beforehand. Where a case has one subject, readers will know who it was.
 - **A member's file on a published case's docket** goes there as a copy cleaned of its hidden details, such as who wrote it or where a photo was taken, and the entry says that it is a cleaned copy. The team keeps the original *(your ruling)*. What an outsider sends is published as they sent it.
 - A case that has been checked and is waiting to be signed must be checked again if anything it covered changes. One letter the team sends to the subject is enough.
 - In a case from a member's own private matter, the owner must state that nothing in it is about a private person. Civicsmith can't check the words itself.

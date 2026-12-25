@@ -1410,7 +1410,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **543** [A member sees their own cover on Your account, in their own signed-in session alone](rulings/543.md). 25 December, Bob
 - **544** [The People list by name stays as built for now; accented letters among the plain ones are the next step](rulings/544.md). 25 December, Bob
 - **545** [Signing with a device or a security key is built now, beside the passphrase key](rulings/545.md). 24 December, Bob
-- **546** [When a response is withdrawn before it is published, the public docket says that a posting was withdrawn](rulings/546.md). 24 December, Bob; not folded yet
+- **546** [When a response is withdrawn before it is published, the public docket says that a posting was withdrawn](rulings/546.md). 24 December, Bob
 
 ### Leaning, not yet firm
 
