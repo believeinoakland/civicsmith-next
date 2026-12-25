@@ -10,7 +10,8 @@ import {
   type Unread,
 } from "@civicsmith/found-formats";
 import type { AnswerMismatch, PieceAnswer, ReadingAnswer, ReadingState, StepFailed } from "../../contract.ts";
-import { isElsewhere, openPdfFile, openPictureFile, overLimit, takePages, takePdfWorker } from "./pages.ts";
+import { restDue } from "./beside.ts";
+import { isElsewhere, openPdfFile, openPictureFile, overLimit, takePages, takePdfWorker, takeRest } from "./pages.ts";
 import { takeCalibration, takeOcr, takeTranscript } from "./pictures.ts";
 import { failedWhy, finished, landed, noFacts, refusedWhole, settled } from "./settle.ts";
 import { type At, type Reading, readingOf, type StoredStructure, stateOf, storedFacts } from "./state.ts";
@@ -181,7 +182,13 @@ const mismatch = { ok: false, code: "answer-mismatch" } as const;
 /** The reading after the answer, or `null` where the answer is to another step. */
 function taken(reading: Reading, answer: ReadingAnswer): Reading | Promise<Reading> | null {
   const { at, landing } = reading;
-  if (landing !== null) return answer.to === "land" && answer.n === landing.n ? { ...reading, landing: null } : null;
+  if (landing !== null) {
+    if (answer.to !== "land" || answer.n !== landing.n) return null;
+    return { ...reading, landing: null };
+  }
+  const rest = restDue(reading);
+  if (rest !== null)
+    return answer.to === "pages" && !isElsewhere(rest, answer.answer) ? takeRest(reading, answer.answer) : null;
   switch (answer.to) {
     case "format":
       return at.at === "format" ? takeFormat(reading, answer.answer) : null;

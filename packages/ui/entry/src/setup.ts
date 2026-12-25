@@ -49,12 +49,12 @@ import {
   toKeep,
   undetermined,
   type View,
-  type ViewPart,
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
 import { type CodesLeft, recoveryCodes } from "./codes.ts";
 import { languageName, offeredLanguages } from "./languages.ts";
+import { OFFICE_MEMORY, type OfficeMemory, type OfficeReads, officeAsks, offices, officesStand } from "./offices.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -63,13 +63,14 @@ import {
   handleTyped,
   newPassword,
   newPasswordFields,
+  saved,
   signsOn,
   wayTo,
   whetherStands,
 } from "./parts.ts";
 
 /** What is asked for an administrator, once they are one. */
-type Reads = {
+type Reads = OfficeReads & {
   readonly left?: CodesLeft;
   readonly identity?: IdentitySettings;
   readonly profiles?: { readonly profiles: ProfileChoice };
@@ -83,7 +84,7 @@ type Reads = {
   readonly ai?: OwnersAi;
   readonly roster?: readonly RosterEntry[];
 };
-type Memory = {
+type Memory = OfficeMemory & {
   readonly computer: Computer | null;
   /** The handle the claim was made under, though signing in failed. */
   readonly claimed: string | null;
@@ -94,9 +95,6 @@ type Memory = {
   readonly place: string | null;
   readonly named: "calendar_start" | "calendar_end" | null;
   readonly unasked: DomainAsked<DomainClaim>["unasked"];
-  readonly offices: { readonly created: number; readonly held: number } | null;
-  /** The offices added here, by the names given. */
-  readonly added: readonly string[];
   readonly holder: string | null;
   /** Who must still agree to the administrator proposed here, while nobody is invited yet. */
   readonly awaited: readonly string[] | null;
@@ -114,11 +112,6 @@ const value = <T>(reading: Reading<T | undefined> | undefined): T | null =>
 /** A reading that is asked for whoever is shown it. */
 const read = <K extends keyof Reads>({ readings }: Setup, name: K): Reading<NonNullable<Reads[K]>> =>
   (readings[name] ?? { is: "waiting" }) as Reading<NonNullable<Reads[K]>>;
-
-/** That an answer is kept, said beside it. */
-// canon:f02fb3 — Set up your team's Civicsmith
-const saved = (...given: readonly ViewPart[]): View =>
-  row({ mark: withIcon("accepted"), words: [said("screen.setup.saved"), called(" "), ...given] });
 
 // canon:ad1tdc — The claim page and setup say plainly who controls the copy
 const whoControls = (name: string): View =>
@@ -501,7 +494,10 @@ function choosePlaces(view: Setup): View {
   return state(read(view, "profiles"), ({ profiles }) =>
     state(read(view, "held"), (held) => {
       const chosen = profiles as readonly string[];
-      const named = (id: string): View => called(held.find(({ profile }) => profile === id)?.name ?? id);
+      const named = (id: string): View => {
+        const place = held.find(({ profile }) => profile === id);
+        return place === undefined ? said("screen.places.place-gone") : called(place.name);
+      };
       const open = held.filter(({ profile, test }) => !test && !chosen.includes(profile));
       return together(
         ...chosen.map((id) =>
@@ -618,50 +614,8 @@ const places = (view: Setup): View =>
   );
 
 // canon:4wkwsy — Open “The officials you deal with”: check the offices and who holds them, then confirm the list
-const offices = ({ memory, remember }: Setup): View => {
-  // Each office has a field of its own, so that the next begins blank.
-  const office = `office-${memory.added.length}`;
-  let adding = "";
-  return part(
-    4,
-    "screen.setup.offices",
-    "screen.setup.offices-why",
-    memory.offices === null && memory.added.length === 0 ? "optional" : "done",
-    together(
-      layout("note", said("screen.setup.offices-says")),
-      act(OPS.seedOffices, {
-        args: () => ({}),
-        reason: "none",
-        then: ({ written: made }) => remember({ offices: { created: made.created.length, held: made.held } }),
-      }),
-      memory.offices === null
-        ? null
-        : saved(
-            said({
-              key: "screen.setup.offices-entered",
-              values: { created: memory.offices.created, held: memory.offices.held },
-            }),
-          ),
-      layout("note", said("screen.setup.offices-check")),
-      wayTo("people") ?? wayTo("places"),
-      memory.added.length === 0 ? null : saved(called(memory.added.join(", "))),
-      field({ name: office, label: "screen.setup.office", help: "screen.setup.office-help", takes: "line" }),
-      act(OPS.createEntity, {
-        args: ({ typed }) =>
-          typed(office).trim() === ""
-            ? { missing: "screen.setup.office-needed" }
-            : { kind: "office", label: typed(office).trim(), aliases: [] },
-        first: async (args) => {
-          adding = args.label;
-          return args;
-        },
-        label: "screen.setup.office-add",
-        reason: "none",
-        then: () => remember({ added: [...memory.added, adding] }),
-      }),
-    ),
-  );
-};
+const officials = (view: Setup): View =>
+  part(4, "screen.setup.offices", "screen.setup.offices-why", officesStand(view), offices(view));
 
 // canon:hgv5ve — Open “Privacy and the law” and read who will see facts about people
 // canon:j0yabq — In “Privacy and the law”, choose whether members are told what a court can reach
@@ -969,7 +923,7 @@ const parts = (view: Setup): View =>
       codes(view),
       team(view),
       places(view),
-      offices(view),
+      officials(view),
       privacy(view),
       assistant(view),
       security,
@@ -999,6 +953,7 @@ export const setup: Screen<Reads, Memory> = {
   frame: "setup",
   title: "screen.setup.path",
   memory: {
+    ...OFFICE_MEMORY,
     computer: null,
     claimed: null,
     codes: null,
@@ -1007,8 +962,6 @@ export const setup: Screen<Reads, Memory> = {
     place: null,
     named: null,
     unasked: null,
-    offices: null,
-    added: [],
     holder: null,
     awaited: null,
     administrator: null,
@@ -1017,7 +970,7 @@ export const setup: Screen<Reads, Memory> = {
     websiteKey: null,
   },
   // canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
-  asks: (_, __, me): { readonly [K in keyof Reads]: Ask<Reads[K]> } =>
+  asks: (_, memory, me): { readonly [K in keyof Reads]: Ask<Reads[K]> } =>
     administers(me)
       ? {
           left: look(OPS.recoveryCodesLeft, {}),
@@ -1032,6 +985,7 @@ export const setup: Screen<Reads, Memory> = {
           kept: look(OPS.keptFromAi, { project: null }),
           ai: look(OPS.ownersAi, { of: { kind: "team" } }),
           roster: look(OPS.roster, {}),
+          ...officeAsks(memory),
         }
       : {},
   draw: (view) =>

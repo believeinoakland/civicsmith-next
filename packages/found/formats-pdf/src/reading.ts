@@ -2,6 +2,7 @@
 // and read by ranges of pages whose union is the whole reading's pages.
 
 import type {
+  ActiveItem,
   LinkCounts,
   Marker,
   NotAPdf,
@@ -18,7 +19,7 @@ import type {
   Producer,
   TooLargeToRead,
 } from "../contract.ts";
-import { activeChecked } from "./active.ts";
+import { activeChecked, activeSliced } from "./active.ts";
 import { getBound, RANGE_LINKS_MAX } from "./bounds.ts";
 import { loadPdf, loadPdfYielding, type PdfDoc, pdfVersion, tickOf } from "./document.ts";
 import { FontCache } from "./fonts.ts";
@@ -30,6 +31,7 @@ import {
   fileLinks,
   linkCount,
   linkReading,
+  noteLinksUnread,
   pageLinks,
   readLinks,
 } from "./links.ts";
@@ -242,6 +244,8 @@ interface OpenState {
   readonly openNoted: ReadonlySet<number>;
   level: { metadata: PdfMetadata; pageBoxes: PageBoxes | null; producer: Producer; notes: string[] } | null;
   peek: { idx: number; content: PageContent } | null;
+  /** What the whole can act by, with the notes its looking made. */
+  active: { readonly items: readonly ActiveItem[]; readonly notes: readonly string[] } | null;
 }
 
 const stateOf = (doc: PdfDoc): OpenState => ({
@@ -250,6 +254,7 @@ const stateOf = (doc: PdfDoc): OpenState => ({
   openNoted: new Set(doc.trailingNoted),
   level: null,
   peek: null,
+  active: null,
 });
 
 const wholeNumber = (v: unknown, fallback: number): number => {
@@ -275,9 +280,9 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
   const listed = new ImageList(doc, sl);
   const linking = linkReading(sl);
   // The files attached to the whole document stand on no page: the range with its first page gives them, as links of
-  // that page, so they count towards where the range ends.
-  const files: readonly AttachedFile[] =
-    !encrypted && from === 0 && (count > 0 || total === 0) ? await attachedFiles(doc, sl) : [];
+  // that page, so they count towards where the range ends. What the whole can act by comes with them.
+  const isFirst = from === 0 && (count > 0 || total === 0);
+  const files: readonly AttachedFile[] = !encrypted && isFirst ? await attachedFiles(doc, sl) : [];
   let chars = 0;
   if (encrypted && count > 0) {
     doc.note("encrypted", false);
@@ -287,7 +292,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     let spent = 0;
     for (let idx = from; idx < from + count; idx++) {
       const pageMap = doc.pageDict(idx);
-      const linked = await linkCount(doc, idx, sl);
+      const { linked, isShort } = await linkCount(doc, idx, sl);
       if (pages.length > 0 && linked > 0 && files.length + links.length + linked > RANGE_LINKS_MAX) break;
       const noted = { notes: doc.notes.length, trailing: new Set(doc.trailingNoted) };
       let given: PageContent | null = null;
@@ -322,6 +327,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
       }
       pages.push({ page: idx, text: res.text, undetermined: res.undetermined });
       undetermined.push(...res.undetermined);
+      if (isShort) noteLinksUnread(doc);
       if (linked > 0) for (const l of await pageLinks(doc, idx, linking)) links.push(await anchored(l, res.placed, sl));
       if (res.text.length) chars += (chars ? 1 : 0) + res.text.length;
     }
@@ -353,6 +359,16 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     const producer = readProducer(doc);
     state.level = { metadata, pageBoxes: boxes, producer, notes: doc.notes.slice(from0) };
   } else for (const n of state.level.notes) doc.note(n, doc.losing.has(n));
+  // Every object is examined for it, so a first range asked for again takes what the one before it found.
+  let active: readonly ActiveItem[] | null = null;
+  if (isFirst && state.active !== null) {
+    active = state.active.items;
+    for (const n of state.active.notes) doc.note(n, doc.losing.has(n));
+  } else if (isFirst) {
+    const before = doc.notes.length;
+    active = await activeSliced(doc, sl);
+    state.active = { items: active, notes: doc.notes.slice(before) };
+  }
   let glyphs = 0;
   let words = 0;
   for (const pg of pages) {
@@ -370,6 +386,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     metadata: state.level.metadata,
     pageBoxes: state.level.pageBoxes,
     links,
+    active,
     ...statedImages(listed),
     ...(listed.why === null || encrypted ? {} : { imagesListed: listed.images }),
     producer: state.level.producer,

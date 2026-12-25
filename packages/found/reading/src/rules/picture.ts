@@ -14,6 +14,15 @@ export const refusedAs: { readonly [R in OcrWorkerRefused["refused"]]: NotRead["
   "page-refused": "refused",
 };
 
+/** The OCR worker as who read a picture or answered for it, by what its answer says of itself. */
+export const ocrProducer = ({ build, engine }: Pick<OcrWorkerRefused, "build" | "engine">): PageProducer => ({
+  tier: 3,
+  program: "ocr-worker",
+  build,
+  engine: engine?.name || null,
+  version: engine?.version || null,
+});
+
 const notRead = (
   unread: NotRead["unread"],
   refusal: string | null,
@@ -27,7 +36,7 @@ export function readPicture(
   { engine: first, confidenceFloor, conversion }: Omit<PictureGiven, "answer">,
 ): PictureRead {
   if (!answer.ok) {
-    if ("refused" in answer) return notRead(refusedAs[answer.refused], answer.code);
+    if ("refused" in answer) return notRead(refusedAs[answer.refused], answer.code, ocrProducer(answer));
     return notRead(answer.unavailable ? "file-unavailable" : "worker-failed", answer.code);
   }
   // An answer from outside may lack what its type promises, and an engine that does not say which it is is not
@@ -37,7 +46,7 @@ export function readPicture(
   const { name, version }: typeof answer.engine = answer.engine ?? { name: "", version: "" };
   const named = pictureChain({ name, version }, null);
   if (!named.ok) return notRead("worker-failed", named.why.code);
-  const producer: PageProducer = { tier: 3, program: "ocr-worker", build: answer.build, engine: name, version };
+  const producer = ocrProducer({ build: answer.build, engine: { name, version } });
   // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
   if (first !== null && (first.name !== name || first.version !== version))
     return notRead("engine-differs", null, producer);

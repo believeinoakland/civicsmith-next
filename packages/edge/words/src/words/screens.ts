@@ -156,9 +156,21 @@ export const SCREEN_WORDS = {
   "screen.setup.office-add": { en: "Add this office" },
   "screen.setup.office-help": { en: "By its name, never by who holds it." },
   "screen.setup.office-needed": { en: "Enter the office's name first." },
-  "screen.setup.offices-check": {
-    en: "Each was entered from what your places publish, with its source. Look through them under People before members rely on them, and correct what is wrong there.",
+  "screen.setup.office-unconfirmed": {
+    en: "{name} is in your team's record now, but isn't confirmed yet. Press again to confirm it.",
   },
+  "screen.setup.offices-check": {
+    en: "Look through the list before members rely on it. An office's name opens its own page, where you can enter who holds it. If one is really another office, say so under Places and offices.",
+  },
+  "screen.setup.offices-confirm": { en: "Confirm the list" },
+  "screen.setup.offices-confirm-corrected": { en: "Any that is really another office is left as it is." },
+  "screen.setup.offices-confirm-more": {
+    en: "More offices follow on the next page. Each page is confirmed by itself.",
+  },
+  "screen.setup.offices-confirm-says": {
+    en: "Shown here and not confirmed yet: {count}. Confirming the list confirms these and no others.",
+  },
+  "screen.setup.offices-confirmed": { en: "No office shown here waits to be confirmed." },
   "screen.setup.offices-entered": { en: "{created} entered now, {held} already there." },
   "screen.setup.offices-says": {
     en: "Requests go to offices, by their role. Civicsmith can enter the offices of the places you chose. For a place it doesn't hold, add them yourself, now or as they come up.",
@@ -1829,6 +1841,10 @@ export const SCREEN_WORDS = {
   "screen.intake.brought-nothing": { en: "Nothing was brought in." },
   "screen.intake.captured": { en: "Captured." },
   "screen.intake.document-card": { en: "A document in your team's record. It opens on a page of its own." },
+  "screen.intake.earlier-missing": {
+    en: "Your team's record was put back from a copy. If a source took back an agreement before then, that may be missing here: record it again first. A source from before may not be known here by their secret phrase.",
+    protected: true,
+  },
   "screen.intake.entered": { en: "Came in" },
   "screen.intake.fingerprint": { en: "Fingerprint" },
   "screen.intake.goes-on": { en: "It goes on by itself, and stands among your requests below." },
@@ -1902,6 +1918,9 @@ export const SCREEN_WORDS = {
   "screen.inbox.discard": { en: "Discard with a reason" },
   "screen.inbox.door": { en: "At the door" },
   "screen.inbox.else": { en: "Or" },
+  "screen.inbox.file-stayed": {
+    en: "What was handed in, a file or a message, stayed behind when your team's record was put back from a copy. It can't be looked at here, or moved into the record.",
+  },
   "screen.inbox.for-project": { en: "Moved in for" },
   "screen.inbox.gatekeeper": { en: "Gatekeeper" },
   "screen.inbox.gatekeeper-says": {
@@ -2044,6 +2063,9 @@ export const SCREEN_WORDS = {
   },
   "screen.source.evidence": { en: "What shows it" },
   "screen.source.evidence-at": { en: "An address that shows it, if there is one" },
+  "screen.source.evidence-closed": {
+    en: "There is nothing to show here. It may be in a part of your team's copy that is still closed here.",
+  },
   "screen.source.evidence-help": { en: "How you came to learn it. Only the members named can read this." },
   "screen.source.evidence-is": { en: "What shows it:" },
   "screen.source.evidence-needed": { en: "Say what shows it first." },
@@ -2063,8 +2085,22 @@ export const SCREEN_WORDS = {
   },
   "screen.source.genuine-which": { en: "Which document" },
   "screen.source.genuine-who": { en: "Which office or public copy, by name or address" },
+  "screen.source.genuine-words-stayed": {
+    en: "The words that say how stayed behind when your team's record was put back from a copy. A member has to say it again before a published case relies on it.",
+  },
   "screen.source.how": { en: "How it became known" },
   "screen.source.how-needed": { en: "Say how it became known first." },
+  "screen.source.in-doubt": {
+    en: "This agreement is in doubt.",
+  },
+  "screen.source.in-doubt-since": {
+    en: "It has come to light that this source, or somebody who may be the same person, took an agreement back before your team's record was put back from a copy. That was on",
+  },
+  "screen.source.in-doubt-until": {
+    en: "Until a member says which of the two holds, nothing is shown or published by this agreement.",
+    protected: true,
+  },
+  "screen.source.in-doubt-whose": { en: "Open the source who took it back" },
   "screen.source.is-open": {
     en: "Every member who sees this entry may be told what it says. It stands under what may be published.",
   },
@@ -2161,6 +2197,12 @@ export const SCREEN_WORDS = {
   "screen.source.say-do": { en: "Say that you know them" },
   "screen.source.say-do-not": { en: "Say that you don't" },
   "screen.source.say-person": { en: "Say this source is that person" },
+  "screen.source.shown-genuine": {
+    en: "Shown to be genuine",
+  },
+  "screen.source.still-closed": {
+    en: "This is in a part of your team's copy that is still closed here.",
+  },
   "screen.source.store": { en: "Store what it is, for the members I list" },
   "screen.source.stored": { en: "Whether to store it" },
   "screen.source.stored-needed": { en: "Say whether to store it first." },
@@ -2170,6 +2212,9 @@ export const SCREEN_WORDS = {
   "screen.source.value": { en: "What it is" },
   "screen.source.value-help": { en: "Leave this blank if you don't store it. At most 400 characters." },
   "screen.source.value-needed": { en: "Write what it is first." },
+  "screen.source.was-in-doubt": {
+    en: "It was in doubt, because an agreement was taken back on",
+  },
   "screen.source.what": { en: "What became known" },
   "screen.source.what-needed": { en: "Say what became known first." },
   "screen.source.which": { en: "What they were asked about" },
@@ -2705,6 +2750,9 @@ export const SCREEN_WORDS = {
     en: "A short code computed from the exact file. Anybody with the same file gets the same code.",
   },
   "screen.document.from-machine": { en: "first proposed by the assistant" },
+  "screen.document.genuine-again": {
+    en: "It is said again on the page of whoever gave the document. Where nobody has said yet who gave it, that comes first.",
+  },
   "screen.document.given-by-no-one": { en: "No person gave it to your team." },
   "screen.document.given-by-person": { en: "A person gave it." },
   "screen.document.given-no-longer": { en: "The document no longer gives this" },
@@ -4182,11 +4230,21 @@ export const SCREEN_WORDS = {
   "screen.places.holder-means": { en: "Shows who your team's record has as holding this office today." },
   "screen.places.no-holder": { en: "Nobody is recorded as holding it now." },
   "screen.places.none": { en: "Your team has chosen no place. Members enter due dates and offices themselves." },
-  "screen.places.office-added": { en: "Added:" },
+  "screen.places.office-added": { en: "Added and confirmed:" },
   "screen.places.office-confirmed": { en: "Confirmed by the administrator {member}" },
+  "screen.places.office-correct": { en: "It is really another office" },
+  "screen.places.office-correct-says": {
+    en: "This one is then offered to nobody any more, and whoever meets it is shown the right one. What names it already stays as it was written. You can take this back by confirming it.",
+  },
   "screen.places.office-corrected": { en: "as the administrator {member} said" },
+  "screen.places.office-corrected-to": { en: "The administrator {member} said that it is" },
+  "screen.places.office-corrected-too": { en: "and that one was corrected too" },
   "screen.places.office-filled": { en: "Filled in by Civicsmith from the rules of" },
   "screen.places.office-find": { en: "An office, by its name" },
+  "screen.places.office-from-gone": { en: "Filled in by Civicsmith from the rules of a place it no longer holds" },
+  "screen.places.office-from-unread": {
+    en: "Filled in by Civicsmith from the rules of a place whose name isn't known just now",
+  },
   "screen.places.office-look": { en: "Find an office" },
   "screen.places.office-look-means": {
     en: "Shows the offices of your team's record whose names hold these words.",
@@ -4195,14 +4253,33 @@ export const SCREEN_WORDS = {
   "screen.places.office-none": { en: "No office of your team's record has these words in its name." },
   "screen.places.office-onward": { en: "That one has been corrected since, and is really" },
   "screen.places.office-really": { en: "It is really another office:" },
+  "screen.places.office-right": { en: "Which office it really is" },
+  "screen.places.office-right-find": { en: "The right office, by its name" },
+  "screen.places.office-right-left": {
+    en: "This office itself, and any that is really another, can't be chosen, so they are not listed.",
+  },
+  "screen.places.office-right-missing": {
+    en: "If your team's record doesn't hold the right office yet, add it first, below on this page.",
+  },
+  "screen.places.office-right-more": { en: "There are more than are listed here. Enter more of its name." },
+  "screen.places.office-right-needed": { en: "Choose the right office first." },
+  "screen.places.office-since": { en: "in your team's record since" },
+  "screen.places.office-takes-back": { en: "Confirming this office takes that back." },
   "screen.places.office-unread": { en: "where this office came from could not be read just now" },
   "screen.places.office-waiting": { en: "where this office came from is still being read" },
   "screen.places.offices": { en: "Offices and seats" },
+  "screen.places.offices-all": { en: "Show all offices" },
+  "screen.places.offices-all-means": { en: "Shows every office of your team's record again." },
   "screen.places.offices-fill": { en: "Fill in the offices again" },
   "screen.places.offices-filled": { en: "Filled in." },
+  "screen.places.offices-none": { en: "Your team's record holds no office yet." },
   "screen.places.offices-says": {
     en: "Offices come from the rules of your places. After you change places, fill them in again. Those your team added stay.",
   },
+  "screen.places.offices-untold": {
+    en: "Where these offices came from, and whether each is confirmed, isn't known just now:",
+  },
+  "screen.places.place-gone": { en: "A place whose rules Civicsmith no longer holds" },
   "screen.places.places": { en: "Places" },
   "screen.places.places-help": {
     en: "Each brings its deadlines, holidays, offices and records laws, with their sources. With none, everything else works, and you enter due dates and offices yourself. A change holds from now on: what your team recorded stays as it was.",

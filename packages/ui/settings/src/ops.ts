@@ -132,12 +132,15 @@ type Owned = Pick<
     | "showAccount"
   > &
   Pick<typeof understanding, "deleteNote" | "holdHypothesis" | "noteBecame" | "notes" | "reviseNote" | "writeNote"> &
-  Pick<typeof entities, "createEntity" | "labelsOf" | "subjectsNamed"> &
+  Pick<typeof entities, "createEntity" | "entityDirectory" | "labelsOf" | "subjectsNamed"> &
   Pick<
     typeof organisations,
+    | "confirmOffices"
+    | "correctOffice"
     | "declareTie"
     | "discloseTie"
     | "holderAt"
+    | "officesAsHeld"
     | "seedOffices"
     | "tieDisclosuresOf"
     | "tieMatches"
@@ -161,6 +164,8 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   chooseProfiles: opRef("choose_profiles"),
   claimDomain: opRef("claim_domain"),
   confirmExpertise: opRef("confirm_expertise"),
+  confirmOffices: opRef("confirm_offices"),
+  correctOffice: opRef("correct_office"),
   courtNotice: opRef("court_notice"),
   createBiasSet: opRef("create_bias_set"),
   createEntity: opRef("create_entity"),
@@ -173,6 +178,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   discloseTie: opRef("disclose_tie"),
   endorseAdministrator: opRef("endorse_administrator"),
   endSignIn: opRef("end_sign_in"),
+  entityDirectory: opRef("entity_directory"),
   exportLog: opRef("export_log"),
   fetchSignatures: opRef("fetch_signatures"),
   heldPlaces: opRef("held_places"),
@@ -193,6 +199,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   nameWantedPlace: opRef("name_wanted_place"),
   noteBecame: opRef("note_became"),
   notes: opRef("notes"),
+  officesAsHeld: opRef("offices_as_held"),
   openQuestion: opRef("open_question"),
   openStatementProposals: opRef("open_statement_proposals"),
   ownFacts: opRef("own_facts"),
